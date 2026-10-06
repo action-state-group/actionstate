@@ -10,9 +10,10 @@
     "03-claim.json",
     "04-evidence.json",
     "05-intent.json",
-    "06-check-share-contact.json",
-    "07-verdict-pass.json",
-    "08-approval-standing.json"
+    "06-approval-confirm-limits.json",
+    "07-check-share-contact.json",
+    "08-verdict-pass.json",
+    "09-approval-standing.json"
   ],
   "record": {
     "x-deal-v0": {
@@ -20,12 +21,12 @@
       "canonicalization": "jcs",
       "deal_id": "deal-3f9c2a7be4d15068",
       "record_type": "action",
-      "seq": 9,
+      "seq": 10,
       "at": "2026-10-01T16:20:30Z",
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "08ef4ea3ddcc7569019e8e6dcf673a519a5bc8866592ddae0657b2528fee298c"
+        "digest": "e152c91a8d78a109ca4ca4de5e01ead51cec39eaa8bea221bd408aad4d328772"
       },
       "baseline_ref": {
         "type": "deal-record",
