@@ -6,7 +6,8 @@
  * and 1440 px, every toggle is opened, and a layout regression fails here, on
  * the push, not in a person's manual run the next day:
  *
- * - the first-screen fields are present, have text and sit in the first viewport;
+ * - the first-screen fields (title, headline, status, the trust line's four
+ *   answers) are present, have text and sit in the first viewport;
  * - toggles nest at most 2 deep;
  * - `scrollWidth == innerWidth`, with the toggles closed and open;
  * - the page is at most a stated number of screens long, per viewport;
@@ -118,30 +119,6 @@ const KNOWN_ENTRIES: readonly {
     widths: BOTH,
     violation: "long-hex-above-for-checkers",
     issue: "#550",
-  },
-  {
-    kinds: ["ruled dispute"],
-    widths: ["393"],
-    violation: "first-screen-offscreen:stamp:time_stamped",
-    issue: "#551",
-  },
-  {
-    kinds: ["ruled dispute", "audit copy"],
-    widths: ["393"],
-    violation: "first-screen-offscreen:stamp:countersigned",
-    issue: "#551",
-  },
-  {
-    kinds: ["audit copy"],
-    widths: ["393"],
-    violation: "first-screen-offscreen:stamp:recorded",
-    issue: "#551",
-  },
-  {
-    kinds: ["audit copy"],
-    widths: ["393"],
-    violation: "first-screen-offscreen:stamp:time_stamped",
-    issue: "#551",
   },
   {
     kinds: ["countersigned copy"],
@@ -358,12 +335,12 @@ describe.skipIf(executablePath === undefined)(
           const pad = document.createElement("div");
           pad.style.height = "3000px";
           document.querySelector("[data-surface=header]")!.after(pad);
-        }, "first-screen-offscreen:stamp:recorded");
+        }, "first-screen-offscreen:trust:rewritten");
       });
       it("a missing boundary or stamp target is its own violation", async () => {
         await fails(
           () => {
-            for (const s of Array.from(document.querySelectorAll("summary")))
+            for (const s of Array.from(document.querySelectorAll("h3,summary")))
               if (/^\s*For checkers/u.test(s.textContent ?? "")) s.remove();
           },
           "for-checkers-boundary",

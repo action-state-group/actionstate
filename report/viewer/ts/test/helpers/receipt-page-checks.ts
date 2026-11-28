@@ -21,9 +21,10 @@ export const FIRST_SCREEN = [
   "title",
   "headline",
   "status",
-  "stamp:recorded",
-  "stamp:time_stamped",
-  "stamp:countersigned",
+  "trust:rewritten",
+  "trust:same_story",
+  "trust:as_offered",
+  "trust:stands_behind",
 ] as const;
 
 export interface Measured {
@@ -83,9 +84,10 @@ export function measure(): Measured {
     title: "[data-receipt-title]",
     headline: "[data-top-line]",
     status: '[data-card="status"]',
-    "stamp:recorded": '[data-stamp="recorded"]',
-    "stamp:time_stamped": '[data-stamp="time_stamped"]',
-    "stamp:countersigned": '[data-stamp="countersigned"]',
+    "trust:rewritten": '[data-trust="rewritten"]',
+    "trust:same_story": '[data-trust="same_story"]',
+    "trust:as_offered": '[data-trust="as_offered"]',
+    "trust:stands_behind": '[data-trust="stands_behind"]',
   };
   const fields: Measured["fields"] = {};
   for (const [name, selector] of Object.entries(fieldSpecs)) {
