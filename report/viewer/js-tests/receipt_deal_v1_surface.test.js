@@ -843,6 +843,14 @@ describe("#448: the shared layer order and trust line", () => {
     expect(answers[3].textContent).toBe(label("trust.stands_behind.not_met.owner"));
   });
 
+  it("one gloss on Sealed and Checkpointed sits under the trust line (Sherlock2, ops a556a39b)", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const gloss = host.L0.querySelectorAll("[data-trust-gloss]");
+    expect(gloss).toHaveLength(1);
+    expect(gloss[0].textContent).toBe(label("trust.rewritten.gloss"));
+    expect(q(host.L0, '[data-surface="trust"]').parentElement.contains(gloss[0])).toBe(true);
+  });
+
   it("a copy for others says the holder's signature and no time stamp", async () => {
     const { host } = await draw(bundleOf(SELLER));
     const answers = [...host.L0.querySelectorAll("[data-trust]")];
@@ -859,10 +867,10 @@ describe("#448: the shared layer order and trust line", () => {
     expect(warnings[0].textContent).toBe("⚠️ " + label("trust.rewritten.not_met"));
     expect(q(failed.host.L0, ".cv-rcpt-hero").contains(warnings[0])).toBe(true);
     expect(failed.host.L2.querySelectorAll("[data-warning]")).toHaveLength(0);
-    // Not yet checkpointed is neutral: no warning, and its own words.
+    // A withheld checkpoint answer is not checked: neutral, no warning, never "not yet checkpointed".
     const open = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } } });
     expect(open.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
-    expect(q(open.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checkpointed"));
+    expect(q(open.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checked"));
   });
 
   it("a ruled term answers 'Not as offered' and warns in the verdict", async () => {

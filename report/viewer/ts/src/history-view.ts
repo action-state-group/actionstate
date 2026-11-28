@@ -16,6 +16,7 @@
  * text: it never goes in an attribute and is never parsed as HTML.
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
+import { DEALING_WORDING, dealingSay } from "./dealing-wording.js";
 
 export const HISTORY_VIEW = "history-view/v0";
 
@@ -1340,19 +1341,15 @@ function buildCardPage(
       "data-verdict": parts.failed ? "failed" : "pass",
     },
     parts.header,
+    // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
+    // show), then the one Technical details disclosure, and the footer.
     el(
       "div",
       { class: "cvh-main" },
       parts.hero,
       parts.rows,
-      owner ? null : parts.signed,
-    ),
-    el(
-      "div",
-      { class: "cvh-side" },
-      parts.proof,
+      parts.trust,
       parts.notProven,
-      owner ? parts.signed : null,
     ),
     el("div", { class: "cvh-wide" }, parts.technical, parts.footer),
   );
@@ -1435,8 +1432,7 @@ interface CardParts {
   readonly header: HistoryElement | null;
   readonly hero: HistoryElement;
   readonly rows: HistoryElement | null;
-  readonly signed: HistoryElement;
-  readonly proof: HistoryElement;
+  readonly trust: HistoryElement | null;
   readonly notProven: HistoryElement;
   readonly technical: HistoryElement;
   readonly footer: HistoryElement | null;
@@ -1590,10 +1586,167 @@ function drawCardParts(f: CardFrame): CardParts {
             )
           : null,
       ];
+  // The trust line (#448): the shared four questions, in the shared pack's order and words, answered from what this
+  // page knows of the card. A failed answer also warns in the verdict layer; one the page could not decide is neutral.
+  type TrustAnswer = {
+    readonly state: "met" | "not_met" | "neutral";
+    readonly text: (HistoryElement | string)[];
+  };
+  const trustAnswers = (): Record<string, TrustAnswer> => {
+    const oc2 = obj.outcomes;
+    const say2 = dealingSay;
+    // Only a pass or a fail of capsulectl verify's checkpoint check says anything about the checkpoint: a withheld or
+    // absent answer (and a module page, which has none) is "not checked", never "not yet checkpointed".
+    const checkpoint = m ? proof["checkpoint"] : undefined;
+    const sealedKey =
+      checkpoint === "pass"
+        ? "trust.rewritten.met"
+        : checkpoint === "fail"
+          ? "trust.rewritten.not_met"
+          : "trust.rewritten.not_checked";
+    // The outside time stamp rides on this answer, on the holder's own page only.
+    const stamped =
+      owner &&
+      m !== undefined &&
+      proof["witnesses"] === "pass" &&
+      witnessAt !== undefined &&
+      sealedKey === "trust.rewritten.met";
+    const rewritten: (HistoryElement | string)[] = stamped
+      ? (() => {
+          const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
+            at: "\u0000",
+          }).split("\u0000");
+          return [pre, time(witnessAt), post];
+        })()
+      : [say2(sealedKey)];
+    const deals = obj.deals;
+    // "Confirmed by them" is the card's own say-so (each deal's `happened`), so it needs the card to have verified:
+    // the signature, the log's links and every record's place in it, as capsulectl verify answered. A deal whose
+    // terms the card itself shows in disagreement is not confirmed, and warns.
+    const verified =
+      m !== undefined &&
+      ["producer_signatures", "graph_closure", "per_record_membership"].every(
+        (c) => proof[c] === "pass",
+      );
+    const disagree =
+      deals !== undefined &&
+      deals.some((d) => d.terms?.some((t) => t.status === "in_disagreement"));
+    const both =
+      verified &&
+      deals !== undefined &&
+      deals.length > 0 &&
+      deals.every((d) => d.bothHalves);
+    // The signer's own line names a signature only where this page knows there is one that passed.
+    const signaturePass = m
+      ? proof["producer_signatures"] === "pass"
+      : mod?.signature.status === "PASS";
+    const unsigned = !m && mod?.signature.status === "NOT_PRESENT";
+    return {
+      rewritten: {
+        state:
+          sealedKey === "trust.rewritten.not_met"
+            ? "not_met"
+            : sealedKey === "trust.rewritten.met"
+              ? "met"
+              : "neutral",
+        text: rewritten,
+      },
+      same_story: disagree
+        ? { state: "not_met", text: [say2("trust.same_story.not_met")] }
+        : {
+            state: both ? "met" : "neutral",
+            text: [
+              say2(
+                both ? "trust.same_story.met" : "trust.same_story.not_checked",
+              ),
+            ],
+          },
+      as_offered:
+        oc2.didNotHold > 0
+          ? { state: "not_met", text: [say2("trust.as_offered.not_met")] }
+          : oc2.undecided > 0
+            ? { state: "neutral", text: [say2("trust.as_offered.open")] }
+            : oc2.of === 0
+              ? // An empty tally says no term came due only when nothing was left out of it: deals still waiting
+                // for a time-stamp are not counted, and may have had terms fall due.
+                obj.waiting > 0
+                ? { state: "neutral", text: [say2("trust.as_offered.open")] }
+                : {
+                    state: "neutral",
+                    text: [say2("trust.as_offered.none_due")],
+                  }
+              : { state: "met", text: [say2("trust.as_offered.met")] },
+      stands_behind: {
+        state: "neutral",
+        text: [
+          say2(
+            signaturePass
+              ? owner
+                ? "trust.stands_behind.not_met.owner"
+                : "trust.stands_behind.not_met"
+              : unsigned
+                ? "trust.stands_behind.unsigned"
+                : "trust.stands_behind.signature_not_checked",
+          ),
+        ],
+      },
+    };
+  };
+  const answers = failed ? undefined : trustAnswers();
+  const trustLine =
+    answers === undefined
+      ? null
+      : el(
+          "div",
+          { class: "cvh-trust-block" },
+          el(
+            "p",
+            { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
+            ...DEALING_WORDING.trust.flatMap((q, i) => {
+              const a = answers[q] as TrustAnswer;
+              return [
+                ...(i > 0 ? [" · "] : []),
+                el(
+                  "span",
+                  { "data-trust": q, "data-trust-state": a.state },
+                  ...a.text,
+                ),
+              ];
+            }),
+          ),
+          // The one gloss on "Sealed" and "Checkpointed", under the line (Sherlock2, ops a556a39b).
+          el(
+            "p",
+            { class: "cvh-note", "data-history": "trust-gloss" },
+            dealingSay("trust.rewritten.gloss"),
+          ),
+        );
+  // Warnings live in the verdict layer only: each failed trust answer, in the shared wrapper.
+  const trustWarnings =
+    answers === undefined
+      ? []
+      : DEALING_WORDING.trust.flatMap((q) => {
+          const a = answers[q] as TrustAnswer;
+          if (a.state !== "not_met") return [];
+          const [pre = "", post = ""] = dealingSay("trust.warning", {
+            answer: "\u0000",
+          }).split("\u0000");
+          return [
+            el(
+              "p",
+              { class: "cvh-hero-note", "data-warning": q },
+              pre,
+              ...a.text,
+              post,
+            ),
+          ];
+        });
+
   const hero = el(
     "section",
     { class: "cvh-hero", "data-history": "hero" },
     ...heroLines,
+    ...trustWarnings,
   );
 
   // The rows: the holder's own deals, newest first.
@@ -2030,7 +2183,7 @@ function drawCardParts(f: CardFrame): CardParts {
   const notProven = el(
     "section",
     { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
-    el("h2", null, say("card.not_proven.heading")),
+    el("h2", null, dealingSay("layer.caveats")),
     el(
       "ul",
       null,
@@ -2064,7 +2217,12 @@ function drawCardParts(f: CardFrame): CardParts {
   const technical = el(
     "details",
     { class: "cvh-technical", "data-history": "technical" },
-    el("summary", null, say("card.technical")),
+    el("summary", null, dealingSay("layer.technical")),
+    // The shared Technical details parts (#448): a card has no content or payment steps of its own, so its one part is
+    // Checks: who signed it, capsulectl's (or the module page's own) answer per check, then the ids and hashes.
+    el("h3", { class: "cvh-technical-part" }, dealingSay("technical.checks")),
+    signed,
+    proofPanel,
     el(
       "dl",
       null,
@@ -2119,8 +2277,7 @@ function drawCardParts(f: CardFrame): CardParts {
     header,
     hero,
     rows: rowList,
-    signed,
-    proof: proofPanel,
+    trust: trustLine,
     notProven,
     technical,
     footer,
@@ -2379,9 +2536,12 @@ export function historyModuleCardParts(mc: ModuleCard): {
             say0("card.module.rows.unreadable"),
           )
         : null,
+      parts.trust,
+      parts.notProven,
     ),
-    L1: region("L1", parts.signed, parts.notProven),
-    L2: region("L2", parts.proof, parts.technical),
+    // The L1 slot stays empty: Technical details is the one disclosure, in the L2 slot (#448).
+    L1: region("L1"),
+    L2: region("L2", parts.technical),
   };
 }
 
@@ -3222,7 +3382,7 @@ export function buildHistoryView(
       ? el(
           "aside",
           { class: "cvh-callout", "data-history": "does-not-show" },
-          el("h2", null, say("callout.heading")),
+          el("h2", null, dealingSay("layer.caveats")),
           el(
             "p",
             null,

@@ -89,8 +89,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         expect(text, where).not.toMatch(/\bleaf \d/);
         for (const m of text.matchAll(/Checkpointed(?! through)/g)) {
           checkpointed += 1;
-          expect(text.slice(m.index!, m.index! + 40), where).toMatch(
-            /^Checkpointed: the log's signed summary/,
+          // The stamp's own gloss, or the shared gloss under the trust line (#448, trust.rewritten.gloss).
+          expect(text.slice(m.index!, m.index! + 60), where).toMatch(
+            /^Checkpointed: (the log's signed summary|logged, so a later change would show)/,
           );
         }
         for (const lede of Array.from(

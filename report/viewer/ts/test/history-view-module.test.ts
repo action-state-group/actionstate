@@ -53,6 +53,11 @@ const SCRIPT = readFileSync(
 );
 const readJson = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const words2 = (
+  JSON.parse(
+    readFileSync(join(ROOT, "ts", "src", "wording", "dealing.en.json"), "utf8"),
+  ) as { entries: Record<string, string> }
+).entries;
 const words = HISTORY_VIEW_WORDING.entries as Record<string, string>;
 const READER_LIST = readJson(join(DATA, "aac", "anchor-witness-v1.json"))
   .policies.default;
@@ -341,7 +346,7 @@ describe("the page it draws", () => {
       await buildVerifiedBundleContext(bundleOf(DATA, name)),
     );
 
-  it("the holder's own card: counts and rows in L0, signer in L1, the card's checks in L2", async () => {
+  it("the holder's own card: counts, rows and trust in L0, signer and the card's checks in L2 (Technical details)", async () => {
     const model = await real("person-own");
     expect(model.state).toBe("card");
     const page = draw(model);
@@ -352,8 +357,8 @@ describe("the page it draws", () => {
       model.deals!.length,
     );
     expect(page.L0.textContent).toContain(words["card.reported.owner"]);
-    expect(page.L1.querySelector('[data-history="signed"]')).not.toBeNull();
-    expect(page.L1.textContent).toContain(words["card.signed.note"]);
+    expect(page.L2.querySelector('[data-history="signed"]')).not.toBeNull();
+    expect(page.L2.textContent).toContain(words["card.signed.note"]);
     expect(
       page.L2.querySelectorAll('[data-history="card-checks"] [data-check]')
         .length,
@@ -365,15 +370,51 @@ describe("the page it draws", () => {
     expect(document.querySelector(".cvh-stamps")).toBeNull();
   });
 
+  it("the module page's trust line says only what the page checked (#448)", async () => {
+    const trust = (page: { L0: HTMLElement }, q: string) =>
+      page.L0.querySelector(`[data-history="trust"] [data-trust="${q}"]`)
+        ?.textContent;
+    // A card whose signature passed: the signer's answer names a signature; there is no checkpoint answer on a module page,
+    // and "Confirmed by them" is not claimed from the card's own say-so.
+    const pass = draw(await real("person-own"));
+    expect(trust(pass, "rewritten")).toBe(
+      words2["trust.rewritten.not_checked"],
+    );
+    expect(trust(pass, "same_story")).toBe(
+      words2["trust.same_story.not_checked"],
+    );
+    expect(trust(pass, "stands_behind")).toBe(
+      words2["trust.stands_behind.not_met.owner"],
+    );
+    expect(
+      pass.L0.querySelector('[data-history="trust-gloss"]'),
+    ).not.toBeNull();
+    // No signature on the card, and a signature not checked here: each says so, not "Only the holder's signature".
+    const b = bundleOf(DATA, "person-shared");
+    const root = b.records.find((r: Json) => r.capsule_id === b.root);
+    delete root.signature;
+    delete root.key_id;
+    const none = draw(
+      await buildHistoryViewModel(await buildVerifiedBundleContext(b)),
+    );
+    expect(trust(none, "stands_behind")).toBe(
+      words2["trust.stands_behind.unsigned"],
+    );
+    const unchecked = draw(
+      await buildHistoryViewModel(standIn(DATA, "person-shared")),
+    );
+    expect(trust(unchecked, "stands_behind")).toBe(
+      words2["trust.stands_behind.signature_not_checked"],
+    );
+  });
+
   it("a card someone was sent: counts only, and no holder name", async () => {
     const model = await real("person-shared");
     const page = draw(model);
     expect(model.copy.value).toBe("shared");
     expect(page.L0.querySelectorAll('[data-history="row"]')).toHaveLength(0);
     expect(page.L0.textContent).toContain(words["card.reported.unnamed"]);
-    expect(page.L1.textContent).toContain(
-      words["card.not_proven.true.unnamed"],
-    );
+    expect(page.text).toContain(words["card.not_proven.true.unnamed"]);
   });
 
   it("a card that fails its check: no counts, and what failed", async () => {
@@ -453,9 +494,7 @@ describe("Codex round 1 (#478): the signature claim, accepted entries, sources a
       await buildVerifiedBundleContext(bundleOf(DATA, "person-shared")),
     );
     expect(pass.signature?.value.status).toBe("PASS");
-    expect(draw(pass).L1.textContent).toContain(
-      words["card.not_proven.true.unnamed"],
-    );
+    expect(draw(pass).text).toContain(words["card.not_proven.true.unnamed"]);
     // The stand-in context carries no strict result: the signature is not checked here.
     const unchecked = await buildHistoryViewModel(
       standIn(DATA, "person-shared"),
@@ -470,7 +509,7 @@ describe("Codex round 1 (#478): the signature claim, accepted entries, sources a
     );
     expect(failed.state).toBe("signature_failed");
     for (const m of [unchecked, failed]) {
-      const l1 = draw(m).L1.textContent ?? "";
+      const l1 = draw(m).text;
       expect(l1).toContain(words["card.module.not_proven.true.unsigned"]);
       expect(l1).not.toContain("signed these counts and");
     }
@@ -485,7 +524,7 @@ describe("Codex round 1 (#478): the signature claim, accepted entries, sources a
       await buildVerifiedBundleContext(b),
     );
     expect(model.signature?.value.status).toBe("NOT_PRESENT");
-    const l1 = draw(model).L1.textContent ?? "";
+    const l1 = draw(model).text;
     expect(l1).toContain(words["card.module.not_proven.true.unsigned.none"]);
     expect(l1).toContain(words["card.module.signed.none"]);
     expect(l1).not.toContain(words["card.module.not_proven.true.unsigned"]);
