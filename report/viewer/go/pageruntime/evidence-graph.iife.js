@@ -14343,10 +14343,10 @@ ${body}
     "rung.book_witness_withheld_named": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
     "rung.book_witness_failed_named_not_listed": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
     "rung.book_witness_withheld_named_not_listed": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
-    "deal.proof.lede.passed": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
-    "deal.proof.lede.partial": "capsulectl verify passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
-    "deal.proof.lede.failed": "No. capsulectl verify reported a test that failed.",
-    "deal.proof.lede.none": "This page was not given capsulectl verify's answer for each test. Download the proof file and check it yourself.",
+    "deal.proof.lede.passed": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
+    "deal.proof.lede.partial": "capsulectl verify, the command that checks this file, passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
+    "deal.proof.lede.failed": "No. capsulectl verify, the command that checks this file, reported a test that failed.",
+    "deal.proof.lede.none": "This page was not given the answer of capsulectl verify, the command that checks this file, for each test. Download the proof file and check it yourself.",
     "deal.proof.producer_signatures": "Signed by the agent's device",
     "deal.proof.interval_coverage": "No step missing from first to last",
     "deal.proof.graph_closure": "Each step links to the one before",
@@ -14356,8 +14356,8 @@ ${body}
     "deal.proof.witness.open": "Witness time stamp: not in this copy",
     "deal.proof.witness.not_checked": "Witness time stamp: not checked here",
     "deal.proof.witness.failed": "Witness time stamp: didn't verify",
-    "deal.proof.witness.note": "Your History card's checkpoint may carry it.",
-    "deal.proof.witness.note.report": "The holder's History card's checkpoint may carry it.",
+    "deal.proof.witness.note": "This file does not link to a History card. If you have one, a witness's time stamp may be in its checkpoint.",
+    "deal.proof.witness.note.report": "This file does not link to the holder's History card. If you have it, a witness's time stamp may be in its checkpoint.",
     "deal.proof.status.pass": "passed",
     "deal.proof.status.fail": "failed",
     "deal.proof.status.absent": "not in this copy",
@@ -14373,9 +14373,9 @@ ${body}
     "deal.proof.counterparty_half": "The seller's signed agreement",
     "deal.proof.counterparty_half.seller": "The buyer's signed agreement",
     "deal.proof.counterparty_half.report": "The other side's signed agreement",
-    "deal.proof.lede.answers.failed": "No. capsulectl verify failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
+    "deal.proof.lede.answers.failed": "No. capsulectl verify, the command that checks this file, failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
     "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
-    "deal.proof.lede.answers.some": "These are the only answers capsulectl verify gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
+    "deal.proof.lede.answers.some": "These are the only answers capsulectl verify, the command that checks this file, gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
     "receipt_page.check.reported": "{check}: {status}, as capsulectl verify reported it. This page did not run this check.",
     "receipt_page.check.reported.also": "{check}: {status}, as capsulectl verify reported it. This page also ran this check itself, in the list above.",
     "receipt_page.check.witnesses": "Witness time stamp",
@@ -18863,7 +18863,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("1fe17e822530acb9d0f9018835e9e4fd512b517a");
+    return commitPrefix("76396abe7b18ceeeb84908637ca61274d6f7f5dd");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -31431,7 +31431,7 @@ ${pad.repeat(depth)}`;
       "trust.stands_behind.failed": "Countersignature didn't verify",
       "trust.stands_behind.not_checked": "Countersignature not checked",
       "trust.stands_behind.unsigned": "No signature on this card",
-      "trust.stands_behind.signature_not_checked": "Signature not checked",
+      "trust.stands_behind.signature_not_checked": "Signature not checked here",
       "word.sealed": "Sealed",
       "word.in_checkpoint": "In a checkpoint",
       "word.time_stamped": "Time-stamped",
