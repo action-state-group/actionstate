@@ -66,7 +66,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",
@@ -196,7 +196,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -212,7 +212,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -285,7 +285,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -301,7 +301,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -397,7 +397,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -413,7 +413,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -495,7 +495,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -511,7 +511,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -569,7 +569,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -585,7 +585,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 5 · leaf 4"
+    "text": "log entry 5 · summary slot 4"
    },
    {
     "at": ".cv-rcpt-h",
@@ -676,7 +676,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -692,7 +692,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -708,7 +708,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -744,7 +744,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -764,7 +764,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, fingerprint 77ef060b…a371."
+    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -776,7 +776,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -974,7 +974,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -1402,7 +1402,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",
@@ -1516,7 +1516,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1532,7 +1532,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -1593,7 +1593,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1609,7 +1609,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -1693,7 +1693,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1709,7 +1709,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -1779,7 +1779,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1795,7 +1795,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -1841,7 +1841,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1857,7 +1857,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 5 · leaf 4"
+    "text": "log entry 5 · summary slot 4"
    },
    {
     "at": ".cv-rcpt-h",
@@ -1936,7 +1936,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -1952,7 +1952,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -1968,7 +1968,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -2000,7 +2000,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -2020,7 +2020,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, fingerprint 77ef060b…a371."
+    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -2032,7 +2032,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -2230,7 +2230,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -2626,7 +2626,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",
@@ -2740,7 +2740,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -2756,7 +2756,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -2817,7 +2817,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -2833,7 +2833,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -2917,7 +2917,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -2933,7 +2933,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -3003,7 +3003,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -3019,7 +3019,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -3065,7 +3065,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -3081,7 +3081,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 5 · leaf 4"
+    "text": "log entry 5 · summary slot 4"
    },
    {
     "at": ".cv-rcpt-h",
@@ -3160,7 +3160,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -3176,7 +3176,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -3192,7 +3192,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -3224,7 +3224,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -3244,7 +3244,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, fingerprint 77ef060b…a371."
+    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -3256,7 +3256,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -3454,7 +3454,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -3811,7 +3811,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -3937,7 +3937,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -3953,7 +3953,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -3989,7 +3989,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -4021,7 +4021,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -4041,7 +4041,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, fingerprint 57588476…42de."
+    "text": "Expect: VALID, proof fingerprint 57588476…42de (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -4053,7 +4053,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -4096,7 +4096,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -4307,7 +4307,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -4421,7 +4421,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -4437,7 +4437,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -4473,7 +4473,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -4505,7 +4505,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -4525,7 +4525,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, fingerprint 57588476…42de."
+    "text": "Expect: VALID, proof fingerprint 57588476…42de (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -4537,7 +4537,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -4580,7 +4580,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -4791,7 +4791,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -4905,7 +4905,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -4921,7 +4921,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -4957,7 +4957,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -4989,7 +4989,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -5009,7 +5009,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, fingerprint 57588476…42de."
+    "text": "Expect: VALID, proof fingerprint 57588476…42de (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -5021,7 +5021,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -5064,7 +5064,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -5306,7 +5306,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-25T17:49:56Z",
@@ -5420,7 +5420,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -5436,7 +5436,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -5467,7 +5467,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -5483,7 +5483,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -5544,7 +5544,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -5560,7 +5560,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -5621,7 +5621,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -5637,7 +5637,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3"
+    "text": "log entry 3"
    },
    {
     "at": ".cv-rcpt-h",
@@ -5712,7 +5712,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -5728,7 +5728,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -5744,7 +5744,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -5776,7 +5776,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -5796,7 +5796,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, fingerprint 0768a466…bbcc."
+    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -5808,7 +5808,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -5975,7 +5975,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -6359,7 +6359,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-25T17:49:56Z",
@@ -6473,7 +6473,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -6489,7 +6489,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -6520,7 +6520,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -6536,7 +6536,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -6597,7 +6597,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -6613,7 +6613,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -6674,7 +6674,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -6690,7 +6690,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3"
+    "text": "log entry 3"
    },
    {
     "at": ".cv-rcpt-h",
@@ -6765,7 +6765,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -6781,7 +6781,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -6797,7 +6797,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -6829,7 +6829,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -6849,7 +6849,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, fingerprint 0768a466…bbcc."
+    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -6861,7 +6861,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -7028,7 +7028,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -7412,7 +7412,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-25T17:49:56Z",
@@ -7526,7 +7526,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -7542,7 +7542,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -7573,7 +7573,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -7589,7 +7589,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -7650,7 +7650,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -7666,7 +7666,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 4 · leaf 3"
+    "text": "log entry 4 · summary slot 3"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -7727,7 +7727,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -7743,7 +7743,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3"
+    "text": "log entry 3"
    },
    {
     "at": ".cv-rcpt-h",
@@ -7818,7 +7818,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -7834,7 +7834,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -7850,7 +7850,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -7882,7 +7882,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -7902,7 +7902,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, fingerprint 0768a466…bbcc."
+    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -7914,7 +7914,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -8081,7 +8081,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -8434,7 +8434,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -8560,7 +8560,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -8576,7 +8576,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -8620,7 +8620,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -8652,7 +8652,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -8672,7 +8672,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -8684,7 +8684,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -8727,7 +8727,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -8942,7 +8942,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -9056,7 +9056,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -9072,7 +9072,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -9116,7 +9116,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -9148,7 +9148,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -9168,7 +9168,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -9180,7 +9180,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -9223,7 +9223,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -9438,7 +9438,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -9552,7 +9552,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -9568,7 +9568,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -9612,7 +9612,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -9644,7 +9644,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -9664,7 +9664,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -9676,7 +9676,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -9719,7 +9719,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -9942,7 +9942,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -10068,7 +10068,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -10084,7 +10084,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -10128,7 +10128,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -10160,7 +10160,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -10180,7 +10180,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -10192,7 +10192,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -10235,7 +10235,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -10450,7 +10450,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -10564,7 +10564,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -10580,7 +10580,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -10624,7 +10624,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -10656,7 +10656,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -10676,7 +10676,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -10688,7 +10688,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -10731,7 +10731,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -10946,7 +10946,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -11060,7 +11060,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -11076,7 +11076,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -11120,7 +11120,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -11152,7 +11152,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -11172,7 +11172,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, fingerprint d41c64ad…9083."
+    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -11184,7 +11184,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -11227,7 +11227,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -11442,7 +11442,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -11568,7 +11568,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -11584,7 +11584,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -11628,7 +11628,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -11660,7 +11660,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -11680,7 +11680,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -11692,7 +11692,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -11735,7 +11735,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -11950,7 +11950,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -12064,7 +12064,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -12080,7 +12080,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -12124,7 +12124,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -12156,7 +12156,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -12176,7 +12176,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -12188,7 +12188,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -12231,7 +12231,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -12446,7 +12446,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -12560,7 +12560,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -12576,7 +12576,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -12620,7 +12620,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -12652,7 +12652,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -12672,7 +12672,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -12684,7 +12684,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -12727,7 +12727,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -12942,7 +12942,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -13068,7 +13068,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -13084,7 +13084,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -13142,7 +13142,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -13158,7 +13158,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -13202,7 +13202,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -13234,7 +13234,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -13254,7 +13254,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, fingerprint f860ab9f…0981."
+    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -13266,7 +13266,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -13340,7 +13340,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -13582,7 +13582,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -13696,7 +13696,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -13712,7 +13712,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -13758,7 +13758,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -13774,7 +13774,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -13818,7 +13818,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -13850,7 +13850,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -13870,7 +13870,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, fingerprint f860ab9f…0981."
+    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -13882,7 +13882,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -13956,7 +13956,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -14190,7 +14190,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -14304,7 +14304,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -14320,7 +14320,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -14366,7 +14366,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -14382,7 +14382,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -14426,7 +14426,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -14458,7 +14458,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -14478,7 +14478,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, fingerprint f860ab9f…0981."
+    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -14490,7 +14490,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -14564,7 +14564,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -14833,7 +14833,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -14959,7 +14959,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -14975,7 +14975,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -15033,7 +15033,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -15049,7 +15049,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -15107,7 +15107,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -15123,7 +15123,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -15214,7 +15214,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -15230,7 +15230,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -15246,7 +15246,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -15278,7 +15278,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -15306,7 +15306,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -15318,7 +15318,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -15454,7 +15454,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -15773,7 +15773,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -15887,7 +15887,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -15903,7 +15903,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -15949,7 +15949,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -15965,7 +15965,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -16011,7 +16011,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16027,7 +16027,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -16106,7 +16106,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16122,7 +16122,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -16138,7 +16138,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -16170,7 +16170,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -16198,7 +16198,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -16210,7 +16210,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -16346,7 +16346,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -16649,7 +16649,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -16763,7 +16763,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16779,7 +16779,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -16825,7 +16825,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16841,7 +16841,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -16887,7 +16887,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16903,7 +16903,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -16982,7 +16982,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -16998,7 +16998,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -17014,7 +17014,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -17046,7 +17046,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -17074,7 +17074,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -17086,7 +17086,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -17222,7 +17222,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -17494,7 +17494,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -17596,7 +17596,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -17612,7 +17612,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -17681,7 +17681,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -17697,7 +17697,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -17733,7 +17733,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -17765,7 +17765,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -17785,7 +17785,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, fingerprint b8430a55…0f35."
+    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -17797,7 +17797,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -17871,7 +17871,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -18031,7 +18031,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -18133,7 +18133,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -18149,7 +18149,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -18218,7 +18218,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -18234,7 +18234,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -18270,7 +18270,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -18302,7 +18302,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -18322,7 +18322,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, fingerprint b8430a55…0f35."
+    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -18334,7 +18334,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -18408,7 +18408,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -18568,7 +18568,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -18670,7 +18670,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -18686,7 +18686,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -18755,7 +18755,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -18771,7 +18771,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -18807,7 +18807,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -18839,7 +18839,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -18859,7 +18859,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, fingerprint b8430a55…0f35."
+    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -18871,7 +18871,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -18945,7 +18945,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -19105,7 +19105,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -19207,7 +19207,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -19223,7 +19223,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -19262,7 +19262,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -19278,7 +19278,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -19347,7 +19347,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -19363,7 +19363,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -19399,7 +19399,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -19431,7 +19431,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -19451,7 +19451,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, fingerprint f7a3cd5f…b43b."
+    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -19463,7 +19463,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -19568,7 +19568,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -19751,7 +19751,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -19853,7 +19853,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -19869,7 +19869,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -19908,7 +19908,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -19924,7 +19924,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -19993,7 +19993,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -20009,7 +20009,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -20045,7 +20045,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -20077,7 +20077,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -20097,7 +20097,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, fingerprint f7a3cd5f…b43b."
+    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -20109,7 +20109,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -20214,7 +20214,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -20397,7 +20397,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z",
@@ -20499,7 +20499,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -20515,7 +20515,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -20554,7 +20554,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -20570,7 +20570,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -20639,7 +20639,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -20655,7 +20655,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -20691,7 +20691,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -20723,7 +20723,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -20743,7 +20743,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, fingerprint f7a3cd5f…b43b."
+    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -20755,7 +20755,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -20860,7 +20860,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -21078,7 +21078,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -21204,7 +21204,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -21220,7 +21220,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -21278,7 +21278,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -21294,7 +21294,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -21352,7 +21352,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -21368,7 +21368,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -21459,7 +21459,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -21475,7 +21475,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -21491,7 +21491,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -21523,7 +21523,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -21543,7 +21543,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -21555,7 +21555,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -21691,7 +21691,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -22010,7 +22010,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -22124,7 +22124,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -22140,7 +22140,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -22186,7 +22186,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -22202,7 +22202,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -22248,7 +22248,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -22264,7 +22264,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -22343,7 +22343,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -22359,7 +22359,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -22375,7 +22375,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -22407,7 +22407,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -22427,7 +22427,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -22439,7 +22439,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -22575,7 +22575,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -22878,7 +22878,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -22992,7 +22992,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23008,7 +23008,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -23054,7 +23054,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23070,7 +23070,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -23116,7 +23116,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23132,7 +23132,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -23211,7 +23211,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23227,7 +23227,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -23243,7 +23243,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -23275,7 +23275,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -23295,7 +23295,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, fingerprint b0a83616…923e."
+    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -23307,7 +23307,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -23443,7 +23443,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -23750,7 +23750,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -23876,7 +23876,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23892,7 +23892,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -23950,7 +23950,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -23966,7 +23966,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -24024,7 +24024,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -24040,7 +24040,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -24131,7 +24131,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -24147,7 +24147,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -24163,7 +24163,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -24195,7 +24195,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -24215,7 +24215,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, fingerprint e723b827…07c1."
+    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -24227,7 +24227,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -24363,7 +24363,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -24682,7 +24682,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -24796,7 +24796,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -24812,7 +24812,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -24858,7 +24858,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -24874,7 +24874,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -24920,7 +24920,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -24936,7 +24936,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -25015,7 +25015,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -25031,7 +25031,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -25047,7 +25047,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -25079,7 +25079,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -25099,7 +25099,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, fingerprint e723b827…07c1."
+    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -25111,7 +25111,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -25247,7 +25247,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -25550,7 +25550,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -25664,7 +25664,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -25680,7 +25680,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -25726,7 +25726,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -25742,7 +25742,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -25788,7 +25788,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -25804,7 +25804,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -25883,7 +25883,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -25899,7 +25899,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -25915,7 +25915,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -25947,7 +25947,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -25967,7 +25967,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, fingerprint e723b827…07c1."
+    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -25979,7 +25979,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -26115,7 +26115,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -26422,7 +26422,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -26548,7 +26548,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -26564,7 +26564,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -26622,7 +26622,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -26638,7 +26638,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -26696,7 +26696,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -26712,7 +26712,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -26803,7 +26803,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -26819,7 +26819,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -26835,7 +26835,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -26867,7 +26867,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -26887,7 +26887,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, fingerprint b4a41936…b3d6."
+    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -26899,7 +26899,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -27035,7 +27035,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -27354,7 +27354,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -27468,7 +27468,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -27484,7 +27484,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -27530,7 +27530,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -27546,7 +27546,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -27592,7 +27592,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -27608,7 +27608,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -27687,7 +27687,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -27703,7 +27703,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -27719,7 +27719,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -27751,7 +27751,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -27771,7 +27771,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, fingerprint b4a41936…b3d6."
+    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -27783,7 +27783,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -27919,7 +27919,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -28222,7 +28222,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -28336,7 +28336,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -28352,7 +28352,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -28398,7 +28398,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -28414,7 +28414,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -28460,7 +28460,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -28476,7 +28476,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -28555,7 +28555,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -28571,7 +28571,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -28587,7 +28587,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -28619,7 +28619,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -28639,7 +28639,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, fingerprint b4a41936…b3d6."
+    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -28651,7 +28651,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -28787,7 +28787,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -29082,7 +29082,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -29208,7 +29208,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -29224,7 +29224,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -29305,7 +29305,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -29321,7 +29321,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -29403,7 +29403,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -29419,7 +29419,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -29477,7 +29477,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -29493,7 +29493,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -29537,7 +29537,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -29569,7 +29569,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -29589,7 +29589,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, fingerprint 1f773816…6a03."
+    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -29601,7 +29601,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -29737,7 +29737,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -30048,7 +30048,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -30162,7 +30162,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -30178,7 +30178,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -30247,7 +30247,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -30263,7 +30263,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -30333,7 +30333,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -30349,7 +30349,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -30395,7 +30395,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -30411,7 +30411,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -30455,7 +30455,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -30487,7 +30487,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -30507,7 +30507,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, fingerprint 1f773816…6a03."
+    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -30519,7 +30519,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -30655,7 +30655,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -30950,7 +30950,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -31064,7 +31064,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -31080,7 +31080,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -31149,7 +31149,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -31165,7 +31165,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -31235,7 +31235,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -31251,7 +31251,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -31297,7 +31297,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -31313,7 +31313,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -31357,7 +31357,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -31389,7 +31389,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -31409,7 +31409,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, fingerprint 1f773816…6a03."
+    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -31421,7 +31421,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -31557,7 +31557,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -31852,7 +31852,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -31978,7 +31978,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -31994,7 +31994,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -32075,7 +32075,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -32091,7 +32091,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -32173,7 +32173,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -32189,7 +32189,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -32247,7 +32247,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -32263,7 +32263,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -32307,7 +32307,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -32339,7 +32339,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -32359,7 +32359,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, fingerprint 26565cfd…7c55."
+    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -32371,7 +32371,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -32507,7 +32507,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -32818,7 +32818,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -32932,7 +32932,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -32948,7 +32948,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -33017,7 +33017,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -33033,7 +33033,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -33103,7 +33103,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -33119,7 +33119,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -33165,7 +33165,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -33181,7 +33181,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -33225,7 +33225,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -33257,7 +33257,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -33277,7 +33277,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, fingerprint 26565cfd…7c55."
+    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -33289,7 +33289,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -33425,7 +33425,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -33720,7 +33720,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -33834,7 +33834,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -33850,7 +33850,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -33919,7 +33919,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -33935,7 +33935,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -34005,7 +34005,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -34021,7 +34021,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -34067,7 +34067,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -34083,7 +34083,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -34127,7 +34127,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -34159,7 +34159,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -34179,7 +34179,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, fingerprint 26565cfd…7c55."
+    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -34191,7 +34191,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -34327,7 +34327,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -34638,7 +34638,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -34764,7 +34764,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -34780,7 +34780,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -34838,7 +34838,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -34854,7 +34854,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -34912,7 +34912,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -34928,7 +34928,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -35019,7 +35019,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -35035,7 +35035,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -35051,7 +35051,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -35083,7 +35083,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -35103,7 +35103,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, fingerprint 561d7643…84ba."
+    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -35115,7 +35115,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -35251,7 +35251,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -35570,7 +35570,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -35684,7 +35684,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -35700,7 +35700,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -35746,7 +35746,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -35762,7 +35762,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -35808,7 +35808,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -35824,7 +35824,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -35903,7 +35903,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -35919,7 +35919,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -35935,7 +35935,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -35967,7 +35967,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -35987,7 +35987,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, fingerprint 561d7643…84ba."
+    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -35999,7 +35999,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -36135,7 +36135,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -36438,7 +36438,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -36552,7 +36552,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -36568,7 +36568,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -36614,7 +36614,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -36630,7 +36630,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -36676,7 +36676,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -36692,7 +36692,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -36771,7 +36771,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -36787,7 +36787,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-h",
@@ -36803,7 +36803,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -36835,7 +36835,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -36855,7 +36855,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, fingerprint 561d7643…84ba."
+    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -36867,7 +36867,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -37003,7 +37003,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -37283,7 +37283,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -37435,7 +37435,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -37451,7 +37451,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -37497,7 +37497,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -37513,7 +37513,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -37559,7 +37559,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -37575,7 +37575,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -37611,7 +37611,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -37643,7 +37643,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -37663,7 +37663,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, fingerprint 33066a3b…a8ea."
+    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -37675,7 +37675,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -37780,7 +37780,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -38076,7 +38076,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -38228,7 +38228,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -38244,7 +38244,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -38290,7 +38290,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -38306,7 +38306,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -38352,7 +38352,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -38368,7 +38368,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -38404,7 +38404,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -38436,7 +38436,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -38456,7 +38456,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, fingerprint 33066a3b…a8ea."
+    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -38468,7 +38468,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -38573,7 +38573,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -38869,7 +38869,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -39021,7 +39021,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39037,7 +39037,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -39083,7 +39083,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39099,7 +39099,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -39145,7 +39145,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39161,7 +39161,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -39197,7 +39197,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -39229,7 +39229,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -39249,7 +39249,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, fingerprint 33066a3b…a8ea."
+    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -39261,7 +39261,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -39366,7 +39366,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -39654,7 +39654,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -39810,7 +39810,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39826,7 +39826,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -39872,7 +39872,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39888,7 +39888,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -39934,7 +39934,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -39950,7 +39950,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -39986,7 +39986,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -40018,7 +40018,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -40038,7 +40038,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, fingerprint 66a57516…47ca."
+    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -40050,7 +40050,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -40155,7 +40155,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -40443,7 +40443,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -40599,7 +40599,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -40615,7 +40615,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -40661,7 +40661,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -40677,7 +40677,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -40723,7 +40723,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -40739,7 +40739,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -40775,7 +40775,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -40807,7 +40807,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -40827,7 +40827,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, fingerprint 66a57516…47ca."
+    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -40839,7 +40839,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -40944,7 +40944,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -41232,7 +41232,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z",
@@ -41388,7 +41388,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -41404,7 +41404,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -41450,7 +41450,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -41466,7 +41466,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -41512,7 +41512,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -41528,7 +41528,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2"
+    "text": "log entry 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -41564,7 +41564,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -41596,7 +41596,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -41616,7 +41616,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, fingerprint 66a57516…47ca."
+    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -41628,7 +41628,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -41733,7 +41733,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -42048,7 +42048,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -42200,7 +42200,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -42216,7 +42216,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -42285,7 +42285,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -42301,7 +42301,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -42371,7 +42371,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -42387,7 +42387,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -42433,7 +42433,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -42449,7 +42449,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -42485,7 +42485,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -42517,7 +42517,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -42537,7 +42537,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, fingerprint 30e8e1c4…5720."
+    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -42549,7 +42549,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -42685,7 +42685,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -43000,7 +43000,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -43152,7 +43152,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -43168,7 +43168,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -43237,7 +43237,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -43253,7 +43253,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -43323,7 +43323,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -43339,7 +43339,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -43385,7 +43385,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -43401,7 +43401,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -43437,7 +43437,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -43469,7 +43469,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -43489,7 +43489,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, fingerprint 30e8e1c4…5720."
+    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -43501,7 +43501,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -43637,7 +43637,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -43952,7 +43952,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z",
@@ -44104,7 +44104,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -44120,7 +44120,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -44189,7 +44189,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -44205,7 +44205,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 2 · leaf 1"
+    "text": "log entry 2 · summary slot 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -44275,7 +44275,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -44291,7 +44291,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1"
+    "text": "log entry 1"
    },
    {
     "at": ".cv-rcpt-step__n",
@@ -44337,7 +44337,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -44353,7 +44353,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 3 · leaf 2"
+    "text": "log entry 3 · summary slot 2"
    },
    {
     "at": ".cv-rcpt-h",
@@ -44389,7 +44389,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -44421,7 +44421,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -44441,7 +44441,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, fingerprint 30e8e1c4…5720."
+    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -44453,7 +44453,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -44589,7 +44589,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -44877,7 +44877,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -45003,7 +45003,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -45019,7 +45019,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -45063,7 +45063,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -45099,7 +45099,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -45119,7 +45119,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -45131,7 +45131,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -45174,7 +45174,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -45393,7 +45393,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -45507,7 +45507,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -45523,7 +45523,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -45567,7 +45567,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -45603,7 +45603,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -45623,7 +45623,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -45635,7 +45635,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -45678,7 +45678,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
@@ -45897,7 +45897,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "As of "
+    "text": "Status worked out  by the holder of this copy. This is not when the steps happened."
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -46011,7 +46011,7 @@
    },
    {
     "at": ".cv-rcpt-record__label",
-    "text": "Record"
+    "text": "Record ID"
    },
    {
     "at": ".cv-mono",
@@ -46027,7 +46027,7 @@
    },
    {
     "at": ".cv-mono cv-muted",
-    "text": "seq 1 · leaf 0"
+    "text": "log entry 1 · summary slot 0"
    },
    {
     "at": ".cv-rcpt-h",
@@ -46071,7 +46071,7 @@
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "text": "Checkpointed: the log's signed summary covers every step"
    },
    {
     "at": ".cv-rcpt-stamp__name",
@@ -46107,7 +46107,7 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
@@ -46127,7 +46127,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, fingerprint 724697a1…57af."
+    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a short code that changes if the proof file changes)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -46139,7 +46139,7 @@
    },
    {
     "at": ".cv-table",
-    "text": "StepWhatKindLog position (seq · leaf)RecordShown"
+    "text": "StepWhatKindPlace in the log (entry · summary slot)RecordShown"
    },
    {
     "at": "data-label=Step",
@@ -46182,7 +46182,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Proof fingerprint"
+    "text": "Proof fingerprint (a short code that changes if the proof file changes)"
    },
    {
     "at": ".cv-mono",
