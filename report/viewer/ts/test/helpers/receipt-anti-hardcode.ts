@@ -298,6 +298,13 @@ export function check(
         !new RegExp(`^deal\\.book\\.${which}(\\.|$)`).test(key)
       )
         fail(`book ${key} is not what keys ${signer} and ${matched} say`, el);
+    } else if (el.getAttribute("data-derive") === "opposite") {
+      // The other party's role word: its source is the agreement's own role, and the key names the other one.
+      const role = ref ? resolve(ref, inputs) : undefined;
+      const other =
+        role === "buyer" ? "seller" : role === "seller" ? "buyer" : undefined;
+      if (other === undefined || key !== `deal.party.${other}`)
+        fail(`party ${key} is not the opposite of ${JSON.stringify(role)} at ${ref}`, el);
     } else if (el.hasAttribute("data-derive")) {
       fail(`a pack node derived ${el.getAttribute("data-derive")}`, el);
     } else if (ref !== null) {
