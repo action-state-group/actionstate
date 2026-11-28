@@ -30,6 +30,14 @@ export const PACK_SHA256 = createHash("sha256")
   .update(PACK_BYTES)
   .digest("hex");
 
+/** The shared layer order and status words the scripts also carry (#448), its bytes and their SHA-256. */
+export const SHARED_PACK_BYTES = readFileSync(
+  resolve(process.cwd(), "src", "wording", "dealing.en.json"),
+);
+export const SHARED_PACK_SHA256 = createHash("sha256")
+  .update(SHARED_PACK_BYTES)
+  .digest("hex");
+
 /** One deal fixture: its bundle, capsulectl's report, and any checked side input. */
 export type Fixture = {
   readonly name: string;

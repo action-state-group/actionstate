@@ -37,12 +37,12 @@ words in its own pack, and this pack takes only the shared ones out of them.
 
 | Question | Met | Not met (raises the layer-1 warning) | Not checked or absent (neutral, no warning) |
 |---|---|---|---|
-| Rewritten? | Sealed and checkpointed | Changed after sealing | Sealed, not yet checkpointed |
-| Same story on both sides? | Confirmed by them | They recorded something different | Their copy not checked |
-| As offered? | As offered | Not as offered | No offer in this copy |
-| Who stands behind it? | Countersigned by {name}; "Countersigned by {name} · not listed as independent" when the signer's directory entry does not list it as independent of the parties (the receipt keeps its full sentence where it shows it today). {name} is "{role} · {short_key}" (the shortened key id the receipt already draws, never a full key) until a sealed record names the signer (evidencebook#1031) | (none) | Only your own signature (owner's copy); Only the holder's signature (copies for others) |
+| Rewritten? | Sealed and checkpointed | Changed after sealing | Sealed, not yet checkpointed; Checkpoint not checked |
+| Same story on both sides? | Confirmed by them | They recorded something different; Their agreement didn't verify | Their copy not checked |
+| As offered? | As offered | Not as offered | No offer in this copy; No term came due; Terms not settled yet |
+| Who stands behind it? | Countersigned by {name}; "Countersigned by {name} · not listed as independent" when the signer's directory entry does not list it as independent of the parties (the receipt keeps its full sentence where it shows it today). {name} is "{role} · {short_key}" (the shortened key id the receipt already draws, never a full key) until a sealed record names the signer (evidencebook#1031) | Countersignature didn't verify | Only your own signature (owner's copy); Only the holder's signature (copies for others); Countersignature not checked |
 
-Only the three not-met forms raise the warning in the verdict layer.
+Only the not-met forms raise the warning in the verdict layer: a failed signature check is a failed form, not a not-checked one (Sherlock2, ops 2cea6e0f). Each slot's words name its question, so the line never falls back to a bare "Didn't verify" or "Not checked here". On the receipt, "As offered" is read from a settled deal with every listed term met; a settled deal with a term not met reads "Not as offered", and "Not final yet" is only for a deal not yet settled.
 A witness adds "· Time-stamped {at}" to the end of the first answer; it is not a fifth slot.
 "Sealed" (`word.sealed`) stays the word for the signed step itself, so the Mesh steps line reads
 Sealed, then In a checkpoint (`word.in_checkpoint`), then Confirmed by them. One word per idea does not make

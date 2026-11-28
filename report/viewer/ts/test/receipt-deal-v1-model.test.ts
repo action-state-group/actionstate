@@ -148,11 +148,12 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     ]);
     expect(steps).toEqual([
       ["agree", "Deal agreed"],
-      ["settle", "Payment recorded as settled: 1,000 msat"],
       ["statement", "You said: Delivery: not met; Payment as agreed: met"],
       ["dispute", "You disputed delivery"],
       ["ruling", "Final ruling on delivery: not met, against the seller"],
       ["statement", "You recorded that the ruling on delivery reached you"],
+      // The payment steps are their own part of Technical details (#448).
+      ["settle", "Payment recorded as settled: 1,000 msat"],
     ]);
     // The ruling is not one of the bundle's records: its raw record is the module's, at L2.
     expect(
@@ -479,7 +480,7 @@ describe("the deal model: a full adjudicator copy (evidencebook#861)", () => {
     mod.render(m, { L0, L1: document.createElement("div"), L2, depth: "L2" });
     // A statement that names a ruling and states a term says both.
     expect(
-      L0.querySelector(`[data-step-record="${RECEIVED}"] .cv-rcpt-step__title`)
+      L2.querySelector(`[data-step-record="${RECEIVED}"] .cv-rcpt-step__title`)
         ?.textContent,
     ).toBe(
       "The other side recorded that the ruling on delivery reached them · The other side said: Delivery: not met",
@@ -669,7 +670,9 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       mod.render(m, { L0: out[0]!, L1: out[1]!, L2: out[2]!, depth: "L2" });
       out.forEach((el) =>
         el
-          .querySelectorAll("[data-hero-item], [data-hero-terms]")
+          .querySelectorAll(
+            "[data-hero-item], [data-hero-terms], [data-trust='as_offered']",
+          )
           .forEach((n) => n.remove()),
       );
       return out.map((el) => el.innerHTML).join("\n");

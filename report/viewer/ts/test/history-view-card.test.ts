@@ -382,7 +382,8 @@ describe("one source with the receipt", () => {
       ["card.proof.status.withheld", "deal.proof.status.withheld"],
       ["card.check.title", "deal.check.title"],
       ["card.check.expect", "deal.check.expect"],
-      ["card.not_proven.heading", "deal.section.not_proven"],
+      // "What this does not show" is the shared layer word now (layer.caveats in the dealing pack); the History
+      // card moves to it with the rest of #448, so the two are not held equal until then.
       ["card.not_proven.who.owner", "deal.not_proven.who"],
       ["card.footer.local", "deal.footer.times"],
       ["card.row.ruled", "deal.top.ruled_not_met"],

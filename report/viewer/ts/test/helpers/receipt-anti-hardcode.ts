@@ -25,7 +25,13 @@
  * input as the page checked it, a bundle pointer the bundle.
  */
 import { RECEIPT_CORE } from "../../src/receipt-core.generated.js";
-import { PACK_BYTES, PACK_SHA256, type Obj } from "./receipt-deal-v1-pages.js";
+import {
+  PACK_BYTES,
+  PACK_SHA256,
+  SHARED_PACK_BYTES,
+  SHARED_PACK_SHA256,
+  type Obj,
+} from "./receipt-deal-v1-pages.js";
 
 type Core = {
   WORDS: Record<string, string>;
@@ -181,7 +187,11 @@ export function resolve(ref: string, inputs: Inputs): unknown {
         ? (JSON.parse(PACK_BYTES.toString("utf8")) as Obj)["id"]
         : name === "sha256"
           ? PACK_SHA256
-          : undefined;
+          : name === "shared_id"
+            ? (JSON.parse(SHARED_PACK_BYTES.toString("utf8")) as Obj)["id"]
+            : name === "shared_sha256"
+              ? SHARED_PACK_SHA256
+              : undefined;
     default:
       return undefined;
   }

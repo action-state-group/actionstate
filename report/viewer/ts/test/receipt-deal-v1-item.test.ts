@@ -91,6 +91,9 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     expect(without.querySelector("[data-hero-terms]")).toBeNull();
     withOffer.querySelector("[data-hero-item]")?.remove();
     withOffer.querySelector("[data-hero-terms]")?.remove();
+    // The offer also answers the trust line's third question (As offered / No offer in this copy), by design (#448).
+    withOffer.querySelector('[data-trust="as_offered"]')?.remove();
+    without.querySelector('[data-trust="as_offered"]')?.remove();
     expect(withOffer.innerHTML).toBe(without.innerHTML);
   });
 

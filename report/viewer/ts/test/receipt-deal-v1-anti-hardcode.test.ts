@@ -134,7 +134,7 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
   });
   it("a source that names another value than the one shown", async () => {
     const p = await ruledPage();
-    const id = p.regions[1]!.querySelector(
+    const id = p.regions[2]!.querySelector(
       "[data-inventory-record] [data-ptr]",
     )!;
     id.setAttribute(
@@ -472,7 +472,7 @@ describe("a differential pair differs on the page exactly where its one member d
 describe("the check reads relations and rarer lines too", () => {
   it("a statement's named record re-pointed at another record the copy holds fails", async () => {
     const p = await ruledPage();
-    const node = p.regions[0]!.querySelector('[data-derive="named"]')!;
+    const node = p.regions[2]!.querySelector('[data-derive="named"]')!;
     const [digest, target] = node.getAttribute("data-ptr")!.split(" ");
     // Another record the copy holds: the dispute.
     const other =
@@ -518,7 +518,7 @@ describe("the check reads relations and rarer lines too", () => {
       ),
     ).not.toBeNull();
     // A report time the page does not read as a UTC instant is said as stored.
-    expect(p.regions[1]!.querySelector("[data-as-of]")!.textContent).toContain(
+    expect(p.regions[2]!.querySelector("[data-as-of]")!.textContent).toContain(
       "2026-11-27T14:51:23.250Z",
     );
   });
@@ -599,8 +599,10 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         expect(page).not.toMatch(
           /Only your side|Private: your copy|Order receipt|Sale receipt/,
         );
+        // The stamps are in Technical details (#448), the L2 region.
         expect(
-          region.querySelector('[data-stamp="time_stamped"]')!.textContent,
+          moduleRegions(root)[2]!.querySelector('[data-stamp="time_stamped"]')!
+            .textContent,
         ).toContain("Left out of this copy");
       });
     }
