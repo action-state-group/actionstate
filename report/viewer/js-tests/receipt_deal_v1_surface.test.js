@@ -285,7 +285,7 @@ describe("is this record intact, and check it yourself", () => {
       ["producer_signatures", "pass"], ["interval_coverage", "pass"], ["graph_closure", "pass"], ["per_record_membership", "pass"], ["checkpoint", "pass"],
       ["counterparty_half", "pass"], ["witnesses", "absent"],
     ]);
-    expect(q(host.L2, "[data-proof]").textContent).toBe("Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
+    expect(q(host.L2, "[data-proof]").textContent).toBe("Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
   });
 
@@ -302,13 +302,13 @@ describe("is this record intact, and check it yourself", () => {
     expect(q(host.L2, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
     // The downloaded file is checked by its own name, not the page's.
     expect(q(host.L2, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
-    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, fingerprint cb525e5c…b59a.");
+    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, proof fingerprint cb525e5c…b59a (a code that changes if the proof's records change; countersignatures are not counted).");
     const bare = await draw(bundleOf(SELLER, asKeep), { assurance: { verify_command: null } });
     expect(q(bare.host.L2, '[data-verify-command="page"]')).toBeNull();
     expect(q(bare.host.L2, '[data-verify-command="download"]')).not.toBeNull();
     // A producer selection capsulectl read INCOMPLETE expects that verdict, not VALID.
     const selection = await draw(bundleOf(SELLER, asKeep), { assurance: { verdict: "INCOMPLETE" } });
-    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, fingerprint cb525e5c…b59a.");
+    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a code that changes if the proof's records change; countersignatures are not counted).");
   });
 
   it("Download proof file saves the copy itself: its JCS, which is the file the page carries", async () => {
@@ -562,7 +562,7 @@ describe("#461: who and what, and capsulectl said once", () => {
       const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed", checks } });
       expect(row(failed.host).getAttribute("data-check-status")).toBe("fail");
       expect(lede(failed.host).getAttribute("data-proof")).toBe("failed");
-      expect(lede(failed.host).textContent).toBe("No. capsulectl verify failed a test when this page was made. The page shows its answers; it did not re-check by itself.");
+      expect(lede(failed.host).textContent).toBe("No. capsulectl verify, the command that checks this file, failed a test when this page was made. The page shows its answers; it did not re-check by itself.");
     }
   });
 
@@ -570,7 +570,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     for (const assurance of [{ checks: null }, { checks: null, counterparty_half: null, ...witnessed }]) {
       const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
       expect(q(host.L2, "[data-proof]").getAttribute("data-proof")).toBe("some");
-      expect(q(host.L2, "[data-proof]").textContent).toBe("These are the only answers capsulectl verify gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
+      expect(q(host.L2, "[data-proof]").textContent).toBe("These are the only answers capsulectl verify, the command that checks this file, gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
     }
     const nothing = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
     expect(q(nothing.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("none");

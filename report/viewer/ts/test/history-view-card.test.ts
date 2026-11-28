@@ -347,9 +347,6 @@ describe("one source with the receipt", () => {
       ["card.tag.private", "deal.surface.tag.private"],
       ["card.tag.shared", "deal.surface.tag.shared"],
       ["card.stamp.recorded", "deal.stamp.recorded"],
-      ["card.stamp.recorded.filled", "deal.stamp.recorded.filled"],
-      ["card.stamp.recorded.partial", "deal.stamp.recorded.partial"],
-      ["card.stamp.recorded.open", "deal.stamp.recorded.open"],
       ["card.stamp.recorded.not_checked", "deal.stamp.recorded.not_checked"],
       ["card.stamp.recorded.failed", "deal.stamp.recorded.failed"],
       ["card.stamp.time_stamped", "deal.stamp.time_stamped"],
@@ -367,9 +364,6 @@ describe("one source with the receipt", () => {
       ],
       ["card.stamp.countersigned.failed", "deal.stamp.countersigned.failed"],
       ["card.proof.heading", "deal.section.proof"],
-      ["card.proof.lede.passed", "deal.proof.lede.passed"],
-      ["card.proof.lede.partial", "deal.proof.lede.partial"],
-      ["card.proof.lede.failed", "deal.proof.lede.failed"],
       ["card.proof.producer_signatures", "deal.proof.producer_signatures"],
       ["card.proof.interval_coverage", "deal.proof.interval_coverage"],
       ["card.proof.graph_closure", "deal.proof.graph_closure"],
@@ -381,7 +375,8 @@ describe("one source with the receipt", () => {
       ["card.proof.status.absent", "deal.proof.status.absent"],
       ["card.proof.status.withheld", "deal.proof.status.withheld"],
       ["card.check.title", "deal.check.title"],
-      ["card.check.expect", "deal.check.expect"],
+      // The receipt glosses its stamp, proof ledes and "Expect" line for a buyer (#543); the History card's own
+      // explanations are its module's (#506), so those seven are not held equal until the card moves to them.
       // "What this does not show" is the shared layer word now (layer.caveats in the dealing pack); the History
       // card moves to it with the rest of #448, so the two are not held equal until then.
       ["card.not_proven.who.owner", "deal.not_proven.who"],
