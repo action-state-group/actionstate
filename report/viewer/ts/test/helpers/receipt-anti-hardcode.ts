@@ -304,7 +304,10 @@ export function check(
       const other =
         role === "buyer" ? "seller" : role === "seller" ? "buyer" : undefined;
       if (other === undefined || key !== `deal.party.${other}`)
-        fail(`party ${key} is not the opposite of ${JSON.stringify(role)} at ${ref}`, el);
+        fail(
+          `party ${key} is not the opposite of ${JSON.stringify(role)} at ${ref}`,
+          el,
+        );
     } else if (el.hasAttribute("data-derive")) {
       fail(`a pack node derived ${el.getAttribute("data-derive")}`, el);
     } else if (ref !== null) {

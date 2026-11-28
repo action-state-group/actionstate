@@ -575,8 +575,11 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
           "The parties' keys stay in the signed records, so a reader can link the same party across copies.",
         );
         // Each party by its role word and its key, shortened as record.short does; the other's role is derived.
-        const roleWord = (r: string): string => (r === "buyer" ? "Buyer" : "Seller");
-        expect(text).toContain(`${roleWord(holder)} · ${short(a.record.key_id)}`);
+        const roleWord = (r: string): string =>
+          r === "buyer" ? "Buyer" : "Seller";
+        expect(text).toContain(
+          `${roleWord(holder)} · ${short(a.record.key_id)}`,
+        );
         expect(text).toContain(
           `${roleWord(other(holder))} · ${short(a.payload.body.counterparty_key)}`,
         );
@@ -591,10 +594,12 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         // The audience is the page's own: no holder voice, and the withheld time is never "not witnessed".
         const page = textOf(root);
         expect(page).not.toMatch(/not witnessed|not time-stamped/i);
-        expect(page).not.toMatch(/Only your side|Private: your copy|Order receipt|Sale receipt/);
-        expect(region.querySelector('[data-stamp="time_stamped"]')!.textContent).toContain(
-          "Left out of this copy",
+        expect(page).not.toMatch(
+          /Only your side|Private: your copy|Order receipt|Sale receipt/,
         );
+        expect(
+          region.querySelector('[data-stamp="time_stamped"]')!.textContent,
+        ).toContain("Left out of this copy");
       });
     }
   }
@@ -608,14 +613,22 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         ] !== undefined;
       const line = region.querySelector('[data-audit="offer-left-out"]');
       expect(line !== null, f.name).toBe(!carried);
-      expect(region.querySelector("[data-hero-item]") !== null, f.name).toBe(carried);
+      expect(region.querySelector("[data-hero-item]") !== null, f.name).toBe(
+        carried,
+      );
       if (line)
         expect(line.textContent).toBe(
           "The item and quantity were left out because the signed offer carries a contact address.",
         );
     }
     expect(
-      ((AUDIT.find((f) => f.name === "audit/ask")!.bundle()["extensions"] as Obj)["x-deal-v1"] as { book: Obj }).book["offer"],
+      (
+        (
+          AUDIT.find((f) => f.name === "audit/ask")!.bundle()[
+            "extensions"
+          ] as Obj
+        )["x-deal-v1"] as { book: Obj }
+      ).book["offer"],
     ).toBeUndefined();
   });
   it("draws no record time and no named-witness column", async () => {
@@ -629,7 +642,10 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
   });
   it("is not drawn on a keep or counterparty copy", async () => {
     for (const name of ["keep-copy", "counterparty-copy"]) {
-      const { root } = await drawn(FIXTURES.find((f) => f.name === name)!, null);
+      const { root } = await drawn(
+        FIXTURES.find((f) => f.name === name)!,
+        null,
+      );
       expect(root.querySelector('[data-surface="audit"]'), name).toBeNull();
       expect(textOf(root)).not.toContain("outside reader");
     }
@@ -646,7 +662,9 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
     );
     expect(problemsOf(p).join("\n")).toMatch(/is not the opposite of/);
     derived.setAttribute("data-key", key);
-    const keyNode = p.regions[0]!.querySelector('[data-audit="parties"] [data-fmt="short"]')!;
+    const keyNode = p.regions[0]!.querySelector(
+      '[data-audit="parties"] [data-fmt="short"]',
+    )!;
     keyNode.textContent = "0123456789…abcd";
     expect(problemsOf(p).join("\n")).toMatch(/short of/);
   });
