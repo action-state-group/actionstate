@@ -107,7 +107,6 @@ const KNOWN_ENTRIES: readonly {
   readonly violation: string;
   readonly issue: string;
 }[] = [
-  { kinds: ALL_KINDS, widths: BOTH, violation: "toggle-depth", issue: "#548" },
   ...["capsulectl", "agent-action-capsule"].map((t) => ({
     kinds: ALL_KINDS,
     widths: BOTH,
