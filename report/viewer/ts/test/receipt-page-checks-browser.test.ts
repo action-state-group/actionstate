@@ -108,12 +108,29 @@ const KNOWN_ENTRIES: readonly {
   readonly issue: string;
 }[] = [
   { kinds: ALL_KINDS, widths: BOTH, violation: "toggle-depth", issue: "#548" },
+  ...["keep copy", "counterparty copy", "audit copy", "countersigned copy"].map(
+    (k) => ({
+      kinds: [k],
+      widths: BOTH,
+      violation: "tool-name-above-for-checkers:agent-action-capsule",
+      issue: "#549",
+    }),
+  ),
   {
-    kinds: ALL_KINDS,
+    kinds: ["ruled dispute"],
     widths: BOTH,
     violation: "tool-name-above-for-checkers:capsulectl",
     issue: "#549",
   },
+  ...(["counterparty copy", "ruled dispute", "audit copy"] as const).flatMap(
+    (k) =>
+      ["rewritten", "same_story", "as_offered", "stands_behind"].map((t) => ({
+        kinds: [k],
+        widths: ["393"],
+        violation: `first-screen-offscreen:trust:${t}`,
+        issue: "#551",
+      })),
+  ),
   {
     kinds: ALL_KINDS,
     widths: BOTH,
