@@ -37290,6 +37290,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -37336,44 +37348,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=met",
+    "text": "As offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -37580,6 +37599,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -37611,17 +37670,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -37853,20 +37902,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -37975,6 +38010,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -38044,6 +38083,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -38090,44 +38141,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=met",
+    "text": "As offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -38334,6 +38392,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -38365,17 +38463,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -38607,20 +38695,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -38729,6 +38803,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -38798,6 +38876,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -38844,44 +38934,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=met",
+    "text": "As offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -39088,6 +39185,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -39119,17 +39256,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -39361,20 +39488,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -39485,6 +39598,10 @@
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
    },
    {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
+   },
+   {
     "at": ".cv-section__title",
     "text": "Other records in this file"
    },
@@ -39544,6 +39661,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -39594,44 +39723,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=neutral",
+    "text": "No offer in this copy"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -39838,6 +39974,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -39869,17 +40045,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -40111,20 +40277,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -40233,6 +40385,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -40294,6 +40450,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -40344,44 +40512,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=neutral",
+    "text": "No offer in this copy"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -40588,6 +40763,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -40619,17 +40834,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -40861,20 +41066,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -40983,6 +41174,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -41044,6 +41239,18 @@
     "text": "@2026-11-06T09:00:00Z"
    },
    {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
+   },
+   {
     "at": ".cv-rcpt-lede data-audit=notice",
     "text": "Copy made for an outside reader: personal details removed"
    },
@@ -41094,44 +41301,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=neutral",
+    "text": "No offer in this copy"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-11-06T09:00:00Z",
+    "text": "@2026-11-06T09:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -41338,6 +41552,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -41369,17 +41623,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -41611,20 +41855,6 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-11-06T09:00:00Z",
-    "text": "@2026-11-06T09:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -41735,6 +41965,10 @@
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
    },
    {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
+   },
+   {
     "at": ".cv-section__title",
     "text": "Other records in this file"
    },
@@ -41793,6 +42027,10 @@
     "text": "Remedy: none ordered"
    },
    {
+    "at": ".cv-rcpt-warn data-warning=as_offered",
+    "text": "⚠️ Not as offered"
+   },
+   {
     "at": ".cv-rcpt-mood data-mood=not_as_agreed",
     "text": "Didn't go as agreed"
    },
@@ -41815,6 +42053,18 @@
    {
     "at": "data-time=2026-10-03T18:00:00Z",
     "text": "@2026-10-03T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
    },
    {
     "at": ".cv-rcpt-lede data-audit=notice",
@@ -41863,44 +42113,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=not_met",
+    "text": "Not as offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-10-03T18:00:00Z",
+    "text": "@2026-10-03T18:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -42216,6 +42473,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -42247,17 +42544,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -42520,20 +42807,6 @@
     "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-10-03T18:00:00Z",
-    "text": "@2026-10-03T18:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -42642,6 +42915,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -42702,6 +42979,10 @@
     "text": "Remedy: none ordered"
    },
    {
+    "at": ".cv-rcpt-warn data-warning=as_offered",
+    "text": "⚠️ Not as offered"
+   },
+   {
     "at": ".cv-rcpt-mood data-mood=not_as_agreed",
     "text": "Didn't go as agreed"
    },
@@ -42724,6 +43005,18 @@
    {
     "at": "data-time=2026-10-03T18:00:00Z",
     "text": "@2026-10-03T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
    },
    {
     "at": ".cv-rcpt-lede data-audit=notice",
@@ -42772,44 +43065,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=not_met",
+    "text": "Not as offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-10-03T18:00:00Z",
+    "text": "@2026-10-03T18:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -43125,6 +43425,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -43156,17 +43496,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -43429,20 +43759,6 @@
     "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-10-03T18:00:00Z",
-    "text": "@2026-10-03T18:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -43551,6 +43867,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",
@@ -43611,6 +43931,10 @@
     "text": "Remedy: none ordered"
    },
    {
+    "at": ".cv-rcpt-warn data-warning=as_offered",
+    "text": "⚠️ Not as offered"
+   },
+   {
     "at": ".cv-rcpt-mood data-mood=not_as_agreed",
     "text": "Didn't go as agreed"
    },
@@ -43633,6 +43957,18 @@
    {
     "at": "data-time=2026-10-03T18:00:00Z",
     "text": "@2026-10-03T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Dispute window ends"
+   },
+   {
+    "at": "data-time=2026-11-04T23:59:59Z",
+    "text": "@2026-11-04T23:59:59Z"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": " (23:59 UTC)"
    },
    {
     "at": ".cv-rcpt-lede data-audit=notice",
@@ -43681,44 +44017,51 @@
     "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
+    "text": "Sealed and checkpointed"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-trust data-surface=trust",
+    "text": " ·  ·  · "
    },
    {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed"
+    "at": ".cv-rcpt-trust__answer data-trust=same_story data-trust-state=neutral",
+    "text": "Their copy not checked"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
+    "at": ".cv-rcpt-trust__answer data-trust=as_offered data-trust-state=not_met",
+    "text": "Not as offered"
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": "Left out of this copy"
-   },
-   {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
-   },
-   {
-    "at": ".cv-rcpt-stamp__text",
-    "text": "Not countersigned"
+    "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
+    "text": "Only the holder's signature"
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "What happened, step by step"
+    "text": "What this does not show"
+   },
+   {
+    "at": ".cv-rcpt-list",
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+   },
+   {
+    "at": ".cv-rcpt-footer data-surface=footer",
+    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
+   },
+   {
+    "at": "data-time=2026-10-03T18:00:00Z",
+    "text": "@2026-10-03T18:00:00Z"
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Content"
    },
    {
     "at": ".cv-muted",
@@ -44034,6 +44377,46 @@
    },
    {
     "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "RECORDED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Checkpointed"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "TIME-STAMPED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
+    "text": " "
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": "Left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__name",
+    "text": "COUNTERSIGNED"
+   },
+   {
+    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
+    "text": " "
+   },
+   {
+    "at": ".cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
     "text": "Is this record intact?"
    },
    {
@@ -44065,17 +44448,7 @@
     "text": "Download proof file"
    },
    {
-    "at": ".cv-rcpt-h",
-    "text": "What this does not prove"
-   },
-   {
-    "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
+    "at": ".cv-section__title",
     "text": "For checkers: every sealed record"
    },
    {
@@ -44338,20 +44711,6 @@
     "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
    },
    {
-    "at": ".cv-rcpt-footer data-surface=footer",
-    "text": "Times are in your time zone. This is an audit copy of the holder's records, made for an outside reader. Records sealed after  are not in this receipt."
-   },
-   {
-    "at": "data-time=2026-10-03T18:00:00Z",
-    "text": "@2026-10-03T18:00:00Z"
-   }
-  ],
-  [
-   {
-    "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
-   },
-   {
     "at": ".cv-section__title",
     "text": "What this copy carries"
    },
@@ -44460,6 +44819,10 @@
    {
     "at": ".cv-muted",
     "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 9ca3634d7376377cbfdabe0a102304f9e49b5c37e1fa2c735a1671394542708d."
    },
    {
     "at": ".cv-section__title",

@@ -599,8 +599,10 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         expect(page).not.toMatch(
           /Only your side|Private: your copy|Order receipt|Sale receipt/,
         );
+        // The stamps are in Technical details (#448), the L2 region.
         expect(
-          region.querySelector('[data-stamp="time_stamped"]')!.textContent,
+          moduleRegions(root)[2]!.querySelector('[data-stamp="time_stamped"]')!
+            .textContent,
         ).toContain("Left out of this copy");
       });
     }
