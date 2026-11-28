@@ -720,11 +720,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -745,10 +753,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -1910,11 +1914,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -1935,10 +1947,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -3068,11 +3076,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -3093,10 +3109,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -3819,11 +3831,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -3844,10 +3864,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -4292,11 +4308,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -4317,10 +4341,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -4765,11 +4785,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -4790,10 +4818,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -5525,11 +5549,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -5550,10 +5582,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -6523,11 +6551,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -6548,10 +6584,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -7521,11 +7553,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -7546,10 +7586,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -8252,11 +8288,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -8277,10 +8321,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -8737,11 +8777,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -8762,10 +8810,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -9222,11 +9266,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -9247,10 +9299,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -9727,11 +9775,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -9752,10 +9808,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -10212,11 +10264,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -10237,10 +10297,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -10697,11 +10753,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -10722,10 +10786,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -11194,11 +11254,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -11219,10 +11287,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -11679,11 +11743,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -11704,10 +11776,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -12164,11 +12232,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -12189,10 +12265,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -12731,11 +12803,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -12756,10 +12836,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -13325,11 +13401,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -13350,10 +13434,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -13911,11 +13991,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -13936,10 +14024,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -14701,11 +14785,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -14734,10 +14826,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -15549,11 +15637,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -15582,10 +15678,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -16381,11 +16473,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -16414,10 +16514,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -17064,11 +17160,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -17089,10 +17193,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -17579,11 +17679,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -17604,10 +17712,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -18094,11 +18198,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -18119,10 +18231,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -18660,11 +18768,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -18685,10 +18801,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -19273,11 +19385,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -19298,10 +19418,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -19886,11 +20002,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -19911,10 +20035,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -20649,11 +20769,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -20674,10 +20802,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -21489,11 +21613,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -21514,10 +21646,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -22313,11 +22441,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -22338,10 +22474,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -23189,11 +23321,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -23214,10 +23354,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -24029,11 +24165,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -24054,10 +24198,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -24853,11 +24993,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -24878,10 +25026,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -25729,11 +25873,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -25754,10 +25906,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -26569,11 +26717,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -26594,10 +26750,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -27393,11 +27545,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -27418,10 +27578,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -28299,11 +28455,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -28324,10 +28488,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -29173,11 +29333,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -29198,10 +29366,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -30031,11 +30195,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -30056,10 +30228,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -30937,11 +31105,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -30962,10 +31138,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -31811,11 +31983,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -31836,10 +32016,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -32669,11 +32845,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -32694,10 +32878,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -33549,11 +33729,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -33574,10 +33762,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -34389,11 +34573,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -34414,10 +34606,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -35213,11 +35401,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -35238,10 +35434,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -35981,11 +36173,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -36006,10 +36206,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -36741,11 +36937,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -36766,10 +36970,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -37501,11 +37701,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -37526,10 +37734,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -38257,11 +38461,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -38282,10 +38494,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -39013,11 +39221,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -39038,10 +39254,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -39769,11 +39981,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -39794,10 +40014,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -40653,11 +40869,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -40678,10 +40902,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -41561,11 +41781,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -41586,10 +41814,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -42469,11 +42693,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -42494,10 +42726,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -43115,11 +43343,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -43140,10 +43376,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -43608,11 +43840,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -43633,10 +43873,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",
@@ -44101,11 +44337,19 @@
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
-    "text": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself."
+    "text": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself."
    },
    {
     "at": "data-cites-core=checks",
-    "text": "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”."
+    "text": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -44126,10 +44370,6 @@
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Download proof file"
-   },
-   {
-    "at": ".cv-section__title",
-    "text": "For checkers: every sealed record"
    },
    {
     "at": ".cv-table",

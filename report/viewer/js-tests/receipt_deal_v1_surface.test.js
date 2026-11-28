@@ -278,6 +278,19 @@ describe("what happened, step by step", () => {
 });
 
 describe("is this record intact, and check it yourself", () => {
+  it("the tool is named once, under For checkers, before the command; nothing above it names a tool or a command (#549)", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const checkers = [...host.L2.querySelectorAll("section")].find((x) => /^For checkers/.test((x.querySelector("h3,h4,summary") || {}).textContent || ""));
+    expect(checkers).toBeTruthy();
+    const tool = checkers.textContent.indexOf("The verifier is capsulectl.");
+    expect(tool).toBeGreaterThanOrEqual(0);
+    expect(checkers.textContent.indexOf("capsulectl deal verify")).toBeGreaterThan(tool);
+    const above = host.L0.textContent + host.L2.textContent.slice(0, host.L2.textContent.indexOf(checkers.textContent));
+    const hit = above.match(/.{60}capsulectl.{60}/i);
+    expect(hit && hit[0]).toBeNull();
+    expect(q(host.L2, '[data-surface="proof"] [data-surface="check"]')).toBeNull();
+  });
+
   it("each check as capsulectl verify reported it, the time stamp row from the same decision as the stamp", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     const shown = [...host.L2.querySelectorAll("[data-check]")].map((r) => [r.getAttribute("data-check"), r.getAttribute("data-check-status")]);
@@ -285,7 +298,7 @@ describe("is this record intact, and check it yourself", () => {
       ["producer_signatures", "pass"], ["interval_coverage", "pass"], ["graph_closure", "pass"], ["per_record_membership", "pass"], ["checkpoint", "pass"],
       ["counterparty_half", "pass"], ["witnesses", "absent"],
     ]);
-    expect(q(host.L2, "[data-proof]").textContent).toBe("Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
+    expect(q(host.L2, "[data-proof]").textContent).toBe("Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
   });
 
@@ -522,7 +535,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     }
   });
 
-  it("item 2: capsulectl is said at most once above the fold; the proof panel, in Technical details, carries the attribution, on own, shared, seller and buyer copies", async () => {
+  it("item 2: capsulectl is said at most once above the fold; the proof panel, in Technical details, carries the attribution as the verifier (#549), on own, shared, seller and buyer copies", async () => {
     const cases = [
       await draw(bundleOf(SELLER, asKeep), { assurance: witnessed }),
       await draw(bundleOf(SELLER)),
@@ -533,7 +546,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     ];
     for (const { host } of cases) {
       expect(attributions(host)).toBeLessThanOrEqual(1);
-      expect(q(host.L2, '[data-surface="proof"] [data-proof]').textContent).toContain("capsulectl verify");
+      expect(q(host.L2, '[data-surface="proof"] [data-proof]').textContent).toMatch(/\bthe verifier\b/i);
     }
   });
 
@@ -562,7 +575,7 @@ describe("#461: who and what, and capsulectl said once", () => {
       const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed", checks } });
       expect(row(failed.host).getAttribute("data-check-status")).toBe("fail");
       expect(lede(failed.host).getAttribute("data-proof")).toBe("failed");
-      expect(lede(failed.host).textContent).toBe("No. capsulectl verify failed a test when this page was made. The page shows its answers; it did not re-check by itself.");
+      expect(lede(failed.host).textContent).toBe("No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.");
     }
   });
 
@@ -570,7 +583,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     for (const assurance of [{ checks: null }, { checks: null, counterparty_half: null, ...witnessed }]) {
       const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
       expect(q(host.L2, "[data-proof]").getAttribute("data-proof")).toBe("some");
-      expect(q(host.L2, "[data-proof]").textContent).toBe("These are the only answers capsulectl verify gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
+      expect(q(host.L2, "[data-proof]").textContent).toBe("These are the only answers the verifier gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
     }
     const nothing = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
     expect(q(nothing.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("none");

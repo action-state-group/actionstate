@@ -409,9 +409,12 @@ export async function violations(
           `1:card row ${claim.id}:${claim.status} is not capsulectl's (${String(want)})`,
         );
     }
-    // Attribution: the lede says capsulectl verify answered and the page did not re-check.
-    if (shown.lede === null || !/capsulectl verify/u.test(shown.lede.text))
-      add("1:card rows carry no capsulectl attribution");
+    // Attribution: the lede says the verifier answered and the page did not re-check. It names no tool:
+    // capsulectl is named once, under "For checkers" (Sherlock2, #549).
+    if (shown.lede === null || !/\bthe verifier\b/iu.test(shown.lede.text))
+      add("1:card rows carry no verifier attribution");
+    else if (/capsulectl/u.test(shown.lede.text))
+      add("1:card lede names a tool above the check line");
     // The lede sums capsulectl's answer: failed, passed every test, or partial.
     const verify = machine["verify"] as Obj;
     const want =
@@ -980,7 +983,7 @@ describe.skipIf(executablePath === undefined)(
           })),
         ).toMatch(/report for another bundle/u);
       });
-      it("a card row that is not capsulectl's answer, and a card with no attribution", async () => {
+      it("a card row that is not the verifier's answer, and a card with no attribution", async () => {
         const p = await clean("History card / person-shared");
         expect(
           await after(p, (s) => ({
@@ -990,7 +993,7 @@ describe.skipIf(executablePath === undefined)(
             ),
             lede: null,
           })),
-        ).toMatch(/no capsulectl attribution/u);
+        ).toMatch(/no verifier attribution/u);
         const q = await clean(
           "History card / person-shared, graph_closure not answered",
         );

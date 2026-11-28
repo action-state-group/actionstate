@@ -85,11 +85,11 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       "capsulectl-witnesses",
     ]);
     expect(rows[0]!.textContent).toBe(
-      "Signed by the agent's device: passed, as capsulectl verify reported it. This page also ran this check itself, in the list above.",
+      "Signed by the agent's device: passed, as the verifier reported it. This page also ran this check itself, in the list above.",
     );
     // A test the page does not run says so.
     expect(rows[5]!.textContent).toBe(
-      "Witness time stamp: not run on this copy, as capsulectl verify reported it. This page did not run this check.",
+      "Witness time stamp: not run on this copy, as the verifier reported it. This page did not run this check.",
     );
     // The module draws no list of its own: its panel cites the core's.
     expect(root.querySelector(".cv-rcpt-proof")).toBeNull();
@@ -99,7 +99,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     );
     expect(cite?.getAttribute("href")).toBe("#cv-checked");
     expect(cite?.textContent).toBe(
-      "Each check, and whether capsulectl verify or this page ran it, is listed under “How this page was checked”.",
+      "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”.",
     );
     // The panel's own summary stays, and so does the banner's count, which
     // is the section's.

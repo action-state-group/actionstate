@@ -177,7 +177,10 @@ whole page from shaped input (`ts/src/history-view.ts:3012` `historyViewHtml`, `
 
 1. **It says what it checked, with who ran each check.** Every check the page names has a status
    and an attribution taken from the core's one check list (`receipt-view-model.md` section 3):
-   run in this browser, reported by capsulectl (`report: checks`), or not run. Cases: checks the
+   run in this browser, reported by the verifier (capsulectl's `report: checks`), or not run. Nothing above
+   "For checkers" names a tool or a command: above it the page says "the verifier" (Sherlock2, #549,
+   ops evidence-network u299); the one line under "For checkers" that names the tool (capsulectl) comes before
+   the command that re-checks it. Cases: checks the
    page ran; checks only capsulectl reported; a check absent from both; a failed check; a withheld
    input; and a verifier report for another bundle, which the page must refuse
    (`ts/src/verifier-report.ts:4-18`). A "this page checked it" line over a reported-only check
