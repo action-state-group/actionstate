@@ -18863,7 +18863,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("f81999263cd2901608e0c3f2d69cbc295700ca26");
+    return commitPrefix("eda90c20197a991941bf52935e8c9661802bcd4f");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -31413,6 +31413,7 @@ ${pad.repeat(depth)}`;
       "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}",
       "trust.rewritten.not_met": "Changed after sealing",
       "trust.rewritten.not_checked": "Checkpoint not checked",
+      "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.",
       "trust.same_story.met": "Confirmed by them",
       "trust.same_story.not_met": "They recorded something different",
       "trust.same_story.failed": "Their agreement didn't verify",
@@ -31429,6 +31430,8 @@ ${pad.repeat(depth)}`;
       "trust.stands_behind.not_met": "Only the holder's signature",
       "trust.stands_behind.failed": "Countersignature didn't verify",
       "trust.stands_behind.not_checked": "Countersignature not checked",
+      "trust.stands_behind.unsigned": "No signature on this card",
+      "trust.stands_behind.signature_not_checked": "Signature not checked",
       "word.sealed": "Sealed",
       "word.in_checkpoint": "In a checkpoint",
       "word.time_stamped": "Time-stamped",
@@ -32429,8 +32432,8 @@ ${pad.repeat(depth)}`;
       const oc2 = obj4.outcomes;
       const say2 = dealingSay;
       const checkpoint = m ? proof["checkpoint"] : void 0;
-      const sealedKey = !m ? "trust.rewritten.not_checked" : checkpoint === void 0 ? "trust.rewritten.not_checked" : checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checkpointed";
-      const stamped = owner && m !== void 0 && proof["witnesses"] === "pass" && witnessAt !== void 0 && (sealedKey === "trust.rewritten.met" || sealedKey === "trust.rewritten.not_checkpointed");
+      const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
+      const stamped = owner && m !== void 0 && proof["witnesses"] === "pass" && witnessAt !== void 0 && sealedKey === "trust.rewritten.met";
       const rewritten = stamped ? (() => {
         const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
           at: "\0"
@@ -32438,16 +32441,24 @@ ${pad.repeat(depth)}`;
         return [pre, time2(witnessAt), post];
       })() : [say2(sealedKey)];
       const deals = obj4.deals;
-      const both = deals !== void 0 && deals.length > 0 && deals.every((d) => d.bothHalves);
+      const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
+        (c) => proof[c] === "pass"
+      );
+      const disagree = deals !== void 0 && deals.some((d) => d.terms?.some((t) => t.status === "in_disagreement"));
+      const both = verified && deals !== void 0 && deals.length > 0 && deals.every((d) => d.bothHalves);
+      const signaturePass = m ? proof["producer_signatures"] === "pass" : mod3?.signature.status === "PASS";
+      const unsigned = !m && mod3?.signature.status === "NOT_PRESENT";
       return {
         rewritten: {
           state: sealedKey === "trust.rewritten.not_met" ? "not_met" : sealedKey === "trust.rewritten.met" ? "met" : "neutral",
           text: rewritten
         },
-        same_story: {
+        same_story: disagree ? { state: "not_met", text: [say2("trust.same_story.not_met")] } : {
           state: both ? "met" : "neutral",
           text: [
-            say2(both ? "trust.same_story.met" : "trust.same_story.not_checked")
+            say2(
+              both ? "trust.same_story.met" : "trust.same_story.not_checked"
+            )
           ]
         },
         as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? { state: "neutral", text: [say2("trust.as_offered.none_due")] } : { state: "met", text: [say2("trust.as_offered.met")] },
@@ -32455,7 +32466,7 @@ ${pad.repeat(depth)}`;
           state: "neutral",
           text: [
             say2(
-              owner ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met"
+              signaturePass ? owner ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met" : unsigned ? "trust.stands_behind.unsigned" : "trust.stands_behind.signature_not_checked"
             )
           ]
         }
@@ -32463,19 +32474,29 @@ ${pad.repeat(depth)}`;
     };
     const answers = failed3 ? void 0 : trustAnswers();
     const trustLine = answers === void 0 ? null : el13(
-      "p",
-      { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
-      ...DEALING_WORDING.trust.flatMap((q, i) => {
-        const a = answers[q];
-        return [
-          ...i > 0 ? [" \xB7 "] : [],
-          el13(
-            "span",
-            { "data-trust": q, "data-trust-state": a.state },
-            ...a.text
-          )
-        ];
-      })
+      "div",
+      { class: "cvh-trust-block" },
+      el13(
+        "p",
+        { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
+        ...DEALING_WORDING.trust.flatMap((q, i) => {
+          const a = answers[q];
+          return [
+            ...i > 0 ? [" \xB7 "] : [],
+            el13(
+              "span",
+              { "data-trust": q, "data-trust-state": a.state },
+              ...a.text
+            )
+          ];
+        })
+      ),
+      // The one gloss on "Sealed" and "Checkpointed", under the line (Sherlock2, ops a556a39b).
+      el13(
+        "p",
+        { class: "cvh-note", "data-history": "trust-gloss" },
+        dealingSay("trust.rewritten.gloss")
+      )
     );
     const trustWarnings = answers === void 0 ? [] : DEALING_WORDING.trust.flatMap((q) => {
       const a = answers[q];
