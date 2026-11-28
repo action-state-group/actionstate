@@ -11,6 +11,7 @@
 //   * the steps are the records the copy carries, each once, each opening to what it records;
 //   * the proof panel is capsulectl's answer per check; the stamps each from their own evidence;
 //   * a shared copy, or a page shown to others, never says "your" or shows the holder's time.
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -251,9 +252,13 @@ describe("what happened, step by step", () => {
   it("a shared copy, or the holder's copy shown to others, shows no record time (Sherlock2, u239)", async () => {
     for (const drawn of [await draw(bundleOf(SELLER)), await draw(bundleOf(SELLER, asKeep), { carrier: "report" })]) {
       // The report's own "as of" time is the holder's report's, shown on every copy as before; a record's is not.
-      expect(drawn.host.L2.querySelector('[data-surface="steps"] [data-time]') === null).toBe(true);
+      // Both parts of Technical details (Content and Payment steps) hold step rows, and none shows a record time.
+      for (const part of ["steps", "payment-steps"]) {
+        expect(drawn.host.L2.querySelectorAll(`[data-surface="${part}"] .cv-rcpt-step__time`).length).toBeGreaterThan(0);
+        expect(drawn.host.L2.querySelector(`[data-surface="${part}"] [data-time]`) === null).toBe(true);
+        expect([...drawn.host.L2.querySelectorAll(`[data-surface="${part}"] .cv-rcpt-step__time`)].every((e) => e.textContent === "")).toBe(true);
+      }
       expect(drawn.host.L0.querySelector('[data-card="paid"] [data-time]') === null).toBe(true);
-      expect([...drawn.host.L0.querySelectorAll(".cv-rcpt-step__time")].every((e) => e.textContent === "")).toBe(true);
     }
     const own = await draw(bundleOf(SELLER, asKeep));
     expect(q(own.host.L2, '[data-step="1"] .cv-rcpt-step__time [data-time]').getAttribute("data-time")).toBe("2026-11-25T14:31:25Z");
@@ -487,6 +492,10 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
       expect(overflow).toEqual([]);
       const cards = await tab.evaluate(`getComputedStyle(document.querySelector('.cv-rcpt-cards')).gridTemplateColumns.split(' ').length`);
       expect(cards).toBeGreaterThanOrEqual(1);
+      // The verdict's amount is the largest text on the first screen (#448): bigger than the sentence beside it and the cards.
+      const sizes = await tab.evaluate(`(() => { const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize); return [px('.cv-rcpt-amount'), px('.cv-rcpt-headline'), px('.cv-rcpt-card__value')]; })()`);
+      expect(sizes[0]).toBeGreaterThan(sizes[1]);
+      expect(sizes[0]).toBeGreaterThan(sizes[2]);
     }, 60000);
   }
 });
@@ -861,6 +870,43 @@ describe("#448: the shared layer order and trust line", () => {
     const { host } = await draw(bundleOf(SELLER, ruled));
     expect(q(host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.not_met"));
     expect(q(host.L0, '[data-warning="as_offered"]')).not.toBeNull();
+  });
+
+  it("'As offered' needs the offer on this page and every listed term met: not from an offer the page leaves out, not from withheld terms", async () => {
+    const OFFER_DIR = join(DATA, "offer");
+    const KEEP = JSON.parse(readFileSync(join(OFFER_DIR, "keep-copy.bundle.json"), "utf8"));
+    const OFFER = JSON.parse(readFileSync(join(OFFER_DIR, "offer.json"), "utf8"));
+    const asked = (host) => q(host.L0, '[data-trust="as_offered"]').textContent;
+    // The holder's own page, an offer capsulectl gave, a settled deal: As offered.
+    const own = await draw(structuredClone(KEEP), { assurance: { deal_offer: OFFER } });
+    expect([label("trust.as_offered.met"), "Not final yet"]).toContain(asked(own.host));
+    // An offer the page leaves out (a carried report, a page for others) is not claimed.
+    for (const carrier of ["report", "page"]) {
+      const { host } = await draw(structuredClone(KEEP), { assurance: { deal_offer: OFFER }, carrier });
+      expect(asked(host)).toBe(label("trust.as_offered.absent"));
+    }
+    // An adjudicator's copy withholds the terms: nothing there decides that the offer was met.
+    const adj = (c) => ({ ...c, audience: "adjudicator", rows_state: "withheld", rows: [] });
+    const b = bundleOf(KEEP, adj, (x) => { x.extensions["x-deal-v1"].book.relied_on = {}; });
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", { ...envOf(), audience: "adjudicator", assurance: () => ({ ...envOf().assurance(), deal_offer: OFFER }) });
+    const ctx = { bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const host = renderInto(lib, module, await module.buildModel(ctx), "L2");
+    expect(asked(host)).not.toBe(label("trust.as_offered.met"));
+  });
+
+  it("a failed check of the other side's agreement or of a countersignature is said, but is not one of the three warnings", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed" } });
+    expect(q(host.L0, '[data-trust="same_story"]').getAttribute("data-trust-state")).toBe("neutral");
+    expect(host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+  });
+
+  it("the page names the shared pack beside the receipt's own", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const text = host.L2.textContent;
+    expect(text).toContain("capsuleviewer.receipt.wording.en/v1");
+    expect(text).toContain(PACK.id);
+    expect(text).toContain(createHash("sha256").update(readFileSync(join(ROOT, "ts", "src", "wording", "dealing.en.json"))).digest("hex"));
   });
 
   it("the verdict carries the amount beside its sentence; the facts carry the dispute window", async () => {

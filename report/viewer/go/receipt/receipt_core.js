@@ -4359,6 +4359,8 @@
     if (r.counterparty_layer !== null) rest.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
     if (r.witnesses !== null) rest.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
     rest.push(this.note(w("wording.provenance", { id: this.val(PACK.id, { pack: "id" }), sha: PACK.sha256 ? this.val(PACK.sha256, { pack: "sha256" }) : this.dash() })));
+    // The shared layer order and status words are a second pack the page draws from (#448): named the same way.
+    rest.push(this.note(w("wording.provenance", { id: this.val(SHARED_PACK.id, { pack: "shared_id" }), sha: SHARED_PACK.sha256 ? this.val(SHARED_PACK.sha256, { pack: "shared_sha256" }) : this.dash() })));
     out.push(kit.section(w("deal.section.rests"), rest, 3));
     return out;
   };
@@ -4526,6 +4528,9 @@
   // The row of the report a term id names, for where its words were read.
   function rowOf(model, id) { return model.rows.find(function (r) { return r.id === id; }) || null; }
 
+  // An offer field this page may show: the copy's own, or one capsulectl gave beside it only on the holder's own page.
+  // The hero and the trust line's "As offered" answer both read it, so neither claims an offer the page left out.
+  P.offerShown = function (model, v) { return v !== null && (v.src.report !== "deal_offer" || this.ownPage(model)); };
   P.topLine = function (model, verdict, warnings) {
     var d = this.d;
     var key = "deal.top." + verdict.line;
@@ -4544,7 +4549,7 @@
     // items 2 and 5); one capsulectl
     // gave beside the copy (deal_offer) is not in it, so only the holder's own page shows it.
     var self = this;
-    var shown = function (v) { return v !== null && (v.src.report !== "deal_offer" || self.ownPage(model)); };
+    var shown = function (v) { return self.offerShown(model, v); };
     if (shown(model.item)) line.push(this.p(w("deal.hero.item", { item: this.val(model.item.value, model.item.src, "trim") }), { class: "cv-rcpt-lede", "data-hero-item": "" }));
     // The offer's quantity and price, under the same rule (u561 item 2): each only when the offer states it.
     var terms = [];
@@ -4609,21 +4614,27 @@
         return { state: recorded.state === "filled" ? "met" : "neutral", text: w(key) };
       },
       same_story: function () {
-        if (model.counterparty_half === "failed") return { state: "not_met", text: w("deal.stamp.recorded.failed") };
+        // A failed check of their signed agreement is not "they recorded something different": only a disagreement
+        // warns. The failure is said here, in the receipt's own words, and in full under Technical details.
+        if (model.counterparty_half === "failed") return { state: "neutral", text: w("deal.stamp.recorded.failed") };
         if (rows.some(function (r) { return r.status === "in_disagreement"; })) return { state: "not_met", text: w("trust.same_story.not_met") };
         if (model.counterparty_half === "verified") return { state: "met", text: w("trust.same_story.met") };
         return { state: "neutral", text: w("trust.same_story.not_checked") };
       },
       as_offered: function () {
         if (verdict.line === "ruled_not_met") return { state: "not_met", text: w("trust.as_offered.not_met") };
-        if (model.item === null && model.quantity === null && model.price === null) return { state: "neutral", text: w("trust.as_offered.absent") };
-        if (verdict.mood === "done" || verdict.line === "settled") return { state: "met", text: w("trust.as_offered.met") };
+        var offered = [model.item, model.quantity, model.price].some(function (v) { return self.offerShown(model, v); });
+        if (!offered) return { state: "neutral", text: w("trust.as_offered.absent") };
+        // "As offered" only on evidence the page shows: the deal settled and every listed term met (by agreement, no
+        // contest, or a ruling); withheld or no rows decide nothing, so the answer stays neutral.
+        var met = function (r) { return r.status === "ruled" ? r.ruling !== null && r.ruling.value === "met" : r.value === "met" && (r.status === "agreed" || r.status === "uncontested"); };
+        if (model.settled && rows.length > 0 && rows.every(met)) return { state: "met", text: w("trust.as_offered.met") };
         return { state: "neutral", text: w("deal.trust.not_final") };
       },
       stands_behind: function () {
         var counter = self.countersigned(model);
         if (counter.state === "filled") return { state: "met", text: w(counter.words === "filled_copy_not_listed" ? "trust.stands_behind.met.not_independent" : "trust.stands_behind.met", { name: counter.signer }) };
-        if (counter.state === "failed") return { state: "not_met", text: w("deal.stamp.countersigned.failed") };
+        if (counter.state === "failed") return { state: "neutral", text: w("deal.stamp.countersigned.failed") };
         if (counter.state === "not_checked") return { state: "neutral", text: w("deal.stamp.countersigned.not_checked") };
         return { state: "neutral", text: w(ownPage ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met") };
       },
