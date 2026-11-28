@@ -30,7 +30,7 @@ import (
 
 // Commit is the capsule-viewer commit the runtime was built from. The page's
 // "Verified by" line names it.
-const Commit = "6d3b9283be745ba7687900d9b368aa2452415a15"
+const Commit = "732f69dd2713ba024408a41de4a14edca3153cdf"
 
 var (
 	// IIFE is the runtime's bytes, for go/emitter's runtime argument.
