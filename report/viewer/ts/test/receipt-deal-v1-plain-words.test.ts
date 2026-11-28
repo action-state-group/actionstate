@@ -118,20 +118,20 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       );
     }
     expect(e["deal.check.expect"]).toContain(
-      "a short code that changes if the proof file changes",
+      "a code that changes if the proof changes at all",
     );
     expect(e["deal.inventory.fingerprint"]).toContain(
-      "changes if the proof file changes",
+      "changes if the proof changes at all",
     );
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
-    expect(e["deal.drawer.leaf"]).toBe("summary slot {leaf}");
+    expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
     for (const k of [
       "deal.stamp.recorded.filled",
       "deal.stamp.recorded.partial",
       "deal.stamp.recorded.open",
     ]) {
-      expect(e[k], k).toContain("the log's signed summary");
+      expect(e[k], k).toMatch(/signed summary of the log|the log's signed summary/);
     }
     for (const k of ["deal.proof.witness.note", "deal.proof.witness.note.report"]) {
       expect(e[k], k).toMatch(/does not link to/);
