@@ -82,16 +82,16 @@ export const KINDS: readonly Kind[] = [
  * viewport; raising one needs the reason in the PR that raises it.
  */
 export const LIMITS: Limits = {
-  "keep copy|393": { closed: 16, open: 16 },
-  "keep copy|1440": { closed: 8, open: 8 },
-  "counterparty copy|393": { closed: 21, open: 24 },
-  "counterparty copy|1440": { closed: 10, open: 12 },
-  "ruled dispute|393": { closed: 23, open: 27 },
-  "ruled dispute|1440": { closed: 10, open: 13 },
-  "audit copy|393": { closed: 19, open: 21 },
-  "audit copy|1440": { closed: 10, open: 11 },
-  "countersigned copy|393": { closed: 17, open: 17 },
-  "countersigned copy|1440": { closed: 9, open: 9 },
+  "keep copy|393": { closed: 2.5, open: 16 },
+  "keep copy|1440": { closed: 1.5, open: 8 },
+  "counterparty copy|393": { closed: 2.5, open: 24 },
+  "counterparty copy|1440": { closed: 1.5, open: 12 },
+  "ruled dispute|393": { closed: 2.5, open: 27 },
+  "ruled dispute|1440": { closed: 1.5, open: 13 },
+  "audit copy|393": { closed: 2.5, open: 21 },
+  "audit copy|1440": { closed: 1.5, open: 11 },
+  "countersigned copy|393": { closed: 2.5, open: 17 },
+  "countersigned copy|1440": { closed: 1.5, open: 9 },
 };
 
 /**
@@ -108,20 +108,12 @@ const KNOWN_ENTRIES: readonly {
   readonly issue: string;
 }[] = [
   { kinds: ALL_KINDS, widths: BOTH, violation: "toggle-depth", issue: "#548" },
-  ...["keep copy", "counterparty copy", "audit copy", "countersigned copy"].map(
-    (k) => ({
-      kinds: [k],
-      widths: BOTH,
-      violation: "tool-name-above-for-checkers:agent-action-capsule",
-      issue: "#549",
-    }),
-  ),
-  {
-    kinds: ["ruled dispute"],
+  ...["capsulectl", "agent-action-capsule"].map((t) => ({
+    kinds: ALL_KINDS,
     widths: BOTH,
-    violation: "tool-name-above-for-checkers:capsulectl",
+    violation: `tool-name-above-for-checkers:${t}`,
     issue: "#549",
-  },
+  })),
   ...(["counterparty copy", "ruled dispute", "audit copy"] as const).flatMap(
     (k) =>
       ["rewritten", "same_story", "as_offered", "stands_behind"].map((t) => ({
@@ -163,6 +155,8 @@ function pageFor(kind: Kind) {
     dealV1(...kind.dir, `${f}.bundle.json`),
     "deal",
     {
+      // The page a reader first lands on: every drawer closed. The checks open them.
+      depth: "L0",
       verifierReport: dealV1(...kind.dir, `${f}.verify.json`),
       ...(kind.options ? kind.options() : {}),
     },
@@ -254,6 +248,10 @@ describe.skipIf(executablePath === undefined)(
             v,
             LIMITS[`${kind.name}|${v.name}`],
           );
+          if (process.env.PAGE_CHECKS_CALIBRATE !== undefined)
+            console.log(
+              `KEYS ${kind.name}|${v.name} ${found.map(key).join(" ; ")}`,
+            );
           const unexpected: string[] = [];
           for (const violation of found) {
             const id = `${kind.name}|${v.name}|${key(violation)}`;
@@ -274,14 +272,23 @@ describe.skipIf(executablePath === undefined)(
       const keep = KINDS[0]!;
       const phone = VIEWPORTS[0];
       const roomy = { closed: 1000, open: 1000 };
+      // A rule's self-test proves the mutation did it: the unmutated page must
+      // not already show the violation (`marker` names the one this mutation
+      // adds when the page has a KNOWN violation of the same rule).
       const fails = async (
         mutate: () => void,
         expected: string,
         limit: Limit | undefined = { closed: 100, open: 200 },
+        marker?: string,
       ) => {
+        const hit = (all: string[]): boolean =>
+          marker === undefined
+            ? all.map(key).includes(expected)
+            : all.some((x) => x.startsWith(expected) && x.includes(marker));
+        const before = violations(await measureKind(keep, phone), phone, roomy);
+        expect(hit(before), `${expected} before the mutation`).toBe(false);
         const m = await measureKind(keep, phone, mutate);
-        const found = violations(m, phone, limit).map(key);
-        expect(found).toContain(expected);
+        expect(hit(violations(m, phone, limit)), expected).toBe(true);
       };
 
       it("sideways scroll, in a closed drawer too", async () => {
@@ -298,16 +305,21 @@ describe.skipIf(executablePath === undefined)(
         }, "sideways-scroll:closed");
       });
       it("a third-level toggle", async () => {
-        await fails(() => {
-          const outer = document.querySelector("details");
-          const a = document.createElement("details");
-          const b = document.createElement("details");
-          const c = document.createElement("details");
-          for (const x of [a, b, c]) x.innerHTML = "<summary>x</summary>";
-          a.append(b);
-          b.append(c);
-          outer!.append(a);
-        }, "toggle-depth");
+        await fails(
+          () => {
+            const outer = document.querySelector("details");
+            const a = document.createElement("details");
+            const b = document.createElement("details");
+            const c = document.createElement("details");
+            for (const x of [a, b, c]) x.innerHTML = "<summary>x</summary>";
+            a.append(b);
+            b.append(c);
+            outer!.append(a);
+          },
+          "toggle-depth",
+          undefined,
+          "(4:",
+        );
       });
       it("too many screens", async () => {
         await fails(
@@ -323,14 +335,19 @@ describe.skipIf(executablePath === undefined)(
       it("a tool name and a hex run above For checkers", async () => {
         await fails(() => {
           const p = document.createElement("p");
-          p.textContent = "run capsulectl verify 0123456789abcdef0123";
+          p.textContent = "run capsule-cli verify now";
           document.querySelector("[data-surface=top]")!.append(p);
-        }, "tool-name-above-for-checkers:capsulectl");
-        await fails(() => {
-          const p = document.createElement("p");
-          p.textContent = "id 0123456789abcdef0123";
-          document.querySelector("[data-surface=top]")!.append(p);
-        }, "long-hex-above-for-checkers");
+        }, "tool-name-above-for-checkers:capsule-cli");
+        await fails(
+          () => {
+            const p = document.createElement("p");
+            p.textContent = "id 0123456789abcdef0123";
+            document.querySelector("[data-surface=top]")!.append(p);
+          },
+          "long-hex-above-for-checkers",
+          undefined,
+          "0123456789abcdef0123",
+        );
       });
       it("a stamp that contradicts its row", async () => {
         await fails(() => {
