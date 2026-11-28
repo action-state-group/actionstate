@@ -5117,6 +5117,8 @@ var EvidenceGraph = (() => {
     SECTION3_PREFIXES: () => SECTION3_PREFIXES,
     SUMMARY_NOT_VERIFIED: () => SUMMARY_NOT_VERIFIED,
     UNABLE_TO_VERIFY_LINES: () => UNABLE_TO_VERIFY_LINES2,
+    UNANCHORED: () => UNANCHORED,
+    UNANCHORED_RESULT: () => UNANCHORED_RESULT,
     WORDING_PACK_VERSION: () => WORDING_PACK_VERSION,
     WordingPackError: () => WordingPackError,
     buildResultRoot: () => buildResultRoot,
@@ -5159,9 +5161,11 @@ var EvidenceGraph = (() => {
     rowStatus: () => rowStatus,
     setReaderWitnessPolicy: () => setReaderWitnessPolicy,
     tierReader: () => tierReader,
+    totalsCaveats: () => totalsCaveats,
     verifiedPayload: () => verifiedPayload,
     verifyDisclosureEnvelope: () => verifyDisclosureEnvelope,
     verifyProducerEnvelope: () => verifyProducerEnvelope,
+    withUnanchoredChecks: () => withUnanchoredChecks,
     wordingProblems: () => wordingProblems,
     wordsOf: () => wordsOf
   });
@@ -16356,6 +16360,9 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   function caseAddress(caseId) {
     return `case-${caseId}`;
   }
+  function caseHref(caseId) {
+    return `#case-${encodeURIComponent(caseId)}`;
+  }
   var toggleCases = /* @__PURE__ */ new WeakMap();
   function listsCases(details, caseIds) {
     toggleCases.set(details, new Set(caseIds));
@@ -18860,7 +18867,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("31861381b48532a75a00545bf457ccbcaa48fa26");
+    return commitPrefix("32e3f36037b86dadb3eb717861d8f0818377ed2c");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -19397,8 +19404,8 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.evaluations.other": "{n} evaluations",
       "front.agg.requirements.one": "{n} requirement",
       "front.agg.requirements.other": "{n} requirements",
-      "front.agg.unknown.one": "{n} evaluation with an unknown result",
-      "front.agg.unknown.other": "{n} evaluations with an unknown result",
+      "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -19710,7 +19717,14 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "groups.rtier.totals.out-of-scope": " \xB7 {n} Out of scope",
       "groups.rtier.totals.unstated": " Evaluations this contract gives no tier, in neither count: {n}.",
       "groups.rtier.totals.failed": " Must-have evaluations that failed verification, still counted under their sealed verdict: {n}.",
-      "groups.rtier.all-terms": "These totals count every requirement in force: no contract was given to separate the must-have ones.",
+      "groups.rtier.all-terms": "These totals count every requirement the sealed Result counts as in force: no contract was given to separate the must-have ones.",
+      "groups.rtier.later.one": "{n} of the {total} evaluations in the sealed totals ({met} Met, {not_met} Not met, {undecided} Could not decide) is for an obligation whose own applicability note says it applies from a later date. That note is the producer's, not checked here, and the sealed totals above count this evaluation.",
+      "groups.rtier.later.other": "{n} of the {total} evaluations in the sealed totals ({met} Met, {not_met} Not met, {undecided} Could not decide) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these evaluations.",
+      "groups.rtier.recomputed.one": `{n} of the {met} Met in the sealed totals is a recomputed rule result, not judged: it states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it. So the same rule can read Met in one session and "did not apply" in another; which one is the producer's choice.`,
+      "groups.rtier.recomputed.other": `{n} of the {met} Met in the sealed totals are recomputed rule results, not judged: each states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it. So the same rule can read Met in one session and "did not apply" in another; which one is the producer's choice.`,
+      "groups.rtier.quality": `{judged} of the evaluations in the sealed totals were judged by a model. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.nonote": `{judged} of the evaluations in the sealed totals were judged by a model. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.none": "{judged} of the evaluations in the sealed totals were judged by a model. This report declares no quality sampling of them.",
       "groups.producer.title": "The producer's mapping, not a sealed record",
       "groups.count.obligation.one": "{n} obligation",
       "groups.count.obligation.other": "{n} obligations",
@@ -19798,6 +19812,9 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "groups.od.wording.sealed": "Wording run (sealed): {text}",
       "groups.od.wording.mixed": "Wording not stated: the cited reports state different wordings.",
       "groups.od.wording.unstated": "Wording not stated: no cited report states it.",
+      "groups.exceptions.h": "Where the exceptions are",
+      "groups.exceptions.sep": ": not met in ",
+      "groups.session.ref": "{session}: its full card is shown once, under another requirement. Go to it.",
       "groups.q.h": "Quality of judged results",
       "groups.q.none": "No quality protocol declared in this pack.",
       "groups.q.protocol": "Protocol ",
@@ -20011,8 +20028,8 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.evaluations.other": "{n} evaluations",
       "front.agg.requirements.one": "{n} requirement",
       "front.agg.requirements.other": "{n} requirements",
-      "front.agg.unknown.one": "{n} evaluation with an unknown result",
-      "front.agg.unknown.other": "{n} evaluations with an unknown result",
+      "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -20442,8 +20459,8 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.evaluations.other": "{n} evaluations",
       "front.agg.requirements.one": "{n} requirement",
       "front.agg.requirements.other": "{n} requirements",
-      "front.agg.unknown.one": "{n} evaluation with an unknown result",
-      "front.agg.unknown.other": "{n} evaluations with an unknown result",
+      "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -21183,6 +21200,13 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "lines.rtier.totals.out-of-scope",
     "lines.rtier.totals.unstated",
     "lines.rtier.totals.failed",
+    "groups.rtier.later.one",
+    "groups.rtier.later.other",
+    "groups.rtier.recomputed.one",
+    "groups.rtier.recomputed.other",
+    "groups.rtier.quality",
+    "groups.rtier.quality.nonote",
+    "groups.rtier.quality.none",
     "groups.rtier.totals",
     "groups.rtier.totals.out-of-scope",
     "groups.rtier.totals.unstated",
@@ -21593,6 +21617,9 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "groups.od.wording.mixed",
     "groups.od.wording.unstated",
     "groups.q.none",
+    "groups.exceptions.h",
+    "groups.exceptions.sep",
+    "groups.session.ref",
     "groups.q.unspecified",
     "groups.q.tail",
     "groups.ran.contract.differs",
@@ -21813,9 +21840,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "4a03428e884337321754bd6657df0ebb6d5441821378a3b1ff17f2a625021cc5",
-    groups: "81aeee3abd2d336824d81e24c7f5fad87227ffb4ff8f247cad96c4c855912b9f",
-    generic: "17c830fb71c98076ffa510140b0b2458de9b3b398ee28b990288a4f47b13e55b"
+    lines: "c10bbc9b8d347f4f2d32ec8102e1e26f41f1ebb1095fdf43d14d671f5c332d4f",
+    groups: "f4b118f434d2cf6017cea47868fb375737041ac8561b074c0142c138a96a5695",
+    generic: "30eb465ce4b32462a725e006e7d914f494d8bb8cd7eb4f65d9d04bd1ea5c3b14"
   });
   function fill(key, text2, vars) {
     return text2.replace(PLACEHOLDER, (whole, name) => {
@@ -24578,6 +24605,13 @@ ${key}`);
   function packTitlesOnPage(model, w) {
     return model.obligations.length > 0 && model.obligations.every((o) => w.group(o.key) !== void 0);
   }
+  function sessionLink(id, text2) {
+    const link = document.createElement("a");
+    link.setAttribute("href", caseHref(id));
+    link.textContent = text2;
+    link.addEventListener("click", () => revealCase(link, id));
+    return link;
+  }
   function testNames(model, w) {
     const rows = new Map(
       model.obligations.flatMap(
@@ -24854,6 +24888,32 @@ ${key}`);
         })
       )
     );
+    const failing = model.obligations.flatMap(
+      (o) => o.rows.filter((r) => (r.sessionsByVerdict.get("not_met") ?? []).length > 0)
+    );
+    if (failing.length > 0) {
+      const names2 = testNames(model, w);
+      const box = el9("section", "exceptions");
+      box.dataset.section = "exceptions";
+      box.append(el9("h3", "", w.t("groups.exceptions.h")));
+      const list2 = document.createElement("ul");
+      for (const row2 of failing) {
+        const item = document.createElement("li");
+        item.dataset.exceptionsFor = row2.criterionId;
+        item.append(
+          names2(row2.criterionId, "span", ""),
+          w.t("groups.exceptions.sep")
+        );
+        (row2.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
+          if (i > 0) item.append(", ");
+          item.append(sessionLink(id, caseParts(id, w).label));
+        });
+        list2.append(item);
+      }
+      box.append(list2);
+      section.append(box);
+    }
+    const drawn = /* @__PURE__ */ new Set();
     const table3 = document.createElement("table");
     table3.className = "grid sum";
     table3.dataset.rows = "summary";
@@ -25007,7 +25067,7 @@ ${key}`);
               tr,
               testName,
               drillRow,
-              () => renderSessionList(sessionIds, model, presentation, w),
+              () => renderSessionList(sessionIds, model, presentation, w, drawn),
               `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`
             );
             toggle.dataset.records = "sessions";
@@ -25110,14 +25170,27 @@ ${key}`);
     box.append(own);
     return box;
   }
-  function renderSessionList(conversationIds, model, presentation, w) {
+  function renderSessionList(conversationIds, model, presentation, w, drawn) {
     const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
     const list2 = el9("div", "convs");
     list2.dataset.sessionCount = String(conversationIds.length);
     for (const id of conversationIds) {
       const session = byId.get(id);
-      if (session !== void 0)
-        list2.append(renderSession(session, model, presentation, w));
+      if (session === void 0) continue;
+      if (drawn.has(id)) {
+        const ref = el9("p", "conv-ref");
+        ref.dataset.sessionRef = id;
+        ref.append(
+          sessionLink(
+            id,
+            w.t("groups.session.ref", { session: caseParts(id, w).label })
+          )
+        );
+        list2.append(ref);
+        continue;
+      }
+      drawn.add(id);
+      list2.append(renderSession(session, model, presentation, w));
     }
     return list2;
   }
@@ -26030,6 +26103,34 @@ ${key}`);
       failed: ofTier("must_have").filter((e) => e.claim.failed).length
     };
   }
+  function totalsCaveats(result2, presentation) {
+    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
+    const byId = new Map(result2.claims.map((claim) => [claim.id, claim]));
+    const counted2 = (ids) => (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === void 0 || claim.type === "calibration" || claim.later ? [] : [claim];
+    });
+    const future = new Set(
+      presentation.obligations.filter((o) => o.applicability.status === "future").flatMap((o) => o.rows.map((r) => r.criterionId))
+    );
+    const inFuture = (ids) => counted2(ids).filter(
+      (c) => future.has(c.requirementRef) && c.appliesFrom === void 0
+    ).length;
+    const metClaims = counted2(met);
+    const all = [met, notMet, notEvaluable, outOfScope].flatMap(counted2);
+    return {
+      evaluations: all.length,
+      later: {
+        n: inFuture(met) + inFuture(notMet) + inFuture(notEvaluable),
+        met: inFuture(met),
+        notMet: inFuture(notMet),
+        notEvaluable: inFuture(notEvaluable)
+      },
+      met: metClaims.length,
+      recomputedMet: metClaims.filter((c) => c.tier === "recomputed").length,
+      judged: all.filter((c) => c.tier === "judged").length
+    };
+  }
   function citesOneContract(result2) {
     return new Set(result2.claims.map((claim) => claim.contractRef)).size <= 1;
   }
@@ -26089,6 +26190,44 @@ ${key}`);
       note.dataset.sealedCounts = "all-terms";
       note.textContent = w.t(`${input.grouping}.rtier.all-terms`);
       levels.L0.append(note);
+    }
+    if (input.grouping === "groups") {
+      const caveats = totalsCaveats(result2, input.presentation);
+      const protocol = input.presentation.qualityProtocol;
+      const say = (note, text2) => {
+        const p = document.createElement("p");
+        p.className = "tier-note";
+        p.dataset.totalsCaveat = note;
+        p.textContent = text2;
+        levels.L0.append(p);
+      };
+      if (caveats.later.n > 0)
+        say(
+          "later",
+          w.p("groups.rtier.later", caveats.later.n, {
+            n: fmtCount2(caveats.later.n),
+            total: fmtCount2(caveats.evaluations),
+            met: fmtCount2(caveats.later.met),
+            not_met: fmtCount2(caveats.later.notMet),
+            undecided: fmtCount2(caveats.later.notEvaluable)
+          })
+        );
+      if (caveats.recomputedMet > 0)
+        say(
+          "recomputed",
+          w.p("groups.rtier.recomputed", caveats.recomputedMet, {
+            n: fmtCount2(caveats.recomputedMet),
+            met: fmtCount2(caveats.met)
+          })
+        );
+      if (caveats.judged > 0)
+        say(
+          "quality",
+          w.t(
+            protocol === void 0 ? "groups.rtier.quality.none" : protocol.note === void 0 ? "groups.rtier.quality.nonote" : "groups.rtier.quality",
+            { judged: fmtCount2(caveats.judged), note: protocol?.note ?? "" }
+          )
+        );
     }
     if (tierOf !== void 0 && result2.claims.some(
       (claim) => tierOf(claim.contractRef, claim.requirementRef) === "informational"
@@ -28102,11 +28241,13 @@ ${pad.repeat(depth)}`;
     const total = model.checks.length;
     const failed3 = model.checks.filter((c) => c.status === "fail").length;
     const passed = model.checks.filter((c) => c.status === "pass").length;
-    const notRun = total - failed3 - passed;
+    const unanchored2 = model.checks.filter((c) => c.status === UNANCHORED);
+    const notRun = total - failed3 - passed - unanchored2.length;
     const pageFailed = model.checkLists.failed.filter(
       (id) => !NUMBERED_CHECK_GROUND.has(id)
     ).length;
-    const notRunNote = notRun > 0 ? `, ${notRun} not run` : "";
+    const unanchoredNote = unanchored2.length > 0 ? `, ${unanchored2.length} hold${unanchored2.length === 1 ? "s" : ""} only against a checkpoint this page could not authenticate (${unanchored2.map((c) => c.name ?? "unnamed check").join(", ")})` : "";
+    const notRunNote = (notRun > 0 ? `, ${notRun} not run` : "") + unanchoredNote;
     const leads = [];
     if (failed3 > 0)
       leads.push(`${failed3} of ${total} checks failed${notRunNote}`);
@@ -28135,6 +28276,16 @@ ${pad.repeat(depth)}`;
         `${others} other ${others === 1 ? "check" : "checks"} not run here`
       );
     return parts.join(" \xB7 ");
+  }
+  var UNANCHORED = "unanchored";
+  var UNANCHORED_RESULT = "holds only against a checkpoint this page could not authenticate";
+  function withUnanchoredChecks(checks, verified) {
+    const claimOf2 = (name) => name === "Interval coverage" ? verified.intervalCoverage : name === "Per-record membership" ? verified.perRecordMembership : void 0;
+    return checks.map((check) => {
+      const claim = claimOf2(check.name);
+      const result2 = check.result ?? "";
+      return check.status === "pass" && claim?.findings.includes("checkpoint_unverified") === true ? { ...check, status: UNANCHORED, result: UNANCHORED_RESULT } : { ...check, result: result2 };
+    });
   }
   var SUMMARY_NOT_VERIFIED = "the bundle did not verify";
   var NUMBERED_CHECK_GROUND = /* @__PURE__ */ new Set([
@@ -28804,7 +28955,8 @@ ${pad.repeat(depth)}`;
     }
     renderStamps(page, stamps, receipt?.countersignedCopy);
     renderCompletenessStatement(page, model.completeness);
-    if (receipt === void 0) renderChecks(page, model.checks);
+    const pageChecks = withUnanchoredChecks(model.checks, verified);
+    if (receipt === void 0) renderChecks(page, pageChecks);
     renderExtensions(page, extensions2, presentationRefusalNotices(refused));
     renderCheckLists(
       page,
@@ -28822,6 +28974,7 @@ ${pad.repeat(depth)}`;
     folded.open = !passed || depth === "L2";
     const line = checkedSummaryLine(passed, {
       ...model,
+      checks: pageChecks,
       checkLists: {
         ...model.checkLists,
         // capsulectl's reading is not a check on this page: never counted as one.
