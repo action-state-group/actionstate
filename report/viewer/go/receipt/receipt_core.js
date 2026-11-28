@@ -4874,7 +4874,7 @@
     }
     var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
     var stampText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }) : w(stampKey, stamp.witness !== undefined ? { witness: stamp.witness } : {});
-    rows.push(this.proofRow("witnesses", stampState, stampText, stamp.state === "filled" ? null : this.say(model, "deal.proof.witness.note")));
+    rows.push(this.proofRow("witnesses", stampState, stampText, stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note")));
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
       this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),

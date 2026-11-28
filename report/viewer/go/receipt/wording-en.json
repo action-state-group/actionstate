@@ -885,6 +885,7 @@
     "deal.audit.limit": "The parties' keys stay in the signed records, so a reader can link the same party across copies.",
     "deal.section.parties": "The parties' full keys",
     "deal.stamp.time_stamped.audit": "Left out of this copy",
+    "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
     "deal.rung.unwitnessed.audit": "This copy leaves out witness evidence: it names no witness and gives no witnessed time.",
     "deal.proof.lede.answers.some": "These are the only answers capsulectl verify gave this page; a test marked – was not among them. Download the proof file and check it yourself.",
     "record.rung.10.sub": "a sealed Result (a receipt has none)",

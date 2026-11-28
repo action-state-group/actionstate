@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, core, type Inputs } from "./helpers/receipt-anti-hardcode.js";
+import { renderReceipt } from "../src/receipt.js";
 import {
   CARRIERS,
   FIXTURES,
@@ -668,4 +669,22 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
     keyNode.textContent = "0123456789…abcd";
     expect(problemsOf(p).join("\n")).toMatch(/short of/);
   });
+});
+
+describe("an audit copy drawn by the receipt module alone (no page core)", () => {
+  for (const fixture of AUDIT) {
+    it(`${fixture.name}: its own proof panel says the witness stamp is left out, with no unresolved pack key`, async () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const result = await renderReceipt(fixture.bundle(), host, {
+        verifierReport: fixture.report(),
+        depth: "L2",
+      });
+      expect(result.kind).toBe("checked");
+      const text = textOf(host);
+      expect(text).toContain("Witness time stamp: left out of this copy");
+      expect(text).not.toMatch(/\[deal\.[a-z_.]+\]/);
+      expect(text).not.toMatch(/not witnessed|History card/i);
+    });
+  }
 });
