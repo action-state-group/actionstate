@@ -1667,7 +1667,14 @@ function drawCardParts(f: CardFrame): CardParts {
           : oc2.undecided > 0
             ? { state: "neutral", text: [say2("trust.as_offered.open")] }
             : oc2.of === 0
-              ? { state: "neutral", text: [say2("trust.as_offered.none_due")] }
+              ? // An empty tally says no term came due only when nothing was left out of it: deals still waiting
+                // for a time-stamp are not counted, and may have had terms fall due.
+                obj.waiting > 0
+                ? { state: "neutral", text: [say2("trust.as_offered.open")] }
+                : {
+                    state: "neutral",
+                    text: [say2("trust.as_offered.none_due")],
+                  }
               : { state: "met", text: [say2("trust.as_offered.met")] },
       stands_behind: {
         state: "neutral",

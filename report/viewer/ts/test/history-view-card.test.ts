@@ -323,6 +323,33 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     expect(d.querySelector('[data-warning="same_story"]')).not.toBeNull();
   });
 
+  it("an empty tally says 'No term came due' only when nothing was left out of it (deals waiting for a time-stamp are not counted)", () => {
+    const tally = (waiting: number): HTMLElement => {
+      const input = clone(cases["card-theirs"]) as Json;
+      const machine = input["machine"] as Json;
+      const doc = JSON.parse(machine["text"] as string) as {
+        disclosures: Record<string, { agent_input: Json }>;
+      };
+      const x = Object.values(doc.disclosures)[0]!.agent_input;
+      x["outcomes"] = { of: 0, held: 0, did_not_hold: 0, undecided: 0 };
+      if (waiting > 0) x["not_counted"] = { no_witness_time: waiting };
+      else delete x["not_counted"];
+      const text = new TextDecoder().decode(jcs(doc));
+      machine["text"] = text;
+      ((machine["verify"] as Json)["bundle_digest"] as string) =
+        sha256Hex(text);
+      const built = buildHistoryView(input);
+      if (!built.ok) throw new Error(JSON.stringify(built.reasons));
+      return page(input);
+    };
+    expect(answer(tally(0), "as_offered")).toBe(
+      shared["trust.as_offered.none_due"],
+    );
+    const left = tally(2);
+    expect(answer(left, "as_offered")).toBe(shared["trust.as_offered.open"]);
+    expect(left.querySelector("[data-warning]")).toBeNull();
+  });
+
   it("the signer's answer names a signature only when its check passed", () => {
     const pass = withChecks("card-theirs", (c) => {
       c["producer_signatures"] = "pass";
