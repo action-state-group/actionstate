@@ -1595,24 +1595,22 @@ function drawCardParts(f: CardFrame): CardParts {
   const trustAnswers = (): Record<string, TrustAnswer> => {
     const oc2 = obj.outcomes;
     const say2 = dealingSay;
+    // Only a pass or a fail of capsulectl verify's checkpoint check says anything about the checkpoint: a withheld or
+    // absent answer (and a module page, which has none) is "not checked", never "not yet checkpointed".
     const checkpoint = m ? proof["checkpoint"] : undefined;
-    const sealedKey = !m
-      ? "trust.rewritten.not_checked"
-      : checkpoint === undefined
-        ? "trust.rewritten.not_checked"
-        : checkpoint === "pass"
-          ? "trust.rewritten.met"
-          : checkpoint === "fail"
-            ? "trust.rewritten.not_met"
-            : "trust.rewritten.not_checkpointed";
+    const sealedKey =
+      checkpoint === "pass"
+        ? "trust.rewritten.met"
+        : checkpoint === "fail"
+          ? "trust.rewritten.not_met"
+          : "trust.rewritten.not_checked";
     // The outside time stamp rides on this answer, on the holder's own page only.
     const stamped =
       owner &&
       m !== undefined &&
       proof["witnesses"] === "pass" &&
       witnessAt !== undefined &&
-      (sealedKey === "trust.rewritten.met" ||
-        sealedKey === "trust.rewritten.not_checkpointed");
+      sealedKey === "trust.rewritten.met";
     const rewritten: (HistoryElement | string)[] = stamped
       ? (() => {
           const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
@@ -1622,10 +1620,27 @@ function drawCardParts(f: CardFrame): CardParts {
         })()
       : [say2(sealedKey)];
     const deals = obj.deals;
+    // "Confirmed by them" is the card's own say-so (each deal's `happened`), so it needs the card to have verified:
+    // the signature, the log's links and every record's place in it, as capsulectl verify answered. A deal whose
+    // terms the card itself shows in disagreement is not confirmed, and warns.
+    const verified =
+      m !== undefined &&
+      ["producer_signatures", "graph_closure", "per_record_membership"].every(
+        (c) => proof[c] === "pass",
+      );
+    const disagree =
+      deals !== undefined &&
+      deals.some((d) => d.terms?.some((t) => t.status === "in_disagreement"));
     const both =
+      verified &&
       deals !== undefined &&
       deals.length > 0 &&
       deals.every((d) => d.bothHalves);
+    // The signer's own line names a signature only where this page knows there is one that passed.
+    const signaturePass = m
+      ? proof["producer_signatures"] === "pass"
+      : mod?.signature.status === "PASS";
+    const unsigned = !m && mod?.signature.status === "NOT_PRESENT";
     return {
       rewritten: {
         state:
@@ -1636,12 +1651,16 @@ function drawCardParts(f: CardFrame): CardParts {
               : "neutral",
         text: rewritten,
       },
-      same_story: {
-        state: both ? "met" : "neutral",
-        text: [
-          say2(both ? "trust.same_story.met" : "trust.same_story.not_checked"),
-        ],
-      },
+      same_story: disagree
+        ? { state: "not_met", text: [say2("trust.same_story.not_met")] }
+        : {
+            state: both ? "met" : "neutral",
+            text: [
+              say2(
+                both ? "trust.same_story.met" : "trust.same_story.not_checked",
+              ),
+            ],
+          },
       as_offered:
         oc2.didNotHold > 0
           ? { state: "not_met", text: [say2("trust.as_offered.not_met")] }
@@ -1654,9 +1673,13 @@ function drawCardParts(f: CardFrame): CardParts {
         state: "neutral",
         text: [
           say2(
-            owner
-              ? "trust.stands_behind.not_met.owner"
-              : "trust.stands_behind.not_met",
+            signaturePass
+              ? owner
+                ? "trust.stands_behind.not_met.owner"
+                : "trust.stands_behind.not_met"
+              : unsigned
+                ? "trust.stands_behind.unsigned"
+                : "trust.stands_behind.signature_not_checked",
           ),
         ],
       },
@@ -1667,19 +1690,29 @@ function drawCardParts(f: CardFrame): CardParts {
     answers === undefined
       ? null
       : el(
-          "p",
-          { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
-          ...DEALING_WORDING.trust.flatMap((q, i) => {
-            const a = answers[q] as TrustAnswer;
-            return [
-              ...(i > 0 ? [" · "] : []),
-              el(
-                "span",
-                { "data-trust": q, "data-trust-state": a.state },
-                ...a.text,
-              ),
-            ];
-          }),
+          "div",
+          { class: "cvh-trust-block" },
+          el(
+            "p",
+            { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
+            ...DEALING_WORDING.trust.flatMap((q, i) => {
+              const a = answers[q] as TrustAnswer;
+              return [
+                ...(i > 0 ? [" · "] : []),
+                el(
+                  "span",
+                  { "data-trust": q, "data-trust-state": a.state },
+                  ...a.text,
+                ),
+              ];
+            }),
+          ),
+          // The one gloss on "Sealed" and "Checkpointed", under the line (Sherlock2, ops a556a39b).
+          el(
+            "p",
+            { class: "cvh-note", "data-history": "trust-gloss" },
+            dealingSay("trust.rewritten.gloss"),
+          ),
         );
   // Warnings live in the verdict layer only: each failed trust answer, in the shared wrapper.
   const trustWarnings =

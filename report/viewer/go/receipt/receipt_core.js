@@ -4655,7 +4655,8 @@
       if (i > 0) spans.push(w("deal.sep.dot"));
       spans.push(d.el("span", { class: "cv-rcpt-trust__answer", "data-trust": q, "data-trust-state": a.state }, [a.text]));
     });
-    return { warnings: warnings, node: d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans) };
+    // One gloss on "Sealed" and "Checkpointed" under the line (Sherlock2, ops a556a39b).
+    return { warnings: warnings, node: d.el("div", { class: "cv-rcpt-trust-block" }, [d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans), this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" })]) };
   };
 
   // The status card: "Settled" under the Done seal, else the terms' one shared status, else the start state.

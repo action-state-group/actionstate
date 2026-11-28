@@ -240,6 +240,104 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     ).toBe(shared["trust.stands_behind.not_met"]);
   });
 
+  const withChecks = (name: string, edit: (checks: Json, v: Json) => void) => {
+    const input = clone(cases[name]) as Json;
+    const v = (input["machine"] as Json)["verify"] as Json;
+    edit(v["checks"] as Json, v);
+    return page(input);
+  };
+  const answer = (p: HTMLElement, q: string) =>
+    p.querySelector(`[data-history="trust"] [data-trust="${q}"]`)?.textContent;
+
+  it("one gloss on Sealed and Checkpointed, under the trust line", () => {
+    const p = page(cases["card-yours"]);
+    expect(p.querySelector('[data-history="trust-gloss"]')?.textContent).toBe(
+      shared["trust.rewritten.gloss"],
+    );
+    expect(p.querySelectorAll('[data-history="trust-gloss"]')).toHaveLength(1);
+  });
+
+  it("the checkpoint answer: pass is Sealed and checkpointed, fail warns, withheld or omitted is not checked, never not yet checkpointed", () => {
+    const first = (status: string | undefined) =>
+      withChecks("card-theirs", (c) => {
+        if (status === undefined) delete c["checkpoint"];
+        else c["checkpoint"] = status;
+      });
+    expect(answer(first("pass"), "rewritten")).toBe(
+      shared["trust.rewritten.met"],
+    );
+    const failed = first("fail");
+    expect(answer(failed, "rewritten")).toBe(shared["trust.rewritten.not_met"]);
+    expect(failed.querySelector('[data-warning="rewritten"]')).not.toBeNull();
+    for (const s of ["withheld", undefined]) {
+      const p = first(s);
+      expect(answer(p, "rewritten"), String(s)).toBe(
+        shared["trust.rewritten.not_checked"],
+      );
+      expect(p.querySelector('[data-warning="rewritten"]')).toBeNull();
+      expect(p.textContent).not.toContain(
+        shared["trust.rewritten.not_checkpointed"],
+      );
+    }
+  });
+
+  it("'Confirmed by them' needs the card to have verified; a disagreement is said first and warns", () => {
+    // A card whose every deal carries the other side's stamp, verified: confirmed.
+    const stamped = (verified: boolean, disagree: boolean): HTMLElement => {
+      const input = clone(cases["card-yours"]) as Json;
+      const machine = input["machine"] as Json;
+      const doc = JSON.parse(machine["text"] as string) as {
+        extensions: Record<
+          string,
+          {
+            deals: {
+              happened: string;
+              rows?: { owed_by: string; status: string }[];
+            }[];
+          }
+        >;
+      };
+      const deals = doc.extensions["x-standard-history/v0"]!.deals;
+      for (const d of deals) d.happened = "stamped_by_both";
+      if (disagree)
+        deals[0]!.rows = [{ owed_by: "holder", status: "in_disagreement" }];
+      const text = new TextDecoder().decode(jcs(doc));
+      machine["text"] = text;
+      const v = machine["verify"] as Json;
+      v["bundle_digest"] = sha256Hex(text);
+      if (!verified) (v["checks"] as Json)["producer_signatures"] = "withheld";
+      const built = buildHistoryView(input);
+      if (!built.ok) throw new Error(JSON.stringify(built.reasons));
+      return page(input);
+    };
+    expect(answer(stamped(true, false), "same_story")).toBe(
+      shared["trust.same_story.met"],
+    );
+    // The card's own say-so is not enough without capsulectl verify's pass.
+    expect(answer(stamped(false, false), "same_story")).toBe(
+      shared["trust.same_story.not_checked"],
+    );
+    // A term in disagreement is said first, and warns in the verdict.
+    const d = stamped(true, true);
+    expect(answer(d, "same_story")).toBe(shared["trust.same_story.not_met"]);
+    expect(d.querySelector('[data-warning="same_story"]')).not.toBeNull();
+  });
+
+  it("the signer's answer names a signature only when its check passed", () => {
+    const pass = withChecks("card-theirs", (c) => {
+      c["producer_signatures"] = "pass";
+    });
+    expect(answer(pass, "stands_behind")).toBe(
+      shared["trust.stands_behind.not_met"],
+    );
+    const unchecked = withChecks("card-theirs", (c) => {
+      c["producer_signatures"] = "withheld";
+    });
+    expect(answer(unchecked, "stands_behind")).toBe(
+      shared["trust.stands_behind.signature_not_checked"],
+    );
+  });
+
   it("a failed card draws no trust line and no warning", () => {
     const p = page(cases["card-theirs-failed"]);
     expect(p.querySelector('[data-history="trust"]')).toBeNull();

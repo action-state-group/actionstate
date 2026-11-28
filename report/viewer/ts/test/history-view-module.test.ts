@@ -53,6 +53,11 @@ const SCRIPT = readFileSync(
 );
 const readJson = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const words2 = (
+  JSON.parse(
+    readFileSync(join(ROOT, "ts", "src", "wording", "dealing.en.json"), "utf8"),
+  ) as { entries: Record<string, string> }
+).entries;
 const words = HISTORY_VIEW_WORDING.entries as Record<string, string>;
 const READER_LIST = readJson(join(DATA, "aac", "anchor-witness-v1.json"))
   .policies.default;
@@ -363,6 +368,44 @@ describe("the page it draws", () => {
     expect(document.querySelector('[data-history="download"]')).toBeNull();
     expect(document.querySelector('[data-history="footer"]')).toBeNull();
     expect(document.querySelector(".cvh-stamps")).toBeNull();
+  });
+
+  it("the module page's trust line says only what the page checked (#448)", async () => {
+    const trust = (page: { L0: HTMLElement }, q: string) =>
+      page.L0.querySelector(`[data-history="trust"] [data-trust="${q}"]`)
+        ?.textContent;
+    // A card whose signature passed: the signer's answer names a signature; there is no checkpoint answer on a module page,
+    // and "Confirmed by them" is not claimed from the card's own say-so.
+    const pass = draw(await real("person-own"));
+    expect(trust(pass, "rewritten")).toBe(
+      words2["trust.rewritten.not_checked"],
+    );
+    expect(trust(pass, "same_story")).toBe(
+      words2["trust.same_story.not_checked"],
+    );
+    expect(trust(pass, "stands_behind")).toBe(
+      words2["trust.stands_behind.not_met.owner"],
+    );
+    expect(
+      pass.L0.querySelector('[data-history="trust-gloss"]'),
+    ).not.toBeNull();
+    // No signature on the card, and a signature not checked here: each says so, not "Only the holder's signature".
+    const b = bundleOf(DATA, "person-shared");
+    const root = b.records.find((r: Json) => r.capsule_id === b.root);
+    delete root.signature;
+    delete root.key_id;
+    const none = draw(
+      await buildHistoryViewModel(await buildVerifiedBundleContext(b)),
+    );
+    expect(trust(none, "stands_behind")).toBe(
+      words2["trust.stands_behind.unsigned"],
+    );
+    const unchecked = draw(
+      await buildHistoryViewModel(standIn(DATA, "person-shared")),
+    );
+    expect(trust(unchecked, "stands_behind")).toBe(
+      words2["trust.stands_behind.signature_not_checked"],
+    );
   });
 
   it("a card someone was sent: counts only, and no holder name", async () => {

@@ -56,6 +56,17 @@ describe("the dealing wording pack", () => {
       ["trust.warning", { answer: "A" }, "⚠️ A"],
       ["trust.stands_behind.failed", {}, "Countersignature didn't verify"],
       ["trust.stands_behind.not_checked", {}, "Countersignature not checked"],
+      ["trust.stands_behind.unsigned", {}, "No signature on this card"],
+      [
+        "trust.stands_behind.signature_not_checked",
+        {},
+        "Signature not checked",
+      ],
+      [
+        "trust.rewritten.gloss",
+        {},
+        "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.",
+      ],
       ["trust.as_offered.met", {}, "As offered"],
       ["trust.as_offered.not_met", {}, "Not as offered"],
       ["trust.as_offered.absent", {}, "No offer in this copy"],
