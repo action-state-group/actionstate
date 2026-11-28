@@ -45,7 +45,7 @@ async function page(c, depth = "L2", audience = null, extensions) {
   if (!(await module.canRender(ctx))) return { lib, module, shown: false };
   const model = await module.buildModel(ctx);
   const host = renderInto(lib, module, model, depth);
-  return { lib, module, model, host, shown: true, text: [host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n") };
+  return { lib, module, model, host, shown: true, text: [host.L0, host.L2, host.L2].map((h) => h.textContent).join("\n") };
 }
 
 describe("the deal/v1 receipt", () => {
@@ -62,29 +62,29 @@ describe("the deal/v1 receipt", () => {
     const statuses = ["not_reached", "not_due", "no_statement", "waiting", "uncontested", "agreed_so_far", "agreed", "in_disagreement", "in_dispute", "ruled"];
     const rows = statuses.map((status, i) => ({ ...ROW, id: `row_${i}`, status, remedy: status === "ruled" ? "due" : null }));
     const { host } = await page(content({ rows }), "L1");
-    const shown = [...host.L1.querySelectorAll("[data-row-status]")].map((e) => [e.closest("tr").querySelector("[data-row-id]").getAttribute("data-row-id"), e.getAttribute("data-row-status")]);
+    const shown = [...host.L2.querySelectorAll("[data-row-status]")].map((e) => [e.closest("tr").querySelector("[data-row-id]").getAttribute("data-row-id"), e.getAttribute("data-row-status")]);
     expect(shown).toEqual(statuses.map((s, i) => [`row_${i}`, s]));
     // The relied-on records are steps too (#476), so the rows' table is found by its status cells.
-    expect(host.L1.querySelector("[data-row-status]").closest("table").querySelector("th").textContent).toBe("Term");
-    expect(host.L1.querySelector('[data-row-status="agreed_so_far"]').textContent).toBe("Both say the same so far");
+    expect(host.L2.querySelector("[data-row-status]").closest("table").querySelector("th").textContent).toBe("Term");
+    expect(host.L2.querySelector('[data-row-status="agreed_so_far"]').textContent).toBe("Both say the same so far");
   });
 
   // The deal-level line moved under "For checkers" (L1) with the redesign (#382); its words are unchanged.
   it("the deal-level line is the start state, then settled or nothing; no close, no done", async () => {
     const open = await page(content({ settled: false }), "L0");
-    expect(open.host.L1.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("started");
-    expect(open.host.L1.querySelector("[data-settled]")).toBeNull();
+    expect(open.host.L2.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("started");
+    expect(open.host.L2.querySelector("[data-settled]")).toBeNull();
     const done = await page(content({ settled: true }), "L0");
-    expect(done.host.L1.querySelector("[data-settled]").textContent).toBe("Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.");
+    expect(done.host.L2.querySelector("[data-settled]").textContent).toBe("Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.");
     for (const p of [open, done]) expect(p.text).not.toMatch(/closed|close\b/i);
     const waiting = await page(content({ start: { state: "awaiting_agreement", local: false, by: null }, settled: false, rows_state: "not_started", rows: [] }), "L0");
-    expect(waiting.host.L1.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("awaiting_agreement");
+    expect(waiting.host.L2.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("awaiting_agreement");
   });
 
   it("a settled flag on a deal that has not started shows nothing", async () => {
     const p = await page(content({ start: { state: "not_started", local: false, by: null }, settled: true, rows_state: "not_started", rows: [] }), "L0");
-    expect(p.host.L1.querySelector("[data-settled]")).toBeNull();
-    expect(p.host.L1.querySelector('[data-rows-state="not_started"]').textContent).toBe("Nothing is agreed yet, so there are no terms to show.");
+    expect(p.host.L2.querySelector("[data-settled]")).toBeNull();
+    expect(p.host.L2.querySelector('[data-rows-state="not_started"]').textContent).toBe("Nothing is agreed yet, so there are no terms to show.");
     // The header names the receipt by the holder's role as its agreement states it; this copy carries none (#382).
     expect(p.host.L0.querySelector("[data-receipt-title]").textContent).toBe("Deal receipt");
   });
@@ -92,13 +92,13 @@ describe("the deal/v1 receipt", () => {
   it("one test per audience: keep and counterparty list the rows; the adjudicator's copy says withheld, not no rows", async () => {
     for (const audience of ["keep", "counterparty"]) {
       const p = await page(content({ audience }), "L1", audience);
-      expect(p.host.L1.querySelectorAll("[data-row-status]").length).toBe(1);
+      expect(p.host.L2.querySelectorAll("[data-row-status]").length).toBe(1);
       expect(p.host.L0.querySelector("[data-banner=private]") !== null).toBe(audience === "keep");
     }
     const adj = await page(content({ audience: "adjudicator", rows_state: "withheld", rows: [] }), "L1", "adjudicator");
-    expect(adj.host.L1.querySelectorAll("[data-row-status]").length).toBe(0);
-    expect(adj.host.L1.querySelector('[data-rows-state="withheld"]').textContent).toBe("The holder has not shared each term's status with this reader.");
-    expect(adj.host.L1.textContent).not.toMatch(/no rows/i);
+    expect(adj.host.L2.querySelectorAll("[data-row-status]").length).toBe(0);
+    expect(adj.host.L2.querySelector('[data-rows-state="withheld"]').textContent).toBe("The holder has not shared each term's status with this reader.");
+    expect(adj.host.L2.textContent).not.toMatch(/no rows/i);
     expect(adj.host.L2.querySelector('[data-shared="adjudicator"]')).not.toBeNull();
   });
 
@@ -129,13 +129,13 @@ describe("the deal/v1 receipt", () => {
     // A time is shown as written for a page with no script (the reader's own
     // zone replaces it when the page draws), and the data keeps UTC (#423).
     expect(without.text).toMatch(/As the holder computed it at Nov 10, 2026, 12:00 UTC\. This is not a time any witness attests\./);
-    const asOf = [without.host.L0, without.host.L1, without.host.L2].map((h) => h.querySelector("[data-as-of] [data-time]")).find(Boolean);
+    const asOf = [without.host.L0, without.host.L2, without.host.L2].map((h) => h.querySelector("[data-as-of] [data-time]")).find(Boolean);
     expect(asOf.getAttribute("data-time")).toBe("2026-11-10T12:00:00Z");
   });
 
   it("shows a deadline in the reader's zone with UTC beside it; a deadline that is not a UTC time refuses the copy (#423)", async () => {
     const p = await page(content({ rows: [{ ...ROW, due: "2026-11-01T23:59:59Z", window_end: "not_set" }] }));
-    const row = p.host.L1.querySelector("[data-row-id]").closest("tr");
+    const row = p.host.L2.querySelector("[data-row-id]").closest("tr");
     expect(row.textContent).toContain("Nov 1, 2026, 23:59 UTC (23:59 UTC)");
     expect([...row.querySelectorAll("[data-time]")].map((n) => n.getAttribute("data-time"))).toEqual(["2026-11-01T23:59:59Z"]);
     // The model already refuses a deadline that is not an RFC 3339 UTC time, so none is ever drawn converted.
@@ -182,9 +182,9 @@ describe("the deal/v1 receipt", () => {
 
   it("stamps its own module id (/v1) on the page and in its manifest, and shows how the report was checked", async () => {
     const p = await page(content(), "L1");
-    expect(p.host.L1.querySelector("[data-receipt-module]").getAttribute("data-receipt-module")).toBe("capsuleviewer.receipt.deal/v1");
+    expect(p.host.L2.querySelector("[data-receipt-module]").getAttribute("data-receipt-module")).toBe("capsuleviewer.receipt.deal/v1");
     expect(p.module.manifest.id).toBe("capsuleviewer.receipt.deal/v1");
-    expect(p.host.L1.querySelector('[data-sealed="x-deal-report"]').textContent).toMatch(/signature check as: pass/);
+    expect(p.host.L2.querySelector('[data-sealed="x-deal-report"]').textContent).toMatch(/signature check as: pass/);
   });
 
   it("the three x-deal-v0 modules decline a v1 bundle", async () => {

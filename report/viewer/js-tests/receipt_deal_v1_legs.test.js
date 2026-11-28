@@ -40,13 +40,13 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
     it(`draws ${c.name}`, async () => {
       const { shown, host } = await draw(c.report, c.extension);
       expect(shown).toBe(true);
-      const cells = [...host.L1.querySelectorAll("[data-leg-record]")].map((e) => e.getAttribute("data-leg-record"));
+      const cells = [...host.L2.querySelectorAll("[data-leg-record]")].map((e) => e.getAttribute("data-leg-record"));
       // Listed rows tie each leg to a term; a copy that withholds them shows every leg the book holds.
       const want = c.report.rows_state === "withheld"
         ? legsOf(c.extension).map(([id]) => id)
         : c.report.rows.flatMap((r) => r.relied_on.map((e) => e.record)).filter((id) => c.extension.book.relied_on[id]?.record.settlement !== undefined);
       expect(cells).toEqual(want);
-      if (["listed", "withheld"].includes(c.report.rows_state) && !want.length) expect(host.L1.querySelector('[data-legs="none"]')).not.toBeNull();
+      if (["listed", "withheld"].includes(c.report.rows_state) && !want.length) expect(host.L2.querySelector('[data-legs="none"]')).not.toBeNull();
     });
   }
 
@@ -56,7 +56,7 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
     pair.record.settlement.observed_at = "2026-11-01T23:59:99Z";
     const { shown, host } = await draw(c.report, c.extension);
     expect(shown).toBe(true);
-    const row = host.L1.querySelector(`[data-leg-record="${id}"]`).closest("tr");
+    const row = host.L2.querySelector(`[data-leg-record="${id}"]`).closest("tr");
     expect(row.textContent).toContain("2026-11-01T23:59:99Z");
     expect(row.querySelector("[data-time]")).toBeNull();
   });
@@ -66,7 +66,7 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
     const [id, pair] = legsOf(c.extension)[0];
     const s = pair.record.settlement;
     const { host } = await draw(c.report, c.extension);
-    const row = host.L1.querySelector(`[data-leg-record="${id}"]`).closest("tr");
+    const row = host.L2.querySelector(`[data-leg-record="${id}"]`).closest("tr");
     const text = row.textContent;
     expect(text).toContain(s.leg);
     expect(text).toContain(s.status);
@@ -75,8 +75,8 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
     expect(text).toContain("Nov 1, 2026, 10:15 UTC");
     expect(row.querySelector("[data-time]").getAttribute("data-time")).toBe(s.observed_at);
     expect(text).toContain(`${s.payment_ref.type} ${s.payment_ref.value}`);
-    expect(host.L1.textContent).toContain("the payment check above is the only verdict");
-    expect(host.L1.querySelector("[data-row-status]")).not.toBeNull();
+    expect(host.L2.textContent).toContain("the payment check above is the only verdict");
+    expect(host.L2.querySelector("[data-row-status]")).not.toBeNull();
   });
 
   it("an adjudicator's copy withholds the rows, so its legs are tied to no term and show the sealer as recorded", async () => {
@@ -84,17 +84,18 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
       const c = vectors.cases.find((x) => x.name === name);
       const { host } = await draw(c.report, c.extension);
       const legs = legsOf(c.extension);
-      if (!legs.length) { expect(host.L1.querySelector('[data-legs="none"]').textContent).toContain("This copy withholds the terms."); continue; }
-      const table = host.L1.querySelector("[data-leg-record]").closest("table");
+      if (!legs.length) { expect(host.L2.querySelector('[data-legs="none"]').textContent).toContain("This copy withholds the terms."); continue; }
+      const table = host.L2.querySelector("[data-leg-record]").closest("table");
       expect([...table.querySelectorAll("th")].map((e) => e.textContent)).toEqual(["Sealer, as recorded", "Leg", "Status as recorded", "Amounts as recorded", "Observed at (as recorded)", "Payment reference", "Record"]);
       for (const [id, pair] of legs) {
-        const row = host.L1.querySelector(`[data-leg-record="${id}"]`).closest("tr");
+        const row = host.L2.querySelector(`[data-leg-record="${id}"]`).closest("tr");
         expect(row.querySelector("td").textContent).toBe(pair.record.settlement.sealer_role);
         expect(row.textContent).toContain(pair.record.settlement.leg);
       }
-      expect(host.L1.querySelector("[data-row-id]")).toBeNull();
-      expect(host.L1.querySelector('[data-legs="withheld"]').textContent).toBe("This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.");
-      expect(host.L1.textContent).not.toContain("payment check above");
+      // No term table here; a step's own title may still name a term (the steps are in Technical details too).
+      expect([...host.L2.querySelectorAll("[data-row-id]")].filter((e) => !e.closest('[data-surface="steps"], [data-surface="payment-steps"]')).length).toBe(0);
+      expect(host.L2.querySelector('[data-legs="withheld"]').textContent).toBe("This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.");
+      expect(host.L2.textContent).not.toContain("payment check above");
     }
   });
 
@@ -105,10 +106,10 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
 
   it("a not-started keep copy lists no rows and shows no legs section; an adjudicator's not-started copy, which withholds rows, says it holds no payment record", async () => {
     const keep = vectors.cases.find((x) => x.name === "not-started-keep-copy");
-    expect((await draw(keep.report, keep.extension)).host.L1.querySelector("[data-legs]")).toBeNull();
+    expect((await draw(keep.report, keep.extension)).host.L2.querySelector("[data-legs]")).toBeNull();
     const adj = vectors.cases.find((x) => x.name === "not-started-adjudicator-copy");
     expect(legsOf(adj.extension)).toEqual([]);
-    const none = (await draw(adj.report, adj.extension)).host.L1.querySelector('[data-legs="none"]');
+    const none = (await draw(adj.report, adj.extension)).host.L2.querySelector('[data-legs="none"]');
     expect(none.textContent).toBe("This copy withholds the terms. Among the records the report's holder says they rest on, there is no payment record.");
   });
 
@@ -154,7 +155,7 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
       pair.record.settlement.amount = { assetCode: "USD", assetScale: Number(scale), value };
       const { shown, host } = await draw(c.report, ext);
       expect(shown).toBe(true);
-      const text = host.L1.querySelector("[data-leg-record]").closest("tr").textContent;
+      const text = host.L2.querySelector("[data-leg-record]").closest("tr").textContent;
       if (want !== null) expect(text).toContain("amount " + want);
       else expect(text).toMatch(/amount 0\.0+7 USD/);
     }
@@ -163,7 +164,7 @@ describe("the deal/v1 receipt shows the payment legs the report relied on", () =
   it("shows no verdict, and no side the report does not name", async () => {
     const c = vectors.cases.find((x) => x.name === "keep-copy");
     const { host } = await draw(c.report, c.extension);
-    expect(host.L1.textContent).toContain("This page does not check who signed each record");
-    expect(host.L1.textContent).toContain("Side, as the report names it");
+    expect(host.L2.textContent).toContain("This page does not check who signed each record");
+    expect(host.L2.textContent).toContain("Side, as the report names it");
   });
 });

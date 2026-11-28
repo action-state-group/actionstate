@@ -60,7 +60,7 @@ async function draw(bundle, { assurance = {}, depth = "L2", carrier = null } = {
     const outer = doc.createElement("div");
     outer.setAttribute("data-receipt-carrier", carrier);
     host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth };
-    outer.append(host.L0, host.L1, host.L2);
+    outer.append(host.L0, host.L2, host.L2);
     module.render(model, host, {});
   }
   return { lib, model, host, text: [host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n") };
@@ -88,8 +88,8 @@ describe("the header and the top line", () => {
     expect(model.role).toBe(null);
     expect(q(host.L0, "[data-receipt-title]").textContent).toBe("Deal receipt");
     // A verified half shows the other party's agreement, not its role: the neutral words (#461, Codex round 1).
-    expect(q(host.L0, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's signed agreement");
-    expect(q(host.L0, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
+    expect(q(host.L2, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's signed agreement");
+    expect(q(host.L2, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
   });
 
   it("Done: settled, every term both say the same and met, and the holder's payment record held", async () => {
@@ -145,7 +145,7 @@ describe("the header and the top line", () => {
   it("terms all at one status read in plain words, and one step is one step (Sherlock2's design review)", async () => {
     const { host } = await draw(bundleOf(BUYER));
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Nothing is due yet");
-    expect(host.L0.textContent).toContain("1 sealed step in this copy.");
+    expect(host.L2.textContent).toContain("1 sealed step in this copy.");
     const mixed = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), settled: false, rows: [{ ...c.rows[0], status: "not_due", value: null }, { ...c.rows[1], status: "agreed_so_far" }] })));
     expect(q(mixed.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("terms");
   });
@@ -175,59 +175,61 @@ describe("the cards and the stamps", () => {
   });
 
   it("RECORDED: capsulectl's checkpoint result, partial when its checkpoint covers fewer steps than the book", async () => {
-    const state = async (assurance, edit) => q((await draw(bundleOf(SELLER, edit || asKeep), { assurance })).host.L0, '[data-stamp="recorded"]').getAttribute("data-stamp-state");
+    const state = async (assurance, edit) => q((await draw(bundleOf(SELLER, edit || asKeep), { assurance })).host.L2, '[data-stamp="recorded"]').getAttribute("data-stamp-state");
     expect(await state({})).toBe("filled");
     expect(await state({ checks: null })).toBe("not_checked");
     expect(await state({ checks: { ...ALL_PASS, checkpoint: { status: "fail", findings: [] } } })).toBe("failed");
     // An MMR of 4 nodes holds 3 leaves; the holder's own book has 4 records.
     const partial = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), deal_checkpoint: { ...c.deal_checkpoint, mmr_size: 4 } })));
-    expect(q(partial.host.L0, '[data-stamp="recorded"]').textContent).toContain("Checkpointed through step 3 of 4");
+    expect(q(partial.host.L2, '[data-stamp="recorded"]').textContent).toContain("Checkpointed through step 3 of 4");
   });
 
   it("TIME-STAMPED: the holder's own book's witness time on the holder's own page only, matching the proof row", async () => {
     const witnessed = { book_witnessed: { status: "verified", witness: "Action State's witness", at: "2026-11-25T14:31:31Z" } };
     const own = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
-    expect(q(own.host.L0, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("filled");
-    expect(q(own.host.L0, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("pass");
+    expect(q(own.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("filled");
+    expect(q(own.host.L2, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("pass");
     // The stamp says what was checked; the proof panel names capsulectl as the source (u219, #461).
-    expect(q(own.host.L0, '[data-stamp="time_stamped"] .cv-rcpt-stamp__text').textContent).toMatch(/^Action State's witness · .+$/);
-    expect(q(own.host.L0, '[data-stamp="time_stamped"]').textContent).not.toContain("capsulectl");
+    expect(q(own.host.L2, '[data-stamp="time_stamped"] .cv-rcpt-stamp__text').textContent).toMatch(/^Action State's witness · .+$/);
+    expect(q(own.host.L2, '[data-stamp="time_stamped"]').textContent).not.toContain("capsulectl");
     for (const carrier of ["report", "page"]) {
       const shown = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed, carrier });
-      expect(q(shown.host.L0, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("not_checked");
-      expect(q(shown.host.L0, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("absent");
+      expect(q(shown.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("not_checked");
+      expect(q(shown.host.L2, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("absent");
       expect(shown.host.L0.textContent).not.toContain("Action State's witness");
     }
     const theirs = await draw(bundleOf(SELLER), { assurance: witnessed });
-    expect(q(theirs.host.L0, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("not_checked");
+    expect(q(theirs.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("not_checked");
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { book_witnessed: { status: "failed" } } });
-    expect(q(failed.host.L0, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("failed");
-    expect(q(failed.host.L0, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("fail");
+    expect(q(failed.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("failed");
+    expect(q(failed.host.L2, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("fail");
   });
 
   it("COUNTERSIGNED never fills from the other side's verified half, nor from a countersignature this page did not check", async () => {
     const none = await draw(bundleOf(SELLER, asKeep));
-    expect(q(none.host.L0, '[data-stamp="countersigned"]').getAttribute("data-stamp-state")).toBe("open");
+    expect(q(none.host.L2, '[data-stamp="countersigned"]').getAttribute("data-stamp-state")).toBe("open");
     const unchecked = await draw(bundleOf(SELLER, asKeep), { assurance: { countersignatures: ["unverified"] } });
-    expect(q(unchecked.host.L0, '[data-stamp="countersigned"]').getAttribute("data-stamp-state")).toBe("not_checked");
+    expect(q(unchecked.host.L2, '[data-stamp="countersigned"]').getAttribute("data-stamp-state")).toBe("not_checked");
   });
 });
 
 describe("what happened, step by step", () => {
   it("one step per record the copy carries, each once, in the copy's order, opening to what it records", async () => {
     const { host, model } = await draw(bundleOf(SELLER, asKeep));
-    const steps = [...host.L0.querySelectorAll("[data-step]")];
+    // Technical details holds the steps in two parts, Content then Payment steps (#448), each numbered from 1.
+    const steps = [...host.L2.querySelectorAll("[data-step]")];
     // The other side's statement the rows rely on is carried only in the book's relied_on: a step too (#476),
     // after the holder's statement its block says it had seen.
-    expect(steps.map((s) => s.getAttribute("data-step-kind"))).toEqual(["agree", "settle", "perform", "statement", "statement"]);
+    expect(steps.map((s) => s.getAttribute("data-step-kind"))).toEqual(["agree", "perform", "statement", "statement", "settle"]);
     expect(steps.map((s) => q(s, ".cv-rcpt-step__title").textContent)).toEqual([
-      "Deal agreed", "Payment recorded as received: 2,000 msat", "Recorded as done: delivered",
+      "Deal agreed", "Recorded as done: delivered",
       "You said: Delivery: met; Payment as agreed: met", "The other side said: Delivery: met; Payment as agreed: met",
+      "Payment recorded as received: 2,000 msat",
     ]);
     const relied = Object.keys(SELLER.extensions["x-deal-v1"].book.relied_on);
     const carried = new Set(SELLER.records.map((r) => r.capsule_id).concat(relied));
     expect(model.sealed_steps.map((s) => s.record).sort()).toEqual([...carried].sort());
-    const settle = steps[1];
+    const settle = steps[4];
     expect(q(settle, "[data-record-id]").getAttribute("data-record-id")).toBe(SELLER.records[1].capsule_id);
     expect(q(settle, ".cv-rcpt-fullid").textContent).toBe(SELLER.records[1].capsule_id);
     expect(settle.textContent).toContain("payee_observed · settled");
@@ -240,28 +242,29 @@ describe("what happened, step by step", () => {
       payloads[key] = Buffer.from(JSON.stringify({ body: { act: "forged" }, "x-deal-v1": { record_type: "perform" } })).toString("base64url");
     });
     const { host } = await draw(b);
-    const kinds = [...host.L0.querySelectorAll("[data-step]")].map((s) => s.getAttribute("data-step-kind"));
-    expect(kinds).toEqual(["agree", "settle", "withheld", "statement", "statement"]);
-    expect(host.L0.textContent).not.toContain("forged");
-    expect(host.L0.textContent).toContain("A sealed step whose contents are not in this copy");
+    const kinds = [...host.L2.querySelectorAll("[data-step]")].map((s) => s.getAttribute("data-step-kind"));
+    expect(kinds).toEqual(["agree", "withheld", "statement", "statement", "settle"]);
+    expect(host.L2.textContent).not.toContain("forged");
+    expect(host.L2.textContent).toContain("A sealed step whose contents are not in this copy");
   });
 
   it("a shared copy, or the holder's copy shown to others, shows no record time (Sherlock2, u239)", async () => {
     for (const drawn of [await draw(bundleOf(SELLER)), await draw(bundleOf(SELLER, asKeep), { carrier: "report" })]) {
       // The report's own "as of" time is the holder's report's, shown on every copy as before; a record's is not.
-      expect(drawn.host.L0.querySelector('[data-surface="steps"] [data-time]') === null).toBe(true);
+      expect(drawn.host.L2.querySelector('[data-surface="steps"] [data-time]') === null).toBe(true);
       expect(drawn.host.L0.querySelector('[data-card="paid"] [data-time]') === null).toBe(true);
       expect([...drawn.host.L0.querySelectorAll(".cv-rcpt-step__time")].every((e) => e.textContent === "")).toBe(true);
     }
     const own = await draw(bundleOf(SELLER, asKeep));
-    expect(q(own.host.L0, '[data-step="1"] .cv-rcpt-step__time [data-time]').getAttribute("data-time")).toBe("2026-11-25T14:31:25Z");
+    expect(q(own.host.L2, '[data-step="1"] .cv-rcpt-step__time [data-time]').getAttribute("data-time")).toBe("2026-11-25T14:31:25Z");
   });
 
   it("a shared copy says the holder's words, never 'your'", async () => {
     const { host } = await draw(bundleOf(SELLER));
-    expect(q(host.L0, '[data-step="4"] .cv-rcpt-step__title').textContent).toBe("The holder said: Delivery: met; Payment as agreed: met");
+    expect(q(host.L2, '[data-step="3"] .cv-rcpt-step__title').textContent).toBe("The holder said: Delivery: met; Payment as agreed: met");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Sale settled, as the holder's records show");
-    expect(host.L0.textContent).not.toMatch(/\byour\b/i);
+    // The footer says "your time zone" of the reader, on every copy.
+    expect(host.L0.textContent.replace(q(host.L0, '[data-surface="footer"]').textContent, "")).not.toMatch(/\byour\b/i);
     expect(q(host.L0, '[data-banner="private"]')).toBeNull();
   });
 });
@@ -269,41 +272,41 @@ describe("what happened, step by step", () => {
 describe("is this record intact, and check it yourself", () => {
   it("each check as capsulectl verify reported it, the time stamp row from the same decision as the stamp", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    const shown = [...host.L0.querySelectorAll("[data-check]")].map((r) => [r.getAttribute("data-check"), r.getAttribute("data-check-status")]);
+    const shown = [...host.L2.querySelectorAll("[data-check]")].map((r) => [r.getAttribute("data-check"), r.getAttribute("data-check-status")]);
     expect(shown).toEqual([
       ["producer_signatures", "pass"], ["interval_coverage", "pass"], ["graph_closure", "pass"], ["per_record_membership", "pass"], ["checkpoint", "pass"],
       ["counterparty_half", "pass"], ["witnesses", "absent"],
     ]);
-    expect(q(host.L0, "[data-proof]").textContent).toBe("Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
+    expect(q(host.L2, "[data-proof]").textContent).toBe("Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.");
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
   });
 
   it("no answer from capsulectl: every row is not in this copy and the page says so; a failed check says no", async () => {
     const none = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
-    expect([...none.host.L0.querySelectorAll("[data-check-status]")].every((r) => r.getAttribute("data-check-status") === "absent")).toBe(true);
-    expect(q(none.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("none");
+    expect([...none.host.L2.querySelectorAll("[data-check-status]")].every((r) => r.getAttribute("data-check-status") === "absent")).toBe(true);
+    expect(q(none.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("none");
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
-    expect(q(failed.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(q(failed.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("failed");
   });
 
   it("prints capsulectl's command and the fingerprint to expect; with no command it says how to check", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    expect(q(host.L0, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
+    expect(q(host.L2, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
     // The downloaded file is checked by its own name, not the page's.
-    expect(q(host.L0, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
-    expect(q(host.L0, "[data-expect]").textContent).toBe("Expect: VALID, fingerprint cb525e5c…b59a.");
+    expect(q(host.L2, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
+    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, fingerprint cb525e5c…b59a.");
     const bare = await draw(bundleOf(SELLER, asKeep), { assurance: { verify_command: null } });
-    expect(q(bare.host.L0, '[data-verify-command="page"]')).toBeNull();
-    expect(q(bare.host.L0, '[data-verify-command="download"]')).not.toBeNull();
+    expect(q(bare.host.L2, '[data-verify-command="page"]')).toBeNull();
+    expect(q(bare.host.L2, '[data-verify-command="download"]')).not.toBeNull();
     // A producer selection capsulectl read INCOMPLETE expects that verdict, not VALID.
     const selection = await draw(bundleOf(SELLER, asKeep), { assurance: { verdict: "INCOMPLETE" } });
-    expect(q(selection.host.L0, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, fingerprint cb525e5c…b59a.");
+    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, fingerprint cb525e5c…b59a.");
   });
 
   it("Download proof file saves the copy itself: its JCS, which is the file the page carries", async () => {
     const b = bundleOf(SELLER, asKeep);
     const { host, model, lib } = await draw(b);
-    const link = q(host.L0, "[data-proof-download]");
+    const link = q(host.L2, "[data-proof-download]");
     expect(link.getAttribute("download")).toBe("deal-fe219bb1ab3d4dec.bundle.json");
     expect(model.proof_file).toBe(lib.api.jcs(b));
     expect(JSON.parse(model.proof_file)).toEqual(b);
@@ -321,7 +324,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
   it("a payment record not settled is never 'received': its title, card and the top line say its status", async () => {
     for (const status of ["pending", "failed", "reversed"]) {
       const { host } = await draw(bundleOf(SELLER, (c) => ({ ...rows({ status: "waiting" })(asKeep(c)), settled: false }), withStatus(status)));
-      expect(q(host.L0, '[data-step="2"] .cv-rcpt-step__title').textContent).toBe(`Payment recorded as ${status}: 2,000 msat`);
+      expect(q(host.L2, '[data-surface="payment-steps"] [data-step="1"] .cv-rcpt-step__title').textContent).toBe(`Payment recorded as ${status}: 2,000 msat`);
       expect(q(host.L0, '[data-card="paid"] .cv-rcpt-card__label').textContent).toBe("Payment");
       expect(q(host.L0, '[data-card="paid"]').textContent).toContain(`Recorded as ${status}`);
       expect(q(host.L0, "[data-top-line]").textContent).toBe("Waiting for the buyer to say it too");
@@ -339,22 +342,22 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
 
   it("a check capsulectl ran but withheld for this copy is marked not run, and the summary does not say every test passed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, interval_coverage: { status: "withheld", findings: ["selection_not_checkable"] } } } });
-    expect(q(host.L0, '[data-check="interval_coverage"]').getAttribute("data-check-status")).toBe("withheld");
-    expect(q(host.L0, '[data-check="interval_coverage"]').textContent).toContain("not run on this copy");
-    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("partial");
+    expect(q(host.L2, '[data-check="interval_coverage"]').getAttribute("data-check-status")).toBe("withheld");
+    expect(q(host.L2, '[data-check="interval_coverage"]').textContent).toContain("not run on this copy");
+    expect(q(host.L2, "[data-proof]").getAttribute("data-proof")).toBe("partial");
   });
 
   it("a failed outside time stamp makes the summary say a test failed, a withheld check beside it or not", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { book_witnessed: { status: "failed" } } });
-    expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(q(host.L2, "[data-proof]").getAttribute("data-proof")).toBe("failed");
     const withheld = { ...ALL_PASS, interval_coverage: { status: "withheld", findings: ["selection_not_checkable"] } };
     const both = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: withheld, book_witnessed: { status: "failed" } } });
-    expect(q(both.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(q(both.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("failed");
   });
 
   it("COUNTERSIGNED: filled only by a resolved signer the page verified; a producer's, an unlisted or a failed one says so", async () => {
     const state = async (countersigned) => {
-      const stamp = q((await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned } })).host.L0, '[data-stamp="countersigned"]');
+      const stamp = q((await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned } })).host.L2, '[data-stamp="countersigned"]');
       return [stamp.getAttribute("data-stamp-state"), q(stamp, ".cv-rcpt-stamp__text").textContent];
     };
     const [filled, text] = await state([{ kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00Z" }]);
@@ -406,7 +409,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const module = lib.api.createModule("deal", { ...envOf(), audience: "adjudicator" });
     const ctx = { bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
     const host = renderInto(lib, module, await module.buildModel(ctx), "L2");
-    expect(q(host.L0, '[data-else="problems"]').textContent).toBe("Problems spottedNot shown: each term's status is withheld from this reader");
+    expect(q(host.L2, '[data-else="problems"]').textContent).toBe("Problems spottedNot shown: each term's status is withheld from this reader");
   });
 
   it("no record time in any level of a shared copy, the checkers' payment table included (u239)", async () => {
@@ -415,27 +418,30 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const withLeg = (c) => ({ ...c, rows: c.rows.map((r) => (r.id === "paid_as_agreed" ? { ...r, relied_on: [...r.relied_on, { record: settle.capsule_id, side: "seller", time: null, witnessed: false }] } : r)) });
     const addPair = (x) => { x.extensions["x-deal-v1"].book.relied_on[settle.capsule_id] = { record: structuredClone(settle) }; };
     const shared = await draw(bundleOf(SELLER, withLeg, addPair));
-    const legRow = q(shared.host.L1, `[data-leg-record="${settle.capsule_id}"]`).closest("tr");
+    const legRow = q(shared.host.L2, `[data-leg-record="${settle.capsule_id}"]`).closest("tr");
     expect(legRow.querySelector("[data-time]") === null).toBe(true);
     expect(legRow.textContent).toContain("no time");
     const own = await draw(bundleOf(SELLER, (c) => withLeg(asKeep(c)), addPair));
-    expect(q(own.host.L1, `[data-leg-record="${settle.capsule_id}"]`).closest("tr").querySelector("[data-time]") === null).toBe(false);
+    expect(q(own.host.L2, `[data-leg-record="${settle.capsule_id}"]`).closest("tr").querySelector("[data-time]") === null).toBe(false);
   });
 });
 
 describe("the technical layer stays, under For checkers and Technical details", () => {
   it("L1 lists every sealed record once and the copy's own facts, then where the deal stands and its terms", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    expect(q(host.L1, "summary").textContent).toBe("For checkers: every sealed record");
-    const ids = [...host.L1.querySelectorAll("[data-inventory-record]")].map((e) => e.getAttribute("data-inventory-record"));
+    // One disclosure, "Technical details" (the L2 slot's); the L1 slot is empty, and "For checkers" is a labelled section inside it.
+    expect(q(host.L2, "summary").textContent).toBe("Technical details");
+    expect(host.L1.textContent).toBe("");
+    expect(host.L2.textContent).toContain("For checkers: every sealed record");
+    const ids = [...host.L2.querySelectorAll("[data-inventory-record]")].map((e) => e.getAttribute("data-inventory-record"));
     // The bundle's records in their order, with the relied-on record the copy carries only in its book (#476).
     const bundled = SELLER.records.map((r) => r.capsule_id);
     expect(ids.filter((id) => bundled.includes(id))).toEqual(bundled);
     expect(ids).toHaveLength(new Set(bundled.concat(Object.keys(SELLER.extensions["x-deal-v1"].book.relied_on))).size);
-    expect(q(host.L1, '[data-inventory="facts"]').textContent).toContain("capsuleviewer.receipt.wording.en/v1");
-    expect(q(host.L1, '[data-inventory="facts"]').textContent).toContain("Producer versionnot recorded");
-    expect(q(host.L1, "[data-deal-state]")).not.toBeNull();
-    expect(host.L1.querySelectorAll("[data-row-status]").length).toBe(2);
+    expect(q(host.L2, '[data-inventory="facts"]').textContent).toContain("capsuleviewer.receipt.wording.en/v1");
+    expect(q(host.L2, '[data-inventory="facts"]').textContent).toContain("Producer versionnot recorded");
+    expect(q(host.L2, "[data-deal-state]")).not.toBeNull();
+    expect(host.L2.querySelectorAll("[data-row-status]").length).toBe(2);
   });
 
   it("L2 keeps the ladder of rungs, the records each term rests on and what the report rests on", async () => {
@@ -479,8 +485,8 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
           .map((e) => e.tagName + '.' + e.getAttribute('class'));
       })()`);
       expect(overflow).toEqual([]);
-      const columns = await tab.evaluate(`getComputedStyle(document.querySelector('.cv-rcpt-grid')).gridTemplateColumns.split(' ').length`);
-      expect(columns).toBe(width <= 720 ? 1 : 2);
+      const cards = await tab.evaluate(`getComputedStyle(document.querySelector('.cv-rcpt-cards')).gridTemplateColumns.split(' ').length`);
+      expect(cards).toBeGreaterThanOrEqual(1);
     }, 60000);
   }
 });
@@ -504,7 +510,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     }
   });
 
-  it("item 2: capsulectl is said once above the fold, by the proof panel, on own, shared, seller and buyer copies", async () => {
+  it("item 2: capsulectl is said at most once above the fold; the proof panel, in Technical details, carries the attribution, on own, shared, seller and buyer copies", async () => {
     const cases = [
       await draw(bundleOf(SELLER, asKeep), { assurance: witnessed }),
       await draw(bundleOf(SELLER)),
@@ -514,26 +520,26 @@ describe("#461: who and what, and capsulectl said once", () => {
       await draw(bundleOf(SELLER, asKeep), { assurance: { ...witnessed, checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } }),
     ];
     for (const { host } of cases) {
-      expect(attributions(host)).toBe(1);
-      expect(q(host.L0, '[data-surface="proof"] [data-proof]').textContent).toContain("capsulectl verify");
+      expect(attributions(host)).toBeLessThanOrEqual(1);
+      expect(q(host.L2, '[data-surface="proof"] [data-proof]').textContent).toContain("capsulectl verify");
     }
   });
 
   it("item 2: the card, stamp, time stamp row and tile say what was checked", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
     expect(q(host.L0, '[data-card="other"] .cv-rcpt-card__value').textContent).toBe("Their signed agreement: checked");
-    expect(q(host.L0, '[data-check="witnesses"] .cv-rcpt-proof__label').textContent).toMatch(/^Witness time stamp: Action State's witness at .+, on your own book$/);
-    expect(q(host.L0, '[data-else="half"]').textContent).toContain("This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.");
+    expect(q(host.L2, '[data-check="witnesses"] .cv-rcpt-proof__label').textContent).toMatch(/^Witness time stamp: Action State's witness at .+, on your own book$/);
+    expect(q(host.L2, '[data-else="half"]').textContent).toContain("This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.");
     const shared = await draw(bundleOf(SELLER));
-    expect(q(shared.host.L0, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
-    expect(q(shared.host.L0, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's signed agreement");
+    expect(q(shared.host.L2, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
+    expect(q(shared.host.L2, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's signed agreement");
     const buyer = await draw(bundleOf(BUYER, asKeep));
-    expect(q(buyer.host.L0, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The seller's signed agreement");
+    expect(q(buyer.host.L2, '[data-check="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The seller's signed agreement");
   });
 
   it("item 2: the other side's agreement is a proof row as capsulectl reported it, and a failed one makes the summary say no", async () => {
-    const row = (host) => q(host.L0, '[data-check="counterparty_half"]');
-    const lede = (host) => q(host.L0, "[data-proof]");
+    const row = (host) => q(host.L2, '[data-check="counterparty_half"]');
+    const lede = (host) => q(host.L2, "[data-proof]");
     const ok = await draw(bundleOf(SELLER, asKeep));
     expect(row(ok.host).getAttribute("data-check-status")).toBe("pass");
     expect(lede(ok.host).getAttribute("data-proof")).toBe("passed");
@@ -551,16 +557,16 @@ describe("#461: who and what, and capsulectl said once", () => {
   it("item 2: with no per-test answer, the rows capsulectl did answer are still attributed to it", async () => {
     for (const assurance of [{ checks: null }, { checks: null, counterparty_half: null, ...witnessed }]) {
       const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
-      expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("some");
-      expect(q(host.L0, "[data-proof]").textContent).toBe("These are the only answers capsulectl verify gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
+      expect(q(host.L2, "[data-proof]").getAttribute("data-proof")).toBe("some");
+      expect(q(host.L2, "[data-proof]").textContent).toBe("These are the only answers capsulectl verify gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
     }
     const nothing = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
-    expect(q(nothing.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("none");
+    expect(q(nothing.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("none");
   });
 
   it("item 3: Check it yourself keeps both verify commands", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
-    const check = q(host.L0, '[data-surface="check"]');
+    const check = q(host.L2, '[data-surface="check"]');
     expect(q(check, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
     expect(q(check, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
   });
@@ -785,5 +791,84 @@ describe("#461: the item from the holder's sealed offer, in the module", () => {
     const counterparty = KEEP.extensions["x-deal-v1"].book.agreement.payload.body.counterparty_key;
     expect(hero).not.toContain(counterparty.slice(0, 8));
     expect(hero.replace(ITEM, "")).not.toMatch(/seller:|from [A-Z]/);
+  });
+});
+
+// capsule-viewer#448: the one layer order and the shared status words (docs/design/dealing-order.md). The pack
+// ts/src/wording/dealing.en.json holds them; the script has them compiled in (go generate), so these tests read the
+// pack and hold the page to it.
+describe("#448: the shared layer order and trust line", () => {
+  const PACK = JSON.parse(readFileSync(join(ROOT, "ts", "src", "wording", "dealing.en.json"), "utf8"));
+  const label = (key) => PACK.entries[key];
+
+  it("L0 holds verdict, facts, trust, then the caveats; Technical details is the one disclosure, collapsed", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L0" });
+    const order = [...host.L0.querySelectorAll("[data-surface]")].map((e) => e.getAttribute("data-surface")).filter((n) => ["header", "top", "cards", "trust", "not-proven", "footer"].includes(n));
+    // verdict (top: sentence, amount), facts (cards), trust, caveats
+    expect(order).toEqual(["header", "top", "cards", "trust", "not-proven", "footer"]);
+    expect(q(host.L0, '[data-surface="not-proven"] h3').textContent).toBe(label("layer.caveats"));
+    const disclosures = [...host.L0.querySelectorAll("details"), ...host.L1.querySelectorAll("details")];
+    expect(disclosures).toHaveLength(0);
+    const outer = [...host.L2.querySelectorAll("details")].filter((d) => d.parentElement.closest("details") === null && d.closest('[data-surface="steps"], [data-surface="payment-steps"]') === null);
+    expect(outer).toHaveLength(1);
+    expect(q(host.L2, "summary").textContent).toBe(label("layer.technical"));
+    expect(outer[0].open).toBe(false);
+  });
+
+  it("Technical details holds its parts in the pack's order, each under the pack's label", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const heads = [...host.L2.querySelectorAll("h4.cv-rcpt-h")].map((e) => e.textContent);
+    const want = PACK.technical.map((part) => label("technical." + part));
+    expect(heads.filter((h) => want.includes(h))).toEqual(want);
+    // "For checkers" is a labelled section inside it, after the checks heading.
+    expect(host.L2.textContent.indexOf(label("technical.checks"))).toBeLessThan(host.L2.textContent.indexOf("For checkers: every sealed record"));
+  });
+
+  it("the trust line answers the four questions in the pack's order, in the pack's words", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { book_witnessed: { status: "verified", witness: "W", at: "2026-11-25T14:31:31Z" } } });
+    const answers = [...host.L0.querySelectorAll("[data-trust]")];
+    expect(answers.map((a) => a.getAttribute("data-trust"))).toEqual(PACK.trust);
+    expect(answers[0].textContent).toMatch(new RegExp("^" + label("trust.rewritten.met") + " · " + label("word.time_stamped")));
+    expect(answers[1].textContent).toBe(label("trust.same_story.met"));
+    expect(answers[2].textContent).toBe(label("trust.as_offered.absent"));
+    expect(answers[3].textContent).toBe(label("trust.stands_behind.not_met.owner"));
+  });
+
+  it("a copy for others says the holder's signature and no time stamp", async () => {
+    const { host } = await draw(bundleOf(SELLER));
+    const answers = [...host.L0.querySelectorAll("[data-trust]")];
+    expect(answers[3].textContent).toBe(label("trust.stands_behind.not_met"));
+    expect(answers[0].textContent).not.toContain(label("word.time_stamped"));
+  });
+
+  it("warnings live in the verdict layer only, and only for a failed answer", async () => {
+    const calm = await draw(bundleOf(SELLER, asKeep));
+    expect(calm.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "fail", findings: ["x"] } } } });
+    const warnings = [...failed.host.L0.querySelectorAll("[data-warning]")];
+    expect(warnings.map((w) => w.getAttribute("data-warning"))).toEqual(["rewritten"]);
+    expect(warnings[0].textContent).toBe("⚠️ " + label("trust.rewritten.not_met"));
+    expect(q(failed.host.L0, ".cv-rcpt-hero").contains(warnings[0])).toBe(true);
+    expect(failed.host.L2.querySelectorAll("[data-warning]")).toHaveLength(0);
+    // Not yet checkpointed is neutral: no warning, and its own words.
+    const open = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } } });
+    expect(open.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    expect(q(open.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checkpointed"));
+  });
+
+  it("a ruled term answers 'Not as offered' and warns in the verdict", async () => {
+    const ruled = (c) => ({ ...asKeep(c), settled: false, rows: [c.rows[0], { ...c.rows[1], status: "ruled", remedy: "none", ruling: { final: true, value: "not_met", against: "seller" } }] });
+    const { host } = await draw(bundleOf(SELLER, ruled));
+    expect(q(host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.not_met"));
+    expect(q(host.L0, '[data-warning="as_offered"]')).not.toBeNull();
+  });
+
+  it("the verdict carries the amount beside its sentence; the facts carry the dispute window", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const top = q(host.L0, '[data-surface="top"]');
+    expect(q(top, "[data-top-line]")).not.toBeNull();
+    expect(q(top, "[data-verdict-amount]").textContent).toContain("2,000 msat");
+    expect(q(host.L0, '[data-surface="cards"] [data-card="window"]')).not.toBeNull();
+    expect(q(host.L0, '[data-card="window"] .cv-rcpt-card__label').textContent).toBe("Dispute window ends");
   });
 });

@@ -32,8 +32,8 @@ describe("the deal/v1 receipt against the producer's report vectors", () => {
       expect(await module.canRender(ctx)).toBe(true);
       const model = await module.buildModel(ctx);
       const host = renderInto(lib, module, model, "L2");
-      const text = [host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n");
-      const shown = [...host.L1.querySelectorAll("[data-row-status]")].map((e) => e.getAttribute("data-row-status"));
+      const text = [host.L0, host.L2, host.L2].map((h) => h.textContent).join("\n");
+      const shown = [...host.L2.querySelectorAll("[data-row-status]")].map((e) => e.getAttribute("data-row-status"));
       expect(shown).toEqual(c.report.rows.map((r) => r.status));
       expect(text).not.toMatch(/capsulectl wrote|closed\b/i);
       if (c.report.rows.some((r) => r.remedy === "not_counted")) expect(text).toContain("a payment, ordered by the ruling; not checked yet");

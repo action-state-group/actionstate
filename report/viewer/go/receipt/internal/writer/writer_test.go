@@ -3,7 +3,9 @@
 package writer
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -69,4 +71,40 @@ func TestOutputsRefusesMissingInputs(t *testing.T) {
 	src.KitDarkCSS = filepath.Join(t.TempDir(), "nope.css")
 	_, err = Outputs(src)
 	assert.Error(t, err)
+}
+
+// The shared layer order and status words (capsule-viewer#448) are composed into every script after the receipt's
+// own words; a word in both packs is refused, and the page names both packs.
+func TestOutputsComposesTheSharedPack(t *testing.T) {
+	src := DefaultSources(filepath.Join("..", ".."))
+	out, err := Outputs(src)
+	require.NoError(t, err)
+	script := string(out["receipt_deal.js"])
+	assert.Contains(t, script, `"trust.rewritten.met": "Sealed and checkpointed"`)
+	assert.Contains(t, script, `var SHARED_PACK = {"id": "capsuleviewer.dealing.wording/v0"`)
+	assert.Contains(t, script, `var ORDER = {"layers": ["verdict", "facts", "trust", "technical"]`)
+	// A changed shared pack changes every script, so a stale one is caught.
+	dir := t.TempDir()
+	changed := filepath.Join(dir, "dealing.en.json")
+	raw, err := os.ReadFile(src.Shared)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(changed, []byte(strings.Replace(string(raw), "Sealed and checkpointed", "Sealed and logged", 1)), 0o600))
+	src.Shared = changed
+	out2, err := Outputs(src)
+	require.NoError(t, err)
+	assert.NotEqual(t, string(out["receipt_deal.js"]), string(out2["receipt_deal.js"]))
+	assert.Contains(t, string(out2["receipt_deal.js"]), "Sealed and logged")
+}
+
+func TestOutputsRefusesAWordInBothPacks(t *testing.T) {
+	src := DefaultSources(filepath.Join("..", ".."))
+	raw, err := os.ReadFile(src.Shared)
+	require.NoError(t, err)
+	// deal.dash is the receipt pack's own.
+	clash := strings.Replace(string(raw), `"noun.deal": "Deal"`, `"deal.dash": "-", "noun.deal": "Deal"`, 1)
+	path := filepath.Join(t.TempDir(), "dealing.en.json")
+	require.NoError(t, os.WriteFile(path, []byte(clash), 0o600))
+	src.Shared = path
+	_, err = Outputs(src)
+	assert.ErrorContains(t, err, `"deal.dash" is in both`)
 }
