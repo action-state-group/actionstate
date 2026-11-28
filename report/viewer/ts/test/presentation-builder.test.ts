@@ -1357,10 +1357,21 @@ describe("the static page builds every toggle's body", () => {
       expect(row.hasAttribute("open")).toBe(false);
       // the content, not only an open attribute: each session and its
       // test-by-test body are in the row's detail
-      const sessions = detailOf(page, row).querySelectorAll("article.session");
-      expect(sessions.length).toBeGreaterThan(0);
+      // (a session's full card is drawn once on the page, under the first
+      // requirement that lists it; a later requirement holds a line that
+      // links to it, #541)
+      const detail = detailOf(page, row);
+      const sessions = detail.querySelectorAll("article.session");
+      const refs = detail.querySelectorAll<HTMLElement>("[data-session-ref]");
+      expect(sessions.length + refs.length).toBeGreaterThan(0);
       for (const session of sessions)
         expect(session.querySelector(".conv-slot .conv-b .ck")).not.toBeNull();
+      for (const ref of refs)
+        expect(
+          [...page.querySelectorAll<HTMLElement>("article.session")].some(
+            (card) => card.dataset.session === ref.dataset.sessionRef,
+          ),
+        ).toBe(true);
     }
   });
 
