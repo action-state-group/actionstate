@@ -39,7 +39,7 @@ export interface Measured {
   readonly stillClosed: number;
   /** Document height before and after opening every toggle, in px. */
   readonly height: { closed: number; open: number };
-  /** The "For checkers" boundary summaries found (must be exactly 1). */
+  /** The "For checkers" boundary headings found (a summary or a section heading; must be exactly 1). */
   readonly boundaries: number;
   /** Visible text above the boundary, drawers open (null when there is no unique boundary). */
   readonly above: string | null;
@@ -139,9 +139,9 @@ export function measure(): Measured {
     }
   }
 
-  const boundaries = Array.from(document.querySelectorAll("summary")).filter(
-    (s) => /^\s*For checkers/u.test(s.textContent ?? ""),
-  );
+  const boundaries = Array.from(
+    document.querySelectorAll("summary, h2, h3, h4"),
+  ).filter((s) => /^\s*For checkers/u.test(s.textContent ?? ""));
   let above: string | null = null;
   if (boundaries.length === 1) {
     const b = boundaries[0]!;
