@@ -186,6 +186,11 @@ NO_REFUND = "No refund: this deal was agreed as not refundable."
 OPEN_ROWS = frozenset({"in_disagreement", "in_dispute", "no_statement", "not_reached", "not_due", "waiting", "agreed_so_far"})
 
 
+#: How a deal row reads to a person, by id: the one table the ruled line and the receipt share (#483). A row whose id is
+#: not here is left off the sentences that name rows rather than printed raw.
+ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery"}
+
+
 def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
     """What a ruling for the buyer means for her, from capsulectl's report of her deal (evidencebook-skills#334,
     Sherlock2's words): who ruled, on what, the outcome, and that no refund follows, since every deal here is agreed as
@@ -195,18 +200,20 @@ def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
     and names what was signed, not our reading of it; her agent had said the seller "didn't deliver", then "because".
     While another row of the deal is still open (:data:`OPEN_ROWS`), the line says which, so her card's "still open to
     dispute" count reads with the ruling (Sherlock2 on #462): "Your payment is still open to dispute, so this deal is
-    too." The buyer owes the payment row and the seller the delivery row (``party.Party.offer``)."""
+    too." The buyer owes the payment row and the seller the delivery row (``party.Party.offer``). A row whose id
+    :data:`ROW_WORDS` does not know is left off the sentence, and a ruled one yields no line (#483)."""
     rows = report.get("rows", [])
-    term = {pt.DELIVERED: "delivery", pt.PAID: "payment"}
-    still = [("your " if row.get("id") == pt.PAID else "the ") + term.get(row.get("id"), row.get("id"))
-             for row in rows if row.get("status") in OPEN_ROWS]
+    still = [("your " if row.get("id") == pt.PAID else "the ") + ROW_WORDS[row["id"]]
+             for row in rows if row.get("status") in OPEN_ROWS and row.get("id") in ROW_WORDS]
     open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} still open to dispute, so this "
              "deal is too.") if still else ""
     out = []
     for row in rows:
         r = row.get("ruling") or {}
         if row.get("status") == "ruled" and r.get("against") == "seller" and r.get("value") == "not_met":
-            what = term.get(row.get("id"), row.get("id"))
+            if row.get("id") not in ROW_WORDS:  # never print a row id a person cannot read (#483)
+                continue
+            what = ROW_WORDS[row["id"]]
             ground = _ground(row, record, f"{seller}'s")
             out.append((f"The adjudicator ruled for you {ground}{NO_REFUND}" if ground
                         else f"The adjudicator ruled for you: {what} not met, against {stop(seller)} {NO_REFUND}") + open_)

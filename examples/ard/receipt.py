@@ -23,7 +23,7 @@ STATUS = {
     "ruled": "ruled by the adjudicator", "not_due": "not due yet", "no_statement": "no one said",
     "not_reached": "its date was never set",
 }
-ROWS = {pt.PAID: "payment", pt.DELIVERED: "delivery"}
+ROWS = screens.ROW_WORDS
 
 #: How long the receipt page waits for the witness to take the checkpoint it stamps first.
 PAGE_WAIT_S = 30

@@ -130,6 +130,18 @@ def test_a_ruling_for_her_names_her_row_still_open(status):
         "refundable. Your payment is still open to dispute, so this deal is too."]
 
 
+def test_a_row_id_the_demo_does_not_know_is_never_printed_raw():
+    # #483: no demo deal has a third row, but the ruled line must not print an unknown id if one ever appears
+    odd = {"rows": [{"id": "paid_as_agreed", "status": "agreed"}, {"id": "mystery_row", "status": "waiting"},
+                    {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
+    assert screens.ruled_for_buyer(odd, "Kestrel Print") == [
+        "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
+        "refundable."]
+    unknown_ruled = {"rows": [{"id": "mystery_row", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
+    assert screens.ruled_for_buyer(unknown_ruled, "Kestrel Print") == []
+    assert screens.ROW_WORDS == {"paid_as_agreed": "payment", "delivered": "delivery"}
+
+
 class Seller:
     """A seller's agent with no binary: its log and its party's log."""
 
