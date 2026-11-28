@@ -53,6 +53,7 @@ describe("the dealing wording pack", () => {
       ["trust.rewritten.not_checked", {}, "Checkpoint not checked"],
       ["trust.as_offered.none_due", {}, "No term came due"],
       ["trust.as_offered.open", {}, "Terms not settled yet"],
+      ["trust.warning", { answer: "A" }, "⚠️ A"],
       ["trust.stands_behind.failed", {}, "Countersignature didn't verify"],
       ["trust.stands_behind.not_checked", {}, "Countersignature not checked"],
       ["trust.as_offered.met", {}, "As offered"],
@@ -95,7 +96,8 @@ describe("the dealing wording pack", () => {
     ).toBe("Sealed, not yet checkpointed · Time-stamped T");
     const questions = new Set(
       Object.keys(pack.entries)
-        .filter((k) => k.startsWith("trust."))
+        // trust.warning wraps a failed answer; it is not itself an answer slot.
+        .filter((k) => k.startsWith("trust.") && k !== "trust.warning")
         .map((k) => k.split(".")[1]),
     );
     expect([...questions].sort()).toEqual([...pack.trust].sort());

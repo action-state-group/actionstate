@@ -147,6 +147,118 @@ describe("the card page's object", () => {
   });
 });
 
+describe("the shared layer order and trust line (capsule-viewer#448)", () => {
+  const shared = (
+    JSON.parse(
+      readFileSync(
+        join(here, "..", "src", "wording", "dealing.en.json"),
+        "utf8",
+      ),
+    ) as {
+      trust: string[];
+      technical: string[];
+      entries: Record<string, string>;
+    }
+  ).entries;
+  const order = (p: HTMLElement): string[] =>
+    [...p.querySelectorAll("[data-history]")]
+      .map((e) => e.getAttribute("data-history")!)
+      .filter((k) =>
+        [
+          "hero",
+          "rows",
+          "trust",
+          "does-not-show",
+          "technical",
+          "footer",
+        ].includes(k),
+      );
+
+  it("verdict (the counts line), facts (the deals), trust, what this does not show, then Technical details and the footer", () => {
+    for (const name of ["card-yours", "card-theirs"]) {
+      const p = page(cases[name]);
+      const got = order(p);
+      expect(got.filter((k) => k !== "rows")).toEqual([
+        "hero",
+        "trust",
+        "does-not-show",
+        "technical",
+        "footer",
+      ]);
+      if (name === "card-yours") expect(got.indexOf("rows")).toBe(1);
+      expect(
+        p.querySelector('[data-history="does-not-show"] h2')?.textContent,
+      ).toBe(shared["layer.caveats"]);
+    }
+  });
+
+  it("Technical details is the one disclosure: the signer and the checks are inside it, collapsed", () => {
+    const p = page(cases["card-yours"]);
+    const outer = p.querySelectorAll('details[data-history="technical"]');
+    expect(outer).toHaveLength(1);
+    expect(outer[0]!.querySelector("summary")?.textContent).toBe(
+      shared["layer.technical"],
+    );
+    expect((outer[0] as HTMLDetailsElement).open).toBe(false);
+    expect(outer[0]!.querySelector('[data-history="signed"]')).not.toBeNull();
+    expect(outer[0]!.querySelector('[data-history="proof"]')).not.toBeNull();
+    expect(p.querySelectorAll("details")).toHaveLength(1);
+    expect(p.querySelector("h3.cvh-technical-part")?.textContent).toBe(
+      shared["technical.checks"],
+    );
+  });
+
+  it("the trust line answers the four questions in the pack's order; a not-as-offered count warns in the verdict only", () => {
+    const p = page(cases["card-yours"]);
+    const answers = [
+      ...p.querySelectorAll('[data-history="trust"] [data-trust]'),
+    ];
+    expect(answers.map((a) => a.getAttribute("data-trust"))).toEqual([
+      "rewritten",
+      "same_story",
+      "as_offered",
+      "stands_behind",
+    ]);
+    // 5 of this card's 11 deals did not go as agreed.
+    expect(answers[2]!.textContent).toBe(shared["trust.as_offered.not_met"]);
+    expect(answers[3]!.textContent).toBe(
+      shared["trust.stands_behind.not_met.owner"],
+    );
+    const warning = p.querySelector("[data-warning]")!;
+    expect(warning.getAttribute("data-warning")).toBe("as_offered");
+    expect(warning.textContent).toBe(
+      "⚠️ " + shared["trust.as_offered.not_met"],
+    );
+    expect(p.querySelector('[data-history="hero"]')!.contains(warning)).toBe(
+      true,
+    );
+    expect(p.querySelectorAll("[data-warning]")).toHaveLength(1);
+    // A card whose deals all went as agreed answers "As offered" and warns nothing; a card sent to someone says the holder's signature.
+    const theirs = page(cases["card-theirs"]);
+    expect(
+      theirs.querySelector('[data-trust="stands_behind"]')?.textContent,
+    ).toBe(shared["trust.stands_behind.not_met"]);
+  });
+
+  it("a failed card draws no trust line and no warning", () => {
+    const p = page(cases["card-theirs-failed"]);
+    expect(p.querySelector('[data-history="trust"]')).toBeNull();
+    expect(p.querySelector("[data-warning]")).toBeNull();
+  });
+
+  it("History's own pack holds none of the shared words", () => {
+    const own = Object.values(words);
+    for (const key of [
+      "layer.caveats",
+      "layer.technical",
+      "trust.rewritten.met",
+      "trust.as_offered.not_met",
+      "trust.stands_behind.not_met.owner",
+    ])
+      expect(own, key).not.toContain(shared[key]);
+  });
+});
+
 describe("the two perspectives", () => {
   it("their card: counts only, no rows, no stamps, no seal, as its holder reported", () => {
     const p = page(cases["card-theirs"]);

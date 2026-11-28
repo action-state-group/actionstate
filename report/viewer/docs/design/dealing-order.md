@@ -53,8 +53,17 @@ included.
 
 ## Surfaces
 
-- Receipt: its v1 surface moves to this order in its own PR. `go generate` composes this pack
-  with `go/receipt/wording-en.json` in a fixed order, refuses a key present in both, and names
-  both packs (id and sha256) on the page. The frozen Python twin is unchanged.
-- History view: moves to this order in its own PR, on top of its presentation module (#490).
-- Mesh Evidence rows: tracked in Mesh-LLM/capsules-plugin, pinning this package by version.
+- Receipt (#547): the v1 surface draws the order. `go generate` composes this pack with
+  `go/receipt/wording-en.json` in a fixed order, refuses a key present in both, and names both packs
+  (id and sha256) on the page. The frozen Python twin is unchanged.
+- History card (the deal card page and the x-standard-history module, this change): the counts line
+  is the verdict (a not-as-offered count also warns there), the deals are the facts, then the trust
+  line and "What this does not show", then one Technical details disclosure holding Checks (who
+  signed it, the checks, the ids and hashes). A card has no content or payment steps of its own. Its
+  trust answers read the card: sealed and checkpointed from capsulectl verify's checkpoint check on
+  the caller's page (not checked on a module page, which has no checkpoint answer); "Confirmed by
+  them" only when every deal carries the other side's stamp; the as-offered answer from the card's
+  outcome counts; the signer as "Only your own signature" or "Only the holder's signature". The
+  deals' rows do not name the other party: no sealed record carries the name yet (evidencebook#1031).
+  The generic History selection view takes only the caveats heading from the shared pack.
+- Mesh Evidence rows: tracked in Mesh-LLM/capsules-plugin#423, pinning this package by version.

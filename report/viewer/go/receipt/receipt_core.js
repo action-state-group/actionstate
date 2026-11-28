@@ -4558,7 +4558,7 @@
     if (terms.length) line.push(this.p(this.joined(terms, "dot"), { class: "cv-rcpt-lede", "data-hero-terms": "" }));
     if (verdict.line === "ruled_not_met" && verdict.remedy !== null) line.push(this.p(w("deal.row.remedy", { remedy: this.token("deal.remedy", verdict.remedy, at(row.src, "/remedy")) }), { class: "cv-rcpt-lede", "data-remedy": verdict.remedy }));
     // Warnings live in the verdict layer only (#448): each failed trust answer, in the words it has there.
-    (warnings || []).forEach(function (wr) { line.push(self.p(w("deal.trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
+    (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
     if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }), this.note(w("deal.seal.short")));
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));

@@ -12,6 +12,7 @@
     "noun.deals.lower": "deals",
     "layer.technical": "Technical details",
     "layer.caveats": "What this does not show",
+    "trust.warning": "⚠️ {answer}",
     "technical.content": "Content",
     "technical.payment_steps": "Payment steps",
     "technical.checks": "Checks",
