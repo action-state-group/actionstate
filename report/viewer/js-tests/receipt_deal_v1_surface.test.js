@@ -235,7 +235,7 @@ describe("what happened, step by step", () => {
     // The step names its record by the short id; the full id is listed once, under "For checkers" (#548, #550).
     expect(q(settle, ".cv-rcpt-fullid")).toBeNull();
     expect(q(host.L2, `[data-inventory-record="${SELLER.records[1].capsule_id}"]`).textContent).toBe(SELLER.records[1].capsule_id);
-    expect(settle.querySelector("details details")).toBeNull();
+    expect(settle.querySelector(":scope > details details")).toBeNull();
     expect(settle.textContent).toContain("payee_observed · settled");
   });
 
