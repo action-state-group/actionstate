@@ -14371,6 +14371,7 @@ ${body}
     "deal.proof.counterparty_half.seller": "The buyer's signed agreement",
     "deal.proof.counterparty_half.report": "The other side's signed agreement",
     "deal.proof.lede.answers.failed": "No. capsulectl verify failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
+    "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
     "deal.proof.lede.answers.some": "These are the only answers capsulectl verify gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
     "receipt_page.check.reported": "{check}: {status}, as capsulectl verify reported it. This page did not run this check.",
     "receipt_page.check.reported.also": "{check}: {status}, as capsulectl verify reported it. This page also ran this check itself, in the list above.",
@@ -18859,7 +18860,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("9037de2c55a72beb46d71fe658b2271676fcb765");
+    return commitPrefix("2969d3e4190335f94134ffed2764cb312f575e93");
   }
   var commit = builtCommit();
   var unreleased = true;
