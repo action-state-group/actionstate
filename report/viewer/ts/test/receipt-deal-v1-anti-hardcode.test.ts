@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, core, type Inputs } from "./helpers/receipt-anti-hardcode.js";
+import { renderReceipt } from "../src/receipt.js";
 import {
   CARRIERS,
   FIXTURES,
@@ -281,6 +282,7 @@ describe("the formatters a value's text comes from", () => {
       "leaves",
       "length",
       "named",
+      "opposite",
       "ordinal",
     ]);
   });
@@ -520,4 +522,170 @@ describe("the check reads relations and rarer lines too", () => {
       "2026-11-27T14:51:23.250Z",
     );
   });
+});
+
+// ---- audit copies (capsule-viewer#539; evidencebook#1058 items 2 and 3) ----
+
+const AUDIT = FIXTURES.filter((f) => f.name.startsWith("audit/"));
+const short = (k: string): string => `${k.slice(0, 8)}…${k.slice(-4)}`;
+type Agreement = {
+  record: { key_id: string };
+  payload: { body: { role: string; counterparty_key: string } };
+};
+const agreementOf = (b: Obj): Agreement =>
+  (
+    (b["extensions"] as Obj)["x-deal-v1"] as {
+      book: { agreement: Agreement };
+    }
+  ).book.agreement;
+const other = (role: string): string => (role === "buyer" ? "seller" : "buyer");
+const textOf = (root: HTMLElement): string =>
+  (root.textContent ?? "").replace(/\s+/g, " ");
+
+describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
+  it("covers a clean deal, an offer that names an ask and a ruled dispute", () => {
+    expect(AUDIT.map((f) => f.name)).toEqual([
+      "audit/clean",
+      "audit/ask",
+      "audit/ruled",
+    ]);
+    for (const f of AUDIT) {
+      const content = (
+        (f.bundle()["extensions"] as Obj)["x-deal-report/v0"] as {
+          agent_input: { audience: string };
+        }
+      ).agent_input;
+      expect(content.audience, f.name).toBe("audit");
+    }
+  });
+  for (const fixture of AUDIT) {
+    for (const carrier of CARRIERS) {
+      it(`${fixture.name}, ${carrier ?? "own page"}: says it is an audit copy, names each party by role and short key, and states the limit`, async () => {
+        const bundle = fixture.bundle();
+        const a = agreementOf(bundle);
+        const holder = a.payload.body.role;
+        const { root } = await drawn(fixture, carrier);
+        const region = moduleRegions(root)[0]!;
+        const text = textOf(region);
+        // The L0 line, the tag and the limit are the pack's words.
+        expect(text).toContain(
+          "Copy made for an outside reader: personal details removed",
+        );
+        expect(region.querySelector('[data-banner="audit"]')).not.toBeNull();
+        expect(text).toContain(
+          "The parties' keys stay in the signed records, so a reader can link the same party across copies.",
+        );
+        // Each party by its role word and its key, shortened as record.short does; the other's role is derived.
+        const roleWord = (r: string): string =>
+          r === "buyer" ? "Buyer" : "Seller";
+        expect(text).toContain(
+          `${roleWord(holder)} · ${short(a.record.key_id)}`,
+        );
+        expect(text).toContain(
+          `${roleWord(other(holder))} · ${short(a.payload.body.counterparty_key)}`,
+        );
+        // The full keys are at L2 (the party-key list), not only the short form.
+        const full = Array.from(root.querySelectorAll("[data-party-key]")).map(
+          (e) => e.textContent,
+        );
+        expect(full).toContain(`${roleWord(holder)} · ${a.record.key_id}`);
+        expect(full).toContain(
+          `${roleWord(other(holder))} · ${a.payload.body.counterparty_key}`,
+        );
+        // The audience is the page's own: no holder voice, and the withheld time is never "not witnessed".
+        const page = textOf(root);
+        expect(page).not.toMatch(/not witnessed|not time-stamped/i);
+        expect(page).not.toMatch(/no time from a named witness/i);
+        expect(page).not.toMatch(
+          /Only your side|Private: your copy|Order receipt|Sale receipt/,
+        );
+        expect(
+          region.querySelector('[data-stamp="time_stamped"]')!.textContent,
+        ).toContain("Left out of this copy");
+      });
+    }
+  }
+  it("says the item and quantity were left out when the copy carries no offer, and only then", async () => {
+    for (const f of AUDIT) {
+      const { root } = await drawn(f, null);
+      const region = moduleRegions(root)[0]!;
+      const carried =
+        ((f.bundle()["extensions"] as Obj)["x-deal-v1"] as { book: Obj }).book[
+          "offer"
+        ] !== undefined;
+      const line = region.querySelector('[data-audit="offer-left-out"]');
+      expect(line !== null, f.name).toBe(!carried);
+      expect(region.querySelector("[data-hero-item]") !== null, f.name).toBe(
+        carried,
+      );
+      if (line)
+        expect(line.textContent).toBe(
+          "The item and quantity were left out because the signed offer carries a way to contact whoever made it.",
+        );
+    }
+    expect(
+      (
+        (
+          AUDIT.find((f) => f.name === "audit/ask")!.bundle()[
+            "extensions"
+          ] as Obj
+        )["x-deal-v1"] as { book: Obj }
+      ).book["offer"],
+    ).toBeUndefined();
+  });
+  it("draws no record time and no named-witness column", async () => {
+    for (const f of AUDIT) {
+      const { root } = await drawn(f, null);
+      expect(root.querySelector("[data-named-witness]"), f.name).toBeNull();
+      expect(textOf(root), f.name).toContain(
+        "Record times are shown only on the holder's own copy.",
+      );
+    }
+  });
+  it("is not drawn on a keep or counterparty copy", async () => {
+    for (const name of ["keep-copy", "counterparty-copy"]) {
+      const { root } = await drawn(
+        FIXTURES.find((f) => f.name === name)!,
+        null,
+      );
+      expect(root.querySelector('[data-surface="audit"]'), name).toBeNull();
+      expect(textOf(root)).not.toContain("outside reader");
+    }
+  });
+  it("refuses a party's role hardcoded against its source, and a key text that is not its source's", async () => {
+    const clean = AUDIT[0]!;
+    const p = await page(clean, null);
+    expect(p.regions.flatMap((r) => check(r, p.inputs))).toEqual([]);
+    const derived = p.regions[0]!.querySelector('[data-derive="opposite"]')!;
+    const key = derived.getAttribute("data-key")!;
+    derived.setAttribute(
+      "data-key",
+      key === "deal.party.buyer" ? "deal.party.seller" : "deal.party.buyer",
+    );
+    expect(problemsOf(p).join("\n")).toMatch(/is not the opposite of/);
+    derived.setAttribute("data-key", key);
+    const keyNode = p.regions[0]!.querySelector(
+      '[data-audit="parties"] [data-fmt="short"]',
+    )!;
+    keyNode.textContent = "0123456789…abcd";
+    expect(problemsOf(p).join("\n")).toMatch(/short of/);
+  });
+});
+
+describe("an audit copy drawn by the receipt module alone (no page core)", () => {
+  for (const fixture of AUDIT) {
+    it(`${fixture.name}: its own proof panel says the witness stamp is left out, with no unresolved pack key`, async () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const result = await renderReceipt(fixture.bundle(), host, {
+        verifierReport: fixture.report(),
+        depth: "L2",
+      });
+      expect(result.kind).toBe("checked");
+      const text = textOf(host);
+      expect(text).toContain("Witness time stamp: left out of this copy");
+      expect(text).not.toMatch(/\[deal\.[a-z_.]+\]/);
+      expect(text).not.toMatch(/not witnessed|History card/i);
+    });
+  }
 });

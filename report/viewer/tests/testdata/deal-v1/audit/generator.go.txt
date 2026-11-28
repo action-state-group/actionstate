@@ -1,0 +1,92 @@
+package deal
+
+// Throwaway: writes capsule-viewer#539's x-deal-v1 audit-copy fixtures. Not committed to evidencebook.
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/stretchr/testify/require"
+)
+
+func cvOut(t *testing.T, name string) string {
+	dir := os.Getenv("CV539_OUT")
+	if dir == "" {
+		t.Skip("CV539_OUT not set")
+	}
+	out := filepath.Join(dir, name)
+	require.NoError(t, os.MkdirAll(filepath.Dir(out), 0o755))
+	return out
+}
+
+// cvAudit cuts the holder's audit copy of dealID and writes it and capsulectl's verify output for it.
+func cvAudit(t *testing.T, dealID, name string) {
+	file := filepath.Join(t.TempDir(), "audit.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "audit", "--to", "Outside Auditor", "--bundle", file)
+	raw, err := os.ReadFile(file)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(cvOut(t, name+".bundle.json"), raw, 0o644))
+	out, err := invoke(t, "", "verify", "--bundle", file)
+	require.NoError(t, err, out)
+	require.NoError(t, os.WriteFile(cvOut(t, name+".verify.json"), []byte(out), 0o644))
+}
+
+// A deal paid and settled, the buyer's audit copy; offer is the offer input made from the seller's key.
+func cvPaidAudit(t *testing.T, offer func(key string) string, name string) {
+	v1Fixture(t)
+	h := agreedBoth(t, offer)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, `{"type": "purchase", "who": {"name": "Zephyr Holdings", "domain": "zephyr.example"}, "recourse": {"rail": "card", "refundable": true}}`))
+	stated := filepath.Join(t.TempDir(), "statement.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", stated)
+	h.seller.act(t)
+	dealRun(t, "receive", stated)
+	sstated := filepath.Join(t.TempDir(), "sstatement.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", sstated)
+	h.buyer.act(t)
+	dealRun(t, "receive", sstated)
+	clockAt(t, time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC))
+	dealRun(t, "tick")
+	cvAudit(t, h.dealID, name)
+}
+
+func cvOffer(key string) string {
+	o := strings.Replace(offerTo(key), `"terms": {"item": "lamp", "currency": "USD"}`,
+		`"terms": {"item": "Oak desk lamp", "quantity": 1, "price_minor": 4500, "currency": "USD"}`, 1)
+	o = strings.Replace(o, `"owed": {"amount_minor": 6000, "currency": "USD"}`, `"owed": {"amount_minor": 4500, "currency": "USD"}`, 1)
+	return o
+}
+
+// The clean deal: an offer naming no ask, so the audit copy carries the offer (item and quantity).
+func TestCV539Clean(t *testing.T) { cvPaidAudit(t, cvOffer, "clean") }
+
+// The same deal whose offer names an ask (a contact address): the audit copy leaves the offer out.
+func TestCV539Ask(t *testing.T) {
+	cvPaidAudit(t, func(key string) string {
+		o := strings.Replace(cvOffer(key), `"adjudicator": null,`, `"ask": {"url": "https://shop.example/evidence", "digest": "`+strings.Repeat("b", 64)+`"}, "adjudicator": null,`, 1)
+		require.Contains(t, o, `"ask"`)
+		return o
+	}, "ask")
+}
+
+// The ruled dispute: the buyer disputes, the adjudicator rules against the seller, the buyer's audit copy.
+func TestCV539Ruled(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy := adjudicatorCopy(t, h.buyer, h.dealID)
+	adj.act(t)
+	rulingFile := filepath.Join(t.TempDir(), "ruling.json")
+	dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "not_met", "--against", "seller", "--final",
+		"--dispute", dispute, "--copy", buyerCopy, "--out", rulingFile)
+	h.buyer.act(t)
+	dealRun(t, "receive", rulingFile)
+	clockAt(t, cli.DealClock().Add(72*time.Hour))
+	dealRun(t, "tick")
+	cvAudit(t, h.dealID, "ruled")
+}

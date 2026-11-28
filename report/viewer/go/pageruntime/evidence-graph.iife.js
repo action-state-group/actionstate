@@ -14371,6 +14371,7 @@ ${body}
     "deal.proof.counterparty_half.seller": "The buyer's signed agreement",
     "deal.proof.counterparty_half.report": "The other side's signed agreement",
     "deal.proof.lede.answers.failed": "No. capsulectl verify failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
+    "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
     "deal.proof.lede.answers.some": "These are the only answers capsulectl verify gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
     "receipt_page.check.reported": "{check}: {status}, as capsulectl verify reported it. This page did not run this check.",
     "receipt_page.check.reported.also": "{check}: {status}, as capsulectl verify reported it. This page also ran this check itself, in the list above.",
@@ -18859,7 +18860,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("f50c850e97fb9d0bbe4b5165538f1e7ecfcb1527");
+    return commitPrefix("7471ce3a88ef6bb80e54d1aa080586eac0b01f2d");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30191,7 +30192,7 @@ ${pad.repeat(depth)}`;
     return {
       reading: pass2,
       ...book === void 0 ? {} : { bookWitness: book },
-      shared: audience === "counterparty" || audience === "adjudicator",
+      shared: audience === "counterparty" || audience === "adjudicator" || audience === "audit",
       ...countersignedCopy === null ? {} : { countersignedCopy }
     };
   }

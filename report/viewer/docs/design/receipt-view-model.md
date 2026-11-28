@@ -112,7 +112,7 @@ holder's offer record (section 4).
 | Field | Depth | Source | Today |
 | --- | --- | --- | --- |
 | `deal_id` | L0 | `S/deal_id` | `buildDeal` |
-| `copy.audience` (keep, counterparty, adjudicator) | L0 | `S/audience` | `buildDeal` |
+| `copy.audience` (keep, counterparty, adjudicator, audit) | L0 | `S/audience` | `buildDeal` |
 | `holder.role`, `holder.side` | L0 | `A/payload/body/role`, `/side` | `roleOf` |
 | `counterparty.name` | L0 | sealed record per evidencebook#1031 (none yet) | absent |
 | `counterparty.key` | L2 | `A/payload/body/counterparty_key` | not drawn |

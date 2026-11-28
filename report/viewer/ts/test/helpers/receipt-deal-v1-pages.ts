@@ -86,6 +86,11 @@ export const FIXTURES: readonly Fixture[] = [
     ...plain("keep-copy", "buyer-paid"),
     options: () => ({ dealOffer: read("buyer-paid", "keep-copy.offer.json") }),
   },
+  // Audit copies made by `capsulectl deal report --share audit --bundle` (audit/README.md, #539): a clean deal whose
+  // offer is carried, the same deal whose offer names an ask (the offer left out), and a ruled dispute.
+  plain("clean", "audit"),
+  plain("ask", "audit"),
+  plain("ruled", "audit"),
   {
     ...plain("same-checkpoint", "countersigned"),
     name: "countersigned/same-checkpoint+copy",

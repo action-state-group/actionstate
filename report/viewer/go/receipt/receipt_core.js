@@ -95,7 +95,7 @@
   ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function (c) { EXPONENT[c] = 3; });
   var MERCHANT_ROWS = ["approved", "agent_reported", "charged", "charged_on", "cancel_by", "domains", "key_size"];
   var PROVENANCES = ["seller_observed", "carrier", "buyer_confirmed"];
-  var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"] };
+  var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"], audit: ["audit"] };
   // sides.CASE_TONE and sides.ACTIONS: a case's tone (never "negative": one
   // side missing is not a finding) and the sentences a holder's page offers.
   var CASE_TONE = { both: "positive", one_sided: "caution", limit: "neutral", not_agreed: "neutral" };
@@ -1719,7 +1719,7 @@
   // reads a word outside section 9's closed sets as an unknown version of the
   // report (the module declines), never as a word of its own.
 
-  var V1_AUDIENCES = ["keep", "counterparty", "adjudicator"];
+  var V1_AUDIENCES = ["keep", "counterparty", "adjudicator", "audit"];
   var V1_START_STATES = ["started", "awaiting_agreement", "not_started"];
   var V1_START_BY = ["offerer_in_time", "acceptor_named", "first_act"];
   var V1_ROWS_STATES = ["listed", "not_started", "withheld"];
@@ -2044,6 +2044,10 @@
       // Every record the copy carries, once each, raw (section 2, records[]): the same collection the steps read.
       records: records,
       role: roleOf(steps),
+      parties: partiesOf(steps, str(get(get(book.agreement, "record"), "capsule_id"))),
+      // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
+      // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
+      offer_carried: book.offer !== null,
       checks: or(v.assurance.checks, null),
       verify_command: or(str(v.assurance.verify_command), null),
       verdict: or(str(v.assurance.verdict), null),
@@ -2140,6 +2144,21 @@
     var agree = steps.find(function (s) { return vof(s.kind) === "agree"; });
     var role = agree ? vof(agree.role) : null;
     return role === "buyer" || role === "seller" ? role : null;
+  }
+  // The deal's two parties by role and key, as the sealed agreement states them (the holder's role is the agreement's
+  // own `role`; the other side's is the opposite, said as derived). Null when the copy does not open the agreement,
+  // names no role or either key (an audit copy then shows no party line rather than a guessed one).
+  function partiesOf(steps, agreementId) {
+    var agree = steps.find(function (s) { return s.record === agreementId && vof(s.kind) === "agree"; });
+    if (!agree || agree.keys === null || agree.role === null) return null;
+    var role = vof(agree.role);
+    if (role !== "buyer" && role !== "seller") return null;
+    if (vof(agree.keys.holder) === null || vof(agree.keys.other) === null) return null;
+    var list = [
+      { holder: true, role: agree.role, key: agree.keys.holder },
+      { holder: false, role: sourced(role === "buyer" ? "seller" : "buyer", agree.role.src), key: agree.keys.other },
+    ];
+    return list.sort(function (a, b) { return a.role.value === "buyer" ? -1 : b.role.value === "buyer" ? 1 : 0; });
   }
   // The copy as the page carries it: the emitter writes the bundle as JCS, so its JCS is the file.
   function proofFile(bundle) {
@@ -2407,6 +2426,12 @@
         act: shown ? sourced(str(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
         // The offer the sealed agreement cites (#461): its digest, read only from the agreement's sealed payload.
         offer_ref: kind === "agree" ? str(get(map(get(body, "offer")), "digest")) : null,
+        // The two parties' keys, as the sealed agreement states them: its own signing key (the holder's) and its
+        // counterparty_key (the other side's). Read only from the agreement itself (partiesOf).
+        keys: kind === "agree" && id === agreementId ? {
+          holder: sourced(str(get(record, "key_id")), inRecord(id, "/record/key_id")),
+          other: sourced(str(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key")),
+        } : null,
         // A refund or a remedy's payment (evidencebook payment.go: `reverses`, `remedy_for`), never the deal's own payment.
         refund: shown && (own(body, "reverses") || own(body, "remedy_for")),
         raw: sourced(record, { bundle: r.where + (r.bundled ? "" : "/record") }),
@@ -3235,8 +3260,10 @@
   //   key: the last member name of its one source (a settlement member's name);
   //   named: the short id of the record (second source) whose payload digest is the digest a statement names (first);
   //   book: on a pack node, whose book a record is in: its signing key (first source) is the agreement's own key,
-  //     its counterparty_key or its adjudicator's key (second source), and the key says which.
-  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book"];
+  //     its counterparty_key or its adjudicator's key (second source), and the key says which;
+  //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
+  //     seller, and the node's key names the other one.
+  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -3440,7 +3467,7 @@
     if (model.witnessed === "fail") return w("rung.witness_failed");
     // The x-deal-v1 page (its model alone has sealed_steps) says the witness check by the core's noun (#494); the v0
     // pages keep the frozen Python pack's words.
-    if (model.witnessed === "withheld") return w(Array.isArray(model.sealed_steps) ? "deal.rung.unwitnessed" : "rung.unwitnessed");
+    if (model.witnessed === "withheld") return w(Array.isArray(model.sealed_steps) ? (model.audience === "audit" ? "deal.rung.unwitnessed.audit" : "deal.rung.unwitnessed") : "rung.unwitnessed");
     return w("rung.unreported");
   };
   // Who the deal was with and their words accepting (counterpartyOf): only
@@ -4158,7 +4185,7 @@
     var out = [this.kit.metricGrid([{ label: w("l0.state"), value: this.dealState(model) }])];
     var start = vof(model.agreement);
     if (start.by !== null) out.push(this.note(w("deal.start.by", { by: this.token("deal.start.by", start.by, at(model.agreement.src, "/by")) }), { "data-start-by": start.by }));
-    if (start.local) out.push(this.note(w("deal.local"), { "data-local": "start" }));
+    if (start.local) out.push(this.note(w(this.localKey(model)), { "data-local": "start" }));
     if (model.rows_state !== "listed") out.push(this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state }));
     // Times in the reader's own zone where the page has a script (#423); the data keeps UTC.
     var asOf = !model.as_of ? w("deal.as_of", { at: w("deal.no_time") }) : validUtcTime(model.as_of) ? this.timed("deal.as_of", model.as_of, {}, S.as_of) : w("deal.as_of", { at: this.val(model.as_of, S.as_of) });
@@ -4177,7 +4204,10 @@
   // An x-deal-v1 time: the reader's zone for a real UTC instant, else as stored.
   P.v1Time = function (value, src) { return validUtcTime(value) ? this.timeEl(value, src) : this.val(value, src); };
   P.dash = function () { return w("deal.dash"); };
-  P.rowDetail = function (row) {
+  // The "holder's time only" line: an audit copy withholds the witness time by its audience (u219), so it says the
+  // copy leaves it out, never that the record has none.
+  P.localKey = function (model) { return model.audience === "audit" ? "deal.local.audit" : "deal.local"; };
+  P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.
     if (row.value !== null && row.status !== "ruled") bits.push(w("deal.row.value", { value: this.token("deal.value", row.value, at(row.src, "/value")) }));
@@ -4189,7 +4219,7 @@
       bits.push(row.ruling.against !== null ? w("deal.row.ruling", { value: value, side: this.token("deal.side", row.ruling.against, at(row.src, "/ruling/against")) }) : w("deal.row.ruling.bare", { value: value }));
     }
     bits.push(w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
-    if (row.local) bits.push(w("deal.local"));
+    if (row.local) bits.push(w(this.localKey(model)));
     return this.joined(bits, "list");
   };
   P.dealRows = function (model) {
@@ -4203,7 +4233,7 @@
         d.el("span", { "data-row-status": row.status }, [self.token("deal.status", row.status, at(row.src, "/status"))]),
         self.dateText(row.due, at(row.src, "/due")),
         self.dateText(row.window_end, at(row.src, "/window_end")),
-        self.rowDetail(row),
+        self.rowDetail(row, model),
       ];
     });
     return [this.kit.dataTable([w("deal.col.row"), w("deal.col.owed_by"), w("deal.col.status"), w("deal.col.due"), w("deal.col.window_end"), w("deal.col.detail")], rows),
@@ -4455,8 +4485,11 @@
   }
   P.surfaceHeader = function (model) {
     var d = this.d;
-    var tags = [d.el("span", { class: "cv-rcpt-title", "data-receipt-title": model.role || "deal" }, [w(model.role === "seller" ? "deal.surface.title.seller" : model.role === "buyer" ? "deal.surface.title.buyer" : "deal.surface.title")])];
+    // An audit copy's reader is neither party, so its title is the deal's, not the holder's order or sale.
+    var audit = model.audience === "audit";
+    var tags = [d.el("span", { class: "cv-rcpt-title", "data-receipt-title": audit ? "deal" : model.role || "deal" }, [w(!audit && model.role === "seller" ? "deal.surface.title.seller" : !audit && model.role === "buyer" ? "deal.surface.title.buyer" : "deal.surface.title")])];
     if (model.audience === "keep" && !sharedCarrier(this.carrier)) tags.push(d.el("span", { class: "cv-rcpt-tag cv-rcpt-tag--private", "data-banner": "private" }, [w("deal.surface.tag.private")]));
+    else if (audit) tags.push(d.el("span", { class: "cv-rcpt-tag", "data-banner": "audit" }, [w("deal.surface.tag.audit")]));
     else tags.push(d.el("span", { class: "cv-rcpt-tag", "data-banner": "shared" }, [w(sharedCarrier(this.carrier) ? "banner.shared.label" : "deal.surface.tag.shared")]));
     var actions = [];
     if (model.proof_file !== null) actions.push(this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary"));
@@ -4525,7 +4558,8 @@
     }
     cards.push({ key: "status", label: w("deal.card.status"), value: d.el("span", { "data-card-status": verdict.line }, [this.statusWord(model, verdict)]), note: model.as_of && validUtcTime(model.as_of) ? this.timed("deal.card.as_of", model.as_of, {}, S.as_of) : null });
     // The other side's half, named by side only when the copy's own agreement says which side the holder is.
-    if (model.role !== null) cards.push({ key: "other", label: w(model.role === "seller" ? "deal.card.other.buyer" : "deal.card.other.seller"), value: w(model.counterparty_half === "verified" ? "deal.card.other.checked" : "deal.card.other.none"), note: null });
+    // An audit copy's reader is neither party, and its panel already says the other side's half is left out.
+    if (model.role !== null && model.audience !== "audit") cards.push({ key: "other", label: w(model.role === "seller" ? "deal.card.other.buyer" : "deal.card.other.seller"), value: w(model.counterparty_half === "verified" ? "deal.card.other.checked" : "deal.card.other.none"), note: null });
     return d.el("div", { class: "cv-rcpt-cards", "data-surface": "cards" }, cards.map(function (c) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [c.label]), d.el("div", { class: "cv-rcpt-card__value" }, [c.value])];
       if (c.note) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [c.note]));
@@ -4625,6 +4659,8 @@
   // TIME-STAMPED and the proof panel's "Witness time stamp" row, one decision: capsulectl's check of
   // the holder's own book, on the holder's own page only (a shared copy never shows the holder's time).
   P.timeStamp = function (model) {
+    // An audit copy withholds witness evidence by its audience (u219): said as left out, never as not time-stamped.
+    if (model.audience === "audit") return { state: "not_checked", words: "audit" };
     if (!this.ownPage(model)) return { state: "not_checked" };
     var book = model.book_witnessed;
     if (book === null) return { state: "not_checked" };
@@ -4841,7 +4877,7 @@
     }
     var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
     var stampText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }) : w(stampKey, stamp.witness !== undefined ? { witness: stamp.witness } : {});
-    rows.push(this.proofRow("witnesses", stampState, stampText, stamp.state === "filled" ? null : this.say(model, "deal.proof.witness.note")));
+    rows.push(this.proofRow("witnesses", stampState, stampText, stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note")));
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
       this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
@@ -4916,9 +4952,48 @@
       })),
     ]);
   };
+  // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
+  // it leaves out and the limit on what it hides. Drawn on an audit copy only.
+  P.auditPanel = function (model) {
+    var d = this.d, self = this;
+    var parts = [d.el("p", { class: "cv-rcpt-lede", "data-audit": "notice" }, [w("deal.audit.notice")])];
+    if (model.parties !== null) {
+      var items = model.parties.map(function (p) {
+        // The holder's role is the agreement's own; the other side's is its opposite (data-derive "opposite").
+        var role;
+        if (p.holder) role = self.token("deal.party", p.role.value, p.role.src);
+        else {
+          role = w("deal.party." + p.role.value);
+          role.setAttribute("data-derive", "opposite");
+          role.setAttribute("data-ptr", sourceRef(model.parties.find(function (q) { return q.holder; }).role.src));
+        }
+        var short = self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value });
+        return d.el("li", { "data-party": p.role.value }, [w("deal.audit.party", { role: role, key: short })]);
+      });
+      parts.push(d.el("h3", { class: "cv-rcpt-h" }, [w("deal.audit.parties")]), d.el("ul", { class: "cv-rcpt-list", "data-audit": "parties" }, items));
+    }
+    parts.push(d.el("p", { "data-audit": "left-out" }, [w("deal.audit.left_out")]));
+    if (!model.offer_carried) parts.push(d.el("p", { "data-audit": "offer-left-out" }, [w("deal.audit.left_out.offer")]));
+    parts.push(d.el("p", { "data-audit": "limit" }, [w("deal.audit.limit")]));
+    return d.el("section", { class: "cv-rcpt-panel", "data-surface": "audit" }, parts);
+  };
+  // The parties' full keys, at L2 (the L0 line shows them short).
+  P.auditKeys = function (model) {
+    if (model.parties === null) return [];
+    var d = this.d, self = this;
+    var items = model.parties.map(function (p) {
+      var role = p.holder ? self.token("deal.party", p.role.value, p.role.src) : w("deal.party." + p.role.value);
+      if (!p.holder) {
+        role.setAttribute("data-derive", "opposite");
+        role.setAttribute("data-ptr", sourceRef(model.parties.find(function (q) { return q.holder; }).role.src));
+      }
+      return d.el("li", { "data-party-key": p.role.value }, [w("deal.audit.party", { role: role, key: self.val(p.key.value, p.key.src, "text", { class: "cv-mono" }) })]);
+    });
+    return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items)], 3)];
+  };
   P.surfaceFooter = function (model) {
     var parts = [w("deal.footer.times")];
-    parts.push(" ", this.ownPage(model) ? w("deal.footer.private") : w("deal.footer.shared"));
+    parts.push(" ", this.ownPage(model) ? w("deal.footer.private") : w(model.audience === "audit" ? "deal.footer.audit" : "deal.footer.shared"));
     if (model.as_of && validUtcTime(model.as_of)) parts.push(" ", this.timed("deal.footer.after", model.as_of, {}, model.sources.as_of));
     return this.d.el("p", { class: "cv-rcpt-footer", "data-surface": "footer" }, parts);
   };
@@ -4981,13 +5056,14 @@
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1" }, [
       dr.surfaceHeader(model),
       d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict), dr.surfaceCards(model, verdict)]),
+      model.audience === "audit" ? dr.auditPanel(model) : null,
       dr.stamps(model),
       d.el("div", { class: "cv-rcpt-grid" }, [main, side]),
     ])];
     // For checkers: every sealed record, the copy's facts, then where the deal stands and its terms.
     var l1 = dr.recordTable(model).concat([dr.dealHeadline(model)], dr.dealL1(model));
     // Technical details: the ladder of rungs as the page drew them before, and the report's grounds.
-    var l2 = [dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model), 3)].concat(dr.dealL2(model), dr.bookRecords(model));
+    var l2 = [dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model));
     var levels = dr.page(l0, w("deal.depth.l1.checkers"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", null, w("deal.depth.l2.technical"));
     levels[1].appendChild(dr.surfaceFooter(model));
     return levels;
