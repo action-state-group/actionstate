@@ -299,13 +299,13 @@ describe("is this record intact, and check it yourself", () => {
     expect(q(host.L2, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
     // The downloaded file is checked by its own name, not the page's.
     expect(q(host.L2, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
-    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, proof fingerprint cb525e5c…b59a (a code that changes if the proof changes at all).");
+    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, proof fingerprint cb525e5c…b59a (a code that changes if the proof's records change; countersignatures are not counted).");
     const bare = await draw(bundleOf(SELLER, asKeep), { assurance: { verify_command: null } });
     expect(q(bare.host.L2, '[data-verify-command="page"]')).toBeNull();
     expect(q(bare.host.L2, '[data-verify-command="download"]')).not.toBeNull();
     // A producer selection capsulectl read INCOMPLETE expects that verdict, not VALID.
     const selection = await draw(bundleOf(SELLER, asKeep), { assurance: { verdict: "INCOMPLETE" } });
-    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a code that changes if the proof changes at all).");
+    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a code that changes if the proof's records change; countersignatures are not counted).");
   });
 
   it("Download proof file saves the copy itself: its JCS, which is the file the page carries", async () => {

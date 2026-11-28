@@ -35,14 +35,15 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         const card = Array.from(
           root.querySelectorAll<HTMLElement>("[data-card-status]"),
         )[0]?.closest(".cv-rcpt-card, [data-card]");
-        const text = (card ?? root).textContent ?? "";
-        if (!/Status worked out/.test(text) && !/\bAs of\b/.test(text))
-          continue;
+        if (!card) continue;
+        const text = card.textContent ?? "";
+        const where = `${fixture.name} / ${carrier}`;
+        expect(text, where).not.toMatch(/\bAs of\b/);
+        // Every status card that shows a time says what the time is.
+        if (card.querySelector("[data-time]") === null) continue;
         seen += 1;
-        expect(text, `${fixture.name} / ${carrier}`).not.toMatch(/\bAs of\b/);
-        expect(text, `${fixture.name} / ${carrier}`).toContain(
-          "This is not when the steps happened.",
-        );
+        expect(text, where).toContain("Status worked out at");
+        expect(text, where).toContain("This is not when the steps happened.");
       }
     }
     expect(seen).toBeGreaterThan(0);
@@ -121,10 +122,10 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       );
     }
     expect(e["deal.check.expect"]).toContain(
-      "a code that changes if the proof changes at all",
+      "a code that changes if the proof's records change; countersignatures are not counted",
     );
     expect(e["deal.inventory.fingerprint"]).toContain(
-      "changes if the proof changes at all",
+      "changes if the proof's records change",
     );
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
