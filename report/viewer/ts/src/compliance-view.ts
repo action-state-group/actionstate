@@ -27,6 +27,7 @@ import { spotCheckToggle } from "./spot-check.js";
 import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
+  caseHref,
   caseParts,
   judgedOf,
   judgeNote,
@@ -689,6 +690,38 @@ function renderSummary(
       }),
     ),
   );
+  // The sessions each requirement failed in, found without opening a
+  // requirement: each session's card is drawn once, under the first
+  // requirement opened, and every other mention links to it (#541).
+  const failing = model.obligations.flatMap((o) =>
+    o.rows.filter((r) => (r.sessionsByVerdict.get("not_met") ?? []).length > 0),
+  );
+  if (failing.length > 0) {
+    const names = testNames(model, w);
+    const box = el("section", "exceptions");
+    box.dataset.section = "exceptions";
+    box.append(el("h3", "", w.t("groups.exceptions.h")));
+    const list = document.createElement("ul");
+    for (const row of failing) {
+      const item = document.createElement("li");
+      item.dataset.exceptionsFor = row.criterionId;
+      item.append(
+        names(row.criterionId, "span", ""),
+        w.t("groups.exceptions.sep"),
+      );
+      (row.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
+        if (i > 0) item.append(", ");
+        const link = document.createElement("a");
+        link.setAttribute("href", caseHref(id));
+        link.textContent = caseParts(id, w).label;
+        item.append(link);
+      });
+      list.append(item);
+    }
+    box.append(list);
+    section.append(box);
+  }
+  const drawn = new Set<string>();
   const table = document.createElement("table");
   table.className = "grid sum";
   table.dataset.rows = "summary";
@@ -872,7 +905,7 @@ function renderSummary(
             tr,
             testName,
             drillRow,
-            () => renderSessionList(sessionIds, model, presentation, w),
+            () => renderSessionList(sessionIds, model, presentation, w, drawn),
             `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`,
           );
           toggle.dataset.records = "sessions";
@@ -1018,14 +1051,30 @@ function renderSessionList(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
+  drawn: Set<string>,
 ): HTMLElement {
   const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
   const list = el("div", "convs");
   list.dataset.sessionCount = String(conversationIds.length);
   for (const id of conversationIds) {
     const session = byId.get(id);
-    if (session !== undefined)
-      list.append(renderSession(session, model, presentation, w));
+    if (session === undefined) continue;
+    // One full card per session on the page; a later mention is one line
+    // that links to it (#541: two sessions made a page 12,600 px tall).
+    if (drawn.has(id)) {
+      const ref = el("p", "conv-ref");
+      ref.dataset.sessionRef = id;
+      const link = document.createElement("a");
+      link.setAttribute("href", caseHref(id));
+      link.textContent = w.t("groups.session.ref", {
+        session: caseParts(id, w).label,
+      });
+      ref.append(link);
+      list.append(ref);
+      continue;
+    }
+    drawn.add(id);
+    list.append(renderSession(session, model, presentation, w));
   }
   return list;
 }

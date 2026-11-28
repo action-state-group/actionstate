@@ -199,6 +199,72 @@ export function mustHaveTotals(
   };
 }
 
+/**
+ * What the sealed totals count that a reader may not expect (#541), read
+ * from the sealed buckets and the claims' own `tier`, never recomputed:
+ *
+ *   later      evaluations of obligations the producer's applicability
+ *              note marks "future" while their claims carry no
+ *              `applies_from`, so the Result counts them as in force
+ *   recomputed Met results of a compiled rule, apart from judged ones
+ *   judged     evaluations a model judged
+ *
+ * The page only says these things; it changes no number.
+ */
+export interface TotalsCaveats {
+  readonly evaluations: number;
+  readonly later: {
+    readonly n: number;
+    readonly met: number;
+    readonly notMet: number;
+    readonly notEvaluable: number;
+  };
+  readonly met: number;
+  readonly recomputedMet: number;
+  readonly judged: number;
+}
+
+export function totalsCaveats(
+  result: ResultRoot,
+  presentation: CompliancePresentation,
+): TotalsCaveats {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
+  const counted = (ids: readonly string[] | undefined) =>
+    (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === undefined || claim.type === "calibration" || claim.later
+        ? []
+        : [claim];
+    });
+  const future = new Set(
+    presentation.obligations
+      .filter((o) => o.applicability.status === "future")
+      .flatMap((o) => o.rows.map((r) => r.criterionId)),
+  );
+  const inFuture = (ids: readonly string[] | undefined) =>
+    counted(ids).filter(
+      (c) => future.has(c.requirementRef) && c.appliesFrom === undefined,
+    ).length;
+  const metClaims = counted(met);
+  const all = [met, notMet, notEvaluable, outOfScope].flatMap(counted);
+  return {
+    evaluations: all.length,
+    later: {
+      n: [met, notMet, notEvaluable, outOfScope].reduce(
+        (sum, ids) => sum + inFuture(ids),
+        0,
+      ),
+      met: inFuture(met),
+      notMet: inFuture(notMet),
+      notEvaluable: inFuture(notEvaluable),
+    },
+    met: metClaims.length,
+    recomputedMet: metClaims.filter((c) => c.tier === "recomputed").length,
+    judged: all.filter((c) => c.tier === "judged").length,
+  };
+}
+
 /** Every claim cites the same `contract_ref` (contract-report/v1 section 3: only then do `row.*` and `group.*` apply). */
 export function citesOneContract(result: ResultRoot): boolean {
   return new Set(result.claims.map((claim) => claim.contractRef)).size <= 1;
@@ -294,6 +360,45 @@ export async function renderContractReport(
     note.dataset.sealedCounts = "all-terms";
     note.textContent = w.t(`${input.grouping}.rtier.all-terms`);
     levels.L0.append(note);
+  }
+  if (input.grouping === "groups") {
+    const caveats = totalsCaveats(result, input.presentation);
+    const say = (note: string, text: string): void => {
+      const p = document.createElement("p");
+      p.className = "tier-note";
+      p.dataset.totalsCaveat = note;
+      p.textContent = text;
+      levels.L0.append(p);
+    };
+    if (caveats.later.n > 0)
+      say(
+        "later",
+        w.t("groups.rtier.later", {
+          n: fmtCount(caveats.later.n),
+          total: fmtCount(caveats.evaluations),
+          met: fmtCount(caveats.later.met),
+          not_met: fmtCount(caveats.later.notMet),
+          undecided: fmtCount(caveats.later.notEvaluable),
+        }),
+      );
+    if (caveats.recomputedMet > 0)
+      say(
+        "recomputed",
+        w.t("groups.rtier.recomputed", {
+          n: fmtCount(caveats.recomputedMet),
+          met: fmtCount(caveats.met),
+        }),
+      );
+    if (caveats.judged > 0)
+      say(
+        "quality",
+        w.t(
+          input.presentation.qualityProtocol === undefined
+            ? "groups.rtier.quality.none"
+            : "groups.rtier.quality",
+          { judged: fmtCount(caveats.judged) },
+        ),
+      );
   }
   if (
     tierOf !== undefined &&

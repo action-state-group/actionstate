@@ -323,7 +323,7 @@ describe("the EU AI Act Results (groups)", () => {
     expect(
       plain.querySelector('[data-sealed-counts="all-terms"]')?.textContent,
     ).toBe(
-      "These totals count every requirement in force: no contract was given to separate the must-have ones.",
+      "These totals count every requirement the sealed Result counts as in force: no contract was given to separate the must-have ones.",
     );
   });
 

@@ -670,6 +670,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.rtier.totals.out-of-scope",
   "lines.rtier.totals.unstated",
   "lines.rtier.totals.failed",
+  "groups.rtier.later",
+  "groups.rtier.recomputed",
+  "groups.rtier.quality",
+  "groups.rtier.quality.none",
   "groups.rtier.totals",
   "groups.rtier.totals.out-of-scope",
   "groups.rtier.totals.unstated",
@@ -1080,6 +1084,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.od.wording.mixed",
   "groups.od.wording.unstated",
   "groups.q.none",
+  "groups.exceptions.h",
+  "groups.exceptions.sep",
+  "groups.session.ref",
   "groups.q.unspecified",
   "groups.q.tail",
   "groups.ran.contract.differs",
@@ -1474,9 +1481,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "4a03428e884337321754bd6657df0ebb6d5441821378a3b1ff17f2a625021cc5",
-  groups: "81aeee3abd2d336824d81e24c7f5fad87227ffb4ff8f247cad96c4c855912b9f",
-  generic: "17c830fb71c98076ffa510140b0b2458de9b3b398ee28b990288a4f47b13e55b",
+  lines: "9bf9ace700533e3f38bea1b5dfa1a3dfd523363aaa4ac5fda3438add1f06ce9c",
+  groups: "d5a88213ec46481cfd270c25d4431b6c37496faa001a9cd758b07b2885af0e04",
+  generic: "83bb0de4289ac9ef76cb8f7b878310298705f11b46e93d51c071a60cdeb02149",
 });
 
 export interface Words {
