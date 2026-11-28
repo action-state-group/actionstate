@@ -4606,7 +4606,7 @@
       rewritten: function () {
         var recorded = self.recordedState(model);
         if (recorded.state === "failed") return { state: "not_met", text: w("trust.rewritten.not_met") };
-        if (recorded.state === "not_checked") return { state: "neutral", text: w("deal.stamp.recorded.not_checked") };
+        if (recorded.state === "not_checked") return { state: "neutral", text: w("trust.rewritten.not_checked") };
         var key = recorded.state === "filled" ? "trust.rewritten.met" : "trust.rewritten.not_checkpointed";
         var witness = self.timeStamp(model);
         // The outside time stamp rides on this answer, on the holder's own page only (timeStamp says none elsewhere).
@@ -4614,10 +4614,10 @@
         return { state: recorded.state === "filled" ? "met" : "neutral", text: w(key) };
       },
       same_story: function () {
-        // A failed check of their signed agreement is not "they recorded something different": only a disagreement
-        // warns. The failure is said here, in the receipt's own words, and in full under Technical details.
-        if (model.counterparty_half === "failed") return { state: "neutral", text: w("deal.stamp.recorded.failed") };
+        // A demonstrated disagreement is said first. A failed check of their signed agreement is a failed form, not a
+        // not-checked one: it warns too, in words that name this question (Sherlock2, ops 2cea6e0f).
         if (rows.some(function (r) { return r.status === "in_disagreement"; })) return { state: "not_met", text: w("trust.same_story.not_met") };
+        if (model.counterparty_half === "failed") return { state: "not_met", text: w("trust.same_story.failed") };
         if (model.counterparty_half === "verified") return { state: "met", text: w("trust.same_story.met") };
         return { state: "neutral", text: w("trust.same_story.not_checked") };
       },
@@ -4625,17 +4625,22 @@
         if (verdict.line === "ruled_not_met") return { state: "not_met", text: w("trust.as_offered.not_met") };
         var offered = [model.item, model.quantity, model.price].some(function (v) { return self.offerShown(model, v); });
         if (!offered) return { state: "neutral", text: w("trust.as_offered.absent") };
-        // "As offered" only on evidence the page shows: the deal settled and every listed term met (by agreement, no
-        // contest, or a ruling); withheld or no rows decide nothing, so the answer stays neutral.
+        // "As offered" only on evidence the page shows: a settled deal whose every listed term is met (by agreement, no
+        // contest, or a ruling). "Not final yet" is for a deal that is not settled; a settled one with a term not met
+        // (remedied, or agreed or uncontested as not met) is "Not as offered", and warns (Sherlock2, ops 2cea6e0f).
         var met = function (r) { return r.status === "ruled" ? r.ruling !== null && r.ruling.value === "met" : r.value === "met" && (r.status === "agreed" || r.status === "uncontested"); };
-        if (model.settled && rows.length > 0 && rows.every(met)) return { state: "met", text: w("trust.as_offered.met") };
+        if (!model.settled) return { state: "neutral", text: w("deal.trust.not_final") };
+        if (verdict.line === "none_due") return { state: "neutral", text: w("trust.as_offered.none_due") };
+        if (rows.length === 0) return { state: "neutral", text: w("deal.trust.withheld") };
+        if (rows.every(met)) return { state: "met", text: w("trust.as_offered.met") };
+        if (verdict.line === "remedied" || rows.some(function (r) { return r.value === "not_met"; })) return { state: "not_met", text: w("trust.as_offered.not_met") };
         return { state: "neutral", text: w("deal.trust.not_final") };
       },
       stands_behind: function () {
         var counter = self.countersigned(model);
         if (counter.state === "filled") return { state: "met", text: w(counter.words === "filled_copy_not_listed" ? "trust.stands_behind.met.not_independent" : "trust.stands_behind.met", { name: counter.signer }) };
-        if (counter.state === "failed") return { state: "neutral", text: w("deal.stamp.countersigned.failed") };
-        if (counter.state === "not_checked") return { state: "neutral", text: w("deal.stamp.countersigned.not_checked") };
+        if (counter.state === "failed") return { state: "not_met", text: w("trust.stands_behind.failed") };
+        if (counter.state === "not_checked") return { state: "neutral", text: w("trust.stands_behind.not_checked") };
         return { state: "neutral", text: w(ownPage ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met") };
       },
     };

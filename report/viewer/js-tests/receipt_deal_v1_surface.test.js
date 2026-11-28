@@ -872,33 +872,84 @@ describe("#448: the shared layer order and trust line", () => {
     expect(q(host.L0, '[data-warning="as_offered"]')).not.toBeNull();
   });
 
-  it("'As offered' needs the offer on this page and every listed term met: not from an offer the page leaves out, not from withheld terms", async () => {
+  it("'As offered' needs the offer on this page and every listed term met: not from an offer the page leaves out, not from open or withheld terms", async () => {
     const OFFER_DIR = join(DATA, "offer");
     const KEEP = JSON.parse(readFileSync(join(OFFER_DIR, "keep-copy.bundle.json"), "utf8"));
     const OFFER = JSON.parse(readFileSync(join(OFFER_DIR, "offer.json"), "utf8"));
     const asked = (host) => q(host.L0, '[data-trust="as_offered"]').textContent;
-    // The holder's own page, an offer capsulectl gave, a settled deal: As offered.
-    const own = await draw(structuredClone(KEEP), { assurance: { deal_offer: OFFER } });
-    expect([label("trust.as_offered.met"), "Not final yet"]).toContain(asked(own.host));
-    // An offer the page leaves out (a carried report, a page for others) is not claimed.
+    const settledMet = (c) => ({ ...c, settled: true, rows: c.rows.map((r) => ({ ...r, status: "agreed", value: "met" })) });
+    const given = { assurance: { deal_offer: OFFER } };
+    // The holder's own page, the offer capsulectl gave, a settled deal with every term met: exactly As offered.
+    expect(asked((await draw(bundleOf(KEEP, settledMet), given)).host)).toBe(label("trust.as_offered.met"));
+    // One term still open: neutral, never As offered.
+    const open = (c) => ({ ...settledMet(c), settled: false, rows: settledMet(c).rows.map((r, i) => (i === 0 ? { ...r, status: "not_due", value: null } : r)) });
+    expect(asked((await draw(bundleOf(KEEP, open), given)).host)).toBe("Not final yet");
+    // The terms withheld from this reader decide nothing.
+    // (A keep copy never withholds its terms, so the built model is edited: the offer is shown, the terms are not.)
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", envOf(given.assurance));
+    const b = bundleOf(KEEP, settledMet);
+    const ctx = { bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const model = await module.buildModel(ctx);
+    expect(model.item).not.toBeNull();
+    model.rows_state = "withheld";
+    model.rows = [];
+    expect(asked(renderInto(lib, module, model, "L2"))).toBe("Terms not shown in this copy");
+    // An offer the page leaves out (a carried report, a page for others) is not claimed, even on a settled, all-met deal.
     for (const carrier of ["report", "page"]) {
-      const { host } = await draw(structuredClone(KEEP), { assurance: { deal_offer: OFFER }, carrier });
+      const { host } = await draw(bundleOf(KEEP, settledMet), { ...given, carrier });
       expect(asked(host)).toBe(label("trust.as_offered.absent"));
     }
-    // An adjudicator's copy withholds the terms: nothing there decides that the offer was met.
-    const adj = (c) => ({ ...c, audience: "adjudicator", rows_state: "withheld", rows: [] });
-    const b = bundleOf(KEEP, adj, (x) => { x.extensions["x-deal-v1"].book.relied_on = {}; });
-    const lib = loadScript("deal");
-    const module = lib.api.createModule("deal", { ...envOf(), audience: "adjudicator", assurance: () => ({ ...envOf().assurance(), deal_offer: OFFER }) });
-    const ctx = { bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
-    const host = renderInto(lib, module, await module.buildModel(ctx), "L2");
-    expect(asked(host)).not.toBe(label("trust.as_offered.met"));
   });
 
-  it("a failed check of the other side's agreement or of a countersignature is said, but is not one of the three warnings", async () => {
-    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed" } });
-    expect(q(host.L0, '[data-trust="same_story"]').getAttribute("data-trust-state")).toBe("neutral");
-    expect(host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+  it("a disagreement is said before a failed check of the other side's agreement", async () => {
+    const disagree = (c) => ({ ...asKeep(c), settled: false, rows: c.rows.map((r, i) => (i === 0 ? { ...r, status: "in_disagreement" } : r)) });
+    const { host } = await draw(bundleOf(SELLER, disagree), { assurance: { counterparty_half: "failed" } });
+    expect(q(host.L0, '[data-trust="same_story"]').textContent).toBe(label("trust.same_story.not_met"));
+    expect(q(host.L0, '[data-warning="same_story"]')).not.toBeNull();
+  });
+
+  it("a failed signature check warns, in words that name its question (Sherlock2, ops 2cea6e0f)", async () => {
+    const half = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed" } });
+    expect(q(half.host.L0, '[data-trust="same_story"]').textContent).toBe(label("trust.same_story.failed"));
+    expect(q(half.host.L0, '[data-warning="same_story"]').textContent).toBe("⚠️ " + label("trust.same_story.failed"));
+    const sig = await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [{ kind: "invalid", name: null, at: null }] } });
+    expect(q(sig.host.L0, '[data-trust="stands_behind"]').textContent).toBe(label("trust.stands_behind.failed"));
+    expect(q(sig.host.L0, '[data-warning="stands_behind"]')).not.toBeNull();
+    // Not checked is neutral, and each slot's words name its question: no bare "Not checked here" in the line.
+    const none = await draw(bundleOf(SELLER, asKeep), { assurance: { countersignatures: ["unverified"], checks: null } });
+    expect(q(none.host.L0, '[data-trust="stands_behind"]').textContent).toBe(label("trust.stands_behind.not_checked"));
+    expect(q(none.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checked"));
+    expect(none.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    expect(q(none.host.L0, '[data-surface="trust"]').textContent).not.toMatch(/Not checked here|Didn't verify/);
+  });
+
+  it("'As offered' on a settled deal: not met by a term not met (remedied, or agreed or uncontested as not met), neutral when none came due, 'Not final yet' only while open", async () => {
+    const OFFER_DIR = join(DATA, "offer");
+    const KEEP = JSON.parse(readFileSync(join(OFFER_DIR, "keep-copy.bundle.json"), "utf8"));
+    const OFFER = JSON.parse(readFileSync(join(OFFER_DIR, "offer.json"), "utf8"));
+    const given = { assurance: { deal_offer: OFFER } };
+    const draws = (edit) => draw(bundleOf(KEEP, edit), given);
+    const settled = (rowEdit) => (c) => ({ ...asKeep(c), settled: true, rows: c.rows.map((r, i) => (i === 0 ? { ...r, ...rowEdit } : { ...r, status: "agreed", value: "met" })) });
+    // Remedied: a conceded failure with the remedy made.
+    const remedied = await draws(settled({ status: "agreed", value: "not_met", remedy: "made", remedy_made: true }));
+    expect(q(remedied.host.L0, '[data-top-line]').getAttribute("data-top-line")).toBe("remedied");
+    expect(q(remedied.host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.not_met"));
+    expect(q(remedied.host.L0, '[data-warning="as_offered"]')).not.toBeNull();
+    // Agreed as not met, and uncontested as not met.
+    for (const status of ["agreed", "uncontested"]) {
+      const d = await draws(settled({ status, value: "not_met", remedy: null, remedy_made: false }));
+      expect(q(d.host.L0, '[data-trust="as_offered"]').textContent, status).toBe(label("trust.as_offered.not_met"));
+      expect(q(d.host.L0, '[data-warning="as_offered"]'), status).not.toBeNull();
+    }
+    // No term came due: neutral.
+    const none = await draws((c) => ({ ...asKeep(c), settled: true, rows: c.rows.map((r) => ({ ...r, status: "not_reached", value: null })) }));
+    expect(q(none.host.L0, '[data-top-line]').getAttribute("data-top-line")).toBe("none_due");
+    expect(q(none.host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.none_due"));
+    expect(none.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    // Open (not settled): Not final yet, neutral.
+    const open = await draws((c) => ({ ...asKeep(c), settled: false, rows: c.rows.map((r) => ({ ...r, status: "waiting", value: null })) }));
+    expect(q(open.host.L0, '[data-trust="as_offered"]').textContent).toBe("Not final yet");
   });
 
   it("the page names the shared pack beside the receipt's own", async () => {
