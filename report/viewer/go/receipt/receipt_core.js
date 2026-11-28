@@ -3510,6 +3510,15 @@
     return line.band ? text + w("settlement.size", { band: bandLabel(line.band) }) : text;
   };
   P.countersign = function (model) {
+    // The countersigned copy the page carries and checked (#456) is a separate signature over the whole copy,
+    // so the shown file's own countersignatures never list it. Say it in the stamp's words, from the stamp's
+    // own check, so this line cannot contradict the COUNTERSIGNED stamp (#544; #518 fixed only the TS graph).
+    if (model.countersigned_copy) {
+      var copy = this.countersigned(model);
+      if (copy.state === "filled" && copy.words) {
+        return this.timed("deal.stamp.countersigned." + copy.words, copy.at, { signer: copy.signer, k: copy.k, n: copy.n }, copy.at_src);
+      }
+    }
     // A two-sided copy is not unsigned by the other party: its half is above.
     // On an x-deal-v1 page "the other party" reads as the deal's other side (#494); the v0 pages keep the frozen words.
     if (!model.countersignatures.length) return w(model.counterparty_half === "verified" ? "countersign.none.two_sided" : Array.isArray(model.sealed_steps) ? "deal.countersign.none" : "countersign.none");

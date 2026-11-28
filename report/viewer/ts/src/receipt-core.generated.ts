@@ -3514,6 +3514,15 @@ const root = {};
     return line.band ? text + w("settlement.size", { band: bandLabel(line.band) }) : text;
   };
   P.countersign = function (model) {
+    // The countersigned copy the page carries and checked (#456) is a separate signature over the whole copy,
+    // so the shown file's own countersignatures never list it. Say it in the stamp's words, from the stamp's
+    // own check, so this line cannot contradict the COUNTERSIGNED stamp (#544; #518 fixed only the TS graph).
+    if (model.countersigned_copy) {
+      var copy = this.countersigned(model);
+      if (copy.state === "filled" && copy.words) {
+        return this.timed("deal.stamp.countersigned." + copy.words, copy.at, { signer: copy.signer, k: copy.k, n: copy.n }, copy.at_src);
+      }
+    }
     // A two-sided copy is not unsigned by the other party: its half is above.
     // On an x-deal-v1 page "the other party" reads as the deal's other side (#494); the v0 pages keep the frozen words.
     if (!model.countersignatures.length) return w(model.counterparty_half === "verified" ? "countersign.none.two_sided" : Array.isArray(model.sealed_steps) ? "deal.countersign.none" : "countersign.none");
@@ -5789,7 +5798,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f06761f1a217bdf7433a4799258d23f114b420a13d337c71ac5880a1ec64f54c",
+      "script_sha256": "e3fc6b6dab782bd05765d6cd83a3e2d3fa584c1e5a43bf3ac40c4e60d3c2328d",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5836,7 +5845,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dfd638f6c8682dd0f6a30705ba9943b99959cb479f9d17eb0981aaabb28d2639",
+      "script_sha256": "9f267754d4bbdf5633795f3ec313833f18d2cce4a8bdb31cc251523f8febce3f",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5882,7 +5891,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a9863a0362c640dcd2e493b8dd063eb16a8ca13805287bd5e439723564065e21",
+      "script_sha256": "8ac14767a998d4430585d2e7b0f36f4e540412e9bd804a458b48d1f24b48f643",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5930,7 +5939,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "93347e27003da92d97bb4a32722cc3cf36615c3ba301ed774b7a20aeff8c5a98",
+      "script_sha256": "a97ffdc4b4d0c0a9eae5bfc7bf614e1fa754be702cb9c5f4d76e2d74b0ecb042",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5972,7 +5981,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7b6b0d88116e65484f71bc6d0a62cdfddcc0963d2ca6ab539b6c2db410a57268",
+      "script_sha256": "aa7539d64042b70d805e80e5aab3709f8c7f96073e5ffff3b417890f7dcc5f30",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
