@@ -232,7 +232,10 @@ describe("what happened, step by step", () => {
     expect(model.sealed_steps.map((s) => s.record).sort()).toEqual([...carried].sort());
     const settle = steps[4];
     expect(q(settle, "[data-record-id]").getAttribute("data-record-id")).toBe(SELLER.records[1].capsule_id);
-    expect(q(settle, ".cv-rcpt-fullid").textContent).toBe(SELLER.records[1].capsule_id);
+    // The step names its record by the short id; the full id is listed once, under "For checkers" (#548, #550).
+    expect(q(settle, ".cv-rcpt-fullid")).toBeNull();
+    expect(q(host.L2, `[data-inventory-record="${SELLER.records[1].capsule_id}"]`).textContent).toBe(SELLER.records[1].capsule_id);
+    expect(settle.querySelector("details details")).toBeNull();
     expect(settle.textContent).toContain("payee_observed · settled");
   });
 

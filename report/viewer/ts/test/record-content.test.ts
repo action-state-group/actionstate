@@ -165,8 +165,7 @@ it("a bundle that did not verify: the records list names each record, its kind a
   expect(repeated).toHaveLength(1);
   expect(repeated[0]!.textContent).toContain("listed 2 times in this bundle");
   expect(
-    root.querySelector('[data-records="coverage-detail"] > summary')!
-      .textContent,
+    root.querySelector('[data-records="coverage-detail"] > h5')!.textContent,
   ).toBe(
     `Records in this bundle: ${listed.size} records (${(bundle.records as Obj[]).length} listings), by capsule id`,
   );
@@ -280,14 +279,15 @@ it("with checkpoint coverage withheld, the records list is still drawn and the w
   );
 });
 
-it("at depth L2 the records list is open, its entries closed", async () => {
+it("at depth L2 the records list sits in the open card, its entries closed, two toggles deep at most", async () => {
   const { bundle } = await withConversation();
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
-  expect(
-    root.querySelector<HTMLDetailsElement>('[data-records="coverage-detail"]')!
-      .open,
-  ).toBe(true);
+  const list = root.querySelector<HTMLElement>(
+    '[data-records="coverage-detail"]',
+  )!;
+  expect(list.tagName).toBe("SECTION");
+  expect(list.closest<HTMLDetailsElement>("details")!.open).toBe(true);
   for (const entry of root.querySelectorAll<HTMLDetailsElement>(
     "details.cv-record",
   ))

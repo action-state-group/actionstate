@@ -4898,9 +4898,10 @@
       derivedNode(d, "named", shortText(names.record), [at(step.names.src, "/digest"), idSrc(names.record)]),
     ]) : w("deal.drawer.names.unread")]);
     if (kind === "agree" && vof(step.role) !== null) rows.push([w("deal.drawer.role"), this.sideWord(vof(step.role), step.role.src)]);
-    var id = d.el("details", { class: "cv-rcpt-id", "data-record-id": step.record }, [
-      d.el("summary", {}, [d.el("span", { class: "cv-mono" }, [this.val(step.record, idSrc(step.record), "short")]), w("deal.sep.dot"), kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld")]),
-      d.el("code", { class: "cv-mono cv-rcpt-fullid" }, [this.val(step.record, idSrc(step.record))]),
+    // The short id only: a toggle of its own would nest a third level, and the full id is a checker's, listed once
+    // under "For checkers" (receipt page checks, #548 and #550).
+    var id = d.el("div", { class: "cv-rcpt-id", "data-record-id": step.record }, [
+      d.el("span", { class: "cv-mono" }, [this.val(step.record, idSrc(step.record), "short")]), w("deal.sep.dot"), kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld"),
     ]);
     var place = [];
     if (vof(step.seq) !== null) place.push(w("deal.drawer.seq", { seq: this.val(vof(step.seq), step.seq.src) }));
@@ -5103,7 +5104,7 @@
     var rows = model.sealed_steps.map(function (step, i) {
       return [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)]), self.stepTitle(model, step), d.el("span", { class: "cv-mono" }, [vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()]),
         d.el("span", { class: "cv-mono" }, [self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")]),
-        d.el("span", { class: "cv-mono", "data-inventory-record": step.record, title: step.record }, [self.val(step.record, idSrc(step.record), "short")]),
+        d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [self.val(step.record, idSrc(step.record))]),
         w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")];
     });
     var facts = [

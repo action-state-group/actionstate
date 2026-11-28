@@ -796,7 +796,6 @@ function renderCheckpointCoverage(
   uncheckpointed: number,
   coverage: CoverageStatement,
   entries: RecordEntries,
-  depth: "L0" | "L1" | "L2",
 ): void {
   host.append(element("h4", "Checkpoint coverage"));
   if (coverage.status === "established") {
@@ -815,7 +814,7 @@ function renderCheckpointCoverage(
   }
   if (coverage.status !== "withheld")
     host.append(renderCoverageStatusCounts(records));
-  host.append(renderRecordsList(records, entries, depth));
+  host.append(renderRecordsList(records, entries));
 }
 
 /** What the records list draws each record from (see `recordEntries`). */
@@ -837,21 +836,20 @@ interface RecordEntries {
 // inside the entry, not on it: a browser following a link opens every
 // closed <details> around its target, so the entry itself opens too, with
 // no script (and, where script runs, its body is built on that toggle).
-// Closed until a link lands on it or the reader opens it; its body is built
-// when it opens, or before a static page is written. At depth L2 the list
-// is open, but not its entries: there are hundreds, and each opens when a
-// link lands on it or the reader opens it. Other parts of the page link
+// The list is a titled section, not a toggle of its own: it sits inside the
+// folded "How this page was checked" card, so a record's own toggle is the
+// second level of nesting at most (the receipt page checks, #548). Each
+// entry is closed until a link lands on it or the reader opens it; its body
+// is built when it opens, or before a static page is written. Other parts of the page link
 // here and never draw a record themselves. For a bundle that did not
 // verify, the list names each record, its kind and its standing, and draws
 // no content.
 function renderRecordsList(
   records: readonly RecordCoverage[],
   entries: RecordEntries,
-  depth: "L0" | "L1" | "L2",
 ): HTMLElement {
-  const details = document.createElement("details");
+  const details = element("section");
   details.dataset.records = "coverage-detail";
-  details.open = depth === "L2";
   // One entry per capsule id, in first-listed order: a repeated id is one
   // record listed more than once, so it gets one entry, one address and a
   // note of how many times the bundle lists it, with each listing's status.
@@ -866,7 +864,7 @@ function renderRecordsList(
       ? recordsWord(listings.size)
       : `${recordsWord(listings.size)} (${records.length} listings)`;
   const summary = element(
-    "summary",
+    "h5",
     `Records in this bundle: ${count}, by capsule id`,
   );
   details.append(summary);
@@ -1497,7 +1495,6 @@ async function renderVerificationPage(
         return body;
       },
     },
-    depth,
   );
   // A receipt page's one ladder, over every record it shows (#489).
   if (receipt !== undefined && l3 !== undefined && passed) {

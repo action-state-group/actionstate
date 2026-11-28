@@ -4902,9 +4902,10 @@ const root = {};
       derivedNode(d, "named", shortText(names.record), [at(step.names.src, "/digest"), idSrc(names.record)]),
     ]) : w("deal.drawer.names.unread")]);
     if (kind === "agree" && vof(step.role) !== null) rows.push([w("deal.drawer.role"), this.sideWord(vof(step.role), step.role.src)]);
-    var id = d.el("details", { class: "cv-rcpt-id", "data-record-id": step.record }, [
-      d.el("summary", {}, [d.el("span", { class: "cv-mono" }, [this.val(step.record, idSrc(step.record), "short")]), w("deal.sep.dot"), kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld")]),
-      d.el("code", { class: "cv-mono cv-rcpt-fullid" }, [this.val(step.record, idSrc(step.record))]),
+    // The short id only: a toggle of its own would nest a third level, and the full id is a checker's, listed once
+    // under "For checkers" (receipt page checks, #548 and #550).
+    var id = d.el("div", { class: "cv-rcpt-id", "data-record-id": step.record }, [
+      d.el("span", { class: "cv-mono" }, [this.val(step.record, idSrc(step.record), "short")]), w("deal.sep.dot"), kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld"),
     ]);
     var place = [];
     if (vof(step.seq) !== null) place.push(w("deal.drawer.seq", { seq: this.val(vof(step.seq), step.seq.src) }));
@@ -5107,7 +5108,7 @@ const root = {};
     var rows = model.sealed_steps.map(function (step, i) {
       return [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)]), self.stepTitle(model, step), d.el("span", { class: "cv-mono" }, [vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()]),
         d.el("span", { class: "cv-mono" }, [self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")]),
-        d.el("span", { class: "cv-mono", "data-inventory-record": step.record, title: step.record }, [self.val(step.record, idSrc(step.record), "short")]),
+        d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [self.val(step.record, idSrc(step.record))]),
         w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")];
     });
     var facts = [
@@ -5903,7 +5904,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "241ae3ae65fe72a3b77ac5efb2eb1e82767721f1faedf7f823f5a9db474d38a3",
+      "script_sha256": "b0e1ac82f7dfa382a594df397ae1d0d606a25aa7cf8e135da8e4dd124eed4454",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5950,7 +5951,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c63c181a32f5c79fee567e90dc8c89c08dc87c67db5c1ec0f0f11d02f504b57f",
+      "script_sha256": "42c5dce211af02e997015b41bcaa914a3824c05e84fbd7738081b984d49f9eb0",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -5996,7 +5997,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f778759336b02d04317ac30801bd6186e870e2459d72b8fefab7c2273d34f3ad",
+      "script_sha256": "22aae7e3e8eef8bff7fc13ed47802e38043d7ef9adeec421d8c71d1aedd260a9",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6044,7 +6045,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0138d735515bf68f1efa176887977079d5878dffa7bc2c1b56ccfe81e8c6d3a7",
+      "script_sha256": "1dda098108ec0544126812c973bd41c91cad4899137b24eacc16ff3bd2a39068",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6086,7 +6087,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "45708abe4fe9a021cd32a5922514dea3c0f449aa1597bc46bfd3fd1598965e4d",
+      "script_sha256": "2ae2d7a966262f8b70e133870ac548ef0a58694bb94e2dc08446cd51f3ee01cc",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",

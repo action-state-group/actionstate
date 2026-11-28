@@ -834,12 +834,14 @@ it("summarizes checkpoint coverage by status, with the full per-record list behi
   );
   expect(byStatus).toEqual({ checkpointed: "2", uncheckpointed: "2" });
 
-  // the full list is still there, every record present, just collapsed
+  // the full list is still there, every record present; it is a titled section,
+  // not a toggle of its own (a toggle inside the folded card is as deep as the
+  // page may nest, #548)
   const details = verification.querySelector<HTMLElement>(
     '[data-records="coverage-detail"]',
   )!;
-  expect(details.tagName).toBe("DETAILS");
-  expect(details.hasAttribute("open")).toBe(false);
+  expect(details.tagName).toBe("SECTION");
+  expect(details.closest("details")?.hasAttribute("open")).toBe(false);
   expect(
     details.querySelectorAll('[data-records="coverage"] > li'),
   ).toHaveLength(4);
