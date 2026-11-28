@@ -192,13 +192,13 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         "failed",
         "Example Witness: didn't verify",
         "Witness time stamp from Example Witness: didn't verify",
-        "capsulectl verify reported that your own book's witness time-stamp from Example Witness did not verify",
+        "The verifier reported that your own book's witness time-stamp from Example Witness did not verify",
       ],
       [
         "withheld",
         "Not time-stamped yet by Example Witness",
         "Witness time stamp from Example Witness: not in this copy",
-        "capsulectl verify found no time-stamp for your own book from Example Witness.",
+        "The verifier found no time-stamp for your own book from Example Witness.",
       ],
     ];
     for (const [status, stamp, proof, line] of states)
@@ -226,7 +226,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     expect(host.textContent).not.toContain(NOT_LISTED);
     const root = await fullPage(v1Report(witnessed));
     expect(checkRow(root)).toContain(
-      "capsulectl verify reported that your own book's witness time-stamp did not verify",
+      "The verifier reported that your own book's witness time-stamp did not verify",
     );
     expect(root.textContent).not.toContain(NOT_LISTED);
     expect(root.textContent).not.toContain(LINE_NOT_LISTED);

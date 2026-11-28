@@ -9,14 +9,14 @@ export const RECEIPT_RECORD_PACK = {
 
 /** The receipt pack's lines the core draws on a receipt page, by key. */
 export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
-  "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
-  "rung.book_witness_failed": "capsulectl verify reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
-  "rung.book_witness_withheld": "capsulectl verify found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
-  "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
-  "rung.book_witness_failed_named": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
-  "rung.book_witness_withheld_named": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
-  "rung.book_witness_failed_named_not_listed": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
-  "rung.book_witness_withheld_named_not_listed": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+  "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
+  "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
+  "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
+  "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
+  "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
+  "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
+  "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+  "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
   "deal.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
   "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked – was not run on this copy. The page shows its answer; it did not re-check by itself.",
   "deal.proof.lede.failed": "No. The verifier reported a test that failed.",

@@ -180,7 +180,7 @@ whole page from shaped input (`ts/src/history-view.ts:3012` `historyViewHtml`, `
    run in this browser, reported by the verifier (capsulectl's `report: checks`), or not run. Nothing above
    "For checkers" names a tool or a command: above it the page says "the verifier" (Sherlock2, #549,
    ops evidence-network u299); the one line under "For checkers" that names the tool (capsulectl) comes before
-   the command that re-checks it. Cases: checks the
+   the command that re-checks it. On a receipt page the page core's check card (its ladder commands and digests) sits inside Technical details after "For checkers", not above it. Cases: checks the
    page ran; checks only capsulectl reported; a check absent from both; a failed check; a withheld
    input; and a verifier report for another bundle, which the page must refuse
    (`ts/src/verifier-report.ts:4-18`). A "this page checked it" line over a reported-only check

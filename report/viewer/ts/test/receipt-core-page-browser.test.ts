@@ -144,18 +144,36 @@ describe.skipIf(executablePath === undefined)(
                   .__violations,
             ),
           ).toEqual([]);
+          // The core's check card sits inside the module's one "Technical details" disclosure,
+          // after "For checkers", as a section of its own (#549): it is open when that is.
           const isOpen = (): Promise<boolean> =>
-            page.$eval(
+            page.$eval("#cv-checked", (node) => {
+              const outer = node.closest("details");
+              return outer !== null && outer.open;
+            });
+          expect(
+            await page.$eval(
               "#cv-checked",
-              (node) => (node as HTMLDetailsElement).open,
-            );
+              (node) =>
+                node.tagName === "SECTION" &&
+                node.closest("details") ===
+                  document.querySelector('[data-level="L2"] > details'),
+            ),
+          ).toBe(true);
           expect(await isOpen()).toBe(depth === "L2");
+          const closeTechnical = (): Promise<unknown> =>
+            page.$$eval('[data-level="L2"] > details', (nodes) =>
+              nodes.forEach((n) => ((n as HTMLDetailsElement).open = false)),
+            );
+          // The banner's link opens the disclosure around the card before it scrolls to it.
+          await closeTechnical();
+          expect(await isOpen()).toBe(false);
+          await page.click("a.cv-shell-link");
+          expect(await isOpen()).toBe(true);
+          expect(await page.isVisible("#cv-checked")).toBe(true);
           for (const which of ["checks", "witness"]) {
-            if (depth === "L0")
-              await page.$eval("#cv-checked", (node) => {
-                (node as HTMLDetailsElement).open = false;
-              });
-            // The links sit in the module's one "Technical details" disclosure (#448), closed at L0: a reader opens it.
+            if (depth === "L0") await closeTechnical();
+            // The module's links sit in that disclosure too: a reader opens it, then follows them.
             await page.$$eval('[data-level="L2"] > details', (nodes) =>
               nodes.forEach((n) => ((n as HTMLDetailsElement).open = true)),
             );

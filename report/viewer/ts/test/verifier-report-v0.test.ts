@@ -54,7 +54,7 @@ const local = (iso: string): string =>
     timeZoneName: "short",
   }).format(new Date(iso));
 
-const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.`;
+const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.`;
 // The header's witness notice on these copies, which the u219 line replaces (#424).
 const HEADER_WITNESS =
   "No witness this verifier trusts has vouched for this log";
@@ -187,13 +187,13 @@ describe("line 9 on an x-deal-v0 copy: the countersign rung capsulectl resolved"
     ]);
     const [resolved, self, unknown] = rungs(host, "countersign");
     expect(resolved).toBe(
-      "Countersigned by Example Countersigners Ltd, a signer listed in the directory capsulectl verify was given (countersigners.json): it signed this bundle's digest, which covers its records but not the countersignatures beside them, with its own results (chain consistency: established). It vouches only as far as you trust that directory. capsulectl verify reported this; this page did not check it itself. It carries no log signature.",
+      "Countersigned by Example Countersigners Ltd, a signer listed in the directory the verifier was given (countersigners.json): it signed this bundle's digest, which covers its records but not the countersignatures beside them, with its own results (chain consistency: established). It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself. It carries no log signature.",
     );
     expect(self).toBe(
-      "Not independent: capsulectl verify reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.",
+      "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.",
     );
     expect(unknown).toMatch(
-      /^capsulectl verify reported a countersignature by a key the directory it was given \(countersigners\.json\) does not list \([0-9a-f]{16}…\): its signer is unknown\./u,
+      /^The verifier reported a countersignature by a key the directory it was given \(countersigners\.json\) does not list \([0-9a-f]{16}…\): its signer is unknown\./u,
     );
     expect(
       host
@@ -211,11 +211,11 @@ describe("line 9 on an x-deal-v0 copy: the countersign rung capsulectl resolved"
     csEntries(x)[2]!["receipt"] = "unverified";
     let lines = rungs(await drawn(bundle(), x), "countersign");
     expect(lines[0]).toMatch(
-      / Its log signature verifies, as capsulectl verify reported\.$/u,
+      / Its log signature verifies, as the verifier reported\.$/u,
     );
     expect(lines[1]).not.toContain("log signature");
     expect(lines[2]).toMatch(
-      / Its log signature does not verify, as capsulectl verify reported\.$/u,
+      / Its log signature does not verify, as the verifier reported\.$/u,
     );
     // No receipt member: no suffix.
     const none = r();
@@ -230,7 +230,7 @@ describe("line 9 on an x-deal-v0 copy: the countersign rung capsulectl resolved"
     expect(
       host.querySelector('[data-countersign="unverified"]')?.textContent,
     ).toBe(
-      "capsulectl verify reported a countersignature of a type it does not check, so this page does not show it as a countersignature.",
+      "The verifier reported a countersignature of a type it does not check, so this page does not show it as a countersignature.",
     );
     expect(
       (await checkReceipt(bundle(), { verifierReport: unchecked })).kind,

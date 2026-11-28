@@ -72,7 +72,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     const section = core(root);
     expect(headings(section)).not.toContain("The ten checks");
     expect(headings(section)).toContain("Checked on this page");
-    expect(headings(section)).toContain("Reported by capsulectl verify");
+    expect(headings(section)).toContain("Reported by the verifier");
     const rows = [
       ...section.querySelectorAll<HTMLElement>('[data-checks="capsulectl"] li'),
     ];
@@ -109,7 +109,8 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     const summary = root.querySelector("[data-verify-summary]")?.textContent;
     expect(summary).toBe("10 of 10 checks passed · 1 top-level record");
     expect(
-      root.querySelector("details[data-checked] > summary")?.textContent,
+      root.querySelector("[data-checked] > summary, [data-checked] > h4")
+        ?.textContent,
     ).toContain(summary!);
   });
 
@@ -117,10 +118,13 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     const root = await page("keep-copy", json("keep-copy.verify.json"), {
       depth: "L0",
     });
-    const checked = root.querySelector<HTMLDetailsElement>("#cv-checked")!;
-    expect(checked.open).toBe(false);
+    // The card sits in the module's Technical details as a section (#549); the link opens that disclosure.
+    const checked = root.querySelector<HTMLElement>("#cv-checked")!;
+    const outer = checked.closest("details")!;
+    expect(checked.tagName).toBe("SECTION");
+    outer.open = false;
     root.querySelector<HTMLElement>('a[data-cites-core="checks"]')!.click();
-    expect(checked.open).toBe(true);
+    expect(outer.open).toBe(true);
   });
 
   it("with no report, the core lists only its own checks", async () => {
@@ -183,13 +187,13 @@ describe("the one witness line is the core's", () => {
         { status: "failed", reason: "x" },
         "failed",
         "fail",
-        "capsulectl verify reported that your own book's witness time-stamp did not verify",
+        "The verifier reported that your own book's witness time-stamp did not verify",
       ],
       [
         { status: "withheld" },
         "open",
         "withheld",
-        "capsulectl verify found no time-stamp for your own book",
+        "The verifier found no time-stamp for your own book",
       ],
     ] as const) {
       const root = await page(

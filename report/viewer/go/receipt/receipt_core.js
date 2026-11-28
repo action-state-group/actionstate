@@ -5172,6 +5172,10 @@
         // The one place that names the tool: nothing above "For checkers" does (#549). The line says which tool the
         // verifier is, then the command to run it.
         dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
+        // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
+        // detail: the core moves its card into this slot, right after "For checkers", so it opens and closes with
+        // Technical details (#549).
+        dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
         dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model)),
     };
     var technical = [];
