@@ -25,7 +25,13 @@
  * input as the page checked it, a bundle pointer the bundle.
  */
 import { RECEIPT_CORE } from "../../src/receipt-core.generated.js";
-import { PACK_BYTES, PACK_SHA256, type Obj } from "./receipt-deal-v1-pages.js";
+import {
+  PACK_BYTES,
+  PACK_SHA256,
+  SHARED_PACK_BYTES,
+  SHARED_PACK_SHA256,
+  type Obj,
+} from "./receipt-deal-v1-pages.js";
 
 type Core = {
   WORDS: Record<string, string>;
@@ -181,7 +187,11 @@ export function resolve(ref: string, inputs: Inputs): unknown {
         ? (JSON.parse(PACK_BYTES.toString("utf8")) as Obj)["id"]
         : name === "sha256"
           ? PACK_SHA256
-          : undefined;
+          : name === "shared_id"
+            ? (JSON.parse(SHARED_PACK_BYTES.toString("utf8")) as Obj)["id"]
+            : name === "shared_sha256"
+              ? SHARED_PACK_SHA256
+              : undefined;
     default:
       return undefined;
   }
@@ -298,6 +308,16 @@ export function check(
         !new RegExp(`^deal\\.book\\.${which}(\\.|$)`).test(key)
       )
         fail(`book ${key} is not what keys ${signer} and ${matched} say`, el);
+    } else if (el.getAttribute("data-derive") === "opposite") {
+      // The other party's role word: its source is the agreement's own role, and the key names the other one.
+      const role = ref ? resolve(ref, inputs) : undefined;
+      const other =
+        role === "buyer" ? "seller" : role === "seller" ? "buyer" : undefined;
+      if (other === undefined || key !== `deal.party.${other}`)
+        fail(
+          `party ${key} is not the opposite of ${JSON.stringify(role)} at ${ref}`,
+          el,
+        );
     } else if (el.hasAttribute("data-derive")) {
       fail(`a pack node derived ${el.getAttribute("data-derive")}`, el);
     } else if (ref !== null) {

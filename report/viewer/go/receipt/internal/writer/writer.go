@@ -54,17 +54,26 @@ var generated = regexp.MustCompile(`(?m)^(  var (\w+) = ).*; // @generated (\w+)
 // Sources are the inputs: the package directory (receipt_core.js, the
 // hand-edited manifest-<kind>.json, wording-en.json and receipt.css) and the
 // kit stylesheet and its dark overrides.
+//
+// Shared is the one layer order and status-word pack every deal surface reads
+// (ts/src/wording/dealing.en.json, capsule-viewer#448). Its entries are
+// composed after the receipt pack's in every script; a key in both packs is
+// an error, so a word has one source.
 type Sources struct {
 	Dir        string
 	KitCSS     string
 	KitDarkCSS string
+	Shared     string
 }
 
 // DefaultSources are the inputs of a capsule-viewer checkout, from the
 // receipt package's directory.
 func DefaultSources(dir string) Sources {
 	static := filepath.Join(dir, "..", "..", "src", "capsule_viewer", "static")
-	return Sources{Dir: dir, KitCSS: filepath.Join(static, "kit.css"), KitDarkCSS: filepath.Join(static, "kit-dark.css")}
+	return Sources{
+		Dir: dir, KitCSS: filepath.Join(static, "kit.css"), KitDarkCSS: filepath.Join(static, "kit-dark.css"),
+		Shared: filepath.Join(dir, "..", "..", "ts", "src", "wording", "dealing.en.json"),
+	}
 }
 
 // The kit stylesheet is shared with the kit's other modules, which insert it
@@ -117,6 +126,46 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	if !okE || !okI {
 		return nil, errors.New("wording-en.json has no id or entries")
 	}
+	shared, err := os.ReadFile(s.Shared)
+	if err != nil {
+		return nil, err
+	}
+	sharedValue, err := decode(shared)
+	if err != nil {
+		return nil, fmt.Errorf("dealing.en.json: %w", err)
+	}
+	sharedObj, ok := sharedValue.(object)
+	if !ok {
+		return nil, errors.New("dealing.en.json is not an object")
+	}
+	sharedEntries, okSE := sharedObj.get("entries")
+	sharedID, okSI := sharedObj.get("id")
+	if !okSE || !okSI {
+		return nil, errors.New("dealing.en.json has no id or entries")
+	}
+	ownWords, _ := entries.(object)
+	sharedWords, _ := sharedEntries.(object)
+	if ownWords == nil || sharedWords == nil {
+		return nil, errors.New("a wording pack's entries is not an object")
+	}
+	// The receipt's own words first, then the shared ones, so the one pack
+	// the script draws from has each word once.
+	composed := make(object, 0, len(ownWords)+len(sharedWords))
+	composed = append(composed, ownWords...)
+	for _, m := range sharedWords {
+		if _, dup := ownWords.get(m.key); dup {
+			return nil, fmt.Errorf("wording key %q is in both wording-en.json and dealing.en.json", m.key)
+		}
+		composed = append(composed, m)
+	}
+	var order object
+	for _, k := range []string{"layers", "trust", "technical"} {
+		v, ok := sharedObj.get(k)
+		if !ok {
+			return nil, fmt.Errorf("dealing.en.json has no %s", k)
+		}
+		order = append(order, member{k, v})
+	}
 	out := make(map[string][]byte, 2*len(Kinds)+2+len(StyleCopies))
 	var manifests object
 	for _, kind := range Kinds {
@@ -135,8 +184,10 @@ func Outputs(s Sources) (map[string][]byte, error) {
 		values := map[string]string{
 			"KIND":         inline(kind),
 			"MANIFEST":     inline(mo.withExecutable(zero, digest(css), digest(dark), digest(own))),
-			"WORDS":        inline(entries),
+			"WORDS":        inline(composed),
 			"PACK":         inline(object{{"id", id}, {"sha256", digest(pack)}}),
+			"SHARED_PACK":  inline(object{{"id", sharedID}, {"sha256", digest(shared)}}),
+			"ORDER":        inline(order),
 			"KIT_CSS":      inline(string(css)),
 			"KIT_DARK_CSS": inline(string(dark)),
 			"RECEIPT_CSS":  inline(string(own)),

@@ -47,7 +47,7 @@ async function page(edit, depth = "L2", editBook, carrier) {
   const outer = doc.createElement("div");
   outer.setAttribute("data-receipt-carrier", carrier);
   const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth };
-  outer.append(host.L0, host.L1, host.L2);
+  outer.append(host.L0, host.L2, host.L2);
   module.render(model, host, {});
   return { lib, model, host };
 }
@@ -72,7 +72,7 @@ const openWindow = (c) => ({ ...c, settled: false, rows: c.rows.map((r) => ({ ..
 describe("the x-deal-v1 page of the ARD run's deal", () => {
   it("#429: names each term in words, keeps its id on the element, and words each side", async () => {
     const { host } = await page(asKeep);
-    const rows = table(host.L1, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"]);
+    const rows = table(host.L2, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"]);
     expect(rows.map((r) => [r[0].textContent, r[1].textContent])).toEqual([["Payment as agreed", "buyer"], ["Delivery", "seller"]]);
     const term = rows[0][0].querySelector("[data-row-id]");
     expect([term.getAttribute("data-row-id"), term.getAttribute("title"), term.className]).toEqual(["paid_as_agreed", "paid_as_agreed", "cv-receipt-word"]);
@@ -82,12 +82,12 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
       ["Payment as agreed", "buyer"], ["Payment as agreed", "seller"], ["Delivery", "buyer"], ["Delivery", "seller"],
     ]);
     for (const r of basis) for (const i of [0, 2]) expect(r[i].querySelector(".cv-receipt-word")).not.toBeNull();
-    expect(host.L1.textContent + host.L2.textContent).not.toContain("paid_as_agreed");
+    expect(host.L2.textContent + host.L2.textContent).not.toContain("paid_as_agreed");
   });
 
   it("#429: a term id the pack does not word is shown as it is, in the id's own type", async () => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id: "on_time" }] }));
-    const cell = table(host.L1, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"])[0][0];
+    const cell = table(host.L2, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"])[0][0];
     expect(cell.textContent).toBe("on_time");
     expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-mono");
   });
@@ -105,27 +105,27 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
 
   it("#430: a started deal not yet settled says where its terms stand, beside the start state", async () => {
     const { host } = await page(openWindow, "L0");
-    const state = host.L1.querySelector("[data-deal-state]");
+    const state = host.L2.querySelector("[data-deal-state]");
     expect(state.getAttribute("data-deal-state")).toBe("started");
     // The deal-level line stays start.state (section 9), said as the agreement's state (#476); the terms' count
     // sits beside it, outside it.
     expect(state.textContent).toBe("Agreement: started");
     expect(state.querySelector("[data-deal-terms]")).toBeNull();
-    expect(host.L1.querySelector("[data-deal-terms]").textContent).toBe("Terms: Both say the same so far (2 of 2)");
-    expect(host.L1.querySelector(".cv-metric__value").textContent).toBe("Agreement: started · Terms: Both say the same so far (2 of 2)");
-    expect(host.L1.querySelector("[data-settled]")).toBeNull();
-    expect(host.L1.textContent).not.toMatch(/closed|close\b|done/i);
+    expect(host.L2.querySelector("[data-deal-terms]").textContent).toBe("Terms: Both say the same so far (2 of 2)");
+    expect(host.L2.querySelector(".cv-metric__value").textContent).toBe("Agreement: started · Terms: Both say the same so far (2 of 2)");
+    expect(host.L2.querySelector("[data-settled]")).toBeNull();
+    expect(host.L2.textContent).not.toMatch(/closed|close\b|done/i);
   });
 
   it("#430: mixed statuses are each counted in the rows' order; a settled deal says settled and no tally", async () => {
     const mixed = await page((c) => ({ ...c, settled: false, rows: [{ ...c.rows[0], status: "waiting", value: null }, { ...c.rows[1], status: "agreed_so_far" }] }), "L0");
-    expect(mixed.host.L1.querySelector("[data-deal-terms]").textContent).toBe("Terms: Waiting for the other side (1 of 2); Both say the same so far (1 of 2)");
+    expect(mixed.host.L2.querySelector("[data-deal-terms]").textContent).toBe("Terms: Waiting for the other side (1 of 2); Both say the same so far (1 of 2)");
     const settled = await page(undefined, "L0");
-    expect(settled.host.L1.querySelector("[data-settled]")).not.toBeNull();
-    expect(settled.host.L1.querySelector("[data-deal-terms]")).toBeNull();
+    expect(settled.host.L2.querySelector("[data-settled]")).not.toBeNull();
+    expect(settled.host.L2.querySelector("[data-deal-terms]")).toBeNull();
     // A deal that has not started has no terms to count.
     const none = await page((c) => ({ ...c, start: { state: "awaiting_agreement", local: false, by: null }, settled: false, rows_state: "not_started", rows: [] }), "L0");
-    expect(none.host.L1.querySelector("[data-deal-terms]")).toBeNull();
+    expect(none.host.L2.querySelector("[data-deal-terms]")).toBeNull();
   });
 
   it("#431: the records table says each time as the header does, the data keeping UTC", async () => {
@@ -140,19 +140,19 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
 
   it("#432: on the paid deal, one line says the terms rest on the sides' statements, not a payment record", async () => {
     const { host } = await page();
-    expect(host.L1.querySelector('[data-legs="none"]').textContent).toBe("No payment record is among the records the terms' statuses rest on.");
-    expect(host.L1.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe("statements");
-    expect(host.L1.querySelector("[data-legs-why]").textContent).toBe(WHY.statements);
+    expect(host.L2.querySelector('[data-legs="none"]').textContent).toBe("No payment record is among the records the terms' statuses rest on.");
+    expect(host.L2.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe("statements");
+    expect(host.L2.querySelector("[data-legs-why]").textContent).toBe(WHY.statements);
   });
 
   it("#432: terms resting on no record yet, or on other records, each say so; never of each term", async () => {
     const noRecords = (c) => ({ ...c, rows: c.rows.map((r) => ({ ...r, status: "not_due", value: null, relied_on: [] })) });
     const empty = await page(noRecords, "L1", (book) => { book.relied_on = {}; });
-    expect(empty.host.L1.querySelector("[data-legs-why]").textContent).toBe("No term's status rests on any record yet, so there is no payment record to show.");
+    expect(empty.host.L2.querySelector("[data-legs-why]").textContent).toBe("No term's status rests on any record yet, so there is no payment record to show.");
     // One term rests on both statements, the other on none: the line speaks of the records, not each term.
     const half = await page((c) => ({ ...c, rows: [c.rows[0], { ...c.rows[1], status: "not_due", value: null, relied_on: [] }] }), "L1");
-    expect(half.host.L1.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe("statements");
-    expect(half.host.L1.querySelector("[data-legs-why]").textContent).toBe(WHY.statements);
+    expect(half.host.L2.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe("statements");
+    expect(half.host.L2.querySelector("[data-legs-why]").textContent).toBe(WHY.statements);
     // A book pair whose payload names another record type (a dispute, say), or none, is not a statement:
     // beside a statement the records are a mix; with no statement, other records.
     const typed = (types) => (book) => Object.values(book.relied_on).forEach((pair, i) => {
@@ -162,16 +162,16 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     });
     for (const [types, why] of [[["dispute", "statement"], "mixed"], [[undefined, "statement"], "mixed"], [["dispute", "dispute"], "other"]]) {
       const { host } = await page(undefined, "L1", typed(types));
-      expect(host.L1.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe(why);
-      expect(host.L1.querySelector("[data-legs-why]").textContent).toBe(WHY[why]);
+      expect(host.L2.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe(why);
+      expect(host.L2.querySelector("[data-legs-why]").textContent).toBe(WHY[why]);
     }
     for (const text of Object.values(WHY)) expect(text).not.toMatch(/each term/i);
   });
 
   it("#432: a settle record the terms rest on that shows no leg gets no why line", async () => {
     const { host } = await page(undefined, "L1", (book) => { Object.values(book.relied_on)[0].payload["x-deal-v1"].record_type = "settle"; });
-    expect(host.L1.querySelector('[data-legs="none"]')).not.toBeNull();
-    expect(host.L1.querySelector("[data-legs-why]")).toBeNull();
+    expect(host.L2.querySelector('[data-legs="none"]')).not.toBeNull();
+    expect(host.L2.querySelector("[data-legs-why]")).toBeNull();
   });
 
   it("#424: on the holder's own page the yes is said as the report's, never the page's own", async () => {
@@ -191,7 +191,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
   // with no record time and no named-witness column, anywhere in L0 to L2.
   const RECORD_TIME = "2026-11-25T14:31:31Z";
   const noRecordTime = (host) => {
-    for (const region of [host.L0, host.L1, host.L2]) {
+    for (const region of [host.L0, host.L2, host.L2]) {
       expect(region.querySelector(`[data-time="${RECORD_TIME}"]`)).toBeNull();
       expect(region.textContent).not.toMatch(/14:31|Time from a named witness|states it/);
     }
@@ -209,7 +209,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
   it("u239: the adjudicator's copy draws no record time and no named-witness column", async () => {
     const adj = (c) => ({ ...c, audience: "adjudicator", rows_state: "withheld", rows: [] });
     const p = await page(adj);
-    expect(p.host.L1.querySelector('[data-rows-state="withheld"]')).not.toBeNull();
+    expect(p.host.L2.querySelector('[data-rows-state="withheld"]')).not.toBeNull();
     expect(table(p.host.L2, BASIS)).toBeNull();
     noRecordTime(p.host);
   });

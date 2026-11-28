@@ -120,8 +120,8 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
   it("#430: before the contest window ends, the deal line says where the terms stand, beside it", async () => {
     // The run's report as drawn at 14:41, the window still open: both met so
     // far, not settled. The module is given capsulectl's check, as a page is.
-    // The deal line sits under "For checkers" (L1) since the redesign (#382).
-    const { L1 } = await edited((content) => {
+    // The deal line sits under "For checkers", inside Technical details (L2), since #448.
+    const { L2: L1 } = await edited((content) => {
       content["settled"] = false;
       content["rows"] = (content["rows"] as Obj[]).map((r) => ({
         ...r,

@@ -155,6 +155,10 @@ describe.skipIf(executablePath === undefined)(
               await page.$eval("#cv-checked", (node) => {
                 (node as HTMLDetailsElement).open = false;
               });
+            // The links sit in the module's one "Technical details" disclosure (#448), closed at L0: a reader opens it.
+            await page.$$eval('[data-level="L2"] > details', (nodes) =>
+              nodes.forEach((n) => ((n as HTMLDetailsElement).open = true)),
+            );
             await page.click(`a[data-cites-core="${which}"]`);
             expect(await isOpen()).toBe(true);
             // What the link lands on can be read: the core's list and line.

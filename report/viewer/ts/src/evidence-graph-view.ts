@@ -3791,7 +3791,10 @@ function receiptCoreOf(
   return {
     reading: pass,
     ...(book === undefined ? {} : { bookWitness: book }),
-    shared: audience === "counterparty" || audience === "adjudicator",
+    shared:
+      audience === "counterparty" ||
+      audience === "adjudicator" ||
+      audience === "audit",
     ...(countersignedCopy === null ? {} : { countersignedCopy }),
   };
 }
