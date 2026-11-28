@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * The measurements and rules of the receipt page checks (capsule-viewer#546):
+ * what `measure` reads from a drawn x-deal-v1 receipt in a real browser, and
+ * the `violations` a reader of that page would call a layout regression.
+ *
+ * `measure` runs inside the page (it must not close over anything). The rules
+ * are plain functions over its result, so a rule never passes because a
+ * selector matched nothing: every expected element is counted and a missing
+ * one is its own violation.
+ */
+
+export const VIEWPORTS = [
+  { name: "393", width: 393, height: 852 },
+  { name: "1440", width: 1440, height: 900 },
+] as const;
+export type Viewport = (typeof VIEWPORTS)[number];
+
+/** The first-screen fields of the receipt, each by the page's own data attribute. */
+export const FIRST_SCREEN = [
+  "title",
+  "headline",
+  "status",
+  "stamp:recorded",
+  "stamp:time_stamped",
+  "stamp:countersigned",
+] as const;
+
+export interface Measured {
+  /** The page's width against the window's, before and after opening every toggle. */
+  readonly width: {
+    readonly closed: { sw: number; iw: number; wide: string[] };
+    readonly open: { sw: number; iw: number; wide: string[] };
+  };
+  /** The deepest `<details>` nesting (the page's own count, itself included), and one deepest path. */
+  readonly depth: { max: number; path: string };
+  /** `<details>` still closed after the page opened them all (must be 0). */
+  readonly stillClosed: number;
+  /** Document height before and after opening every toggle, in px. */
+  readonly height: { closed: number; open: number };
+  /** The "For checkers" boundary summaries found (must be exactly 1). */
+  readonly boundaries: number;
+  /** Visible text above the boundary, drawers open (null when there is no unique boundary). */
+  readonly above: string | null;
+  /** Each first-screen field: whether it exists, has text, and sits inside the first viewport. */
+  readonly fields: Record<
+    string,
+    { found: boolean; text: boolean; inView: boolean }
+  >;
+  /** The three stamps and the ladder rows they must agree with. */
+  readonly stamps: Record<string, string | null>;
+  readonly rows: Record<string, string | null>;
+}
+
+/** Runs in the page. `wideSelector` is only for naming culprits. */
+export function measure(): Measured {
+  const doc = document.documentElement;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const label = (e: Element): string => {
+    const attrs = Array.from(e.attributes)
+      .filter((a) => /^(data-|class$)/u.test(a.name))
+      .slice(0, 2)
+      .map((a) => `${a.name}=${a.value.slice(0, 30)}`)
+      .join(" ");
+    return `${e.tagName.toLowerCase()}[${attrs}]`;
+  };
+  const widthNow = () => {
+    // A closed drawer's contents have no box, so only what is drawn counts.
+    const wide = Array.from(document.body.querySelectorAll("*"))
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.right > vw + 0.5;
+      })
+      .slice(0, 3)
+      .map(label);
+    return { sw: doc.scrollWidth, iw: vw, wide };
+  };
+  const closedWidth = widthNow();
+  const closedHeight = doc.scrollHeight;
+
+  const fieldSpecs: Record<string, string> = {
+    title: "[data-receipt-title]",
+    headline: "[data-top-line]",
+    status: '[data-card="status"]',
+    "stamp:recorded": '[data-stamp="recorded"]',
+    "stamp:time_stamped": '[data-stamp="time_stamped"]',
+    "stamp:countersigned": '[data-stamp="countersigned"]',
+  };
+  const fields: Measured["fields"] = {};
+  for (const [name, selector] of Object.entries(fieldSpecs)) {
+    const e = document.querySelector<HTMLElement>(selector);
+    if (e === null) {
+      fields[name] = { found: false, text: false, inView: false };
+      continue;
+    }
+    const r = e.getBoundingClientRect();
+    fields[name] = {
+      found: true,
+      text: (e.innerText ?? "").trim() !== "",
+      inView: r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= vh,
+    };
+  }
+
+  const stamps: Record<string, string | null> = {};
+  for (const n of ["recorded", "time_stamped", "countersigned"])
+    stamps[n] =
+      document
+        .querySelector(`[data-stamp="${n}"]`)
+        ?.getAttribute("data-stamp-state") ?? null;
+
+  // Open every toggle, nested ones included, until none is closed.
+  for (let i = 0; i < 20; i++) {
+    const closed = document.querySelectorAll("details:not([open])");
+    if (closed.length === 0) break;
+    closed.forEach((d) => d.setAttribute("open", ""));
+  }
+  const stillClosed = document.querySelectorAll("details:not([open])").length;
+  const openWidth = widthNow();
+  const openHeight = doc.scrollHeight;
+
+  let max = 0;
+  let path = "";
+  for (const d of Array.from(document.querySelectorAll("details"))) {
+    const chain: Element[] = [];
+    for (let p: Element | null = d; p !== null; p = p.parentElement)
+      if (p.tagName === "DETAILS") chain.unshift(p);
+    if (chain.length > max) {
+      max = chain.length;
+      path = chain
+        .map((c) =>
+          (c.querySelector(":scope > summary")?.textContent ?? "")
+            .trim()
+            .slice(0, 30),
+        )
+        .join(" > ");
+    }
+  }
+
+  const boundaries = Array.from(document.querySelectorAll("summary")).filter(
+    (s) => /^\s*For checkers/u.test(s.textContent ?? ""),
+  );
+  let above: string | null = null;
+  if (boundaries.length === 1) {
+    const b = boundaries[0]!;
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const out: string[] = [];
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      const parent = n.parentElement;
+      if (parent === null || parent.closest("style,script,noscript") !== null)
+        continue;
+      if (b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING) {
+        const t = (n.textContent ?? "").trim();
+        if (t !== "") out.push(t);
+      }
+    }
+    above = out.join("\n");
+  }
+
+  // The row each stamp stands for: the ladder's inclusion and countersign rungs,
+  // and capsulectl's witnesses row for the time stamp (the receipt's own proof row).
+  const rows: Record<string, string | null> = {};
+  const rung = (re: RegExp): string | null =>
+    Array.from(document.querySelectorAll("tr[data-rung]"))
+      .find((r) => re.test((r.textContent ?? "").slice(0, 80)))
+      ?.getAttribute("data-rung-status") ?? null;
+  rows["recorded"] = rung(/Inclusion/u);
+  rows["countersigned"] = rung(/Countersign/u);
+  rows["time_stamped"] =
+    document
+      .querySelector(
+        'ul[data-checks="capsulectl"] > li[data-check="capsulectl-witnesses"]',
+      )
+      ?.getAttribute("data-check-status") ?? null;
+
+  return {
+    width: { closed: closedWidth, open: openWidth },
+    depth: { max, path },
+    stillClosed,
+    height: { closed: closedHeight, open: openHeight },
+    boundaries: boundaries.length,
+    above,
+    fields,
+    stamps,
+    rows,
+  };
+}
+
+/** Tool names a reader of the first screen never needs; a hex run that long is a digest or id. */
+export const TOOL_NAMES =
+  /\b(capsulectl|agent-action-capsule|capsule-cli|capsule-viewer|evidencebook)\b/iu;
+export const LONG_HEX = /[0-9a-f]{16,}/iu;
+
+/**
+ * Whether a stamp's state agrees with its row's status (a ladder status, or
+ * capsulectl's check status): filled needs a pass, failed a fail, and a stamp
+ * that says it was not checked or is open may sit beside neither.
+ */
+function stampAgrees(state: string, row: string): boolean {
+  const r = row.toLowerCase();
+  if (state === "filled") return r === "pass";
+  if (state === "failed") return r === "fail";
+  if (state === "partial") return r !== "fail" && r !== "not_present";
+  return r !== "pass" && r !== "fail";
+}
+
+/** The most screens (page height / viewport height) one page may take at one width, closed and with every toggle open. */
+export interface Limit {
+  readonly closed: number;
+  readonly open: number;
+}
+/** Limits by `<kind>|<viewport name>`. */
+export type Limits = Record<string, Limit>;
+
+/**
+ * Every violation, as `<check>` or `<check>:<target>`. A check is keyed only
+ * by what it found, never by the page, so a KNOWN entry is `<case>|<violation>`.
+ */
+export function violations(
+  m: Measured,
+  v: Viewport,
+  limit: Limit | undefined,
+): string[] {
+  const out: string[] = [];
+  for (const which of ["closed", "open"] as const) {
+    const w = m.width[which];
+    if (w.sw !== w.iw)
+      out.push(
+        `sideways-scroll:${which} (scrollWidth ${w.sw} != ${w.iw}; ${w.wide.join(", ")})`,
+      );
+  }
+  if (m.stillClosed > 0) out.push(`toggle-left-closed (${m.stillClosed})`);
+  if (m.depth.max > 2)
+    out.push(`toggle-depth (${m.depth.max}: ${m.depth.path})`);
+  if (limit === undefined) out.push("screens-limit-missing");
+  else
+    for (const which of ["closed", "open"] as const) {
+      const screens = m.height[which] / v.height;
+      if (screens > limit[which])
+        out.push(
+          `screen-count:${which} (${screens.toFixed(1)} > ${limit[which]})`,
+        );
+    }
+  for (const [name, f] of Object.entries(m.fields)) {
+    if (!f.found) out.push(`first-screen-missing:${name}`);
+    else if (!f.text) out.push(`first-screen-empty:${name}`);
+    else if (!f.inView) out.push(`first-screen-offscreen:${name}`);
+  }
+  if (m.boundaries !== 1) out.push(`for-checkers-boundary (${m.boundaries})`);
+  else if (m.above !== null) {
+    const near = (m0: RegExpExecArray): string =>
+      m
+        .above!.slice(Math.max(0, m0.index - 30), m0.index + m0[0].length + 20)
+        .replace(/\s+/gu, " ");
+    const tool = TOOL_NAMES.exec(m.above);
+    if (tool !== null)
+      out.push(
+        `tool-name-above-for-checkers:${tool[1]!.toLowerCase()} (…${near(tool)}…)`,
+      );
+    const hex = LONG_HEX.exec(m.above);
+    if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
+  }
+  for (const [name, state] of Object.entries(m.stamps)) {
+    const row = m.rows[name] ?? null;
+    if (state === null) out.push(`stamp-missing:${name}`);
+    else if (row === null) out.push(`stamp-row-missing:${name}`);
+    else if (!stampAgrees(state, row))
+      out.push(`stamp-row-mismatch:${name} (${state} vs ${row})`);
+  }
+  return out;
+}
