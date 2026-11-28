@@ -11,6 +11,7 @@ import pytest
 import buyer
 import desktop_server as ds
 import flow
+import receipt
 import screens
 
 from test_received import DEAL, FakeMaya, sent  # noqa: F401  (sent is a fixture)
@@ -136,9 +137,11 @@ def test_a_row_id_the_demo_does_not_know_is_never_printed_raw():
                     {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     assert screens.ruled_for_buyer(odd, "Kestrel Print") == [
         "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        "refundable."]
+        "refundable. Another part of the deal is still open to dispute, so this deal is too."]  # named, not dropped (#487)
     unknown_ruled = {"rows": [{"id": "mystery_row", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert screens.ruled_for_buyer(unknown_ruled, "Kestrel Print") == []
+    assert screens.ruled_for_buyer(unknown_ruled, "Kestrel Print") == [
+        "The adjudicator ruled for you: another part of the deal not met, against Kestrel Print. No refund: this deal "
+        "was agreed as not refundable."]
     assert screens.ROW_WORDS == {"paid_as_agreed": "payment", "delivered": "delivery"}
 
 
@@ -296,6 +299,27 @@ def test_a_ruling_for_the_seller_says_so_with_no_refund_line():
     neither = {"rows": [{"id": "delivered", "status": "ruled", "ruling": {"value": "met", "against": "no one"}}]}
     assert screens.ruled_for_seller(neither, "") == [
         "The adjudicator ruled: delivery met. Action State's witness has not time-stamped it yet."]  # never "for" or "against" it then
+
+
+def test_the_sellers_ruled_line_never_prints_a_row_id_it_cannot_read():  # #487
+    odd = {"rows": [{"id": "x_row", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}},
+                    {"id": "delivered", "status": "ruled", "ruling": {"value": "met", "against": "buyer"}}]}
+    lines = screens.ruled_for_seller(odd, "")
+    # a ruling against the seller on a row with no word is never dropped (Sherlock2 on #489): said in the fallback words
+    assert lines == [
+        "The adjudicator ruled against you: another part of the deal not met. Action State's witness has not "
+        f"time-stamped it yet. {screens.NO_REFUND}",
+        "The adjudicator ruled for you: delivery met. Action State's witness has not time-stamped it yet."]
+    assert not any("x_row" in line for line in lines)
+
+
+def test_the_receipts_row_lines_name_an_unknown_row_in_words_never_its_id():  # #487
+    rep = {"rows": [{"id": "delivered", "status": "agreed"}, {"id": "x_row", "status": "in_dispute"},
+                    {"id": "paid_as_agreed", "status": "agreed", "value": "met"}]}
+    lines = receipt.row_lines(rep)
+    assert lines == ["delivery: met, as both sides said", "another part of the deal: in dispute, before the adjudicator",
+                     "payment: met, as both sides said (met)"]
+    assert not any("x_row" in line for line in receipt.row_lines(rep, seller=True))
 
 
 class Notes:

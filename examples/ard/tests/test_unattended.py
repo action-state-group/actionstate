@@ -304,6 +304,17 @@ def test_the_ruling_and_why_in_sherlock2s_words():
     assert waiting[0].startswith("Not ruled yet: ")
 
 
+def test_the_adjudicators_window_names_a_row_in_words_never_by_its_id():  # #487
+    names = {"buyer": "Maya", "seller": "Kestrel Print"}
+    ruling = {"ruling": "r" * 64, "value": "not_met", "against": "seller", "decided_by": "rec-1"}
+    for row, words in (("delivered", "the delivery"), ("paid_as_agreed", "the payment"), ("x_row", screens.UNKNOWN_ROW)):
+        c = flow.Case(DEAL, row, ruling=ruling, decision=DECISIVE, observed={"rec-1": "150 of 200 badges"})
+        shown = [flow.case_header(c, names)] + flow.ruling_lines(c, names)
+        assert shown[0] == f"deal {DEAL[5:13]}, {words}: disputed by Maya"
+        assert f"that {words} was not met" in shown[1]
+        assert row not in " ".join(shown)
+
+
 def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothing(home, monkeypatch):
     """No tool opens a Rule dialog or records a ruling: the window's loop is the only writer (#416)."""
     ds = pytest.importorskip("desktop_server")
@@ -354,7 +365,7 @@ def test_the_ruling_tool_prints_the_two_lines_as_the_adjudicator_wrote_them_and_
     calls = len(p.calls)
     lines = ds.ard_ruling().splitlines()
     assert lines[0] == screens.ADJUDICATOR_INDEPENDENCE and lines[1] == ""
-    assert lines[2] == "deal 01234567, row delivered: disputed by Maya"
+    assert lines[2] == "deal 01234567, the delivery: disputed by Maya"
     assert lines[3] == f"  {RULED}" and lines[4].startswith("  ruling ")
     assert lines[5] == "Sent to both parties; each enters it in its own records." and len(lines) == 6
     assert not [x for x in lines if any(b in x for b in BOOKS)]

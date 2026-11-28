@@ -65,7 +65,7 @@ def row_lines(report: dict, seller: bool = False) -> list[str]:
     (``seller``), a ruling against it reads "against you" (#456)."""
     lines = []
     for row in report.get("rows", []):
-        what = ROWS.get(row["id"], row["id"])
+        what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
         status = STATUS.get(row.get("status", ""), row.get("status", ""))
         line = f"{what}: {status}"
         if row.get("status") == "ruled" and row.get("ruling"):

@@ -719,12 +719,14 @@ def case_lines(c: Case, names: dict[str, str]) -> list[str]:
 
 
 def case_header(c: Case, names: dict[str, str]) -> str:
-    """A case's first line on the adjudicator's screen: the deal, the row and who disputed it."""
-    return f"deal {c.deal_id[5:13]}, row {c.row}: disputed by {names['buyer']}"
+    """A case's first line on the adjudicator's screen: the deal, which part of it and who disputed it."""
+    return f"deal {c.deal_id[5:13]}, {_row_words(c.row)}: disputed by {names['buyer']}"
 
 
-#: A row in words, as the adjudicator's window says what was not met.
-ROW_WORDS = {"delivered": "the delivery", "paid": "the payment"}
+def _row_words(row_id: str) -> str:
+    """A row in words, as the adjudicator's window says which was disputed and what was not met; never its raw id (#487)."""
+    word = screens.ROW_WORDS.get(row_id)
+    return f"the {word}" if word else screens.UNKNOWN_ROW
 
 
 def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
@@ -737,7 +739,7 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
         who = names.get(c.ruling["against"], "no one")
         if k and c.ruling.get("decided_by") == k.get("record_id"):
             said = c.observed.get(k["record_id"])
-            what = ROW_WORDS.get(c.row, f"row {c.row}")
+            what = _row_words(c.row)
             return [f"Ruled without a person: {who} stated in its own signed record that {what} was not met"
                     + (f" (its record says {said})." if said else ".")
                     + f" Against {screens.stop(who)} Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
