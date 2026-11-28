@@ -4185,7 +4185,7 @@
     var out = [this.kit.metricGrid([{ label: w("l0.state"), value: this.dealState(model) }])];
     var start = vof(model.agreement);
     if (start.by !== null) out.push(this.note(w("deal.start.by", { by: this.token("deal.start.by", start.by, at(model.agreement.src, "/by")) }), { "data-start-by": start.by }));
-    if (start.local) out.push(this.note(w("deal.local"), { "data-local": "start" }));
+    if (start.local) out.push(this.note(w(this.localKey(model)), { "data-local": "start" }));
     if (model.rows_state !== "listed") out.push(this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state }));
     // Times in the reader's own zone where the page has a script (#423); the data keeps UTC.
     var asOf = !model.as_of ? w("deal.as_of", { at: w("deal.no_time") }) : validUtcTime(model.as_of) ? this.timed("deal.as_of", model.as_of, {}, S.as_of) : w("deal.as_of", { at: this.val(model.as_of, S.as_of) });
@@ -4204,7 +4204,10 @@
   // An x-deal-v1 time: the reader's zone for a real UTC instant, else as stored.
   P.v1Time = function (value, src) { return validUtcTime(value) ? this.timeEl(value, src) : this.val(value, src); };
   P.dash = function () { return w("deal.dash"); };
-  P.rowDetail = function (row) {
+  // The "holder's time only" line: an audit copy withholds the witness time by its audience (u219), so it says the
+  // copy leaves it out, never that the record has none.
+  P.localKey = function (model) { return model.audience === "audit" ? "deal.local.audit" : "deal.local"; };
+  P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.
     if (row.value !== null && row.status !== "ruled") bits.push(w("deal.row.value", { value: this.token("deal.value", row.value, at(row.src, "/value")) }));
@@ -4216,7 +4219,7 @@
       bits.push(row.ruling.against !== null ? w("deal.row.ruling", { value: value, side: this.token("deal.side", row.ruling.against, at(row.src, "/ruling/against")) }) : w("deal.row.ruling.bare", { value: value }));
     }
     bits.push(w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
-    if (row.local) bits.push(w("deal.local"));
+    if (row.local) bits.push(w(this.localKey(model)));
     return this.joined(bits, "list");
   };
   P.dealRows = function (model) {
@@ -4230,7 +4233,7 @@
         d.el("span", { "data-row-status": row.status }, [self.token("deal.status", row.status, at(row.src, "/status"))]),
         self.dateText(row.due, at(row.src, "/due")),
         self.dateText(row.window_end, at(row.src, "/window_end")),
-        self.rowDetail(row),
+        self.rowDetail(row, model),
       ];
     });
     return [this.kit.dataTable([w("deal.col.row"), w("deal.col.owed_by"), w("deal.col.status"), w("deal.col.due"), w("deal.col.window_end"), w("deal.col.detail")], rows),

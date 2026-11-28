@@ -595,6 +595,7 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         // The audience is the page's own: no holder voice, and the withheld time is never "not witnessed".
         const page = textOf(root);
         expect(page).not.toMatch(/not witnessed|not time-stamped/i);
+        expect(page).not.toMatch(/no time from a named witness/i);
         expect(page).not.toMatch(
           /Only your side|Private: your copy|Order receipt|Sale receipt/,
         );
@@ -619,7 +620,7 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
       );
       if (line)
         expect(line.textContent).toBe(
-          "The item and quantity were left out because the signed offer carries a contact address.",
+          "The item and quantity were left out because the signed offer carries a way to contact whoever made it.",
         );
     }
     expect(

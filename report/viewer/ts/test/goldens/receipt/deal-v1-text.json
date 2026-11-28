@@ -35321,7 +35321,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -35826,7 +35826,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -36075,7 +36075,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -36580,7 +36580,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -36829,7 +36829,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -37334,7 +37334,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -37575,11 +37575,11 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=offer-left-out",
-    "text": "The item and quantity were left out because the signed offer carries a contact address."
+    "text": "The item and quantity were left out because the signed offer carries a way to contact whoever made it."
    },
    {
     "at": "data-audit=limit",
@@ -38084,7 +38084,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -38325,11 +38325,11 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=offer-left-out",
-    "text": "The item and quantity were left out because the signed offer carries a contact address."
+    "text": "The item and quantity were left out because the signed offer carries a way to contact whoever made it."
    },
    {
     "at": "data-audit=limit",
@@ -38834,7 +38834,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -39075,11 +39075,11 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=offer-left-out",
-    "text": "The item and quantity were left out because the signed offer carries a contact address."
+    "text": "The item and quantity were left out because the signed offer carries a way to contact whoever made it."
    },
    {
     "at": "data-audit=limit",
@@ -39584,7 +39584,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -39848,7 +39848,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -40430,7 +40430,7 @@
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted data-as-of=2026-10-03T18:00:00Z",
@@ -40493,7 +40493,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -40757,7 +40757,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -41339,7 +41339,7 @@
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted data-as-of=2026-10-03T18:00:00Z",
@@ -41402,7 +41402,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
@@ -41666,7 +41666,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: the times records were witnessed, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
    },
    {
     "at": "data-audit=limit",
@@ -42248,7 +42248,7 @@
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted data-as-of=2026-10-03T18:00:00Z",
@@ -42311,7 +42311,7 @@
    },
    {
     "at": "data-label=Detail",
-    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word."
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
    },
    {
     "at": ".cv-muted",
