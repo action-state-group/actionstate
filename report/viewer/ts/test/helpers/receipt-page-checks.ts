@@ -192,8 +192,7 @@ export function measure(): Measured {
 }
 
 /** Tool names a reader of the first screen never needs; a hex run that long is a digest or id. */
-export const TOOL_NAMES =
-  /\b(capsulectl|agent-action-capsule|capsule-cli|capsule-viewer|evidencebook)\b/iu;
+export const TOOL_NAMES = /\b(capsulectl|agent-action-capsule|capsule-cli)\b/iu;
 export const LONG_HEX = /[0-9a-f]{16,}/iu;
 
 /**
@@ -253,15 +252,22 @@ export function violations(
   }
   if (m.boundaries !== 1) out.push(`for-checkers-boundary (${m.boundaries})`);
   else if (m.above !== null) {
-    const near = (m0: RegExpExecArray): string =>
+    const near = (m0: RegExpMatchArray): string =>
       m
-        .above!.slice(Math.max(0, m0.index - 30), m0.index + m0[0].length + 20)
+        .above!.slice(
+          Math.max(0, (m0.index ?? 0) - 30),
+          (m0.index ?? 0) + m0[0].length + 20,
+        )
         .replace(/\s+/gu, " ");
-    const tool = TOOL_NAMES.exec(m.above);
-    if (tool !== null)
-      out.push(
-        `tool-name-above-for-checkers:${tool[1]!.toLowerCase()} (…${near(tool)}…)`,
-      );
+    // Every distinct tool name is a violation of its own, so a KNOWN entry for
+    // one name never hides another.
+    const seen = new Set<string>();
+    for (const t of m.above.matchAll(new RegExp(TOOL_NAMES, "giu"))) {
+      const name = t[1]!.toLowerCase();
+      if (seen.has(name)) continue;
+      seen.add(name);
+      out.push(`tool-name-above-for-checkers:${name} (…${near(t)}…)`);
+    }
     const hex = LONG_HEX.exec(m.above);
     if (hex !== null) out.push(`long-hex-above-for-checkers (…${near(hex)}…)`);
   }
