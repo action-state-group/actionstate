@@ -42,8 +42,8 @@ __all__ = ["Party", "Refused", "WitnessSlow", "HOSTED_WITNESS_KEY", "HOSTED_WITN
            "WITNESS_NAME", "witnessed"]
 
 #: Action State's hosted witness, ``deal init``'s default (capsulectl ``DealDefaultWitness``, ``DealDefaultWitnessKey``,
-#: evidencebook ``capsulectl/internal/deal/deal_verify_names.go``). Run by Action State, so not independent of the demo's
-#: parties, all of which the demo operator runs. It receives checkpoint hashes only.
+#: evidencebook ``capsulectl/internal/deal/deal_verify_names.go``). Run by Action State; it attests existence and time,
+#: never the merits (Steven's u120), so no screen calls it independent or not. It receives checkpoint hashes only.
 HOSTED_WITNESS_URL = "https://witness.agentactioncapsule.org"
 HOSTED_WITNESS_KEY = "39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5"
 

@@ -3,8 +3,9 @@
 
 Wording rules (design §8, Sherlock2 11-17, and Sherlock2's what-check on #285): the screen says *assessment*, never
 *admission*; every amount is msat; a seller's history is shown, never scored, and never called lost, failed or
-dishonest; counts are the seller's own, signed and witnessed, and the screen says so; the adjudicator and the witness
-are said to be run by Action State, which runs every party here, so neither is independent of them."""
+dishonest; counts are the seller's own, signed and witnessed, and the screen says so; the adjudicator is said to be run
+by Action State, which runs every party here, so it is not independent of them; the witness is not said to be either way
+(Steven's u120: as witness we attest existence and time, not the merits)."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -43,8 +44,7 @@ ASSESSMENT_NOTE = ("the agent's assessment of each seller; the presenter's pick 
 def sample_note(seller: str) -> str:
     """Said wherever a seller's card is shown: how many of its deals are the sample history ``demo.py seed`` made."""
     return f"Its first {SAMPLE_DEALS[seller]} deals are sample history the operator made before this run."
-WITNESS_LINE = (f"time-stamped by {pt.WITNESS_NAME}. The operator, Action State, also runs every party here, so the "
-                "witness is not independent of the parties.")
+WITNESS_LINE = f"time-stamped by {pt.WITNESS_NAME}."
 #: The adjudicator's conflict determination, as the ruling records it and the dialog shows it.
 ADJUDICATOR_INDEPENDENCE = ("This adjudicator is run by the operator, who also runs every party here: it is not "
                             "independent of the parties.")

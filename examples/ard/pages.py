@@ -100,9 +100,9 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     }
 
 
-#: Said on a card page whose rows read witnessed: the witness is run by Action State, as is every party here.
-WITNESS_NOTE = (f"Time-stamped by {pt.WITNESS_NAME}. Action State also runs every party here, so the witness is not "
-                "independent of them.")
+#: Said on a card page whose rows read witnessed. No independence clause: the witness attests existence and time, not
+#: the merits (Steven's u120, applied to the page by u655).
+WITNESS_NOTE = f"Time-stamped by {pt.WITNESS_NAME}."
 
 
 def labels(card: dict, witnessed: bool, sample: str = "", made: int = 0, real: bool = False) -> list[str]:

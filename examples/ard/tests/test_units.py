@@ -188,6 +188,17 @@ def test_no_line_a_person_reads_names_the_demo():
     assert not [s for s in lines if "demo" in s.lower()]
 
 
+def test_our_own_witness_is_never_said_not_independent():
+    """Steven's u120 and u655: the witness attests existence and time, not the merits; only the adjudicator (and the
+    countersigner) say they are not independent of the parties."""
+    assert screens.WITNESS_LINE == f"time-stamped by {screens.pt.WITNESS_NAME}."
+    assert pages.WITNESS_NOTE == f"Time-stamped by {screens.pt.WITNESS_NAME}."
+    assert "not independent" in screens.ADJUDICATOR_INDEPENDENCE
+    for line in (screens.WITNESS_LINE, pages.WITNESS_NOTE):
+        assert "independent" not in line and "operator" not in line
+    assert "independent" not in screens.signed_line("Kestrel Print", "kestrel", True)
+
+
 def test_the_delivery_record_in_words():
     assert buyer.shipped("partial:badges_150_of_200") == "150 of 200 badges"
     assert buyer.shipped("delivered:badges_200_of_200") == "200 of 200 badges"

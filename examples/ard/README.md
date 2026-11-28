@@ -4,7 +4,7 @@ To install and run this demo on your own Mac with Goose Desktop, start at [RUNBO
 
 Maya asks her agent for 200 conference badges by Friday, under 3,000 msat. Two sellers are found through ARD: **Alder Print Co.** at 2,000 msat and **Kestrel Print** at 1,000 msat, with 15 and 10 sample deals, all held: a longer track record against half the price. In **deal 1** Maya buys from Kestrel, the cheaper one; Kestrel's own delivery record says 150 of 200 badges were shipped and states the delivery not met; Maya disputes the delivery, and the demo's adjudicator rules against Kestrel on that record alone, with no person. In **deal 2** Kestrel's own History card counts the lost dispute, Maya's own records hold the ruling (her rules then say NO: Steven's u187), and she buys from Alder. A buyer who holds no ruling sees LIMIT from the card alone (Steven's #280 rule); the end-to-end test checks that path.
 
-**What it is not.** The sellers' history is sample history, made by the demo operator. The adjudicator is run by the operator, who also runs every party, so it is not independent of them; its window says so. Action State's witness, which every agreement names, is not independent of them either.
+**What it is not.** The sellers' history is sample history, made by the demo operator. The adjudicator is run by the operator, who also runs every party, so it is not independent of them; its window says so.
 
 ## How it is built
 
