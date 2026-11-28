@@ -54,17 +54,29 @@ it("draws no later note when no obligation is marked as applying later (#541.1)"
   expect(caveat(root, "later")).toBeUndefined();
 });
 
-it("separates recomputed Met results from judged ones and says what a missing claim reads as (#541.3)", async () => {
+it("separates recomputed Met results from judged ones, in the singular for one, and says the same rule can read Met or did not apply (#541.3)", async () => {
   const root = await page();
   expect(caveat(root, "recomputed")).toBe(
-    '1 of the 5 Met in the sealed totals are recomputed rule results, not judged: each states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it.',
+    '1 of the 5 Met in the sealed totals is a recomputed rule result, not judged: it states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it. So the same rule can read Met in one session and "did not apply" in another; which one is the producer\'s choice.',
   );
 });
 
-it("says beside the totals that quality sampling is stated only in the producer's words and cannot be checked here (#541.4)", async () => {
+it("says beside the totals what the producer says about quality sampling, and that this page cannot check it ran (#541.4)", async () => {
   const root = await page();
   expect(caveat(root, "quality")).toBe(
-    '6 of the evaluations in the sealed totals were judged by a model. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer\'s words; this page cannot check that a sampling ran.',
+    '6 of the evaluations in the sealed totals were judged by a model. The producer\'s note on its quality sampling: "Not run in this mock build.". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.',
+  );
+});
+
+it("falls back to a line without the note when the protocol carries none (#541.4)", async () => {
+  const root = await page((source) => {
+    delete (
+      ((source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj)
+        .quality_protocol as Obj
+    ).note;
+  });
+  expect(caveat(root, "quality")).toMatch(
+    /^6 of the evaluations in the sealed totals were judged by a model\. Whether any were quality-sampled/u,
   );
 });
 
@@ -81,7 +93,7 @@ it("says the report declares no quality sampling when it has no protocol (#541.4
 it("explains an unknown result against Could not decide beside the coverage line (#541.2)", async () => {
   const root = await page();
   expect(root.querySelector("[data-unknown]")?.textContent).toContain(
-    "evidence sufficiency unknown; not the same as Could not decide",
+    "the producer marked its evidence as unknown; not the same as Could not decide",
   );
 });
 

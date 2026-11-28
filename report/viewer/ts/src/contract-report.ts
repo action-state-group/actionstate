@@ -251,10 +251,7 @@ export function totalsCaveats(
   return {
     evaluations: all.length,
     later: {
-      n: [met, notMet, notEvaluable, outOfScope].reduce(
-        (sum, ids) => sum + inFuture(ids),
-        0,
-      ),
+      n: inFuture(met) + inFuture(notMet) + inFuture(notEvaluable),
       met: inFuture(met),
       notMet: inFuture(notMet),
       notEvaluable: inFuture(notEvaluable),
@@ -363,6 +360,7 @@ export async function renderContractReport(
   }
   if (input.grouping === "groups") {
     const caveats = totalsCaveats(result, input.presentation);
+    const protocol = input.presentation.qualityProtocol;
     const say = (note: string, text: string): void => {
       const p = document.createElement("p");
       p.className = "tier-note";
@@ -373,7 +371,7 @@ export async function renderContractReport(
     if (caveats.later.n > 0)
       say(
         "later",
-        w.t("groups.rtier.later", {
+        w.p("groups.rtier.later", caveats.later.n, {
           n: fmtCount(caveats.later.n),
           total: fmtCount(caveats.evaluations),
           met: fmtCount(caveats.later.met),
@@ -384,7 +382,7 @@ export async function renderContractReport(
     if (caveats.recomputedMet > 0)
       say(
         "recomputed",
-        w.t("groups.rtier.recomputed", {
+        w.p("groups.rtier.recomputed", caveats.recomputedMet, {
           n: fmtCount(caveats.recomputedMet),
           met: fmtCount(caveats.met),
         }),
@@ -393,10 +391,12 @@ export async function renderContractReport(
       say(
         "quality",
         w.t(
-          input.presentation.qualityProtocol === undefined
+          protocol === undefined
             ? "groups.rtier.quality.none"
-            : "groups.rtier.quality",
-          { judged: fmtCount(caveats.judged) },
+            : protocol.note === undefined
+              ? "groups.rtier.quality.nonote"
+              : "groups.rtier.quality",
+          { judged: fmtCount(caveats.judged), note: protocol?.note ?? "" },
         ),
       );
   }
