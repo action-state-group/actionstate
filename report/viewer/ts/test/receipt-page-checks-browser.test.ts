@@ -285,7 +285,7 @@ describe.skipIf(executablePath === undefined)(
           marker === undefined
             ? all.map(key).includes(expected)
             : all.some((x) => x.startsWith(expected) && x.includes(marker));
-        const before = violations(await measureKind(keep, phone), phone, roomy);
+        const before = violations(await measureKind(keep, phone), phone, limit);
         expect(hit(before), `${expected} before the mutation`).toBe(false);
         const m = await measureKind(keep, phone, mutate);
         expect(hit(violations(m, phone, limit)), expected).toBe(true);
@@ -329,7 +329,7 @@ describe.skipIf(executablePath === undefined)(
             document.body.append(pad);
           },
           "screen-count:open",
-          { closed: 1000, open: 5 },
+          { closed: 1000, open: 20 },
         );
       });
       it("a tool name and a hex run above For checkers", async () => {
