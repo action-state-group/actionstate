@@ -29,6 +29,7 @@
     "trust.as_offered.not_met": "Not as offered",
     "trust.as_offered.absent": "No offer in this copy",
     "trust.as_offered.none_due": "No term came due",
+    "trust.as_offered.open": "Terms not settled yet",
     "trust.stands_behind.met": "Countersigned by {name}",
     "trust.stands_behind.met.not_independent": "Countersigned by {name} · not listed as independent",
     "trust.stands_behind.name_fallback": "{role} · {short_key}",

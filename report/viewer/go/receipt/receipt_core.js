@@ -4631,10 +4631,13 @@
         var met = function (r) { return r.status === "ruled" ? r.ruling !== null && r.ruling.value === "met" : r.value === "met" && (r.status === "agreed" || r.status === "uncontested"); };
         if (!model.settled) return { state: "neutral", text: w("deal.trust.not_final") };
         if (verdict.line === "none_due") return { state: "neutral", text: w("trust.as_offered.none_due") };
-        if (rows.length === 0) return { state: "neutral", text: w("deal.trust.withheld") };
+        // Withheld from this reader (an adjudicator's copy) is different from a listed copy that has no terms.
+        if (model.rows_state === "withheld") return { state: "neutral", text: w("deal.trust.withheld") };
+        if (rows.length === 0) return { state: "neutral", text: w("trust.as_offered.none_due") };
         if (rows.every(met)) return { state: "met", text: w("trust.as_offered.met") };
         if (verdict.line === "remedied" || rows.some(function (r) { return r.value === "not_met"; })) return { state: "not_met", text: w("trust.as_offered.not_met") };
-        return { state: "neutral", text: w("deal.trust.not_final") };
+        // A term still waiting or in dispute, none not met: the deal is settled, its terms are not.
+        return { state: "neutral", text: w("trust.as_offered.open") };
       },
       stands_behind: function () {
         var counter = self.countersigned(model);

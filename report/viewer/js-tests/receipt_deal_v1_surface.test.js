@@ -382,7 +382,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
   it("Technical details say what the COUNTERSIGNED stamp says when the page carries a countersigned copy (#544)", async () => {
     const both = async (assurance) => {
       const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
-      const stamp = q(host.L0, '[data-stamp="countersigned"]');
+      const stamp = q(host.L2, '[data-stamp="countersigned"]');
       return { state: stamp.getAttribute("data-stamp-state"), top: q(stamp, ".cv-rcpt-stamp__text").textContent, line: q(host.L2, '[data-rung="countersign"]').textContent };
     };
     const copy = { name: "Example Countersigner", at: "2026-11-25T15:00:00Z", k: 1, n: 2, independent: true };
@@ -947,6 +947,13 @@ describe("#448: the shared layer order and trust line", () => {
     expect(q(none.host.L0, '[data-top-line]').getAttribute("data-top-line")).toBe("none_due");
     expect(q(none.host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.none_due"));
     expect(none.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    // Settled, but a term is still waiting or in dispute and none is not met: neutral "Terms not settled yet", never "Not final yet".
+    const waiting = await draws((c) => ({ ...asKeep(c), settled: true, rows: c.rows.map((r, i) => (i === 0 ? { ...r, status: "waiting", value: null } : { ...r, status: "agreed", value: "met" })) }));
+    expect(q(waiting.host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.open"));
+    expect(waiting.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    // Settled and listed with no terms at all: nothing was held back, so "No term came due", not "Terms not shown".
+    const empty = await draws((c) => ({ ...asKeep(c), settled: true, rows: [] }));
+    expect(q(empty.host.L0, '[data-trust="as_offered"]').textContent).toBe(label("trust.as_offered.none_due"));
     // Open (not settled): Not final yet, neutral.
     const open = await draws((c) => ({ ...asKeep(c), settled: false, rows: c.rows.map((r) => ({ ...r, status: "waiting", value: null })) }));
     expect(q(open.host.L0, '[data-trust="as_offered"]').textContent).toBe("Not final yet");

@@ -52,6 +52,7 @@ describe("the dealing wording pack", () => {
       ["trust.same_story.failed", {}, "Their agreement didn't verify"],
       ["trust.rewritten.not_checked", {}, "Checkpoint not checked"],
       ["trust.as_offered.none_due", {}, "No term came due"],
+      ["trust.as_offered.open", {}, "Terms not settled yet"],
       ["trust.stands_behind.failed", {}, "Countersignature didn't verify"],
       ["trust.stands_behind.not_checked", {}, "Countersignature not checked"],
       ["trust.as_offered.met", {}, "As offered"],
