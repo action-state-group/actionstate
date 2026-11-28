@@ -702,7 +702,6 @@
     "deal.card.window": "Dispute window ends",
     "deal.trust.not_final": "Not final yet",
     "deal.trust.withheld": "Terms not shown in this copy",
-    "deal.trust.warning": "⚠️ {answer}",
     "deal.card.payment.status": "Recorded as {status}",
     "deal.card.payment.several": "{count} payment records; see the steps",
     "deal.step.settle.status": "Payment recorded as {status}: {amount}",

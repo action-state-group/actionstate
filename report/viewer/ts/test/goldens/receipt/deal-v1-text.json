@@ -117,6 +117,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -1242,7 +1246,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -1383,6 +1387,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -2400,7 +2408,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -2541,6 +2549,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -3558,7 +3570,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -3658,6 +3670,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only your own signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -4066,7 +4082,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -4145,6 +4161,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -4539,7 +4559,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -4618,6 +4638,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -5012,7 +5036,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -5120,6 +5144,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only the holder's signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -5987,7 +6015,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -6120,6 +6148,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -6985,7 +7017,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -7118,6 +7150,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -7983,7 +8019,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -8085,6 +8121,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -8503,7 +8543,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -8582,6 +8622,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -8988,7 +9032,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -9067,6 +9111,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -9473,7 +9521,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -9560,6 +9608,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -9978,7 +10030,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -10057,6 +10109,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -10463,7 +10519,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -10542,6 +10598,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -10948,7 +11008,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -11025,6 +11085,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only your own signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -11445,7 +11509,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -11524,6 +11588,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -11930,7 +11998,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -12009,6 +12077,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -12415,7 +12487,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -12492,6 +12564,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only your own signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -13033,7 +13109,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -13112,6 +13188,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -13619,7 +13699,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -13698,6 +13778,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -14205,7 +14289,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -14317,6 +14401,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only your own signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -15082,7 +15170,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -15215,6 +15303,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -15914,7 +16006,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -16047,6 +16139,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -16746,7 +16842,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -16836,6 +16932,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -17284,7 +17384,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -17351,6 +17451,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -17799,7 +17903,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -17866,6 +17970,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -18314,7 +18422,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -18379,6 +18487,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only the holder's signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -18904,7 +19016,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -18994,6 +19106,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -19517,7 +19633,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -19607,6 +19723,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -20130,7 +20250,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -20267,6 +20387,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -21022,7 +21146,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -21155,6 +21279,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -21846,7 +21974,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -21979,6 +22107,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -22670,7 +22802,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -22807,6 +22939,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -23562,7 +23698,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -23695,6 +23831,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -24386,7 +24526,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -24519,6 +24659,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -25210,7 +25354,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -25347,6 +25491,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -26102,7 +26250,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -26235,6 +26383,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -26926,7 +27078,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -27059,6 +27211,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -27750,7 +27906,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -27875,6 +28031,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -28672,7 +28832,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -28797,6 +28957,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -29530,7 +29694,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -29655,6 +29819,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -30388,7 +30556,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -30511,6 +30679,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=neutral",
     "text": "Only your own signature"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -31310,7 +31482,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -31435,6 +31607,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -32168,7 +32344,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -32293,6 +32469,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -33026,7 +33206,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -33167,6 +33347,10 @@
     "text": "Only your own signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -33922,7 +34106,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -34055,6 +34239,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -34746,7 +34934,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -34879,6 +35067,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -35570,7 +35762,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -35718,6 +35910,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -36330,7 +36526,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -36478,6 +36674,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -37090,7 +37290,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -37238,6 +37438,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -37850,7 +38054,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -37994,6 +38198,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -38606,7 +38814,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -38750,6 +38958,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -39362,7 +39574,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -39506,6 +39718,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -40118,7 +40334,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -40285,6 +40501,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -41026,7 +41246,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -41193,6 +41413,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -41934,7 +42158,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -42101,6 +42325,10 @@
     "text": "Only the holder's signature"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -42842,7 +43070,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    },
    {
     "at": ".cv-section__title",
@@ -42942,6 +43170,10 @@
    {
     "at": ".cv-rcpt-trust__answer data-trust=stands_behind data-trust-state=met",
     "text": "Countersigned by Example Countersigner · not listed as independent"
+   },
+   {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
    },
    {
     "at": ".cv-rcpt-h",
@@ -43370,7 +43602,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -43449,6 +43681,10 @@
     "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -43863,7 +44099,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ],
@@ -43942,6 +44178,10 @@
     "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
+    "at": ".cv-muted data-trust-gloss=",
+    "text": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What this does not show"
    },
@@ -44356,7 +44596,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 89b37f2096c49da750cbdf7004cadf878ecbda47a9c4d91a5e50e86dacfd306f."
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
    }
   ]
  ]
