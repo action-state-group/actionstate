@@ -35,6 +35,7 @@ import {
   levelToggle,
   listsCases,
   proofList,
+  revealCase,
   conversationFold,
   evidenceAction,
   ruleWord,
@@ -212,6 +213,19 @@ export function packTitlesOnPage(model: ComplianceModel, w: Words): boolean {
     model.obligations.length > 0 &&
     model.obligations.every((o) => w.group(o.key) !== undefined)
   );
+}
+
+/**
+ * A link to a session's card. The click reveals the card itself: a repeated
+ * click on the same fragment changes no hash, so `hashchange` alone would
+ * not reopen a requirement the reader closed.
+ */
+function sessionLink(id: string, text: string): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.setAttribute("href", caseHref(id));
+  link.textContent = text;
+  link.addEventListener("click", () => revealCase(link, id));
+  return link;
 }
 
 /** Each test's short name, by its criterion id, as producer text when it is the producer's label. */
@@ -711,10 +725,7 @@ function renderSummary(
       );
       (row.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
         if (i > 0) item.append(", ");
-        const link = document.createElement("a");
-        link.setAttribute("href", caseHref(id));
-        link.textContent = caseParts(id, w).label;
-        item.append(link);
+        item.append(sessionLink(id, caseParts(id, w).label));
       });
       list.append(item);
     }
@@ -1064,12 +1075,12 @@ function renderSessionList(
     if (drawn.has(id)) {
       const ref = el("p", "conv-ref");
       ref.dataset.sessionRef = id;
-      const link = document.createElement("a");
-      link.setAttribute("href", caseHref(id));
-      link.textContent = w.t("groups.session.ref", {
-        session: caseParts(id, w).label,
-      });
-      ref.append(link);
+      ref.append(
+        sessionLink(
+          id,
+          w.t("groups.session.ref", { session: caseParts(id, w).label }),
+        ),
+      );
       list.append(ref);
       continue;
     }

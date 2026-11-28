@@ -35,7 +35,7 @@ const caveat = (root: HTMLElement, name: string): string | undefined =>
 it("says how many counted evaluations are for obligations the producer marks as applying later, and that the totals count them (#541.1)", async () => {
   const root = await page();
   expect(caveat(root, "later")).toBe(
-    "3 of these 9 evaluations (3 Met, 0 Not met, 0 Could not decide) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these evaluations.",
+    "3 of the 9 evaluations in the sealed totals (3 Met, 0 Not met, 0 Could not decide) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these evaluations.",
   );
   // The old line no longer calls every counted requirement "in force".
   expect(
@@ -57,14 +57,14 @@ it("draws no later note when no obligation is marked as applying later (#541.1)"
 it("separates recomputed Met results from judged ones and says what a missing claim reads as (#541.3)", async () => {
   const root = await page();
   expect(caveat(root, "recomputed")).toBe(
-    '1 of the 5 Met are recomputed rule results, not judged: each states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it.',
+    '1 of the 5 Met in the sealed totals are recomputed rule results, not judged: each states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it.',
   );
 });
 
 it("says beside the totals that quality sampling is stated only in the producer's words and cannot be checked here (#541.4)", async () => {
   const root = await page();
   expect(caveat(root, "quality")).toBe(
-    '6 of these evaluations were judged by a model. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer\'s words; this page cannot check that a sampling ran.',
+    '6 of the evaluations in the sealed totals were judged by a model. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer\'s words; this page cannot check that a sampling ran.',
   );
 });
 
@@ -74,7 +74,7 @@ it("says the report declares no quality sampling when it has no protocol (#541.4
       .quality_protocol;
   });
   expect(caveat(root, "quality")).toBe(
-    "6 of these evaluations were judged by a model. This report declares no quality sampling of them.",
+    "6 of the evaluations in the sealed totals were judged by a model. This report declares no quality sampling of them.",
   );
 });
 
@@ -124,4 +124,22 @@ it("draws a session's full card once; a later requirement that lists it gets one
     expect(ref.querySelector("a")?.getAttribute("href")).toBe(
       `#case-${encodeURIComponent(ref.dataset.sessionRef!)}`,
     );
+});
+
+it("a session link reveals its card again after the reader closed the requirement, with no hash change (#541.5)", async () => {
+  const root = await page();
+  document.body.append(root);
+  const link = root.querySelector<HTMLAnchorElement>(
+    '[data-section="exceptions"] a',
+  )!;
+  const toggles = [
+    ...root.querySelectorAll<HTMLDetailsElement>('[data-records="sessions"]'),
+  ];
+  const openCount = () => toggles.filter((t) => t.open).length;
+  link.click();
+  expect(openCount()).toBeGreaterThan(0);
+  for (const toggle of toggles) toggle.open = false;
+  link.click();
+  expect(openCount()).toBeGreaterThan(0);
+  root.remove();
 });
