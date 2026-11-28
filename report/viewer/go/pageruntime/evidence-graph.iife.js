@@ -18863,7 +18863,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("eda90c20197a991941bf52935e8c9661802bcd4f");
+    return commitPrefix("1fe17e822530acb9d0f9018835e9e4fd512b517a");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -32461,7 +32461,14 @@ ${pad.repeat(depth)}`;
             )
           ]
         },
-        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? { state: "neutral", text: [say2("trust.as_offered.none_due")] } : { state: "met", text: [say2("trust.as_offered.met")] },
+        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? (
+          // An empty tally says no term came due only when nothing was left out of it: deals still waiting
+          // for a time-stamp are not counted, and may have had terms fall due.
+          obj4.waiting > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : {
+            state: "neutral",
+            text: [say2("trust.as_offered.none_due")]
+          }
+        ) : { state: "met", text: [say2("trust.as_offered.met")] },
         stands_behind: {
           state: "neutral",
           text: [
