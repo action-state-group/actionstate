@@ -60,7 +60,7 @@ describe("the dealing wording pack", () => {
       [
         "trust.stands_behind.signature_not_checked",
         {},
-        "Signature not checked",
+        "Signature not checked here",
       ],
       [
         "trust.rewritten.gloss",

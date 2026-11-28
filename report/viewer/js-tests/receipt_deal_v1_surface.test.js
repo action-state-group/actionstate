@@ -867,10 +867,10 @@ describe("#448: the shared layer order and trust line", () => {
     expect(warnings[0].textContent).toBe("⚠️ " + label("trust.rewritten.not_met"));
     expect(q(failed.host.L0, ".cv-rcpt-hero").contains(warnings[0])).toBe(true);
     expect(failed.host.L2.querySelectorAll("[data-warning]")).toHaveLength(0);
-    // Not yet checkpointed is neutral: no warning, and its own words.
+    // A withheld checkpoint answer is not checked: neutral, no warning, never "not yet checkpointed".
     const open = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } } });
     expect(open.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
-    expect(q(open.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checkpointed"));
+    expect(q(open.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_checked"));
   });
 
   it("a ruled term answers 'Not as offered' and warns in the verdict", async () => {

@@ -4606,7 +4606,9 @@
       rewritten: function () {
         var recorded = self.recordedState(model);
         if (recorded.state === "failed") return { state: "not_met", text: w("trust.rewritten.not_met") };
-        if (recorded.state === "not_checked") return { state: "neutral", text: w("trust.rewritten.not_checked") };
+        // A withheld or absent checkpoint answer is "not checked": it says nothing about a checkpoint. "Not yet
+        // checkpointed" is only for a pass that covers fewer records than the log holds (Sherlock2, ops u297).
+        if (recorded.state === "not_checked" || recorded.state === "open") return { state: "neutral", text: w("trust.rewritten.not_checked") };
         var key = recorded.state === "filled" ? "trust.rewritten.met" : "trust.rewritten.not_checkpointed";
         var witness = self.timeStamp(model);
         // The outside time stamp rides on this answer, on the holder's own page only (timeStamp says none elsewhere).

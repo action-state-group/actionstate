@@ -40,7 +40,7 @@
     "trust.stands_behind.failed": "Countersignature didn't verify",
     "trust.stands_behind.not_checked": "Countersignature not checked",
     "trust.stands_behind.unsigned": "No signature on this card",
-    "trust.stands_behind.signature_not_checked": "Signature not checked",
+    "trust.stands_behind.signature_not_checked": "Signature not checked here",
     "word.sealed": "Sealed",
     "word.in_checkpoint": "In a checkpoint",
     "word.time_stamped": "Time-stamped",
