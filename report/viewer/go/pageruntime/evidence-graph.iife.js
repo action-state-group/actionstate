@@ -18859,7 +18859,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("f50c850e97fb9d0bbe4b5165538f1e7ecfcb1527");
+    return commitPrefix("9037de2c55a72beb46d71fe658b2271676fcb765");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30191,7 +30191,7 @@ ${pad.repeat(depth)}`;
     return {
       reading: pass2,
       ...book === void 0 ? {} : { bookWitness: book },
-      shared: audience === "counterparty" || audience === "adjudicator",
+      shared: audience === "counterparty" || audience === "adjudicator" || audience === "audit",
       ...countersignedCopy === null ? {} : { countersignedCopy }
     };
   }
