@@ -14332,14 +14332,14 @@ ${body}
     sha256: "0d6ab05b67d12be5a9d7168ec90f4f28fa7f608d940e0b34b4657a8d7f38636b"
   };
   var RECEIPT_PAGE_WORDS = {
-    "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
-    "rung.book_witness_failed": "capsulectl verify reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
-    "rung.book_witness_withheld": "capsulectl verify found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
-    "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
-    "rung.book_witness_failed_named": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
-    "rung.book_witness_withheld_named": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
-    "rung.book_witness_failed_named_not_listed": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
-    "rung.book_witness_withheld_named_not_listed": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+    "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
+    "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
+    "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
+    "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
+    "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
+    "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
+    "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+    "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
     "deal.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
     "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
     "deal.proof.lede.failed": "No. The verifier reported a test that failed.",
@@ -18860,7 +18860,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("732f69dd2713ba024408a41de4a14edca3153cdf");
+    return commitPrefix("ab345d784f63c673144a46a1796b13f5a3049995");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28029,9 +28029,7 @@ ${pad.repeat(depth)}`;
     const checkedId = checkedSectionId(root);
     link.setAttribute("href", `#${checkedId}`);
     link.addEventListener("click", () => {
-      const section = root.ownerDocument.getElementById(checkedId);
-      if (section instanceof root.ownerDocument.defaultView.HTMLDetailsElement)
-        section.open = true;
+      openWithAncestors(root.ownerDocument.getElementById(checkedId));
     });
     bar.append(link);
     root.append(bar);
@@ -28150,6 +28148,11 @@ ${pad.repeat(depth)}`;
     ["cited-signers", "cited signers' signatures"],
     ["countersignatures", "countersignatures"]
   ]);
+  function openWithAncestors(target) {
+    for (let at = target; at !== null; at = at.parentElement) {
+      if (at.tagName === "DETAILS") at.open = true;
+    }
+  }
   var CHECKED_SECTION_TITLE = "How this page was checked";
   var CHECKED_SECTION_ID = "cv-checked";
   var checkedIds = /* @__PURE__ */ new WeakMap();
@@ -28573,7 +28576,7 @@ ${pad.repeat(depth)}`;
     table3.append(thead, body);
     host.append(table3);
   }
-  var REPORTED_BY_CAPSULECTL = "Reported by capsulectl verify";
+  var REPORTED_BY_CAPSULECTL = "Reported by the verifier";
   var isCapsulectlReading = (f) => f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
   var STANDALONE_REPORT_FAILED = {
     verifier: "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
@@ -28813,11 +28816,12 @@ ${pad.repeat(depth)}`;
       receipt === void 0 ? [] : reportedRows(receipt, model.checkLists)
     );
     page.append(element6("p", model.verifyIndependentlyLine));
-    const folded = document.createElement("details");
+    const inline = receipt?.inline === true;
+    const folded = document.createElement(inline ? "section" : "details");
     folded.className = receipt === void 0 ? "cv-checked" : "cv-checked cv-checked--card";
     folded.id = checkedId;
     folded.dataset.checked = "";
-    folded.open = !passed || depth === "L2";
+    if (!inline) folded.open = !passed || depth === "L2";
     const line = checkedSummaryLine(passed, {
       ...model,
       checkLists: {
@@ -28829,7 +28833,7 @@ ${pad.repeat(depth)}`;
         ]
       }
     });
-    const heading = element6("summary");
+    const heading = element6(inline ? "h4" : "summary");
     heading.append(
       element6("strong", CHECKED_SECTION_TITLE),
       document.createTextNode(` \xB7 ${line}`)
@@ -30765,6 +30769,7 @@ ${pad.repeat(depth)}`;
           ))
             applied.add(id);
     }
+    const coreSlot = receipt === void 0 ? null : regions.L2.querySelector("[data-core-slot]");
     const checkedLine = await renderVerificationPage(
       regions.core,
       context,
@@ -30789,8 +30794,9 @@ ${pad.repeat(depth)}`;
       checkedSectionId(root),
       reportFailed,
       verdictLine,
-      receipt
+      receipt !== void 0 && coreSlot !== null ? { ...receipt, inline: true } : receipt
     );
+    if (coreSlot !== null) coreSlot.append(regions.core);
     const summary = root.querySelector("[data-verify-summary]");
     if (summary !== null) summary.textContent = checkedLine;
     if (receipt !== void 0) {
@@ -30800,9 +30806,7 @@ ${pad.repeat(depth)}`;
       ))
         if (link.getAttribute("href") === `#${checkedId}`)
           link.addEventListener("click", () => {
-            const section2 = root.querySelector(`[id="${checkedId}"]`);
-            if (section2 instanceof root.ownerDocument.defaultView.HTMLDetailsElement)
-              section2.open = true;
+            openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
           });
     }
     linkCitedBy(root);
