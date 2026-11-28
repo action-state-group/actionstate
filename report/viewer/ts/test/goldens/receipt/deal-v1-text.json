@@ -42903,7 +42903,11 @@
    },
    {
     "at": "data-rung=countersign",
-    "text": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above."
+    "text": "Countersigned by Example Countersigner at , through record 1 of 1. Its directory entry does not list it as independent of the parties."
+   },
+   {
+    "at": "data-time=2026-09-16T00:00:00Z",
+    "text": "@2026-09-16T00:00:00Z"
    },
    {
     "at": ".cv-drilldown__body",
@@ -43364,7 +43368,11 @@
    },
    {
     "at": "data-rung=countersign",
-    "text": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above."
+    "text": "Countersigned by Example Countersigner at , through record 1 of 1. Its directory entry does not list it as independent of the parties."
+   },
+   {
+    "at": "data-time=2026-09-16T00:00:00Z",
+    "text": "@2026-09-16T00:00:00Z"
    },
    {
     "at": ".cv-drilldown__body",
@@ -43825,7 +43833,11 @@
    },
    {
     "at": "data-rung=countersign",
-    "text": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above."
+    "text": "Countersigned by Example Countersigner at , through record 1 of 1. Its directory entry does not list it as independent of the parties."
+   },
+   {
+    "at": "data-time=2026-09-16T00:00:00Z",
+    "text": "@2026-09-16T00:00:00Z"
    },
    {
     "at": ".cv-drilldown__body",

@@ -371,6 +371,34 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect((await state([]))[0]).toBe("open");
   });
 
+  it("Technical details say what the COUNTERSIGNED stamp says when the page carries a countersigned copy (#544)", async () => {
+    const both = async (assurance) => {
+      const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
+      const stamp = q(host.L0, '[data-stamp="countersigned"]');
+      return { state: stamp.getAttribute("data-stamp-state"), top: q(stamp, ".cv-rcpt-stamp__text").textContent, line: q(host.L2, '[data-rung="countersign"]').textContent };
+    };
+    const copy = { name: "Example Countersigner", at: "2026-11-25T15:00:00Z", k: 1, n: 2, independent: true };
+    const ok = await both({ countersigned_copy: copy });
+    expect(ok.state).toBe("filled");
+    expect(ok.top).toMatch(/^Countersigned by Example Countersigner at .+, through record 1 of 2\.$/);
+    expect(ok.line).toBe(ok.top);
+    expect(ok.line).not.toContain("No countersignature");
+    const unlisted = await both({ countersigned_copy: { ...copy, independent: false } });
+    expect(unlisted.line).toBe(unlisted.top);
+    expect(unlisted.line).toContain("does not list it as independent");
+    // A valid copy decides both lines even when a countersignature on this very bundle failed.
+    const failedHere = await both({ countersigned_copy: copy, countersignatures: ["invalid"] });
+    expect(failedHere.line).toBe(failedHere.top);
+    // A copy the page could not use (no valid time): the stamp stays open and the line is the unchanged one.
+    const badTime = await both({ countersigned_copy: { ...copy, at: "yesterday" } });
+    expect(badTime.state).toBe("open");
+    expect(badTime.line).toMatch(/^No countersignature in this copy/);
+    // Uncountersigned: unchanged.
+    const none = await both({});
+    expect(none.state).toBe("open");
+    expect(none.line).toMatch(/^No countersignature in this copy/);
+  });
+
   it("an adjudicator's copy, whose terms are withheld, never reads as having no problems", async () => {
     const adj = (c) => ({ ...c, audience: "adjudicator", rows_state: "withheld", rows: [] });
     const b = bundleOf(SELLER, adj, (x) => { x.extensions["x-deal-v1"].book.relied_on = {}; });
