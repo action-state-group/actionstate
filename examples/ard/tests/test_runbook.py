@@ -58,3 +58,19 @@ def test_the_order_again_question_says_real_money_on_a_real_rail(monkeypatch):
 
     monkeypatch.setenv("ARD_RAIL", "lightning")
     assert "for 2,000 msat, over Lightning, which moves real money?" in ds.held_declined("Alder Print Co.", 2000)
+
+
+def test_scenarios_section_names_three_runs_by_steps_that_exist():
+    """#484: the Scenarios section sits between "What you will see" and "What you need", names the happy path, the short
+    delivery and the seller who goes dark, and every "Steps N to M" it cites is a step of "The run"."""
+    heads = re.findall(r"^## (.*)$", RUNBOOK, re.M)
+    assert heads.index("What you will see") + 1 == heads.index("Scenarios") == heads.index("What you need") - 1
+    section = RUNBOOK.split("\n## Scenarios\n", 1)[1].split("\n## ", 1)[0]
+    for name in ("Happy path", "The seller who admits a short delivery", "The seller who goes dark"):
+        assert f"**{name}" in section
+    run = RUNBOOK.split("## The run", 1)[1].split("\n## ", 1)[0]
+    last = max(int(n) for n in re.findall(r"^(\d+)\. ", run, re.M))
+    cited = [int(n) for m in re.findall(r"[Ss]teps? (\d+)(?: to (\d+))?", section) for n in m if n]
+    assert cited and max(cited) <= last
+    # scenario 3 closes Kestrel's window before the dispute (step 7), the Expect lines are the ones the hand run read
+    assert "close Kestrel's window" in section and "Kestrel Print: no answer yet" in section
