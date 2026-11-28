@@ -36,7 +36,8 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
           root.querySelectorAll<HTMLElement>("[data-card-status]"),
         )[0]?.closest(".cv-rcpt-card, [data-card]");
         const text = (card ?? root).textContent ?? "";
-        if (!/Status worked out/.test(text) && !/\bAs of\b/.test(text)) continue;
+        if (!/Status worked out/.test(text) && !/\bAs of\b/.test(text))
+          continue;
         seen += 1;
         expect(text, `${fixture.name} / ${carrier}`).not.toMatch(/\bAs of\b/);
         expect(text, `${fixture.name} / ${carrier}`).toContain(
@@ -49,7 +50,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
 
   it("says where a witness time stamp would be found, not that a History card on this page has it", async () => {
     let seen = 0;
-    for (const fixture of FIXTURES.filter((f) => !f.name.startsWith("audit/"))) {
+    for (const fixture of FIXTURES.filter(
+      (f) => !f.name.startsWith("audit/"),
+    )) {
       const host = document.createElement("div");
       document.body.append(host);
       const result = await renderReceipt(fixture.bundle(), host, {
@@ -131,9 +134,14 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       "deal.stamp.recorded.partial",
       "deal.stamp.recorded.open",
     ]) {
-      expect(e[k], k).toMatch(/signed summary of the log|the log's signed summary/);
+      expect(e[k], k).toMatch(
+        /signed summary of the log|the log's signed summary/,
+      );
     }
-    for (const k of ["deal.proof.witness.note", "deal.proof.witness.note.report"]) {
+    for (const k of [
+      "deal.proof.witness.note",
+      "deal.proof.witness.note.report",
+    ]) {
       expect(e[k], k).toMatch(/does not link to/);
     }
   });
