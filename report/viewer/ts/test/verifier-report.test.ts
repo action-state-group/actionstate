@@ -44,6 +44,13 @@ const local = (iso: string): string =>
     timeZoneName: "short",
   }).format(new Date(iso));
 
+// A deadline: the reader's time, then its UTC time in brackets, unless the reader's zone is UTC at that instant, where
+// the time is said once (#564).
+const deadline = (iso: string): string =>
+  new Date(iso).getTimezoneOffset() === 0
+    ? local(iso)
+    : `${local(iso)} (23:59 UTC)`;
+
 const CAPSULECTL_LINE =
   "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself.";
 
@@ -628,8 +635,8 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     );
     expect(asOf?.textContent).toContain(local("2026-09-27T18:00:00Z"));
     const text = root.textContent ?? "";
-    expect(text).toContain(`${local("2026-11-01T23:59:59Z")} (23:59 UTC)`);
-    expect(text).toContain(`${local("2026-11-04T23:59:59Z")} (23:59 UTC)`);
+    expect(text).toContain(deadline("2026-11-01T23:59:59Z"));
+    expect(text).toContain(deadline("2026-11-04T23:59:59Z"));
     expect(text).not.toContain("2026-11-01T23:59:59Z");
   });
 

@@ -1144,6 +1144,81 @@ describe("#448: the shared layer order and trust line", () => {
     expect(q(top, "[data-top-line]")).not.toBeNull();
     expect(q(top, "[data-verdict-amount]").textContent).toContain("2,000 msat");
     expect(q(host.L0, '[data-surface="cards"] [data-card="window"]')).not.toBeNull();
-    expect(q(host.L0, '[data-card="window"] .cv-rcpt-card__label').textContent).toBe("Dispute window ends");
+    // The fixture's window closed before its status time (#564), so the card says it ended.
+    expect(q(host.L0, '[data-card="window"] .cv-rcpt-card__label').textContent).toBe("Dispute window ended");
+  });
+});
+
+// #564: the window card against the status time, and a deadline's time printed once where only one zone shows.
+describe("#564: the dispute window and the times it prints", () => {
+  const END = "2026-11-04T23:59:59Z";
+  async function drawAt(edit, { localTime = false, tz = null, intl } = {}) {
+    const lib = loadScript("deal");
+    if (intl !== undefined) lib.window.Intl = intl;
+    const module = lib.api.createModule("deal", { ...envOf(), localTime });
+    const bundle = bundleOf(SELLER, asKeep);
+    const ctx = { bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const model = await module.buildModel(ctx);
+    edit(model);
+    const before = process.env.TZ;
+    if (tz !== null) process.env.TZ = tz;
+    try {
+      return renderInto(lib, module, model, "L0");
+    } finally {
+      if (tz !== null) { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+    }
+  }
+  const windows = (ends) => (m) => { m.rows_state = "listed"; m.rows = ends.map((end) => ({ ...m.rows[0], window_end: end })); };
+  const withAsOf = (asOf, ends = [END]) => (m) => { windows(ends)(m); m.as_of = asOf; };
+  const label = (host) => q(host.L0, '[data-card="window"] .cv-rcpt-card__label').textContent;
+  const value = (host) => q(host.L0, '[data-card="window"] .cv-rcpt-card__value').textContent;
+  const footer = (host) => q(host.L0, '[data-surface="footer"]').textContent;
+
+  it("reads ended when the window ended before, or at, the status time, and ends when it is after", async () => {
+    expect(label(await drawAt(withAsOf("2026-11-06T09:00:00Z")))).toBe("Dispute window ended");
+    expect(label(await drawAt(withAsOf(END)))).toBe("Dispute window ended");
+    expect(label(await drawAt(withAsOf("2026-11-04T23:59:58Z")))).toBe("Dispute window ends");
+  });
+
+  it("says nothing of an ended window when the status time is missing or not an instant", async () => {
+    expect(label(await drawAt(withAsOf("")))).toBe("Dispute window ends");
+    expect(label(await drawAt(withAsOf("yesterday")))).toBe("Dispute window ends");
+  });
+
+  it("goes by the last window of several, in any order, and shows no card when none is a time", async () => {
+    const early = "2026-11-01T00:00:00Z";
+    const asOf = "2026-11-05T00:00:00Z";
+    expect(label(await drawAt(withAsOf(asOf, [early, END])))).toBe("Dispute window ended");
+    expect(label(await drawAt(withAsOf(asOf, [END, early])))).toBe("Dispute window ended");
+    const late = "2026-11-09T00:00:00Z";
+    expect(label(await drawAt(withAsOf(asOf, [early, late])))).toBe("Dispute window ends");
+    expect(label(await drawAt(withAsOf(asOf, [late, early])))).toBe("Dispute window ends");
+    const none = await drawAt(withAsOf(asOf, ["not_set"]));
+    expect(q(none.L0, '[data-card="window"]')).toBeNull();
+  });
+
+  it("prints a deadline once, in UTC, on a page with no script, and its footer says UTC", async () => {
+    const host = await drawAt(withAsOf("2026-11-06T09:00:00Z"));
+    expect(value(host)).toBe("Nov 4, 2026, 23:59 UTC");
+    expect(footer(host)).toMatch(/^Times are in UTC\./);
+    expect(footer(host)).not.toContain("your time zone");
+  });
+
+  it("prints it once for a reader whose zone is UTC, and keeps the UTC bracket for any other zone", async () => {
+    const utc = await drawAt(withAsOf("2026-11-06T09:00:00Z"), { localTime: true, tz: "UTC" });
+    expect(value(utc)).toMatch(/^Nov 4, 2026.*UTC$/);
+    expect(value(utc)).not.toContain("(");
+    expect(footer(utc)).toMatch(/^Times are in your time zone\./);
+    const chicago = await drawAt(withAsOf("2026-11-06T09:00:00Z"), { localTime: true, tz: "America/Chicago" });
+    expect(value(chicago)).toMatch(/^Nov 4, 2026.*\(23:59 UTC\)$/);
+    expect(footer(chicago)).toMatch(/^Times are in your time zone\./);
+  });
+
+  it("falls back to one UTC time and the UTC footer when the browser cannot make a local formatter", async () => {
+    for (const intl of [{ DateTimeFormat: function () { throw new Error("no formatter"); } }, {}]) {
+      const host = await drawAt(withAsOf("2026-11-06T09:00:00Z"), { localTime: true, tz: "America/Chicago", intl });
+      expect(value(host)).toBe("Nov 4, 2026, 23:59 UTC");
+      expect(footer(host)).toMatch(/^Times are in UTC\./);
+    }
   });
 });
