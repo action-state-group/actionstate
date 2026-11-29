@@ -330,7 +330,7 @@ describe("the ladder once per page, in the receipt pack's words", () => {
       "a countersigner's signature over this file",
     );
     expect(rung11.textContent).toContain(
-      "A countersigner also signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
+      "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
     );
   });
 

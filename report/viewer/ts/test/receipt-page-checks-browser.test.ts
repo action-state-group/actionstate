@@ -116,12 +116,6 @@ const KNOWN_ENTRIES: readonly {
         issue: "#551",
       })),
   ),
-  {
-    kinds: ["countersigned copy"],
-    widths: BOTH,
-    violation: "stamp-row-mismatch:countersigned",
-    issue: "#552",
-  },
 ];
 /** `<kind>|<width>|<violation>` to its issue. */
 export const KNOWN: Record<string, string> = Object.fromEntries(
