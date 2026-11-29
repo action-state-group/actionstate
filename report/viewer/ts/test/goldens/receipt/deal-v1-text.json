@@ -1547,7 +1547,7 @@
    },
    {
     "at": "data-check=capsulectl-witnesses data-check-status=pass",
-    "text": "Time-stamped by Action State's witness at  (14:51:23 UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself."
+    "text": "Time-stamped by Action State's witness at  (14:51:23 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself."
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",

@@ -54,7 +54,7 @@ const local = (iso: string): string =>
     timeZoneName: "short",
   }).format(new Date(iso));
 
-const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.`;
+const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`;
 // The header's witness notice on these copies, which the u219 line replaces (#424).
 const HEADER_WITNESS =
   "No witness this verifier trusts has vouched for this log";

@@ -422,7 +422,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")} (14:41:19 UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.`,
+      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")} (14:41:19 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
       "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
@@ -501,8 +501,12 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(
       own.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
     ).toContain(
-      "This file carries no witness receipt, so this page did not check it itself.",
+      "as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
     );
+    // A real stamp and "no witness receipt" never share the line (evidencebook-skills#505).
+    expect(
+      own.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
+    ).not.toContain("no witness receipt");
     // Failed, withheld or nothing reported: the header stays.
     for (const w of [{ status: "failed" }, { status: "withheld" }, undefined]) {
       const rr = report();
