@@ -99,7 +99,7 @@ describe("the deal/v1 receipt", () => {
     expect(adj.host.L2.querySelectorAll("[data-row-status]").length).toBe(0);
     expect(adj.host.L2.querySelector('[data-rows-state="withheld"]').textContent).toBe("The holder has not shared each term's status with this reader.");
     expect(adj.host.L2.textContent).not.toMatch(/no rows/i);
-    expect(adj.host.L0.querySelector('[data-shared="adjudicator"]')).not.toBeNull();
+    expect(adj.host.L2.querySelector('[data-shared="adjudicator"]')).not.toBeNull();
   });
 
   it("declines a copy cut for another audience, and rows listed where the state says none", async () => {
@@ -133,10 +133,9 @@ describe("the deal/v1 receipt", () => {
     expect(asOf.getAttribute("data-time")).toBe("2026-11-10T12:00:00Z");
   });
 
-  it("shows a deadline in the reader's zone, once on a page with no script (#564); a deadline that is not a UTC time refuses the copy (#423)", async () => {
+  it("shows a deadline in one zone, the reader's own (D1, ruled u660, after #423); a deadline that is not a UTC time refuses the copy", async () => {
     const p = await page(content({ rows: [{ ...ROW, due: "2026-11-01T23:59:59Z", window_end: "not_set" }] }));
     const row = p.host.L2.querySelector("[data-row-id]").closest("tr");
-    // No script, so the time is UTC already: said once, with no bracket (#564). The live page's bracket is tested in receipt_deal_v1_surface.test.js.
     expect(row.textContent).toContain("Nov 1, 2026, 23:59 UTC");
     expect(row.textContent).not.toContain("(23:59 UTC)");
     expect([...row.querySelectorAll("[data-time]")].map((n) => n.getAttribute("data-time"))).toEqual(["2026-11-01T23:59:59Z"]);
@@ -158,7 +157,7 @@ describe("the deal/v1 receipt", () => {
   it("an adjudicator's copy that omits rests_on.counterparty, witnesses and the layer shows no zero for them", async () => {
     const adj = await page(content({ audience: "adjudicator", rows_state: "withheld", rows: [], rests_on: { own: { log_id: "l", size: 7, last: "rec-1" } } }), "L2", "adjudicator");
     expect(adj.text).not.toMatch(/Witnesses the agreement names/);
-    expect(adj.text).not.toMatch(/other side/);
+    expect(adj.text).not.toMatch(/other side's log/);
     const keep = await page(content());
     expect(keep.text).toMatch(/Witnesses the agreement names: 0/);
   });

@@ -190,13 +190,13 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     const states: [string, string, string, string][] = [
       [
         "failed",
-        "Example Witness: didn't verify",
+        "Witness time stamp from Example Witness: didn't verify",
         "Witness time stamp from Example Witness: didn't verify",
         "The verifier reported that your own book's witness time-stamp from Example Witness did not verify",
       ],
       [
         "withheld",
-        "Not time-stamped yet by Example Witness",
+        "Witness time stamp from Example Witness: not in this copy",
         "Witness time stamp from Example Witness: not in this copy",
         "The verifier found no time-stamp for your own book from Example Witness.",
       ],
@@ -221,7 +221,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
   it("an unnamed failed time stamp is as before", async () => {
     const witnessed = { status: "failed", independent_of: [] };
     const host = await alone(v1Copy(), v1Report(witnessed));
-    expect(stampText(host)).toBe("Didn't verify");
+    expect(stampText(host)).toBe("Witness time stamp: didn't verify");
     expect(proofRow(host)).toContain("Witness time stamp: didn't verify");
     expect(host.textContent).not.toContain(NOT_LISTED);
     const root = await fullPage(v1Report(witnessed));

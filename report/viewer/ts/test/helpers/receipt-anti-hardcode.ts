@@ -517,6 +517,17 @@ export function check<I = Inputs>(
             values[0].filter((v) => isObj(v) && v[member!] === value).length,
           );
         }
+        if (how === "tally") {
+          // The check rows of the trust section the page drew in the state `data-where` names.
+          const [, state] = (el.getAttribute("data-where") ?? "").split("=");
+          const section = el.closest('[data-surface="trust"]');
+          want = section
+            ? String(
+                section.querySelectorAll(`[data-check-state="${state}"]`)
+                  .length,
+              )
+            : null;
+        }
         if (how === "key") want = refs[0]!.split("/").pop() ?? null;
         if (how === "named") {
           // The named record's payload digest (or, withheld, its header's commitment) is the digest the statement names.

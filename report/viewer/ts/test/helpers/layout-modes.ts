@@ -43,13 +43,23 @@ const OUTCOME =
 const AMOUNT = /\b\d[\d,.]*\s?(msat|sat|USD|EUR|usd|eur)\b/u;
 
 const R1_KEEP: Record<string, MustSee> = {
-  "other-party": { selector: '[data-card="other"]' },
-  item: { selector: "[data-hero-item]" },
+  "other-party": { selector: '[data-surface="party"]' },
+  item: { selector: '[data-tile="item"]' },
   amount: { text: AMOUNT },
   outcome: { selector: "[data-top-line]" },
 };
+/** A keep copy whose fixture carries neither a sealed offer nor a payment record: a field a fixture lacks is not listed (#556 V1). */
+const R1_KEEP_BARE: Record<string, MustSee> = {
+  "other-party": R1_KEEP["other-party"]!,
+  outcome: R1_KEEP["outcome"]!,
+};
+/** The ruled dispute's keep copy carries an amount but no sealed offer. */
+const R1_KEEP_NO_ITEM: Record<string, MustSee> = {
+  ...R1_KEEP_BARE,
+  amount: R1_KEEP["amount"]!,
+};
 const R1_SENT: Record<string, MustSee> = {
-  item: { selector: "[data-hero-item]" },
+  item: { selector: '[data-tile="item"]' },
   amount: { text: AMOUNT },
   outcome: { selector: "[data-top-line]" },
   "leaves-out": {
@@ -246,8 +256,8 @@ function outcomeModes(): Mode[] {
 
 export const MODES: readonly Mode[] = [
   // R1: keep (buyer's and seller's), counterparty, adjudicator.
-  dealMode("keep copy", [], "keep-copy", "private", R1_KEEP),
-  dealMode("ruled dispute", [], "ruled-dispute", "private", R1_KEEP),
+  dealMode("keep copy", [], "keep-copy", "private", R1_KEEP_BARE),
+  dealMode("ruled dispute", [], "ruled-dispute", "private", R1_KEEP_NO_ITEM),
   // The buyer's keep copy of a deal paid in full, given its offer: item, amount, outcome.
   dealMode(
     "buyer keep copy, paid, with its offer",
@@ -257,7 +267,11 @@ export const MODES: readonly Mode[] = [
     R1_KEEP,
     { dealOffer: dealV1("buyer-paid", "keep-copy.offer.json") },
   ),
-  dealMode("counterparty copy", [], "counterparty-copy", "sent", R1_SENT),
+  dealMode("counterparty copy", [], "counterparty-copy", "sent", {
+    amount: R1_SENT["amount"]!,
+    outcome: R1_SENT["outcome"]!,
+    "leaves-out": R1_SENT["leaves-out"]!,
+  }),
   dealMode(
     "adjudicator copy",
     ["view-model"],

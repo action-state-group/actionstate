@@ -598,6 +598,8 @@ export type BookWitness =
       readonly at: string;
       /** The page's reading of the witness's directory row (witnessedOf), when it has one. */
       readonly independent?: boolean;
+      /** Set by the receipt page core for the x-deal-v1 receipt: its witness line says one zone (D1, ruled u660). */
+      readonly r1?: boolean;
     }
   | {
       readonly status: "failed" | "withheld";

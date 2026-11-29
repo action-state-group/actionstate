@@ -2993,18 +2993,9 @@
   function localTimes(root) {
     var format = localFormat();
     if (format === null) return;
-    Array.prototype.forEach.call(root.querySelectorAll("[data-time]"), function (node) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-time]:not([data-zone=utc])"), function (node) {
       var date = new Date(node.getAttribute("data-time"));
       if (!isNaN(date.getTime())) node.textContent = format.format(date);
-    });
-    // A deadline's UTC bracket says nothing more to a reader whose zone is UTC at that instant (#564).
-    Array.prototype.forEach.call(root.querySelectorAll("[data-utc-pair]"), function (pair) {
-      var node = pair.querySelector("[data-time]");
-      if (node === null) return;
-      var date = new Date(node.getAttribute("data-time"));
-      if (isNaN(date.getTime()) || date.getTimezoneOffset() !== 0) return;
-      pair.textContent = "";
-      pair.appendChild(node);
     });
   }
 
@@ -3295,6 +3286,9 @@
     trim: function (v) { return String(v).trim(); },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
+    // The other unit of a money member whose recorded unit is msat or sat (D1/D2, #556, ruled u660), said beside the
+    // recorded one in grey and never in place of it: msat beside sat, sat beside msat; "" for anything else.
+    other_unit: function (v) { return otherUnitOf(v); },
     // A record id, digest or key as its short form ("record.short").
     short: function (v) { return shortText(String(v)); },
     // A raw record as JSON, and the same with its time and a leg's observed time left out (timeless).
@@ -3347,9 +3341,10 @@
   //   named: the short id of the record (second source) whose payload digest is the digest a statement names (first);
   //   book: on a pack node, whose book a record is in: its signing key (first source) is the agreement's own key,
   //     its counterparty_key or its adjudicator's key (second source), and the key says which;
+  //   tally: how many check rows of the trust section the page drew in the state `data-where` names (state=<s>);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite"];
+  var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -3652,9 +3647,6 @@
   // and capsulectl's witness line once; this receipt points at them and does not repeat them. A receipt drawn on
   // its own (renderReceipt) has none and keeps its own lists.
   var drawCore = null;
-  // Whether this draw's page runs localTimes afterwards (the live page): then a time is said in the reader's zone and a
-  // deadline carries its UTC time beside it. A script-free draw (a saved page, the goldens) shows every time in UTC (#564).
-  var drawLocal = false;
 
   function Drawer(doc, depth, seller) {
     this.d = new Drawing(doc);
@@ -3663,7 +3655,7 @@
     this.seller = !!seller;
     this.carrier = drawCarrier;
     this.core = drawCore;
-    this.local = drawLocal;
+    this.utcTimes = false;
   }
   var P = Drawer.prototype;
 
@@ -3676,6 +3668,10 @@
     if (marking) return VTime(at, src);
     var shown = plainTime(at);
     var marks = tagging !== null && src ? { "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": "second" } : null;
+    // D1 (#556, ruled u660): anything made to send says its times in UTC, the zone named, so no data-time span asks
+    // the reader's browser to say them in another zone; only the holder's own private page says them in its zone.
+    // The span keeps its data-time (the test reads the value from it) and says data-zone="utc", which localTimes leaves alone.
+    if (shown !== at && this.utcTimes) return this.d.el("span", Object.assign({ "data-time": at, "data-zone": "utc" }, marks || {}), [shown]);
     if (shown !== at) return this.d.el("span", Object.assign({ "data-time": at }, marks || {}), [shown]);
     return marks !== null ? this.d.el("span", marks, [at]) : at;
   };
@@ -3804,13 +3800,6 @@
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
   // #556 V1), so copyNotes leaves it out there; the other modules keep it in their notes.
-  P.sharedLine = function (model) {
-    var aud = model.report.audience;
-    if (SHARED_AUDIENCES.indexOf(aud) < 0) return null;
-    // A report that lists nothing as left out says so, not "Left out of this copy: ."
-    if (!model.report.withheld.length) return this.p(w("shared." + aud + ".none"), { "data-shared": aud });
-    return this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud });
-  };
   P.copyNotes = function (model, skipShared) {
     var parts = [];
     var aud = model.report.audience;
@@ -4631,9 +4620,9 @@
   P.dateText = function (value, src) {
     if (value === "not_set") return w("deal.date.not_set");
     if (!validUtcTime(value)) return this.val(value, src);
-    // A script-free page shows the time in UTC already: once, not twice (#564).
-    if (!this.local) return this.timeEl(value, src);
-    return this.d.el("span", { "data-utc-pair": "true" }, [w("deal.date.with_utc", { local: this.timeEl(value, src), utc: this.val(value, src, "utc_minutes") })]);
+    // One zone, named (D1): the reader's own on the holder's private page, UTC on anything made to send. A short zone name
+    // can be ambiguous (Sherlock2, #423), which D1 (ruled u660, later) accepts for a private page.
+    return this.d.el("span", {}, [this.timeEl(value, src)]);
   };
   // An x-deal-v1 time: the reader's zone for a real UTC instant, else as stored.
   P.v1Time = function (value, src) { return validUtcTime(value) ? this.timeEl(value, src) : this.val(value, src); };
@@ -4901,6 +4890,8 @@
     if (rows.some(function (r) { return r.status === "in_dispute"; })) return { mood: null, line: "in_dispute" };
     if (rows.some(function (r) { return r.status === "in_disagreement"; })) return { mood: null, line: "in_disagreement" };
     if (rows.length && rows.every(function (r) { return r.status === "waiting"; })) return { mood: null, line: leg !== null ? "paid_waiting" : "waiting" };
+    // An adjudicator's copy withholds the terms' statuses: say so, never "Terms:" with nothing after it.
+    if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
     // One status every term shares, said in plain words; mixed statuses are counted (termsTally).
     var only = rows.length && rows.every(function (r) { return r.status === rows[0].status; }) ? rows[0].status : null;
     if (only !== null && own(WORDS, "deal.top.all." + only)) return { mood: null, line: "all." + only };
@@ -4909,8 +4900,17 @@
   // A key's form for this copy: the seller's when the copy is a seller's, and the third person's
   // (".report") when the reader is not the holder on their own page (a counterparty's or adjudicator's
   // copy, or a page or report shown to others), so no line says "your" to someone it is not about.
+  // On an adjudicator's copy a book is named by its role, never "the holder's": the adjudicator is neither party and
+  // should not work out who the holder is (Sherlock2 on #598). The side is "holder" or "other"; null where the copy
+  // does not say which role the holder has.
+  function adjudicatorRole(model, side) {
+    if (model.audience !== "adjudicator" || model.role === null) return null;
+    return side === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
+  }
   P.say = function (model, key, values) {
     var forms = [];
+    var role = adjudicatorRole(model, "holder");
+    if (role !== null) forms.push(key + ".adjudicator." + role);
     if (!this.ownPage(model)) {
       if (model.role === "seller") forms.push(key + ".seller.report");
       forms.push(key + ".report");
@@ -4938,24 +4938,41 @@
     }
     return legAmount(a);
   }
+  // The other unit beside a recorded BTC amount (D2): scale 11 is counted in msat and shown beside it in sat (a
+  // thousandth of a sat as a decimal, never rounded), scale 8 is counted in sats and shown beside it in msat.
+  // Anything else has none. Shown once beside each recorded amount, never summed or converted across legs.
+  function otherUnitOf(a) {
+    var value = str(get(a, "value")), code = str(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+    if (code !== "BTC" || value === null || !/^\d+$/.test(value) || (scale !== 11 && scale !== 8) || !Number.isSafeInteger(Number(value))) return "";
+    var n = Number(value);
+    if (scale === 8) return Number.isSafeInteger(n * 1000) ? groupThousands(n * 1000) + " msat" : "";
+    var whole = Math.floor(n / 1000), thousandths = n % 1000;
+    var text = thousandths === 0 ? groupThousands(whole) : groupThousands(whole) + "." + String(thousandths).padStart(3, "0").replace(/0+$/, "");
+    return text + (text === "1" ? " sat" : " sats");
+  }
+  // A money member once in its recorded unit, then the other unit beside it in grey.
+  P.twoUnits = function (money, src) {
+    var recorded = this.val(money, src, "amount");
+    if (otherUnitOf(money) === "") return recorded;
+    var grey = this.val(money, src, "other_unit", { class: "cv-muted cv-rcpt-unit" });
+    return this.joined([recorded, grey], "dot");
+  };
   P.surfaceHeader = function (model) {
     var d = this.d;
-    // An audit copy's reader is neither party, so its title is the deal's, not the holder's order or sale.
-    var audit = model.audience === "audit";
-    var tags = [d.el("span", { class: "cv-rcpt-title", "data-receipt-title": audit ? "deal" : model.role || "deal" }, [w(!audit && model.role === "seller" ? "deal.surface.title.seller" : !audit && model.role === "buyer" ? "deal.surface.title.buyer" : "deal.surface.title")])];
-    if (model.audience === "keep" && !sharedCarrier(this.carrier)) tags.push(d.el("span", { class: "cv-rcpt-tag cv-rcpt-tag--private", "data-banner": "private" }, [w("deal.surface.tag.private")]));
-    else if (audit) tags.push(d.el("span", { class: "cv-rcpt-tag", "data-banner": "audit" }, [w("deal.surface.tag.audit")]));
-    else tags.push(d.el("span", { class: "cv-rcpt-tag", "data-banner": "shared" }, [w(sharedCarrier(this.carrier) ? "banner.shared.label" : "deal.surface.tag.shared")]));
-    var actions = [];
-    if (model.proof_file !== null) actions.push(this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary"));
-    return d.el("div", { class: "cv-rcpt-header", "data-surface": "header" }, [d.el("div", { class: "cv-rcpt-tags" }, tags), d.el("div", { class: "cv-rcpt-actions" }, actions)]);
+    // An audit or adjudicator's copy is read by neither party, so its title is the deal's, not the holder's order or sale.
+    var audit = model.audience === "audit" || model.audience === "adjudicator";
+    var title = d.el("span", { class: "cv-rcpt-title", "data-receipt-title": audit ? "deal" : model.role || "deal" }, [w(!audit && model.role === "seller" ? "deal.surface.title.seller" : !audit && model.role === "buyer" ? "deal.surface.title.buyer" : "deal.surface.title")]);
+    var tag = this.ownPage(model)
+      ? d.el("span", { class: "cv-rcpt-tag cv-rcpt-tag--private", "data-banner": "private" }, [w("deal.surface.tag.private")])
+      : d.el("span", { class: "cv-rcpt-tag", "data-banner": model.audience === "audit" ? "audit" : model.audience === "adjudicator" ? "adjudicator" : "shared" }, [this.madeFor(model)]);
+    return d.el("div", { class: "cv-rcpt-header", "data-surface": "header" }, [d.el("div", { class: "cv-rcpt-tags" }, [title, tag])]);
   };
   function proofName(model) { return (model.deal_id || "deal") + ".bundle.json"; }
   // "Download proof file": the copy as this page carries it, saved as a file capsulectl verify reads.
-  P.proofDownload = function (model, cls) {
+  P.proofDownload = function (model, cls, word) {
     var d = this.d;
     var name = proofName(model);
-    var link = d.el("a", { class: cls, href: "#", download: name, "data-proof-download": name }, [w("deal.surface.download")]);
+    var link = d.el("a", { class: cls, href: "#", download: name, "data-proof-download": name }, [w(word || "deal.surface.download")]);
     var text = model.proof_file;
     link.addEventListener("click", function () {
       var view = link.ownerDocument.defaultView;
@@ -4977,167 +4994,39 @@
   P.failedTopLine = function (model, verdict) {
     var d = this.d, self = this;
     var side = model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : "other";
-    var line = [d.el("h2", { class: "cv-rcpt-headline", "data-top-line": "failed" }, [w("deal.top.failed")])];
+    var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w("deal.top.failed")])];
     verdict.causes.forEach(function (cause) {
       line.push(self.p(w(cause === "half" ? "deal.failed.half." + side : "deal.failed." + cause), { class: "cv-rcpt-lede", "data-failure-cause": cause }));
     });
     line.push(this.p(w("deal.failed.next"), { class: "cv-rcpt-lede", "data-failure-next": "" }));
     return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, [d.el("div", { class: "cv-rcpt-topline" }, line)]);
   };
+  // The verdict: one headline coloured by the outcome, one line under it, the seal beside them (mascot 48px on a
+  // phone, u659 rec 2). Warnings (a failed check) live here only (#448), in the words they have in the trust rows.
   P.topLine = function (model, verdict, warnings) {
     if (verdict.line === "failed") return this.failedTopLine(model, verdict);
-    var d = this.d;
+    var d = this.d, self = this;
     var key = "deal.top." + verdict.line;
     var values = {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
     if (verdict.term) values.term = this.token("deal.term", verdict.term, at(row.src, "/id"));
     var text = verdict.line === "terms" ? this.termsTally(model) : this.say(model, key, values);
-    var line = [d.el("h2", { class: "cv-rcpt-headline", "data-top-line": verdict.line }, [text])];
-    // The amount belongs to the verdict (#448): the holder's own payment, the largest text beside the sentence. Said as
-    // recorded, as the Payment card says it; none when the copy shows no single payment of the holder's.
-    var paid = ownLeg(model);
-    if (paid !== null) line.push(this.p(this.legMoney(model, paid, model.role === "seller" ? "received" : "amount"), { class: "cv-rcpt-amount", "data-verdict-amount": "" }));
-    // What the deal was for, from the holder's own sealed offer (#461); the seller is not named: no record
-    // the agreement cites seals the seller's name yet (evidencebook#1031, ruled yes in u561 item 3), and a key id is
-    // never drawn as one. An offer the copy carries (book.offer) is shown on every copy it travels in (u499; u561
-    // items 2 and 5); one capsulectl
-    // gave beside the copy (deal_offer) is not in it, so only the holder's own page shows it.
-    var self = this;
-    var shown = function (v) { return self.offerShown(model, v); };
-    if (shown(model.item)) line.push(this.p(w("deal.hero.item", { item: this.val(model.item.value, model.item.src, "trim") }), { class: "cv-rcpt-lede", "data-hero-item": "" }));
-    // The offer's quantity and price, under the same rule (u561 item 2): each only when the offer states it.
-    var terms = [];
-    if (shown(model.quantity)) terms.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
-    if (shown(model.price)) terms.push(w("deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
-    if (terms.length) line.push(this.p(this.joined(terms, "dot"), { class: "cv-rcpt-lede", "data-hero-terms": "" }));
-    if (verdict.line === "ruled_not_met" && verdict.remedy !== null) line.push(this.p(w("deal.row.remedy", { remedy: this.token("deal.remedy", verdict.remedy, at(row.src, "/remedy")) }), { class: "cv-rcpt-lede", "data-remedy": verdict.remedy }));
-    // Warnings live in the verdict layer only (#448): each failed trust answer, in the words it has there.
+    var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
+    var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
+    // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
+    if (verdict.mood === "not_as_agreed") headlineAttrs["data-outcome"] = "ruled not met";
+    else if (verdict.mood === "done") headlineAttrs["data-outcome"] = "met";
+    var line = [d.el("h2", headlineAttrs, [text])];
+    if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
     (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
-    if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }), this.note(w("deal.seal.short")));
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
     parts.push(d.el("div", { class: "cv-rcpt-topline" }, line));
     return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, parts);
   };
 
-  P.surfaceCards = function (model, verdict) {
-    var d = this.d, S = model.sources;
-    var cards = [];
-    var leg = ownLeg(model);
-    if (leg !== null) {
-      var amountKey = model.role === "seller" ? "received" : "amount";
-      // Said as recorded, never in the page's own voice: the page checks no payment proof (u203).
-      var recorded = verdict.line === "failed" ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
-      cards.push({ key: "paid", label: w("deal.card.payment"), value: this.legMoney(model, leg, amountKey), note: recorded });
-    } else if (ownLegs(model).length > 1) {
-      var several = ownLegs(model);
-      cards.push({ key: "paid", label: w("deal.card.payment"), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), note: null });
-    }
-    // The other side's half, named by side only when the copy's own agreement says which side the holder is. It comes
-    // right after the payment, so the party is on the first phone screen (#551, #556 V1). An audit copy's reader is
-    // neither party, and its panel already says the other side's half is left out.
-    if (model.role !== null && model.audience !== "audit") cards.push({ key: "other", label: w(model.role === "seller" ? "deal.card.other.buyer" : "deal.card.other.seller"), value: w(model.counterparty_half === "verified" ? (verdict.line === "failed" && verdict.causes.indexOf("witness") >= 0 ? "deal.card.other.checked.witness" : "deal.card.other.checked") : "deal.card.other.none"), note: null });
-    cards.push({ key: "status", label: w("deal.card.status"), value: d.el("span", { "data-card-status": verdict.line }, [this.statusWord(model, verdict)]), note: model.as_of && validUtcTime(model.as_of) ? this.timed("deal.card.as_of", model.as_of, {}, S.as_of) : null });
-    // The dispute window: when the last term's window closes, from the terms the copy lists (#448 acceptance 2).
-    var closing = null;
-    (model.rows_state === "listed" ? model.rows : []).forEach(function (r) {
-      if (validUtcTime(r.window_end) && (closing === null || Date.parse(r.window_end) > Date.parse(closing.end))) closing = { end: r.window_end, src: at(r.src, "/window_end") };
-    });
-    // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
-    var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
-    var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
-    // A failed copy shows no dispute window (#557, Sherlock2): a date read from a record that did not verify, or whose time
-    // evidence failed, reads as fact and could make a buyer think the window has closed.
-    if (closing !== null && verdict.line !== "failed") cards.push({ key: "window", label: w(ended ? "deal.card.window.ended" : "deal.card.window"), value: this.dateText(closing.end, closing.src), note: null });
-    return d.el("div", { class: "cv-rcpt-cards", "data-surface": "cards" }, cards.map(function (c) {
-      var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [c.label]), d.el("div", { class: "cv-rcpt-card__value" }, [c.value])];
-      if (c.note) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [c.note]));
-      return d.el("div", { class: "cv-rcpt-card", "data-card": c.key }, parts);
-    }));
-  };
-  // The trust line (#448): the four questions in the shared pack's order, each answered from this page's own
-  // evidence in the shared words. A failed answer is also returned as a warning, for the verdict layer; an answer
-  // the page could not decide (not checked, absent, not yet checkpointed) is neutral and warns nothing.
-  P.trust = function (model, verdict) {
-    var d = this.d, self = this;
-    var rows = model.rows_state === "listed" ? model.rows : [];
-    var ownPage = this.ownPage(model);
-    var byQuestion = {
-      rewritten: function () {
-        var recorded = self.recordedState(model);
-        if (recorded.state === "failed") return { state: "not_met", text: w("trust.rewritten.not_met") };
-        // A failed copy says its cause here too (#557): a missing step is not "changed after sealing".
-        if (verdict.line === "failed") {
-          var causes = verdict.causes;
-          if (causes.indexOf("changed") >= 0) return { state: "not_met", text: w("trust.rewritten.not_met") };
-          if (causes.indexOf("missing") >= 0) return { state: "not_met", text: w("trust.rewritten.missing") };
-          if (causes.indexOf("unclear") >= 0) return { state: "not_met", text: w("deal.failed.unclear") };
-          return { state: "neutral", text: "" };
-        }
-        // A withheld or absent checkpoint answer is "not checked": it says nothing about a checkpoint. "Not yet
-        // checkpointed" is only for a pass that covers fewer records than the log holds (Sherlock2, ops u297).
-        if (recorded.state === "not_checked" || recorded.state === "open") return { state: "neutral", text: w("trust.rewritten.not_checked") };
-        var key = recorded.state === "filled" ? "trust.rewritten.met" : "trust.rewritten.not_checkpointed";
-        var witness = self.timeStamp(model);
-        // The outside time stamp rides on this answer, on the holder's own page only (timeStamp says none elsewhere).
-        if (witness.state === "filled") return { state: recorded.state === "filled" ? "met" : "neutral", text: self.timed(key + ".time_stamped", witness.at, {}, witness.at_src) };
-        return { state: recorded.state === "filled" ? "met" : "neutral", text: w(key) };
-      },
-      same_story: function () {
-        // A demonstrated disagreement is said first. A failed check of their signed agreement is a failed form, not a
-        // not-checked one: it warns too, in words that name this question (Sherlock2, ops 2cea6e0f).
-        if (rows.some(function (r) { return r.status === "in_disagreement"; })) return { state: "not_met", text: w("trust.same_story.not_met") };
-        if (model.counterparty_half === "failed") return { state: "not_met", text: w("trust.same_story.failed") };
-        if (model.counterparty_half === "verified") return { state: "met", text: w("trust.same_story.met") };
-        return { state: "neutral", text: w("trust.same_story.not_checked") };
-      },
-      as_offered: function () {
-        if (verdict.line === "ruled_not_met") return { state: "not_met", text: w("trust.as_offered.not_met") };
-        var offered = [model.item, model.quantity, model.price].some(function (v) { return self.offerShown(model, v); });
-        if (!offered) return { state: "neutral", text: w("trust.as_offered.absent") };
-        // "As offered" only on evidence the page shows: a settled deal whose every listed term is met (by agreement, no
-        // contest, or a ruling). "Not final yet" is for a deal that is not settled; a settled one with a term not met
-        // (remedied, or agreed or uncontested as not met) is "Not as offered", and warns (Sherlock2, ops 2cea6e0f).
-        var met = function (r) { return r.status === "ruled" ? r.ruling !== null && r.ruling.value === "met" : r.value === "met" && (r.status === "agreed" || r.status === "uncontested"); };
-        if (!model.settled) return { state: "neutral", text: w("deal.trust.not_final") };
-        if (verdict.line === "none_due") return { state: "neutral", text: w("trust.as_offered.none_due") };
-        // Withheld from this reader (an adjudicator's copy) is different from a listed copy that has no terms.
-        if (model.rows_state === "withheld") return { state: "neutral", text: w("deal.trust.withheld") };
-        if (rows.length === 0) return { state: "neutral", text: w("trust.as_offered.none_due") };
-        if (rows.every(met)) return { state: "met", text: w("trust.as_offered.met") };
-        if (verdict.line === "remedied" || rows.some(function (r) { return r.value === "not_met"; })) return { state: "not_met", text: w("trust.as_offered.not_met") };
-        // A term still waiting or in dispute, none not met: the deal is settled, its terms are not.
-        return { state: "neutral", text: w("trust.as_offered.open") };
-      },
-      stands_behind: function () {
-        var counter = self.countersigned(model);
-        if (counter.state === "filled") return { state: "met", text: w(counter.words === "filled_copy_not_listed" ? "trust.stands_behind.met.not_independent" : "trust.stands_behind.met", { name: counter.signer }) };
-        // A countersignature that covers only some steps never counts as standing behind the deal (#481).
-        if (counter.state === "partial") return { state: "neutral", text: self.timed("deal.stamp.countersigned." + counter.words, counter.at, { signer: counter.signer, k: counter.k, n: counter.n }, counter.at_src) };
-        if (counter.state === "failed") return { state: "not_met", text: w("trust.stands_behind.failed") };
-        if (counter.state === "not_checked") return { state: "neutral", text: w("trust.stands_behind.not_checked") };
-        return { state: "neutral", text: w(ownPage ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met") };
-      },
-    };
-    var warnings = [];
-    var spans = [];
-    ORDER.trust.forEach(function (q) {
-      var a = byQuestion[q]();
-      // A failed copy's trust line holds only what failed (#557): no answer in a met or neutral state, and no gloss on
-      // "Sealed" and "Checkpointed".
-      if (verdict.line === "failed" && a.state !== "not_met") return;
-      if (a.state === "not_met") warnings.push({ question: q, text: a.text });
-      if (spans.length > 0) spans.push(w("deal.sep.dot"));
-      spans.push(d.el("span", { class: "cv-rcpt-trust__answer", "data-trust": q, "data-trust-state": a.state }, [a.text]));
-    });
-    // One gloss on "Sealed" and "Checkpointed" under the line (Sherlock2, ops a556a39b).
-    if (spans.length === 0) return { warnings: warnings, node: null };
-    return { warnings: warnings, node: d.el("div", { class: "cv-rcpt-trust-block" }, [d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans), verdict.line === "failed" ? null : this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" })]) };
-  };
-
   // The status card: "Settled" under the Done seal, else the ruling when a term is ruled, else the terms' one shared status, else the start state.
   P.statusWord = function (model, verdict) {
-    if (verdict.line === "failed") return w("deal.card.status.failed");
     if (verdict.mood === "done") return w("deal.card.status.done");
     var rows = model.rows_state === "listed" ? model.rows : [];
     // A deal with a ruled term says the ruling, never the agreement's start state (#538; Words: "ruled not met"). Any
@@ -5153,11 +5042,7 @@
     // Else the agreement's own state, labelled as that, never "Started" as the deal's status beside a ruled term.
     return this.agreementState(model);
   };
-  P.legMoney = function (model, leg, key) {
-    var step = model.sealed_steps.find(function (s) { return vof(s.leg) === leg; });
-    var m = step && own(step.money, key) ? step.money[key] : null;
-    return m ? this.val(m.value, m.src, "amount") : this.dash();
-  };
+
 
   // The checkpoint answer (what the RECORDED stamp said before #481 dropped it as a stamp): the first trust
   // answer reads it (#448).
@@ -5179,38 +5064,6 @@
     if (half === "verified") return { state: "filled" };
     if (half === "failed") return { state: "failed" };
     return { state: model.checks === null ? "not_checked" : "open" };
-  };
-  // The three round stamps (page verification section 2 item 7, #481): Both sides signed, Witnessed, Countersigned,
-  // each from its own evidence. A disc fills only for a passed check; one that covers only some steps is a ring
-  // (state "partial") and never fills. The mark is a glyph the stylesheet draws, so no state rests on colour alone
-  // and no unmarked text sits in the stamp.
-  P.stamps = function (model) {
-    var d = this.d, self = this;
-    var items = [["both_sides", this.bothSides(model)], ["time_stamped", this.timeStamp(model)], ["countersigned", this.countersigned(model)]];
-    return d.el("ul", { class: "cv-rcpt-stamps", "data-surface": "stamps" }, items.map(function (it) {
-      var name = it[0], s = it[1];
-      var values = {};
-      if (s.k !== undefined) { values.k = s.k; values.n = s.n; }
-      if (s.witness !== undefined) values.witness = s.witness;
-      if (s.signer !== undefined) values.signer = s.signer;
-      var key = "deal.stamp." + name + "." + (s.words || s.state);
-      var text = s.at !== undefined ? self.timed(key, s.at, values, s.at_src) : w(key, values);
-      // Witnessed cites the page core's answer, where the core says it (#489).
-      var shown = name === "time_stamped" && self.core ? d.el("a", { href: "#" + self.core, "data-cites-core": "witness" }, [text]) : text;
-      // A pass the page did not check itself (Both sides signed and Witnessed read capsulectl's report) is a ring
-      // marked "reported, not checked here", never a filled disc (page verification section 3). Countersigned fills
-      // only from the page's own check.
-      var shape = s.state === "filled" && name !== "countersigned" ? "reported" : s.state === "filled" || s.state === "partial" || s.state === "failed" ? s.state : "open";
-      return d.el("li", { class: "cv-rcpt-stamp cv-rcpt-stamp--" + shape, "data-stamp": name, "data-stamp-state": s.state, "data-stamp-shape": shape }, [
-        d.el("span", { class: "cv-rcpt-stamp__disc" }, [
-          d.el("span", { class: "cv-rcpt-stamp__mark", "aria-hidden": "true" }, []),
-          d.el("span", { class: "cv-rcpt-stamp__name" }, [w("deal.stamp." + name)]),
-          // The ring's meaning for a reader who cannot see it: the verifier reported it, this page did not check it.
-          shape === "reported" ? d.el("span", { class: "cv-rcpt-sr" }, [w("deal.stamp.reported")]) : null,
-        ]),
-        d.el("span", { class: "cv-rcpt-stamp__text" }, [shown]),
-      ]);
-    }));
   };
   // COUNTERSIGNED (#382 item 14): filled only for a countersignature from a resolved signer that this page
   // verified, over this very bundle or over the countersigned copy the page carries (#456; AAC's
@@ -5283,7 +5136,11 @@
   P.termWord = function (id, src) { return id === null ? null : lowerNode(this.token("deal.term", id, src)); };
   // A line about a step, in the voice of the book it is in: the holder's (say: "You", or "The holder" when shown to
   // others) or the other side's (".other").
-  P.stepSay = function (model, step, key, values) { return vof(step.book) === "other" ? w(key + ".other", values) : this.say(model, key, values); };
+  P.stepSay = function (model, step, key, values) {
+    if (vof(step.book) !== "other") return this.say(model, key, values);
+    var role = adjudicatorRole(model, "other");
+    return w(role !== null && own(WORDS, key + ".adjudicator." + role) ? key + ".adjudicator." + role : key + ".other", values);
+  };
   // A record's own Capsule id, where the copy holds it.
   function idSrc(id) { return inRecord(id, "/record/capsule_id"); }
   P.stepTitle = function (model, step) {
@@ -5293,7 +5150,7 @@
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
-      var amount = money !== null ? this.val(money.value, money.src, "amount") : this.dash();
+      var amount = money !== null ? this.twoUnits(money.value, money.src) : this.dash();
       var status = this.val(leg.status, at(leg.src, "/status"));
       if (step.refund) return w("deal.step.settle.refund", { amount: amount, status: status });
       // "Paid" only for a leg recorded as settled: a pending, failed or reversed one says its status.
@@ -5343,7 +5200,8 @@
   // agreement's key it matches (its own, its counterparty_key or its adjudicator's).
   P.bookWord = function (model, step) {
     var book = vof(step.book);
-    var node = book === "holder" ? this.say(model, "deal.book.holder") : w("deal.book." + book);
+    var otherRole = adjudicatorRole(model, "other");
+    var node = book === "holder" ? this.say(model, "deal.book.holder") : book === "other" && otherRole !== null ? w("deal.book.other.adjudicator." + otherRole) : w("deal.book." + book);
     var agree = model.sealed_steps.find(function (s) { return vof(s.kind) === "agree"; });
     if (agree && node && typeof node === "object") {
       var path = book === "holder" ? "/record/key_id" : book === "other" ? "/payload/body/counterparty_key" : "/payload/body/adjudicator/key_id";
@@ -5355,16 +5213,16 @@
   P.stepDrawer = function (model, step) {
     var d = this.d, self = this;
     var kind = vof(step.kind), leg = vof(step.leg);
-    var rows = [[w("deal.drawer.kind"), d.el("span", { class: "cv-mono" }, [kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld")])]];
+    // Human-readable rows only: the record kind, the payment's leg token and reference and the record's id and place are
+    // a checker's and live under the trust section's records (recordTable and paymentTechnical; V5, #556).
+    var rows = [];
     if (vof(step.book) !== null) rows.push([w("deal.drawer.book"), this.bookWord(model, step)]);
     if (vof(step.time) !== null && this.ownPage(model)) rows.push([w("deal.drawer.time"), this.v1Time(vof(step.time), step.time.src)]);
     if (leg !== null) {
-      rows.push([w("deal.drawer.leg"), this.joined([this.val(leg.leg, at(leg.src, "/leg")), this.val(leg.status, at(leg.src, "/status"))], "dot")]);
       leg.money.forEach(function (m) {
         var money = self.rawMoney(step, m[0]), src = at(leg.src, "/" + m[0]);
         rows.push([derivedNode(d, "key", m[0], [src]), money !== null ? self.val(money.value, money.src, "amount") : self.val(m[2], src, "asset")]);
       });
-      if (leg.payment_ref !== null) rows.push([w("deal.drawer.payment_ref"), d.el("span", { class: "cv-mono" }, [this.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", this.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"), "short")])]);
     }
     (vof(step.statements) || []).forEach(function (st) {
       var src = at(step.statements.src, "/" + st.i);
@@ -5404,18 +5262,21 @@
       derivedNode(d, "named", shortText(names.record), [at(step.names.src, "/digest"), idSrc(names.record)]),
     ]) : w("deal.drawer.names.unread")]);
     if (kind === "agree" && vof(step.role) !== null) rows.push([w("deal.drawer.role"), this.sideWord(vof(step.role), step.role.src)]);
-    // The short id only: a toggle of its own would nest a third level, and the full id is a checker's, listed once
-    // under "For checkers" (receipt page checks, #548 and #550).
-    var id = d.el("div", { class: "cv-rcpt-id", "data-record-id": step.record }, [
-      d.el("span", { class: "cv-mono" }, [this.val(step.record, idSrc(step.record), "short")]), w("deal.sep.dot"), kind !== null ? this.val(kind, step.kind.src) : w("deal.drawer.kind.withheld"),
-    ]);
-    var place = [];
-    if (vof(step.seq) !== null) place.push(w("deal.drawer.seq", { seq: this.val(vof(step.seq), step.seq.src) }));
-    if (vof(step.leaf) !== null) place.push(w("deal.drawer.leaf", { leaf: this.val(vof(step.leaf), step.leaf.src) }));
-    return [
-      d.el("dl", { class: "cv-rcpt-fields" }, rows.map(function (r) { return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [r[0]]), d.el("dd", {}, [r[1]])]); })),
-      d.el("div", { class: "cv-rcpt-record" }, [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record")]), id].concat(place.length ? [d.el("span", { class: "cv-mono cv-muted" }, [this.joined(place, "dot")])] : [])),
-    ];
+    return [d.el("dl", { class: "cv-rcpt-fields" }, rows.map(function (r) { return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [r[0]]), d.el("dd", {}, [r[1]])]); }))];
+  };
+  // The technical fields of each payment step, as a checker reads them: the record, the leg and its status and the
+  // payment reference. They moved here from the step's drawer so nothing above the trust section names them (V5).
+  P.paymentTechnical = function (model) {
+    var d = this.d, self = this;
+    var steps = model.sealed_steps.filter(function (s) { return vof(s.leg) !== null; });
+    if (!steps.length) return [];
+    var rows = steps.map(function (step) {
+      var leg = vof(step.leg);
+      var ref = leg.payment_ref !== null ? d.el("span", { class: "cv-mono" }, [self.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))]) : self.dash();
+      return [d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")]),
+        self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot"), ref];
+    });
+    return [this.kit.dataTable([w("deal.col.record"), w("deal.drawer.leg"), w("deal.drawer.payment_ref")], rows)];
   };
   // The steps, in two parts of Technical details (#448): Content (every step but a payment) and Payment steps (the
   // steps that carry a payment leg), each part numbering its own steps from 1.
@@ -5431,7 +5292,7 @@
     if (part !== "payment_steps") head.push(this.note(w(steps.length === 1 ? "deal.steps.lede.one" : "deal.steps.lede", { count: count })));
     if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": part === "payment_steps" ? "payment-steps" : "steps" }, head.concat([this.note(w("deal.steps.none"))]));
     var list = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function (step, i) {
-      return d.el("li", { class: "cv-rcpt-step", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-record": step.record }, [
+      return d.el("li", { class: "cv-rcpt-step", "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-record": step.record }, [
         d.el("details", {}, [
           d.el("summary", {}, [
             d.el("span", { class: "cv-rcpt-step__n", "aria-hidden": "true" }, [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)])]),
@@ -5445,67 +5306,7 @@
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": part === "payment_steps" ? "payment-steps" : "steps" }, head.concat([list]));
   };
 
-  // "Is this record intact?": capsulectl verify's own answer per check, never the page's (#378: no
-  // bare "Verified"), with the outside time stamp as the TIME-STAMPED stamp says it.
   var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
-  P.proofPanel = function (model) {
-    var d = this.d, self = this;
-    var checks = model.checks;
-    var statuses = PROOF_ROWS.map(function (name) { return checks !== null && own(checks, name) ? checks[name].status : null; });
-    var lede = checks === null ? "deal.proof.lede.none"
-      : statuses.some(function (s) { return s === "fail"; }) ? "deal.proof.lede.failed"
-      : statuses.every(function (s) { return s === "pass"; }) ? "deal.proof.lede.passed" : "deal.proof.lede.partial";
-    var rows = PROOF_ROWS.map(function (name, i) {
-      var status = statuses[i] === null ? "absent" : ["pass", "fail", "withheld"].indexOf(statuses[i]) >= 0 ? statuses[i] : "absent";
-      return self.proofRow(name, status, w("deal.proof." + name), null);
-    });
-    // The other side's signed agreement, as capsulectl verify reported it (the card says only that it
-    // was checked; this panel carries the attribution, #461). Drawn only when capsulectl reported on it.
-    var half = model.counterparty_half === "verified" ? "pass" : model.counterparty_half === "failed" ? "fail" : null;
-    if (half !== null) rows.push(this.proofRow("counterparty_half", half, this.sideSay(model, "deal.proof.counterparty_half"), null));
-    var stamp = this.timeStamp(model);
-    var stampState = stamp.state === "filled" ? "pass" : stamp.state === "failed" ? "fail" : "absent";
-    // The summary counts every row it shows: any failed row, the agreement and the time stamp included,
-    // makes it "failed". With no per-test answer but a row capsulectl did answer, the lede still names
-    // capsulectl as the source of the rows it shows.
-    // A verdict of INVALID with no failed row is still a failure: never "Yes" beside the headline's "can't be trusted" (#557).
-    if (stampState === "fail" || half === "fail" || model.verdict === "INVALID") lede = "deal.proof.lede.failed";
-    else if (lede === "deal.proof.lede.none" && (stampState === "pass" || half === "pass")) lede = "deal.proof.lede.answers.some";
-    if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
-    // Beside the page core, its one check list says each answer and who gave it; this panel gives its summary and
-    // points there (#489).
-    if (this.core) {
-      return d.el("section", { class: "cv-rcpt-panel", "data-surface": "proof" }, [
-        d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
-        this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
-        this.p(d.el("a", { href: "#" + this.core, "data-cites-core": "checks" }, [w("deal.proof.cited")]), { "data-proof-cites": "core" }),
-      ]);
-    }
-    var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
-    var stampText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }) : w(stampKey, stamp.witness !== undefined ? { witness: stamp.witness } : {});
-    rows.push(this.proofRow("witnesses", stampState, stampText, stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note")));
-    var parts = [
-      d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
-      this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
-      d.el("ul", { class: "cv-rcpt-proof" }, rows),
-    ];
-    return d.el("section", { class: "cv-rcpt-panel", "data-surface": "proof" }, parts);
-  };
-  // A check row. The rows are the core's to draw on a receipt page (PR 3 of the view-model note), so they are not
-  // marked here (the anti-hardcode test leaves them out).
-  P.proofRow = function (name, status, text, note) {
-    var d = this.d;
-    var mark = status === "pass" ? "✓" : status === "fail" ? "✗" : "–";
-    var parts = [
-      d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + status, "aria-hidden": "true" }, [mark]),
-      d.el("span", { class: "cv-rcpt-proof__text" }, [
-        d.el("span", { class: "cv-rcpt-sr" }, [wText("deal.proof.status." + status) + ": "]),
-        d.el("span", { class: "cv-rcpt-proof__label" }, [text]),
-        d.el("span", { class: "cv-mono cv-rcpt-proof__code" }, [name.replace(/_/g, " ")]),
-      ].concat(note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [note])] : [])),
-    ];
-    return d.el("li", { class: "cv-rcpt-proof__row", "data-check": name, "data-check-status": status }, parts);
-  };
   // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
   // `[data-verify-command]` (what: "page" or "download").
   P.commandRow = function (noteKey, what, command) {
@@ -5528,7 +5329,7 @@
       var verdict = model.verdict ? this.val(model.verdict, S.verdict) : w("deal.check.expect.verdict");
       parts.push(this.note(w("deal.check.expect", { verdict: verdict, fingerprint: this.val(model.bundle_digest, S.bundle_digest, "short") }), { "data-expect": model.bundle_digest }));
     }
-    if (model.proof_file !== null) parts.push(this.proofDownload(model, "cv-rcpt-button"));
+    if (model.proof_file !== null) parts.push(this.proofDownload(model, "cv-rcpt-button", "deal.surface.save"));
     return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts);
   };
   // "Check it yourself" on the x-deal-v0 receipts and the provider's (#531): the file half of checkYourself, over
@@ -5547,19 +5348,6 @@
     return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts);
   };
 
-  P.notProven = function (model, verdict) {
-    var d = this.d, self = this;
-    // A failed copy does not even show that it wasn't changed after sealing (#557, the twin's point on #580).
-    var failed = verdict !== undefined && verdict.line === "failed";
-    // A page that shows a payment recorded as settled says once that it checks no payment proof (Sherlock2 on
-    // #599, evidencebook-skills#507; the line says "settled", so a pending or failed leg does not draw it); the section on the records the terms rest on speaks for itself only.
-    var paid = Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return s.leg !== null && s.leg.value.status === "settled"; });
-    var keys = paid ? ["true", "who", "goods", "paid", "outside"] : ["true", "who", "goods", "outside"];
-    return d.el("section", { class: "cv-rcpt-panel", "data-surface": "not-proven" }, [
-      d.el("h3", { class: "cv-rcpt-h" }, [w("layer.caveats")]),
-      d.el("ul", { class: "cv-rcpt-list" }, keys.map(function (k) { return d.el("li", {}, [failed && k === "true" ? w("deal.not_proven.true.failed") : self.say(model, "deal.not_proven." + k)]); })),
-    ]);
-  };
   P.elseHere = function (model) {
     var d = this.d;
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -5621,13 +5409,6 @@
     });
     return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items)], 3)];
   };
-  P.surfaceFooter = function (model) {
-    var parts = [w(this.local ? "deal.footer.times" : "deal.footer.times.utc")];
-    parts.push(" ", this.ownPage(model) ? w("deal.footer.private") : w(model.audience === "audit" ? "deal.footer.audit" : "deal.footer.shared"));
-    if (model.as_of && validUtcTime(model.as_of)) parts.push(" ", this.timed("deal.footer.after", model.as_of, {}, model.sources.as_of));
-    return this.d.el("p", { class: "cv-rcpt-footer", "data-surface": "footer" }, parts);
-  };
-
   // "For checkers: every sealed record": each record once, then the copy's own facts.
   P.recordTable = function (model) {
     var d = this.d, self = this, S = model.sources;
@@ -5668,6 +5449,290 @@
       ]);
     })), 3)];
   };
+  // ---- the R1 template (#556 step 2, Steven's rulings u659 and u660): one page, four modes ----
+  //
+  // Top to bottom: header, as-of bar, party line, verdict with the seal, four tiles, at most one amber callout, three
+  // badges, the main action, the steps, "How you can trust this receipt" and the closing line. The modes are the
+  // copy's own audience and the page it is drawn on: keep (the holder's private page, an "Order receipt" for a buyer, a
+  // "Sale receipt" for a seller), counterparty (a shared copy) and adjudicator (an audit copy). A mode changes the
+  // words and the fields withheld, never the layout (Sherlock2's copy, buzz 1d866498, 2026-11-28).
+  P.mode = function (model) {
+    // An audit copy (evidencebook#1058, made for an outside reader) is a fifth cut the issue's four modes do not name; it
+    // is drawn as a shared copy with its own panel and tag.
+    if (model.audience === "adjudicator" || model.audience === "audit") return model.audience;
+    return this.ownPage(model) ? "keep" : "counterparty";
+  };
+  // The other side's role word for a copy made for them: the opposite of the holder's, else "the other side".
+  P.madeFor = function (model) {
+    if (model.audience === "audit") return w("deal.surface.tag.audit");
+    if (model.audience === "adjudicator") return w("deal.surface.tag.adjudicator");
+    return w(model.role === "seller" ? "deal.surface.tag.shared.buyer" : model.role === "buyer" ? "deal.surface.tag.shared.seller" : "deal.surface.tag.shared.other");
+  };
+  P.asOfBar = function (model) {
+    if (!(model.as_of && validUtcTime(model.as_of))) return null;
+    var d = this.d;
+    return d.el("p", { class: "cv-rcpt-asof", "data-surface": "asof" }, [this.timed(this.ownPage(model) ? "deal.asof.own" : "deal.asof.shared", model.as_of, {}, model.sources.as_of), w("deal.sep.dot"), w("deal.asof.newer")]);
+  };
+  // Who the page is about. No record seals a party's name yet (evidencebook#1031, u659 rec 1), so a keep copy says the
+  // other side is not named and a shared copy leaves names out. An adjudicator's copy has its own panel (auditPanel):
+  // the copy's notice, both parties by role and short key, what it leaves out and the limit on what it hides.
+  P.partyLine = function (model) {
+    var d = this.d, self = this;
+    var mode = this.mode(model);
+    if (mode === "audit") return this.auditPanel(model);
+    if (mode === "adjudicator" && model.parties !== null) {
+      // Both books' parties by role and short key, as the audit panel says them.
+      var items = model.parties.map(function (p) {
+        var role = p.holder ? self.token("deal.party", p.role.value, p.role.src) : w("deal.party." + p.role.value);
+        if (!p.holder) {
+          role.setAttribute("data-derive", "opposite");
+          role.setAttribute("data-ptr", sourceRef(model.parties.find(function (q) { return q.holder; }).role.src));
+        }
+        return d.el("span", { "data-party": p.role.value }, [w("deal.audit.party", { role: role, key: self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value }) })]);
+      });
+      return d.el("div", { class: "cv-rcpt-party", "data-surface": "party" }, [d.el("p", {}, [this.joined(items, "dot")]), d.el("p", {}, [w("deal.party.line.shared")])]);
+    }
+    var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : "deal.party.line.shared";
+    return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w(key)]);
+  };
+
+  // The checks, one list: each entry is a trust row and, for the three the issue names, a badge. Built while drawing
+  // because what a page may say depends on the page it is drawn on (a shared page never carries the holder's witness
+  // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
+  // the row), reported (said by a verifier but not independent of the parties), not_checked, failed (#542).
+  var CHECK_STATES = ["passed", "reported", "not_checked", "failed"];
+  // A word only a screen reader reads: the pack's node itself carries the class, so no visible box is left to measure.
+  function srWord(key) { var node = w(key); node.setAttribute("class", "cv-rcpt-sr"); return node; }
+  P.checkList = function (model) {
+    var self = this, S = model.sources;
+    // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
+    var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
+    var out = [];
+    var half = model.counterparty_half;
+    out.push({ key: "counterparty_half", by: "capsulectl", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: half === "verified" ? "reported" : half === "failed" ? "failed" : "not_checked", text: this.sideSay(model, "deal.proof.counterparty_half"), note: w("deal.badge.signed.note") });
+    var stamp = this.timeStamp(model);
+    // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
+    // a passed answer, and the row says so in the pack's own sentence (u650), as the stamp's words do.
+    var stampState = stamp.state === "filled" ? "reported" : stamp.state === "failed" ? "failed" : "not_checked";
+    var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
+    var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }, stamp.at_src) : w(stampKey, stamp.witness !== undefined ? { witness: stamp.witness } : {});
+    // Beside the page core the one witness line is the core's, and this row cites it (#489).
+    if (this.core && stamp.state !== "not_checked") witnessText = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessText]);
+    out.push({ key: "witnesses", by: "capsulectl", stamp: "time_stamped", detail: stamp.state, badge: "witnessed", state: stampState, text: witnessText,
+      note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note") });
+    var counter = this.countersigned(model);
+    // The page checks a countersignature itself (its runtime classifies it, #456), so Countersigned is the one stamp that
+    // fills as a disc (#481); a copy that covers only some of the records is a ring, never a fill: reported.
+    var counterState = counter.state === "filled" ? "passed" : counter.state === "partial" ? "reported" : counter.state === "failed" ? "failed" : "not_checked";
+    var counterKey = "deal.stamp.countersigned." + (counter.words || counter.state);
+    var counterValues = {};
+    if (counter.signer !== undefined) counterValues.signer = counter.signer;
+    if (counter.k !== undefined) { counterValues.k = counter.k; counterValues.n = counter.n; }
+    out.push({ key: "countersigned", by: "page", stamp: "countersigned", detail: counter.state, badge: "countersigned", state: counterState, text: counter.at !== undefined ? this.timed(counterKey, counter.at, counterValues, counter.at_src) : w(counterKey, counterValues), note: null });
+    var recorded = this.recordedState(model);
+    // The checkpoint is a row of the list, no longer a stamp (#481 dropped the RECORDED stamp): the proof label, and the
+    // steps it covers where it covers only some.
+    out.push({ key: "checkpoint", by: "capsulectl", badge: null, state: recorded.state === "filled" || recorded.state === "partial" ? "reported" : recorded.state === "failed" ? "failed" : "not_checked", text: w("deal.proof.checkpoint"), note: recorded.state === "partial" ? w("deal.check.checkpoint.partial", { k: recorded.k, n: recorded.n }) : null });
+    var checks = model.checks;
+    PROOF_ROWS.forEach(function (name) {
+      if (name === "checkpoint") return;
+      var status = checks !== null && own(checks, name) ? checks[name].status : null;
+      out.push({ key: name, by: "capsulectl", badge: null, state: stateOf(status), text: w("deal.proof." + name), note: status === "withheld" ? w("deal.proof.status.withheld") : null });
+    });
+    return out;
+  };
+  // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
+  // as the checks spell it, and who ran the check, "capsulectl" (the verifier whose answers the rows show) or "page".
+  function dashed(state) { return state.replace("_", "-"); }
+  P.badges = function (list, verdict) {
+    var d = this.d;
+    // A copy that failed shows no positive answer beside "can't be trusted" (#557): its badges are the failed ones.
+    if (verdict.line === "failed") list = list.filter(function (c) { return c.state === "failed"; });
+    return d.el("ul", { class: "cv-rcpt-badges", "data-surface": "badges" }, list.filter(function (c) { return c.badge !== null; }).map(function (c) {
+      return d.el("li", { class: "cv-rcpt-badge cv-rcpt-badge--" + c.state, "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": c.state, "data-state": dashed(c.state) }, [
+        d.el("span", { class: "cv-rcpt-mark", "aria-hidden": "true" }, [w("deal.mark." + c.state)]), " ", w("deal.badge." + c.badge),
+        srWord("deal.trust.state." + c.state),
+      ]);
+    }));
+  };
+  P.trustSection = function (model, list, verdict) {
+    var d = this.d;
+    var failedPage = verdict.line === "failed";
+    // Beside the page core, its one check list says each answer and who gave it (#489): this section gives the summary and
+    // the rows of the three badges and the checkpoint, and points there, so a page has no second list of every check.
+    var core = !!this.core;
+    var shown = core ? list.filter(function (c) { return c.badge !== null || c.stamp !== undefined; }) : list;
+    // A failed copy's trust section holds only what failed (#557): no answer in another state, no gloss on Sealed.
+    if (failedPage) shown = shown.filter(function (c) { return c.state === "failed"; });
+    var counts = CHECK_STATES.map(function (s) { return shown.filter(function (c) { return c.state === s; }).length; });
+    var pills = core ? [] : CHECK_STATES.map(function (s, i) {
+      return counts[i] ? d.el("li", { class: "cv-rcpt-pill cv-rcpt-pill--" + s, "data-pill": s }, [w("deal.trust.pill." + s, { n: derivedNode(d, "tally", counts[i], [{ pack: "id" }], { "data-where": "state=" + s }) })]) : null;
+    }).filter(function (p) { return p !== null; });
+    var rows = shown.map(function (c) {
+      var parts = [
+        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+        d.el("span", { class: "cv-rcpt-proof__text" }, [
+          srWord("deal.trust.state." + c.state),
+          d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.text]),
+        ].concat(c.note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.note])] : [])),
+      ];
+      // A row that is also a stamp (the witness, the countersignature, the checkpoint) keeps its detailed state beside the contract's four.
+      var attrs = { class: "cv-rcpt-proof__row", "data-check-state": c.state, "data-trust-row": c.key, "data-state": dashed(c.state), "data-by": c.by };
+      if (c.stamp) { attrs["data-stamp"] = c.stamp; attrs["data-stamp-state"] = c.detail; }
+      return d.el("li", attrs, parts);
+    });
+    // The summary names the verifier whose answers the rows show, and says the page did not re-check them (V12).
+    var checks = model.checks;
+    var statuses = PROOF_ROWS.map(function (name) { return checks !== null && own(checks, name) ? checks[name].status : null; });
+    var byKey = function (k) { return list.find(function (c) { return c.key === k; }); };
+    var lede = checks === null ? "deal.proof.lede.none"
+      : statuses.some(function (s) { return s === "fail"; }) ? "deal.proof.lede.failed"
+      : statuses.every(function (s) { return s === "pass"; }) ? "deal.proof.lede.passed" : "deal.proof.lede.partial";
+    var signed = byKey("counterparty_half").state, witnessed = byKey("witnesses").state;
+    // Every row of the one list decides the summary: a failed countersignature or checkpoint is as much a failed test. A
+    // verdict of INVALID with no failed row is still a failure: never "Yes" beside "can't be trusted" (#557).
+    if (failedPage || list.some(function (c) { return c.state === "failed"; })) lede = "deal.proof.lede.failed";
+    else if (lede === "deal.proof.lede.none" && (signed === "reported" || witnessed === "reported")) lede = "deal.proof.lede.answers.some";
+    if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
+    var parts = [
+      d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
+      d.el("ul", { class: "cv-rcpt-pills" }, pills),
+      this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
+    ];
+    if (core) parts.push(this.p(d.el("a", { href: "#" + this.core, "data-cites-core": "checks" }, [w("deal.proof.cited")]), { "data-proof-cites": "core" }));
+    if (!failedPage) parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }), this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" }));
+    parts.push(d.el("ul", { class: core ? "cv-rcpt-badgerows" : "cv-rcpt-proof" }, rows));
+    return d.el("section", { class: "cv-rcpt-panel", "data-surface": "trust", "data-section": "trust" }, parts);
+  };
+
+  // The four tiles (Sherlock2's copy). A tile appears only when its data exists. Keep modes: Item, Paid (a buyer) or
+  // Received (a seller), the state (Due, Met or Ruled), Challenge until. Counterparty: Item, Amount, Challenge until.
+  // Adjudicator: Item, Amount, Disputed, Challenge until. The order number of the counterparty's copy is not in an
+  // x-deal-v1 report, so that tile is not drawn.
+  P.tiles = function (model, verdict) {
+    var d = this.d, self = this;
+    var mode = this.mode(model);
+    var tiles = [];
+    var shown = function (v) { return self.offerShown(model, v); };
+    // A copy that failed draws no item and no window, and its payment as recorded, not trusted (#557, Sherlock2).
+    var failed = verdict.line === "failed";
+    if (!failed && (shown(model.item) || shown(model.quantity) || shown(model.price))) {
+      var sub = [];
+      if (shown(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
+      if (shown(model.price)) sub.push(w("deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
+      tiles.push({ key: "item", label: w("deal.tile.item"), value: shown(model.item) ? this.val(model.item.value, model.item.src, "trim") : this.dash(), sub: sub.length ? this.joined(sub, "dot") : null });
+    }
+    var leg = ownLeg(model);
+    var legStep = leg !== null ? model.sealed_steps.find(function (s) { return vof(s.leg) === leg; }) : null;
+    var moneyKey = model.role === "seller" ? "received" : "amount";
+    var money = legStep && own(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
+    var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
+    if (money !== null) {
+      var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.twoUnits(money.value, money.src), sub: status });
+    } else if (ownLegs(model).length > 1) {
+      var several = ownLegs(model);
+      tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });
+    }
+    var rows = model.rows_state === "listed" ? model.rows : [];
+    if (failed) {
+      // no state tile
+    } else if (mode === "adjudicator") {
+      var disputed = rows.find(function (r) { return r.status === "in_dispute" || r.status === "ruled"; });
+      if (disputed) tiles.push({ key: "disputed", label: w("deal.tile.disputed"), value: this.token("deal.term", disputed.id, at(disputed.src, "/id")), sub: null });
+    } else if (mode === "keep") {
+      var state = this.stateTile(model, verdict, rows);
+      if (state !== null) tiles.push(state);
+    }
+    var closing = null;
+    rows.forEach(function (r) {
+      if (validUtcTime(r.window_end) && (closing === null || Date.parse(r.window_end) > Date.parse(closing.end))) closing = { end: r.window_end, src: at(r.src, "/window_end") };
+    });
+    // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
+    var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
+    var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
+    if (closing !== null && !failed) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.challenge.ended" : "deal.tile.challenge"), value: this.timeEl(closing.end, closing.src), sub: w("deal.tile.challenge.sub") });
+    return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
+      var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
+      if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
+      return d.el("div", { class: "cv-rcpt-card", "data-tile": t.key }, parts);
+    }));
+  };
+  // The state tile of a keep copy: Ruled (a final ruling), Met (every term met and agreed, settled), else Due (the
+  // earliest term still to come due). The time under it is the step's own, which only the holder's page says.
+  P.stateTile = function (model, verdict, rows) {
+    var ruled = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
+    if (ruled.length) {
+      // Every ruled term is read, not the first, and a ruling of no known value is never "met" (#538).
+      var notMet = ruled.some(function (r) { return r.ruling.value === "not_met"; });
+      var allMet = ruled.every(function (r) { return r.ruling.value === "met"; });
+      var remedied = ruled.find(function (r) { return r.remedy !== null; });
+      var remedy = remedied ? this.d.el("span", { "data-remedy": remedied.remedy }, [w("deal.row.remedy", { remedy: this.token("deal.remedy", remedied.remedy, at(remedied.src, "/remedy")) })]) : null;
+      return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: remedy };
+    }
+    // Met only when every listed term's value is met: a settled deal may hold a term not met (conceded and remedied, or uncontested).
+    if (verdict.line === "settled" && rows.length && rows.every(function (r) { return r.value === "met"; })) return { key: "state", label: w("deal.tile.met"), value: this.statusWord(model, verdict), sub: null };
+    // A settled deal has nothing still to come due.
+    if (model.settled) return null;
+    var due = null;
+    rows.forEach(function (r) { if (validUtcTime(r.due) && r.status !== "agreed" && (due === null || Date.parse(r.due) < Date.parse(due.at))) due = { at: r.due, src: at(r.src, "/due") }; });
+    return due !== null ? { key: "state", label: w("deal.tile.due"), value: this.timeEl(due.at, due.src), sub: null } : null;
+  };
+
+  // At most one amber callout, and a failed check is never one (Sherlock2's copy). The copy has two: (a) a ruling made
+  // without the ruled-against side's answer, and (b) a challenge recorded beside a ruling. Only (b) is drawn. (a) says the
+  // side did not answer in time, which no record of the copy states: the report's row `late` (section 9) would, and the
+  // page does not read it yet, while the copy's own statements cannot show it (a record's seq counts its own log only, and a
+  // statement may be an answer, a record of the ruling reaching the side, or older than the dispute). Review rounds 1 to 3
+  // each found another case where the guess asserted a non-answer that was not one, so (a) waits for that fact (#556).
+  P.callout = function (model, verdict) {
+    var d = this.d;
+    if (verdict.line === "failed") return null;
+    var rows = model.rows_state === "listed" ? model.rows : [];
+    var challenge = model.sealed_steps.find(function (s) { return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge"; });
+    if (challenge && rows.some(function (r) { return r.status === "ruled"; })) {
+      var when = vof(challenge.time) !== null && this.ownPage(model) && validUtcTime(vof(challenge.time));
+      return d.el("div", { class: "cv-rcpt-callout", "data-surface": "callout", "data-callout": "challenged" }, [
+        d.el("p", { class: "cv-rcpt-callout__head" }, [when ? this.timed("deal.callout.challenged.on", vof(challenge.time), {}, challenge.time.src) : w("deal.callout.challenged")]),
+        d.el("p", {}, [w("deal.callout.challenged.sub")]),
+      ]);
+    }
+    return null;
+  };
+
+  // The main action, full width in the main column (u659 rec 3): "Save proof", with a line per mode.
+  P.mainAction = function (model) {
+    if (model.proof_file === null) return null;
+    var d = this.d;
+    var mode = this.mode(model);
+    var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
+    return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block", "deal.surface.save"), this.note(w(sub))]);
+  };
+
+  // The closing line (Sherlock2's copy and her wording of 2026-11-29): what the page proves and does not, per mode.
+  // It states the records unchanged and signed as fact only where this page ran the checks; where the verifier's pass is
+  // report-only it says "The verifier reported" (§3, #581); with no answer at all it claims none; after a failed check it
+  // says the records may have been changed. A page with no script never claims a check time.
+  // A page that shows a payment recorded as settled says once that it checks no payment proof (Sherlock2 on #599,
+  // evidencebook-skills#507): the line says "settled", so a pending or failed leg does not draw it.
+  P.paymentNote = function (model) {
+    var paid = model.sealed_steps.some(function (s) { return s.leg !== null && s.leg.value.status === "settled"; });
+    return paid ? this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "payment-note" }, [w("deal.not_proven.paid")]) : null;
+  };
+  P.closing = function (model, list, verdict) {
+    var mode = this.mode(model);
+    var tail = mode === "keep" ? "keep" : mode === "adjudicator" ? "adjudicator" : "counterparty";
+    var key;
+    if (verdict.line === "failed" || list.some(function (c) { return c.state === "failed"; })) key = "deal.closing.failed";
+    else {
+      var records = list.filter(function (c) { return PROOF_ROWS.indexOf(c.key) >= 0; });
+      if (records.length && records.every(function (c) { return c.state === "passed"; })) key = "deal.closing." + tail;
+      else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
+      else key = "deal.closing.unchecked";
+    }
+    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key)]);
+  };
+
   // The x-deal-v1 drawer marks every word it shows with its source (`tagging`, section 5 of the view-model note).
   function drawDeal(doc, depth, model) {
     var dr = new Drawer(doc, depth, false);
@@ -5678,41 +5743,38 @@
       tagging = null;
     }
   }
-  // The shared layer order (#448, ORDER.layers): verdict, facts, trust, then one "Technical details" disclosure
-  // (ORDER.technical: content, payment steps, checks). L0 holds the first three layers; the one disclosure is the
-  // L2 slot's, and the L1 slot stays empty. "For checkers" is a labelled section inside its checks.
+  // The page, top to bottom (see "the R1 template" above). L0 holds everything a reader needs and the trust section;
+  // the one disclosure is the L2 slot's, and the L1 slot stays empty. A check's technical rows, the records, the
+  // raw envelope and the commands are in that disclosure.
   function drawDealTagged(dr, depth, model) {
     var d = dr.d;
+    // D1 (ruled u660): only the holder's own private page says its times in the reader's zone; anything made to send is UTC.
+    dr.utcTimes = !dr.ownPage(model);
     var verdict = dealVerdict(model);
-    var trust = dr.trust(model, verdict);
-    var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1" }, [
+    var checks = dr.checkList(model);
+    var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
+    var callout = dr.callout(model, verdict);
+    var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
       dr.surfaceHeader(model),
-      dr.sharedLine(model),
-      // Verdict and facts: the sentence, the amount, the item, then the cards (payment, the other side, status, the window).
-      d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict, trust.warnings), dr.surfaceCards(model, verdict)]),
-      // An audit copy's own panel is a fact about the copy (#539): it sits with the facts.
-      model.audience === "audit" ? dr.auditPanel(model) : null,
-      trust.node,
-      dr.notProven(model, verdict),
-      dr.surfaceFooter(model),
+      dr.asOfBar(model),
+      dr.partyLine(model),
+      d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
+      dr.tiles(model, verdict),
+      callout,
+      dr.badges(checks, verdict),
+      dr.mainAction(model),
+      dr.timeline(model, "content"),
+      model.sealed_steps.some(function (s) { return s.leg !== null; }) ? dr.timeline(model, "payment_steps") : null,
+      dr.trustSection(model, checks, verdict),
+      dr.paymentNote(model),
+      dr.closing(model, checks, verdict),
     ])];
-    var parts = {
-      content: [dr.timeline(model, "content"), dr.elseHere(model)],
-      payment_steps: model.sealed_steps.some(function (s) { return s.leg !== null; }) ? [dr.timeline(model, "payment_steps")] : [],
-      // Checks: the stamps, capsulectl's answer per check, then every sealed record for checkers, the ladder of
-      // rungs as the page drew them before, and the report's grounds.
-      checks: [d.el("h4", { class: "cv-rcpt-h" }, [w("technical.checks")]), dr.stamps(model), dr.proofPanel(model),
-        // The one place that names the tool: nothing above "For checkers" does (#549). The line says which tool the
-        // verifier is, then the command to run it.
-        dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
-        // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
-        // detail: the core moves its card into this slot, right after "For checkers", so it opens and closes with
-        // Technical details (#549).
-        dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
-        dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model, true), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model)),
-    };
-    var technical = [];
-    ORDER.technical.forEach(function (part) { technical = technical.concat(parts[part]); });
+    var technical = [dr.elseHere(model),
+      dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
+      // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
+      // detail: the core moves its card into this slot, right after "For checkers" (#549).
+      dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
+      dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model, false), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model));
     var open = depth === "L1" || depth === "L2";
     return [
       d.el("div", { "data-level": "L0" }, l0),
@@ -6362,14 +6424,12 @@
         drawCarrier = mark === "report" || mark === "page" ? mark : null;
         var core = host.L2.previousElementSibling;
         drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
-        drawLocal = e.localTime && localFormat() !== null;
         var levels;
         try {
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
         } finally {
           drawCarrier = null;
           drawCore = null;
-          drawLocal = false;
         }
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several

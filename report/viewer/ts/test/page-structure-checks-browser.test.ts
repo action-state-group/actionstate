@@ -116,7 +116,15 @@ const REQUIRES: Record<string, readonly string[]> = Object.fromEntries([
     ["V2", "V5", "V6", "V7", "V11", "V12"].concat(
       ["person-own", "node-own"].includes(n) ? ["V9"] : [],
     ),
-  ]),
+  ]), // The R1 receipt (x-deal-v1) in every mode with a fixture (#556 step 2): rows, the trust section, badges and the
+  // headline are its template's markup. V12 has nothing to check on them: a verifier's pass is ◐ reported, and only a
+  // check this page ran is ✓ passed (§3, #581).
+  ...[
+    "receipt deal/v1 / ruled-dispute",
+    "receipt deal/v1 / keep-copy",
+    "receipt deal/v1 / counterparty-copy",
+    "receipt deal/v1 / view-model/adjudicator-copy",
+  ].map((n) => [n, ["V2", "V5", "V6", "V7"]]),
 ]);
 // The contract report (#556, step C): a trust section, rows that open one level.
 for (const name of [

@@ -61,5 +61,9 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "receipt_page.ladder.inclusion": "each record's place in the log",
   "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.",
   "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.",
-  "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”."
+  "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”.",
+  "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
+  "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
+  "deal.proof.witness.note.adjudicator.buyer": "This file does not link to the buyer's History card. If you have it, a witness's time stamp may be in its checkpoint.",
+  "deal.proof.witness.note.adjudicator.seller": "This file does not link to the seller's History card. If you have it, a witness's time stamp may be in its checkpoint."
 };

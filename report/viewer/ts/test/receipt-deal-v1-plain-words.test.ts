@@ -27,23 +27,21 @@ const PACK = JSON.parse(
 const entries = (PACK as { entries?: Record<string, string> }).entries ?? PACK;
 
 describe("the x-deal-v1 receipt explains its dates and terms", () => {
-  it("labels the Status card's time as the holder's own, not the steps'", async () => {
+  it("labels the as-of bar's time as the copy's own, in the holder's zone on a private page and UTC on one made to send", async () => {
     let seen = 0;
     for (const fixture of FIXTURES) {
       for (const carrier of CARRIERS) {
         const root = await drawPage(fixture, carrier);
-        const card = Array.from(
-          root.querySelectorAll<HTMLElement>("[data-card-status]"),
-        )[0]?.closest(".cv-rcpt-card, [data-card]");
-        if (!card) continue;
-        const text = card.textContent ?? "";
+        const bar = root.querySelector<HTMLElement>('[data-surface="asof"]');
+        if (!bar) continue;
+        const text = bar.textContent ?? "";
         const where = `${fixture.name} / ${carrier}`;
         expect(text, where).not.toMatch(/\bAs of\b/);
-        // Every status card that shows a time says what the time is.
-        if (card.querySelector("[data-time]") === null) continue;
+        // Every time the bar shows says whose copy it is and that a newer one may show more.
+        if (bar.querySelector("[data-time]") === null) continue;
         seen += 1;
-        expect(text, where).toContain("Status worked out at");
-        expect(text, where).toContain("This is not when the steps happened.");
+        expect(text, where).toMatch(/^(Your|This) copy as of /);
+        expect(text, where).toContain("A newer copy may show more.");
       }
     }
     expect(seen).toBeGreaterThan(0);
@@ -68,7 +66,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       if (/History card/.test(text)) {
         seen += 1;
         expect(text, fixture.name).toMatch(
-          /does not link to (a|the holder's) History card/,
+          /does not link to (a|the (holder|buyer|seller)'s) History card/,
         );
       }
     }
@@ -87,11 +85,11 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         const where = `${fixture.name} / ${carrier}`;
         expect(text, where).not.toMatch(/\bseq \d/);
         expect(text, where).not.toMatch(/\bleaf \d/);
-        for (const m of text.matchAll(/Checkpointed(?! through)/g)) {
+        for (const m of text.matchAll(/Checkpointed/g)) {
           checkpointed += 1;
-          // The stamp's own gloss, or the shared gloss under the trust line (#448, trust.rewritten.gloss).
+          // The row's own gloss ("Checkpointed: the log's signed summary covers every step", or through step k of n).
           expect(text.slice(m.index!, m.index! + 60), where).toMatch(
-            /^Checkpointed: (the log's signed summary|logged, so a later change would show)/,
+            /^Checkpointed(: (the log's signed summary|logged, so a later change would show)| through step \d+ of \d+: the log's signed summary)/,
           );
         }
         for (const lede of Array.from(

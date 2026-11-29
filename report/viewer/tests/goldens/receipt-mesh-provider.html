@@ -229,45 +229,28 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-tag--private { background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); }
 [data-receipt-module] .cv-rcpt-button { display: inline-block; border-radius: var(--cv-radius); padding: 0.5rem 0.875rem; font-weight: 600; text-decoration: none; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
 [data-receipt-module] .cv-rcpt-button--primary { background: var(--cv-color-accent); color: #ffffff; }
-[data-receipt-module] .cv-rcpt-panel { background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: calc(var(--cv-radius) * 2); padding: 1rem 1.125rem; min-width: 0; }
+[data-receipt-module] .cv-rcpt-panel { background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: calc(var(--cv-radius) * 2); padding: 0.75rem 1rem; min-width: 0; }
 [data-receipt-module] .cv-rcpt-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: center; }
 [data-receipt-module] .cv-rcpt-top { display: flex; gap: 0.875rem; align-items: center; min-width: 0; }
 [data-receipt-module] .cv-rcpt-seal { flex: none; }
 [data-receipt-module] .cv-rcpt-headline { margin: 0; font-size: 1.5rem; line-height: 1.25; }
-[data-receipt-module] .cv-rcpt-amount { margin: 0.25rem 0 0; font-size: 2rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-mood { margin: 0.25rem 0 0; font-weight: 600; }
 [data-receipt-module] .cv-rcpt-lede { margin: 0.25rem 0 0.5rem; }
-[data-receipt-module] .cv-rcpt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-card { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; min-width: 0; }
 [data-receipt-module] .cv-rcpt-card__label, [data-receipt-module] .cv-rcpt-tile__label { font-size: var(--cv-font-size-sm); font-weight: 600; color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-card__value { font-size: var(--cv-font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
-[data-receipt-module] .cv-rcpt-card[data-card="other"] .cv-rcpt-card__value { font-size: var(--cv-font-size-md); font-weight: 600; }
 [data-receipt-module] .cv-rcpt-card__note, [data-receipt-module] .cv-rcpt-sub { display: block; font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); }
-[data-receipt-module] .cv-rcpt-stamps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-/* One round stamp per check: the disc is the stamp, the line under it says what the check found. Filled only for a
-   passed check; a partial one (covers some steps) keeps a ring and never fills; absent or unchecked is a dashed outline. */
-[data-receipt-module] .cv-rcpt-stamp { flex: 1 1 6.5rem; max-width: 9rem; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; font-size: var(--cv-font-size-sm); text-align: center; min-width: 0; }
-[data-receipt-module] .cv-rcpt-stamp__disc { box-sizing: border-box; width: 6.5rem; height: 6.5rem; border-radius: 50%; border: 3px dashed var(--cv-color-border); color: var(--cv-color-text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.375rem; }
-[data-receipt-module] .cv-rcpt-stamp--filled .cv-rcpt-stamp__disc { border-style: solid; border-color: var(--cv-color-positive-fg); background: var(--cv-color-positive-bg); color: var(--cv-color-positive-fg); }
-[data-receipt-module] .cv-rcpt-stamp--partial .cv-rcpt-stamp__disc, [data-receipt-module] .cv-rcpt-stamp--reported .cv-rcpt-stamp__disc { border-style: solid; border-color: var(--cv-color-positive-fg); color: var(--cv-color-positive-fg); }
-[data-receipt-module] .cv-rcpt-stamp--failed .cv-rcpt-stamp__disc { border-style: solid; border-color: var(--cv-color-negative-fg); background: var(--cv-color-negative-bg); color: var(--cv-color-negative-fg); }
-[data-receipt-module] .cv-rcpt-stamp__mark { font-size: var(--cv-font-size-lg); font-weight: 700; line-height: 1; }
-[data-receipt-module] .cv-rcpt-stamp--filled .cv-rcpt-stamp__mark::before { content: "\2713"; }
-[data-receipt-module] .cv-rcpt-stamp--partial .cv-rcpt-stamp__mark::before, [data-receipt-module] .cv-rcpt-stamp--reported .cv-rcpt-stamp__mark::before { content: "\25D0"; }
-[data-receipt-module] .cv-rcpt-stamp--failed .cv-rcpt-stamp__mark::before { content: "\2717"; }
-[data-receipt-module] .cv-rcpt-stamp__name { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-[data-receipt-module] .cv-rcpt-stamp__text { color: var(--cv-color-text); overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.875rem; align-items: start; }
 [data-receipt-module] .cv-rcpt-main, [data-receipt-module] .cv-rcpt-side { display: grid; gap: 0.875rem; min-width: 0; }
 [data-receipt-module] .cv-rcpt-h { margin: 0 0 0.25rem; font-size: var(--cv-font-size-lg); }
 [data-receipt-module] .cv-rcpt-h4 { font-weight: 600; margin-bottom: 0.25rem; }
 [data-receipt-module] .cv-rcpt-steps { list-style: none; margin: 0.5rem 0 0; padding: 0; }
 [data-receipt-module] .cv-rcpt-step { border-top: 1px solid var(--cv-color-border); }
-[data-receipt-module] .cv-rcpt-step summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.625rem; align-items: center; padding: 0.625rem 0; cursor: pointer; list-style: none; }
+[data-receipt-module] .cv-rcpt-step summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.625rem; align-items: center; padding: 0.4rem 0; cursor: pointer; list-style: none; }
 [data-receipt-module] .cv-rcpt-step__n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); font-size: var(--cv-font-size-sm); font-weight: 700; }
 [data-receipt-module] .cv-rcpt-step__title { font-weight: 600; overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-step__time { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); white-space: nowrap; }
-[data-receipt-module] .cv-rcpt-step__drawer { padding: 0 0 0.75rem 2.125rem; }
+[data-receipt-module] .cv-rcpt-step__drawer { padding: 0 0 0.5rem 2.125rem; }
 [data-receipt-module] .cv-rcpt-fields { display: grid; gap: 0.25rem; margin: 0; }
 [data-receipt-module] .cv-rcpt-field { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-field dt { color: var(--cv-color-text-muted); }
@@ -289,7 +272,40 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-list li { margin: 0.125rem 0; }
 [data-receipt-module] .cv-rcpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-tile { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; }
-[data-receipt-module] .cv-rcpt-footer { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+/*
+ * The R1 template (#556 step 2): as-of bar, party line, tiles (two by two on a phone, four in a row on a laptop),
+ * one amber callout, three badges, the full-width main action in the main column, the trust pills, the closing line.
+ */
+[data-receipt-module] .cv-rcpt-asof, [data-receipt-module] .cv-rcpt-party { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-party { color: inherit; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-hero { display: block; }
+[data-receipt-module] .cv-rcpt-seal { width: 48px; height: 48px; }
+[data-receipt-module] .cv-rcpt-headline--done { color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-headline--against { color: var(--cv-color-caution-fg); }
+[data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-receipt-module] .cv-rcpt-callout { border-left: 4px solid var(--cv-color-caution-fg); background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); border-radius: var(--cv-radius); padding: 0.625rem 0.875rem; }
+[data-receipt-module] .cv-rcpt-callout p { margin: 0; }
+[data-receipt-module] .cv-rcpt-callout__head { font-weight: 700; }
+[data-receipt-module] .cv-rcpt-badges, [data-receipt-module] .cv-rcpt-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-badge, [data-receipt-module] .cv-rcpt-pill { border-radius: var(--cv-radius-pill); padding: 0.125rem 0.625rem; font-size: var(--cv-font-size-sm); font-weight: 600; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); }
+[data-receipt-module] .cv-rcpt-badge--passed, [data-receipt-module] .cv-rcpt-pill--passed { background: var(--cv-color-positive-bg); color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-badge--reported, [data-receipt-module] .cv-rcpt-pill--reported { background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
+[data-receipt-module] .cv-rcpt-badge--failed, [data-receipt-module] .cv-rcpt-pill--failed { background: var(--cv-color-negative-bg); color: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-action { display: grid; gap: 0.25rem; }
+[data-receipt-module] .cv-rcpt-button--block { display: block; width: 100%; box-sizing: border-box; text-align: center; }
+[data-receipt-module] .cv-rcpt-action .cv-muted { margin: 0; }
+[data-receipt-module] .cv-rcpt-unit { font-weight: 400; }
+[data-receipt-module] .cv-rcpt-money { overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-mark--passed { color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-mark--failed { color: var(--cv-color-negative-fg); }
+/* A checker's tables and raw records scroll inside their own box, so every toggle open stays within 15 phone screens (V4). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] .cv-table-wrap { max-height: 20rem; overflow: auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-checked { max-height: 40rem; overflow: auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-raw { max-height: 12rem; overflow: auto; margin: 0; }
+[data-receipt-module] .cv-rcpt-closing { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+@media (min-width: 721px) {
+  [data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 720px) {
   [data-receipt-module] .cv-rcpt-hero, [data-receipt-module] .cv-rcpt-grid { grid-template-columns: minmax(0, 1fr); }
   [data-receipt-module] .cv-rcpt-step__drawer { padding-left: 0; }
@@ -297,5 +313,4 @@ body.cv-kit { margin: 0; }
   [data-receipt-module] .cv-rcpt-step__time { grid-column: 2; white-space: normal; }
   [data-receipt-module] .cv-rcpt-field { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
-[data-receipt-module] .cv-rcpt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style></head><body class="cv-kit"><main class="cv-page"><div class="cv-kit" data-receipt-module="capsuleviewer.receipt.provider/v0"><div data-level="L0"><h2><span data-src="pack" data-key="provider.title" data-when="checked:provider-state#">Your receipt for an exchange you served</span></h2><div class="cv-provider-receipt" data-module="capsuleviewer.receipt.provider/v0"><p data-provider="own-half"><span data-src="pack" data-key="provider.own_half">This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.</span></p><p data-provider="no-content"><span data-src="pack" data-key="provider.no_content" data-when="checked:provider-state#">It names the model and what was received. It holds no request or response text.</span></p><div class="cv-metrics-wrap" data-cv="metric-grid"><dl class="cv-metrics"><div class="cv-metric"><dt class="cv-metric__label"><span data-src="pack" data-key="provider.model" data-when="checked:provider-state#">Model served</span></dt><dd class="cv-metric__value"><span data-src="field" data-ptr="record:943636c8ec93ae8d3d8251f079c5105ac01fdb2aa18ff0ce3958470dbc563a5e#/record/model_attestation/model_id" data-fmt="token">m</span></dd></div><div class="cv-metric"><dt class="cv-metric__label"><span data-src="pack" data-key="provider.served_at" data-when="checked:provider-state#">Served at</span></dt><dd class="cv-metric__value"><span data-src="field" data-ptr="record:943636c8ec93ae8d3d8251f079c5105ac01fdb2aa18ff0ce3958470dbc563a5e#/record/timestamp" data-derive="provider_utc" data-time="2026-10-30T19:50:00Z">Oct 30, 2026, 19:50 UTC</span></dd></div><div class="cv-metric"><dt class="cv-metric__label"><span data-src="pack" data-key="provider.total">Received in total</span></dt><dd class="cv-metric__value"><span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/settlement/received record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/settlement/received" data-derive="provider_total">1,990 msat</span></dd></div></dl></div><p class="cv-muted" data-provider="minute"><span data-src="pack" data-key="provider.minute_note">Records keep the time to the minute.</span></p><p class="cv-muted" data-provider="records"><span data-src="pack" data-key="provider.records_note" data-when="checked:provider-state#">The exchange and each payment are records of their own, listed below.</span></p><p data-provider="exchange-record"><span data-src="pack" data-key="provider.exchange_record">Exchange record</span> <span class="cv-mono"><span data-src="field" data-ptr="record:943636c8ec93ae8d3d8251f079c5105ac01fdb2aa18ff0ce3958470dbc563a5e#/record/capsule_id" data-fmt="prefix16">943636c8ec93ae8d</span></span></p><details class="cv-drilldown" data-cv="drilldown" open=""><summary><span data-src="pack" data-key="provider.received_count">Received (<span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/capsule_id record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/capsule_id" data-derive="ref_count" data-ph="count">2</span>)</span></summary><div class="cv-drilldown__body"><div class="cv-table-wrap" data-cv="data-table"><table class="cv-table"><thead><tr><th scope="col"><span data-src="pack" data-key="provider.payment_hash">Payment hash</span></th><th scope="col"><span data-src="pack" data-key="provider.payment_record">Payment record</span></th><th scope="col"><span data-src="pack" data-key="provider.received">Received</span></th><th scope="col"><span data-src="pack" data-key="provider.fee">Fee for receiving</span></th></tr></thead><tbody><tr><td data-label="Payment hash"><span class="cv-mono"><span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/settlement/payment_ref/value" data-fmt="token">8437d5a5e0c5aa3304c0e0d17288cd504593ca7e560e3691a30739f1725ee7c5</span></span></td><td data-label="Payment record"><span class="cv-mono"><span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/capsule_id" data-fmt="prefix16">9fd38c9cc9a2d84a</span></span></td><td data-label="Received"><span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/settlement/received" data-derive="provider_amount">995 msat</span></td><td data-label="Fee for receiving"><span data-src="field" data-ptr="record:9fd38c9cc9a2d84a876abc2c325156083a70c437a73fb23897f9d6e072a5afde#/record/settlement/receive_fee" data-derive="provider_amount">5 msat</span></td></tr><tr><td data-label="Payment hash"><span class="cv-mono"><span data-src="field" data-ptr="record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/settlement/payment_ref/value" data-fmt="token">59c0c4d2859c994004ad65ce13831b9cdaf688828d6c9f08cdb06f1bda9f15dd</span></span></td><td data-label="Payment record"><span class="cv-mono"><span data-src="field" data-ptr="record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/capsule_id" data-fmt="prefix16">5cd79a2e1d368d41</span></span></td><td data-label="Received"><span data-src="field" data-ptr="record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/settlement/received" data-derive="provider_amount">995 msat</span></td><td data-label="Fee for receiving"><span data-src="field" data-ptr="record:5cd79a2e1d368d4126c8710bd68eb209f811d417f2e95d15f45365c0104be8c0#/record/settlement/receive_fee" data-derive="provider_amount">5 msat</span></td></tr></tbody></table></div></div></details></div></div></div></main></body></html>

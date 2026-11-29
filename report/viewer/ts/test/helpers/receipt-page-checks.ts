@@ -32,23 +32,23 @@ const COMMON = {
   outcome: "[data-top-line]",
 } as const;
 export const V1_FIELDS: Record<string, Record<string, string>> = {
-  "keep copy": { ...COMMON, "other-party": '[data-card="other"]' },
+  "keep copy": { ...COMMON, "other-party": '[data-surface="party"]' },
   "counterparty copy": {
     ...COMMON,
-    amount: "[data-verdict-amount]",
-    "leaves-out": "[data-shared]",
+    amount: '[data-tile="amount"]',
+    "leaves-out": '[data-surface="party"]',
   },
   "ruled dispute": {
     ...COMMON,
-    amount: "[data-verdict-amount]",
-    "other-party": '[data-card="other"]',
+    amount: '[data-tile="amount"]',
+    "other-party": '[data-surface="party"]',
   },
   "audit copy": {
     ...COMMON,
-    item: "[data-hero-item]",
+    item: '[data-tile="item"]',
     "leaves-out": "[data-audit]",
   },
-  "countersigned copy": { ...COMMON, "other-party": '[data-card="other"]' },
+  "countersigned copy": { ...COMMON, "other-party": '[data-surface="party"]' },
 };
 
 export interface Measured {

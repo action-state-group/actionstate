@@ -65,7 +65,8 @@ async function page(
   return root;
 }
 const item = (root: HTMLElement): string | null =>
-  root.querySelector("[data-hero-item]")?.textContent ?? null;
+  root.querySelector("[data-tile='item'] .cv-rcpt-card__value")?.textContent ??
+  null;
 
 describe("#461: the item from the holder's own sealed offer, on a page", () => {
   it("the real offer the agreement cites: the hero names its item", async () => {
@@ -74,8 +75,10 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     });
     expect(root.querySelector("[data-receipt-surface]")).not.toBeNull();
     expect(item(root)).toBe(ITEM);
-    // Inside the hero, under the top line; no seller is named.
-    expect(root.querySelector(".cv-rcpt-hero [data-hero-item]")).not.toBeNull();
+    // In the Item tile, under the verdict; no seller is named.
+    expect(
+      root.querySelector("[data-surface='tiles'] [data-tile='item']"),
+    ).not.toBeNull();
   });
 
   it("no offer given: no item, quantity or total, and the rest of the receipt is unchanged", async () => {
@@ -85,15 +88,12 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
       dealOffer: data("offer.json"),
     });
     // The offer's quantity and total, under the item (#487).
-    expect(withOffer.querySelector("[data-hero-terms]")?.textContent).toBe(
-      "Quantity: 200 · Total: 60.00 USD",
-    );
-    expect(without.querySelector("[data-hero-terms]")).toBeNull();
-    withOffer.querySelector("[data-hero-item]")?.remove();
-    withOffer.querySelector("[data-hero-terms]")?.remove();
-    // The offer also answers the trust line's third question (As offered / No offer in this copy), by design (#448).
-    withOffer.querySelector('[data-trust="as_offered"]')?.remove();
-    without.querySelector('[data-trust="as_offered"]')?.remove();
+    expect(
+      withOffer.querySelector("[data-tile='item'] .cv-rcpt-card__note")
+        ?.textContent,
+    ).toBe("Quantity: 200 · Total: 60.00 USD");
+    expect(without.querySelector("[data-tile='item']")).toBeNull();
+    withOffer.querySelector("[data-tile='item']")?.remove();
     expect(withOffer.innerHTML).toBe(without.innerHTML);
   });
 
@@ -166,7 +166,7 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     const id = String((pair["record"] as Obj)["capsule_id"]);
     expect(
       root
-        .querySelector("[data-hero-item] [data-ptr]")
+        .querySelector("[data-tile='item'] [data-ptr]")
         ?.getAttribute("data-ptr"),
     ).toBe(`record:${id}#/agent_input/body/terms/item`);
     // The anti-hardcode check reads that source back from the copy.

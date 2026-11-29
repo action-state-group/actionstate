@@ -3910,7 +3910,16 @@ function receiptCoreOf(
   const book = ownPage ? bookWitnessOf(pass) : undefined;
   return {
     reading: pass,
-    ...(book === undefined ? {} : { bookWitness: book }),
+    // Marked for the x-deal-v1 receipt, whose witness line says one zone (D1); the frozen x-deal-v0 receipts keep theirs.
+    ...(book === undefined
+      ? {}
+      : {
+          bookWitness:
+            book.status === "verified" &&
+            module.manifest.id === "capsuleviewer.receipt.deal/v1"
+              ? { ...book, r1: true }
+              : book,
+        }),
     shared:
       audience === "counterparty" ||
       audience === "adjudicator" ||
@@ -3981,9 +3990,12 @@ function bookWitnessLine(book: BookWitness): HTMLElement {
   }
   const mark = "\u0000";
   const [before, ...after] = receiptWord(
-    book.independent === false
-      ? "rung.book_witnessed_not_listed"
-      : "rung.book_witnessed",
+    // The x-deal-v1 receipt says one zone (D1, ruled u660): no UTC clock beside the reader's own time.
+    `${
+      book.independent === false
+        ? "rung.book_witnessed_not_listed"
+        : "rung.book_witnessed"
+    }${book.status === "verified" && book.r1 === true ? ".deal_v1" : ""}`,
     {
       witness: book.witness,
       utc: utcClock(book.at),

@@ -153,7 +153,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
       ["ruling", "Final ruling on delivery: not met, against the seller"],
       ["statement", "You recorded that the ruling on delivery reached you"],
       // The payment steps are their own part of Technical details (#448).
-      ["settle", "Payment recorded as settled: 1,000 msat"],
+      ["settle", "Payment recorded as settled: 1,000 msat · 1 sat"],
     ]);
     // The ruling is not one of the bundle's records: its raw record is the module's, at L2.
     expect(
@@ -245,15 +245,21 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     expect(fields).toContain("Statement it citesnot in this copy");
   });
 
+  // The state tile of a keep copy: its label and its value.
   const cardStatus = (root: HTMLElement) =>
-    root.querySelector('[data-card="status"] [data-card-status]')?.textContent;
+    [
+      root.querySelector('[data-tile="state"] .cv-rcpt-card__label')
+        ?.textContent,
+      root.querySelector('[data-tile="state"] .cv-rcpt-card__value')
+        ?.textContent,
+    ].join(" ");
 
   it("says the ruled outcome as the Status card's headline, never 'Agreement: started' (#538)", async () => {
     const root = await page(ruledBundle(), ruledReport());
     expect(root.querySelector("[data-top-line]")?.textContent).toBe(
       "Ruled: Delivery not met",
     );
-    expect(cardStatus(root)).toBe("Ruled not met");
+    expect(cardStatus(root)).toBe("Ruled Not met");
     // The agreement's start stays where it is a fact: the checkers' line.
     expect(root.querySelector("[data-deal-state]")?.textContent).toBe(
       "Agreement: started",
@@ -262,11 +268,14 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
 
   it("says each amount once, in its recorded asset", async () => {
     const root = await page(ruledBundle(), ruledReport());
+    // The recorded unit first, the other beside it in grey (D2); never summed or converted across legs.
     expect(
-      root.querySelector('[data-card="paid"] .cv-rcpt-card__value')
+      root.querySelector('[data-tile="amount"] .cv-rcpt-card__value')
         ?.textContent,
-    ).toBe("1,000 msat");
-    expect(root.textContent).not.toMatch(/\b1 sat\b/);
+    ).toBe("1,000 msat · 1 sat");
+    expect(
+      root.querySelector('[data-tile="amount"] .cv-rcpt-unit')?.textContent,
+    ).toBe("1 sat");
   });
 
   it("a forged book pair under a bundle record's Capsule id is refused", async () => {
@@ -481,10 +490,10 @@ describe("the deal model: a full adjudicator copy (evidencebook#861)", () => {
     mod.render(m, { L0, L1: document.createElement("div"), L2, depth: "L2" });
     // A statement that names a ruling and states a term says both.
     expect(
-      L2.querySelector(`[data-step-record="${RECEIVED}"] .cv-rcpt-step__title`)
+      L0.querySelector(`[data-step-record="${RECEIVED}"] .cv-rcpt-step__title`)
         ?.textContent,
     ).toBe(
-      "The other side recorded that the ruling on delivery reached them · The other side said: Delivery: not met",
+      "The seller recorded that the ruling on delivery reached them · The seller said: Delivery: not met",
     );
     const raw = L2.querySelectorAll(`[data-book-record="${RECEIVED}"]`);
     expect(raw).toHaveLength(1);
@@ -650,14 +659,17 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       return L0;
     };
     const carried = await draw(withOffer(sentPair(), "counterparty"));
-    expect(carried.querySelector("[data-hero-item]")?.textContent).toContain(
-      ITEM,
-    );
+    expect(
+      carried.querySelector("[data-tile='item'] .cv-rcpt-card__value")
+        ?.textContent,
+    ).toContain(ITEM);
     const given = read("offer", "keep-copy.bundle.json");
     content(given)["audience"] = "counterparty";
     given["records"] = [];
     const side = await draw(given, { deal_offer: offer() });
-    expect(side.querySelector("[data-hero-item]")).toBeNull();
+    expect(
+      side.querySelector("[data-tile='item'] .cv-rcpt-card__value"),
+    ).toBeNull();
   });
 
   it("the carried offer adds only the item line and its quantity and price: none of its times is drawn (u239)", async () => {
@@ -670,11 +682,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       const out = ["L0", "L1", "L2"].map(() => document.createElement("div"));
       mod.render(m, { L0: out[0]!, L1: out[1]!, L2: out[2]!, depth: "L2" });
       out.forEach((el) =>
-        el
-          .querySelectorAll(
-            "[data-hero-item], [data-hero-terms], [data-trust='as_offered']",
-          )
-          .forEach((n) => n.remove()),
+        el.querySelectorAll("[data-tile='item']").forEach((n) => n.remove()),
       );
       return out.map((el) => el.innerHTML).join("\n");
     };
@@ -704,10 +712,13 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       return L0;
     };
     const line = (root: HTMLElement): string | null =>
-      root.querySelector("[data-hero-terms]")?.textContent ?? null;
+      root.querySelector("[data-tile='item'] .cv-rcpt-card__note")
+        ?.textContent ?? null;
     const values = (root: HTMLElement): (string | null)[][] =>
       Array.from(
-        root.querySelectorAll("[data-hero-terms] [data-src='field']"),
+        root.querySelectorAll(
+          "[data-tile='item'] .cv-rcpt-card__note [data-src='field']",
+        ),
       ).map((e) => [e.getAttribute("data-ptr"), e.getAttribute("data-fmt")]);
     // The copy given *o* beside it (capsulectl's deal_offer), its agreement citing *o*.
     const sideInput = (o: Obj, audience: string): Obj => {
@@ -721,7 +732,10 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       const root = await draw(sideInput(offer(), "keep"), {
         deal_offer: offer(),
       });
-      expect(root.querySelector("[data-hero-item]")?.textContent).toBe(ITEM);
+      expect(
+        root.querySelector("[data-tile='item'] .cv-rcpt-card__value")
+          ?.textContent,
+      ).toBe(ITEM);
       expect(line(root)).toBe("Quantity: 200 · Total: 60.00 USD");
       expect(values(root)).toEqual([
         ["report:deal_offer#/body/terms/quantity", "text"],
@@ -739,7 +753,9 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       const side = await draw(sideInput(offer(), "counterparty"), {
         deal_offer: offer(),
       });
-      expect(side.querySelector("[data-hero-terms]")).toBeNull();
+      expect(
+        side.querySelector("[data-tile='item'] .cv-rcpt-card__note"),
+      ).toBeNull();
     });
 
     it("an offer without them draws neither, and one without a price draws the quantity alone", async () => {
@@ -750,7 +766,7 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       expect(
         (
           await draw(sideInput(bare, "keep"), { deal_offer: bare })
-        ).querySelector("[data-hero-terms]"),
+        ).querySelector("[data-tile='item'] .cv-rcpt-card__note"),
       ).toBeNull();
       const q = offer();
       delete ((q["body"] as Obj)["terms"] as Obj)["price_minor"];

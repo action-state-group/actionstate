@@ -422,7 +422,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")} (14:41:19 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
+      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
       "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
@@ -631,7 +631,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(framed.textContent).not.toContain(HEADER);
   });
 
-  it("the page's times are the reader's own, deadlines with UTC beside them (#423)", async () => {
+  it("the page's times are the reader's own, one zone each: a deadline says the reader's zone only, as D1 rules (u660, after #423)", async () => {
     const root = await page(report());
     const asOf = root.querySelector("[data-as-of]");
     expect(asOf?.querySelector("[data-time]")?.getAttribute("data-time")).toBe(
@@ -639,8 +639,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     );
     expect(asOf?.textContent).toContain(local("2026-09-27T18:00:00Z"));
     const text = root.textContent ?? "";
-    expect(text).toContain(deadline("2026-11-01T23:59:59Z"));
-    expect(text).toContain(deadline("2026-11-04T23:59:59Z"));
+    expect(text).toContain(local("2026-11-01T23:59:59Z"));
+    expect(text).toContain(local("2026-11-04T23:59:59Z"));
+    expect(text).not.toContain(`${local("2026-11-01T23:59:59Z")} (23:59 UTC)`);
     expect(text).not.toContain("2026-11-01T23:59:59Z");
   });
 

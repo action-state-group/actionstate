@@ -98,9 +98,9 @@ const problemsOf = (p: { regions: HTMLElement[]; inputs: Inputs }) =>
 describe("the anti-hardcode check refuses text that is not the pack's or the copy's", () => {
   it("a value hardcoded in place of the one its source holds", async () => {
     const p = await ruledPage();
-    // The payment card's amount, still marked with its source, but its text fixed.
+    // The amount tile's amount, still marked with its source, but its text fixed.
     const amount = p.regions[0]!.querySelector(
-      '[data-card="paid"] .cv-rcpt-card__value [data-ptr]',
+      '[data-tile="amount"] .cv-rcpt-card__value [data-ptr]',
     )!;
     amount.textContent = "1,000 msat ";
     expect(problemsOf(p).join("\n")).toMatch(/amount of record:.* gives/);
@@ -257,6 +257,24 @@ describe("the formatters a value's text comes from", () => {
     expect(f["second"]!("2026-11-27")).toBe("2026-11-27");
     expect(f["second"]!("not a time")).toBe("not a time");
   });
+  it("other_unit: the other unit of a recorded msat or sat amount, never a conversion of anything else (D2)", () => {
+    const btc = (value: string, assetScale: number) => ({
+      value,
+      assetCode: "BTC",
+      assetScale,
+    });
+    expect(f["other_unit"]!(btc("1000", 11))).toBe("1 sat");
+    expect(f["other_unit"]!(btc("2000", 11))).toBe("2 sats");
+    expect(f["other_unit"]!(btc("995", 11))).toBe("0.995 sats");
+    expect(f["other_unit"]!(btc("1500", 11))).toBe("1.5 sats");
+    expect(f["other_unit"]!(btc("1234567", 11))).toBe("1,234.567 sats");
+    expect(f["other_unit"]!(btc("3", 8))).toBe("3,000 msat");
+    expect(f["other_unit"]!(btc("1000", 9))).toBe("");
+    expect(
+      f["other_unit"]!({ value: "4500", assetCode: "USD", assetScale: 2 }),
+    ).toBe("");
+    expect(f["other_unit"]!(btc("1.5", 11))).toBe("");
+  });
   it("utc_minutes and proof_file", () => {
     expect(f["utc_minutes"]!("2026-11-27T18:56:20Z")).toBe("18:56 UTC");
     expect(f["proof_file"]!("deal-a34da1fe7277a53b")).toBe(
@@ -273,6 +291,7 @@ describe("the formatters a value's text comes from", () => {
       "json",
       "json_timeless",
       "kit",
+      "other_unit",
       "outcome",
       "outcome_lower",
       "prefix16",
@@ -295,6 +314,7 @@ describe("the formatters a value's text comes from", () => {
       "named",
       "opposite",
       "ordinal",
+      "tally",
     ]);
   });
 });
@@ -483,7 +503,7 @@ describe("a differential pair differs on the page exactly where its one member d
 describe("the check reads relations and rarer lines too", () => {
   it("a statement's named record re-pointed at another record the copy holds fails", async () => {
     const p = await ruledPage();
-    const node = p.regions[2]!.querySelector('[data-derive="named"]')!;
+    const node = p.regions[0]!.querySelector('[data-derive="named"]')!;
     const [digest, target] = node.getAttribute("data-ptr")!.split(" ");
     // Another record the copy holds: the dispute.
     const other =
@@ -610,11 +630,10 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         expect(page).not.toMatch(
           /Only your side|Private: your copy|Order receipt|Sale receipt/,
         );
-        // The stamps are in Technical details (#448), the L2 region.
+        // The witness row of the trust section says the copy leaves the time out (never "not witnessed").
         expect(
-          moduleRegions(root)[2]!.querySelector('[data-stamp="time_stamped"]')!
-            .textContent,
-        ).toContain("Left out of this copy");
+          region.querySelector('[data-trust-row="witnesses"]')!.textContent,
+        ).toContain("left out of this copy");
       });
     }
   }
@@ -628,7 +647,7 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
         ] !== undefined;
       const line = region.querySelector('[data-audit="offer-left-out"]');
       expect(line !== null, f.name).toBe(!carried);
-      expect(region.querySelector("[data-hero-item]") !== null, f.name).toBe(
+      expect(region.querySelector('[data-tile="item"]') !== null, f.name).toBe(
         carried,
       );
       if (line)
