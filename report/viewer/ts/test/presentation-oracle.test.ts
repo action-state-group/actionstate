@@ -204,4 +204,4 @@ it("the descriptor picks the old control flow's module for every fixture and eve
   console.info(
     `presentation oracle: ${cases.length} bundles; by old branch: ${JSON.stringify(Object.fromEntries(seen))}`,
   );
-}, 600_000);
+});

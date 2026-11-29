@@ -14,6 +14,7 @@ import { JSDOM } from "jsdom";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // Calendar and by-period views (capsule-viewer#120) in a real browser: the
 // committed month bundle and view entries, drawn by the page runtime under the page's CSP, the same with
@@ -21,7 +22,6 @@ import { buildPresentation } from "../src/presentation-builder.js";
 // px), where every view fits the page: its table scrolls inside its own
 // container, not the page.
 
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 const host = new JSDOM();
 globalThis.document = host.window.document;
 globalThis.HTMLElement = host.window.HTMLElement;
@@ -53,7 +53,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-views-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
         bundle: true,
@@ -65,12 +65,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function open(
       file: string,
@@ -178,7 +178,6 @@ describe.skipIf(executablePath === undefined)(
         expect(run.values).toEqual(runs[0]!.values);
       }
       for (const phone of runs.slice(3)) expect(phone.fits).toBe(true);
-    }, 120_000);
+    });
   },
-  120_000,
 );

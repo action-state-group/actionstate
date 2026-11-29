@@ -15,14 +15,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { verifyBundle } from "@action-state-group/agent-action-capsule";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The offline page must hand its runtime the bundle any JSON reader sees
 // (#109). Written as a JavaScript object literal, a "__proto__" member set
 // the object's prototype instead: the member vanished from what the page
 // verified, and its value showed through as inherited fields. These tests
 // load emitted pages in a real browser, like the other *-browser tests.
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 function browserPath(): string | undefined {
   const candidates = [
@@ -64,7 +63,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-proto-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: ["src/browser.ts"],
         bundle: true,
@@ -76,14 +75,14 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") {
         rmSync(directory, { recursive: true, force: true });
       }
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function open(html: string): Promise<{
       page: Page;

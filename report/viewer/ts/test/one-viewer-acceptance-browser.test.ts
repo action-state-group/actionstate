@@ -45,6 +45,7 @@ import {
   type Obj,
   type PageCase,
 } from "./helpers/one-viewer-pages.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 function browserPath(): string | undefined {
   return [
@@ -629,12 +630,12 @@ describe.skipIf(executablePath === undefined)(
     let count = 0;
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-one-viewer-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
-    }, 60_000);
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, 60_000);
+    });
 
     async function open(c: PageCase) {
       const file = join(directory, `page-${count++}.html`);
@@ -895,7 +896,7 @@ describe.skipIf(executablePath === undefined)(
           .map((p) => `${p} :: ${k.violation} (${k.issue})`),
       );
       expect(stale).toEqual([]);
-    }, 300_000);
+    });
 
     // ---- the check fails where it should: each rule, on a real page with one thing changed.
     describe("the acceptance check refuses a page that breaks a point", () => {

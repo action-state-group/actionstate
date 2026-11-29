@@ -22,6 +22,7 @@ import type {
 } from "../src/presentation-registry.js";
 import type { DealReceiptEntry } from "../src/generic-report-view.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { WAIT_CEILING_MS } from "./helpers/hang-ceiling.js";
 
 type Obj = Record<string, unknown>;
 const data = (...parts: string[]): string =>
@@ -120,7 +121,7 @@ const settle = (scope: Element): Promise<void> =>
       )
         throw new Error("the receipt has not finished opening");
     },
-    { timeout: 10_000, interval: 5 },
+    { timeout: WAIT_CEILING_MS, interval: 5 },
   );
 
 describe("a deal line's receipt", () => {

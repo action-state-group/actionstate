@@ -17,6 +17,7 @@ import {
   escapeJsonForHtmlScript,
 } from "../src/emitter.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // capsule-viewer#228: a contract report whose claims are deals opens the 9b
 // receipt module from each deal line, in a real browser, offline, over the
@@ -26,8 +27,6 @@ import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 // compositions the Mesh capsules plugin built, so the page runs the real
 // module on real plugin output, not a stand-in. Like the other *-browser
 // tests, it is skipped where there is no Chromium.
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 function browserPath(): string | undefined {
   const candidates = [
@@ -87,7 +86,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-receipts-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: ["src/browser.ts"],
         bundle: true,
@@ -99,12 +98,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     /** The offline page for the deals Result with `receipts` and the deal-view module. */
     async function open(

@@ -202,4 +202,4 @@ it("the Go fragment encoder's differential vectors", async () => {
   if (process.env.UPDATE_PRESENTATION_GOLDENS === "1")
     writeFileSync(vectorsPath, text);
   expect(text).toBe(readFileSync(vectorsPath, "utf8"));
-}, 60_000);
+});

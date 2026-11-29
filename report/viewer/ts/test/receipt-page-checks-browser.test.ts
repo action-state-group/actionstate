@@ -35,6 +35,7 @@ import {
   type Measured,
   type Viewport,
 } from "./helpers/receipt-page-checks.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 function browserPath(): string | undefined {
   return [
@@ -164,12 +165,12 @@ describe.skipIf(executablePath === undefined)(
     let count = 0;
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-page-checks-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
-    }, 60_000);
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, 60_000);
+    });
 
     /** Opens `html` as a file page at the viewport, offline, fonts and the draw settled. */
     async function open(html: string, v: Viewport): Promise<Page> {
@@ -252,7 +253,7 @@ describe.skipIf(executablePath === undefined)(
             else unexpected.push(violation);
           }
           expect(unexpected, `${kind.name} at ${v.name} px`).toEqual([]);
-        }, 60_000);
+        });
       }
     }
 

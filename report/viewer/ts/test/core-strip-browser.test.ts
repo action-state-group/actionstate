@@ -15,13 +15,12 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The core strip (core-strip.ts, capsule-viewer#81) in a real browser: the
 // same counts with scripts off (the static page, opened with JavaScript
 // disabled), in print, and at a phone's width (390 CSS px), where the strip
 // fits the screen with no sideways scrolling.
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 // The static packaging renders at build time; in node it needs a document.
 const host = new JSDOM();
@@ -59,7 +58,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-strip-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
         bundle: true,
@@ -71,12 +70,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function open(
       file: string,
@@ -195,9 +194,8 @@ describe.skipIf(executablePath === undefined)(
         }
         expect(runs[0]!.tiles.length).toBeGreaterThanOrEqual(3);
         for (const phone of runs.slice(3)) expect(phone.fits).toBe(true);
-      }, 120_000);
+      });
   },
-  120_000,
 );
 
 // A module's content in a real browser, which lays the page out: content
@@ -212,7 +210,7 @@ describe.skipIf(executablePath === undefined)(
     let bundle: unknown;
 
     beforeAll(async () => {
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         stdin: {
           contents: [
@@ -243,11 +241,11 @@ describe.skipIf(executablePath === undefined)(
         )
       ).bundle;
       page = await browser.newPage({ viewport: { width: 800, height: 900 } });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     // Renders the Result bundle with a module that appends `html` to L0 and
     // `css` in a stylesheet, now or (`late`) on a timer; `pageCss` is the
@@ -343,7 +341,7 @@ describe.skipIf(executablePath === undefined)(
 
     it("a module that writes after the strip renders", async () => {
       expect(await render(HEADLINE)).toEqual({ kept: true, printed: true });
-    }, 60_000);
+    });
 
     it("one that lays its content over the strip is discarded", async () => {
       expect(
@@ -351,7 +349,7 @@ describe.skipIf(executablePath === undefined)(
           '<h1 style="position:relative;z-index:9;background:#fff;margin:-400px 0 0;padding:200px 0">98% resolved</h1>',
         ),
       ).toEqual({ kept: false, printed: true });
-    }, 60_000);
+    });
 
     it("one that lays its headline out ahead of the strip, on a host whose L0 is a flex column, is discarded", async () => {
       const pageCss =
@@ -365,7 +363,7 @@ describe.skipIf(executablePath === undefined)(
           })
         ).kept,
       ).toBe(false);
-    }, 60_000);
+    });
 
     it("one that lays content over the strip on a timer is discarded", async () => {
       expect(
@@ -377,7 +375,6 @@ describe.skipIf(executablePath === undefined)(
           )
         ).kept,
       ).toBe(false);
-    }, 60_000);
+    });
   },
-  120_000,
 );

@@ -65,7 +65,7 @@ describe("two packs over the same data", () => {
     expect(ca.bundle_digest).not.toBe(cb.bundle_digest);
     expect(ca.shared).toEqual({ dataset_ref: a.dataset, plan_ref: a.plan });
     expect(cb.shared).toEqual(ca.shared);
-  }, 60_000);
+  });
 
   it("draw as two pages, each carrying its own bundle, and the switch cites the same dataset digest for both", async () => {
     const a = await packBundle("outcomes");
@@ -139,14 +139,14 @@ describe("two packs over the same data", () => {
     }
     expect(html).toContain(cites[0]!.bundle_digest);
     expect(html).toContain(cites[1]!.bundle_digest);
-  }, 120_000);
+  });
 
   it("a bundle that does not verify, or whose root is no Result, has no citation", async () => {
     const a = await packBundle("outcomes");
     const tampered = structuredClone(a.bundle) as Obj;
     ((tampered["records"] as Obj[])[0] as Obj)["action_type"] = "decide";
     await expect(packCitation(tampered)).rejects.toThrow(/does not verify/u);
-  }, 60_000);
+  });
 
   it("a verified bundle whose root is no Result has no citation either", async () => {
     const { bundle } = await sealEvidenceBundle(
@@ -157,5 +157,5 @@ describe("two packs over the same data", () => {
     await expect(packCitation(bundle)).rejects.toThrow(
       /not an Evidence Result/u,
     );
-  }, 60_000);
+  });
 });

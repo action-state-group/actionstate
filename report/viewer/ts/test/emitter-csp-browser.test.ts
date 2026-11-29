@@ -15,9 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { composedDigest } from "@action-state-group/agent-action-capsule";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
-
-/** Launching Chromium on a loaded CI runner can exceed vitest's 10 s hook default. */
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // These tests need a real CSP-enforcing browser. They use AAC_CHROMIUM_PATH,
 // then Playwright's own Chromium, then a system Chrome/Chromium (present on
@@ -61,15 +59,15 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-csp-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") {
         rmSync(directory, { recursive: true, force: true });
       }
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function load(html: string, width = 1280): Promise<Loaded> {
       const file = join(directory, `page-${pageCount++}.html`);
@@ -384,5 +382,4 @@ describe.skipIf(executablePath === undefined)(
       });
     });
   },
-  60_000,
 );

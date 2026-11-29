@@ -83,7 +83,7 @@ it("the committed corpus is exactly what the generator writes", async () => {
   }
   for (const [name, text] of Object.entries(files))
     expect(readFileSync(resolvePath(DIR, name), "utf8"), name).toBe(text);
-}, 120_000);
+});
 
 // agent-action-capsule also checked the corpus against its top-level
 // vectors/ index (SHA256SUMS and manifest.json); this repository has no such
@@ -245,7 +245,7 @@ it("every descriptor vector: describeContext and resolution over the built-ins",
       c.id,
     ).toEqual(c.expect.section);
   }
-}, 120_000);
+});
 
 it("the descriptor vectors reach every built-in page shape and the section", () => {
   const file = read("descriptors.json") as {

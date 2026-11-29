@@ -14,6 +14,7 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { TEST_KEYS, sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The browser build checks a signed checkpoint with AAC's strict verifier
 // (the Ed25519 check runs on cll's browser path), so a bundle
@@ -67,14 +68,14 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-      browser = await chromium.launch({ executablePath: executablePath! });
-    }, 60_000);
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== undefined)
         rmSync(directory, { recursive: true, force: true });
-    }, 60_000);
+    });
 
     async function open(
       bundle: unknown,
@@ -224,5 +225,4 @@ describe.skipIf(executablePath === undefined)(
       expect(shown.hint).toBe("example-verifier --bundle FILE");
     });
   },
-  60_000,
 );

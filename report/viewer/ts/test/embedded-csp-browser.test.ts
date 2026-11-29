@@ -14,6 +14,7 @@ import { JSDOM } from "jsdom";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 /**
  * The embedded snippet under a strict host CSP built from nothing but the
@@ -21,8 +22,6 @@ import { buildPresentation } from "../src/presentation-builder.js";
  * renders with no violation, the returned sources are exactly the hashes
  * of what runs and what the runtime inserts, and dropping one is enforced.
  */
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 // As emitter-csp-browser.test.ts: AAC_CHROMIUM_PATH, then Playwright's own
 // Chromium, then a system Chrome; skipped when none is installed.
@@ -60,7 +59,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-embedded-csp-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       runtime = (
         await build({
           entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
@@ -73,12 +72,12 @@ describe.skipIf(executablePath === undefined)(
           write: false,
         })
       ).outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function snippet() {
       const bundle = JSON.parse(
@@ -144,7 +143,7 @@ describe.skipIf(executablePath === undefined)(
       const page = await load(html, scriptSources, styleSources);
       await page.waitForSelector(
         '[data-aac-embedded] [data-page="verification"]',
-        { state: "attached", timeout: 30_000 },
+        { state: "attached" },
       );
       await page.waitForTimeout(300);
       const seen = await page.evaluate(() => ({
@@ -166,7 +165,7 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.styles.length).toBeGreaterThan(0);
       for (const style of seen.styles)
         expect(styleSources).toContain(hashSource(style));
-    }, 60_000);
+    });
 
     it("a host CSP without the bootstrap's hash renders nothing", async () => {
       const { html, scriptSources, styleSources } = await snippet();
@@ -181,6 +180,6 @@ describe.skipIf(executablePath === undefined)(
         true,
       );
       expect(seen.drawn).toBe(0);
-    }, 60_000);
+    });
   },
 );
