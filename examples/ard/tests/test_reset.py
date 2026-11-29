@@ -202,7 +202,8 @@ def test_stops_this_homes_stage_and_server_leaves_a_prefix_home_alone_and_clears
     assert _left(hashes) == [f"{MINE}.hash"] and (hashes.parent / "settings.json").exists()  # only the demo's trust files
     assert not saved.exists() and (saved.parent / "other.yaml").exists()
     assert any("stopped stage.py and desktop_server.py on this home" in s for s in said)
-    assert any("cleared Goose's trust in 2 of the demo's recipes" in s and "other recipes keep theirs" in s for s in said)
+    assert "Cleared Goose's trust in 2 of the demo's recipes, so each window asks Trust and Execute again; other recipes keep their trust." in said
+    assert "Removed the saved Maya recipe." in said
 
 
 @needs_lsof
@@ -422,7 +423,15 @@ def test_a_missing_home_and_no_goose_folder_still_reset(tmp_path, monkeypatch):
     monkeypatch.setattr(reset, "goose_running", lambda: False)
     said = []
     assert reset.reset(tmp_path / "never-made", say=said.append) == 0
-    assert any("deleted no Goose recipe trust: no trust file matches a recipe the demo's windows opened" in s for s in said)
+    # #518: nothing to clear, nothing said: no Goose-internals line on a person's first screen
+    assert not any("Goose" in s or "recipe" in s or "trust" in s.lower() for s in said), said
+
+
+def test_reset_says_only_what_it_did():
+    assert reset.reset_lines(0, False) == []
+    assert reset.reset_lines(0, True) == ["Removed the saved Maya recipe."]
+    assert reset.reset_lines(3, False) == ["Cleared Goose's trust in 3 of the demo's recipes, so each window asks Trust and "
+                                           "Execute again; other recipes keep their trust."]
 
 
 def _left(hashes: Path) -> list[str]:

@@ -317,7 +317,7 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** "sample history made and stamped in … s", "the screens are in tmux: tmux attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
+   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card.", "the screens are in tmux: tmux attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
 
    </details>
 
@@ -375,34 +375,34 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
 
 This list is the simulated rail: no money moves. For the real rail, use "Real rail" instead.
 
-1. Quit Goose, then reset: it stops the demo's processes, deletes the demo home and clears Goose's trust in the demo's own recipes, so each window asks Trust and Execute again. Goose keeps recipe trust in one place for the demo's Goose and your own; reset deletes only the trust files of the recipes open-windows.py opened (it computes their names the way Goose 1.59.2 does), so any other recipe you trusted keeps its trust. The demo home is `~/.config/ard-commerce-demo` (or `$ARD_HOME` when set).
+1. Quit Goose, then reset: it stops the demo's processes, deletes the demo home and clears Goose's trust in the demo's own recipes, so each window asks Trust and Execute again. Goose keeps recipe trust in one place for the demo's Goose and your own; reset deletes only the trust files of the recipes open-windows.py opened (it computes their names the way Goose 1.59.2 does), so any other recipe you trusted keeps its trust. When no trust file matches (nothing trusted since the last reset, or a Goose that names its trust files differently), reset clears none and says nothing about trust. The demo home is `~/.config/ard-commerce-demo` (or `$ARD_HOME` when set).
 
    ```
    osascript -e 'quit app "Goose"'
    (cd demo/ard && ../../.venv/bin/python demo.py reset)
    ```
 
-   **Expect:** the terminal says it removed the demo's folder and cleared Goose's trust in the demo's recipes (the first time it says it deleted none, which is fine). If it refuses, it names what to stop: close that and run it again (Troubleshooting 1).
+   **Expect:** the terminal says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes and removed the saved Maya recipe (the first time it says nothing about either, which is fine). If it refuses, it names what to stop: close that and run it again (Troubleshooting 1).
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** "removed …" and "cleared Goose's trust in N of the demo's recipes …", or, when none of them is trusted (the first reset, say), "deleted no Goose recipe trust …". If it refuses, it says what to stop.
+   **Exact wording:** "removed …", then each of two lines only when it applies: "Cleared Goose's trust in N of the demo's recipes, so each window asks Trust and Execute again; other recipes keep their trust." when any of the demo's recipes was trusted, and "Removed the saved Maya recipe." when that saved file existed. Neither line appears when neither applies (the first reset, say). If it refuses, it says what to stop.
 
    </details>
 
-2. Make the sample history. This is set-up: run it before anyone watches, at least two minutes before you open the windows. It takes about a minute: 15 sample deals for Alder and 10 for Kestrel, with contest windows of seconds, and one witness stamp per seller. Each card counts its deals held from the first stamp after their windows end, which each seller's window takes as it opens; a window opened sooner waits for that minute and says so.
+2. Make the sample history. This is set-up: run it before anyone watches, at least two minutes before you open the windows. It takes about a minute: 15 sample deals for Alder and 10 for Kestrel, with contest windows of seconds, and one witness stamp per seller. The terminal then says "Sample history made in N s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card." That time is the first stamp after the sample deals' contest windows end, a minute or two ahead of the clock; a seller's window opened sooner waits for it (its agent log says so).
 
    ```
    (cd demo/ard && ../../.venv/bin/python demo.py seed)
    ```
 
-   **Expect:** after about a minute it says the sample history was made and stamped. If it says a seller's sample deals were not stamped in time, see Troubleshooting 2.
+   **Expect:** after about a minute it says the sample history was made, and from what time each seller's card counts it. If it says a seller's sample deals were not stamped in time, see Troubleshooting 2.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** "sample history made and stamped in … s. Each card counts it held from HH:MM:SS". Each party's checkpoints go to Action State's hosted witness (hashes only); with no network, set `ARD_WITNESS=off` first (the cards are then not time-stamped).
+   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card." Each party's checkpoints go to Action State's hosted witness (hashes only); with no network, set `ARD_WITNESS=off` first (the cards are then not time-stamped).
 
    </details>
 
@@ -870,7 +870,7 @@ When the 7-day limit is the only reason, the question is Steven's limit question
    (cd demo/ard && ../../.venv/bin/python demo.py reset)
    ```
 
-   **Expect:** the terminal says it removed the demo's folder and cleared Goose's trust in the demo's recipes (or that it deleted none, if none was trusted, which is fine).
+   **Expect:** the terminal says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (if none was trusted it says nothing about trust, which is fine).
 
    Do this step even when you stop for now: each open seller window sends Action State's witness a routine time-stamp about once a minute. A window left open stops those after 2 hours with no deal activity (its activity says "Routine time-stamps stopped"), and the stage the windows share stops once every window has quit.
 

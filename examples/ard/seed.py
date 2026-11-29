@@ -176,11 +176,19 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                    not any(e.startswith(f"{n}:") for e in errors)]
         raise SystemExit("seed stopped: " + "; ".join(errors) + ": run `demo.py reset`, then `demo.py seed` again")
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
-    say(f"sample history made and stamped in {time.monotonic() - started:.0f} s. Each card counts it held from "
-        f"{datetime.fromtimestamp(_floor_minute(window_end) + 60).astimezone().strftime('%H:%M:%S %Z')}, the first stamp after the "
-        "windows end, which each seller's agent takes as it starts")
+    say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
     for p in ps.values():
         p.close()
+
+
+def sample_made_line(took_s: float, held_from: float) -> str:
+    """The line a person reads once the sample deals are made. The time is the first stamp after the deals' contest
+    windows end, a minute or two ahead of the clock; a seller's agent waits for it before it publishes its card
+    (``flow.SellerAgent.wait_sample_held``). It names no "windows": the same command opens the Goose windows
+    (evidencebook-skills#518)."""
+    when = datetime.fromtimestamp(held_from).astimezone()
+    return (f"Sample history made in {took_s:.0f} s. Each seller's card counts it from {when:%H:%M:%S %Z}; a seller "
+            f"window opened before then waits until {when:%H:%M:%S} to publish its card.")
 
 
 def _floor_minute(at: float) -> int:

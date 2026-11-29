@@ -345,11 +345,14 @@ def note_trust(recipes: list[dict], root: Path) -> None:
     (root / DEMO_TRUST).write_text(json.dumps(sorted(_noted(root) | {trust_hash(r) for r in recipes})))
 
 
+def _saved_recipe(user: Path | None = None) -> Path:
+    return (user or Path.home()) / ".config" / "goose" / "recipes" / SAVED_RECIPE
+
+
 def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
     """Delete the trust files named by the note (the recipes the demo's windows opened), then the note, and the saved
     Maya recipe; return how many trust files went. Nothing else in Goose's trust folder is touched."""
-    base = user or Path.home()
-    (base / ".config" / "goose" / "recipes" / SAVED_RECIPE).unlink(missing_ok=True)
+    _saved_recipe(user).unlink(missing_ok=True)
     hashes, gone = _hashes(user), 0
     for h in sorted(_noted(root)):
         f = hashes / f"{h}.hash"
@@ -392,6 +395,18 @@ def _refuse_on(others: dict[int, str], inside: set[int], home: Path, ours: set[i
         raise ResetRefused(f"these are working in {home}: {listed}. cd out of it (a terminal: cd ~), then reset again.")
 
 
+def reset_lines(trust_cleared: int, saved_recipe_removed: bool) -> list[str]:
+    """What reset says about Goose, only for what it did: a person's first screen has no line for a step that found
+    nothing to do (evidencebook-skills#518)."""
+    lines = []
+    if trust_cleared:
+        lines.append(f"Cleared Goose's trust in {trust_cleared} of the demo's recipes, so each window asks Trust and "
+                     "Execute again; other recipes keep their trust.")
+    if saved_recipe_removed:
+        lines.append("Removed the saved Maya recipe.")
+    return lines
+
+
 def reset(home: Path, say=print, root: Path | None = None) -> int:
     """Each check refuses with its reason; this adds what was changed by then: nothing before the stop, the stopped
     processes (and the home kept) after it."""
@@ -418,13 +433,10 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     if home.exists():
         shutil.rmtree(home)
     say(f"removed {home}")
+    saved = _saved_recipe().is_file()  # said only if there was one: clear_recipe_trust removes it either way
     gone = clear_recipe_trust(root or goose_root())
-    if gone:
-        say(f"cleared Goose's trust in {gone} of the demo's recipes (each window asks Trust and Execute again); other "
-            "recipes keep theirs; removed the saved Maya recipe")
-    else:
-        say("deleted no Goose recipe trust: no trust file matches a recipe the demo's windows opened (none trusted "
-            "since the last reset, or a Goose that names its trust files differently); removed the saved Maya recipe")
+    for line in reset_lines(gone, saved):
+        say(line)
     return 0
 
 
