@@ -8,6 +8,7 @@ seller's commitment and its shared History card under ``<home>/stage``, and the 
 record or computes a row's status: each step is a capsulectl verb, and what the screen says is read back from it."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import threading
@@ -19,6 +20,7 @@ from typing import Callable
 
 import adjudicator as adj
 import ard
+import link
 import party as pt
 import screens
 import wire
@@ -316,7 +318,7 @@ class SellerAgent:
             out.append(("paid-kept", paid_line(json.loads(ref.read_text()))))
         act = self.party.dir / "handled" / f"{deal_id}.act"
         # sealed is not delivered: only a record that reached the buyer's wire (Codex on #464)
-        sent = wire.path(self.home, self.buyer_of(deal_id), deal_id, "act").is_file()
+        sent = wire.handed_to_buyer(self.home, self.name, self.buyer_of(deal_id), deal_id, "act")
         body = _record_body(Path(act.read_text())) if act.is_file() and sent else {}
         if body.get("observed"):
             out.append(("act", delivered_line(buyer_words(body["observed"]), _states_not_met(body))))
@@ -331,7 +333,25 @@ class SellerAgent:
     def buyer_of(self, deal_id: str) -> str:
         """The buyer's folder on the wire for this deal, as its offer's sidecar names it."""
         f = wire.path(self.home, self.name, deal_id, "from")
-        return json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
+        buyer = json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
+        wire.check_names(deal_id, name=buyer)  # an unsigned claim that becomes a folder name: only a party name passes
+        return buyer
+
+    @contextlib.contextmanager
+    def _guard(self, what: str, deal_id: str, kind: str):
+        """One incoming file's step, on its own: a file that is not what its kind is (not JSON, a member missing) is
+        rejected once and never read again, and any other failure is said and retried next round; neither stops the
+        files after it, so one bad file from the wire cannot hold up another deal's."""
+        try:
+            yield
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+            self._mark(deal_id, kind, "rejected")
+            if kind == "offer":
+                wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
+            self.party.log(f"a {kind} for deal {deal_id} was not readable: {exc!r}")  # the detail, in the log only
+            self.say(f"the buyer's {REJECTED_WORDS.get(kind, kind)} for deal {deal_id[5:13]} could not be read: not taken")
+        except Exception as exc:  # noqa: BLE001
+            self.failed(what, exc)
 
     def _done(self, deal_id: str, kind: str) -> bool:
         return (self.party.dir / "handled" / f"{deal_id}.{kind}").exists()
@@ -357,83 +377,97 @@ class SellerAgent:
         for deal_id, f in wire.pending(self.home, self.name, "offer"):
             if self._done(deal_id, "offer"):
                 continue
-            offer = json.loads(f.read_text())
-            body = offer["agent_input"]["body"]
-            price = body["terms_rows"]["rows"][0]["owed"]["amount_minor"]
-            if price != listed:
-                self.say(f"an offer at {price:,} msat, not the listed {listed:,} msat: not taken")
-                self._mark(deal_id, "offer")
+            if not wire.claim(self.home, self.name, deal_id):  # the buyer took it back before this seller did
                 continue
-            p.receive(f)  # "already kept" on a retry
-            self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))
-            self._step(deal_id, "intent", lambda: p.intent(deal_id, f"sell {body['terms']['item']} at the listed price",
-                                                           "service", ["commit"], None, "the buyer"))
-            agreed = self._step(deal_id, "agreed", lambda: p.agree(digest_of(offer))["file"])
-            wire.send(self.home, self.buyer_of(deal_id), deal_id, "agree", agreed)
+            with self._guard("taking the buyer's offer", deal_id, "offer"):
+                self._take_offer(deal_id, f, p, listed)
+
+    def _take_offer(self, deal_id: str, f: Path, p, listed: int) -> None:
+        offer = json.loads(f.read_text())
+        body = offer["agent_input"]["body"]
+        price = body["terms_rows"]["rows"][0]["owed"]["amount_minor"]
+        if price != listed:
+            self.say(f"an offer at {price:,} msat, not the listed {listed:,} msat: not taken")
             self._mark(deal_id, "offer")
-            # its own log only: the event a seller is told is the deal agreed by both (_agreements, #336)
-            self.party.log(f"a buyer offered {price:,} msat for {body['terms']['item']} (deal {deal_id}): agreed at the "
-                           "listed price, and your agreement sent to the buyer")
+            wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
+            return
+        p.receive(f)  # "already kept" on a retry
+        self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))
+        self._step(deal_id, "intent", lambda: p.intent(deal_id, f"sell {body['terms']['item']} at the listed price",
+                                                       "service", ["commit"], None, "the buyer"))
+        agreed = self._step(deal_id, "agreed", lambda: p.agree(digest_of(offer))["file"])
+        wire.hand_to_buyer(self.home, self.name, self.buyer_of(deal_id), deal_id, "agree", agreed)
+        self._mark(deal_id, "offer")
+        # its own log only: the event a seller is told is the deal agreed by both (_agreements, #336)
+        self.party.log(f"a buyer offered {price:,} msat for {body['terms']['item']} (deal {deal_id}): agreed at the "
+                       "listed price, and your agreement sent to the buyer")
 
     def _agreements(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "agree"):
             if self._done(deal_id, "agree"):
                 continue
-            self.party.receive(f)
-            self._mark(deal_id, "agree")
-            self.event(self._agreed_line(deal_id))
+            with self._guard("keeping the buyer's agreement", deal_id, "agree"):
+                self.party.receive(f)
+                self._mark(deal_id, "agree")
+                self.event(self._agreed_line(deal_id))
 
     def _payments(self) -> None:
-        p, info = self.party, SELLERS[self.name]
         for deal_id, f in wire.pending(self.home, self.name, "paid"):
             if self._done(deal_id, "paid"):
                 continue
-            ref = json.loads(wire.path(self.home, self.name, deal_id, "ref").read_text())
-            to = self.buyer_of(deal_id)
-            if not self._done(deal_id, "paid-kept"):
-                p.receive(f)
-                self._mark(deal_id, "paid-kept")
-                # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
-                # "if the rail can't show that, it says the buyer says paid")
-                self.event(paid_line(ref))
-            leg = self._step(deal_id, "received", lambda: p.received_leg(deal_id, ref["amount_msat"], ref["payment_ref"]))
-            wire.send(self.home, to, deal_id, "received", leg)
+            with self._guard("taking the payment and delivering", deal_id, "paid"):
+                self._pay_one(deal_id, f)
 
-            def deliver() -> str:
-                check = p.check(deal_id, "commit", SELLERS[self.name]["item"], ref["amount_msat"], "the buyer")
-                if not check.get("proceed"):
-                    raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
-                return p.perform(deal_id, check["check_id"], info["observed"], info["states"])
-            if self._done(deal_id, "held"):
-                continue  # this seller's own check held the delivery: it is not retried every round
-            try:
-                act = self._step(deal_id, "act", deliver)
-            except pt.Refused as exc:
-                if "held by your own check" not in str(exc):
-                    raise
-                self._mark(deal_id, "held")
-                self.say(str(exc))
-                continue
-            wire.send(self.home, to, deal_id, "act", act)
-            if not info["states"]:  # a seller whose delivery record states its row (Kestrel) sends no statement of its own
-                st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
-                wire.send(self.home, to, deal_id, "statement", st)
-            self._mark(deal_id, "paid")
-            self.say(delivered_line(info["shipped"], info["states"].get(pt.DELIVERED) == "not_met"))
+    def _pay_one(self, deal_id: str, f: Path) -> None:
+        p, info = self.party, SELLERS[self.name]
+        ref = json.loads(wire.path(self.home, self.name, deal_id, "ref").read_text())
+        to = self.buyer_of(deal_id)
+        if not self._done(deal_id, "paid-kept"):
+            p.receive(f)
+            self._mark(deal_id, "paid-kept")
+            # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
+            # "if the rail can't show that, it says the buyer says paid")
+            self.event(paid_line(ref))
+        leg = self._step(deal_id, "received", lambda: p.received_leg(deal_id, ref["amount_msat"], ref["payment_ref"]))
+        wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
+
+        def deliver() -> str:
+            check = p.check(deal_id, "commit", SELLERS[self.name]["item"], ref["amount_msat"], "the buyer")
+            if not check.get("proceed"):
+                raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
+            return p.perform(deal_id, check["check_id"], info["observed"], info["states"])
+        if self._done(deal_id, "held"):
+            return  # this seller's own check held the delivery: it is not retried every round
+        try:
+            act = self._step(deal_id, "act", deliver)
+        except pt.Refused as exc:
+            if "held by your own check" not in str(exc):
+                raise
+            self._mark(deal_id, "held")
+            self.say(str(exc))
+            return
+        wire.hand_to_buyer(self.home, self.name, to, deal_id, "act", act)
+        if not info["states"]:  # a seller whose delivery record states its row (Kestrel) sends no statement of its own
+            st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
+            wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
+        self._mark(deal_id, "paid")
+        self.say(delivered_line(info["shipped"], info["states"].get(pt.DELIVERED) == "not_met"))
 
     def _statements(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "statement"):
             if not self._done(deal_id, "statement"):
-                self.party.receive(f)
-                self._mark(deal_id, "statement")
-                self.say(f"the buyer's statement on deal {deal_id[5:13]} kept")
+                with self._guard("keeping the buyer's statement", deal_id, "statement"):
+                    self.party.receive(f)
+                    self._mark(deal_id, "statement")
+                    self.say(f"the buyer's statement on deal {deal_id[5:13]} kept")
 
     def _disputes(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
-                self.party.receive(f)
-                self._mark(deal_id, "dispute")
-                self.event(dispute_line(deal_id))
+                with self._guard("keeping the dispute", deal_id, "dispute"):
+                    self.party.receive(f)
+                    self._mark(deal_id, "dispute")
+                    self.event(dispute_line(deal_id))
 
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)
@@ -448,9 +482,14 @@ class SellerAgent:
     def _named(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "named"):
             if not self._done(deal_id, "named"):
-                self.party.receive(f)
-                self._mark(deal_id, "named")
+                with self._guard("keeping the buyer's copy of the ruling", deal_id, "named"):
+                    self.party.receive(f)
+                    self._mark(deal_id, "named")
 
+
+#: What an incoming file is called to the seller, for a line saying it was not taken.
+REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
+                  "dispute": "dispute", "named": "copy of the ruling"}
 
 #: The line a reopened seller window adds after the lines rebuilt from its records (:meth:`SellerAgent.earlier`).
 REOPENED = ("window opened again: the lines above are read from your own records, each at the time it was kept; "
@@ -537,7 +576,10 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
         if deal_id not in entered:
             named = p.tmp("named.json")
             when = _stamped(p.receive(file, out=named))
-            wire.send(home, other(deal_id) if callable(other) else other, deal_id, "named", named)
+            if side == "seller":  # to the buyer: through the seller's outbox on MCP
+                wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
+            else:  # to the seller: through its endpoint
+                link.send(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when}, subject_ref=deal_id)
             entered[deal_id] = when
             done.append(deal_id)

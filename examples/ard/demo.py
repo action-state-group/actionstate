@@ -57,6 +57,7 @@ _paths.setup()
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import buyer  # noqa: E402
+import finder  # noqa: E402
 import flow  # noqa: E402
 import hf_search  # noqa: E402
 import pack as packs  # noqa: E402
@@ -80,6 +81,7 @@ class Script:
         self.stage = stage.Stage(home)
         self.agents = {n: flow.SellerAgent(home, n) for n in SELLERS}
         self.maya = pt.Party(home, BUYER)
+        finder.attach(home, self.maya)
         self.adjudicator = adj.Adjudicator(home)
         self.pack = packs.starting()
         self.entries: list[dict] = []
@@ -149,8 +151,11 @@ class Script:
         rule("Maya asks her agent")
         print(f"Maya: {ASK}")
         rule("ARD discovery")
-        self.entries = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, stage.QUERY, stage.CATALOG_ORIGIN)
-        buyer.record_search(self.maya, stage.REGISTRY_URL, stage.QUERY, self.entries)
+        print("looking up the sellers in DNS-AID...")
+        seen = finder.find(self.home, self.maya)
+        self.entries = seen.entries
+        print("\n".join("  " + line for line in seen.lines))
+        buyer.record_search(self.maya, seen.registry, stage.QUERY, self.entries)
         self.keys = {e["id"]: e["commitment"]["key_id"] for e in self.entries if "commitment" in e}
         for e in self.entries:
             price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"

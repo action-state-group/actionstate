@@ -292,7 +292,7 @@ ard_setup() {
   # reaches no host but this machine, so it cannot install capsule-anchor itself.
   anchor_ref=$(sed -n 's/^ANCHOR_REF = "\([0-9a-f]*\)"$/\1/p' demo/ard/countersigner.py)
   cpy=$(venv "countersigner-${anchor_ref:0:12}" "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_ref")
-  py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" pytest pytest-xdist)
+  py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
 # ard-demo's tests but the end-to-end one, as tests.yml's ard-demo job runs them first.

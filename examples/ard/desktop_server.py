@@ -53,6 +53,7 @@ except ImportError:  # mcp < 2
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import buyer  # noqa: E402
+import finder  # noqa: E402
 import flow  # noqa: E402
 import limits  # noqa: E402
 import pack as packs  # noqa: E402
@@ -439,6 +440,7 @@ class Session:
         stage.ensure_stage(_home())
         self.home = _home()
         self.maya = pt.Party(self.home, BUYER)
+        finder.attach(self.home, self.maya)  # her link to the sellers' MCP endpoints, before anything is sent or read
         self.adjudicator = adj.Adjudicator(self.home)
         self.rail: pay.Rail = pay.from_env(_rail_name())
         self.entries: list[dict] = []
@@ -727,9 +729,10 @@ def ard_find_sellers(ask: str) -> None:
     if not ask.strip():
         raise RuntimeError("pass the person's ask, in their own words")
     s = session()
-    found = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, stage.QUERY, stage.CATALOG_ORIGIN)
+    seen = finder.find(_home(), s.maya)
+    found = seen.entries
     try:  # the checks, kept in her own records before the search's results are used (#345)
-        buyer.record_search(s.maya, stage.REGISTRY_URL, stage.QUERY, found)
+        buyer.record_search(s.maya, seen.registry, stage.QUERY, found)
     except Exception as exc:  # noqa: BLE001
         _log(f"keeping the search's checks: {exc!r}")
         raise RuntimeError("The search could not be saved to your records, so its results are not used. The reason "
@@ -737,7 +740,7 @@ def ard_find_sellers(ask: str) -> None:
     # her ask and the sellers found replace the last search's only once this one is kept; a pick belongs to the search
     # it came from, so a new search clears it (Codex on #361: a pick never pays under another search's ask)
     s.entries, s.ask, s.picked = found, ask, {}
-    print(f"searched a local stand-in registry, run by the operator: POST {stage.REGISTRY_URL} {{query: {stage.QUERY!r}}}")
+    print("\n".join(seen.lines))
     for e in s.entries:
         price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")

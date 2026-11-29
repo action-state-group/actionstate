@@ -1,0 +1,334 @@
+# SPDX-License-Identifier: Apache-2.0
+"""A seller's MCP endpoint: the door through which a buyer hands the seller its deal files and fetches the seller's.
+
+Streamable-HTTP MCP on 127.0.0.1 (the demo's sellers run on this computer; :data:`stage.MCP_PORTS`), served by the stage
+beside the seller's ``ard.json`` origin. The tools only carry files: each is a capsulectl file (an offer, an agreement, a
+leg, a statement, a dispute) or a small sidecar (``from``, ``ref``), whole and unread. The receiver checks them as it
+always has (``deal receive``); nothing here looks inside a signed file.
+
+``deal_put``       buyer to seller: the file goes into the seller's inbox ``wire/<seller>/``, which its loop reads.
+``deal_list``      the seller's outbox for one buyer: the (deal id, kind) of each file it has for that buyer.
+``deal_get``       one file of that outbox.
+``deal_withdraw``  the buyer takes an offer back, unless the seller has claimed it (:func:`wire.withdraw`).
+``ard_get``        a page of the seller's own ARD origin (its ``/.well-known/ard.json`` entry and its signed commitment
+                   under ``/commitments/``), so a buyer that found this endpoint through DNS reads the seller's own entry
+                   from the endpoint DNS returned.
+
+Who may call (Ethan's decision of 2026-11-29: the buyer signs each HTTP request with its own deal key, the seller verifies
+it with the ``key_id`` in the offer and binds it to the deal): every HTTP request carries an Ed25519 message signature
+(:mod:`httpsig`) and a request without a valid one is answered 401 before any tool runs. The signing key is then bound to
+a deal id by the first call that names it, and every later call for that deal must come from the same key:
+
+- ``from`` (the sidecar naming where the seller answers) binds the deal to the caller's key and the buyer name it states;
+- ``offer`` must carry, as its own ``key_id``, the key that signed the request (the buyer's offer is signed under its deal
+  key, so the file proves which key made it), and binds the deal if ``from`` did not;
+- any other file, ``deal_get`` and ``deal_withdraw`` need the caller's key to be the deal's bound key;
+- ``deal_list(buyer)`` answers only the deals bound to the caller's key under that buyer name.
+
+``from`` and ``ref`` stay unsigned claims; this binds them to the deal's key, not to anything a capsule proves."""
+from __future__ import annotations
+
+import contextvars
+import functools
+import hashlib
+import json
+import os
+import re
+import socket
+import threading
+import time
+from pathlib import Path
+from typing import Callable
+
+import httpsig
+import wire
+from party import Refused
+
+#: The most a file may be: capsulectl's files are a few kilobytes.
+MAX_BYTES = 1 << 20
+#: The most an HTTP request may be: a file, its JSON and MCP envelope, and room for the tool call's other members.
+MAX_REQUEST = 2 * MAX_BYTES + (1 << 16)
+#: What a refused call answers with, ahead of the reason.
+REFUSED = "REFUSED:"
+
+#: The key_id (64 hex) that signed the HTTP request being served, set by :class:`_Signed` for the length of the request.
+CALLER: contextvars.ContextVar[str | None] = contextvars.ContextVar("seller_mcp_caller", default=None)
+KEY_ID = re.compile(r"[0-9a-f]{64}")
+
+
+def offer_signer(doc: dict) -> str | None:
+    """The key an offer file says it is signed under: the ``key_id`` of its ``record`` (evidencebook
+    ``xdealv1.Pair``: ``{"record": {..., "signature", "key_id"}, "agent_input": ...}``, the key ``deal receive`` has the
+    Capsule verified under). It is the full Ed25519 public key in hex."""
+    record = doc.get("record")
+    key = record.get("key_id") if isinstance(record, dict) else None
+    return key if isinstance(key, str) else None
+
+
+class SellerEndpoint:
+    """One seller's endpoint over ``home``. The tool bodies are methods so a test can call them without HTTP; each takes
+    the ``caller`` key_id the signed request names (the tools pass :data:`CALLER`). ``require_signature=False`` is for
+    tests of the file mechanics alone: it skips the signature and the key binding together."""
+
+    def __init__(self, home: Path, seller: str, port: int = 0, require_signature: bool = True,
+                 origin_get: Callable[[str], bytes | None] | None = None):
+        """``origin_get(path)`` is the seller's own ARD origin (:meth:`discovery.SellerOrigin.get`): what ``ard_get``
+        serves."""
+        wire.check_names("deal-00000000", name=seller)
+        self.home, self.seller, self.require = Path(home).expanduser(), seller, require_signature
+        self.origin_get = origin_get
+        self.port, self._server, self._thread = port, None, None
+
+    # -- who is calling: the key a deal is bound to --------------------------------------------------------------
+
+    def _binding_file(self, deal_id: str) -> Path:
+        return wire.path(self.home, self.seller, deal_id, "key").with_suffix(".bound")
+
+    def _binding(self, deal_id: str) -> dict | None:
+        f = self._binding_file(deal_id)
+        return json.loads(f.read_text()) if f.is_file() else None
+
+    def _bind(self, deal_id: str, caller: str, buyer: str | None) -> dict:
+        """The deal's binding, made now if the deal has none (the first call that names it wins, under the deal's lock)."""
+        with wire.slot(self.home, self.seller, deal_id):
+            b = self._binding(deal_id)
+            if b is None:
+                b = {"key": caller, "buyer": buyer}
+            elif b["key"] == caller and b.get("buyer") is None and buyer is not None:
+                b["buyer"] = buyer  # the offer bound the deal before its ``from`` came
+            else:
+                return b
+            wire.write_atomic(self._binding_file(deal_id), json.dumps(b).encode())
+            return b
+
+    def _caller(self, caller: str | None) -> str | None:
+        if not self.require:
+            return None
+        if not caller or not KEY_ID.fullmatch(caller):
+            raise Refused("the request is not signed")
+        return caller
+
+    def _owner(self, deal_id: str, caller: str | None, buyer: str | None = None) -> None:
+        """Refuse unless ``caller`` is the key this deal is bound to (and, when given, under that buyer name)."""
+        if caller is None:
+            return
+        b = self._binding(deal_id)
+        if b is None or b["key"] != caller or (buyer is not None and b.get("buyer") != buyer):
+            raise Refused("this deal is not bound to the key that signed the request")
+
+    # -- the tools ---------------------------------------------------------------------------------------------
+
+    def put(self, deal_id: str, kind: str, content: str, caller: str | None = None) -> str:
+        wire.check_names(deal_id, kind)
+        if kind not in wire.TO_SELLER:
+            raise Refused(f"a buyer does not hand a seller a {kind!r} file")
+        caller = self._caller(caller)
+        data = content.encode() if isinstance(content, str) else b""
+        if not data or len(data) > MAX_BYTES:
+            raise Refused(f"a file is 1 to {MAX_BYTES} bytes, not {len(data)}")
+        try:
+            doc = json.loads(data)
+        except ValueError:
+            raise Refused("a file is JSON") from None
+        if not isinstance(doc, dict):
+            raise Refused("a file is a JSON object")
+        buyer = None
+        if kind == "from":  # an unsigned claim of where the seller answers: only a party name can name a folder
+            if not isinstance(doc.get("buyer"), str):
+                raise Refused("a from file names its buyer")
+            wire.check_names(deal_id, name=doc["buyer"])
+            buyer = doc["buyer"]
+        if caller is not None:
+            if kind == "offer" and offer_signer(doc) != caller:
+                raise Refused("the offer is not signed under the key that signed the request")
+            if kind in ("from", "offer"):
+                b = self._bind(deal_id, caller, buyer)
+                if b["key"] != caller or (buyer is not None and b.get("buyer") != buyer):
+                    raise Refused("this deal is bound to another key or buyer name")
+            else:
+                self._owner(deal_id, caller)
+        if not wire.store(self.home, self.seller, deal_id, kind, data):  # create or replace, whole
+            raise Refused("this deal's offer was withdrawn")
+        return "stored"
+
+    def files(self, buyer: str, caller: str | None = None) -> str:
+        wire.check_names("deal-00000000", name=buyer)
+        caller = self._caller(caller)
+        out = []
+        for f in sorted(wire.outbox_dir(self.home, self.seller, buyer).glob("deal-*.json"),
+                        key=lambda p: p.stat().st_mtime):
+            deal_id, _, rest = f.name[: -len(".json")].partition(".")
+            if not (wire.DEAL.fullmatch(deal_id) and rest in wire.TO_BUYER):
+                continue
+            b = self._binding(deal_id)
+            if caller is None or (b is not None and b["key"] == caller and b.get("buyer") == buyer):
+                out.append({"deal_id": deal_id, "kind": rest, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+        return json.dumps(out)
+
+    def get(self, deal_id: str, kind: str, buyer: str, caller: str | None = None) -> str:
+        wire.check_names(deal_id, kind, buyer)
+        if kind not in wire.TO_BUYER:
+            raise Refused(f"a seller does not hand a buyer a {kind!r} file")
+        self._owner(deal_id, self._caller(caller), buyer)
+        f = wire.outbox_path(self.home, self.seller, buyer, deal_id, kind)
+        if not f.is_file():
+            raise Refused("no such file")
+        return f.read_text()
+
+    def ard(self, path: str, caller: str | None = None) -> str:
+        """A page of the seller's own origin. Any signed caller may read it: it is the seller's public listing."""
+        self._caller(caller)
+        if self.origin_get is None or not isinstance(path, str) or not path.startswith("/") or ".." in path \
+                or not (path == "/.well-known/ard.json" or path.startswith("/commitments/")):
+            raise Refused("no such page")
+        body = self.origin_get(path)
+        if body is None:
+            raise Refused("no such page")
+        return body.decode()
+
+    def withdraw(self, deal_id: str, caller: str | None = None) -> str:
+        wire.check_names(deal_id)
+        caller = self._caller(caller)
+
+        def mine() -> None:  # inside the deal's lock: a deal bound to another key is not this caller's to withdraw
+            b = self._binding(deal_id)
+            if caller is not None and b is not None and b["key"] != caller:
+                raise Refused("this deal is not bound to the key that signed the request")
+        return wire.withdraw(self.home, self.seller, deal_id, mine)
+
+    # -- serving -----------------------------------------------------------------------------------------------
+
+    def app(self):
+        from mcp.server import MCPServer
+
+        # WARNING: the server's logging setup is the process's, and at INFO it prints a line for every HTTP request, on the
+        # screen of whoever runs the demo
+        server = MCPServer(f"ard_{self.seller}_endpoint", log_level="WARNING",
+                           instructions=f"{self.seller}'s deal files: put, list, get, withdraw (demo stand-in, local).")
+
+        def refusing(fn):
+            """A refusal is an answer (``REFUSED: <why>``), not a server error: the caller tells it from an endpoint
+            that is down, and a refused file is not retried."""
+            @functools.wraps(fn)
+            def run(*args, **kw):
+                try:
+                    return fn(*args, **kw)
+                except Refused as exc:
+                    return f"{REFUSED} {exc}"
+            return run
+
+        @server.tool()
+        @refusing
+        def deal_put(deal_id: str, kind: str, content: str) -> str:
+            """Hand the seller one deal file (JSON text). ``kind`` is from, offer, agree, ref, paid, statement,
+            dispute or named."""
+            return self.put(deal_id, kind, content, CALLER.get())
+
+        @server.tool()
+        @refusing
+        def deal_list(buyer: str) -> str:
+            """The files the seller has for ``buyer``, as JSON: [{deal_id, kind}]."""
+            return self.files(buyer, CALLER.get())
+
+        @server.tool()
+        @refusing
+        def deal_get(deal_id: str, kind: str, buyer: str) -> str:
+            """One file the seller has for ``buyer`` (JSON text)."""
+            return self.get(deal_id, kind, buyer, CALLER.get())
+
+        @server.tool()
+        @refusing
+        def ard_get(path: str) -> str:
+            """A page of the seller's own ARD origin: /.well-known/ard.json or a file under /commitments/."""
+            return self.ard(path, CALLER.get())
+
+        @server.tool()
+        @refusing
+        def deal_withdraw(deal_id: str) -> str:
+            """Take an offer back: withdrawn, already_accepted or unknown."""
+            return self.withdraw(deal_id, CALLER.get())
+
+        # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
+        # session opened under one key could otherwise carry requests signed by another)
+        app = server.streamable_http_app(host="127.0.0.1", stateless_http=True)
+        return _Signed(app) if self.require else app
+
+    def start(self) -> "SellerEndpoint":
+        import uvicorn
+
+        if self.port == 0:  # a free port, for a test
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                self.port = s.getsockname()[1]
+        self._server = uvicorn.Server(uvicorn.Config(self.app(), host="127.0.0.1", port=self.port, log_level="error"))
+        self._thread = threading.Thread(target=self._server.run, daemon=True)
+        self._thread.start()
+        stop = time.monotonic() + 15
+        while not self._server.started:
+            if not self._thread.is_alive() or time.monotonic() > stop:
+                raise RuntimeError(f"{self.seller}'s MCP endpoint did not start on port {self.port}")
+            time.sleep(0.02)
+        return self
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/mcp"
+
+    def close(self) -> None:
+        if self._server is not None:
+            self._server.should_exit = True
+            if self._thread is not None:
+                self._thread.join(5)
+
+
+class _Signed:
+    """ASGI middleware: no request reaches a tool unless it carries a valid :mod:`httpsig` signature; the signer's
+    key_id is :data:`CALLER` while the request is served."""
+
+    def __init__(self, app):
+        self.app = app
+
+    @staticmethod
+    async def _refuse(send, status: int, why: str) -> None:
+        payload = why.encode()
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(payload)).encode())]})
+        await send({"type": "http.response.body", "body": payload})
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        headers = {k.decode().lower(): v.decode() for k, v in scope["headers"]}
+        declared = headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_REQUEST:
+            return await self._refuse(send, 413, "the request is too large")
+        parts, size, more = [], 0, True
+        while more:  # read no more than the limit, before anything is judged
+            msg = await receive()
+            chunk = msg.get("body", b"")
+            size += len(chunk)
+            if size > MAX_REQUEST:
+                return await self._refuse(send, 413, "the request is too large")
+            parts.append(chunk)
+            more = msg.get("more_body", False)
+        body = b"".join(parts)
+        query = scope.get("query_string", b"").decode()
+        target = f"http://{headers.get('host', '')}{scope['path']}" + (f"?{query}" if query else "")
+        try:
+            key = httpsig.verify(scope["method"], target, body, headers)
+        except httpsig.BadSignature as exc:
+            return await self._refuse(send, 401, f"not signed: {exc}")
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+
+        token = CALLER.set(key)
+        try:
+            await self.app(scope, replay, send)
+        finally:
+            CALLER.reset(token)

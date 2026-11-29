@@ -10,12 +10,32 @@ the payment reference beside it), ``received`` (the seller's payee leg), ``act``
 the ruling it entered)."""
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
-import shutil
+import os
+import re
+import tempfile
 import time
 from pathlib import Path
 
 from party import Refused
+
+#: How buyer and seller hand each other files: ``mcp`` (the default: each seller's MCP endpoint carries them,
+#: :mod:`seller_mcp` and :mod:`link`) or ``wire`` (today's shared folder, for the tests that do not exercise MCP).
+#: The adjudicator's files always go by the folder.
+TRANSPORT_ENV = "ARD_TRANSPORT"
+
+#: What a name and a deal id look like on the wire: both become path parts, so nothing else is accepted.
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+DEAL = re.compile(r"deal-[0-9a-f]{8,64}")
+#: Buyer to seller files, and seller to buyer files, the two directions an endpoint carries.
+TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named")
+TO_BUYER = ("agree", "received", "act", "statement", "named")
+
+
+def transport() -> str:
+    return "wire" if os.environ.get(TRANSPORT_ENV, "mcp") == "wire" else "mcp"
 
 
 def _dir(home: Path, to: str) -> Path:
@@ -25,10 +45,17 @@ def _dir(home: Path, to: str) -> Path:
 
 
 def write_atomic(path: Path, data: bytes) -> None:
+    """Create or replace ``path`` whole. The temporary file is this call's own (two writers of one path never share
+    one), and the rename is atomic, so a reader sees one writer's complete bytes."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(data)
-    tmp.replace(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def path(home: Path, to: str, deal_id: str, kind: str) -> Path:
@@ -38,9 +65,7 @@ def path(home: Path, to: str, deal_id: str, kind: str) -> Path:
 def send(home: Path, to: str, deal_id: str, kind: str, file: str | Path) -> Path:
     """Hand ``file`` (what a verb wrote) to ``to``."""
     dest = path(home, to, deal_id, kind)
-    tmp = dest.with_name(dest.name + ".tmp")
-    shutil.copyfile(file, tmp)
-    tmp.replace(dest)
+    write_atomic(dest, Path(file).read_bytes())
     return dest
 
 
@@ -66,3 +91,121 @@ def pending(home: Path, me: str, kind: str) -> list[tuple[str, Path]]:
     d = _dir(home, me)
     files = sorted(d.glob(f"*.{kind}.json"), key=lambda p: p.stat().st_mtime)
     return [(f.name[: -len(f".{kind}.json")], f) for f in files]
+
+
+# -- the seller's side of an MCP endpoint (:mod:`seller_mcp`) -------------------------------------------------------
+# A seller keeps two folders for it: its inbox, ``wire/<seller>/`` (what a buyer put there, read by the seller's loop
+# as before) and its outbox, ``stage/outbox/<seller>/<buyer>/`` (what the seller has for a buyer, which the buyer
+# fetches). Nothing but the endpoint and the seller touches either.
+
+def check_names(deal_id: str, kind: str | None = None, name: str | None = None) -> None:
+    """Refuse a deal id, kind or party name that is not what the wire carries."""
+    if not DEAL.fullmatch(deal_id or ""):
+        raise Refused(f"not a deal id: {str(deal_id)[:40]!r}")
+    if kind is not None and not re.fullmatch(r"[a-z][a-z-]{0,23}", kind):
+        raise Refused(f"not a kind: {str(kind)[:40]!r}")
+    if name is not None and not NAME.fullmatch(name or ""):
+        raise Refused(f"not a party name: {str(name)[:40]!r}")
+
+
+def outbox_dir(home: Path, seller: str, to: str) -> Path:
+    check_names("deal-00000000", name=seller)
+    check_names("deal-00000000", name=to)
+    d = Path(home).expanduser() / "stage" / "outbox" / seller / to
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def outbox_path(home: Path, seller: str, to: str, deal_id: str, kind: str) -> Path:
+    check_names(deal_id, kind)
+    return outbox_dir(home, seller, to) / f"{deal_id}.{kind}.json"
+
+
+def hand_to_buyer(home: Path, seller: str, to: str, deal_id: str, kind: str, file: str | Path) -> Path:
+    """The seller hands ``file`` to buyer ``to``: into its outbox over MCP, into the buyer's folder on the wire."""
+    if transport() == "wire":
+        return send(home, to, deal_id, kind, file)
+    dest = outbox_path(home, seller, to, deal_id, kind)
+    write_atomic(dest, Path(file).read_bytes())
+    return dest
+
+
+def handed_to_buyer(home: Path, seller: str, to: str, deal_id: str, kind: str) -> bool:
+    """Whether the seller has handed this file to the buyer (the buyer may not have fetched it yet)."""
+    if transport() == "wire":
+        return path(home, to, deal_id, kind).is_file()
+    return outbox_path(home, seller, to, deal_id, kind).is_file()
+
+
+@contextlib.contextmanager
+def slot(home: Path, seller: str, deal_id: str):
+    """One deal's offer slot at a seller, held while the seller claims the offer or the buyer withdraws it, so exactly
+    one of them wins (:func:`claimed`, :func:`withdraw`)."""
+    check_names(deal_id, name=seller)
+    lock = _dir(home, seller) / f".{deal_id}.lock"
+    with open(lock, "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def _claim_mark(home: Path, seller: str, deal_id: str) -> Path:
+    return _dir(home, seller) / f"{deal_id}.claimed"
+
+
+def _withdrawn_mark(home: Path, seller: str, deal_id: str) -> Path:
+    return _dir(home, seller) / f"{deal_id}.withdrawn"
+
+
+def withdrawn(home: Path, seller: str, deal_id: str) -> bool:
+    """Whether the buyer took this deal's offer back: no offer or ``from`` for it is taken afterwards."""
+    return _withdrawn_mark(home, seller, deal_id).exists()
+
+
+def claim(home: Path, seller: str, deal_id: str) -> bool:
+    """The seller takes this deal's offer for itself: False when the buyer withdrew it first (it is gone)."""
+    with slot(home, seller, deal_id):
+        if not path(home, seller, deal_id, "offer").is_file():
+            return False
+        _claim_mark(home, seller, deal_id).touch()
+        return True
+
+
+def release(home: Path, seller: str, deal_id: str) -> None:
+    """The seller did not take the offer it claimed (it refused it): the buyer may withdraw it again."""
+    with slot(home, seller, deal_id):
+        _claim_mark(home, seller, deal_id).unlink(missing_ok=True)
+
+
+def store(home: Path, seller: str, deal_id: str, kind: str, data: bytes) -> bool:
+    """Put a buyer's file into the seller's inbox, whole. For ``from`` and ``offer`` it is done under the deal's lock and
+    refused (False) once the offer was withdrawn, so a delayed upload cannot bring a withdrawn offer back."""
+    dest = path(home, seller, deal_id, kind)
+    if kind not in ("from", "offer"):
+        write_atomic(dest, data)
+        return True
+    with slot(home, seller, deal_id):
+        if _withdrawn_mark(home, seller, deal_id).exists():
+            return False
+        write_atomic(dest, data)
+        return True
+
+
+def withdraw(home: Path, seller: str, deal_id: str, check=None) -> str:
+    """The buyer takes its offer back: ``withdrawn``, ``already_accepted`` (the seller claimed it) or ``unknown`` (no offer
+    was there). All under the deal's lock, so an upload cannot land between the look and the removal: the offer and its
+    ``from`` go, and a mark makes any still on their way refused. ``check()``, if given, runs first, inside the lock, and
+    may refuse the withdrawal (it raises)."""
+    with slot(home, seller, deal_id):
+        if check is not None:
+            check()
+        if _claim_mark(home, seller, deal_id).exists():
+            return "already_accepted"
+        offer = path(home, seller, deal_id, "offer")
+        known = offer.is_file()
+        for kind in ("offer", "from"):
+            path(home, seller, deal_id, kind).unlink(missing_ok=True)
+        _withdrawn_mark(home, seller, deal_id).touch()
+        return "withdrawn" if known else "unknown"

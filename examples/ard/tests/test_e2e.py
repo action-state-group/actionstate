@@ -54,7 +54,7 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
 def world(tmp_path_factory):
     os.environ.setdefault("ARD_STAGE_PORT", "47681")
     import adjudicator as adj
-    import ard
+    import finder
     import flow
     import pack as packs
     import party as pt
@@ -64,6 +64,7 @@ def world(tmp_path_factory):
 
     with pytest.MonkeyPatch.context() as mp:  # undone however the fixture ends, a failed set-up too
         mp.setenv("ARD_WITNESS", "public")
+        mp.setenv("ARD_TRANSPORT", "mcp")  # the demo's own transport: the sellers' MCP endpoints carry the deal files
         _local_witness(mp)
         home = tmp_path_factory.mktemp("ard-e2e")
         # The pages a deal writes (pages.path, the receipt page) go to this home, not to ARD_HOME's (#324).
@@ -71,8 +72,9 @@ def world(tmp_path_factory):
         seed.seed(home, say=lambda *_: None)
         st = stage.Stage(home)
         agents = {n: flow.SellerAgent(home, n) for n in SELLERS}
-        entries = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, stage.QUERY, stage.CATALOG_ORIGIN)
-        w = {"home": home, "stage": st, "agents": agents, "maya": pt.Party(home, "maya"), "adj": adj.Adjudicator(home),
+        maya = pt.Party(home, "maya")
+        entries = finder.find(home, maya).entries  # no DNS-AID lookup in a test (ARD_DNSAID=off): the registry path
+        w = {"home": home, "stage": st, "agents": agents, "maya": maya, "adj": adj.Adjudicator(home),
              "pack": packs.starting(), "entries": entries,
              "keys": {e["id"]: e["commitment"]["key_id"] for e in entries}}
         yield w
@@ -336,6 +338,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
 
     # a buyer who holds no ruling: LIMIT from the card alone (Steven's #280 rule)
     second = pt.Party(w["home"], "second-buyer").create("person")
+    import finder
+    finder.attach(w["home"], second)  # a second buyer signs with its own deal key
     ev2, a2 = _assess(w, second)["kestrel"]
     assert a2.verdict == "LIMIT" and a2.reasons == ["disputes-against"], a2.reasons
     assert screens.decision_line(a2, ev2).startswith("LIMIT: a dispute about this seller was decided against it (1 of 1")
@@ -468,12 +472,14 @@ def test_a_seller_window_closed_at_pay_time_delivers_when_it_reopens(world):
     seller's window reopens its agent records the payment and delivers; the buyer's agent then picks the delivery up
     and closes the deal on the buyer's side (Maya's window does this every few seconds)."""
     import buyer
+    import finder
     import flow
     import party as pt
     import pay
 
     w = world
     second = pt.Party(w["home"], "second-buyer").create("person")
+    finder.attach(w["home"], second)
     ev, a = _assess(w, second)["alder"]
     assert a.verdict == "GO"
     w["agents"]["alder"].stop()  # the window closes
@@ -511,6 +517,8 @@ def test_a_silent_seller_is_read_from_the_records_it_signed_that_the_buyer_holds
 
     w = world
     second = pt.Party(w["home"], "second-buyer").create("person")
+    import finder
+    finder.attach(w["home"], second)  # a second buyer signs with its own deal key
     ev, a = _assess(w, second)["alder"]
     assert a.verdict == "GO"
     deal, shipped = _buy(w, "alder", a, second)

@@ -324,10 +324,13 @@ def listing_lines(item: dict) -> list[str]:
     tm = entry.get("trustManifest")
     named = tm.get("identity") if isinstance(tm, dict) else None
     listed = item.get("publisher") or "none"
-    site = listed if named == listed else f"{named or 'none named in the listing'}, though the registry names {listed}"
-    out.append(f"  site: {site} (a demo site: nothing proves who runs it)")
+    via_dns = item.get("via") == "dns-aid"  # no registry named this seller: nothing to compare the listing with
+    site = listed if named == listed else (f"{named or 'none named in the listing'}, though "
+                                           + ("its own identifier names " if via_dns else "the registry names ") + listed)
+    out.append(f"  site: {site} (a demo site: nothing proves who runs it" + (
+        "; it is not the DNS name the seller was found under)" if via_dns else ")"))
     reg = item.get("registry") or {}
-    if reg.get("displayName") != entry.get("displayName"):
+    if not via_dns and reg.get("displayName") != entry.get("displayName"):
         out.append(f"  name: {entry.get('displayName')}, though the registry names it {reg.get('displayName')}")
     offer = entry.get("x-demo-offer")
     if offer is not None and not isinstance(offer, dict):
@@ -483,3 +486,16 @@ CARD_HEAD = "Saved with your answer:"
 def with_card(text: str, card: str) -> str:
     """A dialog's text with capsulectl's card shown in full below it (:data:`CARD_HEAD`)."""
     return f"{text}\n\n{CARD_HEAD}\n{card}" if card else text
+
+
+def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str], registry_url: str, query: str) -> list[str]:
+    """Which way discovery went, in plain words, at the top of what Maya's agent says: the real DNS-AID lookup or the
+    stand-in registry, and what is real and what is a stand-in."""
+    if path == "dns-aid":
+        return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
+                f"real: the records on {domain} and the MCP endpoints they name, which carry Maya's deal files to each "
+                "seller. Stand-ins: the sellers, their keys and signed terms, the catalog, the witness, the payment rail "
+                "and the adjudicator all run on this computer, the adjudicator's files go by a shared folder, "
+                f"{domain} is a demo domain (not the sellers' own), and the endpoints are plain HTTP on 127.0.0.1"]
+    return [f"searched a local stand-in registry, run by the operator: POST {registry_url} {{query: {query!r}}}",
+            f"DNS-AID lookup not used: {'; '.join(reasons)}"]

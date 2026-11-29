@@ -15,7 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import urllib.request
-from typing import Any
+from typing import Any, Callable
 
 import commitment as cm
 
@@ -57,9 +57,19 @@ def manifest(name: str, seller: dict, doc: dict, origin: str) -> dict:
     return {"entries": [entry(name, seller, doc, origin)]}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """The demo's servers never redirect, and a redirect would take a fetch of a seller's own address to another one."""
+
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def _fetch(url: str, body: bytes | None = None) -> bytes:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"} if body else {})
-    with urllib.request.urlopen(req, timeout=10) as r:  # demo-local servers
+    with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
         return r.read()
 
 
@@ -89,6 +99,7 @@ COMMITMENT_UNREADABLE = "the seller's listing or its signed terms could not be r
 CATALOG_DIFFERS = "the listing's offer is not the one the catalog lists for this seller"
 CATALOG_UNREADABLE = "the catalog could not be read"
 CATALOG_UNLINKED = "the listing links no catalog entry for this seller"
+OFF_SITE = "the listing names its signed terms at an address that is not the seller's own site"
 
 
 def _refuse(item: dict, reason: str, detail: str = "") -> None:
@@ -122,24 +133,32 @@ def _catalog_check(item: dict, offer: dict, catalog: str) -> bool:
     return True
 
 
-def _check_entry(item: dict, own: dict, result: dict, domain: str, catalog: str | None = None) -> None:
-    """The checks on one seller's own entry, recorded on ``item``: its copy matches the registry's, its identity names
-    its publisher, and the commitment it names is the one served and verifies. A failed check sets ``problem``."""
-    if own.get("url") != result.get("url") or own.get("displayName") != result.get("displayName"):
-        return _refuse(item, DIFFERS)
-    item["checks"].append("the registry's copy matches the seller's own")
+def _check_entry(item: dict, own: dict, result: dict | None, domain: str, catalog: str | None = None,
+                 fetch: Callable[[str], bytes] | None = None, origin: str | None = None) -> None:
+    """The checks on one seller's own entry, recorded on ``item``: its copy matches the registry's (when a registry
+    named it: ``result``), its identity names its publisher, and the commitment it names, at the seller's own site
+    (``origin``, when known), is the one served and verifies. ``fetch`` reads that commitment (the seller's own origin
+    by default; its MCP endpoint on the DNS-AID path). A failed check sets ``problem``."""
+    fetch = fetch or _fetch
+    if result is not None:
+        if own.get("url") != result.get("url") or own.get("displayName") != result.get("displayName"):
+            return _refuse(item, DIFFERS)
+        item["checks"].append("the registry's copy matches the seller's own")
     tm = own.get("trustManifest") or {}
     if tm.get("identity") != domain:
         return _refuse(item, WRONG_SITE, f"the entry's identity {tm.get('identity')!r} does not name its publisher {domain}")
-    item["checks"].append("the listing names the site it was published on")
+    item["checks"].append("the listing names the site it was published on" if result is not None else
+                          "the listing's identity names the publisher in its own identifier (not tied to the DNS name)")
     att = next((a for a in tm.get("attestations") or [] if isinstance(a, dict) and a.get("type") == PROFILE), None)
     if att is None:
         return _refuse(item, NO_COMMITMENT, f"no {PROFILE} attestation in the entry's trustManifest")
     item["offer"] = own["x-demo-offer"]
     if catalog and not _catalog_check(item, item["offer"], catalog):
         return None
+    if origin is not None and not (isinstance(att.get("uri"), str) and att["uri"].startswith(origin + "/")):
+        return _refuse(item, OFF_SITE, f"{att.get('uri')!r} is not under {origin}")
     item["uri"] = att["uri"]
-    octets = _fetch(att["uri"])
+    octets = fetch(att["uri"])
     item["digest_matches"] = att["digest"] == "sha256:" + hashlib.sha256(octets).hexdigest()
     if not item["digest_matches"]:  # the entry points at another document than the one served
         return _refuse(item, NOT_NAMED, f"the digest of {att['uri']} differs from the entry's {att['digest']}")
@@ -187,7 +206,49 @@ def lookup(registry_url: str, origins: dict[str, str], text: str, catalog: str |
         item["entry"], item["registry"] = own, result  # for the listing tool
         item["checks"].append("found in the registry, then read from the seller's own site")
         try:  # any malformed field or fetch fails this seller only; the entry fetched stays for the listing
-            _check_entry(item, own, result, domain, catalog)
+            _check_entry(item, own, result, domain, catalog, origin=origin)
+        except Exception as exc:  # noqa: BLE001
+            for k in ("offer", "commitment", "identity"):
+                item.pop(k, None)
+            _refuse(item, COMMITMENT_UNREADABLE, repr(exc))
+    return found
+
+
+def lookup_dns(endpoints: dict[str, str], origins: dict[str, str], ard_get: Callable[[str, str], bytes],
+               catalog: str | None = None) -> list[dict]:
+    """The sellers a DNS-AID lookup found (``endpoints``: seller name -> its MCP endpoint, as DNS returned it), each
+    checked as :func:`lookup` checks a registry's: the seller's own entry (read through its endpoint, ``ard_get(name,
+    path)``), its identity, the catalog and the signed terms it names. There is no registry copy to compare, so that
+    check is not made and not claimed. ``origins`` maps a publisher domain to the seller's own site, which the signed
+    terms' address must be under."""
+    found = []
+    for name, endpoint in endpoints.items():
+        ident, domain = identifier(name), publisher(name)
+        item: dict[str, Any] = {"identifier": ident, "id": name, "name": name, "publisher": domain, "score": None,
+                                "registry": None, "via": "dns-aid", "checks": [],
+                                "fetched_from": f"{endpoint} ard_get {WELL_KNOWN}"}
+        found.append(item)
+        origin = origins.get(domain)
+        if not origin:
+            _refuse(item, UNREACHABLE, f"publisher {domain} is not one the buyer can reach")
+            continue
+
+        def read(url: str, name: str = name, origin: str = origin) -> bytes:
+            if not url.startswith(origin + "/"):
+                raise ValueError(f"{url!r} is not under {origin}")
+            return ard_get(name, url[len(origin):])
+        try:
+            own = next(e for e in json.loads(ard_get(name, WELL_KNOWN))["entries"] if e["identifier"] == ident)
+        except StopIteration:
+            _refuse(item, NOT_LISTED, f"{endpoint} ard_get {WELL_KNOWN} has no entry {ident}")
+            continue
+        except Exception as exc:  # noqa: BLE001
+            _refuse(item, UNREADABLE, f"{endpoint} ard_get {WELL_KNOWN}: {exc!r}")
+            continue
+        item["entry"], item["name"] = own, own.get("displayName", name)
+        item["checks"].append("found by a DNS-AID lookup, then read from the seller's own entry at the endpoint DNS returned")
+        try:
+            _check_entry(item, own, None, domain, catalog, fetch=read, origin=origin)
         except Exception as exc:  # noqa: BLE001
             for k in ("offer", "commitment", "identity"):
                 item.pop(k, None)

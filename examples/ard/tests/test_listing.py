@@ -105,7 +105,7 @@ def test_an_entry_naming_another_identity_says_both(monkeypatch):
 @pytest.mark.parametrize("bad,why", [
     ({"trustManifest": None}, "identity None"),
     ({"x-demo-offer": {"item": "x", "price_msat": 1}, "trustManifest": {"identity": "a.example", "attestations": [
-        {"type": "evidence-commitment/1", "uri": "http://c/a"}]}}, "'digest'"),
+        {"type": "evidence-commitment/1", "uri": "http://a.example/c/a"}]}}, "'digest'"),
 ])
 def test_a_malformed_entry_never_stops_the_other_sellers(monkeypatch, bad, why):
     """Codex's rounds 1 and 2: a null trustManifest, or an attestation without a digest, fails that seller only, and a
@@ -117,7 +117,7 @@ def test_a_malformed_entry_never_stops_the_other_sellers(monkeypatch, bad, why):
     good = {"identifier": "urn:air:b.example:s:b", "displayName": "B", "url": "ub",
             "x-demo-offer": {"item": "y", "price_msat": 2},
             "trustManifest": {"identity": "b.example", "attestations": [
-                {"type": "evidence-commitment/1", "uri": "http://c/b",
+                {"type": "evidence-commitment/1", "uri": "http://b.example/c/b",
                  "digest": "sha256:" + hashlib.sha256(commitment).hexdigest()}]}}
     worse = {"identifier": "urn:air:a.example:s:a", "displayName": "A", "url": "ua", **bad}
     monkeypatch.setattr(ard, "PROFILE", "evidence-commitment/1")
@@ -185,7 +185,7 @@ def test_a_refused_seller_gets_a_plain_reason_and_keeps_the_detail(monkeypatch, 
     doc = b"<not json>" if case == "terms not json" else json.dumps({"key_id": "k"}).encode()
     entry = {"identifier": "urn:air:a.example:s:a", "displayName": "A", "url": "ua", "x-demo-offer": {"item": "y",
              "price_msat": 2}, "trustManifest": {"identity": "a.example", "attestations": [
-                 {"type": ard.PROFILE, "uri": "http://c/a", "digest": "sha256:" + hashlib.sha256(doc).hexdigest()}]}}
+                 {"type": ard.PROFILE, "uri": "http://a/c/a", "digest": "sha256:" + hashlib.sha256(doc).hexdigest()}]}}
 
     def fetch(url, body=None):
         if case == "refused":

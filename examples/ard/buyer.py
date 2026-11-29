@@ -24,6 +24,7 @@ import ard
 import feeds
 import flow
 import limits
+import link
 import party as pt
 import pay as rails  # buyer.pay is the function below
 import screens
@@ -301,25 +302,29 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
     """Send a drafted offer and agree: the seller's agreement, Maya's admission (the assessment's own decision) and
     her agreement."""
     seller, me = deal.seller, deal.me
-    wire.send_json(home, seller, deal.deal_id, "from", {"buyer": me})  # before the offer: where the seller answers
-    wire.send(home, seller, deal.deal_id, "offer", deal.offer_file)
+    link.send_json(home, me, seller, deal.deal_id, "from", {"buyer": me})  # before the offer: where the seller answers
+    link.send(home, me, seller, deal.deal_id, "offer", deal.offer_file)
     maya.note(DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": seller, "price_msat": deal.price_msat,
                             "offer": deal.offer, "rail": deal.rail, "me": me}, subject_ref=deal.deal_id)
     say(f"offer sent to {label(seller)}: {deal.price_msat:,} msat for {SELLERS[seller]['item']}; the agreement names "
         f"the deal's adjudicator and {pt.WITNESS_NAME}")
     try:
-        agreed_by_seller = wire.wait(home, me, deal.deal_id, "agree", flow.WAIT_S)
+        agreed_by_seller = link.wait(home, me, seller, deal.deal_id, "agree", flow.WAIT_S)
     except pt.Refused:
-        # withdraw the offer the seller has not taken, so a seller window opened later does not agree to a deal nobody
-        # pays (a deal the seller agreed would count on its card as undecided)
-        for kind in ("offer", "from"):
-            wire.path(home, seller, deal.deal_id, kind).unlink(missing_ok=True)
-        raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s (its window may be closed): the "
-                         "offer is withdrawn, nothing was paid") from None
+        # take the offer back if the seller has not taken it, so a seller window opened later does not agree to a deal
+        # nobody pays (a deal the seller agreed would count on its card as undecided)
+        outcome = link.withdraw(home, me, seller, deal.deal_id)
+        if outcome == "withdrawn" or outcome == "unknown":
+            raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s (its window may be closed): the "
+                             "offer is withdrawn, nothing was paid") from None
+        raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s, and "
+                         + ("it had already taken the offer" if outcome == "already_accepted"
+                            else "its endpoint could not be asked to take the offer back")
+                         + ": the offer may stand. Nothing was paid") from None
     maya.receive(agreed_by_seller)
     maya.admit(deal.deal_id, chosen.decision)
     agreed = maya.agree(deal.offer, deal.intent)
-    wire.send(home, seller, deal.deal_id, "agree", agreed["file"])
+    link.send(home, me, seller, deal.deal_id, "agree", agreed["file"])
     say(f"agreed: both sides signed the agreement for deal {deal.deal_id[5:13]}")
     return deal
 
@@ -359,9 +364,11 @@ def pay(home: Path, maya: pt.Party, deal: Deal, check: dict, reference: str, sim
     """After the rail paid: the payer leg, handed to the seller with the payment's reference (the seller's payee leg
     names it)."""
     leg = maya.pay_leg(deal.deal_id, check["check_id"])
-    wire.send_json(home, deal.seller, deal.deal_id, "ref",
-                   {"amount_msat": deal.price_msat, "payment_ref": reference, "simulated": simulated})
-    wire.send(home, deal.seller, deal.deal_id, "paid", leg)
+    # both files are queued before either is sent: a window that closes during the first upload still holds the
+    # payer leg, and neither is made again by a retry
+    link.send_batch(home, deal.me, deal.seller, deal.deal_id,
+                    [("ref", json.dumps({"amount_msat": deal.price_msat, "payment_ref": reference,
+                                         "simulated": simulated}).encode()), ("paid", Path(leg).read_bytes())])
 
 
 @dataclass
@@ -452,6 +459,8 @@ def take_delivery(home: Path, maya: pt.Party, deal: Deal) -> str | None:
         return seen[0]
     files = {k: wire.path(home, deal.me, deal.deal_id, k) for k in ("received", "act")}
     if not all(f.is_file() for f in files.values()):
+        link.refresh(maya.name, [deal.seller])  # what the seller has for Maya, fetched into her inbox
+    if not all(f.is_file() for f in files.values()):
         return None
     for kind, f in files.items():
         mark = maya.dir / "handled" / f"{deal.deal_id}.{kind}"
@@ -486,7 +495,7 @@ def agreed(home: Path, deal: Deal) -> bool:
 
 def paid(home: Path, deal: Deal) -> bool:
     """Whether Maya handed the seller her payer leg for this deal."""
-    return wire.path(home, deal.seller, deal.deal_id, "paid").is_file()
+    return link.sent(home, deal.me, deal.seller, deal.deal_id, "paid")
 
 
 def pick_up_deliveries(home: Path, maya: pt.Party, say: Callable[[str], None]) -> list[str]:
@@ -586,7 +595,7 @@ def close_received(home: Path, maya: pt.Party, deal: Deal) -> None:
         return
     if disputed(maya, deal):
         raise pt.Refused("Maya disputed this delivery: her dispute stands, and nothing was sent")
-    wire.send(home, deal.seller, deal.deal_id, "statement",
+    link.send(home, maya.name, deal.seller, deal.deal_id, "statement",
               maya.statement(deal.deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
     maya.note(RECEIVED_SAID, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
 
@@ -597,9 +606,9 @@ def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) 
     # the delivery row is what she disputes; she says the payment was met only when her payer leg reached the seller,
     # never for a deal whose payment did not go through
     rows = {pt.DELIVERED: "not_met", **({pt.PAID: "met"} if paid(home, deal) else {})}
-    wire.send(home, deal.seller, deal.deal_id, "statement", maya.statement(deal.deal_id, rows))
+    link.send(home, maya.name, deal.seller, deal.deal_id, "statement", maya.statement(deal.deal_id, rows))
     d = maya.dispute(deal.deal_id, pt.DELIVERED)
-    wire.send(home, deal.seller, deal.deal_id, "dispute", d["file"])
+    link.send(home, maya.name, deal.seller, deal.deal_id, "dispute", d["file"])
     adj.send_dispute(home, Path(d["file"]), deal.deal_id, buyer=deal.me, seller=deal.seller)
     maya.note(flow.CASE, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
     say("dispute sent to the seller and to the adjudicator")
@@ -608,6 +617,7 @@ def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) 
 
 def seller_statements(home: Path, maya: pt.Party) -> None:
     """Keep any statement or naming statement a seller sent."""
+    link.refresh(maya.name, list(SELLERS))
     for kind in ("statement", "named"):
         for deal_id, f in wire.pending(home, maya.name, kind):
             mark = maya.dir / "handled" / f"{deal_id}.{kind}"
