@@ -508,6 +508,12 @@ export function checkedSummaryLine(
      * nothing a report reader can use. Absent: the generic word.
      */
     readonly recordsWord?: string;
+    /**
+     * Leave the record count out: the first-screen banner of the Outcomes
+     * report, where the count is verifier vocabulary a consumer page keeps
+     * in its Verify layer (#650).
+     */
+    readonly omitRecords?: boolean;
   },
 ): string {
   const total = model.checks.length;
@@ -556,7 +562,9 @@ export function checkedSummaryLine(
   // as a contradiction beside a module's own count of them (#274).
   const parts = [
     ...leads,
-    model.recordsWord ?? topLevelRecordsWord(model.records.length),
+    ...(model.omitRecords === true
+      ? []
+      : [model.recordsWord ?? topLevelRecordsWord(model.records.length)]),
   ];
   // Only the signature checks that are in the not-checked list are named, each
   // by its own words: a signature check that ran (or failed) is never said to
@@ -1734,7 +1742,7 @@ async function renderVerificationPage(
   // Open when the bundle did not verify, and at depth L2, where everything
   // is open (presentation contract section 9.1).
   if (!inline) (folded as HTMLDetailsElement).open = !passed || depth === "L2";
-  const line = checkedSummaryLine(passed, {
+  const summaryModel = {
     ...model,
     // The Outcomes report says what its records are in its own words; every
     // other page keeps the generic count.
@@ -1761,7 +1769,8 @@ async function renderVerificationPage(
           .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
       ],
     },
-  });
+  };
+  const line = checkedSummaryLine(passed, summaryModel);
   const heading = element(inline ? "h4" : "summary");
   heading.append(
     element("strong", CHECKED_SECTION_TITLE),
@@ -1769,7 +1778,12 @@ async function renderVerificationPage(
   );
   folded.append(heading, section);
   root.append(folded);
-  return line;
+  // The banner repeats this line on the first screen. The Outcomes report's
+  // first screen keeps only its scope line: the record count stays here, in
+  // the Verify layer (#650).
+  return styled
+    ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+    : line;
 }
 
 function metRate(report: ReportNode): string {

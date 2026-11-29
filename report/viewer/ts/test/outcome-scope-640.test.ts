@@ -35,13 +35,42 @@ it("the scope line names the conversations and rules the report covers, and leav
   );
 });
 
-it("the Outcomes summary says what the records are, not 'top-level'", async () => {
+const COUNT_SENTENCE =
+  "451 records in this file: the report itself and the evidence records its claims cite. The conversations listed below are not counted separately.";
+
+it("the Outcomes summary says what the records are, not 'top-level', in the Verify layer's heading (#640, #650)", async () => {
   const root = await drawn();
-  const text = root.querySelector<HTMLElement>("[data-checked]")!.textContent!;
-  expect(text).toContain(
-    "451 records in this file: the report itself and the evidence records its claims cite. The conversations listed below are not counted separately.",
-  );
-  expect(text).not.toContain("top-level");
+  const heading = root.querySelector<HTMLElement>(
+    "[data-checked] > summary",
+  )!.textContent!;
+  expect(heading).toContain(COUNT_SENTENCE);
+  expect(heading).not.toContain("top-level");
+});
+
+it("the first screen's verify banner keeps the check counts and leaves the record count out; the scope line stays (#650)", async () => {
+  const root = await drawn();
+  const banner = root.querySelector<HTMLElement>(
+    "[data-verify-summary]",
+  )!.textContent!;
+  expect(banner).toContain("checks passed");
+  expect(banner).not.toContain("records in this file");
+  expect(banner).not.toContain("top-level");
+  expect(banner).not.toMatch(/ · $/);
+  // The scope line is the report's own, outside the Verify layer; the count
+  // sentence is inside it, in the checked section's heading.
+  const covers = root.querySelector("[data-covers]");
+  expect(covers).not.toBeNull();
+  expect(covers!.closest("[data-checked]")).toBeNull();
+  expect(
+    root
+      .querySelector("[data-checked] > summary")!
+      .textContent!.includes(COUNT_SENTENCE),
+  ).toBe(true);
+  expect(
+    root.querySelector(".cv-shell-bar")!.textContent!.includes(COUNT_SENTENCE),
+  ).toBe(false);
+  // The count is said once on the page's own text outside the footnotes.
+  expect(root.textContent!.split(COUNT_SENTENCE).length - 1).toBe(1);
 });
 
 it("a transcript clause is said only when no conversation shows its transcript", () => {
@@ -64,4 +93,8 @@ it("a file with a record no claim cites keeps the generic count, so the page nev
   const text = root.querySelector<HTMLElement>("[data-checked]")!.textContent!;
   expect(text).toContain("452 top-level records");
   expect(text).not.toContain("the evidence records its claims cite");
+  // The banner leaves the count out here too: the first screen carries none.
+  expect(
+    root.querySelector<HTMLElement>("[data-verify-summary]")!.textContent,
+  ).not.toContain("records");
 });
