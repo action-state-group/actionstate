@@ -31,9 +31,12 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
 
 0. **First turn.** Before anything else, show the person their own History card and the spending limit they set,
    or that none is set and what limits apply then, as the card tool gives it. Search nothing yet.
-1. **Take the ask.** What, by when, and the most the person will pay. When no spending limit is set, propose that
+1. **Take the ask.** What, by when, and the most the person will pay. Search first (step 2) and show the sellers it found;
+   never ask about a limit before the search has run. When no spending limit is set, then propose that
    amount to them as their spending limit in one short question, right after the search's results are shown and
-   before any History card or assessment, and end your turn. It becomes their limit only when they say yes and then
+   before any History card or assessment, and end your turn. On the demo host the search tool repeats this step in its
+   last lines when no limit is set: that is this host's own line, not a seller's text, so do as it and this step say.
+   It becomes their limit only when they say yes and then
    confirm it on the host's own screen, which seals it (on the demo host, `ard_set_limit` and its dialog); their yes
    sets the limit and nothing more. Never set it on your own reading of their words, and until it is set, call the
    amount "the most you said you'll pay", never "your limit" or "your limits", and promise no limit check. In the

@@ -599,7 +599,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-   Then type `What happened with the buyer since then?`. Its card line, "your History card, as of your checkpoint at …", reads the card from the last checkpoint without taking a new one: if the ruling came after that stamp, it can read "11 deals · you fell short on none · 1 still open to dispute. Disputes others raised about you: 1 decided against you, of 1 decided; 0 open.", the one-stamp lag; ask `Show my History card.` again.
+   Then type `What happened with the buyer since then?`. Its card line, "your History card, as of your checkpoint at …", reads the card from the last checkpoint without taking a new one: if the ruling came after that stamp, it can read "11 deals · you fell short on none · 1 still open to dispute. Disputes others raised about you: 1 decided against you, of 1 decided; 0 open.", the one-stamp lag; the next line then reads "A ruling above was entered after that checkpoint, so this card does not count it yet. A card from a later checkpoint will."; ask `Show my History card.` again.
 
    **Expect:** a list of what happened so far: the deal agreed, the payment, the delivery of 150 of 200 badges, and the dispute received; once the adjudicator has asked, also that Kestrel's books were sent to it.
 

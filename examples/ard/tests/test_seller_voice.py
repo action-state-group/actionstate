@@ -273,3 +273,58 @@ def test_a_sellers_ruling_lines_and_help_line_say_none_of_the_words():
     assert any("ruled against you" in x for x in lines) and "your" in screens.SELLER_HELP
     for line in lines:
         assert not clean(line), clean(line)
+
+
+LAG = ("A ruling above was entered after that checkpoint, so this card does not count it yet. A card from a later "
+       "checkpoint will.")
+
+
+@pytest.mark.parametrize("entered,stamped,lags", [
+    ("2026-11-27T21:16:00Z", "2026-11-27T21:16:00Z", True), ("2026-11-27T21:14:00Z", "2026-11-27T21:14:00Z", False),
+    # entered after the checkpoint, its witness stamp (which came back later) before it: the card still lacks it
+    ("2026-11-27T21:16:00Z", "2026-11-27T21:14:00Z", True),
+    # entered before the checkpoint, stamped after it: the card has it
+    ("2026-11-27T21:14:00Z", "2026-11-27T21:16:00Z", False), ("", "", False)])
+def test_the_activity_says_when_the_card_lags_a_ruling(tmp_path, monkeypatch, entered, stamped, lags):  # #474
+    agent = _Agent(tmp_path)
+    agent.party.notes = lambda kind: ([{"statement": {"deal_id": "deal-fedcba9876543210"}, "committed_at": entered}]
+                                      if kind == flow.RULING_ENTERED else [])
+    (tmp_path / "kestrel").mkdir()
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": stamped})
+    monkeypatch.setattr(agent.party, "report", lambda d: {"report": {"rows": []}}, raising=False)
+    monkeypatch.setattr(screens, "ruled_for_seller", lambda *a, **k: ["The adjudicator ruled against you."])
+    monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0,
+                                                                    "undecided": 0}}, {"anchor_time": "2026-11-27T21:15:00Z"},
+                                                      None))
+    out = ds.ard_seller_activity()
+    assert (LAG in out) == lags, out
+    assert not clean(out), clean(out)
+
+
+def test_the_buyer_is_told_to_search_before_asking_the_limit():  # #476
+    skill = (ROOT / "skills/buy-with-evidence/SKILL.md").read_text()
+    assert "never ask about a limit before the search has run" in " ".join(skill.split())
+    doc = " ".join(ds.ard_set_limit.__doc__.split())
+    assert "Never before the search" in doc and "call ard_find_sellers and show the sellers it found first" in doc
+
+
+def test_the_lag_line_is_not_printed_when_no_ruling_line_was_shown(tmp_path, monkeypatch):  # #474, Codex round 1
+    agent = _Agent(tmp_path)
+    agent.party.notes = lambda kind: [{"statement": {"deal_id": "deal-fedcba9876543210"}, "committed_at": "2026-11-27T21:16:00Z"}]
+    (tmp_path / "kestrel").mkdir()
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": "2026-11-27T21:16:00Z"})
+
+    def refused(deal_id):
+        raise ds.pt.Refused("no report")
+    monkeypatch.setattr(agent.party, "report", refused, raising=False)
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0,
+                                                                    "undecided": 0}}, {"anchor_time": "2026-11-27T21:15:00Z"},
+                                                      None))
+    out = ds.ard_seller_activity()
+    assert "its report is not ready yet" in out and LAG not in out, out
+    assert not ds._later("2026-11-27T21:16:00", "2026-11-27T21:15:00Z")  # a time with no zone is never compared

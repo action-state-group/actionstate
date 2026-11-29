@@ -82,6 +82,11 @@ def row_lines(report: dict, seller: bool = False) -> list[str]:
             r = row["ruling"]
             against = "you" if seller and r.get("against") == "seller" else f"the {r.get('against')}"
             line += f" ({'not met' if r.get('value') == 'not_met' else 'met'}, against {against})"
+        elif row.get("status") == "waiting" and row.get("value"):
+            # rowstatus gives a waiting row the value the one side that has said stated (evidencebook rowstatus.go,
+            # Waiting); a bare "(met)" after "waiting for the other" read as a contradiction (evidencebook-skills#467)
+            said = "met" if row["value"] == "met" else "not met"
+            line = f"{what}: one side has said it was {said}; waiting for the other"
         elif row.get("value"):
             line += f" ({'met' if row['value'] == 'met' else 'not met'})"
         lines.append(line)

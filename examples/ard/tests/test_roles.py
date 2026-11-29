@@ -372,3 +372,13 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
     assert (f"ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. Action State's witness "
             f"time-stamped it at {screens.local_time(STAMPED, date=True)}. No refund: this deal was agreed as not "
             "refundable.") in ds.ard_seller_activity()
+
+
+@pytest.mark.parametrize("value,said", [("met", "met"), ("not_met", "not met")])
+def test_a_waiting_row_says_what_the_one_side_said_never_a_bare_value(value, said):  # #467
+    rep = {"rows": [{"id": "paid_as_agreed", "status": "waiting", "value": value}]}
+    for seller in (False, True):
+        assert receipt.row_lines(rep, seller=seller) == [f"payment: one side has said it was {said}; waiting for the other"]
+    # a waiting row with no value keeps the plain status words
+    assert receipt.row_lines({"rows": [{"id": "paid_as_agreed", "status": "waiting"}]}) == [
+        "payment: one side has said; waiting for the other"]
