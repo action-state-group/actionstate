@@ -13,6 +13,7 @@ here. The format follows
 
 ### Added
 
+- Go: `go/historyselection` carries the sent-History page (`capsuleviewer.history-selection/v0`) with `Module()` and `Styles()`, as `go/receipt` does for receipts, so a Go program draws the page for an `x-history-selection/v0` bundle with no second copy of its script or words. `go/pageruntime` is rebuilt to include the module. (#576; `docs/design/one-viewer.md` section 3, row 9b)
 - Go: `emitter.OfflineOptions.VerifierHint` lets a Go host pass its own re-check command (for example `capsulectl verify --bundle <file>`) to an offline or embedded page, as the page runtime's `verifierHint` option, so the page shows it in its "For checkers" section (#584, the Go host path of #532). The viewer core still names no command: a page built without a hint shows none. A fragment permalink does not carry it, as it does not carry `Charts` or `Receipts`.
 
 ### Fixed
