@@ -71,11 +71,14 @@ class SellerEndpoint:
     tests of the file mechanics alone: it skips the signature and the key binding together."""
 
     def __init__(self, home: Path, seller: str, port: int = 0, require_signature: bool = True,
-                 origin_get: Callable[[str], bytes | None] | None = None):
+                 origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = ()):
         """``origin_get(path)`` is the seller's own ARD origin (:meth:`discovery.SellerOrigin.get`): what ``ard_get``
-        serves."""
+        serves. ``public_hosts`` are the host names this endpoint is reached at over HTTPS behind a TLS-terminating front
+        end (the hosted sellers: Cloud Run). For a request whose Host is one of them the signed target is ``https://<Host>``
+        and the transport accepts that Host; every other request is judged as on this computer, ``http://<Host>``."""
         wire.check_names("deal-00000000", name=seller)
         self.home, self.seller, self.require = Path(home).expanduser(), seller, require_signature
+        self.public_hosts = tuple(h.lower() for h in public_hosts)
         self.origin_get = origin_get
         self.port, self._server, self._thread = port, None, None
 
@@ -250,8 +253,16 @@ class SellerEndpoint:
 
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)
-        app = server.streamable_http_app(host="127.0.0.1", stateless_http=True)
-        return _Signed(app) if self.require else app
+        security = None
+        if self.public_hosts:  # the MCP transport's DNS-rebinding check: this computer's names and the public ones
+            from mcp.server.transport_security import TransportSecuritySettings
+            security = TransportSecuritySettings(
+                enable_dns_rebinding_protection=True,
+                allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*", *self.public_hosts],
+                allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*",
+                                 *(f"https://{h}" for h in self.public_hosts)])
+        app = server.streamable_http_app(host="127.0.0.1", stateless_http=True, transport_security=security)
+        return _Signed(app, self.public_hosts) if self.require else app
 
     def start(self) -> "SellerEndpoint":
         import uvicorn
@@ -285,8 +296,8 @@ class _Signed:
     """ASGI middleware: no request reaches a tool unless it carries a valid :mod:`httpsig` signature; the signer's
     key_id is :data:`CALLER` while the request is served."""
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, public_hosts: tuple[str, ...] = ()):
+        self.app, self.public_hosts = app, tuple(public_hosts)
 
     @staticmethod
     async def _refuse(send, status: int, why: str) -> None:
@@ -313,7 +324,9 @@ class _Signed:
             more = msg.get("more_body", False)
         body = b"".join(parts)
         query = scope.get("query_string", b"").decode()
-        target = f"http://{headers.get('host', '')}{scope['path']}" + (f"?{query}" if query else "")
+        host = headers.get("host", "")
+        scheme = "https" if host.lower() in self.public_hosts else "http"  # a public host is reached over TLS, ended in front
+        target = f"{scheme}://{host}{scope['path']}" + (f"?{query}" if query else "")
         try:
             key = httpsig.verify(scope["method"], target, body, headers)
         except httpsig.BadSignature as exc:

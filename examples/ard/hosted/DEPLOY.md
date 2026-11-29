@@ -1,0 +1,129 @@
+# Deploying the hosted sellers (evidencebook-skills#526)
+
+For a second person. Read [DESIGN.md](DESIGN.md) first (names, state, limits, cost). Nothing here runs before Steven's go for the
+public surface and the spend. Project `fluxxom`, region `us-central1`; `SELLER` is `alder` or `kestrel`.
+
+## Who does what
+
+| Step | Who |
+|---|---|
+| Build, seed, deploy, create the domain mappings, verify | any Editor on `fluxxom` (Ethan) |
+| Verify `yzhang.io` for the Google account that creates the mappings (`gcloud domains verify yzhang.io`, or Search Console) | Ethan only |
+| Publish the DNS records (section 5) at the DNS host of `yzhang.io` | Ethan only; nobody else writes to the domain |
+| Public access to each service, if `--no-invoker-iam-check` is refused to an Editor: `allUsers` with `roles/run.invoker` | Steven (Owner) |
+| A budget alert at 20 USD on the billing account | Steven or a billing admin |
+
+## 0. Already done (Steven's go, 2026-11-29; Sherlock2 ran the Owner steps as Steven; verified read-only by this lane)
+
+GitHub environment `hosted-sellers` (reviewers StevenMih and ethanyzhang, deployment branch `main` only) and the variables
+`HOSTED_WIF_PROVIDER` and `HOSTED_DEPLOY_SA`; in fluxxom the OIDC provider `evidencebook-skills-hosted` in the existing `github`
+pool (condition: this repository and the `hosted-sellers` environment), the service account `hosted-sellers-deploy` (workload
+identity user for the repository, `run.developer` on the project, `artifactregistry.writer` on `ard-demo`, `serviceAccountUser`
+on `ard-seller-runtime`), the runtime account `ard-seller-runtime` (object admin on the state bucket only), the Artifact Registry
+repository `ard-demo`, the private bucket `gs://fluxxom-ard-demo-state` (public access prevented, `fork/` deleted after 1 day) and
+the budget `ard-demo-sellers` (20 USD, filtered on the label `app=ard-demo`). Section 1 below is what to repeat to rebuild them.
+
+## 1. One-time project set-up (Editor)
+
+```
+gcloud config set project fluxxom
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com storage.googleapis.com
+gcloud artifacts repositories create ard-demo --repository-format=docker --location=us-central1
+gcloud storage buckets create gs://fluxxom-ard-demo-state --location=us-central1 --uniform-bucket-level-access --public-access-prevention
+```
+
+The bucket is private. Guests' books expire by a lifecycle rule (DESIGN.md 3): `lifecycle.json` =
+`{"rule":[{"action":{"type":"Delete"},"condition":{"age":1,"matchesPrefix":["fork/"]}}]}`, then
+`gcloud storage buckets update gs://fluxxom-ard-demo-state --lifecycle-file=lifecycle.json`. Lifecycle deletion is asynchronous
+(Google's docs): a book may outlive its 24 hours a little, and never expires early.
+
+## 2. Build the image (the release guests install)
+
+From the repository root, at the commit the guest README names:
+
+```
+IMAGE=us-central1-docker.pkg.dev/fluxxom/ard-demo/seller:$(git rev-parse --short=12 HEAD)
+gcloud builds submit --config demo/ard/hosted/cloudbuild.yaml --substitutions _IMAGE=$IMAGE,_DEMO_SHA=$(git rev-parse HEAD) .
+```
+
+The build always runs without the layer cache (`--no-cache`: a cached resolution layer would rebuild an old release) and resolves the latest published capsulectl release and capsule-engine tag (`scripts/latest_release.sh`) and writes the
+versions and commits, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
+
+## 3. Seed each seller (once; the key is made inside GCP and never printed)
+
+```
+gcloud run jobs create seed-SELLER --image $IMAGE --region us-central1 --memory 2Gi --task-timeout 900 \
+  --service-account ard-seller-runtime@fluxxom.iam.gserviceaccount.com --labels app=ard-demo \
+  --set-env-vars ARD_HOSTED_BUCKET=fluxxom-ard-demo-state --args seed,SELLER
+gcloud run jobs execute seed-SELLER --region us-central1 --wait
+```
+
+It takes a few minutes (the sample deals' contest windows). It refuses to run again if `base/SELLER.tar` exists. Replacing a
+seller's identity (never part of a reset): scale the service to 0, delete `base/SELLER.tar` and every `fork/SELLER/` object,
+rerun the job, scale up.
+
+## 4. Deploy each seller
+
+```
+gcloud run deploy SELLER --image $IMAGE --region us-central1 --args serve,SELLER \
+  --min-instances 0 --max-instances 1 --concurrency 20 --timeout 120 --cpu 1 --memory 2Gi \
+  --service-account ard-seller-runtime@fluxxom.iam.gserviceaccount.com --labels app=ard-demo \
+  --set-env-vars "^|^ARD_HOSTED_BUCKET=fluxxom-ard-demo-state|ARD_HOSTED_ORIGIN=https://SELLER-svc.yzhang.io|ARD_HOSTED_HOSTS=SELLER-svc.yzhang.io,SELLER-1020437450833.us-central1.run.app|ARD_HOSTED_BOOK=fork" \
+  --no-invoker-iam-check
+```
+
+Every service and job carries `--labels app=ard-demo`: the 20 USD budget `ard-demo-sellers` filters on that label, so without it the alert never fires. They run as `ard-seller-runtime@fluxxom.iam.gserviceaccount.com`, an account with object admin on the state bucket only, not the project's default compute account (which has Editor). Request-based billing (the default): no CPU outside a request, which is why all work happens inside the request. If
+`--no-invoker-iam-check` is refused, deploy without it and ask Steven for `allUsers` `roles/run.invoker` on the service.
+The service answers to both its `*.run.app` name and `SELLER-svc.yzhang.io` (`ARD_HOSTED_HOSTS`): a signed request is judged against the
+`https://` target of the Host it arrived with, and the MCP transport accepts both Hosts.
+Check: `curl https://<the *.run.app URL>/health` answers `ok`, `/build.json` names the release, and
+`python3 demo/ard/hosted/signed_check.py https://<the *.run.app URL>` (needs `mcp` and `cryptography`) answers `SIGNED CHECK OK`: a
+signed `deal_list` and `ard_get`, as a buyer sends them. The unsigned checks alone passed on the first deploy while every signed
+request was refused.
+
+## 5. Names and DNS (Ethan)
+
+Cloud Run domain mappings are Preview. Google's own words (mapping-custom-domains page): "Cloud Run domain mappings are in the
+preview launch stage ... Due to latency issues, they are not production-ready and are not supported at General Availability. At
+the moment, this option is not recommended for production services." This is a demo service, so the mappings are kept; the
+global external Application Load Balancer the page recommends would bill a forwarding rule around the clock and is not used.
+Certificates "usually take about 15 minutes but can take up to 24 hours".
+
+```
+gcloud beta run domain-mappings create --service SELLER --domain SELLER-svc.yzhang.io --region us-central1
+gcloud beta run domain-mappings describe --domain SELLER-svc.yzhang.io --region us-central1   # the resourceRecords to publish
+```
+
+Records on `yzhang.io` (the CNAME value is the one `describe` prints; the flat owner holds only the SVCB, because the DNS-AID
+client asks SVCB there and a CNAME would answer nothing):
+
+```
+TXT   _index._agents    "agents=alder:mcp,kestrel:mcp"
+SVCB  alder             1 alder-svc.yzhang.io. port=443
+SVCB  kestrel           1 kestrel-svc.yzhang.io. port=443
+CNAME alder-svc         <resourceRecords value from describe>
+CNAME kestrel-svc       <resourceRecords value from describe>
+```
+
+A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. Check, from a terminal with internet:
+`dig SVCB alder.yzhang.io +short` and `curl https://alder-svc.yzhang.io/build.json`.
+
+## 6. Operating it
+
+- A redeploy by hand from GitHub: the manually triggered workflow `hosted-sellers-deploy` (DESIGN.md section 9 lists the settings it
+  needs; it redeploys only services that exist). Actions, Run workflow, choose the ref and the sellers; the run waits for approval.
+- Redeploy after a release ships (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
+  the image is behind): rebuild (section 2), `gcloud run deploy SELLER --image $NEW ...` (state is in the bucket, so keys and
+  base survive; guests' open deals continue because their books are bucket objects).
+- Kill switch if the bill climbs: `gcloud run services update SELLER --region us-central1 --scaling=0` on both services.
+- Logs show request lines and the names and sizes of objects, never a key or a file's content.
+- Cost: DESIGN.md 6 (about 3.5 USD a month expected; the ceiling if both services were busy all month is about 137 USD, which is
+  what the budget alert is for).
+
+## 7. Hand run of the hosted flow (before guests are told)
+
+As a guest does it, on a Mac with only the buyer side installed by the README: install, start the demo, confirm the first screen
+says it found the sellers through DNS-AID and that they are demo sellers run by Action State; run one deal to the end on the
+simulated rail; open Maya's view of the seller's card and check that after the witness stamps the deal (about a minute) the card shows N+1 deals, 1 not final yet (a guest's deal is counted at once as undecided and turns held only after its 7-day contest window; the guest screen says so, and says the demo book is gone 24 h after the last write); try a dispute and read the plain refusal; then repeat from a second Mac or
+a second home folder at the same time; stop in the middle of a deal, wait for the instance to scale to zero, and continue.
+Record each screen's text and every defect. Not run until the services are live and Steven has given his go.

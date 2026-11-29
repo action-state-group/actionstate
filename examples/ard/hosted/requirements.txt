@@ -1,0 +1,7 @@
+# The seller side of the demo (the CI job's set: scripts/check.sh ard_setup) plus the server and the bucket client.
+cryptography
+pyyaml
+rfc8785
+mcp==2.3.0
+uvicorn
+google-cloud-storage
