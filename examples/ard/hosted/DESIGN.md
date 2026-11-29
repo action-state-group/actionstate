@@ -434,3 +434,20 @@ against the live services.
   stamp the witness gave and an instance that dies before the bucket took the book (a wedge or a kill during the upload) leaves the book one checkpoint
   behind the witness; that needs the checkpoint made durable before it is submitted, which is the seller's own stamping code (not this layer). The
   detection is the `witness pending` log line, the recovery is the identity replacement (DEPLOY.md 8); the window is one upload.
+- **Review round 4 (Codex verify on the merged code):** a dirty book that loses the generation to another instance is reloaded from the winner instead of retrying
+  the stale commit for good; a deal already accepted (its own `agreed` mark) is completed at the cap rather than rejected. **Known limit, not fixed:** the
+  generation claim (commit before the agent stamps) narrows but does not exclude two overlapping instances: A claims G+1, B restores G+1 and claims G+2
+  before A stamps, and both then stamp children of one checkpoint. Excluding that needs a lease held across restore, stamp and snapshot. The service runs
+  with max instances 1, so only a revision change or a Cloud Run overshoot overlaps; detection is the `witness pending` log, recovery is the identity
+  replacement (DEPLOY.md 8). Same family as evidencebook#1172.
+- **Review round 5 (Codex), decision (b) of the coordinator:** the overlap at a revision change is prevented, not detected. The redeploy switches the service
+  off (scaling 0), waits 180 s (the code bounds every request to 100 s and then exits the instance, Cloud Run's timeout is 120 s, its stop signal 10 s; a seller stamps only inside a request), deploys with no traffic, gives the new revision its traffic while nothing runs, then
+  restores automatic scaling; a failed run leaves the service off. If the witness refuses a checkpoint as not continuing its chain (HTTP 409) anyway,
+  the request answers 503 (`books.StampRefused`) and the instance reloads the bucket's book, so a buyer is never told its deal will show on the card
+  by a seller that can no longer stamp; the `witness pending` log line carries the witness's own text, including `HTTP 409`. What remains: a Cloud Run
+  overshoot of max-instances outside a deploy (not seen; one instance, one stamping lock), and the crash-before-durable-checkpoint window
+  (evidencebook#1172); both end in 503 for guests, a log line, and the identity replacement of DEPLOY.md 8 (the seller's key and demo deals are lost).
+- **Round 5 findings (Codex on 3028b9f), applied:** a refusal while the agent is *built* (construction stamps) is watched too (the `Party` class methods are wrapped
+  while it is built) and raised before the book is committed; the drain wait is 180 s and a test ties it to the code's own request bound. Codex
+  also observed that a timeout does not terminate a container: the argument rests on the code's request deadline and exit (books.py), not on Cloud Run's
+  timeout, and a stamp can only happen inside a request.

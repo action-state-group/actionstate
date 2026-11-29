@@ -46,14 +46,30 @@ def build_info() -> bytes:
 
 
 class HostedAgent:
+    refused = False  # set while a round runs when the witness refuses the chain (class default: a test builds the agent without __init__)
     """One book's seller agent, driven request by request: its loop body is one :meth:`round` (a request to
     ``flow.SellerAgent``'s steps, then the cadence-gated card publication). Built once per loaded book."""
 
     def __init__(self, home: Path, seller: str):
         import flow
+        import party as party_mod
 
-        self.agent = flow.SellerAgent(home, seller, start=False)
         self.seller, self.last_card, self.card_now, self.last_stamp = seller, 0.0, False, 0.0
+        self.refused = False  # the witness refused a checkpoint as not continuing its chain (409) during this round
+        # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
+        # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
+        saved = {n: getattr(party_mod.Party, n) for n in ("tick", "stamp")}
+        try:
+            for n in saved:
+                setattr(party_mod.Party, n, self._watched(n, saved[n]))
+            self.agent = flow.SellerAgent(home, seller, start=False)
+        finally:
+            for n, f in saved.items():
+                setattr(party_mod.Party, n, f)
+        if self.refused:
+            self.refused = False
+            self.agent.stop() if hasattr(self.agent, "stop") else None
+            raise bk.StampRefused("the witness refused this book's checkpoint while the agent was built")
         failed = self.agent.failed  # the agent keeps a failed step in the book's own log; Cloud Logging sees only stdout
 
         def logged(what: str, exc: BaseException) -> None:
@@ -67,25 +83,28 @@ class HostedAgent:
 
         def limited(deal_id, f, p, listed):
             import endpoint as ep
-            if len(list((Path(home) / seller / "handled").glob("*.agreed"))) >= ep.MAX_GUEST_DEALS:
+            handled = Path(home) / seller / "handled"
+            # a deal already accepted (its own `agreed` mark) goes on to its end: a retry after a failed handoff is not a new deal
+            if not (handled / f"{deal_id}.agreed").is_file() and len(list(handled.glob("*.agreed"))) >= ep.MAX_GUEST_DEALS:
                 raise ValueError("the demo seller's guest deal limit is reached")  # the agent marks the offer rejected and releases it
             return take(deal_id, f, p, listed)
         self.agent._take_offer = limited
         # a witness that refuses a checkpoint is not an exception: it comes back inside the tick result, as ``pending``. That
         # hid the 409 of forked books; each pending entry now goes to stdout (its reason and checkpoint, nothing else)
         for name in ("tick", "stamp"):
-            self._watch(name)
+            setattr(self.agent.party, name, self._watched(name, getattr(self.agent.party, name)))
         self.deadline = float("inf")  # set by the request path before each round (the provider's monotonic clock)
 
-    def _watch(self, name: str) -> None:
-        party, orig = self.agent.party, getattr(self.agent.party, name)
-
+    def _watched(self, name: str, orig):
         def watched(*args, **kw):
             out = orig(*args, **kw)
             for p in (out.get("pending") or []) if isinstance(out, dict) else []:
-                print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}", flush=True)
+                text = " ".join(str(p.get("text") or "").split())[:300]  # the witness's own words (the HTTP status), no key or record
+                print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}: {text}", flush=True)
+                if "HTTP 409" in text:
+                    self.refused = True
             return out
-        setattr(party, name, watched)
+        return watched
 
     def round(self) -> None:
         a = self.agent
@@ -101,6 +120,9 @@ class HostedAgent:
                 step()
             except Exception as exc:  # one plain line in the book's own log, retried on the next request
                 a.failed(what, exc)
+        if self.refused:  # before anything is committed or answered: see books.StampRefused
+            self.refused = False
+            raise bk.StampRefused("the witness refused this book's checkpoint")
         fresh, self.card_now = self.card_now, False  # a card read asks for a stamp that covers the deals so far
         # at most one such stamp in STAMP_EVERY_S: it holds the seller's one lock and costs a witness round trip, so a reader
         # polling the card cannot starve the guests who are dealing (it reads the current card instead)
@@ -110,6 +132,9 @@ class HostedAgent:
         elif time.monotonic() - self.last_card > 20 and time.monotonic() + STEP_MARGIN_S <= self.deadline:
             a.republish()
             self.last_card = time.monotonic()
+        if self.refused:  # a stamp in the card's publication (the steps above raise at their own end)
+            self.refused = False
+            raise bk.StampRefused("the witness refused this book's checkpoint")
 
     def close(self) -> None:
         self.agent.stop()

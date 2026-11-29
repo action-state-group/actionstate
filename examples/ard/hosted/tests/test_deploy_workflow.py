@@ -90,3 +90,25 @@ def test_every_shell_variable_the_deploy_step_uses_is_assigned_before_it_is_used
     for var in ("hosts", "prev"):
         first_use = step.index(f"${var}") if f"${var}" in step else step.index(f"${{{var}")
         assert step.index(f"{var}=") < first_use, var
+
+
+def test_the_redeploy_never_lets_two_revisions_run_at_once():
+    """Two instances stamping one book split it from the witness's chain for good: the service is switched off, drained, deployed
+    with no traffic, given its traffic, and only then switched back on to automatic scaling. A failed run leaves it switched off."""
+    step = next(s["run"] for s in load()["jobs"]["deploy"]["steps"] if s.get("name", "").startswith("Redeploy each service"))
+    loop = step[step.index("for s in $SELLERS"):]
+    order = [loop.index(m) for m in ('--scaling=0', "sleep 180", "gcloud run deploy", "--no-traffic", "--to-latest", "--scaling=auto")]
+    assert order == sorted(order) and len(set(order)) == 6, order
+    assert "--scaling=auto" not in loop[loop.index("gcloud run deploy"):loop.index("--to-latest")]  # not in the deploy itself
+    rollback = step[step.index("rollback()"):step.index("trap ")]
+    assert rollback.index("--scaling=0") < rollback.index("--to-revisions")  # disabled before the old revision gets its traffic back
+    assert "--scaling=auto" not in rollback  # a failed run does not switch the old revision back on
+
+
+def test_the_drain_wait_outlasts_the_code_bound_on_a_request():
+    import re
+    import books
+    step = next(s["run"] for s in load()["jobs"]["deploy"]["steps"] if s.get("name", "").startswith("Redeploy each service"))
+    wait = int(re.search(r"sleep (\d+)", step).group(1))
+    # the request deadline, the wedge exit (1 s), the HTTP timeout (120 s) and the stop signal's 10 s: a writer is gone before the wait ends
+    assert wait > max(books.REQUEST_S + 1, 120) + 10 + 30

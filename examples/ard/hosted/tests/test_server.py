@@ -99,3 +99,79 @@ def test_an_offer_is_not_taken_past_the_guest_deal_limit_even_when_it_was_stored
     with pytest.raises(ValueError):
         h.agent._take_offer("deal-00000002", None, None, 1)  # at the limit: the agent rejects it
     assert taken == ["deal-00000001"]
+
+
+def test_an_accepted_deal_is_retried_at_the_limit_not_rejected(tmp_path, monkeypatch):
+    import endpoint as ep
+    import flow
+    taken = []
+
+    class Agent:
+        failed = staticmethod(lambda what, exc: None)
+
+        def __init__(self, home, seller, start=False):
+            self.party = type("P", (), {"tick": lambda s, *a, **k: {}, "stamp": lambda s, *a, **k: {}})()
+
+        def _take_offer(self, deal_id, f, p, listed):
+            taken.append(deal_id)
+    monkeypatch.setattr(flow, "SellerAgent", Agent)
+    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
+    h = server.HostedAgent(tmp_path, "alder")
+    (tmp_path / "alder" / "handled").mkdir(parents=True)
+    (tmp_path / "alder" / "handled" / "deal-00000001.agreed").write_text("")  # sealed; the handoff to the buyer then failed
+    h.agent._take_offer("deal-00000001", None, None, 1)  # the retry at the cap completes it
+    assert taken == ["deal-00000001"]
+
+
+def test_a_witness_refusal_of_the_chain_answers_503_and_logs_the_witness_text(tmp_path, monkeypatch, capsys):
+    import books as bk
+    import flow
+
+    class Party:
+        def tick(self, *a, **k):
+            return {"pending": [{"checkpoint": 7, "reason": "witness_error",
+                                 "text": "not delivered: the witness refused it, as not continuing the checkpoint it last accepted (HTTP 409)"}]}
+
+        def stamp(self, *a, **k):
+            return {}
+
+    class Agent:
+        failed = staticmethod(lambda what, exc: None)
+
+        def __init__(self, home, seller, start=False):
+            self.party = Party()
+
+        def _take_offer(self, *a):
+            pass
+
+        def _offers(self):
+            self.party.tick()  # a step whose tick the witness refuses
+        _agreements = _payments = _statements = _disputes = _requests = _rulings = _named = staticmethod(lambda: None)
+
+        def republish(self, now=False):
+            pass
+    monkeypatch.setattr(flow, "SellerAgent", Agent)
+    h = server.HostedAgent(tmp_path, "alder")
+    with pytest.raises(bk.StampRefused):
+        h.round()
+    assert "witness pending: alder: tick: checkpoint 7: witness_error: not delivered" in capsys.readouterr().out
+    assert not h.refused  # reset: the next round starts clean (after the instance reloads the winner's book)
+
+
+def test_a_witness_refusal_while_the_agent_is_built_is_raised_before_anything_is_committed(tmp_path, monkeypatch, capsys):
+    import books as bk
+    import flow
+    import party as party_mod
+    refusal = {"pending": [{"checkpoint": 9, "reason": "witness_error", "text": "the witness refused it (HTTP 409)"}]}
+    monkeypatch.setattr(party_mod.Party, "tick", lambda self: refusal)
+    monkeypatch.setattr(party_mod.Party, "stamp", lambda self: {})
+
+    class Agent:  # building the agent stamps, as the real SellerAgent does
+        def __init__(self, home, seller, start=False):
+            self.party = party_mod.Party.__new__(party_mod.Party)
+            self.party.tick()
+    monkeypatch.setattr(flow, "SellerAgent", Agent)
+    with pytest.raises(bk.StampRefused):
+        server.HostedAgent(tmp_path, "alder")
+    assert "witness pending: alder: tick: checkpoint 9: witness_error: the witness refused it (HTTP 409)" in capsys.readouterr().out
+    assert party_mod.Party.tick(None) == refusal  # the class is put back as it was

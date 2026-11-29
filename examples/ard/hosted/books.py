@@ -47,6 +47,12 @@ class CommitFailed(Unavailable):
     request. Throwing it away would put the book behind the witness for good if it holds a stamp (409 for every guest)."""
 
 
+class StampRefused(Unavailable):
+    """The witness refused a checkpoint as not continuing the chain it holds (HTTP 409): this book has forked from the witness's chain
+    (two instances stamped, or a book restored behind it). Nothing is committed and nothing is acknowledged: the request answers 503
+    and the instance reloads the book the bucket holds, rather than succeed without a receipt and promise a card line that cannot come."""
+
+
 class Wedge(Unavailable):
     """An operation outlived the request's deadline: the instance stops (the next one restores from the bucket)."""
 
@@ -223,7 +229,16 @@ class BookProvider:
     def _locked(self, key, binding, work, address, e: Loaded, deadline: float, on_agent=None, after_round=False):
         book = e.book
         if e.dirty and e.agent is not None:  # commit what the last request could not, before anything else (a metadata read comes after)
-            self._bounded(lambda: self._commit(book), deadline)
+            try:
+                self._bounded(lambda: self._commit(book), deadline)
+            except Unavailable as exc:
+                if isinstance(exc, (CommitFailed, Wedge)) or "another instance" not in str(exc):
+                    raise
+                # another instance committed first: its book is the one that stands. Ours is dropped and reloaded, or every request
+                # would repeat the same stale-generation commit for good
+                e.agent.close()
+                e.agent = None
+                state.wipe(book.home, book.rels)
             e.dirty = False
         if e.agent is not None and self._bounded(book.stale, deadline):
             expired = not self._bounded(book.exists, deadline) and book.gen != 0  # the object was deleted (a session that expired)
