@@ -214,6 +214,17 @@ def _lock_holders(home: Path) -> set[int]:
     return {pid for pid, _, _ in _lsof(*map(str, locks))} - {os.getpid()} if locks else set()
 
 
+def _alive(pid: int) -> bool:
+    """Whether ``pid`` still exists (a process we may not signal exists too)."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def _ours(home: Path) -> set[int]:
     """The demo's own processes on this home (see the module's docstring)."""
     return holders(home)[0]
@@ -238,7 +249,10 @@ def holders(home: Path) -> tuple[set[int], dict[int, str], set[int]]:
             inside.add(pid)
         else:
             others.setdefault(pid, name)
-    return ours, others, inside
+    # A holder that exited after lsof listed it is neither ours nor in the way: _runs_our_script cannot read the argv of
+    # a pid that is gone, so it would otherwise count as a foreign holder and refuse with nothing to close (#544).
+    others = {pid: name for pid, name in others.items() if _alive(pid)}
+    return ours, others, {pid for pid in inside if _alive(pid)}
 
 
 def _command(pid: int) -> str:

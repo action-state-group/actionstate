@@ -221,6 +221,29 @@ def test_a_reader_of_a_lock_file_is_not_ours_and_is_not_killed(mac, tmp_path):
 
 
 @needs_lsof
+def test_a_lock_holder_that_exits_after_it_was_listed_does_not_refuse(mac, tmp_path, monkeypatch):
+    """#544: lsof names the holder, then it exits before its argv is read; it is gone, so there is nothing to close."""
+    home, _, _ = mac
+    lock = home / "stage" / reset.STAGE_LOCK
+    lock.write_text("")
+    reader = _holder(tmp_path, "tail.py", "-f", str(lock), hold=lock)
+    real = reset._runs_our_script
+
+    def exits_first(pid):
+        if pid == reader.pid:
+            reader.kill()
+            reader.wait()
+        return real(pid)
+
+    monkeypatch.setattr(reset, "_runs_our_script", exits_first)
+    try:
+        assert reset.reset(home, say=lambda *_: None) == 0
+    finally:
+        _done(reader)
+    assert not home.exists()
+
+
+@needs_lsof
 def test_refuses_a_process_that_only_names_our_script_and_kills_nothing(mac, tmp_path):
     home, hashes, _ = mac
     editor = _holder(tmp_path, "vim.py", "/x/demo/ard/desktop_server.py", hold=home / "stage" / "notes.txt")
