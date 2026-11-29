@@ -117,14 +117,54 @@ describe("the reader rule", () => {
       },
     ],
     [
-      "a malformed deal id",
-      async () => ({
-        deals: ["deal-xyz"],
-        carried: {
-          "deal-xyz": dealCopy([["2026-08-30T10:00:00Z", "dispatched"]]),
-        },
-        digestOf: { "deal-xyz": "0".repeat(64) },
-      }),
+      "a malformed deal id (its copy and digest are otherwise right)",
+      async () => {
+        const copy = dealCopy([["2026-08-30T10:00:00Z", "dispatched"]]);
+        return {
+          deals: ["deal-xyz"],
+          carried: { "deal-xyz": copy },
+          digestOf: { "deal-xyz": await jsonDigest(copy) },
+        };
+      },
+    ],
+    [
+      "a negative steps_after_checkpoint",
+      async () => ({ entry: { steps_after_checkpoint: -1 } }),
+    ],
+    ["a pick of another type", async () => ({ pick: { type: "other" } })],
+    [
+      "a pick of another profile",
+      async () => ({ pick: { profile: "x-other/v0" } }),
+    ],
+    [
+      "a block that names another record as the pick",
+      async () => ({ block: { selection_record: "0".repeat(64) } }),
+    ],
+    [
+      "a copy that is not an evidence-bundle/v2",
+      async () => {
+        const odd = dealCopy([["2026-08-30T10:00:00Z", "dispatched"]], {
+          bundle_kind: "other/v1",
+        });
+        return {
+          deals: [DEAL_A],
+          carried: { [DEAL_A]: odd },
+          digestOf: { [DEAL_A]: await jsonDigest(odd) },
+        };
+      },
+    ],
+    [
+      "a copy with another bundle_version",
+      async () => {
+        const odd = dealCopy([["2026-08-30T10:00:00Z", "dispatched"]], {
+          bundle_version: "3",
+        });
+        return {
+          deals: [DEAL_A],
+          carried: { [DEAL_A]: odd },
+          digestOf: { [DEAL_A]: await jsonDigest(odd) },
+        };
+      },
     ],
     ["a pick that is withheld", async () => ({ withhold: true })],
   ];
@@ -140,6 +180,47 @@ describe("the reader rule", () => {
         throw new Error(`fixture for ${name}: ${String(error)}`);
       }
       expect(m.state).toBe("refused");
+      expect(m.rows).toBeUndefined();
+    });
+
+  it("orders rows by instant, not by text, and puts a row with no date last", async () => {
+    const early = dealCopy([["2026-09-01T00:30:00+02:00", "dispatched"]]);
+    const late = dealCopy([["2026-08-31T23:00:00Z", "dispatched"]]);
+    const none = dealCopy([]);
+    const D = [
+      "deal-00000000000000c3",
+      "deal-00000000000000d4",
+      "deal-00000000000000e5",
+    ];
+    const copies = { [D[0]!]: none, [D[1]!]: late, [D[2]!]: early };
+    const { bundle } = await pickBundle({
+      deals: D,
+      carried: copies,
+      digestOf: Object.fromEntries(
+        await Promise.all(
+          D.map(async (d) => [d, await jsonDigest(copies[d]!)] as const),
+        ),
+      ),
+    });
+    const m = await buildHistorySelectionModel(
+      await buildVerifiedBundleContext(bundle),
+    );
+    expect(m.state).toBe("pick");
+    // 2026-09-01T00:30+02:00 is 2026-08-31T22:30Z, before 23:00Z.
+    expect(m.rows?.map((r) => r.at?.value)).toEqual([
+      "2026-09-01T00:30:00+02:00",
+      "2026-08-31T23:00:00Z",
+      undefined,
+    ]);
+  });
+
+  for (const [name, rootSignature] of [
+    ["a root record signed by another key than it names", "bad"],
+    ["a root record with no signature", "none"],
+  ] as const)
+    it(`draws nothing for ${name}: sealed says signed when made`, async () => {
+      const m = await model({ rootSignature });
+      expect(m.state).toBe("unverified");
       expect(m.rows).toBeUndefined();
     });
 

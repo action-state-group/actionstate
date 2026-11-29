@@ -95,6 +95,12 @@ describe("the page", () => {
   it("draws only the refusal for a refused or unverified file", () => {
     for (const state of ["refused", "unverified"] as const) {
       const page = draw({ state });
+      // Each says its own reason: an unverified file was never compared with the pick.
+      expect(page.querySelector("h2")?.textContent).toBe(
+        state === "refused"
+          ? "This file does not match what the holder picked"
+          : "This page could not confirm this file",
+      );
       expect(page.querySelector('[data-hs="refused"]')).not.toBeNull();
       expect(page.querySelector('[data-hs="row"]')).toBeNull();
       expect(page.querySelector('[data-hs="seal"]')).toBeNull();

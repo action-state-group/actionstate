@@ -28,6 +28,7 @@ import {
   jcs,
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
+import { readerCardSignature } from "./card-signature.js";
 import type { Sourced } from "./history-view-module.js";
 import type {
   PresentationHost,
@@ -68,7 +69,7 @@ export const historySelectionStyles = `/* The History (actionstate-muse#207, on 
 [data-hs="seal"]{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 [data-hs="stamp"]{flex:none;width:104px;height:104px;border:3px solid #4a5a75;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#4a5a75;transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
 [data-hs="sealWords"] p{margin:0 0 6px}
-[data-hs="note"],[data-hs="countersign"]{font-size:13px;color:var(--h-mut)}
+[data-hs="note"]{font-size:13px;color:var(--h-mut)}
 details[data-hs="proof"]{display:inline;border:0;padding:0}
 details[data-hs="proof"] summary{display:inline;list-style:none;cursor:pointer;font-size:11px;color:var(--h-mut);border:1px solid var(--h-line);border-radius:6px;padding:0 5px;margin-left:4px;font-weight:400}
 details[data-hs="proof"] summary::-webkit-details-marker{display:none}
@@ -127,7 +128,7 @@ export const HISTORY_SELECTION_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "47114af71b2ed08b3d481c2f979377ad910957f2036d4ac1fea30c2d5a062434",
+      "368715139a6c08017d9ed53b77a03f2dbc417c003c4c29d8bc7e6f3043505f5b",
     ],
   },
 }) as PresentationManifest;
@@ -147,7 +148,9 @@ export interface SelectionRow {
 
 /**
  * `pick`: the rows. `refused`: the file does not match what the holder
- * picked. `unverified`: the bundle did not verify, so nothing is drawn from it.
+ * picked. `unverified`: the bundle did not verify, or the root record's
+ * signature did not check in this browser, so nothing is drawn from it (the
+ * rows and the "sealed" lines are claims the core's checks must stand behind).
  */
 export type SelectionState = "pick" | "refused" | "unverified";
 
@@ -196,6 +199,11 @@ export async function buildHistorySelectionModel(
   context: VerifiedBundleContext,
 ): Promise<HistorySelectionModel> {
   if (!bundleVerified(context.verification)) return { state: "unverified" };
+  // "Sealed" says the pick was signed when it was made: the root record's
+  // signature must have checked (strict verification, which needs Ed25519 in
+  // this browser), not only its content digests.
+  if ((await readerCardSignature(context)).status !== "PASS")
+    return { state: "unverified" };
   const refused: HistorySelectionModel = { state: "refused" };
   try {
     const ext = (context.bundle as Obj)["extensions"];
@@ -244,7 +252,7 @@ export async function buildHistorySelectionModel(
       const times = records
         .map(timeOf)
         .filter((t): t is string => t !== undefined)
-        .sort();
+        .sort((a, b) => Date.parse(a) - Date.parse(b));
       const at = times[0];
       rows.push({
         deal_digest: {
@@ -270,6 +278,7 @@ export async function buildHistorySelectionModel(
       });
     }
     if (Object.keys(carried).some((d) => !seen.has(d))) return refused;
+    // By instant, not by text: record times carry offsets and any precision.
     rows.sort((a, b) =>
       a.at === undefined
         ? b.at === undefined
@@ -277,11 +286,7 @@ export async function buildHistorySelectionModel(
           : 1
         : b.at === undefined
           ? -1
-          : a.at.value < b.at.value
-            ? -1
-            : a.at.value > b.at.value
-              ? 1
-              : 0,
+          : Date.parse(a.at.value) - Date.parse(b.at.value),
     );
     const recipient =
       typeof sealed["recipient"] === "string" ? sealed["recipient"].trim() : "";
@@ -338,7 +343,7 @@ const periodText = (rows: readonly SelectionRow[]): string => {
   const times = rows
     .map((r) => r.at?.value)
     .filter((t): t is string => t !== undefined)
-    .sort();
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
   if (times.length === 0) return "";
   const a = parts(times[0]!);
   const b = parts(times[times.length - 1]!);
@@ -375,8 +380,18 @@ export function renderHistorySelectionModel(
   if (model.state !== "pick") {
     const refused = el("section", undefined, "refused");
     refused.append(
-      el("h2", say("refused.heading")),
-      el("p", say("refused.text")),
+      el(
+        "h2",
+        say(
+          model.state === "unverified"
+            ? "unverified.heading"
+            : "refused.heading",
+        ),
+      ),
+      el(
+        "p",
+        say(model.state === "unverified" ? "unverified.text" : "refused.text"),
+      ),
     );
     page.append(refused);
     host.L0.append(page);
@@ -461,7 +476,6 @@ export function renderHistorySelectionModel(
     el("h3", say("seal.heading")),
     el("p", plural("seal.text", n)),
     el("p", say("seal.sub"), "note"),
-    el("p", say("seal.countersign.none"), "countersign"),
   );
   seal.append(stamp, words);
   page.append(seal);

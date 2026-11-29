@@ -57,8 +57,16 @@ export interface PickOptions {
   readonly blockSelection?: unknown;
   /** Remove the root's agent_input from the bundle (the pick is withheld). */
   readonly withhold?: boolean;
-  /** Do not sign the checkpoint (the bundle then fails strict verification). */
+  /** Do not sign the checkpoint. */
   readonly unsigned?: boolean;
+  /** Members merged over the sealed pick (type, profile, ...). */
+  readonly pick?: Obj;
+  /** Members merged over the first selection entry (and the block's copy of it). */
+  readonly entry?: Obj;
+  /** Members merged over the extension block (selection_record, ...). */
+  readonly block?: Obj;
+  /** The root record's signature: made by another key than it names, or none. */
+  readonly rootSignature?: "bad" | "none";
 }
 
 /** A bundle with the pick sealed, and the pick for the test to read. */
@@ -77,6 +85,7 @@ export async function pickBundle(
         (await jsonDigest(COPIES[id] ?? carried[id]!)),
       steps_after_checkpoint: options.steps?.[id] ?? 0,
     });
+  if (options.entry !== undefined) Object.assign(selection[0]!, options.entry);
   const sealed = await sealEvidenceBundle(
     {
       root: "pick",
@@ -90,6 +99,7 @@ export async function pickBundle(
             recipient: options.recipient ?? "Sam, who is buying my bike",
             nonce: "0".repeat(64),
             selection,
+            ...options.pick,
           },
         },
       },
@@ -98,10 +108,17 @@ export async function pickBundle(
           selection_record: "pick",
           selection: options.blockSelection ?? selection,
           deals: carried,
+          ...options.block,
         },
       },
     },
-    { signCheckpoint: options.unsigned !== true },
+    {
+      signCheckpoint: options.unsigned !== true,
+      ...(options.rootSignature === "bad"
+        ? { signWith: { pick: "b" as const } }
+        : {}),
+      ...(options.rootSignature === "none" ? { unsigned: ["pick"] } : {}),
+    },
   );
   const bundle = sealed.bundle;
   if (options.withhold === true) {

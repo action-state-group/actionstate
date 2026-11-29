@@ -3,8 +3,8 @@
   "id": "capsuleviewer.history-selection.wording/v0",
   "locale": "en",
   "provenance": {
-    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command.",
-    "muse_commit": "origin/main as of 2026-11-28"
+    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match).",
+    "muse_commit": "origin/main of actionstate-muse on 2026-11-28 (wording/history.json)"
   },
   "entries": {
     "page.title": "History",
@@ -39,10 +39,11 @@
     "seal.text.one": "This receipt is sealed in this file, and the holder's pick of it is sealed too.",
     "seal.text.other": "Each receipt is sealed in this file, and the holder's pick of these {n} is sealed too.",
     "seal.sub": "You can check this copy.",
-    "seal.countersign.none": "no countersignature",
     "refused.heading": "This file does not match what the holder picked",
     "refused.text": "No receipts are shown from it.",
     "proof.chip": "🔏",
-    "proof.line": "copy {id}… · sealed in this file"
+    "proof.line": "copy {id}… · sealed in this file",
+    "unverified.heading": "This page could not confirm this file",
+    "unverified.text": "No receipts are shown from it."
   }
 }
