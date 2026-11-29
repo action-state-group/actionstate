@@ -300,6 +300,21 @@ function inWindow(agreedAt: CardTime, window: Json, anchor: CardTime): boolean {
   return start === null || compare(agreedAt, start) >= 0;
 }
 
+/**
+ * Whether the card counts a deal entry: the rule `counts` applies (SH 5.3, 11.2), for a page that marks each row of
+ * the holder's own History as counted or not (capsule-viewer#556 V9). `window` is `{all: true}` or `{months}`.
+ */
+export function dealCounted(
+  deal: Json,
+  derivation: string,
+  window: Json,
+  anchorTime: string,
+): boolean {
+  if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
+  if (deal.counterparty_class === NOT_COUNTED) return false;
+  return !(derivation === DERIVATION_3 && own(deal, "left_out"));
+}
+
 // SH 5.3: digits(value) - assetScale - 1; null for a zero amount.
 function decade(amount: Json): number | null {
   const value = amount.value;

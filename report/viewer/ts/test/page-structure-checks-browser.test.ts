@@ -46,15 +46,49 @@ const executablePath = [
  * a page that drops its badges or count tile fails instead of passing over
  * nothing.
  */
-const REQUIRES: Record<string, readonly string[]> = {};
+const H1_CARDS = [
+  "all-undecided-own",
+  "empty-window-shared",
+  "neg-counted-shop-purchase-own",
+  "neg-currency-free-text",
+  "neg-percentage-member",
+  "neg-window-not-in-policy",
+  "node-own",
+  "node-shared",
+  "person-card-only",
+  "person-own",
+  "person-shared",
+  "person-shared, graph_closure not answered",
+  "small-and-zero-shared",
+  "two-currencies-own",
+];
+// H1 (#556): the History card's pages carry the contract markup, so structure, badge, word, offline and verifier
+// checks have something to look at on every one of them. V9 applies where the page marks a headline count.
+const REQUIRES: Record<string, readonly string[]> = Object.fromEntries(
+  H1_CARDS.map((n) => [
+    `History card / ${n}`,
+    ["V2", "V5", "V6", "V7", "V11", "V12"].concat(
+      ["person-own", "node-own"].includes(n) ? ["V9"] : [],
+    ),
+  ]),
+);
 
 /**
  * Per page that is a shared copy, strings its bytes must not carry, each
  * present in the keep copy of the same deal (asserted below). A template PR
  * adds its shared pages (counterparty, adjudicator, the shareable card).
  */
-const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> =
-  {};
+const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
+  // H1: the shareable card carries counts only; its holder's deal ids stay in the holder's own copy.
+  "History card / person-shared": {
+    keep: "History card / person-own",
+    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
+  },
+  "History card / node-shared": {
+    keep: "History card / node-own",
+    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
+  },
+};
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /**

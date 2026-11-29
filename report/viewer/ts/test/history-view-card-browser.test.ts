@@ -111,7 +111,7 @@ describe.skipIf(executablePath === undefined)(
         "Times are in your time zone.",
       );
       // 2026-11-27T03:12:00Z is Nov 26, 9:12 PM in Chicago (CST).
-      const hero = (await page.textContent('[data-history="hero"]')) ?? "";
+      const hero = (await page.textContent('[data-history="as-of"]')) ?? "";
       expect(hero).toContain("Nov 26, 2026");
       expect(hero).toContain("CST");
       expect(hero).not.toContain("UTC");
@@ -131,13 +131,76 @@ describe.skipIf(executablePath === undefined)(
       expect(await p2.textContent('[data-history="times"]')).toBe(
         "Times are in UTC.",
       );
-      expect(await p2.textContent('[data-history="hero"]')).toContain(
+      expect(await p2.textContent('[data-history="as-of"]')).toContain(
         "Nov 27, 2026, 03:12 UTC",
       );
       await off.close();
     });
 
-    for (const width of [360, 390, 1280])
+    it("D1 (#556): the shareable card keeps UTC, named, in a browser in another zone, scripts on", async () => {
+      const url = write(
+        "theirs-zone.html",
+        scriptedPage(iife, cases["card-theirs"]),
+      );
+      const context = await browser.newContext({
+        timezoneId: "America/Chicago",
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="footer"]');
+      expect(await page.textContent('[data-history="times"]')).toBe(
+        "Times are in UTC.",
+      );
+      expect(await page.textContent('[data-history="as-of"]')).toContain(
+        "Nov 27, 2026, 03:12 UTC",
+      );
+      await context.close();
+    });
+
+    it("the as-of bar spans the page above the content at 1440, in both modes", async () => {
+      for (const name of ["card-yours", "card-theirs"]) {
+        const url = write(`asof-${name}.html`, scriptedPage(iife, cases[name]));
+        const context = await browser.newContext({
+          viewport: { width: 1440, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="footer"]');
+        const bar = (await page
+          .locator('[data-history="as-of"]')
+          .boundingBox())!;
+        const head = (await page
+          .locator('[data-history="top-line"]')
+          .boundingBox())!;
+        expect(bar.y + bar.height, name).toBeLessThanOrEqual(head.y);
+        expect(bar.width, name).toBeGreaterThan(1000);
+        await context.close();
+      }
+    });
+
+    // V1 (#556): the first phone screen (393 x 852) holds what the mode must show: the count and outcome headline
+    // and, where the card has sample deals, the sample tile.
+    for (const [name, must] of [
+      ["card-yours", ['[data-history="top-line"]']],
+      ["card-theirs", ['[data-history="top-line"]', '[data-tile="sample"]']],
+    ] as const)
+      it(`V1: ${name} shows ${must.join(" and ")} on the first 393x852 screen`, async () => {
+        const url = write(`v1-${name}.html`, scriptedPage(iife, cases[name]));
+        const context = await browser.newContext({
+          viewport: { width: 393, height: 852 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="footer"]');
+        for (const sel of must) {
+          const box = await page.locator(sel).boundingBox();
+          expect(box, sel).not.toBeNull();
+          expect(box!.y + box!.height, sel).toBeLessThanOrEqual(852);
+        }
+        await context.close();
+      });
+
+    for (const width of [360, 390, 393, 1280, 1440])
       for (const name of ["card-yours", "card-theirs"])
         it(`${name} fits ${width} CSS px with no sideways scrolling`, async () => {
           const url = write(

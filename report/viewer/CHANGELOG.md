@@ -20,6 +20,7 @@ here. The format follows
 
 - The deal receipt's Status card says the ruling for a deal with a ruled term ("Ruled not met", "Ruled met", or "Ruled" when the ruling is neither), no longer the agreement's start state ("Agreement: started") beside "Ruled: Delivery not met" (#538). The start state stays in the checkers' line.
 - A static History page no longer says its checks ran in the reader's browser (#530). `historyViewHtml` and `historyViewDocument` run no script, so for an input whose `checked.where` is `page` they now draw the existing "These checks cover the records as of {at} ({by})." sentence, naming `checked.by` as who ran them; `renderHistoryView` still draws "These checks ran in this browser when the page opened ({by})." The input is accepted as before and no wording pack line changed. The mesh History goldens and the acceptance test's known-violation list follow.
+- A History row for a term with one statement inside the contest window no longer says "Their side: waiting for the other side", which on the seller's own page read as the buyer's side waiting after her own not-met statement was in the book (X1). It says `One side says not met. The other side hasn't answered yet.` (or `met`), naming neither side because the card does not say whose statement it is (#556).
 
 ### Added
 
@@ -31,6 +32,10 @@ here. The format follows
 
 - The three x-deal-v0 receipts and the provider receipt name a command that re-checks the receipt file, as the x-deal-v1 receipt does (#531, `docs/design/one-viewer.md` section 2.2 point 2): the "Check it yourself" block gives capsulectl's command on the proof file, named by the deal or exchange id, with the download. The provider names `capsulectl verify --bundle`, not the deal verb. The wording pack gains `provider.check.download.command` and `provider.check.no_command`.
 - A host's `verifierHint` now shows on every verification page, not only under a non-empty not-checked list, so a page that checked everything can still name its re-check command (#532). The neutral core names no command itself (Sherlock2, 2026-11-28); a host such as capsulectl passes it.
+
+### Changed
+
+- The deal-row History (the card page, owner and shareable card) follows the layout of #556 H1: the header reads `History · <name>` with `🔒 Your private copy` (the shareable card: `Copy made for you`); an as-of bar sits under it (`Your copy as of <time> · A newer copy may show more.`); four tiles (Deals counted, Met, Not met, Not final yet) and the three badges (Both sides signed, Witnessed, Countersigned, each `◐ reported, not checked here` when capsulectl reported it and this page did not check it) follow the headline; the trust line sits under `How you can trust this history`. The shareable card prints UTC in every zone (D1); only the owner's own copy is put in the reader's zone. Sample deals have a tile of their own and are in none of the counts (V9): a card page takes an optional `sample_outcomes` (`held`, `did_not_hold`, `undecided`, adding up to `sample`) so the headline counts real deals alone; a card with sample deals and no split shows `Outcome counts not shown: this history includes sample deals.` (Sherlock2's ruling, Buzz 4bd11183). New member `sample_outcomes` of the card page input. A deal the card does not count (outside its window, left out) says `Not counted.` on its row. The card page carries the page-check markup contract of #587: `data-section="trust"`, `data-badge` and `data-trust-row` with `data-state` and `data-by`, `data-headline` with its outcome and count, `data-row` and `data-sample`. (#556)
 
 ## ts 0.28.1 (2026-11-28)
 

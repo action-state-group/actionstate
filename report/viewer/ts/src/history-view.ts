@@ -17,6 +17,10 @@
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
 import { DEALING_WORDING, dealingSay } from "./dealing-wording.js";
+import {
+  dealCounted,
+  StandardHistoryInputError,
+} from "./standard-history-card.js";
 
 export const HISTORY_VIEW = "history-view/v0";
 
@@ -180,6 +184,15 @@ export interface HistoryCardInput {
   >;
   /** How many of the card's deals are sample history. */
   readonly sample?: number;
+  /**
+   * How the sample deals split by outcome (`held`, `did_not_hold`, `undecided`; they add up to `sample`). With it the
+   * page counts the real deals alone (#556 V9); without it a card that holds sample deals shows no outcome split.
+   */
+  readonly sample_outcomes?: {
+    readonly held: number;
+    readonly did_not_hold: number;
+    readonly undecided: number;
+  };
 }
 
 /** An overlay pack: a product caller's words for keys of the view's own pack. */
@@ -812,6 +825,8 @@ interface CardDeal {
   readonly outcome: "held" | "did_not_hold" | "undecided" | undefined;
   readonly terms: readonly TermResult[] | undefined;
   readonly bothHalves: boolean;
+  /** Whether the card counts this deal (its window and left-out rules); false rows say "Not counted". */
+  readonly counted: boolean;
 }
 
 interface DealExtra {
@@ -822,6 +837,16 @@ interface DealExtra {
   readonly countersigned: Slot | undefined;
   readonly receipt: string | undefined;
 }
+
+/** The page checks' words for a check's state (#556 markup contract), by this view's own. */
+const STATE_WORD: Readonly<Record<string, string>> = {
+  pass: "passed",
+  fail: "failed",
+  reported: "reported",
+  not_checked: "not-checked",
+  absent: "not-checked",
+  withheld: "not-checked",
+};
 
 /** capsulectl verify's checks the proof panel shows, in the receipt's order. */
 const PROOF_CHECKS = [
@@ -904,6 +929,13 @@ export function amountText(a: {
   const padded = a.value.padStart(a.scale + 1, "0");
   const whole = padded.slice(0, padded.length - a.scale);
   return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
+}
+
+/** The sample deals' own outcome split, as the caller states it (not read from the sealed card). */
+interface SampleSplit {
+  readonly held: number;
+  readonly didNotHold: number;
+  readonly undecided: number;
 }
 
 /** What the card page reads from the signed object; refusals go to `r`. */
@@ -993,6 +1025,32 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     typeof ext["as_of"]["anchor_time"] === "string"
       ? parseInstant(ext["as_of"]["anchor_time"])
       : undefined;
+  // The card's own counting rule, for each row (V9). A card whose window or anchor this page cannot read counts every
+  // row listed: the card's check, not this page, refuses such a card.
+  const policyWindow =
+    isObj(ext) && isObj(ext["policy"]) ? ext["policy"]["window"] : undefined;
+  const windowFrom =
+    derivation === "standard_history/1" ? policyWindow : card["window"];
+  const anchorTime =
+    isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
+  const countedBy = (d: Record<string, Json>): boolean => {
+    if (!isObj(windowFrom) || typeof anchorTime !== "string") return true;
+    try {
+      return dealCounted(
+        d,
+        derivation,
+        windowFrom["all"] === true
+          ? { all: true }
+          : { months: windowFrom["months"] },
+        anchorTime,
+      );
+    } catch (e) {
+      // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor):
+      // the row is listed as counted, and the card's own check is what refuses such a card.
+      if (e instanceof StandardHistoryInputError) return true;
+      throw e;
+    }
+  };
   let deals: CardDeal[] | undefined;
   if (isObj(ext) && "deals" in ext) {
     deals = [];
@@ -1064,6 +1122,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
             : undefined,
         terms,
         bothHalves: d["happened"] === "stamped_by_both",
+        counted: countedBy(d),
       });
     }
   }
@@ -1092,6 +1151,7 @@ const CARD_TOP = [
   "machine",
   "deals",
   "sample",
+  "sample_outcomes",
 ] as const;
 
 /** The card page's element tree, or every reason it is refused. */
@@ -1152,6 +1212,35 @@ function buildCardPage(
     );
   const sample =
     "sample" in o ? r.count(o["sample"], "input.sample") : undefined;
+  let sampleSplit: SampleSplit | undefined;
+  if ("sample_outcomes" in o) {
+    const so = r.object(
+      o["sample_outcomes"],
+      "input.sample_outcomes",
+      ["held", "did_not_hold", "undecided"],
+      ["held", "did_not_hold", "undecided"],
+    );
+    const held = so
+      ? r.count(so["held"], "input.sample_outcomes.held")
+      : undefined;
+    const didNotHold = so
+      ? r.count(so["did_not_hold"], "input.sample_outcomes.did_not_hold")
+      : undefined;
+    const undecided = so
+      ? r.count(so["undecided"], "input.sample_outcomes.undecided")
+      : undefined;
+    if (sample === undefined)
+      r.refuse("input.sample_outcomes", "needs input.sample");
+    else if (
+      held !== undefined &&
+      didNotHold !== undefined &&
+      undecided !== undefined
+    ) {
+      if (held + didNotHold + undecided !== sample)
+        r.refuse("input.sample_outcomes", "does not add up to input.sample");
+      else sampleSplit = { held, didNotHold, undecided };
+    }
+  }
 
   // The object and capsulectl verify's answer on it.
   const mo = r.object(
@@ -1305,6 +1394,16 @@ function buildCardPage(
       }
   }
 
+  if (
+    obj &&
+    sample !== undefined &&
+    sampleSplit &&
+    (sample > obj.outcomes.of ||
+      sampleSplit.held > obj.outcomes.held ||
+      sampleSplit.didNotHold > obj.outcomes.didNotHold ||
+      sampleSplit.undecided > obj.outcomes.undecided)
+  )
+    r.refuse("input.sample_outcomes", "is more than the card counts");
   if (r.reasons.length > 0 || !obj || name === undefined)
     return {
       ok: false,
@@ -1317,6 +1416,7 @@ function buildCardPage(
     obj,
     extras,
     sample,
+    sampleSplit,
     failed: verdict !== "VALID",
     machine: {
       text: text ?? "",
@@ -1341,12 +1441,16 @@ function buildCardPage(
       "data-verdict": parts.failed ? "failed" : "pass",
     },
     parts.header,
+    parts.asOfBar,
     // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
-    // show), then the one Technical details disclosure, and the footer.
+    // show), then the one Technical details disclosure, and the footer. The tiles and badges follow the verdict
+    // (#556 H1).
     el(
       "div",
       { class: "cvh-main" },
       parts.hero,
+      parts.tiles,
+      parts.badges,
       parts.rows,
       parts.trust,
       parts.notProven,
@@ -1420,6 +1524,7 @@ interface CardFrame {
   readonly obj: CardObject;
   readonly extras: ReadonlyMap<string, DealExtra>;
   readonly sample: number | undefined;
+  readonly sampleSplit?: SampleSplit | undefined;
   /** No counts are drawn. */
   readonly failed: boolean;
   readonly machine?: MachineFrame;
@@ -1430,6 +1535,9 @@ interface CardFrame {
 interface CardParts {
   readonly failed: boolean;
   readonly header: HistoryElement | null;
+  readonly asOfBar: HistoryElement | null;
+  readonly tiles: HistoryElement | null;
+  readonly badges: HistoryElement | null;
   readonly hero: HistoryElement;
   readonly rows: HistoryElement | null;
   readonly trust: HistoryElement | null;
@@ -1440,6 +1548,19 @@ interface CardParts {
 
 function drawCardParts(f: CardFrame): CardParts {
   const { owner, words, name, obj, extras, sample, failed } = f;
+  // V9 (#556): the headline counts real deals only. The sample deals' split is the caller's statement, not the sealed
+  // card's; without it a card that holds sample deals shows no outcome split rather than a mixed one.
+  const sampleN = sample ?? 0;
+  const unsplit = sampleN > 0 && f.sampleSplit === undefined;
+  const real = f.sampleSplit
+    ? {
+        of: obj.outcomes.of - sampleN,
+        held: obj.outcomes.held - f.sampleSplit.held,
+        didNotHold: obj.outcomes.didNotHold - f.sampleSplit.didNotHold,
+        undecided: obj.outcomes.undecided - f.sampleSplit.undecided,
+      }
+    : obj.outcomes;
+
   const m = f.machine;
   const mod = f.module;
   // The caller's page's own inputs; on a module page they are absent and the
@@ -1504,9 +1625,9 @@ function drawCardParts(f: CardFrame): CardParts {
         el(
           "h1",
           { class: "cvh-title" },
-          owner
-            ? say("card.title.owner")
-            : say("card.title.recipient", { name: name ?? "" }),
+          name === undefined
+            ? say("card.title")
+            : say("card.title.named", { name }),
         ),
         el(
           "p",
@@ -1521,9 +1642,10 @@ function drawCardParts(f: CardFrame): CardParts {
       );
 
   // The top line: the card's counts, as its holder reported them.
-  const oc = obj.outcomes;
-  const counts =
-    oc.of === 0
+  const oc = real;
+  const counts = unsplit
+    ? say("card.counts.sample_unsplit")
+    : oc.of === 0
       ? say("card.counts.none")
       : plural("card.counts", oc.of) +
         (oc.didNotHold === 0 && oc.undecided === 0
@@ -1552,7 +1674,33 @@ function drawCardParts(f: CardFrame): CardParts {
           : []),
       ]
     : [
-        el("p", { class: "cvh-hero-line", "data-history": "top-line" }, counts),
+        el(
+          "p",
+          {
+            class: "cvh-hero-line",
+            "data-history": "top-line",
+            // The markup contract of the page checks (#556): the headline, its outcome in the issue's words, and,
+            // only where rows are drawn to hold it against, its count of the rows the card counts (V9).
+            "data-headline": "",
+            "data-outcome": unsplit
+              ? "not evaluable"
+              : real.didNotHold > 0
+                ? "not met"
+                : real.of > 0 && real.undecided === 0
+                  ? "met"
+                  : "not evaluable",
+            // A card whose entries do not recount to its own tally (the card's counts_recompute would fail) has no
+            // count to hold against its rows, so none is marked.
+            ...(owner &&
+            sampleN === 0 &&
+            f.obj.deals !== undefined &&
+            f.obj.deals.length > 0 &&
+            f.obj.deals.filter((d) => d.counted).length === real.of
+              ? { "data-headline-count": String(real.of) }
+              : {}),
+          },
+          counts,
+        ),
         el(
           "p",
           { class: "cvh-hero-note" },
@@ -1569,14 +1717,7 @@ function drawCardParts(f: CardFrame): CardParts {
               plural("card.waiting", obj.waiting),
             )
           : null,
-        sample !== undefined && sample > 0
-          ? el(
-              "p",
-              { class: "cvh-hero-note", "data-history": "sample" },
-              plural("card.sample", sample),
-            )
-          : null,
-        obj.asOf !== undefined
+        mod !== undefined && obj.asOf !== undefined
           ? el(
               "p",
               { class: "cvh-hero-note" },
@@ -1586,6 +1727,20 @@ function drawCardParts(f: CardFrame): CardParts {
             )
           : null,
       ];
+  // The as-of bar (#556 H1): under the header, the card's own as-of time, then the line that says a newer copy may
+  // show more. The module page has no header and keeps its hero note.
+  const asOfBar =
+    m === undefined || failed || obj.asOf === undefined
+      ? null
+      : el(
+          "p",
+          { class: "cvh-asof", "data-history": "as-of" },
+          say(owner ? "card.asof.owner" : "card.asof.shared"),
+          " ",
+          time(obj.asOf),
+          " · ",
+          say("card.asof.newer"),
+        );
   // The trust line (#448): the shared four questions, in the shared pack's order and words, answered from what this
   // page knows of the card. A failed answer also warns in the verdict layer; one the page could not decide is neutral.
   type TrustAnswer = {
@@ -1593,7 +1748,8 @@ function drawCardParts(f: CardFrame): CardParts {
     readonly text: (HistoryElement | string)[];
   };
   const trustAnswers = (): Record<string, TrustAnswer> => {
-    const oc2 = obj.outcomes;
+    // The real deals alone (V9): the trust line must not warn about sample deals the headline leaves out.
+    const oc2 = real;
     const say2 = dealingSay;
     // Only a pass or a fail of capsulectl verify's checkpoint check says anything about the checkpoint: a withheld or
     // absent answer (and a module page, which has none) is "not checked", never "not yet checkpointed".
@@ -1661,8 +1817,9 @@ function drawCardParts(f: CardFrame): CardParts {
               ),
             ],
           },
-      as_offered:
-        oc2.didNotHold > 0
+      as_offered: unsplit
+        ? { state: "neutral", text: [say("card.trust.as_offered.sample")] }
+        : oc2.didNotHold > 0
           ? { state: "not_met", text: [say2("trust.as_offered.not_met")] }
           : oc2.undecided > 0
             ? { state: "neutral", text: [say2("trust.as_offered.open")] }
@@ -1698,7 +1855,8 @@ function drawCardParts(f: CardFrame): CardParts {
       ? null
       : el(
           "div",
-          { class: "cvh-trust-block" },
+          { class: "cvh-trust-block", "data-section": "trust" },
+          el("h2", null, say("card.trust.heading")),
           el(
             "p",
             { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
@@ -1741,6 +1899,102 @@ function drawCardParts(f: CardFrame): CardParts {
             ),
           ];
         });
+
+  // The four tiles (#556 H1): the real deals' counts, one number each, the same four on every History card. Sample
+  // deals have a tile of their own and are in none of the four (V9).
+  const tile = (k: string, n: string, label: string): HistoryElement =>
+    el(
+      "li",
+      { class: "cvh-tile", "data-tile": k },
+      el("span", { class: "cvh-tile-n" }, n),
+      el("span", { class: "cvh-tile-label" }, label),
+    );
+  const tiles =
+    failed || m === undefined
+      ? null
+      : el(
+          "ul",
+          { class: "cvh-tiles", "data-history": "tiles" },
+          ...(unsplit
+            ? []
+            : (
+                [
+                  ["counted", real.of],
+                  ["held", real.held],
+                  ["did_not_hold", real.didNotHold],
+                  ["undecided", real.undecided],
+                ] as const
+              ).map(([k, n]) =>
+                tile(k, grouped(String(n)), say(`card.tile.${k}`)),
+              )),
+          sampleN > 0
+            ? tile(
+                "sample",
+                grouped(String(sampleN)),
+                plural("card.tile.sample", sampleN),
+              )
+            : null,
+        );
+  // The three badges (#556 H1) and their trust rows come from this one list (V6), so a badge cannot say what its
+  // row does not. A card page checks none of them itself: capsulectl verify did, so a badge it passed reads
+  // "reported, not checked here" (Sherlock2, #590), never "passed". "Both sides signed" is about the agreement's two
+  // signatures, not its outcome (the issue's words): reported when capsulectl passed the signature and log checks and
+  // every deal carries the other side's signed agreement, failed only when capsulectl failed one, and a term in
+  // disagreement does not touch it. "Countersigned" is never checked on a card page.
+  type BadgeKey = "signed" | "witnessed" | "countersigned";
+  const badgeChecks: Readonly<
+    Record<BadgeKey, "reported" | "fail" | "absent">
+  > = (() => {
+    const sigChecks = [
+      "producer_signatures",
+      "graph_closure",
+      "per_record_membership",
+    ].map((c) => proof[c]);
+    const dl = obj.deals;
+    return {
+      signed:
+        m === undefined
+          ? "absent"
+          : sigChecks.includes("fail")
+            ? "fail"
+            : sigChecks.every((c) => c === "pass") &&
+                dl !== undefined &&
+                dl.length > 0 &&
+                dl.every((d) => d.bothHalves)
+              ? "reported"
+              : "absent",
+      witnessed:
+        proof["witnesses"] === "pass"
+          ? "reported"
+          : proof["witnesses"] === "fail"
+            ? "fail"
+            : "absent",
+      countersigned: "absent",
+    };
+  })();
+  const badges =
+    answers === undefined || m === undefined
+      ? null
+      : el(
+          "ul",
+          { class: "cvh-badges", "data-history": "badges" },
+          ...(["signed", "witnessed", "countersigned"] as const)
+            .map((k) => [k, badgeChecks[k]] as const)
+            .map(([k, c]) => [k, c === "absent" ? "not_checked" : c] as const)
+            .map(([k, st]) =>
+              el(
+                "li",
+                {
+                  class: "cvh-badge-item",
+                  "data-badge": k,
+                  "data-state": STATE_WORD[st] ?? "not-checked",
+                },
+                say(`card.badge.${k}`),
+                " ",
+                say(`card.badge.state.${st}`),
+              ),
+            ),
+        );
 
   const hero = el(
     "section",
@@ -1886,16 +2140,20 @@ function drawCardParts(f: CardFrame): CardParts {
         t !== undefined && t.length > 0
           ? [...t]
               .sort((a, b) => (a.holder === b.holder ? 0 : a.holder ? -1 : 1))
-              .map(
-                (x) =>
-                  `${label(x.holder)}: ${say(
-                    x.value === "not_met" &&
-                      x.status !== "ruled" &&
-                      BASE[`card.status.${x.status}.not_met`] !== undefined
-                      ? `card.status.${x.status}.not_met`
-                      : `card.status.${x.status}`,
-                  )}${x.status === "ruled" && x.value !== undefined ? say(`card.status.ruled.${x.value}`) : ""}`,
-              )
+              .map((x) => {
+                const side = label(x.holder);
+                // X1 (#556, Sherlock2): a `waiting` term holds one side's statement and the card does not say
+                // whose, so the line names neither side ("their side" would be wrong on the seller's own page).
+                if (x.status === "waiting" && x.value !== undefined)
+                  return say(`card.status.waiting.${x.value}`);
+                return `${side}: ${say(
+                  x.value === "not_met" &&
+                    x.status !== "ruled" &&
+                    BASE[`card.status.${x.status}.not_met`] !== undefined
+                    ? `card.status.${x.status}.not_met`
+                    : `card.status.${x.status}`,
+                )}${x.status === "ruled" && x.value !== undefined ? say(`card.status.ruled.${x.value}`) : ""}`;
+              })
               .join("; ")
           : null;
       // A slot that covers part of the deal's steps says how far, and is not
@@ -1953,7 +2211,17 @@ function drawCardParts(f: CardFrame): CardParts {
           class: "cvh-row",
           "data-history": "row",
           "data-deal-state": seal ? "not_as_agreed" : "plain",
+          "data-row": "",
+          // A deal the card does not count (outside its window, left out) is marked and says so (V9).
+          ...(d.counted ? {} : { "data-sample": "" }),
         },
+        d.counted
+          ? null
+          : el(
+              "p",
+              { class: "cvh-row-detail", "data-history": "not-counted" },
+              say("card.row.not_counted"),
+            ),
         el(
           "div",
           { class: "cvh-row-head" },
@@ -2093,10 +2361,16 @@ function drawCardParts(f: CardFrame): CardParts {
       : statuses.every((s) => s === "pass")
         ? "card.proof.lede.passed"
         : "card.proof.lede.partial";
+  // `row` names the row for the page checks (#556 V6, V12): the id a badge shares, its state in their words, and who
+  // ran the check (the verifier by name, or this page).
   const proofRow = (
     code: string,
     status: string,
     label: (HistoryElement | string)[],
+    row: { readonly id: string; readonly by: "capsulectl" | "page" } = {
+      id: code,
+      by: "capsulectl",
+    },
   ): HistoryElement =>
     el(
       "li",
@@ -2104,11 +2378,20 @@ function drawCardParts(f: CardFrame): CardParts {
         class: "cvh-proof-row",
         "data-check": code,
         "data-check-status": status,
+        "data-trust-row": row.id,
+        "data-state": STATE_WORD[status] ?? "not-checked",
+        "data-by": row.by,
       },
       el(
         "span",
         { class: "cvh-mark", "data-status": status },
-        status === "pass" ? "✓" : status === "fail" ? "✗" : "–",
+        status === "pass"
+          ? "✓"
+          : status === "reported"
+            ? "◐"
+            : status === "fail"
+              ? "✗"
+              : "–",
       ),
       el(
         "span",
@@ -2123,6 +2406,13 @@ function drawCardParts(f: CardFrame): CardParts {
         el("code", { class: "cvh-code" }, code.replace(/_/gu, " ")),
       ),
     );
+  // The trust rows of the badges "Both sides signed" and "Countersigned" (V6): the same list the badges read.
+  const badgeRows = (["signed", "countersigned"] as const).map((k) =>
+    proofRow(`badge_${k}`, badgeChecks[k], [say(`card.proof.badge.${k}`)], {
+      id: k,
+      by: "capsulectl",
+    }),
+  );
   const witnessStatus = proof["witnesses"] ?? "absent";
   const proofRows = [
     ...PROOF_CHECKS.map((c) =>
@@ -2130,7 +2420,8 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
     proofRow(
       "witnesses",
-      witnessStatus,
+      // The row reads as the badge does (V6): capsulectl's pass is "reported", never "passed", on this page.
+      badgeChecks.witnessed === "reported" ? "reported" : witnessStatus,
       witnessStatus === "pass" && witnessAt !== undefined
         ? [
             say("card.proof.witness.filled", { witness: witnessBy ?? "" }),
@@ -2144,6 +2435,22 @@ function drawCardParts(f: CardFrame): CardParts {
                 : "card.proof.witness.open",
             ),
           ],
+      { id: "witnessed", by: "capsulectl" },
+    ),
+    ...badgeRows,
+  ];
+  // What ran each check, for the page checks (V12): capsulectl's own answer per row. This page runs none itself.
+  // Markup only: nothing a reader sees.
+  const ranLists = [
+    el(
+      "ul",
+      { "data-checks": "capsulectl", hidden: "" },
+      ...[...PROOF_CHECKS, "witnesses"].map((c) =>
+        el("li", {
+          "data-check": `capsulectl-${c === "witnesses" ? "witnessed" : c}`,
+          "data-check-status": proof[c] ?? "absent",
+        }),
+      ),
     ),
   ];
   const command = `capsulectl verify --bundle ${file ?? ""}`;
@@ -2157,6 +2464,7 @@ function drawCardParts(f: CardFrame): CardParts {
       say(lede),
     ),
     el("ul", { class: "cvh-proof-list" }, ...proofRows),
+    ...ranLists,
     el(
       "div",
       { class: "cvh-check", "data-history": "check" },
@@ -2275,6 +2583,9 @@ function drawCardParts(f: CardFrame): CardParts {
   return {
     failed,
     header,
+    asOfBar,
+    tiles,
+    badges,
     hero,
     rows: rowList,
     trust: trustLine,
@@ -2434,6 +2745,8 @@ function moduleCardObject(mc: ModuleCard): CardObject {
                 ? parseInstant(d["agreed_at"])
                 : undefined) ?? EPOCH,
             role: d["role"] === "bought" ? "bought" : "provided",
+            // The module page draws no headline count to hold against its rows.
+            counted: true,
             amount:
               amount === undefined
                 ? undefined
@@ -3682,6 +3995,8 @@ export function renderHistoryView(
  * UTC), and its footer saying so. Pages without such times are unchanged.
  */
 function localTimes(container: Element, overlay: unknown): void {
+  // D1 (#556): a copy made to send, the shareable card, prints UTC; only the owner's own copy is put in their zone.
+  if (container.querySelector('[data-perspective="theirs"]') !== null) return;
   const times = container.querySelectorAll("time[data-time]");
   if (times.length === 0) return;
   const view = container.ownerDocument.defaultView as
@@ -3736,6 +4051,9 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-button{display:inline-block;border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;background:#e7ecfb;color:#1f3c94}
 .cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#fff;border:1px solid var(--cvh-line);border-radius:16px;padding:14px 16px}
 .cvh-card .cvh-hero-line{font-size:24px;line-height:1.25}.cvh-card .cvh-row{border-radius:12px}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:#d97a1e;border-width:2px}
+.cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:14px}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+.cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
 .cvh-card .cvh-stamp{border-radius:8px;border:1px dashed var(--cvh-line);padding:5px 10px;font-size:13px;color:var(--cvh-slate)}
 .cvh-card .cvh-stamp[data-filled=yes]{border:1px solid var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}.cvh-card .cvh-stamp[data-state=failed]{border:1px solid var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
@@ -3748,7 +4066,7 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
