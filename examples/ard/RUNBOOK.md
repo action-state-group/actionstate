@@ -4,12 +4,15 @@ This guide runs a two-seller shopping deal on your own Mac, in four Goose window
 
 **You need:** a Mac on Apple silicon with an internet connection and its password, and a model for the agents: a Claude Code subscription if you have one (nothing to paste), otherwise a ChatGPT account or an API key (details under "What you need"). One set-up script installs everything else.
 
-**Five words you will meet:**
+**Eight words you will meet:**
 
 - *capsulectl*: the command-line tool that seals each deal's records and checks them.
 - *witness*: an outside service that stamps the time your records existed, so any later change to them would show.
 - *countersigner*: a service that adds its own signature to the buyer's copy of a deal's records.
 - *ACP* (Agent Client Protocol): the connection that lets Goose use your Claude Code subscription.
+- *msat*: the demo's unit for amounts, a thousandth of a satoshi; a satoshi is a hundred-millionth of a bitcoin. At about $59,000 per bitcoin on 2026-11-29, 1,000 msat is about 0.06 US cents, so every amount in this guide is a tiny test-size amount, under one US cent. On the simulated rail no money moves; on the real rail these tiny amounts are real. Their worth moves with bitcoin's price and is not a quote.
+- *DNS-AID*: a way for a seller to publish, in the internet's ordinary name records (DNS, the address book that turns a domain name into where to find it), that its agent exists and where it answers. Maya's agent looks up a domain name and finds the sellers that way.
+- *MCP endpoint*: the address where a seller's agent answers other agents' requests (MCP is a standard way for agents to call tools). In this run it is on your own Mac.
 - *pins*: the exact versions of the third-party software this guide was checked with, which the set-up script installs; Action State's own pieces (capsulectl, evidencebook, capsule-engine) are the latest published releases, resolved when it runs.
 
 You do not need to read the versions to run the demo: they are in "Versions used" below, for anyone checking what this guide was run against. What has been run by hand at capsulectl v0.1.3 (if `~/ard-demo/resolved.txt` names a newer release, the Expect lines were not checked at it): both deals on 2026-11-28, typed step by step into the same four agents in Goose's command-line version (a terminal, with no windows), on the simulated rail, without the set-up script and without opening a page in a browser. What has not: the Goose Desktop windows themselves, the set-up script, the browser pages and the real rail. If you use the windows, expect the steps and answers below to read the same, but the window layout, the Trust prompts and the answer forms were described from the code and earlier runs, not seen at these versions: if a screen differs from a line below, stop at that step and note which one. The known differences are listed under "Versions used".
@@ -25,7 +28,7 @@ Status, v0.1.3, hand run (evidencebook-skills#504): run on 2026-11-28 at evidenc
 
 ## What you will see
 
-Maya needs 200 conference badges by Friday, under 3,000 msat (a msat is a thousandth of a satoshi). Two sellers offer them: Kestrel Print at 1,000 msat and Alder Print Co. at 2,000 msat. Alder starts with 15 sample deals and Kestrel with 10, all held, and no disputes: a longer track record against half the price. Each seller's own file, `demo/ard/sellers/kestrel.yaml` and `alder.yaml`, names the product it offers and what it discloses to a buyer; the product's title and price are in the catalog stand-in, `demo/ard/catalog.yaml` (a stand-in for a store platform's product catalog, not a real store). Edit either, then reset and seed: the seller signs a new commitment from what it discloses, and its ARD entry lists the new offer and links its product in the catalog, which Maya's agent checks. The steps below quote today's values. Maya's budget stays 3,000 msat, and the story needs Kestrel to be the cheaper seller.
+Maya needs 200 conference badges by Friday, under 3,000 msat (under a fifth of a US cent; "msat" is explained in the words at the top). Two sellers offer them: Kestrel Print at 1,000 msat (about 0.06 US cents) and Alder Print Co. at 2,000 msat (about 0.12 US cents). Alder starts with 15 sample deals and Kestrel with 10, all held, and no disputes: a longer track record against half the price. Each seller's own file, `demo/ard/sellers/kestrel.yaml` and `alder.yaml`, names the product it offers and what it discloses to a buyer; the product's title and price are in the catalog stand-in, `demo/ard/catalog.yaml` (a stand-in for a store platform's product catalog, not a real store). Edit either, then reset and seed: the seller signs a new commitment from what it discloses, and its ARD entry lists the new offer and links its product in the catalog, which Maya's agent checks. The steps below quote today's values. Maya's budget stays 3,000 msat, and the story needs Kestrel to be the cheaper seller.
 
 1. **Discovery.** Maya's agent looks the sellers up in DNS-AID records (with Infoblox's dns-aid client; "Discovery through DNS-AID" below), reads each seller's own entry at the MCP endpoint those records name and checks its signed commitment. With no network or no records it searches a local stand-in ARD registry instead, and says so.
 
@@ -247,7 +250,7 @@ The real rail is a separate path from "Before each run" and "The run" as written
    ln-pay-local invoice 10000 --wallet $HOME/ard-wallets/buyer
    ```
 
-   **Expect:** the terminal prints an invoice, which is a payment request; pay it from another Lightning wallet. About 9,900 of the 10,000 msat arrives (Lexe keeps a minimum fee of 100 msat), enough for about 3 runs: a run needs at least 3,200 msat. If the balance does not rise, the invoice was not paid.
+   **Expect:** the terminal prints an invoice, which is a payment request; pay it from another Lightning wallet. About 9,900 of the 10,000 msat (about 0.6 US cents, real money on this rail) arrives (Lexe keeps a minimum fee of 100 msat), enough for about 3 runs: a run needs at least 3,200 msat. If the balance does not rise, the invoice was not paid.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
