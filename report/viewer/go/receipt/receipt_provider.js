@@ -5169,7 +5169,7 @@
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1" }, [
       dr.surfaceHeader(model),
       dr.sharedLine(model),
-      // Verdict and facts: the sentence, the amount, the item, then the cards (payment, status, the other side, the window).
+      // Verdict and facts: the sentence, the amount, the item, then the cards (payment, the other side, status, the window).
       d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict, trust.warnings), dr.surfaceCards(model, verdict)]),
       // An audit copy's own panel is a fact about the copy (#539): it sits with the facts.
       model.audience === "audit" ? dr.auditPanel(model) : null,
