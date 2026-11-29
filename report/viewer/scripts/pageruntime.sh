@@ -16,9 +16,11 @@
 #                                    # the Commit and TsTree lines to origin/main's (PAGERUNTIME_BASE overrides)
 #
 # Page-code pull requests do not commit the runtime: CI stages one for their
-# tests, and the push-to-main workflow (scripts/pageruntime-refresh.sh) commits
-# the refresh after each merge, so the runtime never conflicts between pull
-# requests.
+# tests, and main's copy is refreshed by a by-hand pull request (--write on a
+# clean main), so the runtime never conflicts between page-code pull requests.
+# ci.yml's pageruntime-refresh job (scripts/pageruntime-refresh.sh) would do the
+# refresh itself, but runs only when the repository variable PAGERUNTIME_REFRESH
+# is "on"; it is off (GitHub rejects its push to main, #623).
 #
 # The build is ts/scripts/build-iife.mjs, run after `npm ci` in a clean
 # worktree of the commit, so the bytes depend only on that commit's tree and
@@ -70,8 +72,8 @@ is_fresh() {
 
 # A pull request head is checked against its own record only when it changes
 # the runtime, its .sha256 or the record's Commit and TsTree lines: one that changes ts/ and carries none could never match the
-# record main holds, which only the refresh job and main's check keep
-# current. With no base to diff against the full check runs.
+# record main holds, which only a refresh (by hand, or the refresh job when it
+# is on) and main's check keep current. With no base to diff against the full check runs.
 if [ "$mode" = pr ]; then
   base="${PAGERUNTIME_BASE:-origin/main}"
   if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
@@ -169,7 +171,7 @@ if [ "$mode" = write ]; then
   build_ref="$commit"
 else
   if [ -n "$need_fresh" ] && [ "$(recorded_tree)" != "$(git -C "$root" rev-parse HEAD:ts)" ]; then
-    echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; the push-to-main workflow refreshes it, or run scripts/pageruntime.sh --write on a clean commit" >&2
+    echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; a refresh pull request is due: run scripts/pageruntime.sh --write on a clean main and merge it (ci.yml's refresh job does it only when PAGERUNTIME_REFRESH is on)" >&2
     exit 1
   fi
   commit="$(sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go")"

@@ -17,9 +17,8 @@
 // The file is committed as built at Commit, with its SHA-256 pin beside it
 // (evidence-graph.iife.js.sha256). scripts/pageruntime.sh rebuilds it at
 // Commit and compares it byte for byte (CI), and refreshes all three, with
-// Commit and TsTree, with --write. Pull requests do not commit them: ci.yml's
-// pageruntime-refresh job commits the refresh to main after a merge that
-// changed ts/ (capsule-viewer#623). When a squash merge has dropped Commit, the
+// Commit and TsTree, with --write. Pull requests do not commit them: main's
+// copy is refreshed by a by-hand pull request (capsule-viewer#623, RELEASING.md). When a squash merge has dropped Commit, the
 // check rebuilds from the merged tree instead, if its ts/ is TsTree. The stylesheets the runtime inserts are listed for the page's CSP
 // in go/emitter/runtime-style-hashes.txt, which the TypeScript tests check
 // against this file's styles. NOTICE and THIRD_PARTY_NOTICES.md beside it

@@ -165,8 +165,14 @@ jobs:
   # cancelling, and each acts on the newest main. Its cost: one runner held
   # for the build and the wait (about 5 to 10 minutes, set by the dispatched run and a 2-minute poll) plus the dispatched
   # run's python, js, go and pageruntime jobs; not the ts matrix.
+  #
+  # OFF until main can accept it: GitHub rejects the push to main even when the
+  # four checks passed on the refresh commit ("4 of 4 required status checks are
+  # expected", run 46262087714). It runs only when the repository variable
+  # PAGERUNTIME_REFRESH is 'on'. Until then a refresh is a by-hand pull request
+  # (RELEASING.md): scripts/pageruntime.sh --write on a clean main.
   pageruntime-refresh:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGERUNTIME_REFRESH == 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
