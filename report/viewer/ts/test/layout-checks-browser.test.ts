@@ -348,6 +348,174 @@ export const KNOWN: Record<string, string> = {
     "#556 step 6 (C report)",
   "C outcome report (50 conversations)|393|V1-offscreen:headline":
     "#556 step 6 (C report)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Oct 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Oct 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Oct 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:ed Oct 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:ed Oct 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Sep 25, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:\u00b7 Nov 20, 2026, 10:00 UTC,":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Sep 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Sep 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Sep 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Sep 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:ed Sep 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:ed Jun 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:d Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:t Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Oct 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Oct 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Oct 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:ed Oct 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:ed Oct 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Sep 25, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:\u00b7 Nov 20, 2026, 10:00 UTC,":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Sep 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Sep 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Sep 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Sep 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:ed Sep 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:ed Jun 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:d Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:t Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Oct 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Oct 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Oct 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:ed Oct 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:ed Oct 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Sep 25, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:\u00b7 Nov 20, 2026, 10:00 UTC,":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Sep 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Sep 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Sep 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Sep 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:ed Sep 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:ed Jun 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:d Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:t Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Oct 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Oct 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Oct 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:ed Oct 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:ed Oct 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Sep 25, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:\u00b7 Nov 20, 2026, 10:00 UTC,":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Sep 20, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Sep 15, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Sep 12, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:12 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Sep 10, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:ed Sep 5, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:\u00b7 Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:ed Jun 1, 2026, 10:00 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:d Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:t Nov 27, 2026, 03:13 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 card-yours-sample-unsplit|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
+    "#556 step 4 (H1 History)",
 };
 
 const key = (v: string): string => v.replace(/ \([\s\S]*$/u, "");

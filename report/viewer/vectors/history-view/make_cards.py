@@ -113,6 +113,11 @@ def main() -> None:
         "machine": {"file": "maya-history-card.json", "text": own_text, "verify": verify(own_digest, witness=witness)},
         "deals": extras}
     cases["card-yours"] = yours
+    # Your History with sample deals (#597, V1 and V9 in owner mode): the page counts the real deals alone and the
+    # sample tile holds the rest; without the split it shows no outcome split at all.
+    cases["card-yours-sample"] = yours | {
+        "sample": 3, "sample_outcomes": {"held": 0, "did_not_hold": 2, "undecided": 1}}
+    cases["card-yours-sample-unsplit"] = yours | {"sample": 3}
     empty_card = copy.deepcopy(card3)
     empty_card["outcomes"] = {"of": 0, "held": 0, "did_not_hold": 0, "undecided": 0}
     et, ed = bundle(empty_card, {"as_of": as_of, "policy": {}, "deals": []}, "2026-11-27T03:12:30Z")

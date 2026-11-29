@@ -170,14 +170,23 @@ function historyModes(): Mode[] {
         ? { state: { text: HISTORY_STATE_SENTENCE[name]! } }
         : deals
           ? audience === "private"
-            ? {
-                ...HISTORY_DEALS_FIRST,
-                // The sample tile is the page's own element, and only a case
-                // that carries sample deals has one.
-                ...(typeof input["sample"] === "number" && input["sample"] > 0
-                  ? { "sample-tile": { selector: '[data-history="sample"]' } }
-                  : {}),
-              }
+            ? (() => {
+                const sample =
+                  typeof input["sample"] === "number" && input["sample"] > 0;
+                // Sample deals without their outcome split show no count of
+                // real deals at all (#556 V9), so none is asked of the page.
+                const unsplit =
+                  sample && input["sample_outcomes"] === undefined;
+                const { count: _count, ...withoutCount } = HISTORY_DEALS_FIRST;
+                return {
+                  ...(unsplit ? withoutCount : HISTORY_DEALS_FIRST),
+                  // The sample tile is the page's own element, and only a
+                  // case that carries sample deals has one.
+                  ...(sample
+                    ? { "sample-tile": { selector: '[data-tile="sample"]' } }
+                    : {}),
+                };
+              })()
             : HISTORY_SHARED_FIRST
           : HISTORY_ROWS_FIRST,
       html: async () => historyViewDocument(input),

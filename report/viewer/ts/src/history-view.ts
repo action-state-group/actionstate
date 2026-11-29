@@ -2151,7 +2151,23 @@ function drawCardParts(f: CardFrame): CardParts {
           line = say("card.row.not_due");
         else if (t.every((x) => x.status === "not_reached"))
           line = say("card.row.not_reached");
-        else line = say("card.row.open");
+        else {
+          // "Not final yet" is a count label only (#556 Words, #597): a deal's own line names why it is open.
+          const has = (st: string): boolean => t.some((x) => x.status === st);
+          line = say(
+            has("waiting")
+              ? "card.row.open.waiting"
+              : has("agreed_so_far")
+                ? "card.row.open.contest"
+                : has("no_statement")
+                  ? "card.row.open.no_statement"
+                  : has("not_due")
+                    ? "card.row.open.not_due"
+                    : has("not_reached")
+                      ? "card.row.open.not_reached"
+                      : "card.row.outcome.undecided",
+          );
+        }
       } else
         line = say(
           d.outcome === "held"
@@ -2192,8 +2208,10 @@ function drawCardParts(f: CardFrame): CardParts {
                 const side = label(x.holder);
                 // X1 (#556, Sherlock2): a `waiting` term holds one side's statement and the card does not say
                 // whose, so the line names neither side ("their side" would be wrong on the seller's own page).
+                // The clause is labelled with its term like every other clause (#597), so it does not read as part of
+                // the term before it; the statement itself still names neither side.
                 if (x.status === "waiting" && x.value !== undefined)
-                  return say(`card.status.waiting.${x.value}`);
+                  return `${side}: ${say(`card.status.waiting.${x.value}`)}`;
                 return `${side}: ${say(
                   x.value === "not_met" &&
                     x.status !== "ruled" &&

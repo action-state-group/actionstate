@@ -183,6 +183,15 @@ describe.skipIf(executablePath === undefined)(
     for (const [name, must] of [
       ["card-yours", ['[data-history="top-line"]']],
       ["card-theirs", ['[data-history="top-line"]', '[data-tile="sample"]']],
+      // #597: the holder's own card with sample deals, with and without their outcome split.
+      [
+        "card-yours-sample",
+        ['[data-history="top-line"]', '[data-tile="sample"]'],
+      ],
+      [
+        "card-yours-sample-unsplit",
+        ['[data-history="top-line"]', '[data-tile="sample"]'],
+      ],
     ] as const)
       it(`V1: ${name} shows ${must.join(" and ")} on the first 393x852 screen`, async () => {
         const url = write(`v1-${name}.html`, scriptedPage(iife, cases[name]));
@@ -199,6 +208,51 @@ describe.skipIf(executablePath === undefined)(
         }
         await context.close();
       });
+
+    // V1 and V9 in owner mode (#597), read from the page the reader sees at 393 px: the headline and the tiles use
+    // the same outcome words and the same real-deal counts, and the sample deals are in the sample tile alone.
+    it("V1/V9 owner mode: with the sample split, the headline and tiles agree on real deals and the sample tile holds the rest", async () => {
+      const url = write(
+        "v9-owner.html",
+        scriptedPage(iife, cases["card-yours-sample"]),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="footer"]');
+      expect(await page.textContent('[data-history="top-line"]')).toContain(
+        "8 deals, 3 not met, 4 not final yet",
+      );
+      const tile = async (k: string) =>
+        (await page.textContent(`[data-tile="${k}"]`)) ?? "";
+      expect(await tile("counted")).toBe("8Deals counted");
+      expect(await tile("did_not_hold")).toBe("3Not met");
+      expect(await tile("held")).toBe("1Met");
+      expect(await tile("undecided")).toBe("4Not final yet");
+      expect(await tile("sample")).toBe("3sample deals, not counted above");
+      await context.close();
+    });
+
+    it("V1/V9 owner mode: without the split, no outcome split is drawn, in the headline or the tiles", async () => {
+      const url = write(
+        "v9-owner-unsplit.html",
+        scriptedPage(iife, cases["card-yours-sample-unsplit"]),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="footer"]');
+      expect(await page.textContent('[data-history="top-line"]')).toBe(
+        "Outcome counts not shown: this history includes sample deals.",
+      );
+      expect(await page.locator('[data-tile="did_not_hold"]').count()).toBe(0);
+      expect(await page.locator('[data-tile="sample"]').count()).toBe(1);
+      await context.close();
+    });
 
     for (const width of [360, 390, 393, 1280, 1440])
       for (const name of ["card-yours", "card-theirs"])

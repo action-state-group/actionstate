@@ -412,20 +412,67 @@ describe("#556 H1: X1 and V9", () => {
 
   for (const owed_by of ["holder", "counterparty"])
     for (const value of ["met", "not_met"])
-      it(`X1: a waiting term owed by the ${owed_by}, value ${value}, names neither side and is not "waiting"`, () => {
+      it(`X1: a waiting term owed by the ${owed_by}, value ${value}, is labelled with its own side's term; the statement names neither side and is not "waiting"`, () => {
         const p = withRows([{ owed_by, status: "waiting", value }]);
         const lines = [...p.querySelectorAll(".cvh-row-detail")].map(
           (e) => e.textContent ?? "",
         );
         // The deal's own entry is drawn with the sentence alone (the other deals in this card keep their own rows).
+        // #597: the clause carries its term's label, so it does not read as part of the term before it; the statement
+        // after the label still names neither side.
+        const label =
+          owed_by === "holder" ? "Your side's term" : "Their side's term";
+        const said = value === "met" ? "met" : "not met";
         expect(lines).toContain(
-          value === "met"
-            ? "One side says met. The other side hasn't answered yet."
-            : "One side says not met. The other side hasn't answered yet.",
+          `${label}: one side says ${said}; the other side hasn't answered yet`,
         );
         // Not even the card's other waiting row says "waiting" or names a side for the statement.
         expect(lines.join("\n")).not.toMatch(/waiting for the other side/iu);
       });
+
+  it("#597: the owner headline and the tiles use the same outcome words, met and not met", () => {
+    for (const name of ["card-yours", "card-yours-sample"]) {
+      const p = page(cases[name]);
+      const head = p.querySelector('[data-history="top-line"]')?.textContent;
+      const n = (k: string) =>
+        p.querySelector(`[data-tile="${k}"] .cvh-tile-n`)?.textContent;
+      expect(head, name).toContain(`${n("did_not_hold")} not met`);
+      expect(
+        p.querySelector('[data-tile="did_not_hold"]')?.textContent,
+      ).toMatch(/Not met$/u);
+      expect(head, name).not.toMatch(/went as agreed|didn't go/u);
+    }
+  });
+
+  it('#597: a deal row never says "Not final yet"; that is a count label, and the row names why it is open', () => {
+    for (const name of ["card-yours", "card-yours-v1", "card-theirs"]) {
+      const rows = [...page(cases[name]).querySelectorAll(".cvh-row")].map(
+        (e) => e.textContent ?? "",
+      );
+      for (const r of rows) expect(r, name).not.toContain("Not final yet");
+    }
+    const lines = [
+      ...page(cases["card-yours"]).querySelectorAll(".cvh-row"),
+    ].map((e) => e.textContent ?? "");
+    expect(lines.some((l) => l.includes("Still open to dispute"))).toBe(true);
+    // A deal with agreed terms and one that never came due says so, not that a term is "not due yet".
+    expect(lines.some((l) => l.includes("Some terms never came due"))).toBe(
+      true,
+    );
+  });
+
+  it("#597: a side with two waiting terms numbers each label instead of repeating one", () => {
+    const p = withRows([
+      { owed_by: "counterparty", status: "waiting", value: "not_met" },
+      { owed_by: "counterparty", status: "waiting", value: "met" },
+    ]);
+    const lines = [...p.querySelectorAll(".cvh-row-detail")].map(
+      (e) => e.textContent ?? "",
+    );
+    expect(lines).toContain(
+      "Their side's term 1: one side says not met; the other side hasn't answered yet; Their side's term 2: one side says met; the other side hasn't answered yet",
+    );
+  });
 
   it("V9: with the sample deals' split, the headline and tiles count real deals; the sample tile holds the rest", () => {
     const p = page(cases["card-theirs"]);
@@ -563,7 +610,7 @@ describe("the two perspectives", () => {
     );
     // V9: the headline counts the real deals alone; the 10 sample deals have a tile of their own.
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
-      "1 deal, and it went as agreed.",
+      "1 deal, and it was met.",
     );
     expect(p.textContent).toContain("As Alder Print Co. reported.");
     expect(p.querySelector('[data-tile="sample"]')?.textContent).toBe(
@@ -961,7 +1008,7 @@ describe("round 1 of the review", () => {
     );
     delete input["deals"];
     const row = page(input).querySelector('[data-history="row-line"]');
-    expect(row?.textContent).toBe("Went as agreed: every term ended as met");
+    expect(row?.textContent).toBe("Met: every term ended as met");
   });
 
   it("what the signature shows is said only when its check passed", () => {
@@ -1004,12 +1051,12 @@ describe("round 1 of the review", () => {
         ".cvh-row-detail",
       ),
     ].map((e) => e.textContent ?? "");
-    expect(lines).toContain("Your side: ruled, not met");
+    expect(lines).toContain("Your side's term: ruled, not met");
     expect(lines).toContain(
-      "Your side: ruled, not met; Their side: no statement",
+      "Your side's term: ruled, not met; Their side's term: no statement",
     );
     expect(lines).toContain(
-      "Your side: both say it was not met, so far; One side says not met. The other side hasn't answered yet.",
+      "Your side's term: both say it was not met, so far; Their side's term: one side says not met; the other side hasn't answered yet",
     );
     // X1: a `waiting` term names neither side and never says "waiting for the other side".
     expect(lines.join("\n")).not.toContain("waiting for the other side");

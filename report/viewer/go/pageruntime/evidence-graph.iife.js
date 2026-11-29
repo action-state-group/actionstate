@@ -18880,7 +18880,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("003ecd10b96c45d4b0fe1b35ec0d8957e84d5c49");
+    return commitPrefix("a79380ed039cb471e477190266031ffbb1f58d39");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -31503,9 +31503,9 @@ ${pad.repeat(depth)}`;
       "card.counts.none": "No deals yet.",
       "card.counts.one": "1 deal",
       "card.counts.other": "{n} deals",
-      "card.counts.all.one": ", and it went as agreed.",
-      "card.counts.all": ", every one went as agreed.",
-      "card.counts.didnt": ", {k} didn't go as agreed",
+      "card.counts.all.one": ", and it was met.",
+      "card.counts.all": ", every one was met.",
+      "card.counts.didnt": ", {k} not met",
       "card.counts.open": ", {u} not final yet",
       "card.failed": `This card didn't verify, so its counts are not shown. See "Is this record intact?".`,
       "card.reported.owner": "As your own records show.",
@@ -31519,21 +31519,25 @@ ${pad.repeat(depth)}`;
       "card.row.sold": "Sold",
       "card.term.yours": "your side's term",
       "card.term.theirs": "their side's term",
-      "card.term.yours.label": "Your side",
-      "card.term.theirs.label": "Their side",
+      "card.term.yours.label": "Your side's term",
+      "card.term.theirs.label": "Their side's term",
       "card.row.ruled": "Ruled: {term} not met",
       "card.row.remedy.made": ", remedy made",
       "card.row.remedy.due": ", remedy due",
       "card.row.remedy.not_honoured": ", remedy not made in time",
       "card.row.in_dispute": "In dispute before the adjudicator",
       "card.row.in_disagreement": "The two sides' statements differ",
-      "card.row.went": "Went as agreed: both sides say every term was met",
+      "card.row.went": "Met: both sides say every term was met",
       "card.row.not_due": "Nothing is due yet",
       "card.row.not_reached": "No term has come due",
-      "card.row.open": "Not final yet",
-      "card.row.outcome.held": "Went as agreed",
-      "card.row.outcome.did_not_hold": "Didn't go as agreed",
-      "card.row.outcome.undecided": "Not final yet",
+      "card.row.open.waiting": "Waiting for the other side",
+      "card.row.open.contest": "Still open to dispute",
+      "card.row.open.no_statement": "Waiting for a statement",
+      "card.row.open.not_due": "Some terms are not due yet",
+      "card.row.open.not_reached": "Some terms never came due",
+      "card.row.outcome.held": "Met",
+      "card.row.outcome.did_not_hold": "Not met",
+      "card.row.outcome.undecided": "Not final, and this card does not say why",
       "card.row.amount.band": "{amount} or more (value band)",
       "card.row.agreed": "Agreed",
       "card.row.not_counted": "Not counted.",
@@ -31543,8 +31547,8 @@ ${pad.repeat(depth)}`;
       "card.status.not_due": "not due yet",
       "card.status.no_statement": "no statement",
       "card.status.waiting": "waiting for the other side",
-      "card.status.waiting.met": "One side says met. The other side hasn't answered yet.",
-      "card.status.waiting.not_met": "One side says not met. The other side hasn't answered yet.",
+      "card.status.waiting.met": "one side says met; the other side hasn't answered yet",
+      "card.status.waiting.not_met": "one side says not met; the other side hasn't answered yet",
       "card.status.uncontested": "met, not contested",
       "card.status.agreed_so_far": "both say the same so far",
       "card.status.agreed": "both say the same",
@@ -31609,7 +31613,7 @@ ${pad.repeat(depth)}`;
       "card.footer.built.before": "Page made ",
       "card.footer.built.after": ".",
       "card.row.not_met": "Not met: {term}",
-      "card.row.went.final": "Went as agreed: every term ended as met",
+      "card.row.went.final": "Met: every term ended as met",
       "card.status.uncontested.not_met": "not met, not contested",
       "card.status.agreed.not_met": "both say it was not met",
       "card.status.agreed_so_far.not_met": "both say it was not met, so far",
@@ -31621,8 +31625,8 @@ ${pad.repeat(depth)}`;
       "card.download.private": "Download your private card",
       "card.signed.by.owner": "Signed by your key {key}",
       "card.signed.claimed.owner": "This card names its signer as your key {key}",
-      "card.term.yours.label.n": "Your side, term {n}",
-      "card.term.theirs.label.n": "Their side, term {n}",
+      "card.term.yours.label.n": "Your side's term {n}",
+      "card.term.theirs.label.n": "Their side's term {n}",
       "card.module.unverified": "The file the card came in did not pass this page's checks, so none of its counts is shown.",
       "card.module.unreadable": "Part of the file the card came in can't be read, so none of its counts is shown.",
       "card.module.refused": "This card fails a check a standard card must pass, so none of its counts is shown.",
@@ -33812,7 +33816,12 @@ ${pad.repeat(depth)}`;
             line = say2("card.row.not_due");
           else if (t.every((x2) => x2.status === "not_reached"))
             line = say2("card.row.not_reached");
-          else line = say2("card.row.open");
+          else {
+            const has3 = (st) => t.some((x2) => x2.status === st);
+            line = say2(
+              has3("waiting") ? "card.row.open.waiting" : has3("agreed_so_far") ? "card.row.open.contest" : has3("no_statement") ? "card.row.open.no_statement" : has3("not_due") ? "card.row.open.not_due" : has3("not_reached") ? "card.row.open.not_reached" : "card.row.outcome.undecided"
+            );
+          }
         } else
           line = say2(
             d.outcome === "held" ? "card.row.outcome.held" : d.outcome === "did_not_hold" ? "card.row.outcome.did_not_hold" : "card.row.outcome.undecided"
@@ -33836,7 +33845,7 @@ ${pad.repeat(depth)}`;
         const termLine = t !== void 0 && t.length > 0 ? [...t].sort((a, b) => a.holder === b.holder ? 0 : a.holder ? -1 : 1).map((x2) => {
           const side = label(x2.holder);
           if (x2.status === "waiting" && x2.value !== void 0)
-            return say2(`card.status.waiting.${x2.value}`);
+            return `${side}: ${say2(`card.status.waiting.${x2.value}`)}`;
           return `${side}: ${say2(
             x2.value === "not_met" && x2.status !== "ruled" && BASE[`card.status.${x2.status}.not_met`] !== void 0 ? `card.status.${x2.status}.not_met` : `card.status.${x2.status}`
           )}${x2.status === "ruled" && x2.value !== void 0 ? say2(`card.status.ruled.${x2.value}`) : ""}`;

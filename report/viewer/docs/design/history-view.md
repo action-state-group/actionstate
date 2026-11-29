@@ -513,9 +513,10 @@ holder's own book does not carry.
 - The counts are the card's own `outcomes` tally (and `not_counted`'s
   `no_witness_time`, "waiting for a time-stamp"), never computed by the view,
   so whatever the card counts (shop_preauth purchases included, #372) is what
-  the page says, in the words the demo's chat uses ("24 deals, 0 didn't go as
-  agreed, 2 not final yet", "every one went as agreed"; Steven's words,
-  evidencebook-skills#272 item 4), with "As <name> reported." under them.
+  the page says, in the words the demo's chat uses, with the outcome words of the
+  tiles under them ("24 deals, 0 not met, 2 not final yet", "every one was
+  met"; Steven's words, evidencebook-skills#272 item 4, outcome words per
+  #556 and #597), with "As <name> reported." under them.
 - **Your History** (`reader: owner`, `audience: private`): the holder's own
   copy, whose `x-standard-history/v0` block carries the deal entries (AAC SH
   §5.2, §11.2). One row per entry, newest first: bought or sold, the item, the
@@ -545,8 +546,10 @@ row says only what its term results support: "Ruled: your side's term not met"
 (with its remedy), "In dispute before the adjudicator", "The two sides'
 statements differ", "Not met: …" for a term both sides or one uncontested side
 say was not met, "Went as agreed: both sides say every term was met", "Nothing
-is due yet", "No term has come due", else "Not final yet"; a /1 or /2 entry's
-outcome otherwise. The harbour seal ("Didn't go as agreed", the receipt's own
+is due yet", "No term has come due", else a line that names why it is open ("Waiting for the other side",
+"Still open to dispute", "Waiting for a statement", "Some terms are not due
+yet", "Some terms never came due"; "Not final yet" is a count label only, #597); a /1 or /2 entry's
+outcome otherwise ("Not final, and this card does not say why" when it is undecided). The harbour seal ("Didn't go as agreed", the receipt's own
 shapes, decorative and said in words) shows only on a row with a final not-met
 ruling, as the receipt draws it; the Done seal needs the settle record, which a
 History row does not have, so a History never draws it.
