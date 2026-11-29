@@ -30,6 +30,7 @@ import state  # noqa: E402
 BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build"))
 HEALTH, BUILD = "/health", "/build.json"
 STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
+STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
 
 
 def store_from_env() -> state.ObjectStore:
@@ -52,8 +53,39 @@ class HostedAgent:
         import flow
 
         self.agent = flow.SellerAgent(home, seller, start=False)
-        self.last_card = 0.0
+        self.seller, self.last_card, self.card_now, self.last_stamp = seller, 0.0, False, 0.0
+        failed = self.agent.failed  # the agent keeps a failed step in the book's own log; Cloud Logging sees only stdout
+
+        def logged(what: str, exc: BaseException) -> None:
+            """One line on stdout: the step and the exception class, never the message (it can name a record) or a key."""
+            print(f"seller step failed: {self.seller}: {what}: {type(exc).__name__}", flush=True)
+            failed(what, exc)
+        self.agent.failed = logged
+        # the limit is enforced where a deal is accepted (an offer that was stored while the seller could not take it, and is taken by a later
+        # round, must not take the book past its limit): the agent's own step is wrapped
+        take = self.agent._take_offer
+
+        def limited(deal_id, f, p, listed):
+            import endpoint as ep
+            if len(list((Path(home) / seller / "handled").glob("*.agreed"))) >= ep.MAX_GUEST_DEALS:
+                raise ValueError("the demo seller's guest deal limit is reached")  # the agent marks the offer rejected and releases it
+            return take(deal_id, f, p, listed)
+        self.agent._take_offer = limited
+        # a witness that refuses a checkpoint is not an exception: it comes back inside the tick result, as ``pending``. That
+        # hid the 409 of forked books; each pending entry now goes to stdout (its reason and checkpoint, nothing else)
+        for name in ("tick", "stamp"):
+            self._watch(name)
         self.deadline = float("inf")  # set by the request path before each round (the provider's monotonic clock)
+
+    def _watch(self, name: str) -> None:
+        party, orig = self.agent.party, getattr(self.agent.party, name)
+
+        def watched(*args, **kw):
+            out = orig(*args, **kw)
+            for p in (out.get("pending") or []) if isinstance(out, dict) else []:
+                print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}", flush=True)
+            return out
+        setattr(party, name, watched)
 
     def round(self) -> None:
         a = self.agent
@@ -69,7 +101,13 @@ class HostedAgent:
                 step()
             except Exception as exc:  # one plain line in the book's own log, retried on the next request
                 a.failed(what, exc)
-        if time.monotonic() - self.last_card > 20 and time.monotonic() + STEP_MARGIN_S <= self.deadline:
+        fresh, self.card_now = self.card_now, False  # a card read asks for a stamp that covers the deals so far
+        # at most one such stamp in STAMP_EVERY_S: it holds the seller's one lock and costs a witness round trip, so a reader
+        # polling the card cannot starve the guests who are dealing (it reads the current card instead)
+        if fresh and time.monotonic() - self.last_stamp >= STAMP_EVERY_S and time.monotonic() + STEP_MARGIN_S <= self.deadline:
+            a.republish(now=True)
+            self.last_card = self.last_stamp = time.monotonic()
+        elif time.monotonic() - self.last_card > 20 and time.monotonic() + STEP_MARGIN_S <= self.deadline:
             a.republish()
             self.last_card = time.monotonic()
 
@@ -216,9 +254,10 @@ def main(argv: list[str]) -> None:
         return
     import uvicorn
 
-    mode = os.environ.get("ARD_HOSTED_BOOK", "fork")
-    if mode != "fork":
-        raise SystemExit("ARD_HOSTED_BOOK=shared is the designed fallback (DESIGN.md 3b), not built: its limits and reset are not there")
+    mode = os.environ.get("ARD_HOSTED_BOOK", "shared")
+    if mode != "shared":
+        raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
+                         "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="warning", proxy_headers=False)
 

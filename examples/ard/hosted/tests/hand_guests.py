@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Two guests against a hosted seller with the real binaries (DESIGN.md 7): run by hand, not by CI.
+"""N guests at once against a hosted seller with the real binaries and the real witness (DESIGN.md 7): run by hand, not by CI.
 
     ARD_EVIDENCEBOOK=... CAPSULECTL_DEAL=... CAPSULE_ENGINE=... ARD_WITNESS=off ARD_TRANSPORT=mcp ARD_DNSAID=off \\
-    python hosted/tests/hand_two_guests.py <store dir> <seller> <work dir>
+    GUESTS=4 python hosted/tests/hand_guests.py <store dir> <seller> <work dir>
 
-With ``ARD_HAND_URL=http://host:port/mcp`` it uses a server already running (the built image) instead of starting one.
+With ``ARD_HAND_URL=http://host:port/mcp`` it uses a server already running (the built image, or a deployed service: https://<host>/mcp,
+whose seller key is read from its public commitment) instead of starting one.
 
 The store holds the seller's ``base/`` (``server.py seed``). The script serves it on localhost with the real entrypoint,
 runs two guests through offer, agreement, payment, delivery and both statements using only signed MCP requests (the buyer's own
@@ -71,53 +72,72 @@ def guest_deal(home: Path, me: str, seller: str, url: str, seller_key: str) -> s
 
 
 def main(store_dir: str, seller: str, work: str) -> None:
+    n = int(os.environ.get("GUESTS", "2"))
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
     port = free_port()
+    log = work / "server.log"
     env = {**os.environ, "ARD_HOSTED_STORE_DIR": store_dir, "ARD_HOSTED_ROOT": str(work / "server"), "PORT": str(port),
            "ARD_HOSTED_ORIGIN": f"http://127.0.0.1:{port}", "ARD_TRANSPORT": "mcp"}
-    remote = os.environ.get("ARD_HAND_URL")  # an already running server (the built image), instead of starting one here
+    remote = os.environ.get("ARD_HAND_URL")  # an already running server (the built image, a deployed service), not one started here
     srv = None if remote else subprocess.Popen([sys.executable, str(HERE / "server.py"), "serve", seller], env=env,
-                                               stdin=subprocess.DEVNULL)
+                                               stdin=subprocess.DEVNULL, stdout=open(log, "w"), stderr=subprocess.STDOUT)
     try:
         url = remote or f"http://127.0.0.1:{port}/mcp"
         from urllib.parse import urlparse
-        ready = urlparse(url)  # the server being used: the one started here, or the one ARD_HAND_URL names
+        ready = urlparse(url)
         for _ in range(60):
             try:
-                socket.create_connection((ready.hostname, ready.port or 80), 1).close()
+                socket.create_connection((ready.hostname, ready.port or (443 if ready.scheme == "https" else 80)), 1).close()
                 break
             except OSError:
                 time.sleep(0.5)
-        base = work / "basecopy"
-        state.unpack(state.LocalStore(Path(store_dir)).get(f"base/{seller}.tar")[0], base)
-        seller_key = pt.Party(base, seller).key_id
+        if remote:  # a deployed seller: its key is the one its own public, signed commitment names
+            import urllib.request
+            origin = remote.rsplit("/mcp", 1)[0]
+            with urllib.request.urlopen(f"{origin}/commitments/{seller}.json", timeout=20) as r:  # a public page of our own service
+                seller_key = json.load(r)["key_id"]
+        else:
+            base = work / "basecopy"
+            state.unpack(state.LocalStore(Path(store_dir)).get(f"base/{seller}.tar")[0], base)
+            seller_key = pt.Party(base, seller).key_id
         os.environ["ARD_TRANSPORT"] = "mcp"
         t0 = time.monotonic()
         import concurrent.futures as cf
-        with cf.ThreadPoolExecutor(2) as pool:  # both guests at once
-            fa = pool.submit(guest_deal, work / "guestA", "maya-a", seller, url, seller_key)
-            fb = pool.submit(guest_deal, work / "guestB", "maya-b", seller, url, seller_key)
-            a, b = fa.result(), fb.result()
-        print(f"two guests at once took {time.monotonic() - t0:.0f} s")
-        for f in sorted(Path(store_dir).glob("*.tar")):
-            print("object", f.name[:24], f.stat().st_size, "bytes")
-        print("guest A deal", a[:13], "guest B deal", b[:13])
-        for me, home, own, other in (("maya-a", work / "guestA", a, b), ("maya-b", work / "guestB", b, a)):
-            l = link.links[me]
-            mine = json.loads(link._run(link._call, url, "deal_list", {"buyer": me}, l.private))
-            ids = {d["deal_id"] for d in mine}
-            assert own in ids and other not in ids, (me, ids)
-            f = home / "card.json"
-            f.write_bytes(l.ard_get(seller, f"/cards/{seller}.json"))
+        names = [f"maya-{chr(97 + i)}" for i in range(n)]
+        with cf.ThreadPoolExecutor(n) as pool:  # every guest at once
+            futs = {m: pool.submit(guest_deal, work / f"guest{m[-1].upper()}", m, seller, url, seller_key) for m in names}
+            deals = {m: f.result() for m, f in futs.items()}
+        t_done = time.monotonic()
+        print(f"{n} guests at once, each a full deal, took {t_done - t0:.0f} s")
+        for me in names:  # a guest sees only its own deal
+            ids = {d["deal_id"] for d in json.loads(link._run(link._call, url, "deal_list", {"buyer": me}, link.links[me].private))}
+            assert ids == {deals[me]}, (me, ids)
+        witnessed = os.environ.get("ARD_WITNESS") != "off"
+        want = SAMPLE_DEALS[seller] + n
+        counted_after = None
+        for _ in range(12):  # a card read asks the seller for a stamp that covers the deals so far, then reads
+            f = work / "card.json"
+            f.write_bytes(link.links[names[0]].ard_get(seller, f"/cards/{seller}.json"))
             card, _, _ = flow.read_card(f)
-            counted = card["outcomes"]["of"]
-            if os.environ.get("ARD_WITNESS") == "off":
-                print(me, "sees only its own deal; card counts", counted, "(the sample history is", SAMPLE_DEALS[seller],
-                      "): the card change is NOT checked without the witness")
-            else:  # what a card counts of a live deal (witnessed, past its contest window) is read by eye in the hosted hand run
-                print(me, "sees only its own deal; its card counts", counted, "deals (sample history", SAMPLE_DEALS[seller], ")",
-                      json.dumps(card.get("in_window")))
+            if card["outcomes"]["of"] == want:
+                counted_after = time.monotonic() - t_done
+                break
+            time.sleep(10)
+        text = f.read_text()
+        others = [d for m, d in deals.items() if d in text]
+        assert not others, f"the card names deals: {others}"  # a guest reads counts, never another guest's deal id
+        if witnessed:
+            assert counted_after is not None, f"the card never counted all {n} deals (outcomes {card['outcomes']})"
+            assert card["outcomes"]["undecided"] == n and card["outcomes"]["held"] == SAMPLE_DEALS[seller], card["outcomes"]
+            print(f"the card counts all {n} deals, each not final yet, {counted_after:.0f} s after the last deal: {json.dumps(card['outcomes'])}")
+        else:
+            print("card change NOT checked without the witness; outcomes", json.dumps(card["outcomes"]))
+        if not remote:
+            out = log.read_text()
+            bad = [l for l in out.splitlines() if l.startswith(("witness pending", "seller step failed"))]
+            assert not bad, "the service log shows: " + "; ".join(bad[:5])  # no 409 in any tick result, no failed step
+            print("no witness pending entry and no failed step in the service log")
         print("OK")
     finally:
         if srv is not None:

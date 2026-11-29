@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -122,6 +123,21 @@ class Decision:
     endpoints: dict[str, str] = field(default_factory=dict)  # seller -> MCP endpoint URL, on the DNS path
     finding: Finding | None = None
     reasons: list[str] = field(default_factory=list)  # why the registry path, one plain line each
+    hosted: set[str] = field(default_factory=set)  # the sellers whose endpoint is a hosted one (https, under the zone's domain)
+
+
+HOSTED_PORT = 443
+_HOSTNAME = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+")
+
+
+def hosted_target(agent: dict, domain: str) -> str | None:
+    """The host of a hosted seller's record, or None when the record is not one. Hosted means the record names an MCP endpoint at
+    port 443 on a host under the zone's own domain (``alder-svc.yzhang.io`` in ``yzhang.io``): the buyer signs every request with
+    its deal key, so it connects only where the zone's owner points it, never to a host outside the zone."""
+    target = str(agent.get("target") or "").lower().rstrip(".")
+    if agent.get("port") != HOSTED_PORT or not _HOSTNAME.fullmatch(target):
+        return None
+    return target if target.endswith("." + domain.lower().rstrip(".")) else None
 
 
 def decide(found: Finding, ports: dict[str, int]) -> Decision:
@@ -130,7 +146,7 @@ def decide(found: Finding, ports: dict[str, int]) -> Decision:
     reason for each seller that did not meet it."""
     if not found.agents:
         return Decision("registry", finding=found, reasons=[found.reason or "DNS returned nothing"])
-    why, urls = [], {}
+    why, urls, hosted = [], {}, set()
     for name, port in ports.items():
         a = found.agents.get(name)
         if a is None:
@@ -138,14 +154,19 @@ def decide(found: Finding, ports: dict[str, int]) -> Decision:
         elif a.get("protocol") != PROTOCOL:
             why.append(f"DNS names {name} as {a.get('protocol')}, not {PROTOCOL}")
         elif a.get("ipv4_hint") != HOST:
-            why.append(f"DNS names {name} at a host this demo does not connect to")
+            target = hosted_target(a, found.domain)
+            if target is None:
+                why.append(f"DNS names {name} at a host this demo does not connect to")
+            else:  # a hosted seller: a host under the zone's own domain, over HTTPS
+                urls[name] = f"https://{target}/mcp"
+                hosted.add(name)
         elif a.get("port") != port:
             why.append(f"DNS names port {a.get('port')} for {name}, this demo serves {port}")
         else:
             urls[name] = f"http://{HOST}:{port}/mcp"
     if why:
         return Decision("registry", finding=found, reasons=why)
-    return Decision("dns-aid", urls, found)
+    return Decision("dns-aid", urls, found, hosted=hosted)
 
 
 def discover(ports: dict[str, int], command: list[str] | None = None) -> Decision:

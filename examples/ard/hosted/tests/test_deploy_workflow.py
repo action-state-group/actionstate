@@ -82,3 +82,11 @@ def test_every_deployed_service_is_labeled_and_runs_as_the_bucket_only_account()
     assert 'RUNTIME_SA: ard-seller-runtime@fluxxom.iam.gserviceaccount.com' in text and '--service-account "$RUNTIME_SA"' in text
     deploy = (WF.parents[2] / "demo" / "ard" / "hosted" / "DEPLOY.md").read_text()
     assert deploy.count("--labels app=ard-demo") >= 3 and deploy.count("--service-account ard-seller-runtime@") >= 2
+
+
+def test_every_shell_variable_the_deploy_step_uses_is_assigned_before_it_is_used():
+    """`set -u` makes an unset variable fatal: a deploy that edited the script and lost an assignment failed on every run."""
+    step = next(s["run"] for s in load()["jobs"]["deploy"]["steps"] if s.get("name", "").startswith("Redeploy each service"))
+    for var in ("hosts", "prev"):
+        first_use = step.index(f"${var}") if f"${var}" in step else step.index(f"${{{var}")
+        assert step.index(f"{var}=") < first_use, var

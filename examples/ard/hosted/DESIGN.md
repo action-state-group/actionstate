@@ -59,7 +59,13 @@ This plan keeps Ethan's choice (CNAME to a domain mapping) and treats mapping la
   Ethan-only: verify `yzhang.io` for the Google account that creates the mappings (Search Console / `gcloud domains
   verify`), and publish the DNS records.
 
-## 3. Guests: one book per guest, expiring with the session
+## 3. Guests: one shared book per seller (the book-per-guest design below was replaced, see 3d)
+
+> **Replaced by 3d.** The text below describes the per-guest books first deployed. They cannot all be witnessed (3d), so the hosted sellers
+> serve one shared book. What still holds from this section: all work happens inside the request, the lock, the generation check and the
+> snapshot before the answer, the wedge rule, the limits table (per client address, per key), and the isolation of a guest's own deals.
+> What does not: forks, `fork/` objects, the 24-hour expiry, the new-book limits, the per-book caps.
+
 
 Sherlock2's rulings (the final one: buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=f79ad86050ffd574058a7e4dedcc768f0103e0ad028d8bf1508e757ec7ded18d&thread=3beeb4c5d2733a991aa1789034f4f22119dff53ec707f89957be09eacb043d2d; the earlier shared-book call is the fallback, 3b): each guest gets their own seller
 book, seeded with the sample history and holding only that guest's deals; the card counts everything in that book (a card never
@@ -155,15 +161,10 @@ then copies `demo/ard`. `hosted/server.py` is the entrypoint: `serve <seller>` (
 `/.well-known/ard.json` and `/commitments/...` from the base. The MCP transport's host check accepts the configured public hosts (`ARD_HOSTED_ORIGIN`'s host and `ARD_HOSTED_HOSTS`: the `*.run.app`
 name and `SELLER-svc.yzhang.io`), and a request to one of them is signed and checked as `https://<Host>` (section 8 item 3, done).
 
-## 3b. Fallback: one shared book
+## 3b. The shared book
 
-If a book per guest costs too much (measured: snapshot size and per-round object writes, section 7b), the provider seam
-`BookProvider.book_for(key_id)` returns the seller's one book instead (`ARD_HOSTED_BOOK=shared`; default `fork`). The same request
-path, limits and snapshot code apply to that one book, stored as `live/<seller>.tar`. Every deal is counted in its card, and the
-page states when it resets: weekly, or when 50 guest deals are in it, only after 30 minutes with no state change (an untouched
-deal is abandoned and never blocks it), done inside the request that finds it due, under the lock, by replacing `live/` with
-`base/` conditional on the generation loaded. A reset restores the seed (key unchanged); to replace an identity, scale to 0 and
-delete `live/` and `base/` before reseeding. Per key: 3 new deals per 24 hours. Not built until needed.
+This was the fallback and is now the design: see 3d (why, the limits, what a guest can read). The reset it first described (weekly, or at 50 deals,
+by replacing `live/` with `base/`) is NOT built and must not be: a book behind what the witness already accepted is refused (409) for ever.
 
 ## 3c. Version: the sellers run the release guests install
 
@@ -218,10 +219,10 @@ Result of the relocation test (real `capsulectl-deal` v0.1.3 via the demo's `Par
 path names that path in its profile yaml (`.config/capsule/profiles/ard-<seller>.yaml`, the signing-seed path), so a copy
 restored elsewhere fails once the original is gone ("cannot read the secret file ... homeA/alder/deal/signing.seed"). Therefore
 `state.pack` records the root it packed at and `state.unpack` rewrites it in the profile yaml; the container also uses one
-fixed state root. Measured with the real binaries and the entrypoint (`tests/hand_two_guests.py`, witness off so no network, Kestrel's 10 sample
+fixed state root. Measured with the real binaries and the entrypoint (`tests/hand_guests.py` (then `hand_two_guests.py`), witness off so no network, Kestrel's 10 sample
 deals): the seeded base is 1.9 MB; a guest's book object after a full deal (offer, agreement, payment, delivery, both
 statements) is 2.0 to 2.1 MB; a whole guest deal took 3 s of requests; two guests at once ran through the real server with each
-seeing only its own deal. So a snapshot per changed round is about 2 MB and the 16 MiB per-book budget is 8 times the real size.
+seeing only its own deal. So a snapshot per changed round is about 2 MB and the per-book byte budget (now 48 MiB, for 100 deals' growth) is many times the real size.
 The image was built (Docker on Colima, `linux/arm64`: the installer takes the platform from the machine; a `linux/amd64` build under emulation
 crashes Go itself, an environment artifact) and run against the seeded base: `/health` ok, `/build.json` names the demo commit,
 capsulectl v0.1.3 and capsule-engine go/v0.8.0, the public `ard.json` is served, an unsigned MCP request gets 401, the process is
@@ -321,3 +322,115 @@ deployed back on the revision it served (`update-traffic --to-revisions`), so al
 deploy restores the traffic (`--to-latest`). The revision rolled back to is the one traffic is allocated to (`status.traffic`), read before the
 deploy, not the latest ready one, so a second failed run goes back to the good revision, and a service is registered for rollback before its
 deploy runs, so a deploy that applied its change and then errored is put back too.
+
+## 3d. The shared book, and why the per-guest books were dropped
+
+**What failed (found in the e2e on the live services, reproduced locally with the real hosted witness).** Every guest book was a fork of one
+base: the same seller key and the same checkpoint chain. The hosted witness accepts only a checkpoint that continues the last one it
+accepted for that chain, so the first fork to stamp advanced the chain and every other fork's checkpoints came back refused. Evidence: `Party.tick()` on
+the second book returned `pending: [{reason: "witness_error", text: "not delivered: the witness refused it again after a retry, as not continuing
+the checkpoint it last accepted (HTTP 409) ..."}]`. A /3 card leaves a deal out when the witness has timed none of its records
+(`capsulectl/internal/deal/deal_standard_history3.go:276-289`), so guest B's deal was never counted (`in_window` of 11, counted 10) while guest A's
+was (11 counted, 1 undecided). The same showed on the live Alder and Kestrel. No step raised: the refusal is inside the tick result, which is why
+the service log was silent; the service now logs each `pending` entry (its checkpoint and reason) to stdout.
+
+**What is built instead.** One shared book per seller (`live/<seller>.tar`; `ARD_HOSTED_BOOK=shared`, the only mode `server.py` serves), one lock,
+one chain. Every guest deal goes into it and is counted on the seller's one card, as Sherlock2's ruling asks:
+her first call, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=82d3babf03a960bb7fe85e3c66e2d8b4db1b5ab777365736e2059c89a3bc976b
+("the seller's History card is the seller's own record, so it counts every deal, guests' included. A guest sees only counts, never another guest's
+key, deal ids or files. Write the reset policy for the hosted sellers' books into #526, because one guest's dispute or no-show will move everyone's
+counts."), and her fallback, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=f79ad86050ffd574058a7e4dedcc768f0103e0ad028d8bf1508e757ec7ded18d
+("If engineering says a book per guest is too costly for v1, fall back to my first call (every deal counted, a stated reset), not to leaving deals out.").
+Coordinator decision (Ethan's agent), 2026-11-29: option 1, a shared book with no reset in v1.
+
+**The one deviation from her fallback: no reset.** A "stated reset" restores the seed book, which puts the book behind what the witness has
+already accepted, so every later checkpoint is refused (409) for ever. The reset policy is therefore a limit and a replacement:
+- The book takes `MAX_GUEST_DEALS` (100) guest deals in all, and one guest key may start 3 deals a day (`MAX_DEALS_PER_KEY_DAY`); both are the
+  refusal lines below, a refusal is terminal, nothing else is touched.
+- At the limit the seller is replaced by a new one: a new identity (a fresh seed job: new key, new chain, new base) and a redeploy. That is a
+  manual step and needs Ethan's approval each time (DEPLOY.md). Guests re-read the commitment on every discovery, so a new key is fine.
+- Nothing expires: the 24-hour lifecycle rule on `fork/` is not needed. Guest text that said a demo book is gone 24 hours after the last write
+  is dropped.
+
+**What a guest can read of other guests' deals** (checked: the paths the endpoint serves, and the card file itself):
+- `deal_list`, `deal_get`, `deal_withdraw` reach only the deals bound to the guest's own signing key (tested with two guests in one book).
+- `ard_get` serves only `/.well-known/ard.json`, `/commitments/...` and `/cards/<seller>.json`. The card is the seller's shared card bundle:
+  counts, price bands, the witness anchor. A card read from the hosted Kestrel contains no deal id (0 matches of `deal-<hex>` in its 8 kB), and
+  `tests/hand_guests.py` asserts that no guest's deal id appears in the card text. The seller's outbox, inbox, receipts and every counterparty copy
+  are under `stage/` and are never served.
+- A guest sees how many deals the seller has and how they stand ("not final yet"), which also shows that other guests dealt; it never gets
+  another guest's key, deal id, file or receipt.
+
+**Concurrency, proved with the real witness** (`tests/hand_guests.py`, `GUESTS=2` then `GUESTS=4`; each run seeds a new seller, because a
+second run from the same base is itself a fork): every guest completes a full deal over signed MCP, every deal is counted on the card as
+still open after a card read (which asks the seller for a fresh stamp first), and the service log has no `witness pending` entry and no
+failed step. Results with the real hosted witness, local server, 2026-11-29: 2 guests, each a full deal, 5 s; the card then showed
+`held 10, undecided 2, of 12`, 54 s after the last deal, with no `witness pending` entry and no failed step in the service log; 4 guests,
+9 s; `held 10, undecided 4, of 14`, 55 s after the last deal, same clean log. The delay is the witness's time resolution (a stamp's time is cut to
+the minute and the card counts a deal agreed before its checkpoint's minute), so the guest wording says "within about a minute".
+
+**Guest wording owed a real Sherlock2 review.** Drafted here and sent to the twin only (twin-e5, 2026-11-29; its reply is a reading, not a ruling:
+it read only the quoted rulings and ran nothing). The real Sherlock2's review of the same wording is held by Ethan's 2026-11-29 instruction until
+the end-to-end test has passed, and is owed after it; the twin's and her answers are both to be logged. The wording as it stands after the twin's changes:
+1. On a hosted seller's screen and listing: "Demo seller run by Action State, not an independent business. Payment is simulated and no money moves;
+   its first N deals are sample history made before the guest run. It is replaced after 100 guest deals." (N is the seller's real count: 10 for Kestrel,
+   15 for Alder.) The twin: "on a demo domain" tells a first-time guest nothing, so what is made up is said instead, and the limit is stated once here.
+2. After a deal, on the guest's screen: "Your deal is on this seller's card within about a minute, counted as still open to dispute for 7 days. If nobody disputes it,
+   it counts as final after that; this demo cannot show you that, and the seller may be replaced before then. This seller's history is shared by every
+   guest and grows with each deal. The guest run has no disputes." The twin: a deal's own state names its reason ("still open to dispute"); "not
+   final yet" stays a count label; the card's count words are "N still open"; nothing here may read as a promise or claim a check that was not run.
+3. At the limit: "This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try
+   again once it is listed." (No promise about the old deals and no time.)
+4. For one key: "This demo seller takes 3 deals in 24 hours from one buyer key; try again later." (The code's window is a rolling 24 hours.)
+5. A dispute against a hosted seller: "The guest run does not include disputes: this is a demo seller."
+The twin also noted the one open point, which the ruling already settles: guests see counts that include other guests' deals; the real Sherlock2's ruling
+is followed, and the screens say "counts only, never keys, ids or files".
+
+## 8b. State of section 8 (the changes to the buyer side), 2026-11-29
+
+Done in the shared-book PR: 1 (`dnsaid.decide` takes a hosted record: MCP at port 443 on a host under the zone's own domain, https; every other
+host is refused; the loopback path is unchanged), 2 (a hosted seller's card is read through its endpoint, `flow.fetch_card(..., remote)`, and the endpoint
+stamps first), 3 (the public hosts; done earlier), 4 (a dispute against a hosted seller is refused: "The guest run does not include disputes: this is a
+demo seller."), 6 (`link`: a `REFUSED: busy` answer is retried, a hosted call may take 130 s), the demo-seller listing note, the discovery lines for a hosted
+find, the after-deal line, and the RUNBOOK section "Hosted sellers: a guest's run with only the buyer side". Tests: `tests/test_hosted_buyer.py`,
+`tests/test_dnsaid.py`. Not done: 7 (`SellerAgent.round()` public: the hosted layer still calls the private steps), 8 (`ard.publisher` is still
+`alder.test`, so a hosted listing's identity is `alder.test`, not the DNS name it was found under), the README, Goose Desktop by hand, and the DNS path
+against the live services.
+
+**3d, additions after the review (Codex and Kimi, round 1):**
+- **Rolling this out needs a new identity for each seller first.** The two live bases were forked once already: the witness's last accepted checkpoint
+  for each seller key is past the base's, so a shared book restored from today's `base/` would be refused (409) from its first tick, for every guest. Before
+  the redeploy that serves shared mode: Ethan's approval, then DEPLOY.md 8 for each seller (scale to 0, delete `base/` and `live/`, seed again, redeploy).
+- **A deal counts against the limit once its offer is in.** A binding is made by a deal's first file (`from`), and a key is free, so a bare binding must not
+  spend the 100-deal budget or grow the book: bindings with no offer after 15 minutes are dropped with their files, and deal starts are bounded per client
+  address (30 a day) and per seller (400 a day), in memory per instance.
+- **A card read stamps at most once in 30 seconds** (`STAMP_EVERY_S`): the stamp holds the seller's one lock for a witness round trip (up to 12 s), so a reader
+  polling the card cannot starve the guests who are dealing; a read inside the interval gets the current card. The guest wording says "within about a minute".
+- A book over its byte budget answers with a seller-full line, the same wording as the deal limit's ("This demo seller has reached its size limit ...").
+- **Also enforced at the endpoint, not only in the buyer** (review round 1, Codex): a signed `dispute` put is refused at the hosted endpoint (a caller
+  can bypass the buyer's code); a withdrawal of a deal that is not the key's own answers `unknown` and writes nothing (it would otherwise leave a lock
+  file and a marker no quota counts, and would tell another key's deal from none); a retry of a file already held is not refused at the file cap; a deal
+  counts against the limit only once the seller *accepted* it (its `agreed` mark, written only after the offer was verified and the agreement sealed), so an offer file a key writes
+  for free never counts and is dropped with its binding after 15 minutes.
+- **What construction stamps is committed first** (review round 1, Codex P1): building the agent stamps (the chain moves on), so `serve` commits the book
+  right after the load, before the request's own work can fail and put the book back behind the witness.
+- **Buyer side:** the endpoints a discovery verified are kept in Maya's own records (`ard_seller_endpoints`), so a window opened again keeps a hosted seller
+  hosted (its deals' files and the dispute refusal); a busy page read (`ard_get`) is retried a few times with a pause.
+- **Rollout and replacement:** the redeploy hands scaling back to Cloud Run (`--scaling=auto`) because a service scaled to 0 by the kill switch or a
+  replacement keeps manual scaling over a revision's own limits.
+- **Review round 2 (Codex), applied:** a book that could not be written to the bucket is *kept* (not thrown away) and committed first by the next request,
+  because a stamp already given by the witness cannot be taken back (only a lost race reloads); a deal counts against the limit once the seller
+  *accepted* it (its `agreed` mark; the `offer` mark is written for a refused offer too), and the limit is enforced where a deal becomes accepted,
+  so two bindings made at 99 deals cannot both be accepted; a deal begins with its `from`: an offer with none (or after the binding was dropped, 15
+  minutes) is refused with "start the deal again" and spends no allowance; the redeploy passes `--scaling=auto` in the deploy command itself, so the new
+  revision and automatic scaling arrive together (an earlier separate step would have switched the old revision on first). If a replacement run fails
+  after that, scale the service back to 0 by hand before anything else (DEPLOY.md 8).
+- **The generation is claimed before the agent stamps** (Kimi, round 2): a cold load restores the book, commits it at once (a write under the generation
+  check, even unchanged), and only then builds the agent. Two cold instances that restored the same generation cannot both stamp children of it: the one that
+  loses the claim reloads without ever having stamped, so the witness only sees the surviving chain.
+- **Review round 3 (Codex), applied:** the deploy step assigns `hosts` again (a test checks each shell variable is assigned before use); a dirty book is
+  committed *before* the generation check and is never wiped by a failure while dirty; an offer is checked against the limit again where the agent takes it
+  (`HostedAgent` wraps `_take_offer`), so offers stored while the seller could not take them cannot all be accepted later. **Known limit, not fixed:** a
+  stamp the witness gave and an instance that dies before the bucket took the book (a wedge or a kill during the upload) leaves the book one checkpoint
+  behind the witness; that needs the checkpoint made durable before it is submitted, which is the seller's own stamping code (not this layer). The
+  detection is the `witness pending` log line, the recovery is the identity replacement (DEPLOY.md 8); the window is one upload.

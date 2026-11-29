@@ -110,14 +110,21 @@ def publish_card(home: Path, p: pt.Party, keep_stamped: bool = False) -> Path:
     return dest
 
 
-def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str) -> CardRead:
-    """Fetch a seller's shared card from the stage and verify it with ``capsulectl verify --bundle``: VALID, signed by
-    the key the seller's commitment names, a ``standard_history/3`` card."""
-    src = stage_dir(home) / "cards" / f"{seller}.json"
-    if not src.is_file():
-        raise pt.Refused(f"{label(seller)} has published no History card: its agent is not running")
+def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
+               remote: Callable[[], bytes] | None = None) -> CardRead:
+    """Fetch a seller's shared card from the stage (or, for a hosted seller, with ``remote``: its endpoint's answer) and verify
+    it with ``capsulectl verify --bundle``: VALID, signed by the key the seller's commitment names, a ``standard_history/3`` card."""
     local = Path(reader.tmp(f"{seller}-card.json"))
-    local.write_bytes(src.read_bytes())
+    if remote is not None:
+        try:
+            local.write_bytes(remote())
+        except Exception as exc:  # noqa: BLE001 -- an endpoint that is down or refuses is a seller with no card to read
+            raise pt.Refused(f"{label(seller)}'s History card could not be read from its endpoint ({exc.__class__.__name__})") from exc
+    else:
+        src = stage_dir(home) / "cards" / f"{seller}.json"
+        if not src.is_file():
+            raise pt.Refused(f"{label(seller)} has published no History card: its agent is not running")
+        local.write_bytes(src.read_bytes())
     out = reader.verify(local, report_on_fail=True)
     stamp = pt.anchor_witness(out)
     if out.get("verdict") != "VALID":  # before the card is read: a failed card may not carry one

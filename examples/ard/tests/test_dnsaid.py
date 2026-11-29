@@ -234,3 +234,42 @@ def test_a_dns_found_listing_with_a_wrong_identity_names_the_identifier_not_a_re
             "problem": "the listing does not name the site it was published on", "checks": []}
     text = "\n".join(screens.listing_lines(item))
     assert "evil.test, though its own identifier names alder.test" in text and "registry" not in text
+
+
+HOSTED_ZONE = {
+    "_index._agents.yzhang.io TXT": ['"agents=alder:mcp,kestrel:mcp"'],
+    "alder.yzhang.io SVCB": ["1 alder-svc.yzhang.io. port=443"],
+    "kestrel.yzhang.io SVCB": ["1 kestrel-svc.yzhang.io. port=443"],
+}
+
+
+def test_hosted_sellers_are_found_at_https_hosts_under_the_zone(tmp_path, monkeypatch):
+    _found, d = run(tmp_path, HOSTED_ZONE, monkeypatch)
+    assert d.path == "dns-aid", d.reasons
+    assert d.endpoints == {"alder": "https://alder-svc.yzhang.io/mcp", "kestrel": "https://kestrel-svc.yzhang.io/mcp"}
+    assert d.hosted == {"alder", "kestrel"}
+
+
+def test_the_buyer_signs_only_for_hosts_under_the_zones_own_domain(tmp_path, monkeypatch):
+    zone = {**HOSTED_ZONE, "alder.yzhang.io SVCB": ["1 alder.evil.example. port=443"]}
+    _found, d = run(tmp_path, zone, monkeypatch)
+    assert d.path == "registry" and any("does not connect to" in r for r in d.reasons)  # outside the zone: never connected to
+    zone = {**HOSTED_ZONE, "alder.yzhang.io SVCB": ["1 alder-svc.yzhang.io.evil.example. port=443"]}
+    assert run(tmp_path, zone, monkeypatch)[1].path == "registry"  # a lookalike suffix is not the zone
+
+
+@pytest.mark.parametrize("svcb", ["1 alder-svc.yzhang.io. port=8443", "1 alder-svc.yzhang.io. port=47501",
+                                  "1 yzhang.io. port=443"])  # the bare domain is not a host under it
+def test_a_hosted_record_must_be_port_443_on_a_name_under_the_zone(tmp_path, monkeypatch, svcb):
+    _found, d = run(tmp_path, {**HOSTED_ZONE, "alder.yzhang.io SVCB": [svcb]}, monkeypatch)
+    assert d.path == "registry"
+
+
+def test_a_hosted_record_with_a_stray_ipv4_hint_is_still_judged_by_its_name(tmp_path, monkeypatch):
+    zone = {**HOSTED_ZONE, "alder.yzhang.io SVCB": ["1 alder-svc.yzhang.io. port=443 ipv4hint=203.0.113.7"]}
+    assert run(tmp_path, zone, monkeypatch)[1].path == "dns-aid"  # the hint is a hint: the name is what is connected to
+
+
+def test_the_loopback_records_still_take_the_local_path(tmp_path, monkeypatch):
+    _found, d = run(tmp_path, ZONE, monkeypatch)
+    assert d.path == "dns-aid" and d.hosted == set()

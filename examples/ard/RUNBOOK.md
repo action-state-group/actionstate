@@ -851,6 +851,32 @@ dig @<that nameserver> -t TYPE64 alder.yzhang.io +short
 
 The macOS `dig` (9.10) does not know the name SVCB, so `dig SVCB ...` prints nothing: `-t TYPE64` (SVCB's number) prints the record in its raw form (the port and the address hint as hex), and `curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=alder.yzhang.io&type=SVCB'` prints it readable. Then the same without `@<nameserver>`, then Maya's search (step 2): it says "found through DNS-AID". A change to a record can take its TTL to show everywhere.
 
+### Hosted sellers: a guest's run with only the buyer side
+
+Once the records on `yzhang.io` name the hosted sellers, the same lookup finds them and no seller runs on your computer (Action State runs
+them, as Cloud Run services; `demo/ard/hosted/DESIGN.md` says how). The records then read:
+
+```
+TXT   _index._agents   agents=alder:mcp,kestrel:mcp
+SVCB  alder            1 alder-svc.yzhang.io. port=443
+SVCB  kestrel          1 kestrel-svc.yzhang.io. port=443
+```
+
+The demo takes a record as a hosted seller only when it names an MCP endpoint at port 443 on a host under the zone's own domain (a
+host outside the zone is never connected to: every request is signed with Maya's deal key). A seller then found this way:
+- says so on its listing: "Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first
+  10 deals (Kestrel; Alder 15) are sample history made before the guest run. It is replaced after 100 guest deals."
+- takes your deal over HTTPS, signed with your own deal key; you see only your own deal's files, and the seller's History card counts every
+  guest's deal (counts only, never another guest's key, deal ids or files);
+- counts your deal on its card within about a minute, as still open to dispute for 7 days (if nobody disputes it, it counts as final after that;
+  this demo cannot show you that, and the seller may be replaced before then);
+- refuses a dispute ("The guest run does not include disputes: this is a demo seller."), a fourth deal from one key in 24 hours ("This demo
+  seller takes 3 deals in 24 hours from one buyer key; try again later.") and, at its limit, a new deal ("This demo seller has reached its limit
+  of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try again once it is listed.").
+
+The witness, the payment rail (simulated), the catalog and the adjudicator are still stand-ins, and the sellers are not independent of Action State.
+With no network or no such records, the demo says "DNS-AID lookup not used" and goes on with the local stand-ins, as before.
+
 ## Quit and re-entry
 
 1. Quit Goose (Cmd+Q) and reopen on the same home, same rail, without reset.

@@ -27,6 +27,7 @@ class Found:
     path: str  # "dns-aid" or "registry"
     lines: list[str]  # what the person is told about the way discovery went
     registry: str  # what the buyer's record names as the place it searched
+    hosted: tuple[str, ...] = ()  # the sellers found at a hosted endpoint (https, under the zone's domain)
 
 
 def find(home: Path, maya, text: str = stage.QUERY) -> Found:
@@ -38,16 +39,41 @@ def find(home: Path, maya, text: str = stage.QUERY) -> Found:
     link.use(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
     if d.path == "dns-aid":
         dom = d.finding.domain
-        entries = ard.lookup_dns(d.endpoints, stage.ORIGINS, lambda seller, path: link.ard_get(me, seller, path), stage.CATALOG_ORIGIN)
+        # a hosted seller's own site is the host its record names; a local one's is this stage's table
+        origins = {**stage.ORIGINS, **{ard.publisher(n): d.endpoints[n].removesuffix("/mcp") for n in d.hosted}}
+        entries = ard.lookup_dns(d.endpoints, origins, lambda seller, path: link.ard_get(me, seller, path), stage.CATALOG_ORIGIN)
+        for e in entries:
+            if isinstance(e, dict):
+                e["hosted"] = e.get("id") in d.hosted
+        _remember(maya, d)
         return Found(entries, "dns-aid", screens.discovery_lines("dns-aid", dom, d.finding.asked(list(d.endpoints)), [],
-                                                                   stage.REGISTRY_URL, text),
-                     f"dns-aid:{dom}")
+                                                                   stage.REGISTRY_URL, text, sorted(d.hosted)),
+                     f"dns-aid:{dom}", tuple(sorted(d.hosted)))
     entries = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, text, stage.CATALOG_ORIGIN)
     return Found(entries, "registry", screens.discovery_lines("registry", dnsaid.domain(), [], d.reasons,
                                                                stage.REGISTRY_URL, text), stage.REGISTRY_URL)
 
 
+#: Maya's own note of the endpoints her last discovery verified (a window opened again uses them, not the stage's table).
+ENDPOINTS_NOTE = "ard_seller_endpoints"
+
+
+def _remember(maya, d: dnsaid.Decision) -> None:
+    """Keep the endpoints DNS returned, so a hosted seller is still a hosted seller after the window is closed and opened again
+    (its deals are restored from Maya's records; their files must go to the hosted endpoint, and a dispute must still be refused)."""
+    note = getattr(maya, "note", None)
+    if note is not None:
+        note(ENDPOINTS_NOTE, {"endpoints": dict(d.endpoints), "hosted": sorted(d.hosted)})
+
+
+def _remembered(maya) -> dict[str, str]:
+    notes = getattr(maya, "notes", None)
+    found = notes(ENDPOINTS_NOTE) if notes is not None else []
+    return dict(found[-1]["statement"]["endpoints"]) if found else {}
+
+
 def attach(home: Path, maya) -> None:
-    """Set up Maya's link to the sellers on the stage's own endpoints, as soon as she has a window: a window opened
-    again picks up what a seller sent while it was closed without a new search."""
-    link.use(home, maya.name, stage.MCP_URLS.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
+    """Set up Maya's link to the sellers, as soon as she has a window: on the endpoints her last discovery verified, else on the
+    stage's own. A window opened again picks up what a seller sent while it was closed without a new search."""
+    endpoints = {**stage.MCP_URLS, **_remembered(maya)}
+    link.use(home, maya.name, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)

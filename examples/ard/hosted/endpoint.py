@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -20,55 +21,123 @@ from seller_mcp import SellerEndpoint
 
 BUSY = "busy, retry later"
 RESTARTED = "this seller restarted; start the deal again"
-MAX_DEALS_PER_BOOK, MAX_FILES_PER_BOOK = 5, 60
+MAX_FILES_PER_KEY = 60
+#: The shared book holds every guest's deal (each counted on the seller's card, Sherlock2's ruling); it takes this many, then the
+#: seller is replaced by a new one (a new identity: a reset to the seed would break the witness's chain, DESIGN.md 3).
+MAX_GUEST_DEALS = 100
+MAX_DEALS_PER_KEY_DAY = 3
+DAY_S = 86400
+DEAL_STARTS_PER_ADDRESS_DAY, DEAL_STARTS_PER_SELLER_DAY = 30, 400  # a workshop shares one address; a griefer's keys are free
+LIMIT_LINE = ("This demo seller has reached its limit of {n} guest deals. A new demo seller, with a new key and fresh records, "
+              "replaces it; try again once it is listed.")
+KEY_LINE = "This demo seller takes {n} deals in 24 hours from one buyer key; try again later."
+screens_HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."  # screens.HOSTED_NO_DISPUTE (the buyer's)
 CARD = re.compile(r"/cards/([a-z0-9-]+)\.json")
 
 
-def _caps(home: Path, seller: str, kind: str, deal_id: str) -> None:
-    """A guest's book holds the sample history and at most :data:`MAX_DEALS_PER_BOOK` of the guest's own deals (a binding
-    file is written only for a deal a guest made) and :data:`MAX_FILES_PER_BOOK` incoming files."""
+def _handled(home: Path, seller: str, deal_id: str) -> bool:
+    """Whether the seller accepted this deal: its ``agreed`` mark, which ``flow.SellerAgent`` writes only after it has received the
+    offer (a verified, signed one) and sealed its agreement. The ``offer`` mark is no proof: it is also written for an offer that was
+    refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
+    return (home / seller / "handled" / f"{deal_id}.agreed").is_file()
+
+
+def _bindings(home: Path, seller: str) -> dict[str, tuple[str, float]]:
+    """The guest deals in the book: deal id -> (the key it is bound to, when it was bound). A binding file is written only for a
+    deal a guest made (the sample history made none)."""
     wire = home / "stage" / "wire" / seller
-    bound = {f.name.split(".")[0] for f in wire.glob("deal-*.bound")} if wire.is_dir() else set()
-    if kind in ("from", "offer") and deal_id not in bound and len(bound) >= MAX_DEALS_PER_BOOK:
-        raise Refused(f"a guest book holds at most {MAX_DEALS_PER_BOOK} deals")
-    # only files of the guest's own deals count: the copied sample history left its own files in the same folder
-    mine = sum(1 for f in wire.glob("deal-*.json") if f.name.split(".")[0] in bound) if wire.is_dir() else 0
-    if mine >= MAX_FILES_PER_BOOK:
-        raise Refused(f"a guest book holds at most {MAX_FILES_PER_BOOK} files")
+    out = {}
+    for f in (wire.glob("deal-*.bound") if wire.is_dir() else []):
+        try:
+            out[f.name.split(".")[0]] = (json.loads(f.read_text())["key"], f.stat().st_mtime)
+        except (OSError, ValueError, KeyError):
+            continue
+    return out
+
+
+#: A binding (made by the first file of a deal, its ``from``) that no offer follows within this long is not a deal: it is dropped.
+BARE_BINDING_S = 900
+
+
+def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
+    """Drop the bindings no offer followed: a key is free, so a bare ``from`` must not spend the seller's deal budget (or grow
+    its book) for ever. The deal's own files go with it."""
+    wire = home / "stage" / "wire" / seller
+    for deal_id, (_key, bound_at) in _bindings(home, seller).items():
+        if now - bound_at > BARE_BINDING_S and not _handled(home, seller, deal_id):
+            for f in wire.glob(f"{deal_id}.*"):
+                f.unlink(missing_ok=True)
+
+
+def _caps(home: Path, seller: str, kind: str, deal_id: str, caller: str, now: float | None = None) -> None:
+    """What one guest key may do to the shared book: start at most :data:`MAX_DEALS_PER_KEY_DAY` deals a day and keep at most
+    :data:`MAX_FILES_PER_KEY` files; and the book takes :data:`MAX_GUEST_DEALS` guest deals in all (a deal counts once its offer is
+    in: a bare binding does not)."""
+    now = time.time() if now is None else now
+    _prune_bare_bindings(home, seller, now)
+    bound = _bindings(home, seller)
+    offered = sum(1 for d in bound if _handled(home, seller, d))
+    if kind in ("from", "offer") and not _handled(home, seller, deal_id):
+        # the limit is enforced where a deal becomes accepted, not only where it is bound: two bindings made at 99 deals must not both
+        # go on to be accepted. A deal already accepted goes on to its end (a retry of its files is not a new deal).
+        if offered >= MAX_GUEST_DEALS:
+            raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
+        if deal_id not in bound and sum(1 for k, t in bound.values() if k == caller and now - t < DAY_S) >= MAX_DEALS_PER_KEY_DAY:
+            raise Refused(KEY_LINE.format(n=MAX_DEALS_PER_KEY_DAY))
+    wire = home / "stage" / "wire" / seller
+    mine = sum(1 for f in wire.glob("deal-*.json") if bound.get(f.name.split(".")[0], ("",))[0] == caller) if wire.is_dir() else 0
+    if mine >= MAX_FILES_PER_KEY and not (wire / f"{deal_id}.{kind}.json").is_file():  # a retry of a file already held is not a new one
+        raise Refused(f"a guest key may hold at most {MAX_FILES_PER_KEY} files")
 
 
 class HostedEndpoint(SellerEndpoint):
     def __init__(self, provider: bk.BookProvider, seller: str, base_get: Callable[[str], bytes | None],
                  key_limiter: limits.RateLimiter | None = None, address: Callable[[], str] = lambda: "",
-                 public_hosts: tuple[str, ...] = ()):
+                 public_hosts: tuple[str, ...] = (), starts: limits.NewBooks | None = None):
         """``base_get(path)`` is the seller's public page from its base (ard.json, commitment); ``address()`` the client
         address of the request being served (the ASGI layer sets it)."""
         super().__init__(provider.root, seller, require_signature=True, origin_get=base_get, public_hosts=public_hosts)
         self.provider, self.base_get = provider, base_get
         self.key_limiter = key_limiter or limits.RateLimiter(limits.KEY_PER_MIN)
+        # a new deal costs the seller a binding and a round: a free key must not be a free deal, so starts are bounded per client
+        # address and per seller (in memory, per instance: the bound on the book itself is the cap and the pruning above)
+        self.starts = starts or limits.NewBooks(per_ip=DEAL_STARTS_PER_ADDRESS_DAY, per_seller=DEAL_STARTS_PER_SELLER_DAY)
         self.address = address
 
     def _inner(self, home: Path) -> SellerEndpoint:
         return SellerEndpoint(home, self.seller, require_signature=True, origin_get=self.base_get)
 
-    def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str]) -> str:
+    def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str], card_now: bool = False) -> str:
         caller = self._caller(caller)
         if not self.key_limiter.allow(caller):
             raise Refused(BUSY)
         try:
-            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address())
+            hint = (lambda agent: setattr(agent, "card_now", True)) if card_now else None
+            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address(), on_agent=hint, after_round=card_now)
         except bk.Busy as exc:
             raise Refused(str(exc) if str(exc) != "busy" else BUSY) from None
         except state.TooLarge:
-            raise Refused("this guest's book is full; start again tomorrow") from None
+            raise Refused("This demo seller has reached its size limit. A new demo seller, with a new key and fresh records, "
+                          "replaces it; try again once it is listed.") from None
         except bk.Unavailable:
             raise  # an error answer, not a refusal: the buyer retries it, and nothing was acknowledged
 
     def put(self, deal_id, kind, content, caller=None):
+        if kind == "dispute":  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
+            raise Refused(screens_HOSTED_NO_DISPUTE)
         binding = kind in ("from", "offer")
 
         def work(inner: SellerEndpoint) -> str:
-            _caps(inner.home, self.seller, kind, deal_id)
+            _prune_bare_bindings(inner.home, self.seller, time.time())  # first: a binding that expired is no binding
+            bound = (inner.home / "stage" / "wire" / self.seller / f"{deal_id}.key.bound").is_file()
+            if kind == "offer" and not bound:
+                # a deal is begun by its ``from`` (the buyer sends it first); an offer with none (it was dropped after 15 minutes without
+                # one, or never sent) would be bound with no buyer name and could not be answered: the buyer starts the deal again
+                raise Refused(RESTARTED)
+            new = kind == "from" and not bound
+            _caps(inner.home, self.seller, kind, deal_id, self._caller(caller))
+            if new and not self.starts.allow(self.address()):
+                raise Refused("This demo seller is starting too many deals from this address today; try again later.")
             return inner.put(deal_id, kind, content, caller)
         try:
             return self._run(caller, binding, work)
@@ -88,8 +157,15 @@ class HostedEndpoint(SellerEndpoint):
             raise Refused("no such file") from None
 
     def withdraw(self, deal_id, caller=None):
+        def work(inner: SellerEndpoint) -> str:
+            # a deal that is not this key's is "unknown", and nothing is written for it: a withdrawal leaves a lock file and a marker
+            # that no quota counts, so an unbound id must not reach it (and the answer must not tell another key's deal from none)
+            bound = _bindings(inner.home, self.seller).get(deal_id)
+            if bound is None or bound[0] != self._caller(caller):
+                return "unknown"
+            return inner.withdraw(deal_id, caller)
         try:
-            return self._run(caller, False, lambda inner: inner.withdraw(deal_id, caller))
+            return self._run(caller, False, work)
         except bk.NoBook:
             return "unknown"
 
@@ -101,7 +177,7 @@ class HostedEndpoint(SellerEndpoint):
         if m is None or m.group(1) != self.seller:
             return super().ard(path, caller)
         try:
-            return self._run(caller, False, lambda inner: _card(inner.home, self.seller))
+            return self._run(caller, False, lambda inner: _card(inner.home, self.seller), card_now=True)
         except bk.NoBook:
             return _card(self.provider.root / "base", self.seller)
 

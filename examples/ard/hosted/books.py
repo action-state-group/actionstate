@@ -24,7 +24,7 @@ REQUEST_S = 100  # one deadline for the whole request (lock, load, work, round, 
 ROUND_JOIN_S = 100
 MAX_LOADED = 20
 #: A book's snapshot may not exceed this many bytes (the container's disk is memory; set from the measured seed, DESIGN.md 7b)
-MAX_BOOK_BYTES = 16 << 20
+MAX_BOOK_BYTES = 48 << 20
 PACKING = threading.BoundedSemaphore(2)  # snapshots built at once: each holds a whole tar in memory
 EVICT_IDLE_S = 300
 TMP_MAX_AGE_S = 600
@@ -40,6 +40,11 @@ class NoBook(Exception):
 
 class Unavailable(Exception):
     """Another instance wrote the book first: this instance reloads and answers 503; nothing was acknowledged."""
+
+
+class CommitFailed(Unavailable):
+    """The book could not be written to the bucket (not a lost race): what is on this instance is kept, and committed by the next
+    request. Throwing it away would put the book behind the witness for good if it holds a stamp (409 for every guest)."""
 
 
 class Wedge(Unavailable):
@@ -60,6 +65,7 @@ class Loaded:
     lock: threading.Lock = field(default_factory=threading.Lock)
     used: float = 0.0
     pins: int = 0
+    dirty: bool = False  # the last commit failed (not a lost race): the book on this instance is ahead of the bucket
 
 
 def fingerprint(home: Path, rels: list[str]) -> str:
@@ -148,7 +154,8 @@ class BookProvider:
             e.agent.close()
         state.wipe(e.book.home, e.book.rels)
 
-    def serve(self, key: str, binding: bool, work: Callable[[Path], T], address: str = "") -> T:
+    def serve(self, key: str, binding: bool, work: Callable[[Path], T], address: str = "",
+              on_agent: Callable[[Agent], None] | None = None, after_round: bool = False) -> T:
         """Run ``work(book home)`` and one round of the book's agent, snapshot if anything changed, then return. The whole
         request has one deadline, spent on loading, the round and the commit alike; any failure after the book was touched
         reloads it from the bucket, so a request never sees state that was not committed. A wedged instance keeps the lock
@@ -166,13 +173,18 @@ class BookProvider:
             try:
                 if self.wedged:  # another request wedged the instance while this one waited for the lock
                     raise Unavailable("this instance is stopping")
-                return self._locked(key, binding, work, address, e, deadline)
+                return self._locked(key, binding, work, address, e, deadline, on_agent, after_round)
             except Wedge:
                 holding = False  # a live worker may still be writing under this lock: nothing else may touch the book
                 raise
             except NoBook:
                 raise
+            except CommitFailed:
+                e.dirty = True  # keep the book as it is: it is committed first on the next request
+                raise
             except BaseException:
+                if e.dirty:  # a book the bucket would not take holds a stamp the witness has given: whatever failed now, it stays
+                    raise
                 if e.agent is not None:  # state may be partly changed in memory or on disk: reload what is committed
                     e.agent.close()
                     e.agent = None
@@ -208,8 +220,11 @@ class BookProvider:
             raise box["exc"]
         return box.get("out")
 
-    def _locked(self, key, binding, work, address, e: Loaded, deadline: float):
+    def _locked(self, key, binding, work, address, e: Loaded, deadline: float, on_agent=None, after_round=False):
         book = e.book
+        if e.dirty and e.agent is not None:  # commit what the last request could not, before anything else (a metadata read comes after)
+            self._bounded(lambda: self._commit(book), deadline)
+            e.dirty = False
         if e.agent is not None and self._bounded(book.stale, deadline):
             expired = not self._bounded(book.exists, deadline) and book.gen != 0  # the object was deleted (a session that expired)
             e.agent.close()  # another instance wrote since (or the session expired): reload before answering anything
@@ -220,27 +235,38 @@ class BookProvider:
         charged = False
         if e.agent is None:
             made = not self._bounded(book.exists, deadline)
-            if made and not binding:
+            if made and not binding and self.mode == "fork":  # the one shared book always exists (from the base)
                 raise NoBook(key)
-            if made:
+            if made and self.mode == "fork":
                 if not self.new_book_allowed(address):
                     raise Busy("this seller is not taking new guests today; try again tomorrow")
                 charged = True
 
-            def load():
-                book.restore()
-                return self.make_agent(book.home)
             try:
-                e.agent = self._bounded(load, deadline)
+                self._bounded(book.restore, deadline)
+                # Claim the generation BEFORE the agent stamps: two cold instances that both restored generation G must not both stamp
+                # children of G (the witness would take one chain and the bucket the other, and every later stamp would be refused).
+                # The one that loses the write reloads without ever having stamped.
+                self._bounded(lambda: self._commit(book), deadline)
+                restored = fingerprint(book.home, book.rels)
+                e.agent = self._bounded(lambda: self.make_agent(book.home), deadline)
+                # Building the agent stamps (the witness takes a checkpoint, and the chain moves on): that must be committed before the
+                # request can fail, or a refused request would put the book back behind the witness for good (409 for every guest)
+                if fingerprint(book.home, book.rels) != restored:
+                    self._bounded(lambda: self._commit(book), deadline)
             except BaseException:
                 if charged:
                     self.new_book_refund(address)
                 raise
         try:
             before = fingerprint(book.home, book.rels)
-            out = work(book.home)
+            out = None if after_round else work(book.home)
             e.agent.deadline = deadline  # lets the agent skip a step it cannot finish (HostedAgent.round)
+            if on_agent is not None:  # a hint to the agent for this round (a card read asks for a fresh stamp)
+                on_agent(e.agent)
             self._bounded(e.agent.round, deadline)
+            if after_round:  # what the round just made is what is read (a card read after its fresh stamp)
+                out = work(book.home)
             clean_tmp(book.home, book.rels)
             if fingerprint(book.home, book.rels) != before or book.gen == 0:  # gen 0: a book not yet stored
                 self._bounded(lambda: self._commit(book), deadline)
@@ -257,3 +283,7 @@ class BookProvider:
                 book.snapshot(MAX_BOOK_BYTES)
             except state.Conflict:
                 raise Unavailable("another instance wrote this book first") from None
+            except state.TooLarge:
+                raise
+            except Exception as exc:  # noqa: BLE001 -- the bucket did not take it: keep the book, say so
+                raise CommitFailed(f"the book could not be saved ({type(exc).__name__})") from None

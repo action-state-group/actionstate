@@ -220,16 +220,18 @@ def test_a_book_is_never_evicted_between_being_picked_and_locked(tmp_path, monke
     p._unpin(name, e)
 
 
-def test_a_failed_snapshot_leaves_no_uncommitted_state_to_the_next_request(tmp_path, monkeypatch):
+def test_a_failed_snapshot_is_committed_by_the_next_request_and_acknowledged_by_none_before(tmp_path, monkeypatch):
     p, store = provider(tmp_path)
     p.serve(K1, True, write_deal(None, "deal-00000001"))
     real = store.put
     store.put = lambda *a, **k: (_ for _ in ()).throw(OSError("upload failed"))
-    with pytest.raises(OSError):
+    with pytest.raises(bk.CommitFailed):  # the guest is not told it worked
         p.serve(K1, False, write_deal(None, "deal-00000002"))
     store.put = real
-    p.serve(K1, False, lambda h: None)
-    assert has(p, K1, "deal-00000001") and not has(p, K1, "deal-00000002")  # the unacknowledged write is gone
+    p.serve(K1, False, lambda h: None)  # the next request commits what the failed one left (a retry of the write is idempotent)
+    p2, _ = provider(tmp_path, store, root=tmp_path / "inst2")
+    p2.serve(K1, False, lambda h: None)
+    assert has(p2, K1, "deal-00000001") and has(p2, K1, "deal-00000002")
 
 
 def test_a_book_over_its_byte_budget_is_refused_and_not_stored(tmp_path, monkeypatch):
@@ -299,16 +301,14 @@ def test_a_stalled_load_wedges_instead_of_outliving_the_request(tmp_path, monkey
     release.set()
 
 
-def test_a_failed_first_request_refunds_the_allowance_and_frees_its_slot(tmp_path):
+def test_a_failed_first_request_refunds_the_allowance(tmp_path):
     charged = []
     p, store = provider(tmp_path, new_book_allowed=lambda a: charged.append(a) or True,
                         new_book_refund=lambda a: charged.remove(a))
-    store.put_orig = store.put
     store.put = lambda *a, **k: (_ for _ in ()).throw(OSError("upload failed"))
-    with pytest.raises(OSError):
+    with pytest.raises(bk.CommitFailed):
         p.serve(K1, True, write_deal(None, "deal-00000001"), "9.9.9.9")
-    assert charged == [] and not p._loaded  # nothing charged, no slot kept
-
+    assert charged == []  # nothing charged for a book that was never stored
 
 def test_a_request_that_finds_the_instance_wedged_after_waiting_releases_the_lock(tmp_path):
     p, _ = provider(tmp_path, on_wedged=lambda: None)
@@ -350,3 +350,91 @@ def test_a_failed_request_cannot_remove_an_entry_another_request_loaded(tmp_path
     p._unpin(name2, e2)
     p._unpin(name, e)          # the first (failed) request's pin is the last: the loaded entry stays
     assert p._loaded.get(K1) is e
+
+
+def test_what_building_the_agent_stamped_is_committed_even_if_the_request_then_fails(tmp_path):
+    """A cold instance's agent stamps at construction (the witness's chain moves on). If a refused request then threw that away, the
+    book would be behind the witness for good: the stamp is committed before the work runs."""
+    class Stamps(FakeAgent):
+        def __init__(self, home):
+            super().__init__(home)
+            (home / "alder" / "stamped-at-construction").write_text("checkpoint 137")
+    store = state.LocalStore(tmp_path / "bucket")
+    make_home(tmp_path / "seed")
+    state.Book(store, "alder", tmp_path / "seed").publish_base()
+    p = bk.BookProvider(store, "alder", tmp_path / "i1", Stamps, mode="shared")
+
+    def refused(h):
+        raise ValueError("refused")
+    with pytest.raises(ValueError):
+        p.serve(K1, True, refused)
+    p2 = bk.BookProvider(store, "alder", tmp_path / "i2", FakeAgent, mode="shared")  # the next instance
+    p2.serve(K1, False, lambda h: None)
+    assert (p2._loaded["shared"].book.home / "alder" / "stamped-at-construction").read_text() == "checkpoint 137"
+
+
+def test_a_book_that_could_not_be_saved_after_a_stamp_is_kept_and_committed_by_the_next_request(tmp_path):
+    """The agent's construction stamped (the witness's chain moved on) and the bucket refused the write: throwing the book away would
+    put it behind the witness for good. It is kept, and committed first by the next request."""
+    class Stamps(FakeAgent):
+        def __init__(self, home):
+            super().__init__(home)
+            (home / "alder" / "stamped-at-construction").write_text("checkpoint 137")
+    store = state.LocalStore(tmp_path / "bucket")
+    make_home(tmp_path / "seed")
+    state.Book(store, "alder", tmp_path / "seed").publish_base()
+    p = bk.BookProvider(store, "alder", tmp_path / "i1", Stamps, mode="shared")
+    real, calls = store.put, []
+
+    def flaky(*a, **k):  # the claim (the first write) goes through; the write after the stamp does not
+        calls.append(1)
+        if len(calls) > 1:
+            raise OSError("bucket down")
+        return real(*a, **k)
+    store.put = flaky
+    with pytest.raises(bk.CommitFailed):
+        p.serve(K1, True, lambda h: None)
+    assert p._loaded["shared"].dirty and (p._loaded["shared"].book.home / "alder" / "stamped-at-construction").is_file()  # kept
+    store.put = real  # the bucket is back
+    p.serve(K1, False, lambda h: None)  # the next request commits it first
+    p2 = bk.BookProvider(store, "alder", tmp_path / "i2", FakeAgent, mode="shared")
+    p2.serve(K1, False, lambda h: None)
+    assert (p2._loaded["shared"].book.home / "alder" / "stamped-at-construction").read_text() == "checkpoint 137"
+
+
+def test_a_lost_race_still_reloads_what_the_other_instance_wrote(tmp_path):
+    """Only a lost race wipes the book: a commit that fails for another reason keeps it (the test above)."""
+    store = state.LocalStore(tmp_path / "bucket")
+    make_home(tmp_path / "seed")
+    state.Book(store, "alder", tmp_path / "seed").publish_base()
+    a = bk.BookProvider(store, "alder", tmp_path / "A", FakeAgent, mode="shared")
+    a.serve(K1, True, write_deal(None, "deal-00000001"))
+    assert not a._loaded["shared"].dirty
+
+
+def test_the_generation_is_claimed_before_the_agent_stamps(tmp_path):
+    """Two cold instances restore the same generation: the one that loses the claim must never have stamped, or the witness could take
+    its chain while the bucket keeps the other's."""
+    built = []
+
+    class Stamps(FakeAgent):
+        def __init__(self, home):
+            super().__init__(home)
+            built.append(home)
+    store = state.LocalStore(tmp_path / "bucket")
+    make_home(tmp_path / "seed")
+    state.Book(store, "alder", tmp_path / "seed").publish_base()
+    a = bk.BookProvider(store, "alder", tmp_path / "A", Stamps, mode="shared")
+    b = bk.BookProvider(store, "alder", tmp_path / "B", Stamps, mode="shared")
+    entry_b = b._pin(K1)[1]
+    restore = entry_b.book.restore
+
+    def restore_then_a_claims():
+        which = restore()  # B restored the base ...
+        a.serve(K1, True, lambda h: None)  # ... and before B's claim, A claimed the book and stamped
+        return which
+    entry_b.book.restore = restore_then_a_claims
+    n_before = len(built)
+    with pytest.raises(bk.Unavailable):
+        b._locked(K1, True, lambda h: None, "", entry_b, b.clock() + 100)
+    assert len(built) == n_before + 1  # only A's agent was built: B lost the claim and never built its own, so it never stamped

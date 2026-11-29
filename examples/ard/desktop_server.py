@@ -55,6 +55,7 @@ import ard  # noqa: E402
 import buyer  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
+import link  # noqa: E402
 import limits  # noqa: E402
 import pack as packs  # noqa: E402
 import party as pt  # noqa: E402
@@ -991,7 +992,7 @@ def ard_pay(seller: str) -> None:
             return
     shipped = buyer.shipped(observed)
     print(screens.delivered_line(name, shipped))
-    print(buyer.after_delivery(key, shipped))
+    print(buyer.after_delivery(key, shipped, link.hosted(deal.me, deal.seller)))
 
 
 #: How the receipt dialog ended other than Received, in Maya's terms (Sherlock2 on #304: "presenter" is our word).

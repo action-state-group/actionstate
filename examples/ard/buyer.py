@@ -137,8 +137,9 @@ def gather(home: Path, maya: pt.Party, entry: dict) -> Evidence:
         return ev
     key = entry["commitment"]["key_id"]
     # the commitment's checks stay in Maya's records (the search's checks), never in her chat (#332, Sherlock2)
-    try:
-        r = flow.fetch_card(home, maya, entry["id"], key)
+    try:  # a hosted seller's card is read through its endpoint (its book is not a folder on this computer)
+        remote = (lambda: link.ard_get(maya.name, entry["id"], f"/cards/{entry['id']}.json")) if entry.get("hosted") else None
+        r = flow.fetch_card(home, maya, entry["id"], key, **({"remote": remote} if remote else {}))
     except pt.Refused as exc:
         ev.fail("History card", str(exc))
         return ev
@@ -512,7 +513,7 @@ def pick_up_deliveries(home: Path, maya: pt.Party, say: Callable[[str], None]) -
         done.append(deal.deal_id)
         what = shipped(observed)
         say(screens.delivered_line(label(deal.seller), what))
-        say(after_delivery(deal.seller, what))
+        say(after_delivery(deal.seller, what, link.hosted(deal.me, deal.seller)))
     return done
 
 
@@ -552,13 +553,16 @@ def shipped(observed: str) -> str:
 RECEIVED_SAID = "ard_received_said"
 
 
-def after_delivery(seller: str, what: str) -> str:
+def after_delivery(seller: str, what: str, hosted: bool = False) -> str:
     """What Maya is told once a delivery arrives. Nothing is said in her name here: whether she received what she paid
-    for is her own answer (run finding F10, evidencebook-skills#304)."""
+    for is her own answer (run finding F10, evidencebook-skills#304). With a hosted seller she is also told where the deal
+    stands and what the guest run does not include (:data:`screens.HOSTED_AFTER_DEAL`)."""
     if what.startswith("200 of 200"):
-        return (f"Nothing has been sent in Maya's name. If she received it, she can say so, and {label(seller)} gets "
+        text = (f"Nothing has been sent in Maya's name. If she received it, she can say so, and {label(seller)} gets "
                 "her statement that she received what she paid for.")
-    return "Maya ordered 200 badges. If fewer arrived, she can dispute the delivery."
+    else:
+        text = "Maya ordered 200 badges. If fewer arrived, she can dispute the delivery."
+    return f"{text} {screens.HOSTED_AFTER_DEAL}" if hosted else text
 
 
 def received_said(maya: pt.Party, deal: Deal) -> bool:
@@ -603,6 +607,8 @@ def close_received(home: Path, maya: pt.Party, deal: Deal) -> None:
 def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) -> dict:
     """Maya disputes the delivery: her statement that it was not met, then ``deal dispute``; the dispute goes to the
     seller and to the adjudicator the agreement names, which then asks each side for its books."""
+    if link.hosted(deal.me, deal.seller):  # the hosted adjudicator is not built (evidencebook#861 PR 3): the guest run ends at the deal
+        raise pt.Refused(screens.HOSTED_NO_DISPUTE)
     # the delivery row is what she disputes; she says the payment was met only when her payer leg reached the seller,
     # never for a deal whose payment did not go through
     rows = {pt.DELIVERED: "not_met", **({pt.PAID: "met"} if paid(home, deal) else {})}

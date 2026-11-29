@@ -310,6 +310,26 @@ def within_limit(price_msat: int, limit_msat: int | None) -> str:
     return f" Over your limit of {msat(limit_msat)} for one order: the order would wait for your OK at payment."
 
 
+#: A hosted seller is a demo seller run by Action State (the twin's wording, DESIGN.md 3d; the real Sherlock2's review is owed after the
+#: end-to-end test). Its first deals are the sample history made before the guest run; its limit and its replacement are stated once here.
+HOSTED_GUEST_DEAL_LIMIT = 100
+
+
+def hosted_demo_note(seller: str) -> str:
+    return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
+            f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. It is replaced after "
+            f"{HOSTED_GUEST_DEAL_LIMIT} guest deals.")
+
+
+#: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show.
+HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute, counted as still open to dispute for 7 days. If nobody "
+                     "disputes it, it counts as final after that; this demo cannot show you that, and the seller may be replaced "
+                     "before then. This seller's history is shared by every guest and grows with each deal. The guest run has no "
+                     "disputes.")
+#: A dispute against a hosted seller.
+HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."
+
+
 def listing_lines(item: dict) -> list[str]:
     """A seller's ARD listing as the search fetched and checked it (evidencebook-skills#345), in Sherlock2's shape
     (buzz 9a59de7c): the verdict in the header, the site name once with its caveat, the offer as the seller's own
@@ -340,6 +360,8 @@ def listing_lines(item: dict) -> list[str]:
         stated = msat(price) if isinstance(price, int) else str(price)
         product = f"; product {offer['product']} in the catalog stand-in" if offer.get("product") else ""
         out.append(f"  offer: {offer.get('item')} at {stated} (the seller's own words, not signed{product})")
+    if item.get("hosted"):
+        out.append(f"  demo seller: {hosted_demo_note(str(item.get('id', '')))}")
     out += [f"  checked: {c}" for c in item.get("checks", [])]
     if not checked:
         out.append(f"  not passed: {item['problem']}")
@@ -488,9 +510,16 @@ def with_card(text: str, card: str) -> str:
     return f"{text}\n\n{CARD_HEAD}\n{card}" if card else text
 
 
-def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str], registry_url: str, query: str) -> list[str]:
+def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str], registry_url: str, query: str,
+                    hosted: list[str] | None = None) -> list[str]:
     """Which way discovery went, in plain words, at the top of what Maya's agent says: the real DNS-AID lookup or the
     stand-in registry, and what is real and what is a stand-in."""
+    if path == "dns-aid" and hosted:
+        return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
+                f"real: the records on {domain}, the sellers' endpoints (HTTPS) that carry Maya's deal files, and each seller's signed "
+                "terms and History card. Stand-ins: the sellers are demo sellers run by Action State, not independent businesses; the "
+                "witness is Action State's; the payment rail is simulated and no money moves; the catalog and the adjudicator run on "
+                "this computer, and disputes are not in the guest run"]
     if path == "dns-aid":
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"real: the records on {domain} and the MCP endpoints they name, which carry Maya's deal files to each "
