@@ -107,7 +107,6 @@ const KNOWN_ENTRIES: readonly {
   readonly violation: string;
   readonly issue: string;
 }[] = [
-  { kinds: ALL_KINDS, widths: BOTH, violation: "toggle-depth", issue: "#548" },
   ...["capsulectl", "agent-action-capsule"].map((t) => ({
     kinds: ALL_KINDS,
     widths: BOTH,
@@ -128,12 +127,6 @@ const KNOWN_ENTRIES: readonly {
     widths: BOTH,
     violation: "long-hex-above-for-checkers",
     issue: "#550",
-  },
-  {
-    kinds: ["countersigned copy"],
-    widths: BOTH,
-    violation: "stamp-row-mismatch:countersigned",
-    issue: "#552",
   },
 ];
 /** `<kind>|<width>|<violation>` to its issue. */

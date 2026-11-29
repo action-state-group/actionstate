@@ -18870,7 +18870,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("14b1995446fa61ef217c82de077eb7474dc70866");
+    return commitPrefix("a59847c775912b4615f1715e4b13b08f72d5a27c");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28480,7 +28480,7 @@ ${pad.repeat(depth)}`;
     membership_invalid: "membership invalid",
     unverified: "membership unverified"
   });
-  function renderCheckpointCoverage(host, records, uncheckpointed, coverage, entries, depth) {
+  function renderCheckpointCoverage(host, records, uncheckpointed, coverage, entries) {
     host.append(element6("h4", "Checkpoint coverage"));
     if (coverage.status === "established") {
       const count3 = element6(
@@ -28498,12 +28498,11 @@ ${pad.repeat(depth)}`;
     }
     if (coverage.status !== "withheld")
       host.append(renderCoverageStatusCounts(records));
-    host.append(renderRecordsList(records, entries, depth));
+    host.append(renderRecordsList(records, entries));
   }
-  function renderRecordsList(records, entries, depth) {
-    const details = document.createElement("details");
+  function renderRecordsList(records, entries) {
+    const details = element6("section");
     details.dataset.records = "coverage-detail";
-    details.open = depth === "L2";
     const listings = /* @__PURE__ */ new Map();
     for (const record of records)
       listings.set(record.capsuleId, [
@@ -28512,7 +28511,7 @@ ${pad.repeat(depth)}`;
       ]);
     const count3 = listings.size === records.length ? recordsWord2(listings.size) : `${recordsWord2(listings.size)} (${records.length} listings)`;
     const summary = element6(
-      "summary",
+      "h5",
       `Records in this bundle: ${count3}, by capsule id`
     );
     details.append(summary);
@@ -28943,8 +28942,7 @@ ${pad.repeat(depth)}`;
             );
           return body;
         }
-      },
-      depth
+      }
     );
     if (receipt !== void 0 && l3 !== void 0 && passed) {
       const ids = model.records.map((r) => r.capsuleId).filter((id) => context.recordIndex.has(id));

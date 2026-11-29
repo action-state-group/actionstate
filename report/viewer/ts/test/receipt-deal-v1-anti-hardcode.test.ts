@@ -143,9 +143,7 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
         .getAttribute("data-ptr")!
         .replace("/record/capsule_id", "/record/action_id"),
     );
-    expect(problemsOf(p).join("\n")).toMatch(
-      /short of record:.*action_id gives/,
-    );
+    expect(problemsOf(p).join("\n")).toMatch(/record:.*action_id gives/);
   });
   it("a placeholder filled with text that names no source", async () => {
     const p = await ruledPage();
