@@ -3544,7 +3544,7 @@
     // own check, so this line cannot contradict the COUNTERSIGNED stamp (#544; #518 fixed only the TS graph).
     if (model.countersigned_copy) {
       var copy = this.countersigned(model);
-      if (copy.state === "filled" && copy.words) {
+      if ((copy.state === "filled" || copy.state === "partial") && copy.words) {
         return this.timed("deal.stamp.countersigned." + copy.words, copy.at, { signer: copy.signer, k: copy.k, n: copy.n }, copy.at_src);
       }
     }
@@ -4718,6 +4718,8 @@
       stands_behind: function () {
         var counter = self.countersigned(model);
         if (counter.state === "filled") return { state: "met", text: w(counter.words === "filled_copy_not_listed" ? "trust.stands_behind.met.not_independent" : "trust.stands_behind.met", { name: counter.signer }) };
+        // A countersignature that covers only some steps never counts as standing behind the deal (#481).
+        if (counter.state === "partial") return { state: "neutral", text: self.timed("deal.stamp.countersigned." + counter.words, counter.at, { signer: counter.signer, k: counter.k, n: counter.n }, counter.at_src) };
         if (counter.state === "failed") return { state: "not_met", text: w("trust.stands_behind.failed") };
         if (counter.state === "not_checked") return { state: "neutral", text: w("trust.stands_behind.not_checked") };
         return { state: "neutral", text: w(ownPage ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met") };
@@ -4763,8 +4765,8 @@
     return m ? this.val(m.value, m.src, "amount") : this.dash();
   };
 
-  // The three stamps (Muse design §3.3, as #382 item 14 words them), each from its own evidence.
-  // The RECORDED stamp's state, from the checkpoint check: the first trust answer reads it too (#448).
+  // The checkpoint answer (what the RECORDED stamp said before #481 dropped it as a stamp): the first trust
+  // answer reads it (#448).
   P.recordedState = function (model) {
     var d = this.d, S = model.sources;
     var checks = model.checks;
@@ -4776,12 +4778,21 @@
     return leaves !== null && size !== null && leaves < size
       ? { state: "partial", k: derivedNode(d, "leaves", leaves, [S.checkpoint_size]), n: this.val(size, S.own_size) } : { state: "filled" };
   };
+  // BOTH SIDES SIGNED: the other side's signed agreement, carried in this copy, as the verifier reported it
+  // (assurance.counterparty_half). It covers their agreement only; null means no such check was carried.
+  P.bothSides = function (model) {
+    var half = model.counterparty_half;
+    if (half === "verified") return { state: "filled" };
+    if (half === "failed") return { state: "failed" };
+    return { state: model.checks === null ? "not_checked" : "open" };
+  };
+  // The three round stamps (page verification section 2 item 7, #481): Both sides signed, Witnessed, Countersigned,
+  // each from its own evidence. A disc fills only for a passed check; one that covers only some steps is a ring
+  // (state "partial") and never fills. The mark is a glyph the stylesheet draws, so no state rests on colour alone
+  // and no unmarked text sits in the stamp.
   P.stamps = function (model) {
     var d = this.d, self = this;
-    var recorded = this.recordedState(model);
-    var witness = this.timeStamp(model);
-    var counter = this.countersigned(model);
-    var items = [["recorded", recorded], ["time_stamped", witness], ["countersigned", counter]];
+    var items = [["both_sides", this.bothSides(model)], ["time_stamped", this.timeStamp(model)], ["countersigned", this.countersigned(model)]];
     return d.el("ul", { class: "cv-rcpt-stamps", "data-surface": "stamps" }, items.map(function (it) {
       var name = it[0], s = it[1];
       var values = {};
@@ -4790,10 +4801,20 @@
       if (s.signer !== undefined) values.signer = s.signer;
       var key = "deal.stamp." + name + "." + (s.words || s.state);
       var text = s.at !== undefined ? self.timed(key, s.at, values, s.at_src) : w(key, values);
-      // TIME-STAMPED cites the page core's answer, where the core says it (#489).
+      // Witnessed cites the page core's answer, where the core says it (#489).
       var shown = name === "time_stamped" && self.core ? d.el("a", { href: "#" + self.core, "data-cites-core": "witness" }, [text]) : text;
-      return d.el("li", { class: "cv-rcpt-stamp cv-rcpt-stamp--" + (s.state === "filled" ? "filled" : "open"), "data-stamp": name, "data-stamp-state": s.state }, [
-        d.el("span", { class: "cv-rcpt-stamp__name" }, [w("deal.stamp." + name)]), " ", d.el("span", { class: "cv-rcpt-stamp__text" }, [shown]),
+      // A pass the page did not check itself (Both sides signed and Witnessed read capsulectl's report) is a ring
+      // marked "reported, not checked here", never a filled disc (page verification section 3). Countersigned fills
+      // only from the page's own check.
+      var shape = s.state === "filled" && name !== "countersigned" ? "reported" : s.state === "filled" || s.state === "partial" || s.state === "failed" ? s.state : "open";
+      return d.el("li", { class: "cv-rcpt-stamp cv-rcpt-stamp--" + shape, "data-stamp": name, "data-stamp-state": s.state, "data-stamp-shape": shape }, [
+        d.el("span", { class: "cv-rcpt-stamp__disc" }, [
+          d.el("span", { class: "cv-rcpt-stamp__mark", "aria-hidden": "true" }, []),
+          d.el("span", { class: "cv-rcpt-stamp__name" }, [w("deal.stamp." + name)]),
+          // The ring's meaning for a reader who cannot see it: the verifier reported it, this page did not check it.
+          shape === "reported" ? d.el("span", { class: "cv-rcpt-sr" }, [w("deal.stamp.reported")]) : null,
+        ]),
+        d.el("span", { class: "cv-rcpt-stamp__text" }, [shown]),
       ]);
     }));
   };
@@ -4811,7 +4832,8 @@
     var copy = model.countersigned_copy;
     var copyAt = copy ? stepTime(null, copy.at) : null;
     if (copy && copyAt !== null && validUtcTime(copyAt)) {
-      return { state: "filled", words: copy.independent ? "filled_copy" : "filled_copy_not_listed", signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
+      var through = copy.k < copy.n ? "partial_copy" : "filled_copy";
+      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
         at: copyAt, at_src: at(S.countersigned_copy, "/at"), k: this.val(copy.k, at(S.countersigned_copy, "/k")), n: this.val(copy.n, at(S.countersigned_copy, "/n")) };
     }
     var list = model.countersigned;

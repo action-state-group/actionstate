@@ -279,6 +279,42 @@ function el(
   };
 }
 
+/**
+ * One round stamp (#481): a disc that carries the stamp's name and a mark, and
+ * the line that says what its check found beneath it. The disc fills only for
+ * a passed check (`filled`); a check that covers some of the deal's steps is a
+ * ring (`partial`) and never fills; absent or unchecked is a dashed outline.
+ * The mark is a glyph the stylesheet draws, so no state rests on colour alone.
+ */
+function roundStamp(
+  name: string,
+  state: string,
+  shape: "filled" | "partial" | "failed" | "open" | "reported",
+  line: readonly (HistoryElement | string)[],
+  reportedWords?: string,
+): HistoryElement {
+  return el(
+    "li",
+    {
+      class: "cvh-stamp",
+      "data-filled": shape === "filled" ? "yes" : "no",
+      "data-state": state,
+      "data-shape": shape,
+    },
+    el(
+      "span",
+      { class: "cvh-stamp-disc" },
+      el("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
+      el("span", { class: "cvh-stamp-name" }, name),
+      // The ring's meaning for a reader who cannot see it.
+      shape === "reported" && reportedWords !== undefined
+        ? el("span", { class: "cvh-sr" }, reportedWords)
+        : null,
+    ),
+    el("span", { class: "cvh-stamp-line" }, ...line),
+  );
+}
+
 function escapeText(text: string): string {
   return text.replace(/[&<> ]/gu, (c) =>
     c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&nbsp;",
@@ -1637,6 +1673,14 @@ function drawCardParts(f: CardFrame): CardParts {
             { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
             say(owner ? "card.tag.private" : "card.tag.shared"),
           ),
+          // A card someone was sent also wears the round SHARED stamp (#481).
+          owner
+            ? null
+            : el(
+                "span",
+                { class: "cvh-shared-stamp", "data-stamp": "shared" },
+                say("card.stamp.shared"),
+              ),
           download,
         ),
       );
@@ -2014,16 +2058,20 @@ function drawCardParts(f: CardFrame): CardParts {
       nameKey: string,
       state: string,
       line: (HistoryElement | string)[],
+      reportOnly = false,
     ): HistoryElement =>
-      el(
-        "li",
-        {
-          class: "cvh-stamp",
-          "data-filled": state === "filled" ? "yes" : "no",
-          "data-state": state,
-        },
-        el("span", { class: "cvh-stamp-name" }, say(nameKey)),
-        el("span", { class: "cvh-stamp-line" }, ...line),
+      roundStamp(
+        say(nameKey),
+        state,
+        // A pass this page read from the card's own say-so, not one it checked,
+        // is a ring marked "reported", never a filled disc (#481, section 3).
+        state === "filled" && reportOnly
+          ? "reported"
+          : state === "filled" || state === "partial" || state === "failed"
+            ? state
+            : "open",
+        line,
+        say("card.stamp.reported"),
       );
     const slotState = (s: Slot | undefined): string =>
       s === undefined || s.state === "not_checked"
@@ -2169,14 +2217,21 @@ function drawCardParts(f: CardFrame): CardParts {
               time(s.at),
             ]
           : [];
-      const rec = x?.recorded;
-      const recState = slotState(rec);
-      const recLine =
-        recState === "partial"
-          ? part("card.stamp.recorded.partial", rec)
-          : recState === "filled" && rec?.at
-            ? [say("card.stamp.recorded.filled"), " · ", time(rec.at)]
-            : [say(`card.stamp.recorded.${recState}`)];
+      // Both sides signed: their signed agreement is among the holder's records
+      // (the row's `happened`). Like the trust line's "Confirmed by them" it needs
+      // the card to have verified (signature, links, every record's place), else
+      // it says it was not checked here.
+      const halfVerified =
+        m !== undefined &&
+        ["producer_signatures", "graph_closure", "per_record_membership"].every(
+          (c) => proof[c] === "pass",
+        );
+      const bothState = !halfVerified
+        ? "not_checked"
+        : d.bothHalves
+          ? "filled"
+          : "open";
+      const bothLine = [say(`card.stamp.both_sides.${bothState}`)];
       const ts = x?.witness;
       const tsState = slotState(ts);
       const tsLine =
@@ -2247,21 +2302,22 @@ function drawCardParts(f: CardFrame): CardParts {
         termLine !== null
           ? el("p", { class: "cvh-row-detail" }, termLine)
           : null,
-        d.bothHalves
+        // A module page has nothing to fill a row's stamps with (the
+        // holder's book is not in the bundle), so it draws none and keeps
+        // the words for the other side's half.
+        mod && d.bothHalves
           ? el(
               "p",
               { class: "cvh-row-detail", "data-history": "both-halves" },
               say("card.row.both_halves"),
             )
           : null,
-        // A module page has nothing to fill a row's stamps with (the
-        // holder's book is not in the bundle), so it draws none.
         mod
           ? null
           : el(
               "ul",
               { class: "cvh-stamps" },
-              stamp("card.stamp.recorded", recState, recLine),
+              stamp("card.stamp.both_sides", bothState, bothLine, true),
               stamp("card.stamp.time_stamped", tsState, tsLine),
               stamp("card.stamp.countersigned", csState, csLine),
             ),
@@ -3556,27 +3612,35 @@ export function buildHistoryView(
     state: string,
     line: string | null,
   ): HistoryElement =>
-    el(
-      "li",
-      {
-        class: "cvh-stamp",
-        "data-filled": filled ? "yes" : "no",
-        "data-state": state,
-      },
-      el("span", { class: "cvh-stamp-name" }, say(nameKey)),
-      line !== null ? el("span", { class: "cvh-stamp-line" }, line) : null,
+    roundStamp(
+      say(nameKey),
+      state,
+      filled
+        ? "filled"
+        : state === "partial"
+          ? "partial"
+          : state === "failed"
+            ? "failed"
+            : "open",
+      line !== null ? [line] : [],
     );
+  // A slot that passed but covers only some of the deal's steps is a ring, not a
+  // filled disc (#481); its line already says "through step k of n".
+  const slotShape = (s: Slot): string =>
+    s.state === "passed" && s.through && s.through.k < s.through.n
+      ? "partial"
+      : s.state;
   const slotStamps = (row: ReadCheckpoint | ReadDeal): HistoryElement[] => [
     stamp(
       "stamp.timestamped",
-      row.witness.state === "passed",
-      row.witness.state,
+      slotShape(row.witness) === "passed",
+      slotShape(row.witness),
       slotLine(row.witness, false),
     ),
     stamp(
       "stamp.second",
-      row.second.state === "passed",
-      row.second.state,
+      slotShape(row.second) === "passed",
+      slotShape(row.second),
       slotLine(row.second, true),
     ),
   ];
@@ -4036,10 +4100,15 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px}
 .cvh-proof summary{cursor:pointer;font-size:13px;color:var(--cvh-slate)}.cvh-proof code{font-size:12px;word-break:break-all}
 .cvh-stamps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
-.cvh-stamp,.cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
-.cvh-stamp[data-filled=no],.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:#9aa1ab;color:var(--cvh-slate)}
-.cvh-stamp[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
-.cvh-stamp-name{font-weight:800}.cvh-stamp-line{margin-left:6px}
+.cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
+.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:#9aa1ab;color:var(--cvh-slate)}
+.cvh-stamp{flex:1 1 104px;max-width:140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;color:var(--cvh-slate)}
+.cvh-stamp-disc{box-sizing:border-box;width:104px;height:104px;border:3px dashed #9aa1ab;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;color:var(--cvh-slate)}
+.cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}
+.cvh-stamp[data-shape=partial] .cvh-stamp-disc,.cvh-stamp[data-shape=reported] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
+.cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
+.cvh-stamp-mark{font-size:20px;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;line-height:1.2;overflow-wrap:anywhere}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
+.cvh-shared-stamp{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;box-sizing:border-box;border:3px solid var(--cvh-navy);border-radius:50%;color:var(--cvh-navy);transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
 .cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
@@ -4055,9 +4124,6 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
-.cvh-card .cvh-stamp{border-radius:8px;border:1px dashed var(--cvh-line);padding:5px 10px;font-size:13px;color:var(--cvh-slate)}
-.cvh-card .cvh-stamp[data-filled=yes]{border:1px solid var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}.cvh-card .cvh-stamp[data-state=failed]{border:1px solid var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
-.cvh-card .cvh-stamp-name{letter-spacing:.06em;display:block}.cvh-card .cvh-stamp-line{margin:0}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
 .cvh-proof-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.cvh-proof-row span span{display:block}.cvh-mark{font-weight:700;text-align:center}
 .cvh-mark[data-status=pass]{color:var(--cvh-ok)}.cvh-mark[data-status=fail]{color:var(--cvh-bad)}.cvh-code{display:block;font-size:12px;color:var(--cvh-slate)}
@@ -4066,7 +4132,7 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;

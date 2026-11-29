@@ -354,8 +354,8 @@ describe.skipIf(executablePath === undefined)(
           roomy,
         );
         await fails(() => {
-          document.querySelector('[data-stamp="recorded"]')!.remove();
-        }, "stamp-missing:recorded");
+          document.querySelector('[data-stamp="both_sides"]')!.remove();
+        }, "stamp-missing:both_sides");
         await fails(() => {
           for (const r of Array.from(
             document.querySelectorAll("tr[data-rung]"),

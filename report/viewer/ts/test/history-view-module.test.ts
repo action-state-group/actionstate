@@ -368,6 +368,10 @@ describe("the page it draws", () => {
     expect(document.querySelector('[data-history="download"]')).toBeNull();
     expect(document.querySelector('[data-history="footer"]')).toBeNull();
     expect(document.querySelector(".cvh-stamps")).toBeNull();
+    // The words for a deal's other side's half stay on a module row (#481 moved them into a stamp only on the card).
+    expect(
+      page.L0.querySelectorAll('[data-history="both-halves"]').length,
+    ).toBeGreaterThan(0);
   });
 
   it("the module page's trust line says only what the page checked (#448)", async () => {

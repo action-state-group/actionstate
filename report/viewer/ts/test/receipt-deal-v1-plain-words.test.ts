@@ -135,15 +135,6 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
     for (const k of [
-      "deal.stamp.recorded.filled",
-      "deal.stamp.recorded.partial",
-      "deal.stamp.recorded.open",
-    ]) {
-      expect(e[k], k).toMatch(
-        /signed summary of the log|the log's signed summary/,
-      );
-    }
-    for (const k of [
       "deal.proof.witness.note",
       "deal.proof.witness.note.report",
     ]) {

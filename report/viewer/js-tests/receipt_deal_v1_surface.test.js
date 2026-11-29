@@ -224,20 +224,43 @@ describe("the cards and the stamps", () => {
     expect(q(host.L0, '[data-card="paid"]')).toBeNull();
   });
 
-  it("RECORDED: capsulectl's checkpoint result, partial when its checkpoint covers fewer steps than the book", async () => {
-    const state = async (assurance, edit) => q((await draw(bundleOf(SELLER, edit || asKeep), { assurance })).host.L2, '[data-stamp="recorded"]').getAttribute("data-stamp-state");
-    expect(await state({})).toBe("filled");
-    expect(await state({ checks: null })).toBe("not_checked");
-    expect(await state({ checks: { ...ALL_PASS, checkpoint: { status: "fail", findings: [] } } })).toBe("failed");
+  it("the stamp row is three round stamps: Both sides signed, Witnessed, Countersigned; RECORDED is no stamp (#481)", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const names = [...host.L2.querySelectorAll(".cv-rcpt-stamp")].map((li) => [li.getAttribute("data-stamp"), q(li, ".cv-rcpt-stamp__name").textContent]);
+    expect(names).toEqual([["both_sides", "Both sides signed"], ["time_stamped", "Witnessed"], ["countersigned", "Countersigned"]]);
+    expect(q(host.L2, '[data-stamp="recorded"]')).toBeNull();
+    // Every stamp is a disc with its own line beneath, and a mark the stylesheet draws as a glyph, never colour alone.
+    host.L2.querySelectorAll(".cv-rcpt-stamp").forEach((li) => { expect(q(li, ".cv-rcpt-stamp__disc")).not.toBeNull(); expect(q(li, ".cv-rcpt-stamp__text")).not.toBeNull(); expect(q(li, ".cv-rcpt-stamp__mark").textContent).toBe(""); });
+    expect(readFileSync(join(ROOT, "go", "receipt", "receipt.css"), "utf8")).toContain("\\2713");
+  });
+
+  it("BOTH SIDES SIGNED: filled only when the other side's signed agreement verified; failed, absent and unchecked never fill", async () => {
+    const stamp = async (assurance) => {
+      const li = q((await draw(bundleOf(SELLER, asKeep), { assurance })).host.L2, '[data-stamp="both_sides"]');
+      return [li.getAttribute("data-stamp-state"), li.className.replace("cv-rcpt-stamp ", "")];
+    };
+    expect(await stamp({ counterparty_half: "verified" })).toEqual(["filled", "cv-rcpt-stamp--reported"]);
+    // The ring says what it means to a reader who cannot see it; a filled or open stamp has no such text.
+    const sr = async (assurance) => q((await draw(bundleOf(SELLER, asKeep), { assurance })).host.L2, '[data-stamp="both_sides"] .cv-rcpt-sr')?.textContent ?? null;
+    expect(await sr({ counterparty_half: "verified" })).toBe("Reported, not checked here");
+    expect(await sr({ counterparty_half: null })).toBeNull();
+    expect(await stamp({ counterparty_half: "failed" })).toEqual(["failed", "cv-rcpt-stamp--failed"]);
+    expect(await stamp({ counterparty_half: null })).toEqual(["open", "cv-rcpt-stamp--open"]);
+    expect(await stamp({ counterparty_half: null, checks: null })).toEqual(["not_checked", "cv-rcpt-stamp--open"]);
+  });
+
+  it("a checkpoint that covers fewer steps than the book is still said in the trust line, no longer as a stamp", async () => {
     // An MMR of 4 nodes holds 3 leaves; the holder's own book has 4 records.
     const partial = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), deal_checkpoint: { ...c.deal_checkpoint, mmr_size: 4 } })));
-    expect(q(partial.host.L2, '[data-stamp="recorded"]').textContent).toContain("Checkpointed through step 3 of 4");
+    expect(partial.host.L0.textContent).toContain("not yet checkpointed");
   });
 
   it("TIME-STAMPED: the holder's own book's witness time on the holder's own page only, matching the proof row", async () => {
     const witnessed = { book_witnessed: { status: "verified", witness: "Action State's witness", at: "2026-11-25T14:31:31Z" } };
     const own = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
     expect(q(own.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-state")).toBe("filled");
+    // A witness time capsulectl reported, which this page did not check, is a ring, never a filled disc.
+    expect(q(own.host.L2, '[data-stamp="time_stamped"]').getAttribute("data-stamp-shape")).toBe("reported");
     expect(q(own.host.L2, '[data-check="witnesses"]').getAttribute("data-check-status")).toBe("pass");
     // The stamp says what was checked; the proof panel names capsulectl as the source (u219, #461).
     expect(q(own.host.L2, '[data-stamp="time_stamped"] .cv-rcpt-stamp__text').textContent).toMatch(/^Action State's witness · .+$/);
@@ -432,6 +455,9 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     };
     const [filled, text] = await state([{ kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00Z" }]);
     expect(filled).toBe("filled");
+    // The page checks a countersignature itself, so it is the one stamp that fills as a disc.
+    const cs = q((await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [{ kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00Z" }] } })).host.L2, '[data-stamp="countersigned"]');
+    expect(cs.getAttribute("data-stamp-shape")).toBe("filled");
     expect(text).toMatch(/^Acme Audit signed this record too · .+, by their clock$/);
     // AAC's classifier keeps fractions of a second; the stamp still fills, said to the second.
     const [fraction] = await state([{ kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00.123Z" }]);
@@ -450,10 +476,15 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       const stamp = q(host.L2, '[data-stamp="countersigned"]');
       return { state: stamp.getAttribute("data-stamp-state"), top: q(stamp, ".cv-rcpt-stamp__text").textContent, line: q(host.L2, '[data-rung="countersign"]').textContent };
     };
-    const copy = { name: "Example Countersigner", at: "2026-11-25T15:00:00Z", k: 1, n: 2, independent: true };
+    const copy = { name: "Example Countersigner", at: "2026-11-25T15:00:00Z", k: 2, n: 2, independent: true };
     const ok = await both({ countersigned_copy: copy });
     expect(ok.state).toBe("filled");
-    expect(ok.top).toMatch(/^Countersigned by Example Countersigner at .+, through record 1 of 2\.$/);
+    expect(ok.top).toMatch(/^Countersigned by Example Countersigner at .+, through record 2 of 2\.$/);
+    // A copy that covers only some records is a ring and never fills (#481).
+    const some = await both({ countersigned_copy: { ...copy, k: 1 } });
+    expect(some.state).toBe("partial");
+    expect(some.top).toMatch(/^Countersigned by Example Countersigner at .+, through record 1 of 2 only\.$/);
+    expect(some.line).toBe(some.top);
     expect(ok.line).toBe(ok.top);
     expect(ok.line).not.toContain("No countersignature");
     const unlisted = await both({ countersigned_copy: { ...copy, independent: false } });
