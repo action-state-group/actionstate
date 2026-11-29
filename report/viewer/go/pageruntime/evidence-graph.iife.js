@@ -5066,20 +5066,20 @@ var EvidenceGraph = (() => {
         1541459225
       ];
       rotr3 = (x, n) => x >>> n | x << 32 - n;
-      join = (...parts) => {
+      join = (...parts2) => {
         const value = new Uint8Array(
-          parts.reduce((length, part) => length + part.length, 0)
+          parts2.reduce((length, part) => length + part.length, 0)
         );
         let offset = 0;
-        for (const part of parts) {
+        for (const part of parts2) {
           value.set(part, offset);
           offset += part.length;
         }
         return value;
       };
-      hash = async (...parts) => {
+      hash = async (...parts2) => {
         const subtle = globalThis.crypto?.subtle;
-        return typeof subtle?.digest === "function" ? new Uint8Array(await subtle.digest("SHA-256", join(...parts))) : sha2562(join(...parts));
+        return typeof subtle?.digest === "function" ? new Uint8Array(await subtle.digest("SHA-256", join(...parts2))) : sha2562(join(...parts2));
       };
       MmrTree2 = class extends MmrTree {
         constructor(nodes = []) {
@@ -5121,6 +5121,7 @@ var EvidenceGraph = (() => {
     UNANCHORED_RESULT: () => UNANCHORED_RESULT,
     WORDING_PACK_VERSION: () => WORDING_PACK_VERSION,
     WordingPackError: () => WordingPackError,
+    buildHistorySelectionModel: () => buildHistorySelectionModel,
     buildHistoryViewModel: () => buildHistoryViewModel,
     buildResultRoot: () => buildResultRoot,
     buildVerifiedBundleContext: () => buildVerifiedBundleContext,
@@ -5135,6 +5136,8 @@ var EvidenceGraph = (() => {
     dealStandaloneReport: () => dealStandaloneReport,
     disclosureOf: () => disclosureOf,
     ed25519Available: () => ed25519Available,
+    historySelectionModelJson: () => historySelectionModelJson,
+    historySelectionModule: () => historySelectionModule,
     historyViewHtml: () => historyViewHtml,
     historyViewModelJson: () => historyViewModelJson,
     historyViewModule: () => historyViewModule,
@@ -5177,10 +5180,10 @@ var EvidenceGraph = (() => {
   var encoder = new TextEncoder();
   var CONTENT_TYPE = "application/agent-action-capsule-id";
   var hex64 = /^[0-9a-f]{64}$/u;
-  function concat(...parts) {
-    const result2 = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
+  function concat(...parts2) {
+    const result2 = new Uint8Array(parts2.reduce((length, part) => length + part.length, 0));
     let offset = 0;
-    for (const part of parts) {
+    for (const part of parts2) {
       result2.set(part, offset);
       offset += part.length;
     }
@@ -5213,8 +5216,8 @@ var EvidenceGraph = (() => {
     const bytes = encoder.encode(value);
     return concat(head(3, bytes.length), bytes);
   }
-  function array(parts) {
-    return concat(head(4, parts.length), ...parts);
+  function array(parts2) {
+    return concat(head(4, parts2.length), ...parts2);
   }
   function producerEnvelopeSigningBytes(protectedBytes, payload) {
     return array([
@@ -5458,20 +5461,20 @@ var EvidenceGraph = (() => {
     });
   }
   function decodeStrictJson(input, options = {}) {
-    let text2;
+    let text3;
     try {
-      text2 = typeof input === "string" ? input : utf8.decode(input);
+      text3 = typeof input === "string" ? input : utf8.decode(input);
     } catch (error) {
       throw new SyntaxError(`invalid UTF-8: ${String(error)}`);
     }
     let offset = 0;
     const ws = () => {
-      while (text2[offset] === " " || text2[offset] === "	" || text2[offset] === "\n" || text2[offset] === "\r")
+      while (text3[offset] === " " || text3[offset] === "	" || text3[offset] === "\n" || text3[offset] === "\r")
         offset += 1;
     };
     const parse = (depth) => {
       ws();
-      const c = text2[offset];
+      const c = text3[offset];
       if (c === '"')
         return parseString();
       if ((c === "{" || c === "[") && depth >= MAX_NESTING_DEPTH)
@@ -5481,29 +5484,29 @@ var EvidenceGraph = (() => {
         const value2 = {};
         const seen = /* @__PURE__ */ new Set();
         ws();
-        if (text2[offset] === "}") {
+        if (text3[offset] === "}") {
           offset += 1;
           return value2;
         }
         while (true) {
           ws();
-          if (text2[offset] !== '"')
+          if (text3[offset] !== '"')
             throw new SyntaxError(`object name expected at byte ${offset}`);
           const key = parseString();
           if (seen.has(key) && !options.lastDuplicateWins)
             throw new SyntaxError(`duplicate object name ${JSON.stringify(key)}`);
           seen.add(key);
           ws();
-          if (text2[offset] !== ":")
+          if (text3[offset] !== ":")
             throw new SyntaxError(`':' expected at byte ${offset}`);
           offset += 1;
           setMember(value2, key, parse(depth + 1));
           ws();
-          if (text2[offset] === "}") {
+          if (text3[offset] === "}") {
             offset += 1;
             return value2;
           }
-          if (text2[offset] !== ",")
+          if (text3[offset] !== ",")
             throw new SyntaxError(`',' expected at byte ${offset}`);
           offset += 1;
         }
@@ -5512,18 +5515,18 @@ var EvidenceGraph = (() => {
         offset += 1;
         const value2 = [];
         ws();
-        if (text2[offset] === "]") {
+        if (text3[offset] === "]") {
           offset += 1;
           return value2;
         }
         while (true) {
           value2.push(parse(depth + 1));
           ws();
-          if (text2[offset] === "]") {
+          if (text3[offset] === "]") {
             offset += 1;
             return value2;
           }
-          if (text2[offset] !== ",")
+          if (text3[offset] !== ",")
             throw new SyntaxError(`',' expected at byte ${offset}`);
           offset += 1;
         }
@@ -5533,12 +5536,12 @@ var EvidenceGraph = (() => {
         ["false", false],
         ["null", null]
       ]) {
-        if (text2.startsWith(token, offset)) {
+        if (text3.startsWith(token, offset)) {
           offset += token.length;
           return value2;
         }
       }
-      const match = numberToken.exec(text2.slice(offset));
+      const match = numberToken.exec(text3.slice(offset));
       if (match !== null) {
         offset += match[0].length;
         return new JsonNumber(match[0]);
@@ -5548,11 +5551,11 @@ var EvidenceGraph = (() => {
     const parseString = () => {
       const start = offset;
       offset += 1;
-      while (offset < text2.length) {
-        const c = text2[offset];
+      while (offset < text3.length) {
+        const c = text3[offset];
         if (c === '"') {
           offset += 1;
-          const value2 = JSON.parse(text2.slice(start, offset));
+          const value2 = JSON.parse(text3.slice(start, offset));
           for (let i = 0; i < value2.length; i += 1) {
             const unit = value2.charCodeAt(i);
             if (unit >= 55296 && unit <= 56319) {
@@ -5576,7 +5579,7 @@ var EvidenceGraph = (() => {
     };
     const value = parse(0);
     ws();
-    if (offset !== text2.length)
+    if (offset !== text3.length)
       throw new SyntaxError(`trailing data at byte ${offset}`);
     return value;
   }
@@ -6090,18 +6093,18 @@ var EvidenceGraph = (() => {
     return out;
   }
   function joinPath(steps, maxChars) {
-    let text2 = "";
+    let text3 = "";
     let room = maxChars;
     for (const step of steps) {
-      const piece = typeof step === "number" ? `[${step}]` : text2 === "" ? step : `.${step}`;
+      const piece = typeof step === "number" ? `[${step}]` : text3 === "" ? step : `.${step}`;
       for (const ch of piece) {
         if (room === 0)
-          return `${text2}...`;
-        text2 += ch;
+          return `${text3}...`;
+        text3 += ch;
         room--;
       }
     }
-    return text2 === "" ? "<root>" : text2;
+    return text3 === "" ? "<root>" : text3;
   }
   var v4IrreversibilityClasses = registries.irreversibility_class;
   var STRING_MEMBERS = [
@@ -6698,13 +6701,13 @@ var EvidenceGraph = (() => {
     return out;
   }
   var encoder3 = new TextEncoder();
-  function taggedHash(tag, ...parts) {
+  function taggedHash(tag, ...parts2) {
     const tagHash = sha256(encoder3.encode(tag));
-    const data = new Uint8Array(64 + parts.reduce((total, part) => total + part.length, 0));
+    const data = new Uint8Array(64 + parts2.reduce((total, part) => total + part.length, 0));
     data.set(tagHash, 0);
     data.set(tagHash, 32);
     let offset = 64;
-    for (const part of parts) {
+    for (const part of parts2) {
       data.set(part, offset);
       offset += part.length;
     }
@@ -6808,10 +6811,10 @@ var EvidenceGraph = (() => {
       return y % 4 === 0 && y % 100 !== 0 || y % 400 === 0 ? 29 : 28;
     return [4, 6, 9, 11].includes(m) ? 30 : 31;
   }
-  function parseTime(text2, form) {
-    if (typeof text2 !== "string")
+  function parseTime(text3, form) {
+    if (typeof text3 !== "string")
       return void 0;
-    const match = form.exec(text2);
+    const match = form.exec(text3);
     if (match === null)
       return void 0;
     const [y, mo, d, h, mi, s] = match.slice(1, 7).map(Number);
@@ -6821,8 +6824,8 @@ var EvidenceGraph = (() => {
     const fraction = (match[7] ?? "").slice(0, 9).padEnd(9, "0");
     return seconds * NS + BigInt(fraction);
   }
-  var parseProfileTime = (text2) => parseTime(text2, PROFILE_TIME);
-  var parseRecordTime = (text2) => parseTime(text2, RECORD_TIME);
+  var parseProfileTime = (text3) => parseTime(text3, PROFILE_TIME);
+  var parseRecordTime = (text3) => parseTime(text3, RECORD_TIME);
   var isObject = (value) => asJsonObject(value) !== void 0;
   var isKey = (value) => typeof value === "string" && HEX64.test(value);
   function hasMembers(value, names2) {
@@ -6842,10 +6845,10 @@ var EvidenceGraph = (() => {
     return out;
   }
   var hex3 = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  function hexToBytes4(text2) {
-    const out = new Uint8Array(text2.length / 2);
+  function hexToBytes4(text3) {
+    const out = new Uint8Array(text3.length / 2);
     for (let i = 0; i < out.length; i++)
-      out[i] = parseInt(text2.slice(2 * i, 2 * i + 2), 16);
+      out[i] = parseInt(text3.slice(2 * i, 2 * i + 2), 16);
     return out;
   }
   var encoder4 = new TextEncoder();
@@ -6979,8 +6982,8 @@ var EvidenceGraph = (() => {
   function verifyNostr(key, sig, version, signed) {
     if (!isObject(sig) || !hasMembers(sig, ["created_at", "sig"]))
       return false;
-    const text2 = sig.sig;
-    if (typeof text2 !== "string" || !HEX128.test(text2))
+    const text3 = sig.sig;
+    if (typeof text3 !== "string" || !HEX128.test(text3))
       return false;
     const number = sig.created_at;
     if (!(number instanceof JsonNumber) || !/^-?[0-9]+$/u.test(number.raw))
@@ -6991,7 +6994,7 @@ var EvidenceGraph = (() => {
     if (!HEX64.test(key))
       return false;
     const event = `[0,"${key}",${createdAt},${NOSTR_KIND},[],"${version}:${hex3(sha256(signed))}"]`;
-    return verifyBip340(key, sha256(encoder4.encode(event)), text2);
+    return verifyBip340(key, sha256(encoder4.encode(event)), text3);
   }
   async function verifySig(key, keyType, sig, version, signed) {
     if (keyType === KEY_ED25519)
@@ -7910,23 +7913,23 @@ var EvidenceGraph = (() => {
   var JOIN_STATES = /* @__PURE__ */ new Set(["agree", "mismatch", "unjoined", "one_sided"]);
   var ok2 = (value) => ({ ok: true, value });
   var bad = (reason) => ({ ok: false, reason });
-  function validPointer(pointer2) {
-    if (pointer2 === "")
+  function validPointer(pointer3) {
+    if (pointer3 === "")
       return true;
-    if (pointer2[0] !== "/")
+    if (pointer3[0] !== "/")
       return false;
-    for (let i = 0; i < pointer2.length; i++)
-      if (pointer2[i] === "~" && (i + 1 >= pointer2.length || pointer2[i + 1] !== "0" && pointer2[i + 1] !== "1"))
+    for (let i = 0; i < pointer3.length; i++)
+      if (pointer3[i] === "~" && (i + 1 >= pointer3.length || pointer3[i + 1] !== "0" && pointer3[i + 1] !== "1"))
         return false;
     return true;
   }
-  function resolvePointer(document2, pointer2) {
-    if (!validPointer(pointer2))
+  function resolvePointer(document2, pointer3) {
+    if (!validPointer(pointer3))
       return { ok: false };
-    if (pointer2 === "")
+    if (pointer3 === "")
       return { ok: true, value: document2 };
     let current = document2;
-    for (const raw of pointer2.slice(1).split("/")) {
+    for (const raw of pointer3.slice(1).split("/")) {
       const token = raw.replaceAll("~1", "/").replaceAll("~0", "~");
       if (Array.isArray(current)) {
         if (!/^(0|[1-9][0-9]*)$/u.test(token))
@@ -8052,11 +8055,11 @@ var EvidenceGraph = (() => {
       return bad("basis");
     if (!isString(state) || !JOIN_STATES.has(state))
       return bad("state");
-    let pointer2;
+    let pointer3;
     if (Object.hasOwn(raw, "pointer")) {
       if (!isString(raw.pointer) || !validPointer(raw.pointer))
         return bad("pointer");
-      pointer2 = raw.pointer;
+      pointer3 = raw.pointer;
     }
     let identifier;
     if (Object.hasOwn(raw, "identifier_digest")) {
@@ -8077,13 +8080,13 @@ var EvidenceGraph = (() => {
       }
       compareCarried = true;
     }
-    if (basis === "same_key" && (pointer2 !== void 0 || identifier !== void 0 || compareCarried))
+    if (basis === "same_key" && (pointer3 !== void 0 || identifier !== void 0 || compareCarried))
       return bad("same_key_members");
     return ok2({
       members: [first, second],
       basis,
       state,
-      ...pointer2 === void 0 ? {} : { pointer: pointer2 },
+      ...pointer3 === void 0 ? {} : { pointer: pointer3 },
       ...identifier === void 0 ? {} : { identifier },
       compare: compare3,
       compareCarried
@@ -8229,8 +8232,8 @@ var EvidenceGraph = (() => {
       return false;
     }
   }
-  async function identifierMatches(record, pointer2, digest2) {
-    const value = resolvePointer(record, pointer2);
+  async function identifierMatches(record, pointer3, digest2) {
+    const value = resolvePointer(record, pointer3);
     if (!value.ok || !isString(value.value))
       return false;
     return await sha256Hex(utf84.encode(value.value)) === digest2;
@@ -8490,17 +8493,17 @@ var EvidenceGraph = (() => {
         return { derived: "unjoined", differences: [] };
     }
     const differences = [];
-    const resolveIn = (m, pointer2) => {
+    const resolveIn = (m, pointer3) => {
       const record = rootRecord(m);
-      return record === void 0 ? { ok: false } : resolvePointer(record, pointer2);
+      return record === void 0 ? { ok: false } : resolvePointer(record, pointer3);
     };
-    for (const pointer2 of j.compare) {
-      const va = resolveIn(a, pointer2);
-      const vb = resolveIn(b, pointer2);
+    for (const pointer3 of j.compare) {
+      const va = resolveIn(a, pointer3);
+      const vb = resolveIn(b, pointer3);
       if (va.ok && vb.ok && sameJcs(va.value, vb.value))
         continue;
       differences.push({
-        pointer: pointer2,
+        pointer: pointer3,
         values: [
           va.ok ? { member: a.id, resolved: true, value: va.value } : { member: a.id, resolved: false },
           vb.ok ? { member: b.id, resolved: true, value: vb.value } : { member: b.id, resolved: false }
@@ -9319,12 +9322,12 @@ var EvidenceGraph = (() => {
       key_id: signed.key_id,
       timestamp: signed.timestamp
     };
-    const text2 = `{${Object.keys(body).sort().map((key) => `${JSON.stringify(key)}:${JSON.stringify(body[key])}`).join(",")}}`.replace(
+    const text3 = `{${Object.keys(body).sort().map((key) => `${JSON.stringify(key)}:${JSON.stringify(body[key])}`).join(",")}}`.replace(
       // No `u` flag: match UTF-16 code units, not code points.
       /[\u007f-￿]/g,
       (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`
     );
-    return sha256Hex(new TextEncoder().encode(text2));
+    return sha256Hex(new TextEncoder().encode(text3));
   }
   var failed = (reason) => ({ ok: false, reason });
   var notChecked = (reason) => ({
@@ -9394,7 +9397,7 @@ var EvidenceGraph = (() => {
     }
   }
   var latin1 = (bytes) => Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-  var pyStrip = (text2) => text2.replace(/^[ \t\n\r\v\f]+|[ \t\n\r\v\f]+$/gu, "");
+  var pyStrip = (text3) => text3.replace(/^[ \t\n\r\v\f]+|[ \t\n\r\v\f]+$/gu, "");
   function jsonInteger(value) {
     if (value instanceof JsonNumber)
       return /^-?(?:0|[1-9][0-9]*)$/u.test(value.raw) ? BigInt(value.raw).toString() : void 0;
@@ -9906,10 +9909,10 @@ ${body}
     extent: null,
     receipts: []
   });
-  async function digest(...parts) {
-    const joined = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  async function digest(...parts2) {
+    const joined = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
     let offset = 0;
-    for (const part of parts) {
+    for (const part of parts2) {
       joined.set(part, offset);
       offset += part.length;
     }
@@ -11042,8 +11045,8 @@ ${body}
     return keys2.length === members.length && members.every((member) => Object.hasOwn(value, member));
   };
   var nonEmpty = (value) => {
-    const text2 = asString(value);
-    return text2 === void 0 || text2.length === 0 ? void 0 : text2;
+    const text3 = asString(value);
+    return text3 === void 0 || text3.length === 0 ? void 0 : text3;
   };
   var isCount = (value) => Number.isSafeInteger(value) && value >= 0;
   var readKOfN = (value) => {
@@ -12579,13 +12582,13 @@ ${body}
     const c = isObject3(payload.case) ? payload.case : void 0;
     if (c === void 0)
       return [];
-    const parts = [c.benchmark, c.domain, c.task_id, c.trial].map((v) => typeof v === "string" || typeof v === "number" ? String(v) : void 0);
-    if (parts.some((v) => v === void 0))
+    const parts2 = [c.benchmark, c.domain, c.task_id, c.trial].map((v) => typeof v === "string" || typeof v === "number" ? String(v) : void 0);
+    if (parts2.some((v) => v === void 0))
       return [];
-    const ids = [`${parts[0]}:${parts[1]}:task-${parts[2]}:trial-${parts[3]}`];
+    const ids = [`${parts2[0]}:${parts2[1]}:task-${parts2[2]}:trial-${parts2[3]}`];
     const model = asString2(c.agent_model);
     if (model !== void 0 && model.length > 0)
-      ids.unshift(`${parts[0]}:${parts[1]}:${model}:task-${parts[2]}:trial-${parts[3]}`);
+      ids.unshift(`${parts2[0]}:${parts2[1]}:${model}:task-${parts2[2]}:trial-${parts2[3]}`);
     return ids;
   }
   function transcriptTurns(payload) {
@@ -12862,9 +12865,9 @@ ${body}
         const pin = asString2(payload?.judge_pin_digest);
         if (pin !== void 0)
           pins.add(pin);
-        const parts = pinComponents(payload?.judge_pin);
-        if (parts !== void 0)
-          components.set(JSON.stringify(pinPreimage(parts)), parts);
+        const parts2 = pinComponents(payload?.judge_pin);
+        if (parts2 !== void 0)
+          components.set(JSON.stringify(pinPreimage(parts2)), parts2);
       }
     }
     const contracts = claimContracts.size > 0 ? claimContracts : reportContracts;
@@ -13488,7 +13491,7 @@ ${body}
           const carried = fields(fields(bundle).checkpoint).witnesses;
           const total = Array.isArray(carried) ? carried.length : 0;
           const count3 = (prefix) => strict2.witnesses.findings.filter((f) => f.startsWith(prefix)).length;
-          const receipts2 = (n, plural, single) => total === 1 ? `the witness receipt ${single}` : `${n} of ${total} witness receipts ${plural}`;
+          const receipts2 = (n, plural2, single) => total === 1 ? `the witness receipt ${single}` : `${n} of ${total} witness receipts ${plural2}`;
           const malformed = count3("witness_receipt_malformed:"), invalid2 = count3("witness_receipt_invalid:");
           if (malformed > 0)
             named.push(`${receipts2(malformed, "are malformed", "is malformed")} (witness_receipt_malformed)`);
@@ -14558,15 +14561,15 @@ ${body}
   var ChartRefusal = class extends Error {
     reason;
     pointer;
-    constructor(reason, message, pointer2) {
+    constructor(reason, message, pointer3) {
       super(`${reason}: ${message}`);
       this.name = "ChartRefusal";
       this.reason = reason;
-      this.pointer = pointer2;
+      this.pointer = pointer3;
     }
   };
-  var refuse = (reason, message, pointer2) => {
-    throw new ChartRefusal(reason, message, pointer2);
+  var refuse = (reason, message, pointer3) => {
+    throw new ChartRefusal(reason, message, pointer3);
   };
   var SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json";
   var MARKS = ["bar", "line", "point", "rect"];
@@ -15250,9 +15253,9 @@ ${body}
       );
     const rowsByKey = /* @__PURE__ */ new Map();
     for (const row2 of selected) {
-      const text2 = keyText(keys2, keyOf2.get(row2));
-      const list2 = rowsByKey.get(text2);
-      if (list2 === void 0) rowsByKey.set(text2, [row2]);
+      const text3 = keyText(keys2, keyOf2.get(row2));
+      const list2 = rowsByKey.get(text3);
+      if (list2 === void 0) rowsByKey.set(text3, [row2]);
       else list2.push(row2);
     }
     const groups = [];
@@ -15280,18 +15283,18 @@ ${body}
       const key = {};
       for (const name of keys2)
         if (Object.hasOwn(v, name)) key[name] = v[name];
-      const text2 = keyText(keys2, key);
-      if (stated.has(text2))
+      const text3 = keyText(keys2, key);
+      if (stated.has(text3))
         refuse(
           "chart-aggregate-mismatch",
-          `the group ${text2} is listed twice`,
+          `the group ${text3} is listed twice`,
           pointerOf("/usermeta/capsule/values", i)
         );
-      stated.set(text2, v);
+      stated.set(text3, v);
     });
     const want = new Map(groups.map((g) => [keyText(keys2, g.key), g]));
-    for (const [text2, v] of stated) {
-      const g = want.get(text2);
+    for (const [text3, v] of stated) {
+      const g = want.get(text3);
       const extra = Object.keys(v).filter(
         (k) => k !== "not_run" && k !== spec.aggregate && !keys2.includes(k)
       );
@@ -15299,15 +15302,15 @@ ${body}
       if (!ok3)
         refuse(
           "chart-aggregate-mismatch",
-          g === void 0 ? `the stated group ${text2} is not in the chart's domain` : `the stated group ${text2} does not match the data (${g.notRun ? "not run" : String(g.value)})`,
+          g === void 0 ? `the stated group ${text3} is not in the chart's domain` : `the stated group ${text3} does not match the data (${g.notRun ? "not run" : String(g.value)})`,
           "/usermeta/capsule/values"
         );
     }
-    for (const [text2, g] of want)
-      if (!stated.has(text2))
+    for (const [text3, g] of want)
+      if (!stated.has(text3))
         refuse(
           "chart-aggregate-mismatch",
-          `the group ${text2} (${g.notRun ? "not run" : String(g.value)}) is missing from the stated values`,
+          `the group ${text3} (${g.notRun ? "not run" : String(g.value)}) is missing from the stated values`,
           "/usermeta/capsule/values"
         );
     return {
@@ -15331,8 +15334,8 @@ ${body}
 
   // src/report-view.ts
   var isObj4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-  var refuse2 = (reason, message, pointer2) => {
-    throw new ChartRefusal(reason, message, pointer2);
+  var refuse2 = (reason, message, pointer3) => {
+    throw new ChartRefusal(reason, message, pointer3);
   };
   var ID = /^[a-z][a-z0-9_]{0,31}$/u;
   var isView = (value) => isObj4(value) && Object.hasOwn(value, "view");
@@ -15426,9 +15429,9 @@ ${body}
   function daysOf(chart) {
     return new Map((chart.units ?? []).map((u) => [u.unit, u.notRun]));
   }
-  function unplacedOf(parts) {
+  function unplacedOf(parts2) {
     const seqs = /* @__PURE__ */ new Set();
-    for (const { chart } of parts)
+    for (const { chart } of parts2)
       for (const g of chart.groups)
         if (g.notRun) for (const row2 of g.rows) seqs.add(row2.seq);
     return seqs.size;
@@ -15453,12 +15456,12 @@ ${body}
         `${id}: the plan does not say which days ran (it needs exactly one window node and the chart's runs), so a day nothing ran would read 0`
       );
   }
-  function checkTogether(parts, disjoint) {
-    const first = parts[0];
+  function checkTogether(parts2, disjoint) {
+    const first = parts2[0];
     const window = first.chart.window;
     const days = daysOf(first.chart);
     const owner = /* @__PURE__ */ new Map();
-    for (const { id, chart } of parts) {
+    for (const { id, chart } of parts2) {
       const mine = daysOf(chart);
       for (const [day, notRun] of days)
         if (mine.get(day) !== notRun)
@@ -15902,10 +15905,10 @@ ${body}
     node.textContent = `${path2}: ${value}`;
     return node;
   }
-  function el(tag, className, text2) {
+  function el(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== "") node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   function renderLegend(w) {
@@ -15966,13 +15969,13 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   }
 
   // src/report-levels.ts
-  function element2(tag, text2) {
+  function element2(tag, text3) {
     const value = document.createElement(tag);
-    if (text2 !== void 0) value.textContent = text2;
+    if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el2(tag, className, text2) {
-    const value = element2(tag, text2);
+  function el2(tag, className, text3) {
+    const value = element2(tag, text3);
     value.className = className;
     return value;
   }
@@ -16113,12 +16116,12 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     return pill;
   }
   function caseParts(conversationId, w) {
-    const parts = conversationId.split(":");
-    const at = parts.findIndex((p) => /^task-[0-9]+$/u.test(p));
+    const parts2 = conversationId.split(":");
+    const at = parts2.findIndex((p) => /^task-[0-9]+$/u.test(p));
     if (at === -1) return { label: conversationId };
-    const task = parts[at].slice("task-".length);
-    const trial = /^trial-([0-9]+)$/u.exec(parts[at + 1] ?? "")?.[1];
-    const model = at > 2 ? parts.slice(2, at).join(":") : void 0;
+    const task = parts2[at].slice("task-".length);
+    const trial = /^trial-([0-9]+)$/u.exec(parts2[at + 1] ?? "")?.[1];
+    const model = at > 2 ? parts2.slice(2, at).join(":") : void 0;
     return {
       label: trial === void 0 ? w.t("case.label", { task }) : w.t("case.label.trial", { task, trial }),
       ...model === void 0 || model.length === 0 ? {} : { model }
@@ -16127,11 +16130,11 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   function roleLabel(role, w) {
     return role === "user" || role === "assistant" || role === "tool" || role === "system" ? w.t(`chat.role.${role}`) : role;
   }
-  function jsonWithoutSpace(text2) {
+  function jsonWithoutSpace(text3) {
     let out = "";
     let inString = false;
     let escaped = false;
-    for (const ch of text2) {
+    for (const ch of text3) {
       if (inString) {
         out += ch;
         if (escaped) escaped = false;
@@ -16144,19 +16147,19 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     }
     return out;
   }
-  function exactText(text2) {
-    const trimmed = text2.trim();
+  function exactText(text3) {
+    const trimmed = text3.trim();
     if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-      return { text: text2, indented: false };
+      return { text: text3, indented: false };
     }
     let value;
     try {
       value = JSON.parse(trimmed);
     } catch {
-      return { text: text2, indented: false };
+      return { text: text3, indented: false };
     }
     if (JSON.stringify(value) !== jsonWithoutSpace(trimmed))
-      return { text: text2, indented: false };
+      return { text: text3, indented: false };
     return { text: JSON.stringify(value, null, 2), indented: true };
   }
   function renderChat(transcript, caseRecord3, w) {
@@ -16449,9 +16452,9 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     view.addEventListener("hashchange", go);
   }
   function reportSummary(w) {
-    const text2 = w.section3("report.summary");
-    if (text2 === void 0) return void 0;
-    const p = el2("p", "rsum", text2);
+    const text3 = w.section3("report.summary");
+    if (text3 === void 0) return void 0;
+    const p = el2("p", "rsum", text3);
     p.dataset.reportSummary = "";
     return p;
   }
@@ -16688,10 +16691,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
     return node;
   }
-  function el3(tag, className, text2) {
+  function el3(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== void 0) node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   var scalarText = (value) => value === void 0 ? "" : String(value);
@@ -16770,9 +16773,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         stroke: "#6B7482"
       })
     );
-    const label = (text2, attrs) => {
+    const label = (text3, attrs) => {
       const t = svg("text", { "font-size": 11, fill: "#1F2733", ...attrs });
-      t.textContent = text2;
+      t.textContent = text3;
       root.append(t);
     };
     if (chart.mark !== "rect") {
@@ -17001,24 +17004,24 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     note.dataset.chartRefused = reason;
     return note;
   }
-  function renderCharts(parts) {
+  function renderCharts(parts2) {
     const section = el3("section", "cv-charts");
     section.dataset.section = "charts";
     const style = document.createElement("style");
     style.textContent = CHART_CSS;
-    section.append(style, ...parts);
+    section.append(style, ...parts2);
     return section;
   }
 
   // src/report-view-render.ts
   var SVG2 = "http://www.w3.org/2000/svg";
-  function el4(tag, className, text2) {
+  function el4(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== void 0) node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
-  var code = (text2) => el4("code", void 0, text2);
+  var code = (text3) => el4("code", void 0, text3);
   var scalarText2 = (value) => value === void 0 ? "" : String(value);
   function utcMs(day) {
     const [y, m, d] = day.split("-").map(Number);
@@ -17030,7 +17033,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   var isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
   var weekdayOf = (day) => (new Date(utcMs(day)).getUTCDay() + 6) % 7;
   var mondayOf = (day) => isoOf(utcMs(day) - weekdayOf(day) * DAY);
-  function frame(view, index, sha2564, w, parts) {
+  function frame(view, index, sha2564, w, parts2) {
     const figure = el4("figure", "cv-view");
     figure.setAttribute(CHART_ATTRIBUTE, String(index));
     figure.dataset.view = view.view;
@@ -17043,7 +17046,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     figure.append(caption);
     figure.append(el4("p", "cv-chart-derived", w.t("chart.derived")));
     const legend = el4("ul", "cv-view-legend");
-    for (const { id, chart } of parts) {
+    for (const { id, chart } of parts2) {
       const item = el4("li");
       item.dataset.viewChart = id;
       item.append(code(id), ` ${w.p("chart.population", chart.population)}`);
@@ -17128,28 +17131,28 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     return root;
   }
   function judgedLine(t, w) {
-    const parts = [
+    const parts2 = [
       w.t("calendar.judged"),
       w.t("calendar.class.good", { n: t.good }),
       w.t("calendar.class.bad", { n: t.bad })
     ];
-    if (t.open > 0) parts.push(w.t("calendar.class.open", { n: t.open }));
-    return parts.join(" \xB7 ");
+    if (t.open > 0) parts2.push(w.t("calendar.class.open", { n: t.open }));
+    return parts2.join(" \xB7 ");
   }
   function adjudicationChip(lane, day, w) {
     const keyed = lane.classes !== void 0;
     const t = keyed ? tallyOf(lane, day) : void 0;
     const n = t === void 0 ? sumOf(lane, day) : t.good + t.bad + t.open;
     if (n === 0) return void 0;
-    const parts = [w.p("calendar.adj.recorded", n)];
+    const parts2 = [w.p("calendar.adj.recorded", n)];
     if (t !== void 0) {
-      if (t.bad === 0 && t.open === 0) parts.push(w.t("calendar.adj.concur"));
-      if (t.bad > 0) parts.push(w.p("calendar.adj.differ", t.bad));
-      if (t.open > 0) parts.push(w.t("calendar.adj.open", { n: t.open }));
+      if (t.bad === 0 && t.open === 0) parts2.push(w.t("calendar.adj.concur"));
+      if (t.bad > 0) parts2.push(w.p("calendar.adj.differ", t.bad));
+      if (t.open > 0) parts2.push(w.t("calendar.adj.open", { n: t.open }));
     }
     const chip = el4("div", "cv-adj");
     chip.dataset.adjudications = String(n);
-    chip.append(el4("span", "cv-diamond", "\u25C6"), ` ${parts.join(" \xB7 ")}`);
+    chip.append(el4("span", "cv-diamond", "\u25C6"), ` ${parts2.join(" \xB7 ")}`);
     return chip;
   }
   var dayId = (index, day) => `cv-day-${String(index)}-${day}`;
@@ -17341,12 +17344,12 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     runRows: []
   });
   function renderByPeriod(view, index, sha2564, w) {
-    const parts = [view.count, ...view.columns];
-    const figure = frame(view, index, sha2564, w, parts);
+    const parts2 = [view.count, ...view.columns];
+    const figure = frame(view, index, sha2564, w, parts2);
     const keyOf2 = (chart) => chart.keys.find((k) => k !== "x");
     const field = view.count.chart.channels[keyOf2(view.count.chart)].field;
     const requirements = [];
-    for (const p of parts)
+    for (const p of parts2)
       for (const g of p.chart.groups) {
         const v = g.key[keyOf2(p.chart)];
         if (!requirements.some((r) => r === v)) requirements.push(v);
@@ -17503,7 +17506,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       focusable: "false"
     });
     const dayAt = new Map(units.map((u, i) => [u.unit, i]));
-    const text2 = (label, attrs) => {
+    const text3 = (label, attrs) => {
       const t = svgEl("text", { class: "cv-tl-text", ...attrs });
       t.textContent = label;
       root.append(t);
@@ -17522,7 +17525,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     });
     if (units.length > 0)
       for (const at of [0, Math.floor((units.length - 1) / 2), units.length - 1])
-        text2(units[at].unit, {
+        text3(units[at].unit, {
           x: (TL.left + band * at + band / 2).toFixed(2),
           y: 12,
           "text-anchor": at === 0 ? "start" : at === units.length - 1 ? "end" : "middle"
@@ -17539,7 +17542,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         })
       );
       const word = w.section3(`lane.${lane.id}.title`);
-      text2(word ?? lane.id, {
+      text3(word ?? lane.id, {
         x: 0,
         y: mid + 4,
         class: word === void 0 ? "cv-tl-text cv-tl-lane" : "cv-tl-text"
@@ -17909,8 +17912,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const texts = /* @__PURE__ */ new Set();
     for (const p of claims) {
       if (p.claim.requirementRef !== criterionId) continue;
-      const text2 = asString2(reportPayload2(result2.records, p.claim)?.clause_claim);
-      if (text2 !== void 0) texts.add(text2);
+      const text3 = asString2(reportPayload2(result2.records, p.claim)?.clause_claim);
+      if (text3 !== void 0) texts.add(text3);
     }
     if (texts.size === 1) return { text: [...texts][0], source: "sealed" };
     return { text: NOT_STATED, source: texts.size === 0 ? "unstated" : "mixed" };
@@ -18301,10 +18304,10 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     const high = 10n ** BigInt(exponent + 1) - 1n;
     return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
   }
-  function el5(tag, className, text2) {
+  function el5(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== "") node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   var fmt = (n) => n.toLocaleString("en-US");
@@ -18870,13 +18873,13 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("7fe78cad246d69d09ecc56a383494a4982a62808");
+    return commitPrefix("d2fa56677a2dfca30b2f0eb8220037de9156cc97");
   }
   var commit = builtCommit();
   var unreleased = true;
   var VIEWER_BUILD = {
     viewer: "@action-state-group/capsule-viewer",
-    viewerVersion: "0.28.0",
+    viewerVersion: "0.28.1",
     verifier: "@action-state-group/agent-action-capsule",
     verifierVersion: "0.17.0",
     cllVersion: "0.4.0",
@@ -20808,15 +20811,15 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     }
     return readWordingPack(parsed);
   }
-  function placeholders(text2) {
-    return [...text2.matchAll(PLACEHOLDER)].map((m) => m[1]);
+  function placeholders(text3) {
+    return [...text3.matchAll(PLACEHOLDER)].map((m) => m[1]);
   }
-  function placeholderGaps(text2) {
-    const matches = [...text2.matchAll(PLACEHOLDER)];
+  function placeholderGaps(text3) {
+    const matches = [...text3.matchAll(PLACEHOLDER)];
     const gaps = [];
     for (let i = 1; i < matches.length; i++)
       gaps.push(
-        text2.slice(
+        text3.slice(
           matches[i - 1].index + matches[i - 1][0].length,
           matches[i].index
         )
@@ -21748,40 +21751,40 @@ ${key}`);
               );
         }
     }
-    for (const [key, text2] of Object.entries(pack.entries)) {
-      if (INVISIBLE.test(text2))
+    for (const [key, text3] of Object.entries(pack.entries)) {
+      if (INVISIBLE.test(text3))
         problems.push(
           `${key} carries a bidi or other invisible format character, never only stripped for a check: refused outright`
         );
       if (!Object.hasOwn(defaults.entries, key)) continue;
       const base = defaults.entries[key];
       if (LOCKED_ENTRIES.has(key)) {
-        if (text2 !== base)
+        if (text3 !== base)
           problems.push(
             `${key}: this line states what the page checked and can't be reworded`
           );
         continue;
       }
       if (key.startsWith("layout.")) {
-        if (text2 !== base)
+        if (text3 !== base)
           problems.push(
-            `${key} is ${JSON.stringify(text2)}; this report is laid out as ${JSON.stringify(base)}`
+            `${key} is ${JSON.stringify(text3)}; this report is laid out as ${JSON.stringify(base)}`
           );
         continue;
       }
-      if (CORE_STRIP_KEY.test(key) && PERCENT.test(text2.replace(PLACEHOLDER, "").normalize("NFKC")))
+      if (CORE_STRIP_KEY.test(key) && PERCENT.test(text3.replace(PLACEHOLDER, "").normalize("NFKC")))
         problems.push(
           `${key} is drawn in the core strip, which shows counts and never a percentage`
         );
       const want = placeholders(base);
-      const got = placeholders(text2);
+      const got = placeholders(text3);
       if (want.join(" ") !== got.join(" "))
         problems.push(
           `${key} uses {${got.join("} {")}}; it must use exactly {${want.join("} {")}}`
         );
       else {
         const baseGaps = placeholderGaps(base);
-        const gotGaps = placeholderGaps(text2);
+        const gotGaps = placeholderGaps(text3);
         for (let i = 0; i < gotGaps.length; i++) {
           const baseGap = baseGaps[i];
           const gotGap = gotGaps[i];
@@ -21794,8 +21797,8 @@ ${key}`);
       }
     }
     const merged = { ...defaults.entries };
-    for (const [key, text2] of Object.entries(pack.entries))
-      if (Object.hasOwn(defaults.entries, key)) merged[key] = text2;
+    for (const [key, text3] of Object.entries(pack.entries))
+      if (Object.hasOwn(defaults.entries, key)) merged[key] = text3;
     for (const set of DISTINCT) {
       const members = set.map((m) => typeof m === "string" ? [m] : [...m]);
       const defaultOf = /* @__PURE__ */ new Map();
@@ -21847,8 +21850,8 @@ ${key}`);
     groups: "f4b118f434d2cf6017cea47868fb375737041ac8561b074c0142c138a96a5695",
     generic: "30eb465ce4b32462a725e006e7d914f494d8bb8cd7eb4f65d9d04bd1ea5c3b14"
   });
-  function fill(key, text2, vars) {
-    return text2.replace(PLACEHOLDER, (whole, name) => {
+  function fill(key, text3, vars) {
+    return text3.replace(PLACEHOLDER, (whole, name) => {
       if (!Object.hasOwn(vars, name))
         throw new WordingPackError(`${key}: no value for {${name}}`);
       return String(vars[name]);
@@ -21861,10 +21864,10 @@ ${key}`);
       ...(isGrouping(declared) ? expandSection3(supplied.pack, declared) : supplied.pack).entries
     };
     const t = (key, vars = {}) => {
-      const text2 = Object.hasOwn(entries, key) ? entries[key] : void 0;
-      if (text2 === void 0)
+      const text3 = Object.hasOwn(entries, key) ? entries[key] : void 0;
+      if (text3 === void 0)
         throw new WordingPackError(`${defaults.id}: no entry ${key}`);
-      return fill(key, text2, vars);
+      return fill(key, text3, vars);
     };
     const section3 = (key) => WORDING_KEY.test(key) && Object.hasOwn(entries, key) ? entries[key] : void 0;
     const grouping = entries["layout.grouping"];
@@ -21994,9 +21997,9 @@ ${key}`);
           bare: 0
         };
         entry.count += 1;
-        const parts = pinComponents2(payload?.judge_pin);
-        if (parts === void 0) entry.bare += 1;
-        else entry.parts.set(new TextDecoder().decode(jcs(parts)), parts);
+        const parts2 = pinComponents2(payload?.judge_pin);
+        if (parts2 === void 0) entry.bare += 1;
+        else entry.parts.set(new TextDecoder().decode(jcs(parts2)), parts2);
         pins.set(digest2, entry);
         continue;
       }
@@ -22010,15 +22013,15 @@ ${key}`);
       else if (entry.parts.size > 1) modelNotShown = "differs";
       else if (entry.bare > 0) modelNotShown = "partly_stated";
       else {
-        const parts = [...entry.parts.values()][0];
+        const parts2 = [...entry.parts.values()][0];
         const checked2 = await verifyJudgePin({
           pinned: true,
           judgePinDigest: digest2,
-          judgePin: parts
+          judgePin: parts2
         });
         if (checked2.judgePinRecomputes === true)
           model = quoted(
-            parts.modelVersion === void 0 ? parts.modelId : `${parts.modelId} ${parts.modelVersion}`
+            parts2.modelVersion === void 0 ? parts2.modelId : `${parts2.modelId} ${parts2.modelVersion}`
           );
         else modelNotShown = "does_not_recompute";
       }
@@ -22061,12 +22064,12 @@ ${key}`);
         brief: w.t("prov.brief.judge.not-stated"),
         state: "not-stated"
       };
-    const parts = [];
+    const parts2 = [];
     for (const pin of tally2.pins) {
       const model = pin.model ?? w.t(
         pin.modelNotShown === "does_not_recompute" ? "prov.judge.model.does-not-recompute" : pin.modelNotShown === "differs" ? "prov.judge.model.differs" : pin.modelNotShown === "partly_stated" ? "prov.judge.model.partly-stated" : "prov.judge.model.not-stated"
       );
-      parts.push(
+      parts2.push(
         w.t("prov.judge.pin", {
           model,
           pin: short(pin.digest),
@@ -22075,16 +22078,16 @@ ${key}`);
       );
     }
     if (tally2.withheld > 0)
-      parts.push(
+      parts2.push(
         w.t(
           tally2.withheld === tally2.cited ? "prov.judge.all-withheld" : "prov.judge.some-withheld",
           { of: of(tally2.withheld) }
         )
       );
     if (tally2.notCarried > 0)
-      parts.push(w.t("prov.judge.not-carried", { of: of(tally2.notCarried) }));
+      parts2.push(w.t("prov.judge.not-carried", { of: of(tally2.notCarried) }));
     if (tally2.unread > 0)
-      parts.push(w.t("prov.judge.unread", { of: of(tally2.unread) }));
+      parts2.push(w.t("prov.judge.unread", { of: of(tally2.unread) }));
     const recomputed = tally2.checkers.reduce((n, c) => n + c.count, 0) + tally2.recomputedUnnamed;
     if (recomputed > 0) {
       const by = tally2.checkers.map(
@@ -22099,19 +22102,19 @@ ${key}`);
             count: fmt2(tally2.recomputedUnnamed)
           })
         );
-      parts.push(
+      parts2.push(
         w.t("prov.judge.recomputed", { of: of(recomputed), by: by.join(", ") })
       );
     }
     if (tally2.unnamed > 0)
-      parts.push(w.t("prov.judge.unnamed", { of: of(tally2.unnamed) }));
+      parts2.push(w.t("prov.judge.unnamed", { of: of(tally2.unnamed) }));
     const judged = tally2.pins.length;
     const state = tally2.withheld === tally2.cited ? "withheld" : judged > 1 || judged === 1 && (tally2.withheld > 0 || tally2.notCarried > 0 || tally2.unread > 0 || tally2.unnamed > 0) ? "mixed" : judged === 1 ? "stated" : "not-stated";
-    if (parts.length === 0) parts.push(w.t("prov.judge.nothing"));
+    if (parts2.length === 0) parts2.push(w.t("prov.judge.nothing"));
     return {
       key: "judge",
       label,
-      text: parts.join("; "),
+      text: parts2.join("; "),
       // "mixed" with one pin means some results name no pin; only two or
       // more pins are "several".
       // A mock judge is said once, by the L0 mark (report-front.ts,
@@ -22237,7 +22240,7 @@ ${key}`);
       const unreadable = aac.findings.filter(
         (f) => f.startsWith("witness_receipt_malformed:")
       ).length;
-      const parts = [
+      const parts2 = [
         w.t("prov.witness.invalid"),
         ...failed3.length === 0 ? [] : [w.t("prov.witness.failed", { witnesses: failed3.join("; ") })],
         ...unreadable === 0 ? [] : [
@@ -22256,7 +22259,7 @@ ${key}`);
       return {
         key: "witness",
         label,
-        text: [...parts, ...about].join(" "),
+        text: [...parts2, ...about].join(" "),
         brief: w.t("prov.brief.witness.invalid"),
         state: "mixed",
         witness: "invalid"
@@ -22346,7 +22349,7 @@ ${key}`);
   function renderProvenance(lines) {
     const brief = document.createElement("span");
     brief.className = "prov-brief";
-    brief.textContent = lines.map((line) => line.brief).filter((text2) => text2 !== "").join(" \xB7 ");
+    brief.textContent = lines.map((line) => line.brief).filter((text3) => text3 !== "").join(" \xB7 ");
     const toggle = levelToggle(
       1,
       brief,
@@ -22372,10 +22375,10 @@ ${key}`);
   }
 
   // src/report-front.ts
-  function el6(tag, className, text2) {
+  function el6(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== "") node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   function leadWithProvenance(host, section, provenance) {
@@ -22481,10 +22484,10 @@ ${key}`);
   }
 
   // src/spot-check.ts
-  function el7(tag, className, text2) {
+  function el7(tag, className, text3) {
     const value = document.createElement(tag);
     value.className = className;
-    if (text2 !== void 0) value.textContent = text2;
+    if (text3 !== void 0) value.textContent = text3;
     return value;
   }
   function cell(kind, heading, rule) {
@@ -22678,13 +22681,13 @@ ${key}`);
   }
 
   // src/outcome-report-view.ts
-  function element3(tag, text2) {
+  function element3(tag, text3) {
     const value = document.createElement(tag);
-    if (text2 !== void 0) value.textContent = text2;
+    if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el8(tag, className, text2) {
-    const value = element3(tag, text2);
+  function el8(tag, className, text3) {
+    const value = element3(tag, text3);
     value.className = className;
     return value;
   }
@@ -22891,21 +22894,21 @@ ${key}`);
   function unverifiedClause(model, list2, w, lower = false) {
     const failed3 = list2.filter((c) => c.verdict === "failed");
     const unsupported = list2.filter((c) => c.verdict === "unsupported");
-    const parts = [];
+    const parts2 = [];
     if (failed3.length > 0)
-      parts.push(
+      parts2.push(
         w.t("lines.sentence.unverified.failed", {
           names: names(model, failed3, w)
         })
       );
     if (unsupported.length > 0)
-      parts.push(
+      parts2.push(
         w.t("lines.sentence.unverified.unsupported", {
           names: names(model, unsupported, w)
         })
       );
-    const text2 = `${parts.join(", and ")}, so the records do not say whether ${w.p("lines.word.that-rule-was", list2.length)} met.`;
-    return lower ? text2 : text2.charAt(0).toUpperCase() + text2.slice(1);
+    const text3 = `${parts2.join(", and ")}, so the records do not say whether ${w.p("lines.word.that-rule-was", list2.length)} met.`;
+    return lower ? text3 : text3.charAt(0).toUpperCase() + text3.slice(1);
   }
   function resultSentence(conversation, model, w) {
     const all = counted(conversation, model.gating).criteria;
@@ -22959,8 +22962,8 @@ ${key}`);
     item.dataset.conversationVerdict = inAnswer.verdict;
     item.dataset.status = status3;
     const head2 = el8("div", "conv-h");
-    const parts = caseParts(conversation.conversationId, w);
-    head2.append(el8("span", "cid", parts.label));
+    const parts2 = caseParts(conversation.conversationId, w);
+    head2.append(el8("span", "cid", parts2.label));
     head2.append(
       wordPill(statusWord(status3, conversation, w, model.gating), status3)
     );
@@ -22988,7 +22991,7 @@ ${key}`);
         )
       )
     );
-    head2.append(el8("span", "cmodel", parts.model ?? ""));
+    head2.append(el8("span", "cmodel", parts2.model ?? ""));
     item.append(head2);
     const body = el8("div", "conv-slot");
     item.append(body);
@@ -23269,8 +23272,8 @@ ${key}`);
       tr.append(rationale);
       if (criterion2.claim === void 0) tr.append(el8("td", "muted", "\u2013"));
       else {
-        const [, text2, data] = assuranceRow(criterion2.claim, w);
-        const cell2 = element3("td", text2);
+        const [, text3, data] = assuranceRow(criterion2.claim, w);
+        const cell2 = element3("td", text3);
         for (const [key, value] of Object.entries(data))
           cell2.dataset[key] = value;
         const mark = withheldMark(criterion2.claim, w);
@@ -23309,19 +23312,19 @@ ${key}`);
   function pinAbsence(info, w) {
     const unread = (info.reportsMismatched ?? 0) + (info.reportsUnreadable ?? 0) + (info.reportsInvalid ?? 0);
     const cited = fmtCount(info.reportsCited ?? 0);
-    const parts = [];
+    const parts2 = [];
     if (info.reportsWithheld !== void 0)
-      parts.push(
+      parts2.push(
         w.t("card.pin.withheld", {
           count: fmtCount(info.reportsWithheld),
           total: cited
         })
       );
     if (unread > 0)
-      parts.push(
+      parts2.push(
         w.t("card.pin.unread", { count: fmtCount(unread), total: cited })
       );
-    return parts.length === 0 ? void 0 : w.t("card.pin.not-in-bundle", { reasons: parts.join("; ") });
+    return parts2.length === 0 ? void 0 : w.t("card.pin.not-in-bundle", { reasons: parts2.join("; ") });
   }
   function pinNotShown(runInfo, w) {
     if (!runInfo.pinned) return w.t("lines.pin.differs");
@@ -23463,28 +23466,28 @@ ${key}`);
     const { basis, counts: counts2, judgedDays, zoneNotStated } = dating;
     if (basis === "judged") return void 0;
     const sealed = w.t("card.dating.sealed", { span: span(judgedDays, w) });
-    const parts = [];
-    if (basis === "source") parts.push(w.t("card.dating.source"));
-    else if (basis === "record") parts.push(w.t("card.dating.record"));
+    const parts2 = [];
+    if (basis === "source") parts2.push(w.t("card.dating.source"));
+    else if (basis === "record") parts2.push(w.t("card.dating.record"));
     else {
-      parts.push(w.t("card.dating.mixed"));
+      parts2.push(w.t("card.dating.mixed"));
       if (counts2.source > 0)
-        parts.push(w.t("card.dating.mixed.source", { n: String(counts2.source) }));
+        parts2.push(w.t("card.dating.mixed.source", { n: String(counts2.source) }));
       if (counts2.record > 0)
-        parts.push(w.t("card.dating.mixed.record", { n: String(counts2.record) }));
+        parts2.push(w.t("card.dating.mixed.record", { n: String(counts2.record) }));
       if (counts2.judged > 0)
-        parts.push(w.t("card.dating.mixed.judged", { n: String(counts2.judged) }));
+        parts2.push(w.t("card.dating.mixed.judged", { n: String(counts2.judged) }));
     }
-    parts.push(sealed);
-    if (counts2.source > 0) parts.push(w.t("card.dating.self-attested"));
+    parts2.push(sealed);
+    if (counts2.source > 0) parts2.push(w.t("card.dating.self-attested"));
     if (zoneNotStated > 0)
-      parts.push(
+      parts2.push(
         w.t("card.dating.tz", {
           count: String(zoneNotStated),
           total: String(total)
         })
       );
-    return parts.join(" ");
+    return parts2.join(" ");
   }
   function reportTitle(model, w) {
     const title = w.section3("report.title") ?? w.t("lines.title");
@@ -24465,8 +24468,8 @@ ${key}`);
   };
   function renderCanvasNotes(notes, model, bundle, w) {
     const records = bundle?.records;
-    const note = (key, text2) => {
-      const p = el8("p", "", text2);
+    const note = (key, text3) => {
+      const p = el8("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -24540,13 +24543,13 @@ ${key}`);
   }
 
   // src/compliance-view.ts
-  function element4(tag, text2) {
+  function element4(tag, text3) {
     const value = document.createElement(tag);
-    if (text2 !== void 0) value.textContent = text2;
+    if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el9(tag, className, text2) {
-    const value = element4(tag, text2);
+  function el9(tag, className, text3) {
+    const value = element4(tag, text3);
     value.className = className;
     return value;
   }
@@ -24557,10 +24560,10 @@ ${key}`);
     value.title = w.t("groups.producer.title");
     return value;
   }
-  function maybeProducer(w, tag, className, text2, producer) {
-    if (!producer) return el9(tag, className, text2);
+  function maybeProducer(w, tag, className, text3, producer) {
+    if (!producer) return el9(tag, className, text3);
     const value = el9(tag, className);
-    value.append(producerText(w, text2));
+    value.append(producerText(w, text3));
     return value;
   }
   var fmt4 = (n) => n.toLocaleString();
@@ -24587,11 +24590,11 @@ ${key}`);
     badge.title = tier === "judged" || tier === "recomputed" ? w.t(`groups.tier.${tier}.title`) : "";
     return badge;
   }
-  function statusPill(statusClass, text2) {
-    return el9("span", `st ${statusClass}`, text2);
+  function statusPill(statusClass, text3) {
+    return el9("span", `st ${statusClass}`, text3);
   }
-  function packWord(tag, className, text2) {
-    const value = el9(tag, className, text2);
+  function packWord(tag, className, text3) {
+    const value = el9(tag, className, text3);
     value.dataset.wording = "pack";
     return value;
   }
@@ -24608,10 +24611,10 @@ ${key}`);
   function packTitlesOnPage(model, w) {
     return model.obligations.length > 0 && model.obligations.every((o) => w.group(o.key) !== void 0);
   }
-  function sessionLink(id, text2) {
+  function sessionLink(id, text3) {
     const link = document.createElement("a");
     link.setAttribute("href", caseHref(id));
-    link.textContent = text2;
+    link.textContent = text3;
     link.addEventListener("click", () => revealCase(link, id));
     return link;
   }
@@ -24650,7 +24653,7 @@ ${key}`);
   function headlineSentence(model, w, tierOf) {
     if (model.totalSessions === 0) return "";
     const by = (status3) => model.sessions.filter((s) => sessionStatus(s, tierOf) === status3).length;
-    const parts = [
+    const parts2 = [
       w.p("groups.headline", model.totalSessions, {
         met: fmt4(by("met")),
         n: fmt4(model.totalSessions)
@@ -24662,8 +24665,8 @@ ${key}`);
       ["undecided", "groups.headline.undecided"],
       ["nothing-applied", "groups.headline.nothing-applied"]
     ])
-      if (by(status3) > 0) parts.push(w.t(key, { n: fmt4(by(status3)) }));
-    return parts.join(" ");
+      if (by(status3) > 0) parts2.push(w.t(key, { n: fmt4(by(status3)) }));
+    return parts2.join(" ");
   }
   function obligationWorst(obligation, totalSessions, w) {
     const inForce = obligation.rows.filter((r) => !nothingChecked(r));
@@ -25122,8 +25125,8 @@ ${key}`);
   function renderCanvasNotes2(host, model, bundle, w, tiered) {
     const notes = el9("aside", "footnotes");
     notes.dataset.section = "canvas-notes";
-    const note = (key, text2) => {
-      const p = el9("p", "", text2);
+    const note = (key, text3) => {
+      const p = el9("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -25221,12 +25224,12 @@ ${key}`);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
     const undecided = session.tests.filter((t) => t.verdict === "not_evaluable");
-    const parts = caseParts(session.conversationId, w);
+    const parts2 = caseParts(session.conversationId, w);
     const item = el9("article", "conv session");
     item.dataset.session = session.conversationId;
     item.dataset.case = session.conversationId;
     const head2 = el9("div", "conv-h");
-    head2.append(el9("span", "cid", parts.label));
+    head2.append(el9("span", "cid", parts2.label));
     head2.append(
       exceptions.length > 0 ? wordPill(
         { word: count(w, "exception", exceptions.length), tone: "bad" },
@@ -25248,7 +25251,7 @@ ${key}`);
       why.append(names2(t.criterionId, "span", ""));
     });
     head2.append(why);
-    head2.append(el9("span", "cmodel", parts.model ?? session.day));
+    head2.append(el9("span", "cmodel", parts2.model ?? session.day));
     item.append(head2);
     const body = el9("div", "conv-slot");
     item.append(body);
@@ -25655,10 +25658,10 @@ ${key}`);
     if (claim.failed) return "failed";
     return claim.support === "supported" ? claim.verdict : "unsupported";
   }
-  function el10(tag, className, text2) {
+  function el10(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== "") node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   function rowsOf(claims) {
@@ -25737,7 +25740,7 @@ ${key}`);
     const { code: code2 } = found;
     const packText = found.keyable ? w.reason(claim.requirementRef, code2) : void 0;
     const coreText = packText === void 0 && found.core ? w.t(`generic.reason.token.${code2}`) : void 0;
-    const text2 = packText ?? coreText;
+    const text3 = packText ?? coreText;
     const line = el10("p", "rreason");
     line.dataset.reasonCode = code2;
     line.dataset.reasonKind = found.kind;
@@ -25753,7 +25756,7 @@ ${key}`);
         el10(
           "span",
           "",
-          text2 !== void 0 ? w.t("generic.reason.says", { text: text2 }) : w.t("generic.reason.unworded", { code: code2 })
+          text3 !== void 0 ? w.t("generic.reason.says", { text: text3 }) : w.t("generic.reason.unworded", { code: code2 })
         ),
         packText !== void 0 ? "pack" : "core"
       )
@@ -25774,11 +25777,11 @@ ${key}`);
       if (claim.subjectBundle === void 0) continue;
       const deal = dealOf(claim, receipts2);
       if (deal === void 0) continue;
-      const text2 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
-      if (typeof text2 !== "string") continue;
+      const text3 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
+      if (typeof text3 !== "string") continue;
       let carried;
       try {
-        carried = JSON.parse(text2);
+        carried = JSON.parse(text3);
       } catch {
         continue;
       }
@@ -25803,9 +25806,9 @@ ${key}`);
     if (deal === void 0) return [];
     const line = el10("div", "rcpt");
     line.dataset.receiptDeal = deal;
-    const text2 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
-    if (typeof text2 !== "string") {
-      const kind = text2 === null ? "withheld" : text2 !== void 0 && text2.state === "not-closed" ? "not-closed" : "not-carried";
+    const text3 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
+    if (typeof text3 !== "string") {
+      const kind = text3 === null ? "withheld" : text3 !== void 0 && text3.state === "not-closed" ? "not-closed" : "not-carried";
       const note = el10(
         "p",
         "rcpt-note",
@@ -25865,7 +25868,7 @@ ${key}`);
           )
         );
       };
-      receipts2.open(text2, panel).then(showOutcome, () => showOutcome("unreadable"));
+      receipts2.open(text3, panel).then(showOutcome, () => showOutcome("unreadable"));
     });
     line.append(button, panel);
     return [line];
@@ -26197,15 +26200,15 @@ ${key}`);
     if (input.grouping === "groups") {
       const caveats = totalsCaveats(result2, input.presentation);
       const protocol = input.presentation.qualityProtocol;
-      const say = (note, text2) => {
+      const say2 = (note, text3) => {
         const p = document.createElement("p");
         p.className = "tier-note";
         p.dataset.totalsCaveat = note;
-        p.textContent = text2;
+        p.textContent = text3;
         levels.L0.append(p);
       };
       if (caveats.later.n > 0)
-        say(
+        say2(
           "later",
           w.p("groups.rtier.later", caveats.later.n, {
             n: fmtCount2(caveats.later.n),
@@ -26216,7 +26219,7 @@ ${key}`);
           })
         );
       if (caveats.recomputedMet > 0)
-        say(
+        say2(
           "recomputed",
           w.p("groups.rtier.recomputed", caveats.recomputedMet, {
             n: fmtCount2(caveats.recomputedMet),
@@ -26224,7 +26227,7 @@ ${key}`);
           })
         );
       if (caveats.judged > 0)
-        say(
+        say2(
           "quality",
           w.t(
             protocol === void 0 ? "groups.rtier.quality.none" : protocol.note === void 0 ? "groups.rtier.quality.nonote" : "groups.rtier.quality",
@@ -26358,9 +26361,9 @@ ${key}`);
     const composed = entry?.composed;
     return composed !== void 0 && !composed.malformed ? composed : void 0;
   }
-  function element5(tag, text2) {
+  function element5(tag, text3) {
     const node = document.createElement(tag);
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   function row(cells, header = false) {
@@ -26891,10 +26894,10 @@ ${key}`);
     );
     return rungs;
   }
-  function el11(tag, className, text2) {
+  function el11(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== void 0) node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   var ALG_NAMES = /* @__PURE__ */ new Map([
@@ -27261,10 +27264,10 @@ details.cv-checked--card[open]>summary{margin-bottom:8px}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
 @media print{.cv-strip{break-inside:avoid}}
 `;
-  function el12(tag, className, text2) {
+  function el12(tag, className, text3) {
     const node = document.createElement(tag);
     if (className !== "") node.className = className;
-    if (text2 !== void 0) node.textContent = text2;
+    if (text3 !== void 0) node.textContent = text3;
     return node;
   }
   var fmt5 = (n) => n.toLocaleString("en-US");
@@ -27326,8 +27329,8 @@ details.cv-checked--card[open]>summary{margin-bottom:8px}
       )
     ).size;
     const line = el12("p", "agg-line");
-    const marked = (text2, field, figure) => {
-      line.append(text2);
+    const marked = (text3, field, figure) => {
+      line.append(text3);
       const marker = mismatchMarker(figure, field, w);
       if (marker !== void 0) line.append(" ", marker);
     };
@@ -27480,18 +27483,18 @@ details.cv-checked--card[open]>summary{margin-bottom:8px}
     return block;
   }
   function backfillOnly(document2) {
-    const isObj9 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-    if (!isObj9(document2) || !isObj9(document2["coverage_report"])) return false;
+    const isObj10 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+    if (!isObj10(document2) || !isObj10(document2["coverage_report"])) return false;
     const requirements = document2["coverage_report"]["requirements"];
     if (!Array.isArray(requirements)) return false;
     let records = 0;
     for (const requirement of requirements) {
-      if (!isObj9(requirement)) return false;
+      if (!isObj10(requirement)) return false;
       const list2 = requirement["sources"];
       if (list2 === void 0) continue;
       if (!Array.isArray(list2)) return false;
       for (const source of list2) {
-        if (!isObj9(source)) return false;
+        if (!isObj10(source)) return false;
         const { contemporaneous_count: live, backfilled_count: back } = source;
         const total = source["record_count"];
         if (live !== 0 || !Number.isSafeInteger(total) || total < 0 || back !== total)
@@ -27569,12 +27572,12 @@ ${pad.repeat(depth)}`;
     return interaction.messages.flatMap((m) => {
       if (!isObject6(m)) return [];
       const role = typeof m.role === "string" ? m.role : "unknown";
-      const text2 = typeof m.content === "string" ? m.content : void 0;
+      const text3 = typeof m.content === "string" ? m.content : void 0;
       const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
       return [
         {
           role,
-          ...text2 === void 0 ? {} : { content: text2 },
+          ...text3 === void 0 ? {} : { content: text3 },
           toolCalls: calls.flatMap(
             (call) => isObject6(call) ? [
               {
@@ -27616,13 +27619,13 @@ ${pad.repeat(depth)}`;
     }
     block.dataset.contentModule = "as-recorded";
     const pre = document.createElement("pre");
-    let text2;
+    let text3;
     try {
-      text2 = canonicalJson(content, 2);
+      text3 = canonicalJson(content, 2);
     } catch {
-      text2 = String(content);
+      text3 = String(content);
     }
-    pre.textContent = text2;
+    pre.textContent = text3;
     pre.dataset.exact = "as-parsed";
     block.append(pre);
     return block;
@@ -28109,9 +28112,9 @@ ${pad.repeat(depth)}`;
   }
 
   // src/evidence-graph-view.ts
-  function element6(tag, text2) {
+  function element6(tag, text3) {
     const value = document.createElement(tag);
-    if (text2 !== void 0) value.textContent = text2;
+    if (text3 !== void 0) value.textContent = text3;
     return value;
   }
   function display(value) {
@@ -28268,21 +28271,21 @@ ${pad.repeat(depth)}`;
       );
     if (failed3 === 0 && (pageFailed > 0 || !verified) && notRun > 0)
       leads.push(`${notRun} of ${total} checks not run`);
-    const parts = [...leads, topLevelRecordsWord(model.records.length)];
+    const parts2 = [...leads, topLevelRecordsWord(model.records.length)];
     const signatures2 = model.checkLists.notChecked.flatMap((id) => {
       const words = SIGNATURE_CHECKS.get(id);
       return words === void 0 ? [] : [words];
     });
     const others = model.checkLists.notChecked.length - signatures2.length;
     if (signatures2.length > 0)
-      parts.push(
+      parts2.push(
         `${signatures2.length === 1 ? signatures2[0] : `${signatures2.slice(0, -1).join(", ")} and ${signatures2.at(-1)}`} not checked here`
       );
     if (others > 0)
-      parts.push(
+      parts2.push(
         `${others} other ${others === 1 ? "check" : "checks"} not run here`
       );
-    return parts.join(" \xB7 ");
+    return parts2.join(" \xB7 ");
   }
   var UNANCHORED = "unanchored";
   var UNANCHORED_RESULT = "holds only against a checkpoint this page could not authenticate";
@@ -28423,9 +28426,9 @@ ${pad.repeat(depth)}`;
     ).split(mark);
     const time2 = element6("span", localTime(at));
     time2.dataset.time = at;
-    const text2 = element6("span");
-    text2.append(before ?? "", time2, after.join(mark));
-    item.append(text2);
+    const text3 = element6("span");
+    text3.append(before ?? "", time2, after.join(mark));
+    item.append(text3);
     return item;
   }
   function renderReceipts(host, receipts2) {
@@ -28816,9 +28819,9 @@ ${pad.repeat(depth)}`;
       }
       host.append(list2);
       if (which === "not-checked") {
-        const pointer2 = element6("p", FULL_VERIFIER_LINE);
-        pointer2.dataset.checks = "full-verifier";
-        host.append(pointer2);
+        const pointer3 = element6("p", FULL_VERIFIER_LINE);
+        pointer3.dataset.checks = "full-verifier";
+        host.append(pointer3);
         if (verifierHint !== void 0 && verifierHint !== "") {
           const hint = element6("pre", verifierHint);
           hint.dataset.verifierHint = "";
@@ -30039,7 +30042,7 @@ ${pad.repeat(depth)}`;
       if (!(err instanceof ChartRefusal)) throw err;
       invalid2 = err;
     }
-    const parts = charts.map((spec, i) => {
+    const parts2 = charts.map((spec, i) => {
       try {
         if (invalid2 !== void 0) throw invalid2;
         return isView(spec) ? renderView(checkView(spec, dataset), i, digests[i].sha256, words) : renderChart(checkChart(spec, dataset), i, digests[i].sha256, words);
@@ -30049,7 +30052,7 @@ ${pad.repeat(depth)}`;
         return renderChartRefused(i, err.reason, words);
       }
     });
-    return renderCharts(parts);
+    return renderCharts(parts2);
   }
   function citesCheckedSigners(selected) {
     if (selected === void 0 || selected.module !== resultModule) return false;
@@ -30192,7 +30195,7 @@ ${pad.repeat(depth)}`;
       moves.map((i) => n[i])
     ];
   }
-  function readable(parts, root) {
+  function readable(parts2, root) {
     const doc = root.ownerDocument;
     const view = doc.defaultView;
     if (view === null || view.navigator.userAgent.includes("jsdom"))
@@ -30210,9 +30213,9 @@ ${pad.repeat(depth)}`;
     const range = doc.createRange();
     let seen = 0;
     try {
-      for (const part of parts) {
-        const text2 = doc.createTreeWalker(part, view.NodeFilter.SHOW_TEXT);
-        for (let node = text2.nextNode(); node !== null; node = text2.nextNode()) {
+      for (const part of parts2) {
+        const text3 = doc.createTreeWalker(part, view.NodeFilter.SHOW_TEXT);
+        for (let node = text3.nextNode(); node !== null; node = text3.nextNode()) {
           const own2 = node.parentElement;
           let i = 0;
           for (const char of node.textContent ?? "") {
@@ -30295,10 +30298,10 @@ ${pad.repeat(depth)}`;
     return matrix;
   }
   function rotateFunction(value) {
-    const parts = value.split(/\s+/);
-    if (parts.length === 1) return `rotate(${value})`;
-    const angle = parts.pop();
-    const axis = parts.length === 1 ? { x: "1 0 0", y: "0 1 0", z: "0 0 1" }[parts[0]] ?? parts[0] : parts.join(" ");
+    const parts2 = value.split(/\s+/);
+    if (parts2.length === 1) return `rotate(${value})`;
+    const angle = parts2.pop();
+    const axis = parts2.length === 1 ? { x: "1 0 0", y: "0 1 0", z: "0 0 1" }[parts2[0]] ?? parts2[0] : parts2.join(" ");
     return `rotate3d(${axis.split(" ").join(",")},${angle})`;
   }
   function scaleArgs(value) {
@@ -30368,9 +30371,9 @@ ${pad.repeat(depth)}`;
     };
   }
   function receiptWord(key, vars = {}) {
-    const text2 = RECEIPT_PAGE_WORDS[key];
-    if (text2 === void 0) throw new Error(`no receipt word ${key}`);
-    return text2.replace(
+    const text3 = RECEIPT_PAGE_WORDS[key];
+    if (text3 === void 0) throw new Error(`no receipt word ${key}`);
+    return text3.replace(
       /\{(\w+)\}/gu,
       (whole, name) => Object.hasOwn(vars, name) ? String(vars[name]) : whole
     );
@@ -30434,7 +30437,7 @@ ${pad.repeat(depth)}`;
     const rows = [];
     const statusOf2 = (value) => value === "pass" || value === "fail" || value === "withheld" ? value : void 0;
     const ranHere = new Set(lists.page);
-    const say = (name, label, status3) => receiptWord(
+    const say2 = (name, label, status3) => receiptWord(
       Object.hasOwn(SAME_CHECK, name) && ranHere.has(SAME_CHECK[name]) ? "receipt_page.check.reported.also" : "receipt_page.check.reported",
       { check: label, status: receiptWord(`deal.proof.status.${status3}`) }
     );
@@ -30445,7 +30448,7 @@ ${pad.repeat(depth)}`;
       rows.push({
         name,
         status: status3,
-        node: () => element6("li", say(name, receiptWord(`deal.proof.${name}`), status3))
+        node: () => element6("li", say2(name, receiptWord(`deal.proof.${name}`), status3))
       });
     }
     const half = reading.counterpartyHalf === "verified" ? "pass" : reading.counterpartyHalf === "failed" ? "fail" : void 0;
@@ -30455,7 +30458,7 @@ ${pad.repeat(depth)}`;
         status: half,
         node: () => element6(
           "li",
-          say(
+          say2(
             "counterparty_half",
             receiptWord("deal.proof.counterparty_half.report"),
             half
@@ -30481,7 +30484,7 @@ ${pad.repeat(depth)}`;
           status: status3,
           node: () => element6(
             "li",
-            say(
+            say2(
               "witnesses",
               receiptWord("receipt_page.check.witnesses"),
               status3
@@ -30504,10 +30507,10 @@ ${pad.repeat(depth)}`;
     const mark = root.closest?.(`[${RECEIPT_CARRIER_ATTRIBUTE}]`)?.getAttribute(RECEIPT_CARRIER_ATTRIBUTE);
     return mark === "report" || mark === "page";
   }
-  async function openReceipt(text2, panel, options) {
+  async function openReceipt(text3, panel, options) {
     let bundle;
     try {
-      bundle = JSON.parse(text2);
+      bundle = JSON.parse(text3);
     } catch {
       return "unreadable";
     }
@@ -30700,8 +30703,8 @@ ${pad.repeat(depth)}`;
       else root.insertBefore(note, regions.core.parentElement);
     };
     drawFrame();
-    const snapshot = (parts) => JSON.stringify(parts.map((part) => part.outerHTML));
-    const looks = (parts, chromed) => {
+    const snapshot = (parts2) => JSON.stringify(parts2.map((part) => part.outerHTML));
+    const looks = (parts2, chromed) => {
       const view2 = root.ownerDocument.defaultView;
       if (!root.isConnected || view2 === null)
         return {
@@ -30721,7 +30724,7 @@ ${pad.repeat(depth)}`;
         ...ancestors,
         root,
         ...stripNode === void 0 ? [] : [regions.L0],
-        ...parts.flatMap((part) => [part, ...part.querySelectorAll("*")])
+        ...parts2.flatMap((part) => [part, ...part.querySelectorAll("*")])
       ];
       const jsdom = view2.navigator.userAgent.includes("jsdom");
       const pseudos = jsdom ? [null] : [null, "::before", "::after"];
@@ -30751,10 +30754,10 @@ ${pad.repeat(depth)}`;
           })
         )
       );
-      const box = parts[0].getBoundingClientRect();
+      const box = parts2[0].getBoundingClientRect();
       const place = [box.left, box.top];
       let fixed = false;
-      for (let at = parts[0].parentElement; at !== null; at = at.parentElement) {
+      for (let at = parts2[0].parentElement; at !== null; at = at.parentElement) {
         const style = jsdom ? void 0 : view2.getComputedStyle(at);
         if (fixed && style !== void 0 && holdsFixed(style)) fixed = false;
         if (!fixed && (at.scrollLeft !== 0 || at.scrollTop !== 0)) {
@@ -30767,8 +30770,8 @@ ${pad.repeat(depth)}`;
         }
         if (style?.position === "fixed") fixed = true;
       }
-      const words = readable(parts, root);
-      const strip2 = parts.length > 0 ? parts[parts.length - 1] : void 0;
+      const words = readable(parts2, root);
+      const strip2 = parts2.length > 0 ? parts2[parts2.length - 1] : void 0;
       const below = jsdom || strip2 === void 0 || strip2 !== stripNode ? 0 : strip2.getBoundingClientRect().top - box.top;
       const clips = jsdom ? [] : elements.flatMap((element7) => {
         const style = view2.getComputedStyle(element7);
@@ -30799,14 +30802,14 @@ ${pad.repeat(depth)}`;
       return { look: seen, offsets, place, below, readable: words, clips };
     };
     const frameOf = () => {
-      const parts = [bar];
+      const parts2 = [bar];
       for (const mark of ["data-banner-detail", "data-witness-notice"]) {
-        const next = parts[parts.length - 1].nextElementSibling;
-        if (next?.hasAttribute(mark)) parts.push(next);
+        const next = parts2[parts2.length - 1].nextElementSibling;
+        if (next?.hasAttribute(mark)) parts2.push(next);
       }
-      const held2 = [...parts, ...stripNode === void 0 ? [] : [stripNode]];
+      const held2 = [...parts2, ...stripNode === void 0 ? [] : [stripNode]];
       return {
-        parts,
+        parts: parts2,
         held: held2,
         header: bar.previousElementSibling,
         words: snapshot(held2),
@@ -30854,7 +30857,7 @@ ${pad.repeat(depth)}`;
         ...options.receipts === void 0 ? {} : {
           receipts: {
             texts: options.receipts,
-            open: (text2, panel) => openReceipt(text2, panel, options),
+            open: (text3, panel) => openReceipt(text3, panel, options),
             ...options.receiptDeals === void 0 ? {} : { deals: options.receiptDeals }
           }
         },
@@ -31611,10 +31614,10 @@ ${pad.repeat(depth)}`;
   var DEALING_WORDING = dealing_en_default;
   var PLACEHOLDER2 = /\{([a-z_]+)\}/g;
   function dealingSay(key, values = {}) {
-    const text2 = Object.hasOwn(DEALING_WORDING.entries, key) ? DEALING_WORDING.entries[key] : void 0;
-    if (text2 === void 0)
+    const text3 = Object.hasOwn(DEALING_WORDING.entries, key) ? DEALING_WORDING.entries[key] : void 0;
+    if (text3 === void 0)
       throw new Error(`dealing wording: no entry ${JSON.stringify(key)}`);
-    return text2.replace(PLACEHOLDER2, (_, name) => {
+    return text3.replace(PLACEHOLDER2, (_, name) => {
       const value = Object.hasOwn(values, name) ? values[name] : void 0;
       if (value === void 0)
         throw new Error(
@@ -31673,8 +31676,8 @@ ${pad.repeat(depth)}`;
       )
     };
   }
-  function escapeText(text2) {
-    return text2.replace(
+  function escapeText(text3) {
+    return text3.replace(
       /[&<> ]/gu,
       (c) => c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&nbsp;"
     );
@@ -31813,8 +31816,8 @@ ${pad.repeat(depth)}`;
     return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
   }
   var PLACEHOLDER3 = /\{([a-z_]+)\}/gu;
-  function placeholders2(text2) {
-    return [...text2.matchAll(PLACEHOLDER3)].map((m) => m[1] ?? "").sort();
+  function placeholders2(text3) {
+    return [...text3.matchAll(PLACEHOLDER3)].map((m) => m[1] ?? "").sort();
   }
   function readOverlay(r, v) {
     const o = r.object(v, "overlay", ["id", "entries"], ["id", "entries"]);
@@ -31823,9 +31826,9 @@ ${pad.repeat(depth)}`;
     const e = r.object(o["entries"], "overlay.entries", Object.keys(BASE), []);
     const out = {};
     if (!e) return out;
-    for (const [k, text2] of Object.entries(e)) {
+    for (const [k, text3] of Object.entries(e)) {
       const base = Object.hasOwn(BASE, k) ? BASE[k] : void 0;
-      const s = r.string(text2, `overlay.entries.${k}`);
+      const s = r.string(text3, `overlay.entries.${k}`);
       if (base === void 0 || s === void 0) continue;
       if (placeholders2(base).join(",") !== placeholders2(s).join(","))
         r.refuse(
@@ -31986,7 +31989,7 @@ ${pad.repeat(depth)}`;
       )
     };
   }
-  function sha256Hex2(text2) {
+  function sha256Hex2(text3) {
     const K3 = [
       1116352408,
       1899447441,
@@ -32053,7 +32056,7 @@ ${pad.repeat(depth)}`;
       3204031479,
       3329325298
     ];
-    const bytes = new TextEncoder().encode(text2);
+    const bytes = new TextEncoder().encode(text3);
     const len = bytes.length;
     const padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
     padded.set(bytes);
@@ -32166,10 +32169,10 @@ ${pad.repeat(depth)}`;
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
   }
-  function readCardObject(r, text2) {
+  function readCardObject(r, text3) {
     let doc;
     try {
-      doc = JSON.parse(text2);
+      doc = JSON.parse(text3);
     } catch {
       r.refuse("input.machine.text", "is not JSON");
       return void 0;
@@ -32338,7 +32341,7 @@ ${pad.repeat(depth)}`;
     const file = mo ? r.string(mo["file"], "input.machine.file", 160) : void 0;
     if (file !== void 0 && !FILE_JSON.test(file))
       r.refuse("input.machine.file", "is not a plain .json file name");
-    const text2 = mo ? r.string(mo["text"], "input.machine.text", 16e6) : void 0;
+    const text3 = mo ? r.string(mo["text"], "input.machine.text", 16e6) : void 0;
     const vo = mo ? r.object(
       mo["verify"],
       "input.machine.verify",
@@ -32352,7 +32355,7 @@ ${pad.repeat(depth)}`;
     const digest2 = vo ? r.string(vo["bundle_digest"], "input.machine.verify.bundle_digest", 64) : void 0;
     if (digest2 !== void 0 && !HEX644.test(digest2))
       r.refuse("input.machine.verify.bundle_digest", "is not 64 lowercase hex");
-    if (text2 !== void 0 && digest2 !== void 0 && sha256Hex2(text2) !== digest2)
+    if (text3 !== void 0 && digest2 !== void 0 && sha256Hex2(text3) !== digest2)
       r.refuse(
         "input.machine.text",
         "is not the bundle capsulectl verify answered for (its SHA-256 is not the bundle_digest)"
@@ -32395,7 +32398,7 @@ ${pad.repeat(depth)}`;
         "input.machine.verify.witness",
         "is only for a passed witness check"
       );
-    const obj4 = text2 !== void 0 ? readCardObject(r, text2) : void 0;
+    const obj4 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
     if (obj4 && reader === "recipient" && obj4.deals !== void 0)
       r.refuse(
         "input.machine.text",
@@ -32451,7 +32454,7 @@ ${pad.repeat(depth)}`;
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
       };
-    const parts = drawCardParts({
+    const parts2 = drawCardParts({
       owner: reader === "owner",
       words,
       name,
@@ -32460,7 +32463,7 @@ ${pad.repeat(depth)}`;
       sample,
       failed: verdict2 !== "VALID",
       machine: {
-        text: text2 ?? "",
+        text: text3 ?? "",
         file: file ?? "",
         verdict: verdict2 ?? "",
         digest: digest2 ?? "",
@@ -32479,20 +32482,20 @@ ${pad.repeat(depth)}`;
         "data-kind": "deal",
         "data-surface": surface,
         "data-perspective": owner ? "yours" : "theirs",
-        "data-verdict": parts.failed ? "failed" : "pass"
+        "data-verdict": parts2.failed ? "failed" : "pass"
       },
-      parts.header,
+      parts2.header,
       // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
       // show), then the one Technical details disclosure, and the footer.
       el13(
         "div",
         { class: "cvh-main" },
-        parts.hero,
-        parts.rows,
-        parts.trust,
-        parts.notProven
+        parts2.hero,
+        parts2.rows,
+        parts2.trust,
+        parts2.notProven
       ),
-      el13("div", { class: "cvh-wide" }, parts.technical, parts.footer)
+      el13("div", { class: "cvh-wide" }, parts2.technical, parts2.footer)
     );
     return { ok: true, tree };
   }
@@ -32506,7 +32509,7 @@ ${pad.repeat(depth)}`;
     const digest2 = m?.digest;
     const verdict2 = m?.verdict;
     const file = m?.file;
-    const say = (key, values = {}) => {
+    const say2 = (key, values = {}) => {
       const t = words[key] ?? BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
       return t.replace(PLACEHOLDER3, (_, p) => {
@@ -32515,7 +32518,7 @@ ${pad.repeat(depth)}`;
         return v;
       });
     };
-    const plural = (key, n, values = {}) => say(`${key}.${n === 1 ? "one" : "other"}`, {
+    const plural2 = (key, n, values = {}) => say2(`${key}.${n === 1 ? "one" : "other"}`, {
       n: grouped(String(n)),
       ...values
     });
@@ -32533,7 +32536,7 @@ ${pad.repeat(depth)}`;
         download: m.file,
         "data-history": "download"
       },
-      say(owner ? "card.download.private" : "card.download")
+      say2(owner ? "card.download.private" : "card.download")
     ) : null;
     const header = !m ? null : el13(
       "header",
@@ -32541,7 +32544,7 @@ ${pad.repeat(depth)}`;
       el13(
         "h1",
         { class: "cvh-title" },
-        owner ? say("card.title.owner") : say("card.title.recipient", { name: name ?? "" })
+        owner ? say2("card.title.owner") : say2("card.title.recipient", { name: name ?? "" })
       ),
       el13(
         "p",
@@ -32549,25 +32552,25 @@ ${pad.repeat(depth)}`;
         el13(
           "span",
           { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
-          say(owner ? "card.tag.private" : "card.tag.shared")
+          say2(owner ? "card.tag.private" : "card.tag.shared")
         ),
         download
       )
     );
     const oc = obj4.outcomes;
-    const counts2 = oc.of === 0 ? say("card.counts.none") : plural("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
+    const counts2 = oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
     const heroLines = failed3 ? [
       el13(
         "p",
         { class: "cvh-hero-line", "data-history": "top-line" },
-        say(mod3 ? `card.module.${mod3.state}` : "card.failed")
+        say2(mod3 ? `card.module.${mod3.state}` : "card.failed")
       ),
       ...mod3?.state === "refused" ? [
         el13(
           "ul",
           { class: "cvh-note", "data-history": "fails" },
           ...mod3.fails.map(
-            (p) => el13("li", null, say(`card.module.property.${p}`))
+            (p) => el13("li", null, say2(`card.module.property.${p}`))
           )
         )
       ] : []
@@ -32576,38 +32579,38 @@ ${pad.repeat(depth)}`;
       el13(
         "p",
         { class: "cvh-hero-note" },
-        owner ? say("card.reported.owner") : name === void 0 ? say("card.reported.unnamed") : say("card.reported", { name })
+        owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name })
       ),
       obj4.waiting > 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
-        plural("card.waiting", obj4.waiting)
+        plural2("card.waiting", obj4.waiting)
       ) : null,
       sample !== void 0 && sample > 0 ? el13(
         "p",
         { class: "cvh-hero-note", "data-history": "sample" },
-        plural("card.sample", sample)
+        plural2("card.sample", sample)
       ) : null,
       obj4.asOf !== void 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
-        say("card.as_of.before"),
+        say2("card.as_of.before"),
         time2(obj4.asOf),
-        say("card.as_of.after")
+        say2("card.as_of.after")
       ) : null
     ];
     const trustAnswers = () => {
       const oc2 = obj4.outcomes;
-      const say2 = dealingSay;
+      const say22 = dealingSay;
       const checkpoint = m ? proof["checkpoint"] : void 0;
       const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
       const stamped = owner && m !== void 0 && proof["witnesses"] === "pass" && witnessAt !== void 0 && sealedKey === "trust.rewritten.met";
       const rewritten = stamped ? (() => {
-        const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
+        const [pre = "", post = ""] = say22(`${sealedKey}.time_stamped`, {
           at: "\0"
         }).split("\0");
         return [pre, time2(witnessAt), post];
-      })() : [say2(sealedKey)];
+      })() : [say22(sealedKey)];
       const deals = obj4.deals;
       const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
         (c) => proof[c] === "pass"
@@ -32621,26 +32624,26 @@ ${pad.repeat(depth)}`;
           state: sealedKey === "trust.rewritten.not_met" ? "not_met" : sealedKey === "trust.rewritten.met" ? "met" : "neutral",
           text: rewritten
         },
-        same_story: disagree ? { state: "not_met", text: [say2("trust.same_story.not_met")] } : {
+        same_story: disagree ? { state: "not_met", text: [say22("trust.same_story.not_met")] } : {
           state: both ? "met" : "neutral",
           text: [
-            say2(
+            say22(
               both ? "trust.same_story.met" : "trust.same_story.not_checked"
             )
           ]
         },
-        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? (
+        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say22("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : oc2.of === 0 ? (
           // An empty tally says no term came due only when nothing was left out of it: deals still waiting
           // for a time-stamp are not counted, and may have had terms fall due.
-          obj4.waiting > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : {
+          obj4.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
             state: "neutral",
-            text: [say2("trust.as_offered.none_due")]
+            text: [say22("trust.as_offered.none_due")]
           }
-        ) : { state: "met", text: [say2("trust.as_offered.met")] },
+        ) : { state: "met", text: [say22("trust.as_offered.met")] },
         stands_behind: {
           state: "neutral",
           text: [
-            say2(
+            say22(
               signaturePass ? owner ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met" : unsigned ? "trust.stands_behind.unsigned" : "trust.stands_behind.signature_not_checked"
             )
           ]
@@ -32707,13 +32710,13 @@ ${pad.repeat(depth)}`;
           "data-filled": state === "filled" ? "yes" : "no",
           "data-state": state
         },
-        el13("span", { class: "cvh-stamp-name" }, say(nameKey)),
+        el13("span", { class: "cvh-stamp-name" }, say2(nameKey)),
         el13("span", { class: "cvh-stamp-line" }, ...line)
       );
       const slotState = (s) => s === void 0 || s.state === "not_checked" ? "not_checked" : s.state === "passed" ? s.through !== void 0 && s.through.k < s.through.n ? "partial" : "filled" : s.state === "failed" ? "failed" : "open";
       const items = sorted.map((d) => {
         const x = extras.get(d.id);
-        const title = say(
+        const title = say2(
           d.role === "bought" ? "card.row.bought" : "card.row.sold"
         );
         let line;
@@ -32725,38 +32728,38 @@ ${pad.repeat(depth)}`;
           );
           if (ruled) {
             seal = true;
-            line = say("card.row.ruled", {
-              term: say(ruled.holder ? "card.term.yours" : "card.term.theirs")
+            line = say2("card.row.ruled", {
+              term: say2(ruled.holder ? "card.term.yours" : "card.term.theirs")
             });
             if (ruled.remedy === "made" || ruled.remedy === "due" || ruled.remedy === "not_honoured")
-              line += say(`card.row.remedy.${ruled.remedy}`);
+              line += say2(`card.row.remedy.${ruled.remedy}`);
           } else if (t.some((x2) => x2.status === "in_dispute"))
-            line = say("card.row.in_dispute");
+            line = say2("card.row.in_dispute");
           else if (t.some((x2) => x2.status === "in_disagreement"))
-            line = say("card.row.in_disagreement");
+            line = say2("card.row.in_disagreement");
           else if (t.some(
             (x2) => x2.value === "not_met" && (x2.status === "agreed" || x2.status === "agreed_so_far" || x2.status === "uncontested")
           )) {
             const stated = t.find(
               (x2) => x2.value === "not_met" && (x2.status === "agreed" || x2.status === "agreed_so_far" || x2.status === "uncontested")
             );
-            line = say("card.row.not_met", {
-              term: say(stated?.holder ? "card.term.yours" : "card.term.theirs")
+            line = say2("card.row.not_met", {
+              term: say2(stated?.holder ? "card.term.yours" : "card.term.theirs")
             });
-            if (stated?.remedy === "made") line += say("card.row.remedy.made");
+            if (stated?.remedy === "made") line += say2("card.row.remedy.made");
           } else if (t.every((x2) => x2.status === "agreed" && x2.value === "met"))
-            line = say("card.row.went");
+            line = say2("card.row.went");
           else if (t.every(
             (x2) => (x2.status === "agreed" || x2.status === "uncontested" || x2.status === "ruled") && x2.value === "met"
           ))
-            line = say("card.row.went.final");
+            line = say2("card.row.went.final");
           else if (t.every((x2) => x2.status === "not_due"))
-            line = say("card.row.not_due");
+            line = say2("card.row.not_due");
           else if (t.every((x2) => x2.status === "not_reached"))
-            line = say("card.row.not_reached");
-          else line = say("card.row.open");
+            line = say2("card.row.not_reached");
+          else line = say2("card.row.open");
         } else
-          line = say(
+          line = say2(
             d.outcome === "held" ? "card.row.outcome.held" : d.outcome === "did_not_hold" ? "card.row.outcome.did_not_hold" : "card.row.outcome.undecided"
           );
         const amount = x?.amount ?? d.amount;
@@ -32764,48 +32767,48 @@ ${pad.repeat(depth)}`;
         const exact = x?.amount !== void 0 || d.terms === void 0;
         if (amount !== void 0 && (exact || amount.value !== "0"))
           facts.push(
-            exact ? amountText(amount) : say("card.row.amount.band", { amount: amountText(amount) }),
+            exact ? amountText(amount) : say2("card.row.amount.band", { amount: amountText(amount) }),
             " \xB7 "
           );
-        facts.push(say("card.row.agreed"), " ", time2(d.agreed));
+        facts.push(say2("card.row.agreed"), " ", time2(d.agreed));
         const sides = { yours: 0, theirs: 0 };
         const many = (holder) => (t ?? []).filter((x2) => x2.holder === holder).length > 1;
         const label = (holder) => {
           const side = holder ? "yours" : "theirs";
           sides[side] += 1;
-          return many(holder) ? say(`card.term.${side}.label.n`, { n: String(sides[side]) }) : say(`card.term.${side}.label`);
+          return many(holder) ? say2(`card.term.${side}.label.n`, { n: String(sides[side]) }) : say2(`card.term.${side}.label`);
         };
         const termLine = t !== void 0 && t.length > 0 ? [...t].sort((a, b) => a.holder === b.holder ? 0 : a.holder ? -1 : 1).map(
-          (x2) => `${label(x2.holder)}: ${say(
+          (x2) => `${label(x2.holder)}: ${say2(
             x2.value === "not_met" && x2.status !== "ruled" && BASE[`card.status.${x2.status}.not_met`] !== void 0 ? `card.status.${x2.status}.not_met` : `card.status.${x2.status}`
-          )}${x2.status === "ruled" && x2.value !== void 0 ? say(`card.status.ruled.${x2.value}`) : ""}`
+          )}${x2.status === "ruled" && x2.value !== void 0 ? say2(`card.status.ruled.${x2.value}`) : ""}`
         ).join("; ") : null;
         const part = (key, s) => s?.through !== void 0 && s.at !== void 0 ? [
-          say(key, { k: String(s.through.k), n: String(s.through.n) }),
+          say2(key, { k: String(s.through.k), n: String(s.through.n) }),
           " \xB7 ",
           time2(s.at)
         ] : [];
         const rec = x?.recorded;
         const recState = slotState(rec);
-        const recLine = recState === "partial" ? part("card.stamp.recorded.partial", rec) : recState === "filled" && rec?.at ? [say("card.stamp.recorded.filled"), " \xB7 ", time2(rec.at)] : [say(`card.stamp.recorded.${recState}`)];
+        const recLine = recState === "partial" ? part("card.stamp.recorded.partial", rec) : recState === "filled" && rec?.at ? [say2("card.stamp.recorded.filled"), " \xB7 ", time2(rec.at)] : [say2(`card.stamp.recorded.${recState}`)];
         const ts = x?.witness;
         const tsState = slotState(ts);
         const tsLine = tsState === "partial" ? [
           `${ts?.by ?? ""} \xB7 `,
           ...part("card.stamp.time_stamped.partial", ts)
-        ] : tsState === "filled" && ts?.at ? [`${ts.by ?? ""} \xB7 `, time2(ts.at)] : [say(`card.stamp.time_stamped.${tsState}`)];
+        ] : tsState === "filled" && ts?.at ? [`${ts.by ?? ""} \xB7 `, time2(ts.at)] : [say2(`card.stamp.time_stamped.${tsState}`)];
         const cs = x?.countersigned;
         const csState = slotState(cs);
         const csLine = csState === "partial" ? [
-          say("card.stamp.countersigned.by", { signer: cs?.by ?? "" }),
+          say2("card.stamp.countersigned.by", { signer: cs?.by ?? "" }),
           " \xB7 ",
           ...part("card.stamp.countersigned.partial", cs)
         ] : csState === "filled" && cs?.at ? [
-          say("card.stamp.countersigned.by", { signer: cs.by ?? "" }),
+          say2("card.stamp.countersigned.by", { signer: cs.by ?? "" }),
           " \xB7 ",
           time2(cs.at),
-          say("card.stamp.countersigned.clock")
-        ] : [say(`card.stamp.countersigned.${csState}`)];
+          say2("card.stamp.countersigned.clock")
+        ] : [say2(`card.stamp.countersigned.${csState}`)];
         return el13(
           "li",
           {
@@ -32827,7 +32830,7 @@ ${pad.repeat(depth)}`;
                 { class: "cvh-row-line", "data-history": "row-line" },
                 line
               ),
-              seal ? el13("p", { class: "cvh-sr" }, say("card.seal.not_as_agreed")) : null
+              seal ? el13("p", { class: "cvh-sr" }, say2("card.seal.not_as_agreed")) : null
             )
           ),
           el13("p", { class: "cvh-row-detail" }, ...facts),
@@ -32835,7 +32838,7 @@ ${pad.repeat(depth)}`;
           d.bothHalves ? el13(
             "p",
             { class: "cvh-row-detail", "data-history": "both-halves" },
-            say("card.row.both_halves")
+            say2("card.row.both_halves")
           ) : null,
           // A module page has nothing to fill a row's stamps with (the
           // holder's book is not in the bundle), so it draws none.
@@ -32856,7 +32859,7 @@ ${pad.repeat(depth)}`;
                 href: x.receipt,
                 "data-history": "receipt"
               },
-              say("card.row.receipt")
+              say2("card.row.receipt")
             )
           ) : null
         );
@@ -32864,7 +32867,7 @@ ${pad.repeat(depth)}`;
       rowList = el13(
         "section",
         { class: "cvh-rows-block" },
-        el13("h2", null, say("card.rows.heading")),
+        el13("h2", null, say2("card.rows.heading")),
         el13("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
@@ -32873,14 +32876,14 @@ ${pad.repeat(depth)}`;
     const signed = el13(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
-      el13("h2", null, say("card.signed.heading")),
+      el13("h2", null, say2("card.signed.heading")),
       el13(
         "p",
         null,
         // "Signed by" only when the signature check passed; otherwise the page
         // names the signer the card claims. The signature proves the key, not
         // the name: the name stays a label.
-        say(
+        say2(
           (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
           name === void 0 ? { key: short2(signerKey) } : { name, key: short2(signerKey) }
         ),
@@ -32893,7 +32896,7 @@ ${pad.repeat(depth)}`;
           class: "cvh-note",
           "data-signature": m ? m.proof["producer_signatures"] ?? "absent" : mod3?.signature.status ?? "NOT_CHECKED"
         },
-        say(
+        say2(
           sig === "pass" ? "card.signed.note" : m ? sig === "fail" ? "card.signed.failed" : "card.signed.unchecked" : sig === "none" ? "card.module.signed.none" : "card.module.signed.unchecked"
         )
       )
@@ -32918,7 +32921,7 @@ ${pad.repeat(depth)}`;
         el13(
           "span",
           { class: "cvh-sr" },
-          `${say(`card.proof.status.${status3}`)}: `
+          `${say2(`card.proof.status.${status3}`)}: `
         ),
         el13("span", null, ...label),
         " ",
@@ -32928,17 +32931,17 @@ ${pad.repeat(depth)}`;
     const witnessStatus2 = proof["witnesses"] ?? "absent";
     const proofRows = [
       ...PROOF_CHECKS.map(
-        (c) => proofRow(c, proof[c] ?? "absent", [say(`card.proof.${c}`)])
+        (c) => proofRow(c, proof[c] ?? "absent", [say2(`card.proof.${c}`)])
       ),
       proofRow(
         "witnesses",
         witnessStatus2,
         witnessStatus2 === "pass" && witnessAt !== void 0 ? [
-          say("card.proof.witness.filled", { witness: witnessBy ?? "" }),
+          say2("card.proof.witness.filled", { witness: witnessBy ?? "" }),
           " ",
           time2(witnessAt)
         ] : [
-          say(
+          say2(
             witnessStatus2 === "fail" ? "card.proof.witness.failed" : "card.proof.witness.open"
           )
         ]
@@ -32948,18 +32951,18 @@ ${pad.repeat(depth)}`;
     const callerProof = el13(
       "section",
       { class: "cvh-panel", "data-history": "proof" },
-      el13("h2", null, say("card.proof.heading")),
+      el13("h2", null, say2("card.proof.heading")),
       el13(
         "p",
         { class: "cvh-note", "data-proof": lede.split(".").pop() ?? "" },
-        say(lede)
+        say2(lede)
       ),
       el13("ul", { class: "cvh-proof-list" }, ...proofRows),
       el13(
         "div",
         { class: "cvh-check", "data-history": "check" },
-        el13("p", { class: "cvh-check-title" }, say("card.check.title")),
-        el13("p", { class: "cvh-note" }, say("card.check.download")),
+        el13("p", { class: "cvh-check-title" }, say2("card.check.title")),
+        el13("p", { class: "cvh-note" }, say2("card.check.download")),
         el13(
           "pre",
           { class: "cvh-command" },
@@ -32968,14 +32971,14 @@ ${pad.repeat(depth)}`;
         el13(
           "p",
           { class: "cvh-note", "data-expect": digest2 ?? "" },
-          say("card.check.expect", {
+          say2("card.check.expect", {
             verdict: verdict2 ?? "",
             fingerprint: short2(digest2 ?? "")
           })
         )
       )
     );
-    const proofPanel = mod3 ? moduleChecks(mod3, say, time2) : callerProof;
+    const proofPanel = mod3 ? moduleChecks(mod3, say2, time2) : callerProof;
     const notProven = el13(
       "section",
       { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
@@ -32986,19 +32989,19 @@ ${pad.repeat(depth)}`;
         el13(
           "li",
           null,
-          owner ? say("card.not_proven.true.owner") : name === void 0 ? (
+          owner ? say2("card.not_proven.true.owner") : name === void 0 ? (
             // "Only that its holder signed" only when this page checked the signature.
-            say(
+            say2(
               sig === "pass" ? "card.not_proven.true.unnamed" : sig === "none" ? "card.module.not_proven.true.unsigned.none" : "card.module.not_proven.true.unsigned"
             )
-          ) : say("card.not_proven.true", { name })
+          ) : say2("card.not_proven.true", { name })
         ),
         el13(
           "li",
           null,
-          owner ? say("card.not_proven.who.owner") : say("card.not_proven.who", name === void 0 ? {} : { name })
+          owner ? say2("card.not_proven.who.owner") : say2("card.not_proven.who", name === void 0 ? {} : { name })
         ),
-        el13("li", null, say("card.not_proven.outside"))
+        el13("li", null, say2("card.not_proven.outside"))
       )
     );
     const technical = el13(
@@ -33013,16 +33016,16 @@ ${pad.repeat(depth)}`;
       el13(
         "dl",
         null,
-        el13("dt", null, say("card.technical.card")),
+        el13("dt", null, say2("card.technical.card")),
         el13("dd", null, el13("code", null, obj4.derivation)),
-        el13("dt", null, say("card.technical.key")),
+        el13("dt", null, say2("card.technical.key")),
         el13("dd", null, el13("code", null, obj4.keyId)),
         ...m ? [
-          el13("dt", null, say("card.technical.digest")),
+          el13("dt", null, say2("card.technical.digest")),
           el13("dd", null, el13("code", null, digest2 ?? ""))
         ] : [],
         ...owner && obj4.deals !== void 0 ? [
-          el13("dt", null, say("card.technical.deals")),
+          el13("dt", null, say2("card.technical.deals")),
           el13(
             "dd",
             null,
@@ -33034,18 +33037,18 @@ ${pad.repeat(depth)}`;
     const footer2 = !m ? null : el13(
       "footer",
       { class: "cvh-footer", "data-history": "footer" },
-      el13("p", { "data-history": "times" }, say("card.footer.utc")),
+      el13("p", { "data-history": "times" }, say2("card.footer.utc")),
       el13(
         "p",
         null,
-        owner ? say("card.footer.private") : say("card.footer.shared", { name: name ?? "" })
+        owner ? say2("card.footer.private") : say2("card.footer.shared", { name: name ?? "" })
       ),
       el13(
         "p",
         null,
-        say("card.footer.built.before"),
+        say2("card.footer.built.before"),
         time2(m.built),
-        say("card.footer.built.after")
+        say2("card.footer.built.after")
       )
     );
     return {
@@ -33059,7 +33062,7 @@ ${pad.repeat(depth)}`;
       footer: footer2
     };
   }
-  function moduleChecks(mod3, say, time2) {
+  function moduleChecks(mod3, say2, time2) {
     const mark = (status3) => status3 === "PASS" ? "\u2713" : status3 === "FAIL" ? "\u2717" : "\u2013";
     const rows = Object.entries(mod3.properties ?? {}).map(
       ([p, status3]) => el13(
@@ -33072,10 +33075,10 @@ ${pad.repeat(depth)}`;
           el13(
             "span",
             { class: "cvh-sr" },
-            `${say(`card.module.status.${status3}`)}: `
+            `${say2(`card.module.status.${status3}`)}: `
           ),
-          el13("span", null, say(`card.module.property.${p}`)),
-          mod3.skipped.includes(p) ? el13("span", { class: "cvh-note" }, say("card.module.skipped")) : null
+          el13("span", null, say2(`card.module.property.${p}`)),
+          mod3.skipped.includes(p) ? el13("span", { class: "cvh-note" }, say2("card.module.skipped")) : null
         )
       )
     );
@@ -33086,44 +33089,44 @@ ${pad.repeat(depth)}`;
     return el13(
       "section",
       { class: "cvh-panel", "data-history": "card-checks" },
-      el13("h2", null, say("card.module.checks.heading")),
-      el13("p", { class: "cvh-note" }, say("card.module.checks.lead")),
+      el13("h2", null, say2("card.module.checks.heading")),
+      el13("p", { class: "cvh-note" }, say2("card.module.checks.lead")),
       el13("ul", { class: "cvh-proof-list" }, ...rows),
       missing.length > 0 ? el13(
         "p",
         { class: "cvh-note", "data-history": "not-held" },
-        say("card.module.not_held", {
-          what: missing.map((k) => say(`card.module.not_held.${k}`)).join(", ")
+        say2("card.module.not_held", {
+          what: missing.map((k) => say2(`card.module.not_held.${k}`)).join(", ")
         })
       ) : null,
       w?.shown && w.witness !== void 0 ? el13(
         "p",
         { "data-history": "witness" },
-        say("card.module.witness.line", { witness: w.witness }),
+        say2("card.module.witness.line", { witness: w.witness }),
         ...at(w.at).length > 0 ? [" \xB7 ", ...at(w.at)] : []
       ) : w?.status === "NOT_CHECKED" ? el13(
         "p",
         { class: "cvh-note", "data-history": "witness" },
-        say("card.module.witness.came")
+        say2("card.module.witness.came")
       ) : null,
       reg?.shown && reg.service !== void 0 ? el13(
         "p",
         { "data-history": "registration" },
-        say("card.module.registration.line", { service: reg.service }),
+        say2("card.module.registration.line", { service: reg.service }),
         ...at(reg.at).length > 0 ? [" \xB7 ", ...at(reg.at)] : [],
         el13(
           "span",
           { class: "cvh-note" },
-          ` ${say("card.module.registration.note")}`
+          ` ${say2("card.module.registration.note")}`
         )
       ) : reg?.status === "NOT_CHECKED" ? el13(
         "p",
         { class: "cvh-note", "data-history": "registration" },
-        say("card.module.registration.came")
+        say2("card.module.registration.came")
       ) : reg?.status === "FAIL" ? el13(
         "p",
         { class: "cvh-note", "data-history": "registration" },
-        say("card.module.registration.failed")
+        say2("card.module.registration.failed")
       ) : null
     );
   }
@@ -33180,7 +33183,7 @@ ${pad.repeat(depth)}`;
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
       return t;
     };
-    const parts = drawCardParts({
+    const parts2 = drawCardParts({
       owner: mc.own,
       words: {},
       name: void 0,
@@ -33198,26 +33201,26 @@ ${pad.repeat(depth)}`;
         "data-depth": depth,
         "data-kind": "deal",
         "data-perspective": mc.own ? "yours" : "theirs",
-        "data-verdict": parts.failed ? "failed" : "pass"
+        "data-verdict": parts2.failed ? "failed" : "pass"
       },
       ...children
     );
     return {
       L0: region(
         "L0",
-        parts.hero,
-        parts.rows,
+        parts2.hero,
+        parts2.rows,
         mc.dealsUnreadable && !failed3 ? el13(
           "p",
           { class: "cvh-note", "data-history": "rows-unreadable" },
           say0("card.module.rows.unreadable")
         ) : null,
-        parts.trust,
-        parts.notProven
+        parts2.trust,
+        parts2.notProven
       ),
       // The L1 slot stays empty: Technical details is the one disclosure, in the L2 slot (#448).
       L1: region("L1"),
-      L2: region("L2", parts.technical)
+      L2: region("L2", parts2.technical)
     };
   }
   var SEAL_SHAPES = {
@@ -33600,17 +33603,17 @@ ${pad.repeat(depth)}`;
       if (from && to) period = { from, to };
     }
     if (r.reasons.length > 0) return { ok: false, reasons: r.reasons };
-    const say = (key, values = {}) => {
-      const text2 = words[key] ?? BASE[key];
-      if (text2 === void 0)
+    const say2 = (key, values = {}) => {
+      const text3 = words[key] ?? BASE[key];
+      if (text3 === void 0)
         throw new Error(`history-view: no words for ${key}`);
-      return text2.replace(PLACEHOLDER3, (_, p) => {
+      return text3.replace(PLACEHOLDER3, (_, p) => {
         const v = values[p];
         if (v === void 0) throw new Error(`history-view: ${key} needs {${p}}`);
         return v;
       });
     };
-    const plural = (key, n, values = {}) => say(`${key}.${n === 1 ? "one" : "other"}`, { n: String(n), ...values });
+    const plural2 = (key, n, values = {}) => say2(`${key}.${n === 1 ? "one" : "other"}`, { n: String(n), ...values });
     const short2 = (id) => id.length > 12 ? id.slice(0, 12) : id;
     const failedCheck = checks.some(
       (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id)
@@ -33634,11 +33637,11 @@ ${pad.repeat(depth)}`;
     const personTitle = kind !== "checkpoint" && reader !== "owner" && audienceKind !== "shared";
     let title;
     if (kind === "checkpoint")
-      title = stream !== void 0 ? say("header.title.stream", { node: short2(node ?? ""), stream }) : say("header.title.node", { node: short2(node ?? "") });
-    else if (reader === "owner") title = say("header.title.owner");
+      title = stream !== void 0 ? say2("header.title.stream", { node: short2(node ?? ""), stream }) : say2("header.title.node", { node: short2(node ?? "") });
+    else if (reader === "owner") title = say2("header.title.owner");
     else
-      title = audienceKind === "shared" ? say("header.title.shared", { name: name ?? "" }) : say("header.title.person", { name: name ?? "" });
-    const badge = audienceKind === "private" ? say("badge.private") : audienceKind === "shared" ? say("badge.shared", { who: audienceFor ?? "" }) : say("badge.anyone");
+      title = audienceKind === "shared" ? say2("header.title.shared", { name: name ?? "" }) : say2("header.title.person", { name: name ?? "" });
+    const badge = audienceKind === "private" ? say2("badge.private") : audienceKind === "shared" ? say2("badge.shared", { who: audienceFor ?? "" }) : say2("badge.anyone");
     const header = el13(
       "header",
       { class: "cvh-header", "data-history": "header" },
@@ -33646,13 +33649,13 @@ ${pad.repeat(depth)}`;
       node !== void 0 ? el13(
         "details",
         { class: "cvh-proof" },
-        el13("summary", null, say("proof.node", { id: short2(node) })),
+        el13("summary", null, say2("proof.node", { id: short2(node) })),
         el13("code", null, node)
       ) : null,
       period ? el13(
         "p",
         { class: "cvh-scope" },
-        say("scope.period", {
+        say2("scope.period", {
           from: dateOf(period.from),
           to: dateOf(period.to)
         })
@@ -33661,7 +33664,7 @@ ${pad.repeat(depth)}`;
       el13(
         "p",
         { class: "cvh-built" },
-        say(reader === "owner" ? "built.owner" : "built.recipient", {
+        say2(reader === "owner" ? "built.owner" : "built.recipient", {
           at: minuteOf(built)
         })
       )
@@ -33669,14 +33672,14 @@ ${pad.repeat(depth)}`;
     const heroLines = [];
     let drawRows = false;
     if (outcome === "refused") {
-      heroLines.push(say("hero.refused"));
+      heroLines.push(say2("hero.refused"));
       if (refusedReason !== void 0)
-        heroLines.push(say("hero.refused.reason", { reason: refusedReason }));
-    } else if (outcome === "unreadable") heroLines.push(say("hero.unreadable"));
-    else if (failed3) heroLines.push(say("hero.failed"));
+        heroLines.push(say2("hero.refused.reason", { reason: refusedReason }));
+    } else if (outcome === "unreadable") heroLines.push(say2("hero.unreadable"));
+    else if (failed3) heroLines.push(say2("hero.failed"));
     else if (rows.length === 0)
       heroLines.push(
-        say(kind === "checkpoint" ? "hero.none.checkpoints" : "hero.none.deals")
+        say2(kind === "checkpoint" ? "hero.none.checkpoints" : "hero.none.deals")
       );
     else {
       drawRows = true;
@@ -33685,15 +33688,15 @@ ${pad.repeat(depth)}`;
         const last = cps.reduce((a, b) => b.cut.ms > a.cut.ms ? b : a);
         const entries = Math.max(...cps.map((c) => c.logSize));
         heroLines.push(
-          plural("hero.checkpoints", cps.length, {
-            entries: plural("hero.entries", entries),
+          plural2("hero.checkpoints", cps.length, {
+            entries: plural2("hero.entries", entries),
             at: shortMinuteOf(last.cut),
-            verdict: say(allPass ? verdictKey : "verdict.unchecked")
+            verdict: say2(allPass ? verdictKey : "verdict.unchecked")
           })
         );
       } else
         heroLines.push(
-          picked ? plural("hero.deals.picked", rows.length, { name: name ?? "" }) : plural("hero.deals", rows.length)
+          picked ? plural2("hero.deals.picked", rows.length, { name: name ?? "" }) : plural2("hero.deals", rows.length)
         );
     }
     const hero = el13(
@@ -33706,22 +33709,22 @@ ${pad.repeat(depth)}`;
     let chips = null;
     if (drawRows) {
       const stamped = rows.filter((x) => x.witness.state === "passed").length;
-      const stampChip = witnessFailed ? say("chip.timestamped.failed") : stamped === 0 && rows.some((x) => x.witness.state === "not_checked") ? say("chip.timestamped.unchecked") : stamped === 0 ? say("chip.timestamped.none") : stamped === rows.length ? say("chip.timestamped.all", { n: String(rows.length) }) : say("chip.timestamped.some", {
+      const stampChip = witnessFailed ? say2("chip.timestamped.failed") : stamped === 0 && rows.some((x) => x.witness.state === "not_checked") ? say2("chip.timestamped.unchecked") : stamped === 0 ? say2("chip.timestamped.none") : stamped === rows.length ? say2("chip.timestamped.all", { n: String(rows.length) }) : say2("chip.timestamped.some", {
         k: String(stamped),
         n: String(rows.length)
       });
       const items = [];
       if (kind === "checkpoint") {
         items.push(
-          say(allPass ? chipKey : "chip.signatures.unchecked"),
+          say2(allPass ? chipKey : "chip.signatures.unchecked"),
           stampChip
         );
         const first = rows.reduce(
           (a, b) => b.cut.ms < a.cut.ms ? b : a
         );
-        items.push(say("chip.started", { date: dateOf(first.cut) }));
+        items.push(say2("chip.started", { date: dateOf(first.cut) }));
       } else {
-        if (dealRecorded) items.push(say("chip.recorded"));
+        if (dealRecorded) items.push(say2("chip.recorded"));
         items.push(stampChip);
       }
       chips = el13(
@@ -33733,15 +33736,15 @@ ${pad.repeat(depth)}`;
     const slotLine = (s, second) => {
       if (s.state === "passed") {
         const at = s.at ? minuteOf(s.at) : "";
-        let line = second ? say("slot.second.by", { by: s.by ?? "", at }) : s.by !== void 0 ? say("slot.timestamped.by", { at, by: s.by }) : say("slot.timestamped.at", { at });
+        let line = second ? say2("slot.second.by", { by: s.by ?? "", at }) : s.by !== void 0 ? say2("slot.timestamped.by", { at, by: s.by }) : say2("slot.timestamped.at", { at });
         if (s.through && s.through.k < s.through.n)
-          line += ` \xB7 ${say("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`;
+          line += ` \xB7 ${say2("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`;
         return line;
       }
-      if (s.state === "failed") return say("slot.failed");
+      if (s.state === "failed") return say2("slot.failed");
       if (s.state === "none")
-        return say(second ? "slot.second.none" : "slot.timestamped.none");
-      return say("slot.unchecked");
+        return say2(second ? "slot.second.none" : "slot.timestamped.none");
+      return say2("slot.unchecked");
     };
     const stamp = (nameKey, filled, state, line) => el13(
       "li",
@@ -33750,7 +33753,7 @@ ${pad.repeat(depth)}`;
         "data-filled": filled ? "yes" : "no",
         "data-state": state
       },
-      el13("span", { class: "cvh-stamp-name" }, say(nameKey)),
+      el13("span", { class: "cvh-stamp-name" }, say2(nameKey)),
       line !== null ? el13("span", { class: "cvh-stamp-line" }, line) : null
     );
     const slotStamps = (row2) => [
@@ -33770,7 +33773,7 @@ ${pad.repeat(depth)}`;
     const proof = (key, id) => el13(
       "details",
       { class: "cvh-proof" },
-      el13("summary", null, say(key, { id: short2(id) })),
+      el13("summary", null, say2(key, { id: short2(id) })),
       el13("code", null, id)
     );
     let rowList = null;
@@ -33783,12 +33786,12 @@ ${pad.repeat(depth)}`;
             el13(
               "p",
               { class: "cvh-row-title" },
-              say("row.cut", { at: minuteOf(x.cut) })
+              say2("row.cut", { at: minuteOf(x.cut) })
             ),
             el13(
               "p",
               { class: "cvh-row-detail" },
-              plural("row.entries", x.logSize)
+              plural2("row.entries", x.logSize)
             ),
             proof("proof.checkpoint", x.anchor),
             el13(
@@ -33798,7 +33801,7 @@ ${pad.repeat(depth)}`;
                 "stamp.recorded",
                 x.signature === "pass",
                 x.signature,
-                x.signature === "pass" ? null : say("stamp.signature.unchecked")
+                x.signature === "pass" ? null : say2("stamp.signature.unchecked")
               ),
               ...slotStamps(x)
             )
@@ -33807,8 +33810,8 @@ ${pad.repeat(depth)}`;
         const detail = [
           x.outcome,
           ...x.money !== void 0 ? [x.money] : [],
-          say("row.opened", { at: minuteOf(x.opened) }),
-          say("row.last", { at: minuteOf(x.last) })
+          say2("row.opened", { at: minuteOf(x.opened) }),
+          say2("row.last", { at: minuteOf(x.last) })
         ].join(" \xB7 ");
         return el13(
           "li",
@@ -33829,7 +33832,7 @@ ${pad.repeat(depth)}`;
         el13(
           "h2",
           null,
-          say(
+          say2(
             kind === "checkpoint" ? "rows.heading.checkpoints" : "rows.heading.deals"
           )
         ),
@@ -33839,7 +33842,7 @@ ${pad.repeat(depth)}`;
     const periodBlock = drawRows && periods.length > 0 ? el13(
       "section",
       { class: "cvh-periods", "data-history": "periods" },
-      el13("h2", null, say("periods.heading")),
+      el13("h2", null, say2("periods.heading")),
       el13(
         "ul",
         null,
@@ -33850,7 +33853,7 @@ ${pad.repeat(depth)}`;
             el13(
               "p",
               null,
-              say("periods.row", {
+              say2("periods.row", {
                 from: dateOf(p.from),
                 to: dateOf(p.to)
               })
@@ -33862,7 +33865,7 @@ ${pad.repeat(depth)}`;
                 (c) => el13(
                   "li",
                   null,
-                  c.value === void 0 ? say("periods.cell.withheld", { what: c.what }) : say("periods.cell", { what: c.what, value: c.value })
+                  c.value === void 0 ? say2("periods.cell.withheld", { what: c.what }) : say2("periods.cell", { what: c.what, value: c.value })
                 )
               )
             )
@@ -33877,86 +33880,86 @@ ${pad.repeat(depth)}`;
       el13(
         "p",
         null,
-        kind === "checkpoint" ? say("callout.checkpoints") : picked ? say("callout.deals.picked", { name: name ?? "" }) : personTitle ? say("callout.deals.named", { name: name ?? "" }) : say("callout.deals")
+        kind === "checkpoint" ? say2("callout.checkpoints") : picked ? say2("callout.deals.picked", { name: name ?? "" }) : personTitle ? say2("callout.deals.named", { name: name ?? "" }) : say2("callout.deals")
       ),
-      kind === "checkpoint" && rows.length > 0 ? el13("p", null, say("callout.checkpoints.time")) : null
+      kind === "checkpoint" && rows.length > 0 ? el13("p", null, say2("callout.checkpoints.time")) : null
     ) : null;
     let shares = null;
     if (sharing) {
-      const lines = [say("shares.summary")];
+      const lines = [say2("shares.summary")];
       if (sharing.share_deal_half === "counterparty")
-        lines.push(say("shares.dealhalf.counterparty"));
+        lines.push(say2("shares.dealhalf.counterparty"));
       if (sharing.stranger_safe !== void 0)
         lines.push(
-          sharing.stranger_safe.length > 0 ? say("shares.stranger", {
+          sharing.stranger_safe.length > 0 ? say2("shares.stranger", {
             items: sharing.stranger_safe.map(
-              (t) => (words[`shares.stranger.token.${t}`] ?? BASE[`shares.stranger.token.${t}`]) !== void 0 ? say(`shares.stranger.token.${t}`) : t
+              (t) => (words[`shares.stranger.token.${t}`] ?? BASE[`shares.stranger.token.${t}`]) !== void 0 ? say2(`shares.stranger.token.${t}`) : t
             ).join(", ")
-          }) : say("shares.stranger.none")
+          }) : say2("shares.stranger.none")
         );
       const unstated = [];
       if (sharing.standard_history === void 0) unstated.push("standard");
       else
         lines.push(
-          say(
+          say2(
             sharing.standard_history ? "shares.standard.on" : "shares.standard.off"
           )
         );
       if (sharing.history_segments === "counterparties")
-        lines.push(say("shares.segments.counterparties"));
+        lines.push(say2("shares.segments.counterparties"));
       else if (sharing.history_segments === "peers")
-        lines.push(say("shares.segments.peers"));
+        lines.push(say2("shares.segments.peers"));
       else if (sharing.history_segments === "off")
         lines.push(
-          sharing.record_at_completion === "counterparty" ? `${say("shares.segments.off")} ${say("shares.segments.off.sealed")}` : say("shares.segments.off")
+          sharing.record_at_completion === "counterparty" ? `${say2("shares.segments.off")} ${say2("shares.segments.off.sealed")}` : say2("shares.segments.off")
         );
       else unstated.push("segments");
       if (sharing.exchange_corroboration === void 0)
         unstated.push("corroboration");
       else if (sharing.exchange_corroboration)
-        lines.push(say("shares.corroboration.on"));
+        lines.push(say2("shares.corroboration.on"));
       if (sharing.record_at_completion === void 0) unstated.push("completion");
       else
         lines.push(
-          say(
+          say2(
             sharing.record_at_completion === "counterparty" ? "shares.completion.on" : "shares.completion.off"
           )
         );
       if (sharing.adjudications === void 0) unstated.push("adjudications");
       else
         lines.push(
-          say(
+          say2(
             sharing.adjudications === "deliver_to_subjects" ? "shares.adjudications.on" : "shares.adjudications.off"
           )
         );
       if (sharing.adjudicate_differing_twins === void 0)
         unstated.push("twins");
       else if (sharing.adjudicate_differing_twins)
-        lines.push(say("shares.twins.on"));
+        lines.push(say2("shares.twins.on"));
       if (sharing.witnesses === void 0) unstated.push("witnesses");
       else
         lines.push(
-          sharing.witnesses.length > 0 ? say("shares.witnesses", { witnesses: sharing.witnesses.join(", ") }) : say("shares.witnesses.none")
+          sharing.witnesses.length > 0 ? say2("shares.witnesses", { witnesses: sharing.witnesses.join(", ") }) : say2("shares.witnesses.none")
         );
-      if (sharing.history_segments !== void 0) lines.push(say("shares.never"));
+      if (sharing.history_segments !== void 0) lines.push(say2("shares.never"));
       else if (sharing.stranger_safe === void 0) unstated.push("never");
       if (unstated.length > 0)
         lines.push(
-          unstated.length === 1 ? say("shares.unstated.one", {
-            item: say(`shares.unstated.${unstated[0]}`)
-          }) : say("shares.unstated", {
-            items: unstated.map((k) => say(`shares.unstated.${k}`)).join("; ")
+          unstated.length === 1 ? say2("shares.unstated.one", {
+            item: say2(`shares.unstated.${unstated[0]}`)
+          }) : say2("shares.unstated", {
+            items: unstated.map((k) => say2(`shares.unstated.${k}`)).join("; ")
           })
         );
       shares = el13(
         "section",
         { class: "cvh-shares", "data-history": "shares" },
-        el13("h2", null, say("shares.heading")),
+        el13("h2", null, say2("shares.heading")),
         el13("ul", null, ...lines.map((l) => el13("li", null, l))),
         el13(
           "p",
           { class: "cvh-note" },
-          say("shares.as_of", { at: minuteOf(built) })
+          say2("shares.as_of", { at: minuteOf(built) })
         )
       );
     }
@@ -33968,18 +33971,18 @@ ${pad.repeat(depth)}`;
       const signedRows = states.filter(
         (s) => s === "failed" || s === "passed"
       ).length;
-      const sealLine = sealState === "failed" ? failedRows > 0 && failedRows < signedRows ? say("seal.second.some_failed", {
+      const sealLine = sealState === "failed" ? failedRows > 0 && failedRows < signedRows ? say2("seal.second.some_failed", {
         k: String(failedRows),
         n: String(signedRows)
-      }) : say("slot.failed") : sealState === "none" ? say("slot.second.none") : sealState === "not_checked" ? say("slot.unchecked") : say("seal.second.rows");
+      }) : say2("slot.failed") : sealState === "none" ? say2("slot.second.none") : sealState === "not_checked" ? say2("slot.unchecked") : say2("seal.second.rows");
       seal = el13(
         "section",
         { class: "cvh-seal", "data-history": "seal" },
-        drawRows && lockChecked ? el13("p", { class: "cvh-seal-title" }, say("seal.title")) : null,
+        drawRows && lockChecked ? el13("p", { class: "cvh-seal-title" }, say2("seal.title")) : null,
         drawRows && lockChecked ? el13(
           "p",
           null,
-          say(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals")
+          say2(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals")
         ) : null,
         el13(
           "p",
@@ -33988,13 +33991,13 @@ ${pad.repeat(depth)}`;
             "data-filled": "no",
             "data-state": sealState
           },
-          el13("span", { class: "cvh-stamp-name" }, say("seal.second.label")),
+          el13("span", { class: "cvh-stamp-name" }, say2("seal.second.label")),
           el13("span", { class: "cvh-stamp-line" }, sealLine)
         ),
         directory !== void 0 ? el13(
           "p",
           { class: "cvh-note", "data-history": "directory" },
-          say("seal.directory", { directory })
+          say2("seal.directory", { directory })
         ) : null
       );
     }
@@ -34006,7 +34009,7 @@ ${pad.repeat(depth)}`;
     const panel = el13(
       "details",
       checkedAttrs,
-      el13("summary", null, say("checked.heading")),
+      el13("summary", null, say2("checked.heading")),
       el13(
         "ul",
         null,
@@ -34014,14 +34017,14 @@ ${pad.repeat(depth)}`;
           (c) => el13(
             "li",
             { class: "cvh-check", "data-status": c.status },
-            c.unregistered ? say("check.line.unregistered", {
-              status: say(`status.${c.status}`),
-              name: say(`check.${c.id}`),
+            c.unregistered ? say2("check.line.unregistered", {
+              status: say2(`status.${c.status}`),
+              name: say2(`check.${c.id}`),
               n: String(c.unregistered.n),
               at: minuteOf(c.unregistered.at)
-            }) : say("check.line", {
-              status: say(`status.${c.status}`),
-              name: say(`check.${c.id}`)
+            }) : say2("check.line", {
+              status: say2(`status.${c.status}`),
+              name: say2(`check.${c.id}`)
             })
           )
         )
@@ -34030,7 +34033,7 @@ ${pad.repeat(depth)}`;
       checks.some((c) => c.status === "pass" || c.status === "fail") ? el13(
         "p",
         { class: "cvh-note" },
-        where === "page" ? say("checked.where.page", { by: checkedBy }) : say("checked.where.builder", {
+        where === "page" ? say2("checked.where.page", { by: checkedBy }) : say2("checked.where.builder", {
           at: minuteOf(built),
           by: checkedBy
         })
@@ -34306,9 +34309,9 @@ ${pad.repeat(depth)}`;
     const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
     return month === 2 && leap ? 29 : DAYS[month - 1] ?? 31;
   }
-  function cardTime(text2) {
-    const m = typeof text2 === "string" ? TIME.exec(text2) : null;
-    if (!m) throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text2)}`);
+  function cardTime(text3) {
+    const m = typeof text3 === "string" ? TIME.exec(text3) : null;
+    if (!m) throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
     const t = {
       y: +m[1],
       mo: +m[2],
@@ -34318,7 +34321,7 @@ ${pad.repeat(depth)}`;
       s: +m[6]
     };
     if (t.y < 1 || t.mo < 1 || t.mo > 12 || t.d < 1 || t.d > daysIn(t.y, t.mo) || t.h > 23 || t.mi > 59 || t.s > 59)
-      throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text2)}`);
+      throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
     return t;
   }
   var time = cardTime;
@@ -34465,9 +34468,9 @@ ${pad.repeat(depth)}`;
       return { outcome: "undecided", detail: null };
     return { outcome: "held", detail: null };
   }
-  function zero(parts) {
+  function zero(parts2) {
     const t = { of: 0 };
-    for (const p of parts) t[p] = 0;
+    for (const p of parts2) t[p] = 0;
     return t;
   }
   function bandOrder(a, b) {
@@ -34481,7 +34484,7 @@ ${pad.repeat(depth)}`;
   function counts(deals, window, anchor, derivation) {
     const v3 = shelf(derivation);
     const t = {};
-    for (const [name, parts] of talliesOf(derivation)) t[name] = zero(parts);
+    for (const [name, parts2] of talliesOf(derivation)) t[name] = zero(parts2);
     if (derivation !== DERIVATION) t["unpriced"] = zero(OUTCOMES);
     const bands = {};
     const order = [];
@@ -34571,10 +34574,10 @@ ${pad.repeat(depth)}`;
   function policyWindow(w) {
     return windowForm(w) && (own(w, "all") || Number.isInteger(w.months) && w.months <= MAX_COUNT);
   }
-  function tallyForm(t, parts) {
+  function tallyForm(t, parts2) {
     if (!isObj8(t)) return false;
     const k = keys(t);
-    if (!subset(parts, k) || !subset(k, parts.concat(["of"]))) return false;
+    if (!subset(parts2, k) || !subset(k, parts2.concat(["of"]))) return false;
     return k.every((x) => isNumber(t[x]));
   }
   function cardForm(card2, derivation) {
@@ -34590,7 +34593,7 @@ ${pad.repeat(depth)}`;
     if (typeof card2.since !== "string" || !MONTH.test(card2.since)) return false;
     if (!windowForm(card2.window)) return false;
     if (!talliesOf(derivation).every(
-      ([name, parts]) => tallyForm(card2[name], parts)
+      ([name, parts2]) => tallyForm(card2[name], parts2)
     ))
       return false;
     if (derivation !== DERIVATION && !tallyForm(card2.unpriced, OUTCOMES))
@@ -34650,17 +34653,17 @@ ${pad.repeat(depth)}`;
   function sum(list2, f) {
     return list2.reduce((s, x) => s + f(x), 0);
   }
-  function partitions(t, parts) {
-    return own(t, "of") && sum(parts, (p) => t[p]) === t.of;
+  function partitions(t, parts2) {
+    return own(t, "of") && sum(parts2, (p) => t[p]) === t.of;
   }
   function denominator(card2, derivation) {
     const v3 = shelf(derivation);
-    for (const [name, parts] of talliesOf(derivation)) {
+    for (const [name, parts2] of talliesOf(derivation)) {
       const t = card2[name];
       if (!own(t, "of")) return false;
       if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times") {
         if (t.count > t.of) return false;
-      } else if (!partitions(t, parts)) return false;
+      } else if (!partitions(t, parts2)) return false;
     }
     const counted2 = card2.in_window.counted;
     if (["class_missing", "outcomes", "roles", "happened"].some(
@@ -35132,10 +35135,10 @@ ${pad.repeat(depth)}`;
   function renderHistoryViewModel(model, host) {
     const doc = host.L0.ownerDocument;
     ensureStyles(doc);
-    const parts = historyModuleCardParts(moduleCard(model));
-    host.L0.appendChild(historyElementToDom(parts.L0, doc));
-    host.L1.appendChild(historyElementToDom(parts.L1, doc));
-    host.L2.appendChild(historyElementToDom(parts.L2, doc));
+    const parts2 = historyModuleCardParts(moduleCard(model));
+    host.L0.appendChild(historyElementToDom(parts2.L0, doc));
+    host.L1.appendChild(historyElementToDom(parts2.L1, doc));
+    host.L2.appendChild(historyElementToDom(parts2.L2, doc));
     host.L0.setAttribute("data-history-state", model.state);
     host.L0.setAttribute("data-history-copy", model.copy.value);
   }
@@ -35147,6 +35150,389 @@ ${pad.repeat(depth)}`;
     buildModel: buildHistoryViewModel,
     render(model, host) {
       renderHistoryViewModel(model, host);
+    }
+  });
+
+  // src/wording/history-selection.en.json
+  var history_selection_en_default = {
+    wording_pack_version: "0",
+    id: "capsuleviewer.history-selection.wording/v0",
+    locale: "en",
+    provenance: {
+      _comment: "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match). The lines that said each receipt has its own sealed record or is sealed in this file (hero.label, seal.text, proof.line) are reworded: the module checks that each carried copy is the one the signed pick sealed by digest, not that the copy has a signature of its own. Sherlock2's wording check (buzz 9f0948db): unverified.text gives a reason and a next step; seal.gloss is the one gloss on the first Sealed; row.date puts UTC on each row's date (a sent copy prints UTC, D1 of #556). Sherlock2 (buzz 1d5ca318): refused.text gives a next step; seal.sub points to For checkers.",
+      muse_commit: "origin/main of actionstate-muse on 2026-11-28 (wording/history.json)"
+    },
+    entries: {
+      "page.title": "History",
+      "module.title": "History",
+      "header.kind": "History",
+      "header.by": "Shared by the holder of this file",
+      "header.for": "For {recipient}, as the holder stated it",
+      "header.line.one": "{n} receipt picked \xB7 {period}",
+      "header.line.other": "{n} receipts picked \xB7 {period}",
+      "header.shared": "SHARED COPY",
+      "hero.label.one": "receipt, bound to the holder's signed pick",
+      "hero.label.other": "receipts, each bound to the holder's signed pick",
+      "hero.scope": "Picked by the holder \xB7 no items, names, addresses or prices in this copy",
+      "chip.steps.one": "{n} with steps recorded",
+      "chip.steps.other": "{n} with steps recorded",
+      "chip.failed.one": "{n} with a failed step recorded",
+      "chip.failed.other": "{n} with a failed step recorded",
+      "chip.deliveries": "Deliveries not confirmed by buyers",
+      "panel.deals": "The receipts",
+      "row.steps": "steps recorded",
+      "row.failed": "steps recorded \xB7 a step failed",
+      "row.later": "later steps exist, per the holder",
+      "row.date.unknown": "date not in this copy",
+      "callout.heading": "What this does not show",
+      "callout.pick.one": "The holder picked this receipt; it is not every receipt.",
+      "callout.pick.other": "The holder picked these {n} receipts; they are not every receipt.",
+      "callout.steps": "\u201CSteps recorded\u201D is the holder's own record. It does not say a sale went through: no buyer confirmed delivery in this copy.",
+      "callout.withheld": "Items, categories, names, addresses and prices are not in this copy.",
+      "callout.rating": "Not a rating.",
+      "seal.stamp": "SHARED",
+      "seal.heading": "The holder's pick",
+      "seal.text.one": "This receipt is carried in this file exactly as the holder's signed pick sealed it.",
+      "seal.text.other": "Each receipt is carried in this file exactly as the holder's signed pick of these {n} sealed it.",
+      "seal.sub": "For checkers, below, says how to check this copy.",
+      "refused.heading": "This file does not match what the holder picked",
+      "refused.text": "No receipts are shown from it. Ask the holder to send the file again.",
+      "proof.chip": "\u{1F50F}",
+      "proof.line": "copy {id}\u2026 \xB7 as the pick sealed it",
+      "unverified.heading": "This page could not confirm this file",
+      "unverified.text": "Its signature or proof did not check on this page, so no receipts are shown from it. For checkers, below, says how to check it yourself.",
+      "seal.gloss": "Sealed: signed when it was made.",
+      "row.date": "{date} UTC"
+    }
+  };
+
+  // src/history-selection-module.ts
+  var HISTORY_SELECTION_MODULE_ID = "capsuleviewer.history-selection/v0";
+  var HISTORY_SELECTION_EXTENSION = "x-history-selection/v0";
+  var historySelectionStyles = `/* The History (actionstate-muse#207, on the #203 report design): header, hero, rows, the
+   callout, the seal. One column under 900px, two above. Scoped to the module's own data
+   attributes, so it never restyles the core's banner or checks. */
+[data-hs="page"]{--h-ink:#1f2733;--h-mut:#6b7482;--h-line:#e3ded3;--h-card:#fff;--h-ok:#1f8a5b;color:var(--h-ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1000px;overflow-wrap:anywhere}
+[data-hs="page"]>section{background:var(--h-card);border:1px solid var(--h-line);border-radius:14px;padding:16px;margin:12px 0;break-inside:avoid}
+[data-hs="page"] h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--h-mut);margin:0 0 10px}
+[data-hs="header"]{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px;margin:4px 0 10px}
+[data-hs="header"] p{margin:0}
+[data-hs="kind"]{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--h-mut);text-transform:uppercase}
+[data-hs="by"]{font-weight:700}
+[data-hs="line"],[data-hs="for"]{font-size:13px;color:var(--h-mut)}
+[data-hs="shared"]{font-size:11px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:999px;background:#e6efff;color:#2459b8}
+[data-hs="hero"] p{margin:0}
+[data-hs="count"]{font-size:40px;font-weight:800;line-height:1.05}
+[data-hs="label"]{font-size:17px;font-weight:650;margin-top:6px!important}
+[data-hs="scope"]{color:var(--h-mut);font-size:13px}
+[data-hs="chips"]{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+[data-hs="chips"] span{font-size:12px;background:#f1efe9;border-radius:8px;padding:4px 8px}
+[data-hs="rows"]{list-style:none;margin:0;padding:0}
+[data-hs="row"]{padding:8px 0;border-top:1px solid var(--h-line)}
+[data-hs="row"]:first-child{border-top:0}
+[data-hs="later"]{color:var(--h-mut);font-size:13px}
+[data-hs="callout"]{border-left:4px solid #2f6fdf!important}
+[data-hs="callout"] p{margin:4px 0}
+[data-hs="seal"]{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+[data-hs="stamp"]{flex:none;width:104px;height:104px;border:3px solid #4a5a75;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#4a5a75;transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
+[data-hs="sealWords"] p{margin:0 0 6px}
+[data-hs="note"]{font-size:13px;color:var(--h-mut)}
+details[data-hs="proof"]{display:inline;border:0;padding:0}
+details[data-hs="proof"] summary{display:inline;list-style:none;cursor:pointer;font-size:11px;color:var(--h-mut);border:1px solid var(--h-line);border-radius:6px;padding:0 5px;margin-left:4px;font-weight:400}
+details[data-hs="proof"] summary::-webkit-details-marker{display:none}
+details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-monospace,Menlo,monospace;color:#4a5a75;background:#f3f5f9;border-radius:6px;padding:5px 7px;white-space:normal;overflow-wrap:anywhere;font-weight:400}
+[data-hs="refused"] h2{color:#a3341a;font-size:17px;margin:0 0 6px}
+@media (min-width:900px){[data-hs="page"]{column-count:2;column-gap:20px}[data-hs="header"]{column-span:all}[data-hs="page"]>section{margin-top:0}}
+@media print{[data-hs="page"]{column-count:1}details[data-hs="proof"] code{display:none}}
+@media (prefers-color-scheme:dark){[data-hs="page"]{--h-ink:#e7e9ee;--h-mut:#a0a7b3;--h-line:#38383d;--h-card:#1d1d21}[data-hs="chips"] span{background:#26262b}details[data-hs="proof"] code{background:#26262b;color:#c4cbe0}}
+`;
+  var DEAL_ID = /^deal-[0-9a-f]{16}$/u;
+  var HEX647 = /^[0-9a-f]{64}$/u;
+  var BLOCK2 = `/extensions/${HISTORY_SELECTION_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
+  var MONTHS2 = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ];
+  var HISTORY_SELECTION_MANIFEST = Object.freeze({
+    spec_version: "aac.presentation-manifest/v0",
+    id: HISTORY_SELECTION_MODULE_ID,
+    presentation_api: "aac.presentation-api/v0",
+    runtime_min: "0.1.0",
+    trust_class: "trusted-executable",
+    requires: {
+      bundle_kind: "evidence-bundle/v2",
+      extensions: { required: [HISTORY_SELECTION_EXTENSION] }
+    },
+    forbids: {
+      profiles: [
+        "spec_version:report/v1",
+        "spec_version:evaluation-summary/v1",
+        "result_version:evidence-result-v0"
+      ],
+      extensions: ["composed/v1", "x-deal-v0", "x-standard-history/v0"]
+    },
+    audiences: ["*"],
+    formats: ["html"],
+    fallback: false,
+    priority: 1,
+    executable: {
+      carrier: "core-runtime",
+      style_sha256: [
+        "368715139a6c08017d9ed53b77a03f2dbc417c003c4c29d8bc7e6f3043505f5b"
+      ]
+    }
+  });
+  var isObj9 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var has2 = (o, k) => isObj9(o) && Object.prototype.hasOwnProperty.call(o, k);
+  var isCount2 = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  var pointer2 = (k) => k.replace(/~/gu, "~0").replace(/\//gu, "~1");
+  var text2 = (v) => new TextDecoder().decode(jcs(v));
+  var timeOf2 = (r) => isObj9(r) && typeof r["timestamp"] === "string" && !Number.isNaN(Date.parse(r["timestamp"])) ? r["timestamp"] : void 0;
+  var payloadDisclosed = (copy) => {
+    const d = isObj9(copy["disclosures"]) ? copy["disclosures"] : {};
+    return Object.values(d).some((v) => isObj9(v) && Object.keys(v).length > 0);
+  };
+  function sealedPick(context) {
+    if (typeof context.root !== "string") return void 0;
+    const r = context.resolvedDisclosures.get(context.root)?.["agent_input"];
+    return r !== void 0 && r.state === "disclosed" ? r.payload : void 0;
+  }
+  async function buildHistorySelectionModel(context) {
+    if (!bundleVerified(context.verification)) return { state: "unverified" };
+    if ((await readerCardSignature(context)).status !== "PASS")
+      return { state: "unverified" };
+    const refused = { state: "refused" };
+    try {
+      const ext = context.bundle["extensions"];
+      const block = has2(ext, HISTORY_SELECTION_EXTENSION) ? ext[HISTORY_SELECTION_EXTENSION] : void 0;
+      const sealed = sealedPick(context);
+      if (!isObj9(block) || !isObj9(sealed) || sealed["type"] !== "history_selection" || sealed["profile"] !== HISTORY_SELECTION_EXTENSION || block["selection_record"] !== context.root || sealed["audience"] !== "history" || !Array.isArray(sealed["selection"]) || sealed["selection"].length === 0 || text2(block["selection"]) !== text2(sealed["selection"]))
+        return refused;
+      const carried = isObj9(block["deals"]) ? block["deals"] : {};
+      const seen = /* @__PURE__ */ new Set();
+      const rows = [];
+      for (const [i, entry] of sealed["selection"].entries()) {
+        if (!isObj9(entry) || !DEAL_ID.test(String(entry["deal_id"])) || !HEX647.test(String(entry["bundle_digest"])) || !isCount2(entry["steps_after_checkpoint"]) || seen.has(entry["deal_id"]))
+          return refused;
+        const id = entry["deal_id"];
+        seen.add(id);
+        const copy = carried[id];
+        if (!isObj9(copy) || copy["bundle_kind"] !== "evidence-bundle/v2" || copy["bundle_version"] !== "2" || await jsonDigest(copy) !== entry["bundle_digest"] || payloadDisclosed(copy))
+          return refused;
+        const records = Array.isArray(copy["records"]) ? copy["records"].filter(isObj9) : [];
+        const times = records.map(timeOf2).filter((t) => t !== void 0).sort((a, b) => Date.parse(a) - Date.parse(b));
+        const at = times[0];
+        rows.push({
+          deal_digest: {
+            value: entry["bundle_digest"],
+            src: {
+              record: context.root,
+              path: `/agent_input/selection/${i}/bundle_digest`
+            }
+          },
+          ...at === void 0 ? {} : {
+            at: {
+              value: at,
+              src: { bundle: `${BLOCK2}/deals/${pointer2(id)}/records` }
+            }
+          },
+          recorded: records.length > 0,
+          failed: records.some(
+            (r) => isObj9(r["effect"]) && r["effect"]["status"] === "failed"
+          ),
+          later: entry["steps_after_checkpoint"] > 0
+        });
+      }
+      if (Object.keys(carried).some((d) => !seen.has(d))) return refused;
+      rows.sort(
+        (a, b) => a.at === void 0 ? b.at === void 0 ? 0 : 1 : b.at === void 0 ? -1 : Date.parse(a.at.value) - Date.parse(b.at.value)
+      );
+      const recipient = typeof sealed["recipient"] === "string" ? sealed["recipient"].trim() : "";
+      return {
+        state: "pick",
+        rows,
+        ...recipient === "" ? {} : {
+          recipient: {
+            value: recipient,
+            src: {
+              record: context.root,
+              path: "/agent_input/recipient"
+            }
+          }
+        }
+      };
+    } catch {
+      return refused;
+    }
+  }
+  function historySelectionModelJson(model) {
+    return `${JSON.stringify(model, null, 2)}
+`;
+  }
+  var WORDS = history_selection_en_default.entries;
+  var say = (key, values = {}) => {
+    const t = WORDS[key];
+    if (t === void 0) throw new Error(`history-selection: no word for ${key}`);
+    return t.replace(
+      /\{(\w+)\}/gu,
+      (whole, name) => Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole
+    );
+  };
+  var plural = (key, n, values = {}) => say(`${key}.${n === 1 ? "one" : "other"}`, { n, ...values });
+  var parts = (iso) => {
+    const d = new Date(iso);
+    return {
+      month: MONTHS2[d.getUTCMonth()],
+      day: d.getUTCDate(),
+      year: d.getUTCFullYear()
+    };
+  };
+  var periodText = (rows) => {
+    const times = rows.map((r) => r.at?.value).filter((t) => t !== void 0).sort((a2, b2) => Date.parse(a2) - Date.parse(b2));
+    if (times.length === 0) return "";
+    const a = parts(times[0]);
+    const b = parts(times[times.length - 1]);
+    if (a.year !== b.year) return `${a.month} ${a.year}\u2013${b.month} ${b.year}`;
+    return `${a.month === b.month ? "" : `${a.month}\u2013`}${b.month} ${b.year}`;
+  };
+  var STYLE_ID = "history-selection-css";
+  function renderHistorySelectionModel(model, host) {
+    const doc = host.L0.ownerDocument;
+    if (doc.head !== null && doc.getElementById(STYLE_ID) === null) {
+      const style = doc.createElement("style");
+      style.id = STYLE_ID;
+      style.textContent = historySelectionStyles;
+      doc.head.appendChild(style);
+    }
+    const el14 = (tag, content, name) => {
+      const node = doc.createElement(tag);
+      if (content !== void 0) node.textContent = content;
+      if (name !== void 0) node.dataset["hs"] = name;
+      return node;
+    };
+    const page = el14("div", void 0, "page");
+    page.dataset["historySelectionState"] = model.state;
+    host.L0.setAttribute(
+      "data-history-selection-module",
+      HISTORY_SELECTION_MODULE_ID
+    );
+    if (model.state !== "pick") {
+      const refused = el14("section", void 0, "refused");
+      refused.append(
+        el14(
+          "h2",
+          say(
+            model.state === "unverified" ? "unverified.heading" : "refused.heading"
+          )
+        ),
+        el14(
+          "p",
+          say(model.state === "unverified" ? "unverified.text" : "refused.text")
+        )
+      );
+      page.append(refused);
+      host.L0.append(page);
+      return;
+    }
+    const rows = model.rows ?? [];
+    const n = rows.length;
+    const header = el14("header", void 0, "header");
+    const lead = el14("div");
+    lead.append(
+      el14("p", say("header.kind"), "kind"),
+      el14("p", say("header.by"), "by"),
+      el14("p", plural("header.line", n, { period: periodText(rows) }), "line")
+    );
+    if (model.recipient !== void 0)
+      lead.append(
+        el14("p", say("header.for", { recipient: model.recipient.value }), "for")
+      );
+    header.append(lead, el14("p", say("header.shared"), "shared"));
+    page.append(header);
+    const hero = el14("section", void 0, "hero");
+    hero.append(
+      el14("p", String(n), "count"),
+      el14("p", plural("hero.label", n), "label"),
+      el14("p", say("hero.scope"), "scope")
+    );
+    const chips = el14("div", void 0, "chips");
+    const recorded = rows.filter((r) => r.recorded).length;
+    const failed3 = rows.filter((r) => r.failed).length;
+    chips.append(el14("span", plural("chip.steps", recorded)));
+    if (failed3 > 0) chips.append(el14("span", plural("chip.failed", failed3)));
+    chips.append(el14("span", say("chip.deliveries")));
+    hero.append(chips);
+    page.append(hero);
+    const deals = el14("section", void 0, "deals");
+    deals.append(el14("h3", say("panel.deals")));
+    const list2 = el14("ul", void 0, "rows");
+    for (const r of rows) {
+      const li = el14("li", void 0, "row");
+      const day = r.at === void 0 ? say("row.date.unknown") : say("row.date", {
+        date: `${parts(r.at.value).month} ${parts(r.at.value).day}`
+      });
+      li.append(
+        el14("b", day, "date"),
+        doc.createTextNode(" \xB7 "),
+        el14(
+          "span",
+          r.recorded ? r.failed ? say("row.failed") : say("row.steps") : "",
+          "steps"
+        )
+      );
+      if (r.later) li.append(el14("span", ` \xB7 ${say("row.later")}`, "later"));
+      const proof = el14("details", void 0, "proof");
+      proof.append(
+        el14("summary", say("proof.chip")),
+        el14("code", say("proof.line", { id: r.deal_digest.value.slice(0, 12) }))
+      );
+      li.append(proof);
+      list2.append(li);
+    }
+    deals.append(list2);
+    page.append(deals);
+    const callout = el14("section", void 0, "callout");
+    callout.append(
+      el14("h3", say("callout.heading")),
+      el14("p", plural("callout.pick", n)),
+      el14("p", say("callout.steps")),
+      el14("p", say("callout.withheld")),
+      el14("p", say("callout.rating"))
+    );
+    page.append(callout);
+    const seal = el14("section", void 0, "seal");
+    const stamp = el14("div", void 0, "stamp");
+    stamp.append(el14("span", say("seal.stamp")));
+    const words = el14("div", void 0, "sealWords");
+    words.append(
+      el14("h3", say("seal.heading")),
+      el14("p", say("seal.gloss"), "gloss"),
+      el14("p", plural("seal.text", n)),
+      el14("p", say("seal.sub"), "note")
+    );
+    seal.append(stamp, words);
+    page.append(seal);
+    host.L0.append(page);
+  }
+  var historySelectionModule = Object.freeze({
+    manifest: HISTORY_SELECTION_MANIFEST,
+    canRender(context) {
+      const ext = context.bundle["extensions"];
+      return has2(ext, HISTORY_SELECTION_EXTENSION);
+    },
+    buildModel: buildHistorySelectionModel,
+    render(model, host) {
+      renderHistorySelectionModel(model, host);
     }
   });
   return __toCommonJS(browser_exports2);
