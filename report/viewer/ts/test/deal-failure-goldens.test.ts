@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+/**
+ * capsule-viewer#557: what a buyer gets from a deal receipt that does not
+ * verify. The copies are the buyer-paid fixture with one edit each
+ * (tests/testdata/deal-v1/failures/, with capsulectl's own verify answer for
+ * each): a step edited after sealing, a step dropped from the log, and the
+ * other side's signed agreement with a flipped signature. The page refuses
+ * such a copy (docs/design/receipt-view-model.md, the tamper tests), so these
+ * are the refusal page with the deal notice above AAC's banner, drawn by the
+ * real runtime and checked in as HTML and as 390 and 1280 px screenshots under
+ * tests/goldens/. The bad-witness page, which does reach the receipt, is drawn
+ * by js-tests/receipt_deal_v1_surface.test.js with the other deal goldens.
+ *
+ * The HTML is compared without a browser; the PNGs are drawn in Chrome or
+ * Chromium and only their width is checked (fonts differ between machines).
+ * Regenerate with
+ *   UPDATE_GOLDENS=1 npx vitest run test/deal-failure-goldens.test.ts
+ */
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  createPresentationRegistry,
+  renderEvidenceGraph,
+} from "../src/evidence-graph-view.js";
+import { receiptModules } from "../src/receipt.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+
+type Obj = Record<string, unknown>;
+const ROOT = resolve(process.cwd(), "..");
+const FAILURES = join(ROOT, "tests", "testdata", "deal-v1", "failures");
+const GOLDENS = join(ROOT, "tests", "goldens");
+const UPDATE = process.env.UPDATE_GOLDENS === "1";
+const json = (path: string): Obj =>
+  JSON.parse(readFileSync(path, "utf8")) as Obj;
+const OFFER = json(
+  join(
+    ROOT,
+    "tests",
+    "testdata",
+    "deal-v1",
+    "buyer-paid",
+    "keep-copy.offer.json",
+  ),
+);
+
+/** The golden pages: file name, fixture, and the one cause line each must show. */
+const PAGES = [
+  {
+    name: "tampered",
+    fixture: "tampered",
+    cause: "A step was changed after it was sealed.",
+  },
+  {
+    name: "missing-step",
+    fixture: "missing-step",
+    cause: "A step is missing from the log.",
+  },
+  {
+    name: "failed-countersign",
+    fixture: "failed-countersign",
+    cause: "The seller's signed agreement didn't verify.",
+  },
+] as const;
+const UNCLEAR = "The steps don't line up: one may be missing or changed.";
+
+const SHELL_STYLE = /<style>([\s\S]*?)<\/style>/.exec(
+  readFileSync(resolve(process.cwd(), "src", "emitter-shell.html"), "utf8"),
+)![1]!;
+
+async function draw(fixture: string): Promise<{
+  root: HTMLElement;
+  html: string;
+}> {
+  document.head.innerHTML = "";
+  document.body.innerHTML = "";
+  const registry = createPresentationRegistry();
+  for (const module of receiptModules()) registry.register(module);
+  const root = document.createElement("div");
+  root.id = "app";
+  document.body.append(root);
+  await renderEvidenceGraph(
+    json(join(FAILURES, `${fixture}.bundle.json`)),
+    root,
+    undefined,
+    {
+      depth: "L0",
+      registry,
+      verifierReport: json(join(FAILURES, `${fixture}.verify.json`)),
+      dealOffer: OFFER,
+    },
+  );
+  const styles = [...document.head.querySelectorAll("style")]
+    .map((e) => e.outerHTML)
+    .join("");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style>${SHELL_STYLE}</style>${styles}</head><body>${root.outerHTML}</body></html>\n`;
+  return { root, html };
+}
+
+const text = (root: HTMLElement): string => root.textContent ?? "";
+const causes = (root: HTMLElement): string[] =>
+  [...root.querySelectorAll("[data-deal-failure-cause]")].map(
+    (e) => e.textContent ?? "",
+  );
+
+describe("a deal receipt that does not verify, as the real page draws it (#557)", () => {
+  for (const page of PAGES) {
+    it(`${page.name}: the page is refused, and the first screen says the record can't be trusted and why`, async () => {
+      const { root } = await draw(page.fixture);
+      // The notice is the first thing on the page, above AAC's banner, and the receipt is not drawn.
+      const notice = root.firstElementChild as HTMLElement;
+      expect(notice.hasAttribute("data-deal-failure")).toBe(true);
+      expect(
+        notice.querySelector("[data-deal-failure-headline]")?.textContent,
+      ).toBe("This record can't be trusted");
+      expect(causes(root)).toEqual([page.cause]);
+      expect(
+        notice.querySelector("[data-deal-failure-next]")?.textContent,
+      ).toBe("Ask for the file again and open it here.");
+      expect(root.querySelector("[data-receipt-surface]")).toBeNull();
+      expect(text(root)).toContain("did not verify: do not rely on it");
+      // No settled word, no Yes, no Done seal, no verified stamp anywhere on the page.
+      expect(text(root)).not.toMatch(/Settled|\bYes\b|\bDone\b|Verified/);
+      expect(root.querySelector("[data-seal],[data-mood]")).toBeNull();
+      expect(
+        root.querySelector(
+          '[data-stamp-state="filled"],[data-trust-state="met"]',
+        ),
+      ).toBeNull();
+      // Nothing above Technical details names a tool or a command.
+      expect(notice.textContent).not.toMatch(/capsulectl|agent-action-capsule/);
+    });
+  }
+
+  it("the other side's agreement failing is said the same way in the notice and in the verifier's list: the deal report is not blamed", async () => {
+    const { root } = await draw("failed-countersign");
+    expect(text(root)).toContain(
+      "capsulectl deal verify reported that the other side's signed agreement carried in this copy does not verify.",
+    );
+    expect(text(root)).not.toContain("deal report carried outside the log");
+  });
+
+  it("a dropped step the certificate still lists names no cause: closure and membership alone say the steps don't line up, never 'missing'", async () => {
+    const { root } = await draw("dropped-step");
+    expect(causes(root)).toEqual([UNCLEAR]);
+  });
+
+  it("a failed witness time stamp in capsulectl's passing report reaches the receipt through the runtime: the receipt's own failed first screen, not the refusal notice", async () => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const dir = join(ROOT, "tests", "testdata", "deal-v1", "buyer-paid");
+    const report = json(join(dir, "keep-copy.verify.json"));
+    for (const e of report["extensions"] as Obj[])
+      if (e["kind"] === "x-deal-v1")
+        e["witnessed"] = {
+          status: "failed",
+          witness: "Action State's witness",
+        };
+    await renderEvidenceGraph(
+      json(join(dir, "keep-copy.bundle.json")),
+      root,
+      undefined,
+      { depth: "L0", registry, verifierReport: report, dealOffer: OFFER },
+    );
+    expect(root.querySelector("[data-deal-failure]")).toBeNull();
+    expect(root.querySelector("[data-receipt-surface]")).not.toBeNull();
+    expect(
+      root.querySelector("[data-top-line]")?.getAttribute("data-top-line"),
+    ).toBe("failed");
+    expect(
+      [...root.querySelectorAll("[data-failure-cause]")].map(
+        (e) => e.textContent,
+      ),
+    ).toEqual(["The witness time stamp didn't verify."]);
+  });
+
+  it("a deal receipt does not carry a notice another kind of bundle would: a verified copy has none", async () => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const dir = join(ROOT, "tests", "testdata", "deal-v1", "buyer-paid");
+    await renderEvidenceGraph(
+      json(join(dir, "keep-copy.bundle.json")),
+      root,
+      undefined,
+      {
+        depth: "L0",
+        registry,
+        verifierReport: json(join(dir, "keep-copy.verify.json")),
+        dealOffer: OFFER,
+      },
+    );
+    expect(root.querySelector("[data-deal-failure]")).toBeNull();
+    expect(root.querySelector("[data-receipt-surface]")).not.toBeNull();
+  });
+
+  describe("the checked-in goldens", () => {
+    for (const page of PAGES) {
+      it(`receipt-deal-v1-${page.name}.html is what the page draws now`, async () => {
+        const { html } = await draw(page.fixture);
+        const path = join(GOLDENS, `receipt-deal-v1-${page.name}.html`);
+        if (UPDATE) writeFileSync(path, html);
+        expect(
+          existsSync(path),
+          `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+        ).toBe(true);
+        // A plain equality: on a stale page the message is the command, not a diff of two long pages.
+        expect(
+          readFileSync(path, "utf8") === html,
+          `golden ${path} differs from what the page draws now; run with UPDATE_GOLDENS=1`,
+        ).toBe(true);
+        expect(html).not.toMatch(/<script|<link|<img|<iframe|\burl\(|@import/i);
+      });
+    }
+  });
+});
+
+function chromePath(): string | undefined {
+  return [
+    process.env.CHROME_PATH,
+    process.env.AAC_CHROMIUM_PATH,
+    chromium.executablePath(),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find((c) => c !== undefined && c !== "" && existsSync(c));
+}
+const executablePath = chromePath();
+
+// An update without Chromium would rewrite the HTML pages and leave the PNGs beside them stale.
+it.runIf(UPDATE)(
+  "UPDATE_GOLDENS=1 has a Chromium to redraw the PNGs with",
+  () => {
+    expect(
+      executablePath,
+      "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs",
+    ).toBeDefined();
+  },
+);
+
+describe.skipIf(executablePath === undefined)(
+  "the screenshots of the goldens, in headless Chromium",
+  () => {
+    let browser: Browser;
+    let dir: string;
+    beforeAll(async () => {
+      dir = mkdtempSync(join(tmpdir(), "cv-557-"));
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    });
+
+    for (const width of [390, 1280]) {
+      for (const page of PAGES) {
+        it(`${page.name} at ${width}px: the notice is on the first screen, nothing is wider than the screen`, async () => {
+          // The page the HTML golden holds, so the PNG is a screenshot of the checked-in page.
+          const { html } = await draw(page.fixture);
+          const file = join(dir, `${page.name}-${width}.html`);
+          writeFileSync(file, html);
+          const tab = await browser.newPage({
+            viewport: { width, height: 900 },
+          });
+          try {
+            await tab.emulateMedia({ media: "screen" });
+            await tab.goto(pathToFileURL(file).href);
+            await tab.evaluate("document.fonts.ready.then(() => true)");
+            const first = await tab.evaluate(() => {
+              const n = document.querySelector("[data-deal-failure]");
+              const r = n?.getBoundingClientRect();
+              return {
+                top: r?.top ?? -1,
+                bottom: r?.bottom ?? -1,
+                scrollWidth: document.documentElement.scrollWidth,
+                innerWidth: window.innerWidth,
+              };
+            });
+            // The whole notice is inside the first screen (900 px high), and the page does not scroll sideways.
+            expect(first.top).toBeGreaterThanOrEqual(0);
+            expect(first.bottom).toBeLessThanOrEqual(900);
+            expect(first.scrollWidth).toBeLessThanOrEqual(first.innerWidth);
+            const shot = await tab.screenshot();
+            const path = join(
+              GOLDENS,
+              `receipt-deal-v1-${page.name}-${width}.png`,
+            );
+            if (UPDATE) writeFileSync(path, shot);
+            expect(
+              existsSync(path),
+              `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+            ).toBe(true);
+            expect(readFileSync(path).readUInt32BE(16)).toBe(width);
+          } finally {
+            await tab.close();
+          }
+        }, 60000);
+      }
+    }
+  },
+);

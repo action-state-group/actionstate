@@ -240,7 +240,7 @@ value, and every `Sourced` value resolves:
 
 Model tests (over `buildModel`) and page tests (the full page, signatures checked) are separate;
 the existing tamper tests, which require an edited signed copy to be refused
-(`ts/test/receipt-deal-v1-item.test.ts`), stay. Fixtures: a ruled dispute (from the ARD run's
+(`ts/test/receipt-deal-v1-item.test.ts`), stay. A refused deal copy opens with a plain notice above AAC's banner ("This record can't be trusted", the cause, the next step: `ts/src/deal-failure-notice.ts`, #557), and the failure goldens (`tests/goldens/receipt-deal-v1-{tampered,missing-step,failed-countersign}.*`) are that page. Fixtures: a ruled dispute (from the ARD run's
 bundle, with a ruling only in `relied_on`, the ruling at `seq` 1 of the adjudicator's book and the
 dispute at a later `seq` of the holder's), a settled deal (new; `tests/testdata/deal-v1/keep-copy.bundle.json`
 is not settled: `settled` false, its one row `not_due`), a full adjudicator copy (`book.records`), a counterparty copy

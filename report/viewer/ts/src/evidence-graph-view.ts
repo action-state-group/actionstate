@@ -212,6 +212,13 @@ import {
   type RecordCoverageStatus,
 } from "@action-state-group/agent-action-capsule";
 
+import {
+  DEAL_FAILURE_WORDS,
+  dealFailureCauses,
+  dealHolderRole,
+  isDealReceipt,
+} from "./deal-failure-notice.js";
+
 function element(tag: string, text?: string): HTMLElement {
   const value = document.createElement(tag);
   if (text !== undefined) value.textContent = text;
@@ -1247,16 +1254,24 @@ function renderExtensionTable(
 type PageReportFailure =
   | StandaloneReportFailure
   | "verifier"
+  | "half"
   | "verdict"
   | "deal"
   | "countersign";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
 const isCapsulectlReading = (f: PageReportFailure): boolean =>
-  f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
+  f === "verifier" ||
+  f === "half" ||
+  f === "verdict" ||
+  f === "deal" ||
+  f === "countersign";
 const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   verifier:
     "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
+  // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the
+  // page never says the deal report failed when the agreement did.
+  half: "Didn't verify: capsulectl deal verify reported that the other side's signed agreement carried in this copy does not verify.",
   // An x-deal-v0 copy (CV3b): capsulectl's x-deal-v0 entry did not pass, in
   // whatever form the copy carries its report.
   deal: "Didn't verify: capsulectl deal verify reported that this deal's records did not pass.",
@@ -4201,7 +4216,9 @@ async function renderVerifiedContext(
         ...(reading?.kind === "fail"
           ? ([
               reading.why === "report"
-                ? "verifier"
+                ? reading.counterpartyHalf === "failed"
+                  ? "half"
+                  : "verifier"
                 : reading.why === "verdict"
                   ? "verdict"
                   : reading.why,
@@ -4766,6 +4783,49 @@ async function renderVerifiedContext(
     const note = element("p", PRESENTATION_REFUSALS[refusal]);
     note.dataset.refusal = refusal;
     notice(note);
+  }
+  // A deal receipt that did not verify (#557): the page is AAC's refusal and
+  // its checks, so the buyer gets the plain statement first, above the banner.
+  if (!verified && isDealReceipt(bundle)) {
+    const checks = buildVerificationPageModel(
+      bundle,
+      context.verification,
+      aacInterpreters(new Set()),
+      {
+        stamps,
+        citedSigners: false,
+        ...(context.strict === undefined ? {} : { strict: context.strict }),
+      },
+    ).checkLists;
+    const causes = dealFailureCauses({
+      failed: checks.failed,
+      halfFailed:
+        reading?.kind === "fail" &&
+        reading.why === "report" &&
+        reading.counterpartyHalf === "failed",
+      reportFailedOther: reportFailed.length > 0,
+      role: dealHolderRole(bundle),
+      words: (id) =>
+        verificationCheckWords(
+          id as VerificationCheckLists["page"][number],
+          "failed",
+          checks,
+        ),
+    });
+    const box = element("section");
+    box.dataset.dealFailure = "";
+    const headline = element("h2", DEAL_FAILURE_WORDS.headline);
+    headline.dataset.dealFailureHeadline = "";
+    box.append(headline);
+    for (const cause of causes) {
+      const line = element("p", cause);
+      line.dataset.dealFailureCause = "";
+      box.append(line);
+    }
+    const next = element("p", DEAL_FAILURE_WORDS.next);
+    next.dataset.dealFailureNext = "";
+    box.append(next);
+    root.insertBefore(box, root.firstChild);
   }
   // The interpreters this rendering actually ran (see extension-interpreters.ts):
   // the presentation header and the countersignature stamp always run; a
