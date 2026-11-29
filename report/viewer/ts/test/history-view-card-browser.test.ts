@@ -18,8 +18,7 @@ import { build } from "esbuild";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { historyViewDocument } from "../src/history-view.js";
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 function browserPath(): string | undefined {
   return [
@@ -75,7 +74,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-history-card-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: [resolve(process.cwd(), "src", "history-view.ts")],
         bundle: true,
@@ -84,7 +83,7 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       iife = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();

@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { JSDOM } from "jsdom";
 import { expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
+import { pollUntil } from "./helpers/hang-ceiling.js";
 
 /**
  * The embedded result's snippet (which go/emitter's BuildEmbeddedHTML
@@ -22,18 +23,20 @@ const hex = (value: string): string =>
   createHash("sha256").update(value, "utf8").digest("hex");
 
 async function settled(root: Element): Promise<Element> {
-  const deadline = Date.now() + 60_000;
   let last = "";
   let stable = 0;
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 15));
-    const now = root.innerHTML;
-    const done = root.querySelector('[data-page="verification"]') !== null;
-    stable = done && now === last ? stable + 1 : 0;
-    last = now;
-    if (stable >= 3) return root;
-  }
-  throw new Error("presentation did not settle");
+  await pollUntil(
+    () => {
+      const now = root.innerHTML;
+      const done = root.querySelector('[data-page="verification"]') !== null;
+      stable = done && now === last ? stable + 1 : 0;
+      last = now;
+      return stable >= 3;
+    },
+    "presentation did not settle",
+    15,
+  );
+  return root;
 }
 
 const verdicts = (root: Element): (string | null)[] =>
@@ -104,4 +107,4 @@ it("the embedded snippet renders as mount() does", async () => {
   } finally {
     page.window.close();
   }
-}, 60_000);
+});

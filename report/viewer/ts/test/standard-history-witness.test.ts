@@ -21,6 +21,7 @@ import {
 } from "../src/reader-witnesses.js";
 // @ts-expect-error a plain JS stand-in shared with the root js-tests
 import { standInContext } from "../../js-tests/aacContext.js";
+import { pollUntil } from "./helpers/hang-ceiling.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DATA = join(ROOT, "tests", "testdata", "standard-history", "witness");
@@ -497,10 +498,8 @@ describe("the reader changes their witness list on the page", () => {
       second,
       tick: () => new Promise((r) => setTimeout(r, 20)),
       // Waits for a redraw by its outcome, not by a fixed time: the check is async crypto.
-      until: async (done: () => boolean) => {
-        for (let i = 0; i < 500 && !done(); i += 1)
-          await new Promise((r) => setTimeout(r, 10));
-      },
+      until: (done: () => boolean) =>
+        pollUntil(done, "the page did not redraw as expected"),
     };
   }
 

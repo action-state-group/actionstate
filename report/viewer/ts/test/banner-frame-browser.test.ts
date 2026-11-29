@@ -10,13 +10,12 @@ import {
 } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The banner frame check in a real browser, which computes what jsdom does
 // not: pseudo-elements, and the transform and margin properties. A module
 // whose stylesheet changes how the banner reads is discarded for the
 // refusal (presentation contract section 6.2).
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 function browserPath(): string | undefined {
   return [
@@ -92,7 +91,7 @@ for (const setting of SETTINGS)
       let bundle: unknown;
 
       beforeAll(async () => {
-        browser = await chromium.launch({
+        browser = await launchChromium({
           executablePath: executablePath!,
           ...setting.launch,
         });
@@ -120,11 +119,11 @@ for (const setting of SETTINGS)
           })
         ).bundle;
         page = await browser.newPage({ deviceScaleFactor: setting.scale });
-      }, BROWSER_HOOK_TIMEOUT_MS);
+      });
 
       afterAll(async () => {
         await browser?.close();
-      }, BROWSER_HOOK_TIMEOUT_MS);
+      });
 
       // Renders the bundle with a module that draws a marker and adds `css`
       // to its region; reports whether the module's content was kept.
@@ -714,9 +713,7 @@ for (const setting of SETTINGS)
             },
           ),
         ).toBe(true);
-        await page.waitForFunction(() => scrollY === 1000, undefined, {
-          timeout: 3000,
-        });
+        await page.waitForFunction(() => scrollY === 1000);
       });
 
       it("one that shrinks a scrolling host to nothing is discarded", async () => {

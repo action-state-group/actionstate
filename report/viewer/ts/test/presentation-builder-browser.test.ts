@@ -19,9 +19,7 @@ import {
   buildPresentation,
 } from "../src/presentation-builder.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
-
-/** Launching Chromium on a loaded CI runner can exceed vitest's 10 s hook default. */
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The static packaging renders at build time; in node it needs a document.
 const host = new JSDOM();
@@ -70,7 +68,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-builder-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
         bundle: true,
@@ -96,14 +94,14 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       linkConversationsCode = links.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") {
         rmSync(directory, { recursive: true, force: true });
       }
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function open(
       file: string,
@@ -236,7 +234,7 @@ describe.skipIf(executablePath === undefined)(
       expect(opened.verify).toBe("incomplete");
       expect(opened.probeColor).toBe("rgb(1, 2, 3)");
       expect(opened.requests).toEqual([opened.document]);
-    }, 60_000);
+    });
 
     for (const name of ["report-rows-bundle.json", "result-root-bundle.json"])
       it(`${name}: the fragment URL opens with no request beyond its own document and shows what the offline file shows`, async () => {
@@ -276,7 +274,7 @@ describe.skipIf(executablePath === undefined)(
           expect(opened.verify).toBe("incomplete");
         }
         expect(b.page).toBe(a.page);
-      }, 60_000);
+      });
 
     for (const name of [
       "report-rows-bundle.json",
@@ -316,7 +314,6 @@ describe.skipIf(executablePath === undefined)(
         }
         expect(b.parsed).toBe(a.parsed);
         expect(b.text).toBe(a.text);
-      }, 120_000);
+      });
   },
-  120_000,
 );

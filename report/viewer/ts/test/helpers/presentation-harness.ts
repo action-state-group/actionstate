@@ -26,6 +26,7 @@ import {
 } from "../../src/presentation-builder.js";
 import { type DisclosureScope } from "../../src/presentation-fragment.js";
 import { sealEvidenceBundle } from "./sealed-bundle.js";
+import { WAIT_CEILING_MS } from "./hang-ceiling.js";
 
 // this file keeps the node environment and gives the embedded packaging a
 // jsdom document of its own, as result-root-emitter.test.ts does.
@@ -132,10 +133,9 @@ const done = (root: Element): boolean =>
 // ceiling (vitest.config.ts, capsule-viewer#433). It must stay below that
 // ceiling: vitest does not cancel a timed-out test, so a loop with no end of
 // its own would keep polling, and keep its page open, under the next tests.
-const SETTLE_CEILING_MS = 5 * 60_000;
 async function settled(
   root: Element,
-  ceilingMs = SETTLE_CEILING_MS,
+  ceilingMs = WAIT_CEILING_MS,
 ): Promise<Snapshot> {
   const deadline = Date.now() + ceilingMs;
   let last = "";

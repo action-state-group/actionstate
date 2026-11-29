@@ -15,12 +15,12 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // capsule-viewer#245: on a page that runs no script, a case card inside an
 // expandable row's detail row is shown when the page is opened at its
 // `#case-<case id>` address (docs/design/report-views.md "Case address").
 
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 const host = new JSDOM();
 globalThis.document = host.window.document;
 globalThis.HTMLElement = host.window.HTMLElement;
@@ -44,7 +44,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "cv-case-target-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
         bundle: true,
@@ -56,12 +56,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     for (const name of ["compliance-bundle.json"])
       it(`${name}: a card in a detail row is shown at its address, and hidden at no address`, async () => {
@@ -148,7 +148,6 @@ describe.skipIf(executablePath === undefined)(
         } finally {
           await context.close();
         }
-      }, 120_000);
+      });
   },
-  120_000,
 );

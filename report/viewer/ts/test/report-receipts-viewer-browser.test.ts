@@ -17,6 +17,7 @@ import {
   escapeJsonForHtmlScript,
 } from "../src/emitter.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // capsule-viewer#383 (CV0, CV2): a contract report that carries a deal's
 // receipt opens it with capsule-viewer's own receipt module, the script
@@ -24,8 +25,6 @@ import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 // keep copy (tests/testdata/receipt/mesh-payer-selected), so the panel shows
 // the receipt's top line and says the copy is shared, never PRIVATE
 // (Sherlock2, ops bc71ecae). Skipped where there is no Chromium.
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 function browserPath(): string | undefined {
   const candidates = [
@@ -108,7 +107,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-viewer-receipts-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: ["src/browser.ts"],
         bundle: true,
@@ -120,12 +119,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     it("opens the receipt with its top line, as a shared copy, offline and inside the page's CSP", async () => {
       expect(MANIFEST.executable.script_sha256).toBe(hex(MODULE));

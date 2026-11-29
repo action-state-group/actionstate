@@ -16,6 +16,7 @@ import {
   emitEvidenceGraphHtml,
   escapeJsonForHtmlScript,
 } from "../src/emitter.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The core on a receipt page (capsule-viewer#489) in a real browser: the
 // holder's x-deal-v1 keep copy with capsulectl's report, drawn by the page
@@ -24,8 +25,6 @@ import {
 // nothing is blocked, and the receipt's links to the core's check list open
 // it, at L0 where it starts closed and at L2. Skipped where there is no
 // Chromium.
-
-const BROWSER_HOOK_TIMEOUT_MS = 60_000;
 
 function browserPath(): string | undefined {
   const candidates = [
@@ -77,7 +76,7 @@ describe.skipIf(executablePath === undefined)(
 
     beforeAll(async () => {
       directory = mkdtempSync(join(tmpdir(), "aac-viewer-receipt-core-"));
-      browser = await chromium.launch({ executablePath: executablePath! });
+      browser = await launchChromium({ executablePath: executablePath! });
       const result = await build({
         entryPoints: ["src/browser.ts"],
         bundle: true,
@@ -89,12 +88,12 @@ describe.skipIf(executablePath === undefined)(
         write: false,
       });
       runtime = result.outputFiles[0]!.text;
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     afterAll(async () => {
       await browser?.close();
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
-    }, BROWSER_HOOK_TIMEOUT_MS);
+    });
 
     async function open(depth: "L0" | "L2"): Promise<Page> {
       const html = emitEvidenceGraphHtml(KEEP, runtime, {

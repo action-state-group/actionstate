@@ -12,6 +12,7 @@ import {
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { WAIT_CEILING_MS } from "./helpers/hang-ceiling.js";
 
 type Obj = Record<string, unknown>;
 const repo = (...parts: string[]): string =>
@@ -72,7 +73,7 @@ describe("a carried deal copy whose standalone report fails", () => {
         )
           throw new Error("the receipt has not finished opening");
       },
-      { timeout: 10_000, interval: 5 },
+      { timeout: WAIT_CEILING_MS, interval: 5 },
     );
     const panel = line.querySelector(".rcpt-panel")!;
     expect(panel.getAttribute("data-receipt-state")).toBe("unverified");

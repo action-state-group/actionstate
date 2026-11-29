@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { buildPresentation } from "../src/presentation-builder.js";
+import { pollUntil } from "./helpers/hang-ceiling.js";
 
 /**
  * capsule-viewer#291 (Terms Pack Studio PRD v5 sections 2 and 13): every
@@ -103,12 +104,11 @@ async function drawn(
   });
   try {
     const doc = dom.window.document;
-    const deadline = Date.now() + 30_000;
-    while (
-      Date.now() < deadline &&
-      doc.querySelector('[data-page="verification"]') === null
-    )
-      await new Promise((r) => setTimeout(r, 25));
+    await pollUntil(
+      () => doc.querySelector('[data-page="verification"]') !== null,
+      "the page did not draw its verification section",
+      25,
+    );
     await new Promise((r) => setTimeout(r, 200));
     expect(doc.querySelector('[data-page="verification"]')).not.toBeNull();
     banner =
@@ -128,7 +128,7 @@ describe("a report page carries its bundle and reads only that", () => {
     ) as unknown;
     expect(await htmlPage(rt, carried)).toBe(page);
     expect(await htmlPage(rt, bundle())).toBe(page);
-  }, 60_000);
+  });
 
   it("calls no network, storage or worker API while drawing, and an anyone page shows its checks with no key", async () => {
     const rt = await runtime();
@@ -139,7 +139,7 @@ describe("a report page carries its bundle and reads only that", () => {
     // is the repository's "passes with checks not run" state, exactly as in
     // report-tamper.test.ts, and not "failed" or "unable".
     expect(banner).toBe("incomplete");
-  }, 60_000);
+  });
 
   it("the page names no outward resource: no src, link, import or url() in its markup or styles", async () => {
     const rt = await runtime();
@@ -151,7 +151,7 @@ describe("a report page carries its bundle and reads only that", () => {
     );
     expect(markup).not.toMatch(/url\(\s*['"]?(?!data:)/iu);
     expect(markup).not.toMatch(/@import/iu);
-  }, 60_000);
+  });
 
   it("a page whose embedded bundle was edited fails its checks offline (they really ran)", async () => {
     const rt = await runtime();
@@ -163,7 +163,7 @@ describe("a report page carries its bundle and reads only that", () => {
     edited.records[0] = { ...edited.records[0], action_type: "decide" };
     const tampered = page.replace(json, JSON.stringify(edited));
     expect((await drawn(tampered)).banner).toBe("failed");
-  }, 60_000);
+  });
 
   it("the watcher sees a page that does reach out (control)", async () => {
     const rt = await runtime();
@@ -172,7 +172,7 @@ describe("a report page carries its bundle and reads only that", () => {
       "<script>try{fetch('x')}catch(e){}</script></body>",
     );
     expect((await drawn(page)).calls).toContain("fetch");
-  }, 60_000);
+  });
 
   it("the static packaging drops the bundle and says it is not self-verifying (why the switch refuses it)", async () => {
     const built = await buildPresentation(bundle(), {
@@ -184,5 +184,5 @@ describe("a report page carries its bundle and reads only that", () => {
     if (built.format !== "static") throw new Error("a static page expected");
     expect(built.html).not.toContain('<script type="application/json"');
     expect(built.html).toContain('data-static-notice="not-self-verifying"');
-  }, 60_000);
+  });
 });
