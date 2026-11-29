@@ -58,9 +58,10 @@ describe("H2 goldens: a headline or closing line claims only what its row says (
         .querySelector('[data-trust-row="checkpoint_signatures"]')
         ?.getAttribute("data-state"),
     ).toBe("reported");
-    expect(text(d.querySelector("[data-headline]"))).toContain(
-      "signatures not checked here",
-    );
+    // The first line claims no check (#657): it counts what the node gave and says when the log was last sealed.
+    expect(
+      d.querySelector("[data-headline]")?.getAttribute("data-claims"),
+    ).toBe("");
     expect(text(d.querySelector('[data-history="closing"]'))).toContain(
       "could not check",
     );
@@ -73,9 +74,6 @@ describe("H2 goldens: a headline or closing line claims only what its row says (
     input["checked"] = { where: "page", by: "this page" };
     const c = document.createElement("div");
     renderHistoryView(input, c);
-    expect(text(c.querySelector("[data-headline]"))).toContain(
-      "every checkpoint signature checks",
-    );
     expect(
       c
         .querySelector('[data-trust-row="checkpoint_signatures"]')
@@ -125,26 +123,40 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
       );
       if (tile !== null) expect(text(tile)).toBe("Witnessed");
     });
-    it(`${n}: the witness is named once, then "the witness"`, () => {
-      const t = text(golden(n));
+    it(`${n}: the witness is named once, then "the witness"; Action State's own only on a key mark`, () => {
+      const d = golden(n);
+      const t = text(d);
+      const own = [...d.querySelectorAll("[data-witness-mention]")].filter(
+        (e) => e.getAttribute("data-witness-own") === "true",
+      );
+      // The name is a string the node supplies, so the page never calls a witness Action State's own from it: the
+      // domain follows a mention only when the directory's key mark is on that very mention (Sherlock2, #619; #638).
       expect(
-        t.match(/witness\.agentactioncapsule\.org/gu)?.length ?? 0,
-      ).toBeLessThanOrEqual(1);
-      // The name is a string the node supplies, so the page never calls a witness Action State's own (Sherlock2, #619).
-      expect(t).not.toContain("Action State's witness");
+        t.match(/\(witness\.agentactioncapsule\.org\)/gu)?.length ?? 0,
+      ).toBe(
+        own.filter((e) => e.getAttribute("data-witness-done") === "full")
+          .length,
+      );
+      for (const e of d.querySelectorAll("[data-witness-mention]"))
+        if (e.getAttribute("data-witness-own") !== "true")
+          expect(text(e)).not.toContain("(witness.agentactioncapsule.org)");
+      if (own.length === 0) {
+        expect(
+          t.match(/witness\.agentactioncapsule\.org/gu)?.length ?? 0,
+        ).toBeLessThanOrEqual(1);
+        // The one golden whose node reports that very name, unmarked: shown as the node's words, with no domain.
+        if (n !== "mesh-witness-unmarked")
+          expect(t).not.toContain("Action State's witness");
+      }
     });
   }
-  it("mesh-witness-last-unregistered names the witness once and then shortens it", () => {
-    const stamps = [
-      ...golden("mesh-witness-last-unregistered").querySelectorAll(
-        ".cvh-stamp-line",
-      ),
-    ]
+  it("a row's witness is named once and then shortened, across the rows, the settings and the chain row", () => {
+    const d = golden("mesh-witnessed");
+    const lines = [...d.querySelectorAll(".cvh-stamp-line")]
       .map(text)
       .filter((t) => t.includes("witness"));
-    expect(stamps).toEqual([
+    expect(lines).toEqual([
       "Nov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
-      "Nov 3, 2026, 15:30 UTC · by the witness",
     ]);
   });
   it("the settings list does not repeat a witness a row already named", () => {

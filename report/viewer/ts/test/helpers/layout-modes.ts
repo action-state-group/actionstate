@@ -19,7 +19,7 @@ import { dealV1, modulePage, type Obj } from "./one-viewer-pages.js";
 import { sealEvidenceBundle } from "./sealed-bundle.js";
 import type { Audience, MustSee } from "./layout-checks.js";
 
-export type Template = "R1" | "R2" | "H1" | "H2" | "C";
+export type Template = "R1" | "R2" | "H" | "C";
 
 export interface Mode {
   /** `<template> <mode> (<fixture>)`: the id a KNOWN entry names. */
@@ -126,15 +126,14 @@ const meshMode = (
     ).html(),
 });
 
-const HISTORY_ROWS_FIRST: Record<string, MustSee> = {
-  // H2 (#556 V1): the last checkpoint's time and the count of checkpoints.
-  "last-checkpoint-time": {
-    text: /\blast (?:cut|checkpoint)\b[^\n]*\d{1,2}:\d{2}/iu,
-  },
-  count: { text: /\b\d+\s+(?:checkpoints?|rows?|entries|exchanges?)\b/iu },
+/** A node page that lists deals (#556 V1, #657): this run's count with its outcomes, and when its log was last sealed. */
+const HISTORY_NODE_FIRST: Record<string, MustSee> = {
+  count: { text: /\b\d+\s+deals?\b/iu },
+  outcome: { text: OUTCOME },
+  "last-sealed-time": { text: /\blast sealed\b[^\n]*\d{1,2}:\d{2}/iu },
 };
 const HISTORY_DEALS_FIRST: Record<string, MustSee> = {
-  // H1 owner (#556 V1): this run's count with its outcome, and the sample tile.
+  // The owner's page (#556 V1): this run's count with its outcome, and the sample tile.
   outcome: { text: OUTCOME },
   count: { text: /\b\d+\s+(?:deals?|agreements?|orders?|sales?)\b/iu },
 };
@@ -153,13 +152,14 @@ function historyAudience(name: string, input: Obj): Audience {
   return "either";
 }
 
-/** A node's reply that carries no checkpoints says so in a sentence, which is its first-screen field. */
+/** A page that lists no deal says so in a sentence, which is its first-screen field. */
 const HISTORY_STATE_SENTENCE: Record<string, RegExp> = {
-  "mesh-no-checkpoints": /No checkpoints yet/u,
-  "goose-no-checkpoints": /No checkpoints yet/u,
+  "mesh-no-checkpoints": /No deals yet/u,
+  "goose-no-checkpoints": /No deals yet/u,
+  "mesh-empty-sealed": /No deals yet · \d+ entries sealed/u,
+  "mesh-service-history": /No deals shown · \d+ entries sealed/u,
   "mesh-refused": /declined to answer/u,
   "mesh-chain-fails": /didn't verify/u,
-  "mesh-row-signature-fails": /didn't verify/u,
   "mesh-unreadable": /could not read the answer/u,
 };
 
@@ -170,16 +170,21 @@ function historyModes(): Mode[] {
     }
   ).cases;
   return Object.entries(cases).map(([name, input]) => {
-    const deals = input["kind"] === "deal";
+    // One History template (#657): a node page and a person's own store differ in their first line, not their layout.
+    const node = (input["holder"] as Obj | undefined)?.["node"] !== undefined;
     const audience = historyAudience(name, input);
+    const listsDeals = Array.isArray(input["rows"]) && input["rows"].length > 0;
     return {
-      name: `${deals ? "H1" : "H2"} ${name}`,
-      template: deals ? "H1" : "H2",
+      name: `H ${name}`,
+      template: "H",
       audience,
       mustSee: HISTORY_STATE_SENTENCE[name]
         ? { state: { text: HISTORY_STATE_SENTENCE[name]! } }
-        : deals
-          ? audience === "private"
+        : node
+          ? listsDeals
+            ? HISTORY_NODE_FIRST
+            : { state: { text: /No deals (?:yet|shown)/u } }
+          : audience === "private"
             ? (() => {
                 const sample =
                   typeof input["sample"] === "number" && input["sample"] > 0;
@@ -197,8 +202,7 @@ function historyModes(): Mode[] {
                     : {}),
                 };
               })()
-            : HISTORY_SHARED_FIRST
-          : HISTORY_ROWS_FIRST,
+            : HISTORY_SHARED_FIRST,
       html: async () => historyViewDocument(input),
     } satisfies Mode;
   });

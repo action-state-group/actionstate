@@ -38,16 +38,13 @@ export interface HistorySlot {
   readonly by?: string;
   readonly at?: string;
   readonly through?: { readonly k: number; readonly n: number };
-}
-
-export interface CheckpointRow {
-  readonly kind: "checkpoint";
-  readonly cut_at: string;
-  readonly log_size: number;
-  readonly anchor: string;
-  readonly signature: CheckStatus;
-  readonly witness: HistorySlot;
-  readonly second_signature: HistorySlot;
+  /**
+   * Only a row's `witness` slot, and only a `passed` one that names its `by`:
+   * `true` when the reader's directory marks that witness's key as Action
+   * State's own (#638). The page never decides "ours" from the name; absent
+   * means no mark, and the page says the witness as the node named it.
+   */
+  readonly own?: true;
 }
 
 export interface DealRow {
@@ -58,6 +55,8 @@ export interface DealRow {
   readonly opened_at: string;
   readonly last_at: string;
   readonly record: string;
+  /** "Both sides signed" (#657): absent means the page did not check it. */
+  readonly both_sides_signed?: HistorySlot;
   readonly witness: HistorySlot;
   readonly second_signature: HistorySlot;
 }
@@ -80,17 +79,40 @@ export interface HistorySharing {
   readonly adjudicate_differing_twins?: boolean;
   /** Absent when the node does not state it (an advertised policy lacks it). */
   readonly witnesses?: readonly string[];
+  /**
+   * Places (0-based) in `witnesses` whose key the reader's directory marks as
+   * Action State's own (#638). Only with `witnesses`; each place once, within
+   * the list. Absent means no mark.
+   */
+  readonly own_witnesses?: readonly number[];
+}
+
+/**
+ * A node's checkpoint chain (#657): the log the node's own signatures and the
+ * witness's time stamps seal. It is one row in "How you can trust this
+ * history", never a list of rows. What its signatures, links and growth
+ * prove is the page's `checks`; this is only what the node reports about it.
+ */
+export interface HistoryChain {
+  /** Entries the log held at the last checkpoint. */
+  readonly entries: number;
+  /** When the last checkpoint was cut. */
+  readonly last_sealed_at: string;
+  /** The last checkpoint's id, shown in the page's records. */
+  readonly anchor: string;
+  /** The witness that time-stamped the last checkpoint, and the directory's key mark (#638). */
+  readonly witness: HistorySlot;
 }
 
 export interface HistoryViewInput {
   readonly view: typeof HISTORY_VIEW;
-  readonly kind: "checkpoint" | "deal";
+  /** Every History page holds deals; a mesh exchange is a deal (#657). */
+  readonly kind: "deal";
   readonly surface: "neutral" | "product";
   readonly reader: "owner" | "recipient";
   readonly holder: {
     readonly node?: string;
     readonly name?: string;
-    readonly stream?: string;
   };
   readonly audience:
     | { readonly kind: "private" }
@@ -103,17 +125,17 @@ export interface HistoryViewInput {
     | { readonly kind: "refused"; readonly reason: string }
     | { readonly kind: "unreadable" };
   readonly picked?: boolean;
-  readonly rows: readonly (CheckpointRow | DealRow)[];
+  readonly rows: readonly DealRow[];
+  /** A node page names its checkpoint chain here; a person's own store has none. */
+  readonly chain?: HistoryChain;
+  /**
+   * Node pages: `false` says the node did not show this reader its exchanges (a public summary), so the page says
+   * "No deals shown", not "No deals yet". Default `true`; `false` beside rows is refused.
+   */
+  readonly rows_shared?: boolean;
   readonly checks: readonly {
     readonly id: string;
     readonly status: CheckStatus;
-    /**
-     * Only the `witness` check, and only when its status is `not_run`, takes
-     * values: `n`, the 1-based place of the checkpoint row the witness has not
-     * registered yet, and `at`, that row's own cut time (an RFC 3339 instant the
-     * view formats like the row's). Anything else is refused.
-     */
-    readonly values?: { readonly n: number; readonly at: string };
   }[];
   readonly periods?: readonly {
     readonly from: string;
@@ -221,6 +243,7 @@ export const HISTORY_CHECK_IDS = [
   "envelope_signature",
   "key_is_node",
   "reply_bound",
+  "both_sides_signed",
   "witness",
   "second_signature",
   "deal_report",
@@ -228,6 +251,7 @@ export const HISTORY_CHECK_IDS = [
 
 /** Checks whose failure is drawn in its chip or row slot, never as the page's verdict. */
 const SLOT_CHECKS: ReadonlySet<string> = new Set([
+  "both_sides_signed",
   "witness",
   "second_signature",
 ]);
@@ -549,10 +573,25 @@ interface Slot {
   readonly by: string | undefined;
   readonly at: Instant | undefined;
   readonly through: { readonly k: number; readonly n: number } | undefined;
+  /** The directory's key mark (#638); only a row's passed witness slot reads it. */
+  readonly own: boolean;
 }
 
-function readSlot(r: Reader, v: Json, path: string, needBy: boolean): Slot {
-  const o = r.object(v, path, ["state", "by", "at", "through"], ["state"]);
+function readSlot(
+  r: Reader,
+  v: Json,
+  path: string,
+  needBy: boolean,
+  allowOwn = false,
+): Slot {
+  const o = r.object(
+    v,
+    path,
+    allowOwn
+      ? ["state", "by", "at", "through", "own"]
+      : ["state", "by", "at", "through"],
+    ["state"],
+  );
   const state = o
     ? (r.oneOf(o["state"], `${path}.state`, [
         "passed",
@@ -574,77 +613,33 @@ function readSlot(r: Reader, v: Json, path: string, needBy: boolean): Slot {
       else through = { k, n };
     }
   }
+  let own = false;
+  if (o && "own" in o) {
+    if (o["own"] !== true) r.refuse(`${path}.own`, "is not true");
+    else if (state !== "passed" || by === undefined)
+      r.refuse(
+        `${path}.own`,
+        "is only for a passed witness slot that names its witness",
+      );
+    else own = true;
+  }
   if (state === "passed") {
     if (!o || !("at" in o)) r.refuse(path, "a passed slot needs at");
     if (needBy && !(o && "by" in o))
       r.refuse(path, "a passed second-signature slot needs by");
   }
-  return { state, by, at, through };
+  return { state, by, at, through, own };
 }
 
-/** The checkpoint a `witness` check says the witness has not registered. */
-interface Unregistered {
-  readonly n: number;
-  readonly at: Instant;
+/** How the page tells two spellings of a witness's name as one witness (#607). */
+function witnessKey(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//u, "")
+    .replace(/[./]+$/u, "");
 }
 
-/**
- * The witness check's `values`: `n` and `at` must name one of this page's
- * checkpoint rows that is not time-stamped, and `at` is that row's cut time,
- * so the line and the chip cannot name two different checkpoints.
- */
-function readUnregistered(
-  r: Reader,
-  v: Json,
-  path: string,
-  kind: string | undefined,
-  rows: readonly (ReadCheckpoint | ReadDeal)[],
-): Unregistered | undefined {
-  // An empty object says nothing, as it always did on every check.
-  if (
-    typeof v === "object" &&
-    v !== null &&
-    !Array.isArray(v) &&
-    Object.keys(v).length === 0
-  )
-    return undefined;
-  const o = r.object(v, path, ["n", "at"], ["n", "at"]);
-  if (!o || !("n" in o) || !("at" in o)) return undefined;
-  const n = r.count(o["n"], `${path}.n`);
-  const at = r.time(o["at"], `${path}.at`);
-  if (kind !== "checkpoint") {
-    r.refuse(path, "names a checkpoint, and only a checkpoint page has them");
-    return undefined;
-  }
-  if (n === undefined || at === undefined) return undefined;
-  const row = rows[n - 1];
-  if (n < 1 || row === undefined || row.kind !== "checkpoint") {
-    r.refuse(
-      `${path}.n`,
-      "is not the place of one of this page's rows (1 to the number of rows)",
-    );
-    return undefined;
-  }
-  if (row.witness.state === "passed") {
-    r.refuse(`${path}.n`, "names a row whose time-stamp passed");
-    return undefined;
-  }
-  if (row.cut.ms !== at.ms) {
-    r.refuse(`${path}.at`, "is not the cut time of row n");
-    return undefined;
-  }
-  return { n, at };
-}
-
-interface ReadCheckpoint {
-  readonly kind: "checkpoint";
-  readonly cut: Instant;
-  readonly logSize: number;
-  readonly anchor: string;
-  readonly signature: CheckStatus;
-  readonly witness: Slot;
-  readonly second: Slot;
-}
 interface ReadDeal {
   readonly kind: "deal";
   readonly asked: string;
@@ -653,63 +648,45 @@ interface ReadDeal {
   readonly opened: Instant;
   readonly last: Instant;
   readonly record: string;
+  readonly signed: Slot;
   readonly witness: Slot;
   readonly second: Slot;
 }
 
+/** A node's checkpoint chain, read (#657). */
+interface ReadChain {
+  readonly entries: number;
+  readonly sealed: Instant;
+  readonly anchor: string;
+  readonly witness: Slot;
+}
+
 const EPOCH: Instant = { ms: 0 };
 
-function readRow(
-  r: Reader,
-  v: Json,
-  path: string,
-  kind: "checkpoint" | "deal",
-): ReadCheckpoint | ReadDeal | undefined {
-  if (kind === "checkpoint") {
-    const o = r.object(
-      v,
-      path,
-      [
-        "kind",
-        "cut_at",
-        "log_size",
-        "anchor",
-        "signature",
-        "witness",
-        "second_signature",
-      ],
-      [
-        "kind",
-        "cut_at",
-        "log_size",
-        "anchor",
-        "signature",
-        "witness",
-        "second_signature",
-      ],
+function readChain(r: Reader, v: Json, path: string): ReadChain | undefined {
+  const o = r.object(
+    v,
+    path,
+    ["entries", "last_sealed_at", "anchor", "witness"],
+    ["entries", "last_sealed_at", "anchor", "witness"],
+  );
+  if (!o) return undefined;
+  return {
+    entries: r.count(o["entries"], `${path}.entries`) ?? 0,
+    sealed: r.time(o["last_sealed_at"], `${path}.last_sealed_at`) ?? EPOCH,
+    anchor: r.string(o["anchor"], `${path}.anchor`, 200) ?? "",
+    witness: readSlot(r, o["witness"], `${path}.witness`, false, true),
+  };
+}
+
+function readRow(r: Reader, v: Json, path: string): ReadDeal | undefined {
+  // The H2 checkpoint row is gone (#657): say so once, not once per member it lacks.
+  if (isObj(v) && v["kind"] === "checkpoint") {
+    r.refuse(
+      `${path}.kind`,
+      "a checkpoint is not a row: a History page lists deals, and the checkpoint chain goes in `chain`",
     );
-    if (!o) return undefined;
-    if (o["kind"] !== "checkpoint")
-      r.refuse(`${path}.kind`, "must be the page's kind, checkpoint");
-    return {
-      kind,
-      cut: r.time(o["cut_at"], `${path}.cut_at`) ?? EPOCH,
-      logSize: r.count(o["log_size"], `${path}.log_size`) ?? 0,
-      anchor: r.string(o["anchor"], `${path}.anchor`, 200) ?? "",
-      signature:
-        r.oneOf(o["signature"], `${path}.signature`, [
-          "pass",
-          "fail",
-          "not_run",
-        ] as const) ?? "not_run",
-      witness: readSlot(r, o["witness"], `${path}.witness`, false),
-      second: readSlot(
-        r,
-        o["second_signature"],
-        `${path}.second_signature`,
-        true,
-      ),
-    };
+    return undefined;
   }
   const o = r.object(
     v,
@@ -722,6 +699,7 @@ function readRow(
       "opened_at",
       "last_at",
       "record",
+      "both_sides_signed",
       "witness",
       "second_signature",
     ],
@@ -740,7 +718,7 @@ function readRow(
   if (o["kind"] !== "deal")
     r.refuse(`${path}.kind`, "must be the page's kind, deal");
   return {
-    kind,
+    kind: "deal",
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
     money:
@@ -748,7 +726,22 @@ function readRow(
     opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
     last: r.time(o["last_at"], `${path}.last_at`) ?? EPOCH,
     record: r.string(o["record"], `${path}.record`, 200) ?? "",
-    witness: readSlot(r, o["witness"], `${path}.witness`, false),
+    signed:
+      "both_sides_signed" in o
+        ? readSlot(
+            r,
+            o["both_sides_signed"],
+            `${path}.both_sides_signed`,
+            false,
+          )
+        : {
+            state: "not_checked",
+            by: undefined,
+            at: undefined,
+            through: undefined,
+            own: false,
+          },
+    witness: readSlot(r, o["witness"], `${path}.witness`, false, true),
     second: readSlot(
       r,
       o["second_signature"],
@@ -3066,6 +3059,8 @@ const TOP = [
   "outcome",
   "picked",
   "rows",
+  "rows_shared",
+  "chain",
   "checks",
   "periods",
   "sharing",
@@ -3108,9 +3103,13 @@ export function buildHistoryView(
   if (!o) return { ok: false, reasons: r.reasons };
   if (o["view"] !== HISTORY_VIEW)
     r.refuse("input.view", `is not ${HISTORY_VIEW}`);
-  const kind =
-    r.oneOf(o["kind"], "input.kind", ["checkpoint", "deal"] as const) ??
-    "checkpoint";
+  // One template (#657): every History page lists deals. A mesh exchange is a deal, and a node's checkpoint chain is `chain`.
+  if (o["kind"] === "checkpoint")
+    r.refuse(
+      "input.kind",
+      "a History page lists deals; send the node's checkpoints as `chain`",
+    );
+  else if (o["kind"] !== "deal") r.refuse("input.kind", "is not deal");
   const surface =
     r.oneOf(o["surface"], "input.surface", ["neutral", "product"] as const) ??
     "neutral";
@@ -3125,12 +3124,7 @@ export function buildHistoryView(
     else words = readOverlay(r, overlay);
   }
 
-  const ho = r.object(
-    o["holder"],
-    "input.holder",
-    ["node", "name", "stream"],
-    [],
-  );
+  const ho = r.object(o["holder"], "input.holder", ["node", "name"], []);
   const node =
     ho && "node" in ho
       ? r.string(ho["node"], "input.holder.node", 200)
@@ -3139,15 +3133,8 @@ export function buildHistoryView(
     ho && "name" in ho
       ? r.string(ho["name"], "input.holder.name", 200)
       : undefined;
-  const stream =
-    ho && "stream" in ho
-      ? r.string(ho["stream"], "input.holder.stream", 200)
-      : undefined;
-  if (kind === "checkpoint" && node === undefined && ho)
-    r.refuse(
-      "input.holder.node",
-      "is missing (a checkpoint page names its node)",
-    );
+  // A node page names its node; every other page is a person's own store or a copy made from it.
+  const isNode = node !== undefined;
 
   const au = r.object(
     o["audience"],
@@ -3193,8 +3180,7 @@ export function buildHistoryView(
   let outcome: "answered" | "refused" | "unreadable" = "answered";
   let refusedReason: string | undefined;
   if ("outcome" in o) {
-    if (kind !== "checkpoint")
-      r.refuse("input.outcome", "is only for a checkpoint page");
+    if (!isNode) r.refuse("input.outcome", "is only for a node page");
     const oc = r.object(
       o["outcome"],
       "input.outcome",
@@ -3217,9 +3203,8 @@ export function buildHistoryView(
 
   const picked =
     "picked" in o ? r.bool(o["picked"], "input.picked") === true : false;
-  if (picked && kind !== "deal")
-    r.refuse("input.picked", "is only for a deal page");
-  if (kind === "deal" && reader === "recipient" && name === undefined)
+  if (picked && isNode) r.refuse("input.picked", "is not for a node page");
+  if (!isNode && reader === "recipient" && name === undefined)
     r.refuse(
       "input.holder.name",
       "is missing (a deal page shown to someone else names whose it is)",
@@ -3230,22 +3215,40 @@ export function buildHistoryView(
       "is missing (a picked selection names who picked it)",
     );
 
-  const rows: (ReadCheckpoint | ReadDeal)[] = [];
+  const rows: ReadDeal[] = [];
   if (Array.isArray(o["rows"])) {
     if (o["rows"].length > 10_000)
       r.refuse("input.rows", "has more than 10000 rows");
     o["rows"].forEach((row, i) => {
-      const read = readRow(r, row, `input.rows[${i}]`, kind);
+      const read = readRow(r, row, `input.rows[${i}]`);
       if (read) rows.push(read);
     });
     if (outcome !== "answered" && o["rows"].length > 0)
       r.refuse("input.rows", "must be empty unless the node answered");
   } else r.refuse("input.rows", "is not a list");
 
+  // A node's chain (#657): one trust row, never rows.
+  let chain: ReadChain | undefined;
+  if ("chain" in o) {
+    if (!isNode) r.refuse("input.chain", "is only for a node page");
+    chain = readChain(r, o["chain"], "input.chain");
+    if (chain && outcome !== "answered")
+      r.refuse("input.chain", "must be absent unless the node answered");
+  }
+  // Whether the node showed this reader its exchanges. A node says nothing about any exchange to anyone who asks, so
+  // its public summary has no rows by design, and "No deals yet" there would claim it never traded (Sherlock2, #657).
+  let rowsShared = true;
+  if ("rows_shared" in o) {
+    if (!isNode) r.refuse("input.rows_shared", "is only for a node page");
+    const v = r.bool(o["rows_shared"], "input.rows_shared");
+    if (v === false && rows.length > 0)
+      r.refuse("input.rows_shared", "is false but the page lists rows");
+    if (v !== undefined) rowsShared = v;
+  }
+
   const checks: {
     id: string;
     status: CheckStatus;
-    unregistered?: Unregistered | undefined;
   }[] = [];
   if (Array.isArray(o["checks"])) {
     o["checks"].forEach((c, i) => {
@@ -3263,33 +3266,21 @@ export function buildHistoryView(
         "fail",
         "not_run",
       ] as const);
-      let unregistered: Unregistered | undefined;
       if ("values" in co) {
-        if (id === "witness" && status === "not_run")
-          unregistered = readUnregistered(
-            r,
-            co["values"],
+        const vo = r.object(co["values"], `${path}.values`, [], []);
+        if (vo && Object.keys(vo).length > 0)
+          r.refuse(
             `${path}.values`,
-            kind,
-            rows,
+            "names a placeholder the check's words do not have",
           );
-        else {
-          const vo = r.object(co["values"], `${path}.values`, [], []);
-          if (vo && Object.keys(vo).length > 0)
-            r.refuse(
-              `${path}.values`,
-              "names a placeholder the check's words do not have",
-            );
-        }
       }
       if (id && checks.some((x) => x.id === id))
         r.refuse(`${path}.id`, "is listed twice");
-      if (id && status) checks.push({ id, status, unregistered });
+      if (id && status) checks.push({ id, status });
     });
-    // A deal page's rows carry RECORDED only when the deal report check
-    // passed; a page that does not list the check did not run it, and the
-    // checks list says so once (Sherlock2, F10).
-    if (kind === "deal" && !checks.some((x) => x.id === "deal_report"))
+    // A person's own store says whether its deals were read with their reports; a node page's rows are what the node
+    // gave, so it has no such check to miss (Sherlock2, F10).
+    if (!isNode && !checks.some((x) => x.id === "deal_report"))
       checks.push({ id: "deal_report", status: "not_run" });
   } else r.refuse("input.checks", "is not a list");
 
@@ -3299,8 +3290,7 @@ export function buildHistoryView(
     cells: { what: string; value: string | undefined }[];
   }[] = [];
   if ("periods" in o) {
-    if (kind !== "checkpoint")
-      r.refuse("input.periods", "is only for a checkpoint page");
+    if (!isNode) r.refuse("input.periods", "is only for a node page");
     if (Array.isArray(o["periods"]))
       o["periods"].forEach((p, i) => {
         const path = `input.periods[${i}]`;
@@ -3346,14 +3336,13 @@ export function buildHistoryView(
   }
 
   let sharing: HistorySharing | undefined;
-  if (kind === "checkpoint" && !("sharing" in o))
+  if (isNode && !("sharing" in o))
     r.refuse(
       "input.sharing",
-      "is missing (a checkpoint page says what its node shares)",
+      "is missing (a node page says what its node shares)",
     );
   if ("sharing" in o) {
-    if (kind !== "checkpoint")
-      r.refuse("input.sharing", "is only for a checkpoint page");
+    if (!isNode) r.refuse("input.sharing", "is only for a node page");
     const keys = [
       "standard_history",
       "history_segments",
@@ -3362,6 +3351,7 @@ export function buildHistoryView(
       "exchange_corroboration",
       "adjudicate_differing_twins",
       "witnesses",
+      "own_witnesses",
       "share_deal_half",
       "stranger_safe",
     ];
@@ -3376,6 +3366,26 @@ export function buildHistoryView(
             if (s !== undefined) witnesses.push(s);
           }
         else r.refuse("input.sharing.witnesses", "is not a list");
+      }
+      let ownWitnesses: number[] | undefined;
+      if ("own_witnesses" in so) {
+        ownWitnesses = [];
+        if (witnesses === undefined)
+          r.refuse(
+            "input.sharing.own_witnesses",
+            "is only for a sharing block that lists witnesses",
+          );
+        else if (Array.isArray(so["own_witnesses"]))
+          for (const [i, w] of so["own_witnesses"].entries()) {
+            const at = `input.sharing.own_witnesses[${i}]`;
+            const place = count(w);
+            if (place === undefined || place >= witnesses.length)
+              r.refuse(at, "is not a place in the witnesses list");
+            else if (ownWitnesses.includes(place))
+              r.refuse(at, "is listed twice");
+            else ownWitnesses.push(place);
+          }
+        else r.refuse("input.sharing.own_witnesses", "is not a list");
       }
       let strangerSafe: string[] | undefined;
       if ("stranger_safe" in so) {
@@ -3412,6 +3422,9 @@ export function buildHistoryView(
         sharing = {
           ...(stated as HistorySharing),
           ...(witnesses !== undefined ? { witnesses } : {}),
+          ...(ownWitnesses !== undefined && ownWitnesses.length > 0
+            ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) }
+            : {}),
           ...(strangerSafe !== undefined
             ? { stranger_safe: strangerSafe }
             : {}),
@@ -3421,8 +3434,7 @@ export function buildHistoryView(
 
   let directory: string | undefined;
   if ("signer_directory" in o) {
-    if (kind !== "deal")
-      r.refuse("input.signer_directory", "is only for a deal page");
+    if (isNode) r.refuse("input.signer_directory", "is not for a node page");
     directory = r.string(o["signer_directory"], "input.signer_directory", 300);
     if (directory !== undefined && !directory.startsWith("https://"))
       r.refuse("input.signer_directory", "is not an https:// address");
@@ -3439,6 +3451,36 @@ export function buildHistoryView(
     const from = po ? r.date(po["from"], "input.period.from") : undefined;
     const to = po ? r.date(po["to"], "input.period.to") : undefined;
     if (from && to) period = { from, to };
+  }
+
+  // One witness is one witness however the page spells it (witnessKey), so two spellings that disagree about the mark
+  // would give the page two answers for one name: refuse them rather than let the first one seen decide (#638).
+  {
+    const marks = new Map<string, boolean>();
+    const seen = (raw: string, own: boolean, path: string) => {
+      const key = witnessKey(raw);
+      const before = marks.get(key);
+      if (before !== undefined && before !== own)
+        r.refuse(path, "names a witness the input marks both ways");
+      marks.set(key, own);
+    };
+    rows.forEach((x, i) => {
+      if (x.witness.state === "passed" && x.witness.by !== undefined)
+        seen(x.witness.by, x.witness.own, `input.rows[${i}].witness`);
+    });
+    if (
+      chain &&
+      chain.witness.state === "passed" &&
+      chain.witness.by !== undefined
+    )
+      seen(chain.witness.by, chain.witness.own, "input.chain.witness");
+    sharing?.witnesses?.forEach((w, i) =>
+      seen(
+        w,
+        sharing?.own_witnesses?.includes(i) === true,
+        `input.sharing.witnesses[${i}]`,
+      ),
+    );
   }
 
   if (r.reasons.length > 0) return { ok: false, reasons: r.reasons };
@@ -3468,32 +3510,21 @@ export function buildHistoryView(
   const failedCheck = checks.some(
     (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id),
   );
-  const failedRow = rows.some(
-    (x) => x.kind === "checkpoint" && x.signature === "fail",
-  );
-  const failed = failedCheck || failedRow;
+  const failed = failedCheck;
   const allPass =
-    rows.length > 0 &&
-    rows.every((x) => x.kind !== "checkpoint" || x.signature === "pass") &&
+    (rows.length > 0 || chain !== undefined) &&
     checks
       .filter((c) => !SLOT_CHECKS.has(c.id) && c.status !== "not_run")
       .every((c) => c.status === "pass") &&
-    (kind === "deal" ||
+    (!isNode ||
       checks.some(
         (c) => c.id === "checkpoint_signatures" && c.status === "pass",
       ));
-  // "Every signature" only when the answer's own signature and the node's key
-  // were checked too; otherwise the verdict names only what passed.
-  const passed = (id: string): boolean =>
-    checks.some((c) => c.id === id && c.status === "pass");
   // The headline says a check holds only when its row reads "passed" (#619, #556 V6 and V12), and a row reads
   // "passed" only for a check this page ran in the reader's browser: a check the builder ran is "reported, not
   // checked here", and the headline then drops the claim.
   const ranHere = drawnWhere === "page";
   const claimsPass = allPass && ranHere;
-  const everySignature =
-    claimsPass && passed("envelope_signature") && passed("key_is_node");
-  const verdictKey = everySignature ? "verdict.pass.all" : "verdict.pass";
 
   const statusOf = (id: string): CheckStatus | undefined =>
     checks.find((c) => c.id === id)?.status;
@@ -3506,10 +3537,9 @@ export function buildHistoryView(
   // passed may say it.
   // Only checks this page ran say it (#619): the builder's pass is reported, so its page says the records were not
   // checked here.
-  const lockChecks =
-    kind === "checkpoint"
-      ? ["checkpoint_signatures", "checkpoint_chain", "consistency"]
-      : ["deal_report"];
+  const lockChecks = isNode
+    ? ["checkpoint_signatures", "checkpoint_chain", "consistency"]
+    : ["deal_report"];
   const lockChecked =
     ranHere && lockChecks.every((id) => statusOf(id) === "pass");
 
@@ -3517,14 +3547,9 @@ export function buildHistoryView(
   // list) keeps the name the node gave; each later mention is "the witness". Two different witnesses are each said in
   // full, since "the witness" would not say which. `RECEIPT_CORE.nameWitnesses` does this over a DOM; this view builds a
   // string, so it applies the same rule as it builds, and marks each mention the way that function does (the page
-  // checks read the marks). The H2 input has no directory key, and the name is a string the node supplies, so the page
-  // never calls a witness Action State's own: that label needs a key mark from the reader's directory (Sherlock2, #619).
-  const witnessKey = (raw: string): string =>
-    raw
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//u, "")
-      .replace(/[./]+$/u, "");
+  // checks read the marks). The name is a string the node supplies, so the page never calls a witness Action State's
+  // own from it: only a key mark on that very slot or settings entry (`own`, `own_witnesses`, #638), which the reader's
+  // directory sets, adds the domain, as the receipt's `own` mark does (Sherlock2, #619).
   const witnessNames = new Set<string>(
     [
       ...rows.flatMap((x) =>
@@ -3532,12 +3557,15 @@ export function buildHistoryView(
           ? [x.witness.by]
           : [],
       ),
+      ...(chain?.witness.state === "passed" && chain.witness.by !== undefined
+        ? [chain.witness.by]
+        : []),
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
   const witnessSaid = new Set<string>();
   const WITNESS_MARK = "\u0000";
-  const witnessMention = (raw: string): HistoryElement => {
+  const witnessMention = (raw: string, own: boolean): HistoryElement => {
     const key = witnessKey(raw);
     const full = !witnessSaid.has(key) || witnessNames.size > 1;
     witnessSaid.add(key);
@@ -3546,10 +3574,15 @@ export function buildHistoryView(
       {
         "data-witness-mention": "",
         "data-witness-name": key,
-        "data-witness-own": "false",
+        "data-witness-own": own ? "true" : "false",
         "data-witness-done": full ? "full" : "short",
       },
-      full ? raw : say("witness.short"),
+      full
+        ? own
+          ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
+            say("witness.own") + say("witness.domain")
+          : raw
+        : say("witness.short"),
     );
   };
   // A pack line with each WITNESS_MARK replaced, in order, by a mention.
@@ -3569,13 +3602,9 @@ export function buildHistoryView(
   // Header. A card titled with its holder's name (header.title.person) names
   // the holder in its callout too, from the same field (Sherlock2, F10).
   const personTitle =
-    kind !== "checkpoint" && reader !== "owner" && audienceKind !== "shared";
+    !isNode && reader !== "owner" && audienceKind !== "shared";
   let title: string;
-  if (kind === "checkpoint")
-    title =
-      stream !== undefined
-        ? say("header.title.stream", { node: short(node ?? ""), stream })
-        : say("header.title.node", { node: short(node ?? "") });
+  if (isNode) title = say("header.title.node", { node: short(node ?? "") });
   else if (reader === "owner") title = say("header.title.owner");
   else
     title =
@@ -3627,21 +3656,30 @@ export function buildHistoryView(
     heroLines.push(say("hero.refused"));
   } else if (outcome === "unreadable") heroLines.push(say("hero.unreadable"));
   else if (failed) heroLines.push(say("hero.failed"));
-  else if (rows.length === 0)
-    heroLines.push(
-      say(kind === "checkpoint" ? "hero.none.checkpoints" : "hero.none.deals"),
-    );
-  else {
-    drawRows = true;
-    if (kind === "checkpoint") {
-      const cps = rows as ReadCheckpoint[];
-      const last = cps.reduce((a, b) => (b.cut.ms > a.cut.ms ? b : a));
-      const entries = Math.max(...cps.map((c) => c.logSize));
+  else if (rows.length === 0) {
+    if (!isNode) heroLines.push(say("hero.none.deals"));
+    else {
+      // A node shows no exchange to anyone who asks, so an empty list there is not "no deals yet" (Sherlock2, #657).
+      const stem = rowsShared ? "hero.none.yet" : "hero.none.shown";
       heroLines.push(
-        plural("hero.checkpoints", cps.length, {
-          entries: plural("hero.entries", entries),
-          at: shortMinuteOf(last.cut),
-          verdict: say(claimsPass ? verdictKey : "verdict.unchecked"),
+        chain ? plural(`${stem}.chain`, chain.entries) : say(stem),
+      );
+    }
+  } else {
+    drawRows = true;
+    if (isNode) {
+      // The page's first line: this run's count, their outcomes and when the log was last sealed (#556 V1, #657).
+      const counts = new Map<string, number>();
+      for (const x of rows) {
+        const w = x.outcome.toLowerCase();
+        counts.set(w, (counts.get(w) ?? 0) + 1);
+      }
+      heroLines.push(
+        plural("hero.node.deals", rows.length, {
+          outcomes: [...counts].map(([w, n]) => `${n} ${w}`).join(", "),
+          sealed: chain
+            ? say("hero.node.sealed", { at: minuteOf(chain.sealed) })
+            : "",
         }),
       );
     } else
@@ -3666,13 +3704,8 @@ export function buildHistoryView(
             ? {
                 class: "cvh-hero-line",
                 "data-headline": "",
-                // The checks this line says hold (V12): each needs a "passed" row.
-                "data-claims":
-                  claimsPass && kind === "checkpoint"
-                    ? everySignature
-                      ? "checkpoint_signatures envelope_signature key_is_node"
-                      : "checkpoint_signatures"
-                    : "",
+                // The first line claims no check: it counts what the node gave and says when the log was last sealed.
+                "data-claims": "",
               }
             : { class: "cvh-hero-note" },
           line,
@@ -3682,14 +3715,30 @@ export function buildHistoryView(
   );
 
   // Rows.
-  const slotLine = (s: Slot, second: boolean): (string | HistoryElement)[] => {
+  // The owner's own page speaks of "your records"; a node's page and a copy made to send do not (Sherlock2, #657).
+  const ownerVoice = reader === "owner" && !isNode;
+  const slotLine = (
+    s: Slot,
+    second: boolean,
+    signed = false,
+  ): (string | HistoryElement)[] => {
+    if (signed) {
+      if (s.state === "passed")
+        return [say(ownerVoice ? "slot.signed.owner" : "slot.signed.other")];
+      if (s.state === "failed") return [say("slot.failed")];
+      if (s.state === "none")
+        return [
+          say(ownerVoice ? "slot.signed.none.owner" : "slot.signed.none.other"),
+        ];
+      return [say("slot.unchecked")];
+    }
     if (s.state === "passed") {
       const at = s.at ? minuteOf(s.at) : "";
       const line: (string | HistoryElement)[] = second
         ? [say("slot.second.by", { by: s.by ?? "", at })]
         : s.by !== undefined
           ? withMentions(say("slot.timestamped.by", { at, by: WITNESS_MARK }), [
-              witnessMention(s.by),
+              witnessMention(s.by, s.own),
             ])
           : [say("slot.timestamped.at", { at })];
       if (s.through && s.through.k < s.through.n)
@@ -3727,15 +3776,58 @@ export function buildHistoryView(
     s.state === "passed" && s.through && s.through.k < s.through.n
       ? "partial"
       : s.state;
-  const slotStamps = (row: ReadCheckpoint | ReadDeal): HistoryElement[] => [
+  // "Both sides signed" fills only when its own check passed too, so a row's stamp, the page badge and the trust row
+  // read one state: a passed slot beside a failed check is failed, and beside a check that did not pass or did not run
+  // it is "Not checked here" (#657, Codex round 1).
+  const signedOf = (row: ReadDeal): Slot =>
+    row.signed.state === "passed" && statusOf("both_sides_signed") !== "pass"
+      ? statusOf("both_sides_signed") === "fail"
+        ? { ...row.signed, state: "failed" }
+        : { ...row.signed, state: "not_checked" }
+      : row.signed;
+  // Its disc says where the pass came from, as the badge and trust row do: filled only when this page ran the check, a
+  // ring "reported" when the builder did, and a ring too when the slot covers only some of the deal's steps.
+  const signedStamp = (row: ReadDeal): HistoryElement => {
+    const sg = signedOf(row);
+    const part = sg.through !== undefined && sg.through.k < sg.through.n;
+    const shape =
+      sg.state === "passed"
+        ? part
+          ? "partial"
+          : drawnWhere === "page"
+            ? "filled"
+            : "reported"
+        : sg.state === "failed"
+          ? "failed"
+          : "open";
+    return roundStamp(
+      say("stamp.signed"),
+      // The source follows who ran the check; the coverage only shapes the disc and its line.
+      sg.state === "passed" && drawnWhere !== "page" ? "reported" : sg.state,
+      shape,
+      [
+        ...slotLine(sg, false, true),
+        ...(sg.state === "passed" && sg.through !== undefined && part
+          ? [
+              ` · ${say("slot.part", { k: String(sg.through.k), n: String(sg.through.n) })}`,
+            ]
+          : []),
+      ],
+      sg.state === "passed" && drawnWhere !== "page"
+        ? say("card.stamp.reported")
+        : undefined,
+    );
+  };
+  const slotStamps = (row: ReadDeal): HistoryElement[] => [
+    signedStamp(row),
     stamp(
-      "stamp.timestamped",
+      "stamp.witnessed",
       slotShape(row.witness) === "passed",
       slotShape(row.witness),
       slotLine(row.witness, false),
     ),
     stamp(
-      "stamp.second",
+      "stamp.countersigned",
       slotShape(row.second) === "passed",
       slotShape(row.second),
       slotLine(row.second, true),
@@ -3752,33 +3844,6 @@ export function buildHistoryView(
   let rowList: HistoryElement | null = null;
   if (drawRows) {
     const items = rows.map((x) => {
-      if (x.kind === "checkpoint") {
-        return el(
-          "li",
-          { class: "cvh-row", "data-history": "row", "data-row": "" },
-          el(
-            "p",
-            { class: "cvh-row-title" },
-            say("row.cut", { at: minuteOf(x.cut) }),
-          ),
-          el(
-            "p",
-            { class: "cvh-row-detail" },
-            plural("row.entries", x.logSize),
-          ),
-          el(
-            "ul",
-            { class: "cvh-stamps" },
-            stamp(
-              "stamp.recorded",
-              x.signature === "pass",
-              x.signature,
-              x.signature === "pass" ? null : say("stamp.signature.unchecked"),
-            ),
-            ...slotStamps(x),
-          ),
-        );
-      }
       const detail = [
         x.outcome,
         ...(x.money !== undefined ? [x.money] : []),
@@ -3803,21 +3868,13 @@ export function buildHistoryView(
     rowList = el(
       "section",
       { class: "cvh-rows-block" },
-      el(
-        "h2",
-        null,
-        say(
-          kind === "checkpoint"
-            ? "rows.heading.checkpoints"
-            : "rows.heading.deals",
-        ),
-      ),
+      el("h2", null, say("rows.heading.deals")),
       el("ol", { class: "cvh-rows", "data-history": "rows" }, ...items),
     );
   }
 
   const periodBlock =
-    drawRows && periods.length > 0
+    outcome === "answered" && !failed && periods.length > 0
       ? el(
           "section",
           { class: "cvh-periods", "data-history": "periods" },
@@ -3865,17 +3922,14 @@ export function buildHistoryView(
           el(
             "p",
             null,
-            kind === "checkpoint"
-              ? say("callout.checkpoints")
+            isNode
+              ? say(rowsShared ? "callout.node.rows" : "callout.node.summary")
               : picked
                 ? say("callout.deals.picked", { name: name ?? "" })
                 : personTitle
                   ? say("callout.deals.named", { name: name ?? "" })
                   : say("callout.deals"),
           ),
-          kind === "checkpoint" && rows.length > 0
-            ? el("p", null, say("callout.checkpoints.time"))
-            : null,
         )
       : null;
 
@@ -3959,7 +4013,9 @@ export function buildHistoryView(
               say("shares.witnesses", {
                 witnesses: sharing.witnesses.map(() => WITNESS_MARK).join(", "),
               }),
-              sharing.witnesses.map(witnessMention),
+              sharing.witnesses.map((w, i) =>
+                witnessMention(w, sharing.own_witnesses?.includes(i) === true),
+              ),
             )
           : say("shares.witnesses.none"),
       );
@@ -4015,52 +4071,68 @@ export function buildHistoryView(
     drawnWhere === "page" ? "page" : checkedBy === "" ? "builder" : checkedBy;
   const shown = drawRows ? rows : [];
   const nRows = shown.length;
-  const countOf = (pick: (x: ReadCheckpoint | ReadDeal) => string): number =>
+  const countOf = (pick: (x: ReadDeal) => string): number =>
     shown.filter((x) => pick(x) === "passed").length;
+  const signedBoth = countOf((x) => signedOf(x).state);
   const stamped = countOf((x) => x.witness.state);
   const countersigned = countOf((x) => x.second.state);
-  // "Both sides signed" is about an agreement's two signatures. A checkpoint or exchange page does not hold the
-  // agreement, so the badge is never anything but "not checked here" on this page (Codex, plan review).
+  // Each badge reads the row slots and its own check from the one list, so the three row stamps, the page badge and
+  // the trust row cannot disagree (V6): a slot that passed fills the badge only when the page's check for it passed.
+  const badgeState = (
+    check: string,
+    count: number,
+    slotOf: (x: ReadDeal) => Slot,
+  ): string =>
+    statusOf(check) === "fail" ||
+    shown.some((x) => slotOf(x).state === "failed")
+      ? "failed"
+      : nRows > 0 && count === nRows && statusOf(check) === "pass"
+        ? stateWord("pass")
+        : "not-checked";
   const badgeStates: Record<"signed" | "witnessed" | "countersigned", string> =
     {
-      signed: "not-checked",
-      witnessed:
-        statusOf("witness") === "fail" ||
-        shown.some((x) => x.witness.state === "failed")
-          ? "failed"
-          : nRows > 0 && stamped === nRows && statusOf("witness") === "pass"
-            ? stateWord("pass")
-            : "not-checked",
-      countersigned:
-        statusOf("second_signature") === "fail" ||
-        shown.some((x) => x.second.state === "failed")
-          ? "failed"
-          : nRows > 0 &&
-              countersigned === nRows &&
-              statusOf("second_signature") === "pass"
-            ? stateWord("pass")
-            : "not-checked",
+      signed: badgeState("both_sides_signed", signedBoth, signedOf),
+      witnessed: badgeState("witness", stamped, (x) => x.witness),
+      countersigned: badgeState(
+        "second_signature",
+        countersigned,
+        (x) => x.second,
+      ),
     };
+  const kSigned = { k: String(signedBoth), n: String(nRows) };
   const kStamped = { k: String(stamped), n: String(nRows) };
-  const kSigned = { k: String(countersigned), n: String(nRows) };
+  const kCounter = { k: String(countersigned), n: String(nRows) };
+  type TrustText = string | readonly (string | HistoryElement)[];
   const trustRows: {
     id: string;
     state: string;
     by: string;
-    text: string;
+    text: TrustText;
     status?: CheckStatus;
   }[] = [
     ...(drawRows
       ? (
           [
-            ["signed", say("trust.badge.signed")],
+            [
+              "signed",
+              // Rows that carry no signed agreement leave the badge as the old page had it: nothing here to check.
+              say(
+                signedBoth > 0 || statusOf("both_sides_signed") !== undefined
+                  ? "trust.badge.signed.rows"
+                  : "trust.badge.signed",
+                kSigned,
+              ),
+            ],
             ["witnessed", say("trust.badge.witnessed", kStamped)],
-            ["countersigned", say("trust.badge.countersigned", kSigned)],
+            ["countersigned", say("trust.badge.countersigned", kCounter)],
           ] as const
         ).map(([id, text]) => ({
           id,
           state: badgeStates[id],
-          by: id === "signed" ? "none" : ranBy,
+          by:
+            id === "signed" && statusOf("both_sides_signed") === undefined
+              ? "none"
+              : ranBy,
           // The state is shown beside the explanation, as it is on the badge (one list, V6).
           text: `${say(`trust.state.${badgeStates[id]}`)}: ${text}`,
         }))
@@ -4070,19 +4142,37 @@ export function buildHistoryView(
       status: c.status,
       state: stateWord(c.status),
       by: ranBy,
-      text: c.unregistered
-        ? say("check.line.unregistered", {
-            status: say(`trust.state.${stateWord(c.status)}`),
-            name: say(`check.${c.id}`),
-            n: String(c.unregistered.n),
-            at: minuteOf(c.unregistered.at),
-          })
-        : say("check.line", {
-            status: say(`trust.state.${stateWord(c.status)}`),
-            name: say(`check.${c.id}`),
-          }),
+      text: say("check.line", {
+        status: say(`trust.state.${stateWord(c.status)}`),
+        name: say(`check.${c.id}`),
+      }),
     })),
   ];
+  // The checkpoint chain: one row here, never rows above (#657). Its state is the checks that say what the chain's
+  // signatures, links and growth prove: a failed one fails it, all of them passing fills it, anything else leaves it
+  // unchecked. "By the witness" only when the witness slot passed, and a witness is Action State's only by the key mark.
+  if (chain) {
+    const links = ["checkpoint_signatures", "checkpoint_chain", "consistency"];
+    const chainState = links.some((id) => statusOf(id) === "fail")
+      ? "failed"
+      : links.every((id) => statusOf(id) === "pass")
+        ? stateWord("pass")
+        : "not-checked";
+    const w = chain.witness;
+    // A failed witness time stamp is the chain row's own failure, never hidden behind the signature checks passing.
+    const rowState = w.state === "failed" ? "failed" : chainState;
+    const line: (string | HistoryElement)[] = [
+      `${say(`trust.state.${rowState}`)}: `,
+      plural("chain.line", chain.entries, { at: minuteOf(chain.sealed) }),
+      ...(w.state === "passed" && w.by !== undefined
+        ? withMentions(say("chain.by", { by: WITNESS_MARK }), [
+            witnessMention(w.by, w.own),
+          ])
+        : []),
+      ...(w.state === "failed" ? [say("chain.witness.failed")] : []),
+    ];
+    trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
+  }
 
   const tile = (k: string, n: string, label: string): HistoryElement =>
     el(
@@ -4092,42 +4182,18 @@ export function buildHistoryView(
       el("span", { class: "cvh-tile-label" }, label),
     );
   let tiles: HistoryElement | null = null;
-  if (drawRows) {
-    const items =
-      kind === "checkpoint"
-        ? (() => {
-            const cps = rows as ReadCheckpoint[];
-            const last = cps.reduce((a, b) => (b.cut.ms > a.cut.ms ? b : a));
-            return [
-              tile("checkpoints", String(nRows), say("tile.checkpoints")),
-              tile(
-                "entries",
-                String(Math.max(...cps.map((c) => c.logSize))),
-                say("tile.entries"),
-              ),
-              tile("last", minuteOf(last.cut), say("tile.last")),
-              tile(
-                "witnessed",
-                say("tile.fraction", kStamped),
-                say("tile.witnessed"),
-              ),
-            ];
-          })()
-        : [
-            tile("deals", String(nRows), say("tile.deals")),
-            tile(
-              "witnessed",
-              say("tile.fraction", kStamped),
-              say("tile.witnessed"),
-            ),
-            tile(
-              "countersigned",
-              say("tile.fraction", kSigned),
-              say("tile.countersigned"),
-            ),
-          ];
-    tiles = el("ul", { class: "cvh-tiles", "data-history": "tiles" }, ...items);
-  }
+  if (drawRows)
+    tiles = el(
+      "ul",
+      { class: "cvh-tiles", "data-history": "tiles" },
+      tile("deals", String(nRows), say("tile.deals")),
+      tile("witnessed", say("tile.fraction", kStamped), say("tile.witnessed")),
+      tile(
+        "countersigned",
+        say("tile.fraction", kCounter),
+        say("tile.countersigned"),
+      ),
+    );
   const badges = drawRows
     ? el(
         "ul",
@@ -4166,11 +4232,8 @@ export function buildHistoryView(
   });
   const records: HistoryElement[] = [
     ...(node !== undefined ? [proof("proof.node", node)] : []),
-    ...shown.map((x) =>
-      x.kind === "checkpoint"
-        ? proof("proof.checkpoint", x.anchor)
-        : proof("proof.record", x.record),
-    ),
+    ...(chain ? [proof("proof.checkpoint", chain.anchor)] : []),
+    ...shown.map((x) => proof("proof.record", x.record)),
   ];
   const trust =
     trustRows.length === 0 && records.length === 0
@@ -4183,13 +4246,13 @@ export function buildHistoryView(
             "data-history": "checked",
           },
           el("h2", null, say("card.trust.heading")),
-          drawRows && lockChecked
+          (drawRows || chain !== undefined) && lockChecked
             ? el(
                 "p",
                 null,
                 el("strong", null, say("seal.title")),
                 " ",
-                say(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals"),
+                say(isNode ? "seal.chain" : "seal.deals"),
               )
             : null,
           pills.length > 0 ? el("ul", { class: "cvh-pills" }, ...pills) : null,
@@ -4210,7 +4273,7 @@ export function buildHistoryView(
                   "data-state": r.state,
                   "data-by": r.by,
                 },
-                r.text,
+                ...(typeof r.text === "string" ? [r.text] : r.text),
               ),
             ),
           ),
@@ -4228,7 +4291,7 @@ export function buildHistoryView(
                     .filter(
                       (r) =>
                         r.status === undefined &&
-                        r.id !== "signed" &&
+                        r.by !== "none" &&
                         r.state === "passed",
                     )
                     .map((r) => r.id),
@@ -4267,7 +4330,7 @@ export function buildHistoryView(
   // ones that unlock "Locked as it happened"); otherwise the line says the page could not check how the records were
   // kept. A page with no rows says nothing here.
   const closing =
-    outcome === "answered" && !failed && drawRows
+    outcome === "answered" && !failed && (drawRows || chain !== undefined)
       ? el(
           "p",
           {
@@ -4276,7 +4339,7 @@ export function buildHistoryView(
             "data-claims": lockChecked ? lockChecks.join(" ") : "",
           },
           say(
-            `closing.${kind === "checkpoint" ? "checkpoints" : "deals"}${lockChecked ? "" : ".unchecked"}`,
+            `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : ".unchecked"}`,
           ),
           " ",
           say("closing.at", { at: minuteOf(built) }),
@@ -4288,7 +4351,7 @@ export function buildHistoryView(
     {
       class: "cv-history",
       "data-history": "view",
-      "data-kind": kind,
+      "data-kind": "deal",
       "data-surface": surface,
       "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked",
     },

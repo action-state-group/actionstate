@@ -1,4 +1,4 @@
-# History view: one History page for Muse, mesh-llm and Goose (design note)
+# History view: one History template for Muse, mesh-llm and Goose (design note)
 
 Status: design for capsule-viewer#247, the component half of
 actionstate-muse#334. The TypeScript view shipped in viewer 0.14.0 and the Go
@@ -46,14 +46,20 @@ History you send stays that card. This view is a viewer contract like
 to the Muse plugin is about the receipt's view model, and the README says so
 once this ships.
 
-The items differ by caller, so the view has two row kinds under one anatomy:
-
-- `checkpoint`: one cut of a node's log (mesh, Goose);
-- `deal`: one deal in a person's store (Muse).
-
-A page holds one kind. The reader-facing name is "History" for both; spec
+**One template (capsule-viewer#657, Steven's ruling on #556, 2026-11-29).**
+A History row is always what happened: a deal (Muse, Goose, ARD) or a mesh
+exchange (payer = buyer, provider = seller, as the receipt's R2 maps it). Every
+row carries the same three badges, Both sides signed · Witnessed · Countersigned,
+and "Witnessed" is the checkpoint that covers that row. A node's checkpoint
+chain is not a list of rows: it is one row in "How you can trust this history",
+"127 entries, last sealed <time> by the witness", because it also proves that
+nothing was dropped or reordered, which a per-row badge cannot show. The page's
+modes are owner (private), shareable card, mesh node and saved mesh Evidence
+page; Goose is not a mode of its own, since a Goose agent that makes deals
+shows deal rows, the same as Muse. The reader-facing name is "History"; spec
 names (`history_card/1`, `service_history/1`) appear only under "How this was
-checked" ([guide] §19).
+checked" ([guide] §19). Earlier drafts of this note had a second row kind, one
+cut of a node's log; it is gone, and the sections below describe the one template.
 
 ## 2. Owner and layer
 
@@ -90,25 +96,34 @@ caller passes is drawn as text, never parsed as HTML.
 ```json
 {
   "view": "history-view/v0",
-  "kind": "checkpoint",
+  "kind": "deal",
   "surface": "neutral",
   "reader": "recipient",
-  "holder": { "node": "3f9a…", "stream": "mesh-llm" },
-  "audience": { "kind": "anyone" },
+  "holder": { "node": "3f9a…" },
+  "audience": { "kind": "shared", "for": "Ada" },
   "built_at": "2026-11-03T18:09:41Z",
   "checked": { "where": "page", "by": "capsules-plugin 0.1.13" },
   "outcome": { "kind": "answered" },
   "rows": [
     {
-      "kind": "checkpoint",
-      "cut_at": "2026-11-03T18:07:12.418Z",
-      "log_size": 127,
-      "anchor": "9c41…e0",
-      "signature": "pass",
-      "witness": { "state": "not_checked" },
+      "kind": "deal",
+      "asked": "Sold 2,000 tokens to node 8146…",
+      "outcome": "paid",
+      "money": "2,000 msat",
+      "opened_at": "2026-11-03T17:58:00Z",
+      "last_at": "2026-11-03T18:06:00Z",
+      "record": "e019c41d2000",
+      "both_sides_signed": { "state": "not_checked" },
+      "witness": { "state": "passed", "at": "2026-11-03T18:07:20Z", "by": "https://witness.example" },
       "second_signature": { "state": "not_checked" }
     }
   ],
+  "chain": {
+    "entries": 127,
+    "last_sealed_at": "2026-11-03T18:07:12.418Z",
+    "anchor": "9c41…e0",
+    "witness": { "state": "passed", "at": "2026-11-03T18:07:20Z", "by": "https://witness.example" }
+  },
   "checks": [
     { "id": "checkpoint_signatures", "status": "pass" },
     { "id": "checkpoint_chain", "status": "pass" },
@@ -127,8 +142,8 @@ caller passes is drawn as text, never parsed as HTML.
 }
 ```
 
-- `kind`: `checkpoint` or `deal`, the page's one row kind; every row's
-  `kind` must equal it, and it picks the headline when there are no rows.
+- `kind`: `deal`. `checkpoint` is refused with a reason that says the node's
+  checkpoints go in `chain` (#657).
 - `surface`: `neutral` or `product`. A `product` page draws with the
   overlay pack its caller passes (section 4); a `neutral` page takes none.
   It never changes what is drawn, only the words.
@@ -136,9 +151,10 @@ caller passes is drawn as text, never parsed as HTML.
   (someone shown it). `audience` is `{kind: "private"}`, `{kind: "shared",
   for: "<who>"}` or `{kind: "anyone"}` (a node's answer to any requester).
 - `holder`: whose history: a person's `name`, or a node's key id `node`,
-  drawn shortened with the full id behind the 🔏 chip. `stream` (optional)
-  names the log when a node keeps more than one (Goose keeps one per
-  community): one page draws one stream.
+  drawn shortened with the full id behind the 🔏 chip. A page that names a
+  `node` is a node page (mesh node, saved Evidence page, a Goose node's
+  policy); the members below marked "node pages" are refused on any other. A
+  Goose `stream` is refused: a Goose agent's deals are rows like Muse's.
 - `picked` (optional, deal pages): `true` when the holder picked these deals,
   so the headline puts the scope first ("6 deals Steven picked · steps
   recorded, not outcomes", [guide] §17).
@@ -152,52 +168,64 @@ caller passes is drawn as text, never parsed as HTML.
   `built_at`; a caller that sends `page` still runs them before it renders
   (capsule-viewer#530). The page says so, but only when at least one check passed or failed; when every check is `not_run` it draws no such line ("As of {at}" wording, Sherlock2's ruling on #261). `checked.by` names the tool, in the
   panel only.
-- `outcome` (checkpoint pages): `answered`, `refused` (with the node's own
+- `outcome` (node pages): `answered`, `refused` (with the node's own
   `reason` token, drawn as the node's text) or `unreadable`. Only `answered`
-  draws rows; the other two draw their own hero and the panel. A node with no
-  checkpoint yet that answers with a signed refusal is `refused`, drawn with
-  its reason; "No checkpoints yet" is `answered` with no rows (a Goose stream
-  with no checkpoint).
-- `rows`: for `checkpoint`, `cut_at` (RFC 3339, any precision), `log_size`,
-  `anchor` (hex), `signature` (`pass`, `fail`, `not_run`). For `deal`,
-  `asked`, `outcome`, `money` (caller text, optional), `opened_at`,
-  `last_at`, `record` (record id). Both kinds carry the two slots. Rows come
-  in the caller's order; the view does not sort. Deal rows come newest
-  first (the headline says so), so the caller orders them.
+  draws rows; the other two draw their own hero and the panel. A node that
+  answers with a signed refusal is `refused`, drawn with its reason; "The node
+  declined to answer" stays.
+- `rows`: deals, newest first, each `asked`, `outcome`, `money` (caller text,
+  optional), `opened_at`, `last_at`, `record` (record id) and the three slots:
+  `both_sides_signed` (optional; absent reads "Not checked here"), `witness` and
+  `second_signature`. A mesh exchange is a row like a Muse deal; the node's
+  payer is the buyer and its provider the seller. The caller orders the rows;
+  the view does not sort.
+- `rows_shared` (node pages, optional, default `true`): `false` says the node
+  did not show this reader its exchanges. A node gives anyone who asks nothing
+  about any exchange, so a public summary has no rows by design and says "No
+  deals shown", never "No deals yet", which would claim the node never traded.
+  `false` beside rows is refused.
+- `chain` (node pages, optional): the node's checkpoint chain as one object,
+  `entries` (the log's entries at its last checkpoint), `last_sealed_at`,
+  `anchor` and `witness` (a witness slot, with the key mark below). It is drawn
+  as one row of "How you can trust this history": "<n> entries, last sealed <time> by <witness>", leading with
+  the state of the signature, chain and consistency checks (all `pass`: the
+  check's state; one `fail`: failed; otherwise not checked here). A failed
+  witness slot fails the row too and says "the witness's time stamp didn't
+  verify". The witness is named only when its slot passed, and is "Action State's witness" only on
+  the directory's key mark, never from the name (#638). The chain's entries are
+  never a deal count.
 - A slot is `{state, by?, at?, through?}` with `state` one of `passed`,
   `failed`, `none` (the checker established there is none), `not_checked`.
   `through` is `{k, n}` for a check that covers part of the steps. A
   `passed` witness slot needs `at` (its `by` is optional: Muse's grade
   carries no witness name); a `passed` second-signature slot needs `by` and
-  `at`.
+  `at`. A passed `witness` slot that names its `by` may carry `own: true`: the
+  reader's directory marks that witness's key as Action State's own (#638). The
+  page never decides "ours" from the name; only the mark makes it say "Action
+  State's witness (witness.agentactioncapsule.org)", and a witness marked on
+  one slot, the chain or a settings entry and unmarked on another under the
+  same name is refused rather than let the first one seen decide. The same mark
+  for the settings list is `sharing.own_witnesses`.
 - `checks`: one entry per check the caller ran or did not, each an `id` from
   the closed list in the pack (`readable`, `refusal`, `artifact_digest`,
   `card_digest`, `checkpoint_signatures`, `checkpoint_chain`, `consistency`,
   `anchor`, `period_counts`, `envelope_signature`, `key_is_node`,
-  `reply_bound`, `witness`, `second_signature`, `deal_report`), a `status`
-  (`pass`, `fail`, `not_run`) and optional `values` for the pack's
-  placeholders. An unknown `id` is refused: the words for a check live in
-  the pack, not in the caller. The mesh verifier's ids are this list's.
-  Only the `witness` check, and only with status `not_run`, takes `values`
-  (capsule-viewer#368, Sherlock2's ruling on capsules-plugin#358): `n`, a whole
-  number, the 1-based place of the checkpoint row the witness has not
-  registered yet, and `at`, that row's own `cut_at` as an RFC 3339 time (the
-  view formats it like every cut time, so no preformatted text passes). Both
-  are required; the page refuses them unless the page is a checkpoint page,
-  `n` is one of its rows, that row's `witness` slot is not `passed`, and `at`
-  is that row's `cut_at`, so the line and the chip cannot name two different
-  checkpoints. The line then reads "Not checked here: A witness time-stamped
-  these records. Checkpoint {n} (cut {at}) is not registered with the witness
-  yet." Any other `values` is refused as before.
-- `periods` (optional, checkpoint pages): the Service History's counts, one
+  `reply_bound`, `both_sides_signed`, `witness`, `second_signature`,
+  `deal_report`) and a `status` (`pass`, `fail`, `not_run`). An unknown `id` is
+  refused: the words for a check live in the pack, not in the caller. The mesh
+  verifier's ids are this list's. An unnamed placeholder `values` is refused;
+  the witness check no longer names an unregistered checkpoint, since
+  checkpoints are not rows (the chain row says whether its witness passed).
+- `periods` (optional, node pages): the Service History's counts, one
   entry per closed week, each cell a caller-named `what` and its count, or
   `withheld: true` where the node withholds a count under 5 ("fewer than 5").
   Drawn as separate rows, never summed or compared ([guide] §18).
-- `sharing` (checkpoint pages, required there): the node's live settings,
+- `sharing` (node pages, required there): the node's live settings,
   section 5, with the values the node itself uses. Every member is optional;
   one the node does not state is named in one closing sentence, "This node's settings don't say: <a>; <b>.".
   A Goose node may also state `share_deal_half` and `stranger_safe`, each
-  drawn as one line when present.
+  drawn as one line when present. `own_witnesses` marks the places of
+  `witnesses` whose key the reader's directory says is Action State's own (#638).
 - `signer_directory` (optional, deal pages): the HTTPS address signers are
   looked up at, drawn with Muse's disclosure line.
 - `period` (optional): `{from, to}`, drawn in the header.
@@ -215,44 +243,53 @@ members in `v0`; a change of meaning is `v1`.
 
 ## 4. The anatomy, and its words
 
-| Part | Checkpoint page (mesh, Goose, saved Evidence page) | Deal page (Muse) |
+| Part | Node page (mesh node, saved Evidence page, a Goose node's policy) | Person's own store (Muse, Goose agent) |
 | --- | --- | --- |
-| Header | "History · <holder>" · scope · "🔒 Your private copy", "Copy made for <who>" or "Copy made for anyone who asks" (with "What this node gives anyone who asks" under it) | "Your History" (owner) or "History · Shared by <name>" · the same tag |
+| Header | "History · node <id>" · scope · "Copy made for <who>" or "Copy made for anyone who asks" (with "What this node gives anyone who asks" under it) | "Your History" (owner) or "History · Shared by <name>" · "🔒 Your private copy" or the same tag |
 | As-of bar | "Your copy as of <time> · A newer copy may show more." | the same |
-| Hero | the seal and one headline: "2 checkpoints · 127 entries · last cut 18:07 UTC · every checkpoint signature checks" | the seal, "<n> deals" and "newest first" |
-| Tiles | Checkpoints · Entries in the log · Last checkpoint · Witnessed (k of n) | Deals · Witnessed · Countersigned |
+| Hero | the seal and one line: "2 deals this run: 1 paid, 1 refunded · last sealed Nov 3, 2026, 18:07 UTC"; with no deal: "No deals yet · 127 entries sealed", or on a public summary "No deals shown · 127 entries sealed" | the seal, "<n> deals" and "newest first" |
+| Tiles | Deals · Witnessed (k of n) · Countersigned (k of n) | the same |
 | Callout | "What this does not show" (the one amber callout) | the same |
 | Badges | Both sides signed · Witnessed · Countersigned, each with its state | the same |
-| Rows | cut time to the minute, entries; the three stamps; no proof inside a row | asked, outcome and money, opened, last step; the stamp row |
+| Rows | asked, outcome and money, opened, last step; the three stamps; no proof inside a row | the same |
 | Block | "What this node shares" (section 5) | none |
-| Trust | "How you can trust this history": summary pills, one row per check and per badge (the list the badges read), then the records (node key, checkpoint anchors) | the same, with record ids |
-| Closing | what the page proves and does not; the positive half only when the log checks ran | the same |
+| Trust | "How you can trust this history": summary pills, one row per check and per badge, the chain row ("127 entries, last sealed <time> by the witness"), then the records (node key, chain anchor, record ids) | the same, with no chain row |
+| Closing | what the page proves and does not; the positive half only when the chain's checks ran | the same |
+
+The three row stamps, the page badges and the badges' trust rows are read from
+one state, so they cannot disagree: a row's `both_sides_signed` slot fills its
+stamp only when the `both_sides_signed` check passed (a failed check fails it,
+a check that did not run leaves it "Not checked here"). A row's stamp for "Both sides signed" says,
+on a node page or a copy made to send, "Both sides signed this exchange: the
+agreement, not its outcome." / "No signature from the other side on this
+record", and on a person's own page the card's "Their signed agreement is in
+your records" lines (Sherlock2's wording, #657).
 
 A check state reads `✓ passed` only when the page ran the check in the reader's
 browser (the row says `by page` and the page lists it), `◐ reported, not checked
 here` when the builder ran it, `○ not checked here` and `✗ failed`. "Both sides
-signed" is about an agreement's two signatures; a checkpoint or deal-row page
-does not hold the agreement, so the badge is always `○ not checked here` here.
-Witnessed and Countersigned read the rows' slots and their check together.
+signed" is about an agreement's two signatures: it fills from the rows'
+`both_sides_signed` slots and the `both_sides_signed` check together, and a page
+whose rows carry none leaves it `○ not checked here` with the line that the page
+holds no agreement. Witnessed and Countersigned read the rows' slots and their check together.
 Hexadecimal ids, keys and commands appear only in the trust section (#556 V5).
 
-The hero's verdict is one verdict for the page ([203] kill list), from
-every log check and every row: any `fail` of a check other than `witness`
-and `second_signature`, or of a row's `signature`, reads "This history
-didn't verify", and the page then draws none of its rows or counts, as the
-mesh page does today, but keeps the trust section, so the reader sees
-which check failed. A failed `witness` or `second_signature` (a check, or a
-row's slot) is drawn in its chip or that row's slot only, so one deal's
-failed stamp never hides the others; "every checkpoint signature checks" needs
-every row `pass` and every check that ran `pass`, and the page itself ran them (#619: a check the builder ran is "reported, not checked here" and the headline then says "signatures not checked here"; the closing line and the "Locked as it happened" line follow the same rule) ("every signature
-checks, including the answer's own, by the node's published key" needs `envelope_signature`
-and `key_is_node` to pass as well), and names the checks that
-did not run in the trust section; otherwise "signatures not checked
-here". **No rows** has its own hero, never a vacuous pass: "No checkpoints
-yet" (`answered`, no rows), "The node declined to answer" (`refused`, with
-its reason), "This page could
-not read the answer" (`unreadable`), and Muse's "There are no deals in this
-store yet." for an empty deal page.
+The page has one verdict ([203] kill list), from every check: any `fail` of a
+check other than `both_sides_signed`, `witness` and `second_signature` reads
+"This history didn't verify", and the page then draws none of its rows or
+counts, but keeps the trust section, so the reader sees which check failed. A
+failed `both_sides_signed`, `witness` or `second_signature` (a check, or a
+row's slot) is drawn in its badge, chip or that row's slot only, so one deal's
+failed stamp never hides the others. The first line claims no check: it counts
+what the node gave and says when the log was last sealed, so it carries no
+`data-claims`; the closing line and the "Locked as it happened" line say the log
+is locked only when the page itself ran the chain's checks (#619: a check the
+builder ran is "reported, not checked here"). **No rows** has its own hero,
+never a vacuous pass: "No deals yet" (a page that showed its deals and has none,
+with " · <n> entries sealed" when it has a chain), "No deals shown" (a node's
+public summary, `rows_shared: false`), "The node declined to answer" (`refused`,
+with its reason), "This page could not read the answer" (`unreadable`), and
+Muse's "There are no deals in this store yet." for a person's empty store.
 
 **One key set, Muse's words.** capsule-viewer is a public, neutral
 repository, so its pack holds neutral words only. Where a part means the same
@@ -262,13 +299,12 @@ provenance:
 `history.page.*` from `plugin.json` (title, PRIVATE line, counts,
 opened, last step, stamp lines) and `stamp.*`, `seal.*` from `receipt.json`.
 Once Muse deletes its `history.page.*` (section 9), the viewer pack is the
-source, and its provenance says so. New entries (the checkpoint hero and
-rows, the sharing block, the check names, and the words that exist so far
+source, and its provenance says so. New entries (the node hero, the chain row, the sharing block, the check names, and the words that exist so far
 only in the [207] mock: "What this does not show", "Locked as it happened")
 are new copy for Sherlock2. One
 thing has one name: the witness slot is "time-stamped" on the mesh rows, as
-actionstate-muse#333 shipped it, never "postmarked"; the deal card's stamp for it
-is "Witnessed" (#481).
+actionstate-muse#333 shipped it, never "postmarked"; the stamp and badge for it
+are "Witnessed" on every page (#481, #556, #657).
 
 **Product overlay.** Product words stay with the product. A `product` caller
 passes an overlay pack, keyed to the view's closed key set: Muse keeps its
@@ -353,12 +389,10 @@ itself, with no failed row) is `failed` it reads "Didn't verify", any
 `not_checked` reads "Not checked here", all `none` reads "None yet", and
 otherwise it points to each row's slot.
 
-**Same minute.** Each checkpoint is its own row, never merged by time. Every
-checkpoint row shows its entry count and its 🔏 anchor, so two rows with the
-same "Cut at" minute are told apart. Cut times show to the minute (a node may
-record seconds), and each side of an exchange gets its own checkpoint, so two
-rows can share a time; the "What this does not show" block says so (#281,
-Sherlock2's wording on actionstate-muse#334).
+**Same minute.** A node's checkpoints are not rows, so two cut in one minute
+need no row of their own; the chain row names the last seal. Each side of an
+exchange gets its own checkpoint (#281), so a witnessed row's time can equal
+another's, and that does not mean the two are one deal.
 
 ## 7. Static and scripted pages, by caller
 
@@ -366,7 +400,7 @@ Sherlock2's wording on actionstate-muse#334).
 | --- | --- | --- |
 | Muse (Go) | static, no script ("Your History", PRIVATE) | `historyview.Render(input, overlay)` from the Go module it already pins; Muse maps `deal report --read-only` and its `grade` to rows and slots, as `stampsOf` does today |
 | mesh console (TypeScript) | scripted: the saved page checks itself when it opens | the saved page's inline script imports `renderHistoryView` from the subpath export, runs the node's own verifier as today, maps its verdict to `checks` and rows, then draws; `checked.where` is `page` |
-| Goose, loop (Python) | scripted | one page per stream: `site/watch.py` writes the input JSON from each card's own checkpoints (`history_cards.py`'s `card_checkpoints` gives `issued_at` and `log_size`; the anchor is the SHA-256 of the checkpoint statement) and the node's advertised policy for `sharing`; the page embeds the pinned `history-view.iife.js` and calls `HistoryView.renderHistoryView` |
+| Goose, loop (Python) | scripted | the agent's deals as rows, and its checkpoints as `chain` (`history_cards.py`'s `card_checkpoints` gives `issued_at` and `log_size`; the anchor is the SHA-256 of the checkpoint statement) with the node's advertised policy for `sharing`; the page embeds the pinned `history-view.iife.js` and calls `HistoryView.renderHistoryView` |
 
 The view also ships alone as `dist/history-view.iife.js` (global
 `HistoryView`, with its `.sha256`), with no verifier in it, so a page that
@@ -392,19 +426,23 @@ two above, and print; the first screen shows the header and the hero.
 
 ## 8. Tests and goldens
 
-- `vectors/history-view/`: inputs for a mesh node (Service History on, the
-  normal case; card only; counterparties on and off; a failed signature; a witness
-  `passed`; two checkpoints in one second), a Goose node, and Muse's page
+- `vectors/history-view/`: inputs for a mesh node (a public summary with the
+  Service History on, the normal case; one with deal rows; a saved Evidence
+  page with `both_sides_signed` rows; card only; counterparties on and off; a
+  failed chain check; a witness `passed`, marked by the directory's key or not;
+  a sealed log with no deal, shared and empty), a Goose node, and Muse's page
   (no grade, witnessed through part, countersigned, self-countersign drawn
   as failed, one failed stamp among passing deals, picked by the holder,
   empty store), refused and unreadable
-  answers, a node with no checkpoint, `peers` and every setting off, a page
+  answers, a node with no sealed log, `peers` and every setting off, a page
   built from an advertised policy alone (twins and witnesses absent), each
   with its expected HTML. Muse's vectors draw with a test
-  overlay; the real overlay's goldens live in actionstate-muse. TypeScript and Go both render every
-  vector and match the expected bytes.
-- Refusals: an unknown member, an unknown check id, a `passed` witness slot
-  without `at`, a `passed` second-signature slot without `by` or `at`, an unknown `history_segments` value, an overlay with an
+  overlay; the real overlay's goldens live in actionstate-muse. The TypeScript
+  view renders every vector and matches the expected bytes (the Go module only
+  embeds the built page runtime; there is no Go renderer or vector test).
+- Refusals: an unknown member, an unknown check id, a `checkpoint` kind or row,
+  a Goose `stream`, a chain on a person's own store, a malformed key mark, a
+  `passed` witness slot without `at`, a `passed` second-signature slot without `by` or `at`, an unknown `history_segments` value, an overlay with an
   unknown key or placeholder; each returns an error (static) or draws the
   refusal line (scripted).
 - Words: every pack key used is in the pack; every Muse-sourced entry equals
@@ -436,9 +474,13 @@ renderer:
   checkpoint's anchor and signature status (today it gives `{size, time}`
   and stops at the first failure); and the "same Cut at" export is explained
   (answered by #281: each side of an exchange gets its own checkpoint).
-- evidence-network/loop: the Goose History card draws through the view, one
-  page per stream, from each card's checkpoints and the node's advertised
-  policy.
+- evidence-network/loop: the Goose History page draws through the view: the
+  agent's deals as rows, its checkpoints as `chain`, and the node's advertised
+  policy as `sharing`.
+- The callers that sent `kind: "checkpoint"` (the mesh console, the Goose
+  card) pin a runtime and move in their own items: they now send exchange
+  rows (or `rows_shared: false`) and `chain`. The directory key mark is filled
+  by the plugin (Mesh-LLM/capsules-plugin#443).
 
 None touches the Devcon S08 image (capsules 0.1.10).
 
@@ -568,9 +610,8 @@ the deal is never drawn as Countersigned. A slot that covers part of the deal's 
 (`through`) says "... through step k of n" and is a ring, never drawn filled. A
 stamp that was not checked is a dashed outline reading "Not checked here"; Both
 sides signed, when their agreement is not in the holder's records, reads "No signed
-agreement from the other side in your records". The mesh checkpoint
-rows keep their own stamps (RECORDED, TIME-STAMPED, Second signature) in the same
-round drawing. A shared card wears the round SHARED stamp beside its tag ("Copy made for you").
+agreement from the other side in your records". The deal and exchange rows of
+the other History pages draw the same three stamps (#657). A shared card wears the round SHARED stamp beside its tag ("Copy made for you").
 
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says

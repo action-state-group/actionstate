@@ -62,55 +62,56 @@ const H1_CARDS = [
   "small-and-zero-shared",
   "two-currencies-own",
 ];
-// H2 (#556): the node, Goose and saved Evidence pages carry the same contract markup. A page that draws no rows (an
-// empty, refused, unreadable or failed answer) has no badges. V12 is not required: every row these complete pages
-// draw is the builder's, so reads "reported", never "passed" (the unit tests in history-view.test.ts hold that a
-// scripted page that ran its checks says "passed, by the page" and lists what it ran).
-const H2_PAGES = [
+// The one History template (#556, #657): the node, Goose and saved Evidence pages carry the same contract markup as
+// the owner's. A page that draws no rows (an empty, public-summary, refused, unreadable or failed answer) has no
+// badges. V12 is not required: every row these complete pages draw is the builder's, so reads "reported", never
+// "passed" (the unit tests in history-view.test.ts hold that a scripted page that ran its checks says "passed, by the
+// page" and lists what it ran).
+const NODE_PAGES = [
   "goose-advertised-policy",
   "goose-no-checkpoints",
   "goose-policy-empty-stranger-safe",
   "goose-policy-share-deal-half-only",
   "mesh-chain-fails",
+  "mesh-empty-sealed",
   "mesh-every-signature",
   "mesh-everything-off",
   "mesh-no-checkpoints",
   "mesh-one-setting-unstated",
   "mesh-peers",
   "mesh-refused",
-  "mesh-row-signature-fails",
   "mesh-same-second",
   "mesh-saved-evidence-card",
   "mesh-saved-evidence-service-history",
   "mesh-service-history",
   "mesh-unreadable",
-  "mesh-witness-last-unregistered",
+  "mesh-witness-own",
+  "mesh-witness-unmarked",
   "mesh-witnessed",
 ];
-const H2_NO_ROWS = new Set([
-  "goose-no-checkpoints",
-  "mesh-chain-fails",
-  "mesh-no-checkpoints",
-  "mesh-refused",
-  "mesh-row-signature-fails",
-  "mesh-unreadable",
+// The pages that list a deal draw the badges; every other node page has none.
+const NODE_WITH_ROWS = new Set([
+  "goose-advertised-policy",
+  "mesh-saved-evidence-card",
+  "mesh-saved-evidence-service-history",
+  "mesh-witnessed",
 ]);
-const H2_REQUIRES = (n: string): string[] => [
+const NODE_REQUIRES = (n: string): string[] => [
   "V2",
   "V5",
   "V7",
   "V11",
   // A headline or closing line that says a check holds needs that check's row passed (#619).
   "V12",
-  ...(H2_NO_ROWS.has(n) ? [] : ["V6"]),
+  ...(NODE_WITH_ROWS.has(n) ? ["V6"] : []),
 ];
 // H1 (#556): the History card's pages carry the contract markup, so structure, badge, word, offline and verifier
 // checks have something to look at on every one of them. V9 applies where the page marks a headline count.
 const REQUIRES: Record<string, readonly string[]> = Object.fromEntries([
-  ...H2_PAGES.flatMap((n) =>
+  ...NODE_PAGES.flatMap((n) =>
     ["historyViewDocument", "historyViewHtml"].map((entry) => [
       `${entry} / ${n}`,
-      H2_REQUIRES(n),
+      NODE_REQUIRES(n),
     ]),
   ),
   ...H1_CARDS.map((n) => [

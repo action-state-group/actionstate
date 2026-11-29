@@ -3,7 +3,7 @@
  * The cross-template layout checks of capsule-viewer#556 (step 7): what
  * `measureLayout` reads from a drawn page in a real browser, and the
  * `layoutViolations` a reader would call a layout regression, for every mode
- * of every template (receipt R1 and R2, History H1 and H2, report C):
+ * of every template (receipt R1 and R2, History H, report C):
  *
  * - V1: the mode's must-see fields are in the first phone screen (393x852);
  * - V3: no page sideways scroll, toggles closed and open, at 320 (tables), 393

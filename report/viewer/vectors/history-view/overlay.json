@@ -1,7 +1,6 @@
 {
   "id": "test.product-overlay",
   "entries": {
-    "stamp.second": "COUNTERSIGNED",
     "slot.second.none": "no one yet · ask Muse to send it to be countersigned",
     "callout.deals": "Each deal's outcome here is what this side recorded, not a confirmed outcome. Not a rating."
   }
