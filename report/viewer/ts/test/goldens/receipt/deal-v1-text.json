@@ -58,6 +58,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -83,14 +91,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:49 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -1796,6 +1796,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -1821,14 +1829,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:49 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -3422,6 +3422,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -3447,14 +3455,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:49 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -5009,6 +5009,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -5034,14 +5042,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -5910,6 +5910,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -5935,14 +5943,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -6799,6 +6799,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -6824,14 +6832,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -7683,6 +7683,10 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=counterparty",
+    "text": "A shared copy for the other party. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-seal data-seal=done",
     "text": "",
     "attrs": {
@@ -7719,6 +7723,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Buyer's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -7744,14 +7756,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:36 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Buyer's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -8960,10 +8964,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -9137,6 +9137,10 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=counterparty",
+    "text": "A shared copy for the other party. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-seal data-seal=done",
     "text": "",
     "attrs": {
@@ -9173,6 +9177,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Buyer's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -9198,14 +9210,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:36 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Buyer's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -10414,10 +10418,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -10591,6 +10591,10 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=counterparty",
+    "text": "A shared copy for the other party. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-seal data-seal=done",
     "text": "",
     "attrs": {
@@ -10627,6 +10631,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Buyer's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -10652,14 +10664,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (14:36 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Buyer's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -11868,10 +11872,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -12050,6 +12050,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -12075,14 +12083,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -12971,6 +12971,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -12996,14 +13004,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -13880,6 +13880,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -13905,14 +13913,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -14797,6 +14797,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -14822,14 +14830,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -15718,6 +15718,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -15743,14 +15751,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -16627,6 +16627,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -16652,14 +16660,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -17536,6 +17536,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -17561,14 +17569,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -18457,6 +18457,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -18482,14 +18490,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -19366,6 +19366,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -19391,14 +19399,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -20275,6 +20275,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -20300,14 +20308,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -21337,6 +21337,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -21362,14 +21370,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -22367,6 +22367,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -22392,14 +22400,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -23432,6 +23432,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -23457,14 +23465,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -24780,6 +24780,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -24805,14 +24813,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -26064,6 +26064,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -26089,14 +26097,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -27312,8 +27312,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -27330,14 +27342,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -28197,10 +28201,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -28267,8 +28267,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -28285,14 +28297,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -29152,10 +29156,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -29222,8 +29222,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -29240,14 +29252,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -30109,10 +30113,6 @@
     "text": "What this copy carries"
    },
    {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
-   },
-   {
     "at": "data-rung=countersign",
     "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
@@ -30177,8 +30177,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -30195,14 +30207,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -31137,10 +31141,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -31230,8 +31230,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -31248,14 +31260,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -32190,10 +32194,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -32283,8 +32283,20 @@
     "text": "Download proof file"
    },
    {
+    "at": "data-shared=adjudicator",
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
+   },
+   {
     "at": ".cv-rcpt-headline data-top-line=terms",
     "text": "Terms: "
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -32301,14 +32313,6 @@
    {
     "at": "data-time=2026-09-30T18:00:00Z",
     "text": "@2026-09-30T18:00:00Z"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Not in this copy"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -33243,10 +33247,6 @@
    {
     "at": ".cv-section__title",
     "text": "What this copy carries"
-   },
-   {
-    "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
    },
    {
     "at": "data-rung=countersign",
@@ -33376,6 +33376,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -33401,14 +33409,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -34716,6 +34716,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -34741,14 +34749,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -35992,6 +35992,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -36017,14 +36025,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -37272,6 +37272,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -37297,14 +37305,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -38612,6 +38612,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -38637,14 +38645,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -39888,6 +39888,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -39913,14 +39921,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -41168,6 +41168,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -41193,14 +41201,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -42508,6 +42508,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -42533,14 +42541,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -43784,6 +43784,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -43809,14 +43817,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -45052,6 +45052,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -45077,14 +45085,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -46426,6 +46426,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -46451,14 +46459,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -47736,6 +47736,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -47761,14 +47769,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -49046,6 +49046,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -49071,14 +49079,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -50420,6 +50420,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -50445,14 +50453,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -51730,6 +51730,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -51755,14 +51763,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -53056,6 +53056,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -53081,14 +53089,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -54396,6 +54396,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -54421,14 +54429,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -55672,6 +55672,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -55697,14 +55705,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -68173,6 +68173,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -68198,14 +68206,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -69106,6 +69106,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -69131,14 +69139,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",
@@ -70027,6 +70027,14 @@
    },
    {
     "at": ".cv-rcpt-card__label",
+    "text": "Seller's side"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "Their signed agreement: checked"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
     "text": "Status"
    },
    {
@@ -70052,14 +70060,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": " (23:59 UTC)"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Seller's side"
-   },
-   {
-    "at": ".cv-rcpt-card__value",
-    "text": "Their signed agreement: checked"
    },
    {
     "at": ".cv-rcpt-trust__answer data-trust=rewritten data-trust-state=met",

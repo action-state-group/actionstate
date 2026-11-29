@@ -30,6 +30,8 @@
     "state.closed": "Closed",
     "shared.counterparty": "A shared copy for the other party. Left out of this copy: {kinds}.",
     "shared.adjudicator": "A shared copy for an adjudicator. Left out of this copy: {kinds}.",
+    "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.",
+    "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.",
     "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.",
     "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.",
     "rung.witness_failed": "A witness receipt is in this file and did not verify.",
