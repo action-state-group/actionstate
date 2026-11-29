@@ -145,7 +145,10 @@ describe.skipIf(executablePath === undefined)(
       });
       await page.goto(`file://${file}`);
       await page.waitForFunction(() => document.readyState === "complete");
-      await page.waitForTimeout(300);
+      // The draw verifies the bundle first: wait for it, not for a time.
+      await page.evaluate(
+        () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+      );
       violations.push(
         ...(await page.evaluate(
           () => (globalThis as unknown as { __v: string[] }).__v,
