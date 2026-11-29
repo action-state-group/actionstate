@@ -1344,12 +1344,12 @@ var EvidenceGraph = (() => {
     encoders[Type.float.major] = encodeFloat;
     return encoders;
   }
-  function objectToTokens(obj4, options = {}, refStack) {
-    const typ = is(obj4);
+  function objectToTokens(obj5, options = {}, refStack) {
+    const typ = is(obj5);
     const customTypeEncoder = options && options.typeEncoders && /** @type {OptionalTypeEncoder} */
     options.typeEncoders[typ] || typeEncoders[typ];
     if (typeof customTypeEncoder === "function") {
-      const tokens = customTypeEncoder(obj4, typ, options, refStack);
+      const tokens = customTypeEncoder(obj5, typ, options, refStack);
       if (tokens != null) {
         return tokens;
       }
@@ -1358,7 +1358,7 @@ var EvidenceGraph = (() => {
     if (!typeEncoder) {
       throw new Error(`${encodeErrPrefix} unsupported type: ${typ}`);
     }
-    return typeEncoder(obj4, typ, options, refStack);
+    return typeEncoder(obj5, typ, options, refStack);
   }
   function sortMapEntries(entries, options) {
     const mapSorter2 = (
@@ -1605,18 +1605,18 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @param {Reference|undefined} parent
          */
-        constructor(obj4, parent2) {
-          this.obj = obj4;
+        constructor(obj5, parent2) {
+          this.obj = obj5;
           this.parent = parent2;
         }
         /**
          * @param {object|any[]} obj
          * @returns {boolean}
          */
-        includes(obj4) {
+        includes(obj5) {
           let p = this;
           do {
-            if (p.obj === obj4) {
+            if (p.obj === obj5) {
               return true;
             }
           } while (p = p.parent);
@@ -1627,11 +1627,11 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @returns {Reference}
          */
-        static createCheck(stack, obj4) {
-          if (stack && stack.includes(obj4)) {
+        static createCheck(stack, obj5) {
+          if (stack && stack.includes(obj5)) {
             throw new Error(`${encodeErrPrefix} object contains circular references`);
           }
-          return new _Ref(obj4, stack);
+          return new _Ref(obj5, stack);
         }
       };
       simpleTokens = {
@@ -1650,13 +1650,13 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        number(obj4, _typ, _options, _refStack) {
-          if (!Number.isInteger(obj4) || !Number.isSafeInteger(obj4)) {
-            return new Token(Type.float, obj4);
-          } else if (obj4 >= 0) {
-            return new Token(Type.uint, obj4);
+        number(obj5, _typ, _options, _refStack) {
+          if (!Number.isInteger(obj5) || !Number.isSafeInteger(obj5)) {
+            return new Token(Type.float, obj5);
+          } else if (obj5 >= 0) {
+            return new Token(Type.uint, obj5);
           } else {
-            return new Token(Type.negint, obj4);
+            return new Token(Type.negint, obj5);
           }
         },
         /**
@@ -1666,11 +1666,11 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        bigint(obj4, _typ, _options, _refStack) {
-          if (obj4 >= BigInt(0)) {
-            return new Token(Type.uint, obj4);
+        bigint(obj5, _typ, _options, _refStack) {
+          if (obj5 >= BigInt(0)) {
+            return new Token(Type.uint, obj5);
           } else {
-            return new Token(Type.negint, obj4);
+            return new Token(Type.negint, obj5);
           }
         },
         /**
@@ -1680,8 +1680,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Uint8Array(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, obj4);
+        Uint8Array(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, obj5);
         },
         /**
          * @param {any} obj
@@ -1690,8 +1690,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        string(obj4, _typ, _options, _refStack) {
-          return new Token(Type.string, obj4);
+        string(obj5, _typ, _options, _refStack) {
+          return new Token(Type.string, obj5);
         },
         /**
          * @param {any} obj
@@ -1700,8 +1700,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        boolean(obj4, _typ, _options, _refStack) {
-          return obj4 ? simpleTokens.true : simpleTokens.false;
+        boolean(obj5, _typ, _options, _refStack) {
+          return obj5 ? simpleTokens.true : simpleTokens.false;
         },
         /**
          * @param {any} _obj
@@ -1730,8 +1730,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        ArrayBuffer(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj4));
+        ArrayBuffer(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj5));
         },
         /**
          * @param {any} obj
@@ -1740,8 +1740,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        DataView(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj4.buffer, obj4.byteOffset, obj4.byteLength));
+        DataView(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj5.buffer, obj5.byteOffset, obj5.byteLength));
         },
         /**
          * @param {any} obj
@@ -1750,23 +1750,23 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Array(obj4, _typ, options, refStack) {
-          if (!obj4.length) {
+        Array(obj5, _typ, options, refStack) {
+          if (!obj5.length) {
             if (options.addBreakTokens === true) {
               return [simpleTokens.emptyArray, new Token(Type.break)];
             }
             return simpleTokens.emptyArray;
           }
-          refStack = Ref.createCheck(refStack, obj4);
+          refStack = Ref.createCheck(refStack, obj5);
           const entries = [];
           let i = 0;
-          for (const e of obj4) {
+          for (const e of obj5) {
             entries[i++] = objectToTokens(e, options, refStack);
           }
           if (options.addBreakTokens) {
-            return [new Token(Type.array, obj4.length), entries, new Token(Type.break)];
+            return [new Token(Type.array, obj5.length), entries, new Token(Type.break)];
           }
-          return [new Token(Type.array, obj4.length), entries];
+          return [new Token(Type.array, obj5.length), entries];
         },
         /**
          * @param {any} obj
@@ -1775,18 +1775,18 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Object(obj4, typ, options, refStack) {
+        Object(obj5, typ, options, refStack) {
           const isMap = typ !== "Object";
-          const keys2 = isMap ? obj4.keys() : Object.keys(obj4);
-          const maxLength = isMap ? obj4.size : keys2.length;
+          const keys2 = isMap ? obj5.keys() : Object.keys(obj5);
+          const maxLength = isMap ? obj5.size : keys2.length;
           let entries;
           if (maxLength) {
             entries = new Array(maxLength);
-            refStack = Ref.createCheck(refStack, obj4);
+            refStack = Ref.createCheck(refStack, obj5);
             const skipUndefined = !isMap && options.ignoreUndefinedProperties;
             let i = 0;
             for (const key of keys2) {
-              const value = isMap ? obj4.get(key) : obj4[key];
+              const value = isMap ? obj5.get(key) : obj5[key];
               if (skipUndefined && value === void 0) {
                 continue;
               }
@@ -1822,10 +1822,10 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Tagged(obj4, _typ, options, refStack) {
+        Tagged(obj5, _typ, options, refStack) {
           return [
-            new Token(Type.tag, obj4.tag),
-            objectToTokens(obj4.value, options, refStack)
+            new Token(Type.tag, obj5.tag),
+            objectToTokens(obj5.value, options, refStack)
           ];
         }
       };
@@ -1870,7 +1870,7 @@ var EvidenceGraph = (() => {
   function tokenToMap(token, tokeniser, options) {
     const useMaps = options.useMaps === true;
     const rejectDuplicateMapKeys = options.rejectDuplicateMapKeys === true;
-    const obj4 = useMaps ? void 0 : {};
+    const obj5 = useMaps ? void 0 : {};
     const m = useMaps ? /* @__PURE__ */ new Map() : void 0;
     for (let i = 0; i < token.value; i++) {
       const key = tokensToObject(tokeniser, options);
@@ -1887,7 +1887,7 @@ var EvidenceGraph = (() => {
         throw new Error(`${decodeErrPrefix} non-string keys not supported (got ${typeof key})`);
       }
       if (rejectDuplicateMapKeys) {
-        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj4, key)) {
+        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj5, key)) {
           throw new Error(`${decodeErrPrefix} found repeat map key "${key}"`);
         }
       }
@@ -1898,12 +1898,12 @@ var EvidenceGraph = (() => {
       if (useMaps) {
         m.set(key, value);
       } else if (key === "__proto__") {
-        Object.defineProperty(obj4, key, { value, configurable: true, enumerable: true, writable: true });
+        Object.defineProperty(obj5, key, { value, configurable: true, enumerable: true, writable: true });
       } else {
-        obj4[key] = value;
+        obj5[key] = value;
       }
     }
-    return useMaps ? m : obj4;
+    return useMaps ? m : obj5;
   }
   function* tokenToMapEntries(token, tokeniser, options) {
     for (let i = 0; i < token.value; i++) {
@@ -14093,8 +14093,13 @@ ${body}
     if (!v1) return dealV0Reading(context, r, extensions2.map(obj3));
     const entry = extensions2.map(obj3).find((e) => e["kind"] === DEAL_V12 && e["report"] === "standalone");
     if (entry === void 0) return null;
-    if (entry["status"] !== "pass") return { kind: "fail", why: "report" };
     const halfStatus = obj3(entry["counterparty_half"])["status"];
+    if (entry["status"] !== "pass")
+      return {
+        kind: "fail",
+        why: "report",
+        ...typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {}
+      };
     const pass2 = {
       kind: "pass",
       ...typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {},
@@ -18873,7 +18878,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("ab480e1597749a24627ad5d2de25a87e31199673");
+    return commitPrefix("36ca6af83c9f768fd67f941fa753e22cc8f98e35");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27657,28 +27662,28 @@ ${pad.repeat(depth)}`;
   var COMPLIANCE_KEY_V1 = "eu-ai-act-compliance/v1";
   var COMPLIANCE_KEY_V2 = "eu-ai-act-obligations-report/v2";
   function readFinding(value, key) {
-    const obj4 = object12(value);
-    const id = str2(obj4?.id);
-    const ownerDue = str2(obj4?.owner_due);
+    const obj5 = object12(value);
+    const id = str2(obj5?.id);
+    const ownerDue = str2(obj5?.owner_due);
     if (key === COMPLIANCE_KEY_V2) {
-      const observed = str2(obj4?.observed);
+      const observed = str2(obj5?.observed);
       if (id === void 0 || observed === void 0 || ownerDue === void 0)
         return void 0;
       return { id, observed, ownerDue };
     }
-    const severity = str2(obj4?.severity);
-    const recommendation = str2(obj4?.recommendation);
+    const severity = str2(obj5?.severity);
+    const recommendation = str2(obj5?.recommendation);
     if (id === void 0 || severity === void 0 || recommendation === void 0 || ownerDue === void 0)
       return void 0;
     return { id, severity, recommendation, ownerDue };
   }
   function readRow(value, key) {
-    const obj4 = object12(value);
-    const criterionId = str2(obj4?.criterion_id);
-    const name = str2(obj4?.name);
+    const obj5 = object12(value);
+    const criterionId = str2(obj5?.criterion_id);
+    const name = str2(obj5?.name);
     if (criterionId === void 0 || name === void 0) return void 0;
-    const notEvaluableNote = str2(obj4?.not_evaluable_note);
-    const finding = obj4?.finding === void 0 ? void 0 : readFinding(obj4.finding, key);
+    const notEvaluableNote = str2(obj5?.not_evaluable_note);
+    const finding = obj5?.finding === void 0 ? void 0 : readFinding(obj5.finding, key);
     return {
       criterionId,
       name,
@@ -27687,23 +27692,23 @@ ${pad.repeat(depth)}`;
     };
   }
   function readApplicability(value) {
-    const obj4 = object12(value);
-    const status3 = obj4?.status === "in_force" || obj4?.status === "future" ? obj4.status : void 0;
-    const note = str2(obj4?.note);
+    const obj5 = object12(value);
+    const status3 = obj5?.status === "in_force" || obj5?.status === "future" ? obj5.status : void 0;
+    const note = str2(obj5?.note);
     if (status3 === void 0 || note === void 0) return void 0;
     return { status: status3, note };
   }
   function readObligation(value, extension) {
-    const obj4 = object12(value);
-    const key = str2(obj4?.key);
-    const article = str2(obj4?.article);
-    const title = str2(obj4?.title);
-    const plain2 = str2(obj4?.plain);
-    const method = str2(obj4?.method);
-    const applicability = readApplicability(obj4?.applicability);
+    const obj5 = object12(value);
+    const key = str2(obj5?.key);
+    const article = str2(obj5?.article);
+    const title = str2(obj5?.title);
+    const plain2 = str2(obj5?.plain);
+    const method = str2(obj5?.method);
+    const applicability = readApplicability(obj5?.applicability);
     if (key === void 0 || article === void 0 || title === void 0 || plain2 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
-    const rows = Array.isArray(obj4?.rows) ? obj4.rows.flatMap((r) => {
+    const rows = Array.isArray(obj5?.rows) ? obj5.rows.flatMap((r) => {
       const row2 = readRow(r, extension);
       return row2 === void 0 ? [] : [row2];
     }) : [];
@@ -27712,18 +27717,18 @@ ${pad.repeat(depth)}`;
       article,
       title,
       plain: plain2,
-      judgedTerms: strArray(obj4?.judged_terms),
+      judgedTerms: strArray(obj5?.judged_terms),
       applicability,
       method,
       rows
     };
   }
   function readQualityProtocol(value) {
-    const obj4 = object12(value);
-    if (obj4 === void 0) return void 0;
-    const protocol = str2(obj4.protocol);
-    const cadence = str2(obj4.cadence);
-    const note = str2(obj4.note);
+    const obj5 = object12(value);
+    if (obj5 === void 0) return void 0;
+    const protocol = str2(obj5.protocol);
+    const cadence = str2(obj5.cadence);
+    const note = str2(obj5.note);
     if (protocol === void 0 && cadence === void 0 && note === void 0)
       return void 0;
     return {
@@ -28109,6 +28114,57 @@ ${pad.repeat(depth)}`;
     return new Set(
       [...applied].filter((id) => !isAlias(id))
     );
+  }
+
+  // src/deal-failure-notice.ts
+  var DEAL_FAILURE_WORDS = Object.freeze({
+    headline: "This record can't be trusted",
+    changed: "A step was changed after it was sealed.",
+    missing: "A step is missing from the log.",
+    unclear: "The steps don't line up: one may be missing or changed.",
+    next: "Ask for the file again and open it here."
+  });
+  var obj4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
+  function isDealReceipt(bundle) {
+    return "x-deal-v1" in obj4(obj4(bundle)["extensions"]);
+  }
+  function dealHolderRole(bundle) {
+    const agreement = obj4(
+      obj4(obj4(obj4(bundle)["extensions"])["x-deal-v1"])["book"]
+    )["agreement"];
+    const role = obj4(obj4(obj4(agreement)["payload"])["body"])["role"];
+    return role === "buyer" || role === "seller" ? role : null;
+  }
+  function otherCheck(words) {
+    const w = words.replace(/\.$/, "");
+    return `A check failed: ${w.charAt(0).toLowerCase()}${w.slice(1)}.`;
+  }
+  function dealFailureCauses(input) {
+    const failed3 = new Set(input.failed);
+    const out = [];
+    if (failed3.has("record-digests") || failed3.has("producer-signatures"))
+      out.push(DEAL_FAILURE_WORDS.changed);
+    else if (failed3.has("range")) out.push(DEAL_FAILURE_WORDS.missing);
+    else if (failed3.has("closure") || failed3.has("membership") || failed3.has("disclosures"))
+      out.push(DEAL_FAILURE_WORDS.unclear);
+    if (input.halfFailed) {
+      const side = input.role === "buyer" ? "The seller's" : input.role === "seller" ? "The buyer's" : "The other side's";
+      out.push(`${side} signed agreement didn't verify.`);
+    }
+    const named = /* @__PURE__ */ new Set([
+      "record-digests",
+      "producer-signatures",
+      "range",
+      "closure",
+      "membership",
+      // A record that is changed or gone no longer matches the digest a disclosed value committed to.
+      "disclosures"
+    ]);
+    for (const id of input.failed)
+      if (!named.has(id)) out.push(otherCheck(input.words(id)));
+    if (out.length === 0 && input.reportFailedOther)
+      out.push("The verifier did not pass this file.");
+    return out;
   }
 
   // src/evidence-graph-view.ts
@@ -28740,9 +28796,12 @@ ${pad.repeat(depth)}`;
     host.append(table3);
   }
   var REPORTED_BY_CAPSULECTL = "Reported by the verifier";
-  var isCapsulectlReading = (f) => f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
+  var isCapsulectlReading = (f) => f === "verifier" || f === "half" || f === "verdict" || f === "deal" || f === "countersign";
   var STANDALONE_REPORT_FAILED = {
     verifier: "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
+    // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the
+    // page never says the deal report failed when the agreement did.
+    half: "Didn't verify: capsulectl deal verify reported that the other side's signed agreement carried in this copy does not verify.",
     // An x-deal-v0 copy (CV3b): capsulectl's x-deal-v0 entry did not pass, in
     // whatever form the copy carries its report.
     deal: "Didn't verify: capsulectl deal verify reported that this deal's records did not pass.",
@@ -30555,7 +30614,7 @@ ${pad.repeat(depth)}`;
     const { bundle, verification } = context;
     const reportFailed = bundleVerified(verification) ? [
       ...reading?.kind === "fail" ? [
-        reading.why === "report" ? "verifier" : reading.why === "verdict" ? "verdict" : reading.why
+        reading.why === "report" ? reading.counterpartyHalf === "failed" ? "half" : "verifier" : reading.why === "verdict" ? "verdict" : reading.why
       ] : [],
       ...await dealStandaloneReportFailures(bundle) ?? []
     ] : [];
@@ -30927,6 +30986,43 @@ ${pad.repeat(depth)}`;
       const note = element6("p", PRESENTATION_REFUSALS[refusal]);
       note.dataset.refusal = refusal;
       notice(note);
+    }
+    if (!verified && isDealReceipt(bundle)) {
+      const checks = buildVerificationPageModel(
+        bundle,
+        context.verification,
+        aacInterpreters(/* @__PURE__ */ new Set()),
+        {
+          stamps,
+          citedSigners: false,
+          ...context.strict === void 0 ? {} : { strict: context.strict }
+        }
+      ).checkLists;
+      const causes = dealFailureCauses({
+        failed: checks.failed,
+        halfFailed: reading?.kind === "fail" && reading.why === "report" && reading.counterpartyHalf === "failed",
+        reportFailedOther: reportFailed.length > 0,
+        role: dealHolderRole(bundle),
+        words: (id) => verificationCheckWords(
+          id,
+          "failed",
+          checks
+        )
+      });
+      const box = element6("section");
+      box.dataset.dealFailure = "";
+      const headline = element6("h2", DEAL_FAILURE_WORDS.headline);
+      headline.dataset.dealFailureHeadline = "";
+      box.append(headline);
+      for (const cause of causes) {
+        const line = element6("p", cause);
+        line.dataset.dealFailureCause = "";
+        box.append(line);
+      }
+      const next = element6("p", DEAL_FAILURE_WORDS.next);
+      next.dataset.dealFailureNext = "";
+      box.append(next);
+      root.insertBefore(box, root.firstChild);
     }
     const applied = /* @__PURE__ */ new Set([
       "presentation-header",
@@ -32398,13 +32494,13 @@ ${pad.repeat(depth)}`;
         "input.machine.verify.witness",
         "is only for a passed witness check"
       );
-    const obj4 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
-    if (obj4 && reader === "recipient" && obj4.deals !== void 0)
+    const obj5 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
+    if (obj5 && reader === "recipient" && obj5.deals !== void 0)
       r.refuse(
         "input.machine.text",
         "carries the holder's deal entries; a card someone was sent never does"
       );
-    if (obj4 && reader === "owner" && obj4.deals === void 0)
+    if (obj5 && reader === "owner" && obj5.deals === void 0)
       r.refuse(
         "input.machine.text",
         "carries no deal entries; the holder's own page is drawn from its own copy"
@@ -32416,7 +32512,7 @@ ${pad.repeat(depth)}`;
       const dm = r.object(
         o["deals"],
         "input.deals",
-        obj4?.deals?.map((d) => d.id) ?? [],
+        obj5?.deals?.map((d) => d.id) ?? [],
         []
       );
       if (dm)
@@ -32449,7 +32545,7 @@ ${pad.repeat(depth)}`;
           });
         }
     }
-    if (r.reasons.length > 0 || !obj4 || name === void 0)
+    if (r.reasons.length > 0 || !obj5 || name === void 0)
       return {
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
@@ -32458,7 +32554,7 @@ ${pad.repeat(depth)}`;
       owner: reader === "owner",
       words,
       name,
-      obj: obj4,
+      obj: obj5,
       extras,
       sample,
       failed: verdict2 !== "VALID",
@@ -32500,7 +32596,7 @@ ${pad.repeat(depth)}`;
     return { ok: true, tree };
   }
   function drawCardParts(f) {
-    const { owner, words, name, obj: obj4, extras, sample, failed: failed3 } = f;
+    const { owner, words, name, obj: obj5, extras, sample, failed: failed3 } = f;
     const m = f.machine;
     const mod3 = f.module;
     const proof = m?.proof ?? {};
@@ -32557,7 +32653,7 @@ ${pad.repeat(depth)}`;
         download
       )
     );
-    const oc = obj4.outcomes;
+    const oc = obj5.outcomes;
     const counts2 = oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
     const heroLines = failed3 ? [
       el13(
@@ -32581,26 +32677,26 @@ ${pad.repeat(depth)}`;
         { class: "cvh-hero-note" },
         owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name })
       ),
-      obj4.waiting > 0 ? el13(
+      obj5.waiting > 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
-        plural2("card.waiting", obj4.waiting)
+        plural2("card.waiting", obj5.waiting)
       ) : null,
       sample !== void 0 && sample > 0 ? el13(
         "p",
         { class: "cvh-hero-note", "data-history": "sample" },
         plural2("card.sample", sample)
       ) : null,
-      obj4.asOf !== void 0 ? el13(
+      obj5.asOf !== void 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
         say2("card.as_of.before"),
-        time2(obj4.asOf),
+        time2(obj5.asOf),
         say2("card.as_of.after")
       ) : null
     ];
     const trustAnswers = () => {
-      const oc2 = obj4.outcomes;
+      const oc2 = obj5.outcomes;
       const say22 = dealingSay;
       const checkpoint = m ? proof["checkpoint"] : void 0;
       const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
@@ -32611,7 +32707,7 @@ ${pad.repeat(depth)}`;
         }).split("\0");
         return [pre, time2(witnessAt), post];
       })() : [say22(sealedKey)];
-      const deals = obj4.deals;
+      const deals = obj5.deals;
       const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
         (c) => proof[c] === "pass"
       );
@@ -32635,7 +32731,7 @@ ${pad.repeat(depth)}`;
         as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say22("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : oc2.of === 0 ? (
           // An empty tally says no term came due only when nothing was left out of it: deals still waiting
           // for a time-stamp are not counted, and may have had terms fall due.
-          obj4.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
+          obj5.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
             state: "neutral",
             text: [say22("trust.as_offered.none_due")]
           }
@@ -32699,8 +32795,8 @@ ${pad.repeat(depth)}`;
       ...trustWarnings
     );
     let rowList = null;
-    if (owner && !failed3 && obj4.deals !== void 0 && obj4.deals.length > 0) {
-      const sorted = [...obj4.deals].sort(
+    if (owner && !failed3 && obj5.deals !== void 0 && obj5.deals.length > 0) {
+      const sorted = [...obj5.deals].sort(
         (a, b) => b.agreed.ms - a.agreed.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
       const stamp = (nameKey, state, line) => el13(
@@ -32872,7 +32968,7 @@ ${pad.repeat(depth)}`;
       );
     }
     const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod3?.signature.status === "PASS" ? "pass" : mod3?.signature.status === "FAIL" ? "fail" : mod3?.signature.status === "NOT_PRESENT" ? "none" : "absent";
-    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj4.keyId;
+    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj5.keyId;
     const signed = el13(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
@@ -32887,7 +32983,7 @@ ${pad.repeat(depth)}`;
           (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
           name === void 0 ? { key: short2(signerKey) } : { name, key: short2(signerKey) }
         ),
-        ...obj4.signedAt !== void 0 ? [" \xB7 ", time2(obj4.signedAt)] : []
+        ...obj5.signedAt !== void 0 ? [" \xB7 ", time2(obj5.signedAt)] : []
       ),
       // What the signature shows is said only when the check passed.
       el13(
@@ -33017,19 +33113,19 @@ ${pad.repeat(depth)}`;
         "dl",
         null,
         el13("dt", null, say2("card.technical.card")),
-        el13("dd", null, el13("code", null, obj4.derivation)),
+        el13("dd", null, el13("code", null, obj5.derivation)),
         el13("dt", null, say2("card.technical.key")),
-        el13("dd", null, el13("code", null, obj4.keyId)),
+        el13("dd", null, el13("code", null, obj5.keyId)),
         ...m ? [
           el13("dt", null, say2("card.technical.digest")),
           el13("dd", null, el13("code", null, digest2 ?? ""))
         ] : [],
-        ...owner && obj4.deals !== void 0 ? [
+        ...owner && obj5.deals !== void 0 ? [
           el13("dt", null, say2("card.technical.deals")),
           el13(
             "dd",
             null,
-            ...obj4.deals.map((d) => el13("code", { class: "cvh-id" }, d.id))
+            ...obj5.deals.map((d) => el13("code", { class: "cvh-id" }, d.id))
           )
         ] : []
       )
@@ -33177,7 +33273,7 @@ ${pad.repeat(depth)}`;
   }
   function historyModuleCardParts(mc) {
     const failed3 = mc.frame.state !== "card" || mc.card === void 0;
-    const obj4 = moduleCardObject(mc);
+    const obj5 = moduleCardObject(mc);
     const say0 = (key) => {
       const t = BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
@@ -33187,7 +33283,7 @@ ${pad.repeat(depth)}`;
       owner: mc.own,
       words: {},
       name: void 0,
-      obj: obj4,
+      obj: obj5,
       extras: /* @__PURE__ */ new Map(),
       sample: void 0,
       failed: failed3,
@@ -34750,17 +34846,17 @@ ${pad.repeat(depth)}`;
     );
   }
   function cardBundleVerified(v) {
-    const obj4 = (x) => isObj8(x) ? x : {};
+    const obj5 = (x) => isObj8(x) ? x : {};
     const claim = (c) => ({
-      status: obj4(c).status,
-      findings: Array.isArray(obj4(c).findings) ? obj4(c).findings : []
+      status: obj5(c).status,
+      findings: Array.isArray(obj5(c).findings) ? obj5(c).findings : []
     });
     if (!isObj8(v)) return false;
     const m = claim(v.perRecordMembership);
-    const results = obj4(v.capsuleResults);
+    const results = obj5(v.capsuleResults);
     const unbound = (f) => typeof f === "string" && f.indexOf("membership_record_unbound:") === 0;
-    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj4(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
-      (d) => obj4(d).status === "disclosure_match" || obj4(d).status === "withheld"
+    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj5(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
+      (d) => obj5(d).status === "disclosure_match" || obj5(d).status === "withheld"
     );
   }
   function rootCovered(context) {
