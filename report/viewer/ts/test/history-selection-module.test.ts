@@ -208,8 +208,8 @@ describe("the reader rule", () => {
     expect(m.state).toBe("pick");
     // The copy's own records are out of order too: its earliest instant is the row's date.
     const mixed = dealCopy([
-      ["2026-09-01T00:45:00+02:00", "confirmed"],
-      ["2026-08-31T22:15:00Z", "dispatched"],
+      ["2026-08-31T23:00:00Z", "confirmed"],
+      ["2026-09-01T00:30:00+02:00", "dispatched"],
     ]);
     const ds = [D[0]!, "deal-00000000000000f6"];
     const two = { [ds[0]!]: none, [ds[1]!]: mixed };
@@ -228,7 +228,8 @@ describe("the reader rule", () => {
         ).bundle,
       ),
     );
-    expect(withMixed.rows?.[0]?.at?.value).toBe("2026-08-31T22:15:00Z");
+    // 00:30+02:00 on 1 Sep is 22:30Z on 31 Aug: earlier than 23:00Z, though its text sorts later.
+    expect(withMixed.rows?.[0]?.at?.value).toBe("2026-09-01T00:30:00+02:00");
     // 2026-09-01T00:30+02:00 is 2026-08-31T22:30Z, before 23:00Z.
     expect(m.rows?.map((r) => r.at?.value)).toEqual([
       "2026-09-01T00:30:00+02:00",
