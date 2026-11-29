@@ -84,6 +84,43 @@ describe("the page", () => {
     ).toContain("date not in this copy");
   });
 
+  it("says only that each copy is the one the signed pick sealed", () => {
+    const text = draw(MODEL).textContent ?? "";
+    expect(text).not.toMatch(/own sealed record|sealed in this file/u);
+    expect(text).toContain("as the pick sealed it");
+  });
+
+  it("glosses Sealed once and puts UTC on each date", () => {
+    const text = draw(MODEL).textContent ?? "";
+    expect(text.split("Sealed: signed when it was made.")).toHaveLength(2);
+    expect(text).toContain("Aug 30 UTC");
+    expect(text).not.toMatch(/\b(Aug|Sep) \d+(?! UTC)\b/u);
+  });
+
+  it("gives an unverified file a reason and a next step, and does not say it does not match", () => {
+    const text = draw({ state: "unverified" }).textContent ?? "";
+    expect(text).toContain("did not check on this page");
+    expect(text).toContain("says how to check it yourself");
+    expect(text).not.toMatch(/does not match|changed/u);
+  });
+
+  it("names a period across an offset boundary by instant", () => {
+    const page = draw({
+      ...MODEL,
+      rows: [
+        row("2026-09-01T00:30:00+02:00", false, false, 1),
+        row("2026-08-31T23:00:00Z", false, false, 2),
+      ],
+    });
+    // Both are 31 Aug in UTC: one month, not "Sep-Aug".
+    expect(page.querySelector('[data-hs="line"]')?.textContent).toContain(
+      "Aug 2026",
+    );
+    expect(page.querySelector('[data-hs="line"]')?.textContent).not.toContain(
+      "\u2013",
+    );
+  });
+
   it("reads a step status as the holder's record, never as a sale", () => {
     const text = draw(MODEL).textContent ?? "";
     expect(text).toContain("steps recorded");

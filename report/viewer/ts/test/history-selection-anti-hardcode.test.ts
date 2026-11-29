@@ -68,7 +68,7 @@ const UNVERIFIED: HistorySelectionModel = { state: "unverified" };
 function period(m: HistorySelectionModel): string {
   const t = (m.rows ?? [])
     .flatMap((r) => (r.at === undefined ? [] : [r.at.value]))
-    .sort();
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
   if (t.length === 0) return "";
   const a = new Date(t[0]!);
   const b = new Date(t[t.length - 1]!);
@@ -96,6 +96,15 @@ function allowed(
     return { "refused.heading": {}, "refused.text": {} };
   if (m.state === "unverified")
     return { "unverified.heading": {}, "unverified.text": {} };
+  const days = new Set(
+    rows.flatMap((r) =>
+      r.at === undefined
+        ? []
+        : [
+            `${MONTHS[new Date(r.at.value).getUTCMonth()]} ${new Date(r.at.value).getUTCDate()}`,
+          ],
+    ),
+  );
   const period1 = new Set([period(m)]);
   const recipient = new Set(
     m.recipient === undefined ? [] : [m.recipient.value],
@@ -119,6 +128,7 @@ function allowed(
     if (key === "chip.failed.one" || key === "chip.failed.other")
       if (failed.has("0")) continue;
     out[key] = {
+      date: days,
       n,
       period: period1,
       recipient,
@@ -132,15 +142,6 @@ function allowed(
 /** Every text node of the page that is neither an allowed pack word nor a model value. */
 function hardcoded(m: HistorySelectionModel, page: HTMLElement): string[] {
   const rows = m.rows ?? [];
-  const days = new Set(
-    rows.flatMap((r) =>
-      r.at === undefined
-        ? []
-        : [
-            `${MONTHS[new Date(r.at.value).getUTCMonth()]} ${new Date(r.at.value).getUTCDate()}`,
-          ],
-    ),
-  );
   const count = new Set([String(rows.length)]);
   const allow = allowed(m);
   const templates = Object.entries(allow).map(([key, values]) => {
@@ -162,7 +163,6 @@ function hardcoded(m: HistorySelectionModel, page: HTMLElement): string[] {
     const text = (n.textContent ?? "").replace(/^\s*\u00b7\s*/u, "").trim();
     if (text === "" || text === "\u00b7") continue;
     // A row's date, and the hero's big number (the rows' count): the model's values.
-    if (days.has(text)) continue;
     const hero = page.querySelector('[data-hs="count"]');
     if (hero !== null && n.parentElement === hero && count.has(text)) continue;
     const ok = templates.some((t) => {

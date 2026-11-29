@@ -436,7 +436,9 @@ export function renderHistorySelectionModel(
     const day =
       r.at === undefined
         ? say("row.date.unknown")
-        : `${parts(r.at.value).month} ${parts(r.at.value).day}`;
+        : say("row.date", {
+            date: `${parts(r.at.value).month} ${parts(r.at.value).day}`,
+          });
     li.append(
       el("b", day, "date"),
       doc.createTextNode(" · "),
@@ -474,6 +476,7 @@ export function renderHistorySelectionModel(
   const words = el("div", undefined, "sealWords");
   words.append(
     el("h3", say("seal.heading")),
+    el("p", say("seal.gloss"), "gloss"),
     el("p", plural("seal.text", n)),
     el("p", say("seal.sub"), "note"),
   );

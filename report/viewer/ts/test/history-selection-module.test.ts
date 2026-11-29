@@ -206,6 +206,29 @@ describe("the reader rule", () => {
       await buildVerifiedBundleContext(bundle),
     );
     expect(m.state).toBe("pick");
+    // The copy's own records are out of order too: its earliest instant is the row's date.
+    const mixed = dealCopy([
+      ["2026-09-01T00:45:00+02:00", "confirmed"],
+      ["2026-08-31T22:15:00Z", "dispatched"],
+    ]);
+    const ds = [D[0]!, "deal-00000000000000f6"];
+    const two = { [ds[0]!]: none, [ds[1]!]: mixed };
+    const withMixed = await buildHistorySelectionModel(
+      await buildVerifiedBundleContext(
+        (
+          await pickBundle({
+            deals: ds,
+            carried: two,
+            digestOf: Object.fromEntries(
+              await Promise.all(
+                ds.map(async (d) => [d, await jsonDigest(two[d]!)] as const),
+              ),
+            ),
+          })
+        ).bundle,
+      ),
+    );
+    expect(withMixed.rows?.[0]?.at?.value).toBe("2026-08-31T22:15:00Z");
     // 2026-09-01T00:30+02:00 is 2026-08-31T22:30Z, before 23:00Z.
     expect(m.rows?.map((r) => r.at?.value)).toEqual([
       "2026-09-01T00:30:00+02:00",
