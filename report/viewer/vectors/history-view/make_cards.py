@@ -79,8 +79,12 @@ def main() -> None:
     # Their History: the counts-only card someone was sent.
     text, digest = bundle(card3, {"as_of": as_of, "policy": case.get("policy", {})}, "2026-11-27T03:12:30Z")
     theirs = base("recipient", "Alder Print Co.") | {
-        "sample": 10, "machine": {"file": "alder-history-card.json", "text": text, "verify": verify(digest, witness=witness)}}
+        "sample": 10, "sample_outcomes": {"held": 0, "did_not_hold": 5, "undecided": 5},
+        "machine": {"file": "alder-history-card.json", "text": text, "verify": verify(digest, witness=witness)}}
     cases["card-theirs"] = theirs
+    # Sample deals without their split: no outcome split is drawn (V9).
+    cases["card-theirs-sample-unsplit"] = theirs | {"sample_outcomes": None}
+    del cases["card-theirs-sample-unsplit"]["sample_outcomes"]
     cases["card-theirs-failed"] = base("recipient", "Alder Print Co.") | {
         "machine": {"file": "alder-history-card.json", "text": text,
                     "verify": verify(digest, verdict="INVALID", checkpoint="fail")}}
@@ -141,6 +145,9 @@ def main() -> None:
     refused("card-file-not-plain", theirs | {"machine": theirs["machine"] | {"file": "card\".json"}})
     refused("card-extra-for-unknown-deal", yours | {"deals": {"deal-999": {"item": "x"}}})
     refused("card-deals-on-their-card", theirs | {"deals": {}})
+    refused("card-sample-split-without-sample", {k: v for k, v in theirs.items() if k != "sample"})
+    refused("card-sample-split-does-not-add-up", theirs | {"sample_outcomes": {"held": 0, "did_not_hold": 5, "undecided": 4}})
+    refused("card-sample-split-more-than-card", theirs | {"sample": 10, "sample_outcomes": {"held": 0, "did_not_hold": 6, "undecided": 4}})
     refused("card-rows-given", theirs | {"rows": [{"kind": "deal"}]})
     refused("card-witness-without-time", theirs | {"machine": theirs["machine"] | {
         "verify": verify(digest) | {"checks": verify(digest)["checks"] | {"witnesses": "pass"}}}})

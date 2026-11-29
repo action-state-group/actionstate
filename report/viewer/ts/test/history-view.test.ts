@@ -131,9 +131,14 @@ describe("the History view's vectors", () => {
 
 describe("the view's own pack", () => {
   it("holds neutral words only", () => {
-    // The card page's COUNTERSIGNED stamp is Steven's (#382 point 14).
+    // The card page's COUNTERSIGNED stamp is Steven's (#382 point 14), and so is its Countersigned badge (#556 words).
     const all = Object.entries(HISTORY_VIEW_WORDING.entries)
-      .filter(([k]) => !k.startsWith("card.stamp.countersigned"))
+      .filter(
+        ([k]) =>
+          !k.startsWith("card.stamp.countersigned") &&
+          k !== "card.badge.countersigned" &&
+          k !== "card.proof.badge.countersigned",
+      )
       .map(([, v]) => v)
       .join("\n")
       .toLowerCase();
