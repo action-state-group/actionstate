@@ -14375,6 +14375,8 @@ ${body}
     "deal.proof.status.absent": "not in this copy",
     "deal.proof.status.withheld": "not run on this copy",
     "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.",
+    "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.",
+    "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.",
     "deal.stamp.countersigned.filled_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n}. Its directory entry does not list it as independent of the parties.",
     "deal.proof.witness.filled_checked": "Witness time stamp: {witness} at {at}, on your own book",
     "deal.proof.witness.filled_checked_not_listed": "Witness time stamp: {witness} at {at}, on your own book. Its directory entry does not list it as independent of the parties.",
@@ -18878,7 +18880,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("54fa124392e7b5f9aec0a890d15738a2218c14a6");
+    return commitPrefix("48d7728ce26850d941b0c1cc57678f639ad643b8");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28476,8 +28478,9 @@ ${pad.repeat(depth)}`;
     item.dataset.stampKind = "countersigned-copy";
     if (!copy.independent) item.dataset.countersignerListed = "not";
     const mark = "\0";
+    const form = copy.k < copy.n ? "partial_copy" : "filled_copy";
     const [before, ...after] = receiptWord(
-      copy.independent ? "deal.stamp.countersigned.filled_copy" : "deal.stamp.countersigned.filled_copy_not_listed",
+      copy.independent ? `deal.stamp.countersigned.${form}` : `deal.stamp.countersigned.${form}_not_listed`,
       { signer: copy.name, at: mark, k: copy.k, n: copy.n }
     ).split(mark);
     const time2 = element6("span", localTime(at));
@@ -31570,17 +31573,17 @@ ${pad.repeat(depth)}`;
       "card.status.ruled.met": ", met",
       "card.status.ruled.not_met": ", not met",
       "card.seal.not_as_agreed": "Didn't go as agreed",
-      "card.stamp.recorded": "RECORDED",
-      "card.stamp.recorded.filled": "Checkpointed",
-      "card.stamp.recorded.partial": "Checkpointed through step {k} of {n}",
-      "card.stamp.recorded.open": "Not checkpointed yet",
-      "card.stamp.recorded.not_checked": "Not checked here",
-      "card.stamp.recorded.failed": "Didn't verify",
-      "card.stamp.time_stamped": "TIME-STAMPED",
+      "card.stamp.reported": "Reported, not checked here",
+      "card.stamp.both_sides": "Both sides signed",
+      "card.stamp.both_sides.filled": "Their signed agreement is in your records: the agreement, not its outcome.",
+      "card.stamp.both_sides.not_checked": "Not checked here",
+      "card.stamp.both_sides.open": "No signed agreement from the other side in your records",
+      "card.stamp.shared": "SHARED",
+      "card.stamp.time_stamped": "Witnessed",
       "card.stamp.time_stamped.open": "Not time-stamped yet",
       "card.stamp.time_stamped.not_checked": "Not checked here",
       "card.stamp.time_stamped.failed": "Didn't verify",
-      "card.stamp.countersigned": "COUNTERSIGNED",
+      "card.stamp.countersigned": "Countersigned",
       "card.stamp.countersigned.by": "{signer} signed this record too",
       "card.stamp.countersigned.clock": ", by their clock",
       "card.stamp.countersigned.open": "Not countersigned",
@@ -32566,6 +32569,26 @@ ${pad.repeat(depth)}`;
       )
     };
   }
+  function roundStamp(name, state, shape2, line, reportedWords) {
+    return el13(
+      "li",
+      {
+        class: "cvh-stamp",
+        "data-filled": shape2 === "filled" ? "yes" : "no",
+        "data-state": state,
+        "data-shape": shape2
+      },
+      el13(
+        "span",
+        { class: "cvh-stamp-disc" },
+        el13("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
+        el13("span", { class: "cvh-stamp-name" }, name),
+        // The ring's meaning for a reader who cannot see it.
+        shape2 === "reported" && reportedWords !== void 0 ? el13("span", { class: "cvh-sr" }, reportedWords) : null
+      ),
+      el13("span", { class: "cvh-stamp-line" }, ...line)
+    );
+  }
   function escapeText(text3) {
     return text3.replace(
       /[&<> ]/gu,
@@ -33505,6 +33528,12 @@ ${pad.repeat(depth)}`;
           { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
           say2(owner ? "card.tag.private" : "card.tag.shared")
         ),
+        // A card someone was sent also wears the round SHARED stamp (#481).
+        owner ? null : el13(
+          "span",
+          { class: "cvh-shared-stamp", "data-stamp": "shared" },
+          say2("card.stamp.shared")
+        ),
         download
       )
     );
@@ -33726,15 +33755,14 @@ ${pad.repeat(depth)}`;
       const sorted = [...obj5.deals].sort(
         (a, b) => b.agreed.ms - a.agreed.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
-      const stamp = (nameKey, state, line) => el13(
-        "li",
-        {
-          class: "cvh-stamp",
-          "data-filled": state === "filled" ? "yes" : "no",
-          "data-state": state
-        },
-        el13("span", { class: "cvh-stamp-name" }, say2(nameKey)),
-        el13("span", { class: "cvh-stamp-line" }, ...line)
+      const stamp = (nameKey, state, line, reportOnly = false) => roundStamp(
+        say2(nameKey),
+        state,
+        // A pass this page read from the card's own say-so, not one it checked,
+        // is a ring marked "reported", never a filled disc (#481, section 3).
+        state === "filled" && reportOnly ? "reported" : state === "filled" || state === "partial" || state === "failed" ? state : "open",
+        line,
+        say2("card.stamp.reported")
       );
       const slotState = (s) => s === void 0 || s.state === "not_checked" ? "not_checked" : s.state === "passed" ? s.through !== void 0 && s.through.k < s.through.n ? "partial" : "filled" : s.state === "failed" ? "failed" : "open";
       const items = sorted.map((d) => {
@@ -33814,9 +33842,11 @@ ${pad.repeat(depth)}`;
           " \xB7 ",
           time2(s.at)
         ] : [];
-        const rec = x?.recorded;
-        const recState = slotState(rec);
-        const recLine = recState === "partial" ? part("card.stamp.recorded.partial", rec) : recState === "filled" && rec?.at ? [say2("card.stamp.recorded.filled"), " \xB7 ", time2(rec.at)] : [say2(`card.stamp.recorded.${recState}`)];
+        const halfVerified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
+          (c) => proof[c] === "pass"
+        );
+        const bothState = !halfVerified ? "not_checked" : d.bothHalves ? "filled" : "open";
+        const bothLine = [say2(`card.stamp.both_sides.${bothState}`)];
         const ts = x?.witness;
         const tsState = slotState(ts);
         const tsLine = tsState === "partial" ? [
@@ -33869,17 +33899,18 @@ ${pad.repeat(depth)}`;
           ),
           el13("p", { class: "cvh-row-detail" }, ...facts),
           termLine !== null ? el13("p", { class: "cvh-row-detail" }, termLine) : null,
-          d.bothHalves ? el13(
+          // A module page has nothing to fill a row's stamps with (the
+          // holder's book is not in the bundle), so it draws none and keeps
+          // the words for the other side's half.
+          mod3 && d.bothHalves ? el13(
             "p",
             { class: "cvh-row-detail", "data-history": "both-halves" },
             say2("card.row.both_halves")
           ) : null,
-          // A module page has nothing to fill a row's stamps with (the
-          // holder's book is not in the bundle), so it draws none.
           mod3 ? null : el13(
             "ul",
             { class: "cvh-stamps" },
-            stamp("card.stamp.recorded", recState, recLine),
+            stamp("card.stamp.both_sides", bothState, bothLine, true),
             stamp("card.stamp.time_stamped", tsState, tsLine),
             stamp("card.stamp.countersigned", csState, csLine)
           ),
@@ -34814,27 +34845,24 @@ ${pad.repeat(depth)}`;
         return say2(second ? "slot.second.none" : "slot.timestamped.none");
       return say2("slot.unchecked");
     };
-    const stamp = (nameKey, filled, state, line) => el13(
-      "li",
-      {
-        class: "cvh-stamp",
-        "data-filled": filled ? "yes" : "no",
-        "data-state": state
-      },
-      el13("span", { class: "cvh-stamp-name" }, say2(nameKey)),
-      line !== null ? el13("span", { class: "cvh-stamp-line" }, line) : null
+    const stamp = (nameKey, filled, state, line) => roundStamp(
+      say2(nameKey),
+      state,
+      filled ? "filled" : state === "partial" ? "partial" : state === "failed" ? "failed" : "open",
+      line !== null ? [line] : []
     );
+    const slotShape = (s) => s.state === "passed" && s.through && s.through.k < s.through.n ? "partial" : s.state;
     const slotStamps = (row2) => [
       stamp(
         "stamp.timestamped",
-        row2.witness.state === "passed",
-        row2.witness.state,
+        slotShape(row2.witness) === "passed",
+        slotShape(row2.witness),
         slotLine(row2.witness, false)
       ),
       stamp(
         "stamp.second",
-        row2.second.state === "passed",
-        row2.second.state,
+        slotShape(row2.second) === "passed",
+        slotShape(row2.second),
         slotLine(row2.second, true)
       )
     ];
@@ -35178,10 +35206,15 @@ ${pad.repeat(depth)}`;
 .cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px}
 .cvh-proof summary{cursor:pointer;font-size:13px;color:var(--cvh-slate)}.cvh-proof code{font-size:12px;word-break:break-all}
 .cvh-stamps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
-.cvh-stamp,.cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
-.cvh-stamp[data-filled=no],.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:#9aa1ab;color:var(--cvh-slate)}
-.cvh-stamp[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
-.cvh-stamp-name{font-weight:800}.cvh-stamp-line{margin-left:6px}
+.cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
+.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:#9aa1ab;color:var(--cvh-slate)}
+.cvh-stamp{flex:1 1 104px;max-width:140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;color:var(--cvh-slate)}
+.cvh-stamp-disc{box-sizing:border-box;width:104px;height:104px;border:3px dashed #9aa1ab;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;color:var(--cvh-slate)}
+.cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}
+.cvh-stamp[data-shape=partial] .cvh-stamp-disc,.cvh-stamp[data-shape=reported] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
+.cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
+.cvh-stamp-mark{font-size:20px;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;line-height:1.2;overflow-wrap:anywhere}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
+.cvh-shared-stamp{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;box-sizing:border-box;border:3px solid var(--cvh-navy);border-radius:50%;color:var(--cvh-navy);transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
 .cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
@@ -35197,9 +35230,6 @@ ${pad.repeat(depth)}`;
 .cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
-.cvh-card .cvh-stamp{border-radius:8px;border:1px dashed var(--cvh-line);padding:5px 10px;font-size:13px;color:var(--cvh-slate)}
-.cvh-card .cvh-stamp[data-filled=yes]{border:1px solid var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}.cvh-card .cvh-stamp[data-state=failed]{border:1px solid var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
-.cvh-card .cvh-stamp-name{letter-spacing:.06em;display:block}.cvh-card .cvh-stamp-line{margin:0}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
 .cvh-proof-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.cvh-proof-row span span{display:block}.cvh-mark{font-weight:700;text-align:center}
 .cvh-mark[data-status=pass]{color:var(--cvh-ok)}.cvh-mark[data-status=fail]{color:var(--cvh-bad)}.cvh-code{display:block;font-size:12px;color:var(--cvh-slate)}
@@ -35208,7 +35238,7 @@ ${pad.repeat(depth)}`;
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
@@ -35245,7 +35275,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "992c0101dcd2836399a79e48608b04e63fba9fb8b2120620703b30d6e1332232"
+        "f1c9afbeaaf178d9f4fda07ec8288164f25f1817411e88232bccc80237228b94"
       ]
     }
   });
