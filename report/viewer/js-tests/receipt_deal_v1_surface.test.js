@@ -421,7 +421,16 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       expect(q(host.L0, '[data-card="paid"] .cv-rcpt-card__label').textContent).toBe("Payment");
       expect(q(host.L0, '[data-card="paid"]').textContent).toContain(`Recorded as ${status}`);
       expect(q(host.L0, "[data-top-line]").textContent).toBe("Waiting for the buyer to say it too");
+      // The "this page checks no payment proof" line says "settled" (#507), so a leg not settled does not draw it.
+      expect([host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n")).not.toContain("That the payment was made");
     }
+    // One leg settled and one reversed still draws the line, once (Sherlock2 on #599).
+    const mixed = await draw(bundleOf(SELLER, asKeep, (x) => {
+      x.records.push({ ...structuredClone(x.records[settleIndex]), capsule_id: "f".repeat(64) });
+      x.records[x.records.length - 1].settlement.status = "reversed";
+    }));
+    const said = [mixed.host.L0, mixed.host.L1, mixed.host.L2].map((h) => h.textContent).join("\n").split("That the payment was made").length - 1;
+    expect(said).toBe(1);
     const settled = await draw(bundleOf(SELLER, asKeep, withStatus("pending")));
     expect(q(settled.host.L0, "svg[data-seal]")).toBeNull();
   });
@@ -780,6 +789,24 @@ describe("the paid buyer's own receipt (#512)", () => {
     const other = q(host.L0, '[data-card="other"]');
     expect(other.querySelector(".cv-rcpt-card__label").textContent).toBe("Seller's side");
     expect(other.querySelector(".cv-rcpt-card__value").textContent).toBe("Their signed agreement: checked");
+  });
+
+  // evidencebook-skills#507: the Payment card and the Payment steps show a recorded payment from the sealed log,
+  // while the section on the records the terms rest on shows none (the terms rest on the sides' statements). The
+  // section's line speaks for that section only; it never says the page shows no payment.
+  it("#507: a page that shows a recorded payment never says it does not show a payment", async () => {
+    const { host } = await draw(page.bundle(), { assurance: page.assurance });
+    expect(q(host.L0, '[data-card="paid"] .cv-rcpt-card__note').textContent).toBe("Recorded as settled");
+    expect(q(host.L2, '[data-surface="payment-steps"]')).not.toBeNull();
+    const why = q(host.L2, "[data-legs-why]");
+    expect(why).not.toBeNull();
+    expect(why.textContent).toMatch(/this section shows none\.$/);
+    expect([host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n")).not.toMatch(/does not show or check a payment/);
+    // Sherlock2 on #599: the page says once that it checks no payment proof, under what it does not show.
+    expect([host.L0, host.L1, host.L2].map((h) => q(h, '[data-surface="not-proven"]')).find((x) => x).textContent).toContain("That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.");
+    // A page that shows no payment does not say it.
+    const none = await draw(bundleOf(BUYER));
+    expect(none.text).not.toContain("That the payment was made");
   });
 });
 

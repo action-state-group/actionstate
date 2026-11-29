@@ -61,10 +61,10 @@ function table(root, head) {
 }
 const BASIS = ["Term", "Record", "Side", "Time", "Time from a named witness"];
 const WHY = {
-  statements: "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment.",
-  mixed: "These terms rest on what the sides say and on other deal records. None is a payment record, so this page does not show or check a payment.",
-  other: "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment.",
-  no_records: "No term's status rests on any record yet, so there is no payment record to show.",
+  statements: "These terms rest only on what the sides say, not on a payment record, so this section shows none.",
+  mixed: "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none.",
+  other: "These terms rest on deal records, none of them a payment record, so this section shows none.",
+  no_records: "No term's status rests on any record yet, so this section has no payment record to show.",
 };
 // Steven's run, drawn while the contest window was still open: both terms met so far, not settled yet.
 const openWindow = (c) => ({ ...c, settled: false, rows: c.rows.map((r) => ({ ...r, status: "agreed_so_far" })) });
@@ -148,7 +148,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
   it("#432: terms resting on no record yet, or on other records, each say so; never of each term", async () => {
     const noRecords = (c) => ({ ...c, rows: c.rows.map((r) => ({ ...r, status: "not_due", value: null, relied_on: [] })) });
     const empty = await page(noRecords, "L1", (book) => { book.relied_on = {}; });
-    expect(empty.host.L2.querySelector("[data-legs-why]").textContent).toBe("No term's status rests on any record yet, so there is no payment record to show.");
+    expect(empty.host.L2.querySelector("[data-legs-why]").textContent).toBe("No term's status rests on any record yet, so this section has no payment record to show.");
     // One term rests on both statements, the other on none: the line speaks of the records, not each term.
     const half = await page((c) => ({ ...c, rows: [c.rows[0], { ...c.rows[1], status: "not_due", value: null, relied_on: [] }] }), "L1");
     expect(half.host.L2.querySelector("[data-legs-why]").getAttribute("data-legs-why")).toBe("statements");

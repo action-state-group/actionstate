@@ -5157,9 +5157,13 @@
     var d = this.d, self = this;
     // A failed copy does not even show that it wasn't changed after sealing (#557, the twin's point on #580).
     var failed = verdict !== undefined && verdict.line === "failed";
+    // A page that shows a payment recorded as settled says once that it checks no payment proof (Sherlock2 on
+    // #599, evidencebook-skills#507; the line says "settled", so a pending or failed leg does not draw it); the section on the records the terms rest on speaks for itself only.
+    var paid = Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return s.leg !== null && s.leg.value.status === "settled"; });
+    var keys = paid ? ["true", "who", "goods", "paid", "outside"] : ["true", "who", "goods", "outside"];
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "not-proven" }, [
       d.el("h3", { class: "cv-rcpt-h" }, [w("layer.caveats")]),
-      d.el("ul", { class: "cv-rcpt-list" }, ["true", "who", "goods", "outside"].map(function (k) { return d.el("li", {}, [failed && k === "true" ? w("deal.not_proven.true.failed") : self.say(model, "deal.not_proven." + k)]); })),
+      d.el("ul", { class: "cv-rcpt-list" }, keys.map(function (k) { return d.el("li", {}, [failed && k === "true" ? w("deal.not_proven.true.failed") : self.say(model, "deal.not_proven." + k)]); })),
     ]);
   };
   P.elseHere = function (model) {

@@ -126,7 +126,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -1095,7 +1095,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=mixed",
-    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -1877,7 +1877,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -2766,7 +2766,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=mixed",
-    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -3516,7 +3516,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -4405,7 +4405,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=mixed",
-    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -5474,7 +5474,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -6372,7 +6372,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -7270,7 +7270,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -7857,7 +7857,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -8590,7 +8590,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -9320,7 +9320,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -10053,7 +10053,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -10783,7 +10783,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -11516,7 +11516,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -12581,7 +12581,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -13503,7 +13503,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -14425,7 +14425,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -15367,7 +15367,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -16289,7 +16289,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -17211,7 +17211,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -18145,7 +18145,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -19067,7 +19067,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -19989,7 +19989,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -21017,7 +21017,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -22068,7 +22068,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -23111,7 +23111,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -23749,7 +23749,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -24410,7 +24410,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -25110,7 +25110,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -25723,7 +25723,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -26407,7 +26407,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -27020,7 +27020,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -33786,7 +33786,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -34439,7 +34439,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -35139,7 +35139,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -35744,7 +35744,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -36428,7 +36428,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -37033,7 +37033,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -37721,7 +37721,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -38374,7 +38374,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -39074,7 +39074,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -39679,7 +39679,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -40363,7 +40363,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -40968,7 +40968,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -41656,7 +41656,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -42309,7 +42309,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -43009,7 +43009,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -43614,7 +43614,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -44298,7 +44298,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -44903,7 +44903,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -46274,7 +46274,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -47613,7 +47613,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -48936,7 +48936,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -50307,7 +50307,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -51646,7 +51646,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -52969,7 +52969,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -53661,7 +53661,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on your agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -54314,7 +54314,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -55014,7 +55014,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -55619,7 +55619,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -56303,7 +56303,7 @@
    },
    {
     "at": ".cv-rcpt-list",
-    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.Anything outside this deal."
+    "text": "That what the agents said was true. Only that it wasn't changed after sealing.Who made the records. The signing key is on the holder's agent's machine.That the goods shipped or arrived.That the payment was made. The amount and \"settled\" are as recorded; this page checks no payment proof.Anything outside this deal."
    },
    {
     "at": ".cv-rcpt-footer data-surface=footer",
@@ -56908,7 +56908,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -58113,7 +58113,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -59322,7 +59322,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -60531,7 +60531,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -61736,7 +61736,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -62941,7 +62941,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -64146,7 +64146,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=statements",
-    "text": "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment."
+    "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -65503,7 +65503,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -66868,7 +66868,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -68233,7 +68233,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=other",
-    "text": "These terms rest on deal records, none of them a payment record, so this page does not show or check a payment."
+    "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -69272,7 +69272,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -70206,7 +70206,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",
@@ -71140,7 +71140,7 @@
    },
    {
     "at": ".cv-muted data-legs-why=no_records",
-    "text": "No term's status rests on any record yet, so there is no payment record to show."
+    "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
     "at": ".cv-checked cv-checked--card data-checked=",

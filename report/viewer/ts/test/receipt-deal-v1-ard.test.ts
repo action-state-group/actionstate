@@ -113,7 +113,7 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
   it("#432: the paid deal says its records are the sides' statements, not a payment record", async () => {
     const host = await drawn();
     expect(host.querySelector("[data-legs-why]")?.textContent).toBe(
-      "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment.",
+      "These terms rest only on what the sides say, not on a payment record, so this section shows none.",
     );
   });
 
@@ -256,7 +256,7 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
       "Terms: Not due (1 of 1)",
     );
     expect(root.querySelector("[data-legs-why]")?.textContent).toBe(
-      "No term's status rests on any record yet, so there is no payment record to show.",
+      "No term's status rests on any record yet, so this section has no payment record to show.",
     );
     // Its term rests on no record, so there is no named-witness row to word.
     expect(root.textContent).toContain("No record is listed for any term.");
