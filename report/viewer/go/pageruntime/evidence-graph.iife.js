@@ -2224,10 +2224,10 @@ var EvidenceGraph = (() => {
   }
   async function rootFromPeaks(hash2, peaks) {
     if (!peaks.length) return new Uint8Array(32);
-    let root = Uint8Array.from(peaks.at(-1));
+    let root2 = Uint8Array.from(peaks.at(-1));
     for (let i = peaks.length - 2; i >= 0; i -= 1)
-      root = await hash2(root, peaks[i]);
-    return root;
+      root2 = await hash2(root2, peaks[i]);
+    return root2;
   }
   function commitmentObject(peaks) {
     if (peaks.some((x) => !ok(x)))
@@ -2267,9 +2267,9 @@ var EvidenceGraph = (() => {
       new_peaks: next.peaks.map((x) => toHex(nodes[x]))
     };
   }
-  async function verifyInclusionValue(hash2, root, size, leafIndex, value, proof) {
+  async function verifyInclusionValue(hash2, root2, size, leafIndex, value, proof) {
     const leaves = leafCount(size);
-    if (!ok(root) || !ok(value) || leaves === void 0 || size >= MAX_MMR_SIZE || leafIndex < 0n || leafIndex >= leaves || proof.some((x) => !ok(x)))
+    if (!ok(root2) || !ok(value) || leaves === void 0 || size >= MAX_MMR_SIZE || leafIndex < 0n || leafIndex >= leaves || proof.some((x) => !ok(x)))
       return false;
     const peaks = peakPositions(Number(size)), leafPos = nodeCount(Number(leafIndex)), peakIndex = findContainingPeak(leafPos, peaks);
     if (peakIndex < 0) return false;
@@ -2290,11 +2290,11 @@ var EvidenceGraph = (() => {
       if (!item) return false;
       v = await hash2(v, item);
     }
-    return i === proof.length && same(v, root);
+    return i === proof.length && same(v, root2);
   }
-  async function verifyHexInclusion(hash2, root, size, leafIndex, identity2, proof) {
+  async function verifyHexInclusion(hash2, root2, size, leafIndex, identity2, proof) {
     const value = hex(identity2);
-    return value !== void 0 && verifyInclusionValue(hash2, root, size, leafIndex, value, proof);
+    return value !== void 0 && verifyInclusionValue(hash2, root2, size, leafIndex, value, proof);
   }
   async function verifyConsistency(hash2, oldRoot, newRoot, proof) {
     const a = leafCount(proof.oldSize), b = leafCount(proof.newSize);
@@ -2351,9 +2351,9 @@ var EvidenceGraph = (() => {
       witness
     };
   }
-  async function verifyRange(hash2, root, size, fromIndex, toIndex, bodyDigests, proof) {
+  async function verifyRange(hash2, root2, size, fromIndex, toIndex, bodyDigests, proof) {
     try {
-      if (!ok(root)) return false;
+      if (!ok(root2)) return false;
       if (proof === void 0 || proof === null || proof.v !== 1 || proof.kind !== "range")
         return false;
       if (proof.size !== Number(size) || proof.from_index !== Number(fromIndex) || proof.to_index !== Number(toIndex))
@@ -2394,7 +2394,7 @@ var EvidenceGraph = (() => {
         leafStart += 2 ** h;
       }
       if (cursor.index !== witnessBytes.length) return false;
-      return same(await rootFromPeaks(hash2, reconstructedPeaks), root);
+      return same(await rootFromPeaks(hash2, reconstructedPeaks), root2);
     } catch {
       return false;
     }
@@ -3357,9 +3357,9 @@ var EvidenceGraph = (() => {
       throw new Error("invert: does not exist");
     return mod(x, modulo);
   }
-  function assertIsSquare(Fp2, root, n) {
+  function assertIsSquare(Fp2, root2, n) {
     const F = Fp2;
-    if (!F.eql(F.sqr(root), n))
+    if (!F.eql(F.sqr(root2), n))
       throw new Error("Cannot find square root");
   }
   function aoddModulus(order, fnName) {
@@ -3369,9 +3369,9 @@ var EvidenceGraph = (() => {
   function sqrt3mod4(Fp2, n) {
     const F = Fp2;
     const p1div4 = (F.ORDER + _1n2) / _4n;
-    const root = F.pow(n, p1div4);
-    assertIsSquare(F, root, n);
-    return root;
+    const root2 = F.pow(n, p1div4);
+    assertIsSquare(F, root2, n);
+    return root2;
   }
   function sqrt5mod8(Fp2, n) {
     const F = Fp2;
@@ -3380,9 +3380,9 @@ var EvidenceGraph = (() => {
     const v = F.pow(n2, p5div8);
     const nv = F.mul(n, v);
     const i = F.mul(F.mul(nv, _2n), v);
-    const root = F.mul(nv, F.sub(i, F.ONE));
-    assertIsSquare(F, root, n);
-    return root;
+    const root2 = F.mul(nv, F.sub(i, F.ONE));
+    assertIsSquare(F, root2, n);
+    return root2;
   }
   function sqrt9mod16(P3) {
     const Fp_ = Field(P3);
@@ -3402,9 +3402,9 @@ var EvidenceGraph = (() => {
       tv1 = F.cmov(tv1, tv2, e1);
       tv2 = F.cmov(tv4, tv3, e2);
       const e3 = F.eql(F.sqr(tv2), n);
-      const root = F.cmov(tv1, tv2, e3);
-      assertIsSquare(F, root, n);
-      return root;
+      const root2 = F.cmov(tv1, tv2, e3);
+      assertIsSquare(F, root2, n);
+      return root2;
     });
   }
   function tonelliShanks(P3) {
@@ -5087,10 +5087,10 @@ var EvidenceGraph = (() => {
         }
       };
       rootFromPeaks2 = (peaks) => rootFromPeaks(hash, peaks);
-      verifyInclusionValue2 = (root, size, leafIndex, value, proof) => verifyInclusionValue(hash, root, size, leafIndex, value, proof);
-      verifyHexInclusion2 = (root, size, leafIndex, identity2, proof) => verifyHexInclusion(hash, root, size, leafIndex, identity2, proof);
+      verifyInclusionValue2 = (root2, size, leafIndex, value, proof) => verifyInclusionValue(hash, root2, size, leafIndex, value, proof);
+      verifyHexInclusion2 = (root2, size, leafIndex, identity2, proof) => verifyHexInclusion(hash, root2, size, leafIndex, identity2, proof);
       verifyConsistency2 = (oldRoot, newRoot, proof) => verifyConsistency(hash, oldRoot, newRoot, proof);
-      verifyRange2 = (root, size, fromIndex, toIndex, bodyDigests, proof) => verifyRange(hash, root, size, fromIndex, toIndex, bodyDigests, proof);
+      verifyRange2 = (root2, size, fromIndex, toIndex, bodyDigests, proof) => verifyRange(hash, root2, size, fromIndex, toIndex, bodyDigests, proof);
       checkpointCrypto = {
         hash,
         verifyEd25519: async (publicKey, message, signature2) => verifyEd25519(publicKey, message, signature2)
@@ -5865,8 +5865,8 @@ var EvidenceGraph = (() => {
   }
 
   // node_modules/@action-state-group/agent-action-capsule/dist/disclosure-path.js
-  function resolveDisclosurePath(root, path2) {
-    let value = root;
+  function resolveDisclosurePath(root2, path2) {
+    let value = root2;
     for (const member of path2.split(".")) {
       if (member === "")
         return void 0;
@@ -6618,12 +6618,12 @@ var EvidenceGraph = (() => {
       peaks_right: right
     } : void 0;
   }
-  async function verifyProof(root, identity2, proof, leafIndex = proof.leaf_index) {
+  async function verifyProof(root2, identity2, proof, leafIndex = proof.leaf_index) {
     const flattened = proof.witness.map(hex2);
     if (proof.peaks_right.length)
       flattened.push(await rootFromPeaks2(proof.peaks_right.map(hex2)));
     flattened.push(...proof.peaks_left.map(hex2).toReversed());
-    return verifyHexInclusion2(root, BigInt(proof.size), BigInt(leafIndex), identity2, flattened);
+    return verifyHexInclusion2(root2, BigInt(proof.size), BigInt(leafIndex), identity2, flattened);
   }
   var uint = (value) => integer(value) && value >= 0;
   var hexList = (value) => Array.isArray(value) && value.every(isHex64);
@@ -7540,8 +7540,8 @@ var EvidenceGraph = (() => {
       if (!(signature2 instanceof Uint8Array))
         return fail2("signature is not a byte string");
       for (const { size, index, path: path2 } of candidates) {
-        const root = await rootFromInclusion(leaf, index, size, path2);
-        const verified = await verifySignature(alg, publicKeySpki, signature2, producerEnvelopeSigningBytes(protectedBytes, root));
+        const root2 = await rootFromInclusion(leaf, index, size, path2);
+        const verified = await verifySignature(alg, publicKeySpki, signature2, producerEnvelopeSigningBytes(protectedBytes, root2));
         if (verified === "unavailable")
           return {
             ok: false,
@@ -8213,14 +8213,14 @@ var EvidenceGraph = (() => {
   function rootRecord(m) {
     if (m?.body === void 0 || m.history === true)
       return void 0;
-    const root = m.body.root;
-    if (!isString(root))
+    const root2 = m.body.root;
+    if (!isString(root2))
       return void 0;
     const records = m.body.records;
     if (!Array.isArray(records))
       return void 0;
     for (const record of records)
-      if (object4(record) && record.capsule_id === root)
+      if (object4(record) && record.capsule_id === root2)
         return record;
     return void 0;
   }
@@ -9007,7 +9007,7 @@ var EvidenceGraph = (() => {
   var ABSOLUTE_URI = /^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*$/u;
   var PRIVATE_SET = "x-";
   var CONTRADICTED_BY_A_RECORD = ["ABSENT", "WITHHELD"];
-  function categoryCoverageSigningInput(member, root) {
+  function categoryCoverageSigningInput(member, root2) {
     const unsigned = {};
     for (const [name, value] of Object.entries(member))
       if (name !== "signature")
@@ -9017,7 +9017,7 @@ var EvidenceGraph = (() => {
           writable: true,
           configurable: true
         });
-    return jcs({ category_coverage: unsigned, root });
+    return jcs({ category_coverage: unsigned, root: root2 });
   }
   function wellFormed2(member) {
     if (!object7(member))
@@ -9050,12 +9050,12 @@ var EvidenceGraph = (() => {
     }
     return true;
   }
-  async function signature(member, root) {
+  async function signature(member, root2) {
     if (!Object.hasOwn(member, "signature"))
       return "NOT_PRESENT";
     let signingInput;
     try {
-      signingInput = categoryCoverageSigningInput(member, root);
+      signingInput = categoryCoverageSigningInput(member, root2);
     } catch {
       return "FAIL";
     }
@@ -9982,7 +9982,7 @@ ${body}
     } catch {
       return failed2("parent_witness_leaf_malformed");
     }
-    const root = await treeRoot(leaf, index, path2.map(hex2));
+    const root2 = await treeRoot(leaf, index, path2.map(hex2));
     const parent2 = block.parent;
     const parentCheckpoint = await signedCheckpoint(parent2);
     if (parentCheckpoint === "malformed")
@@ -9997,7 +9997,7 @@ ${body}
       return failed2("parent_witness_parent_log_id_mismatch");
     const entryIndex = stated.entry_index;
     const inclusion = parseProof(stated.inclusion_proof);
-    if (!uint(entryIndex) || inclusion === void 0 || inclusion.size !== parentSigned.mmr_size || inclusion.leaf_index !== entryIndex || !await verifyProof(hex2(parentSigned.root), Array.from(root, (byte) => byte.toString(16).padStart(2, "0")).join(""), inclusion, entryIndex))
+    if (!uint(entryIndex) || inclusion === void 0 || inclusion.size !== parentSigned.mmr_size || inclusion.leaf_index !== entryIndex || !await verifyProof(hex2(parentSigned.root), Array.from(root2, (byte) => byte.toString(16).padStart(2, "0")).join(""), inclusion, entryIndex))
       return failed2("parent_witness_entry_not_included");
     const { status: status3, findings, receipts: receipts2 } = await verifyWitnessReceipts(stated.witnesses, parentSigned, parentCheckpoint.cose, directory);
     const entries = leafCount(BigInt(covered.mmr_size)), of = leafCount(BigInt(signed.mmr_size));
@@ -10356,7 +10356,7 @@ ${body}
     const members = object3(certificate) ? certificate.memberships : void 0;
     if (!object3(certificate) || !object3(members) || Object.hasOwn(certificate, "non_record_leaves") || certificate.range_root !== rootHex || certificate.log_id !== logId || typeof logId !== "string" || !isHex64(rootHex) || !integer(size))
       return fail("completeness_certificate_invalid");
-    const root = hex2(rootHex);
+    const root2 = hex2(rootHex);
     const ids = (Array.isArray(bundle.records) ? bundle.records : []).filter(object3).map(capsuleIdOf);
     const findings = [], seen = /* @__PURE__ */ new Set();
     for (const id of ids) {
@@ -10373,7 +10373,7 @@ ${body}
       }
       seen.add(seq);
       const proof = object3(member) ? parseProof(member.inclusion_proof) : void 0;
-      if (!proof || !isHex64(id) || proof.size !== size || proof.leaf_index !== index || !await verifyProof(root, id, proof, index))
+      if (!proof || !isHex64(id) || proof.size !== size || proof.leaf_index !== index || !await verifyProof(root2, id, proof, index))
         findings.push(`membership_proof_invalid:${id}`);
     }
     for (const id of Object.keys(members).sort(byCodePoint2))
@@ -10403,14 +10403,14 @@ ${body}
     if (!object3(coordinates))
       return void 0;
     const seq = coordinates.seq, index = coordinates.leaf_index;
-    const size = signed.mmr_size, root = signed.root;
-    if (coordinates.log_id !== signed.log_id || !integer(seq) || !integer(index) || seq < 1 || index !== seq - 1 || !integer(size) || !isHex64(root))
+    const size = signed.mmr_size, root2 = signed.root;
+    if (coordinates.log_id !== signed.log_id || !integer(seq) || !integer(index) || seq < 1 || index !== seq - 1 || !integer(size) || !isHex64(root2))
       return void 0;
     const proof = parseProof(member.inclusion_proof);
     if (proof === void 0 || proof.size !== size || proof.leaf_index !== index)
       return void 0;
     try {
-      if (!await verifyProof(hex2(root), capsuleId, proof, index))
+      if (!await verifyProof(hex2(root2), capsuleId, proof, index))
         return void 0;
     } catch {
       return void 0;
@@ -10462,8 +10462,8 @@ ${body}
     const findings = [...recordFindings];
     if (bundle.bundle_version !== "2" || bundle.bundle_kind !== "evidence-bundle/v2")
       findings.push("bundle_version_or_kind_invalid");
-    const root = bundle.root;
-    if (!isHex64(root) || !records.has(root))
+    const root2 = bundle.root;
+    if (!isHex64(root2) || !records.has(root2))
       return fail(...findings, "root_not_supplied_with_matching_identity");
     const complete = bundle.completeness;
     if (!object3(complete))
@@ -10479,8 +10479,8 @@ ${body}
       findings.push("missing_duplicate");
     if (complete.records_mode !== (missing.size ? "declared_incomplete" : "complete"))
       findings.push("records_mode_mismatch");
-    let frontier = [root];
-    const visited = /* @__PURE__ */ new Set([root]), dangling = /* @__PURE__ */ new Set();
+    let frontier = [root2];
+    const visited = /* @__PURE__ */ new Set([root2]), dangling = /* @__PURE__ */ new Set();
     for (let level = 0; level < depth && frontier.length; level += 1) {
       const next = [];
       for (const source of frontier)
@@ -10569,7 +10569,7 @@ ${body}
       status3 === "verified" ? pass() : { status: "pass", findings: ["checkpoint_unverified"] }
     ];
   }
-  async function authenticateCheckpoint(checkpoint, logId, root, size) {
+  async function authenticateCheckpoint(checkpoint, logId, root2, size) {
     if (!Object.hasOwn(checkpoint, "cose"))
       return "unverified";
     if (typeof checkpoint.cose !== "string" || !/^[A-Za-z0-9_-]*$/u.test(checkpoint.cose))
@@ -10579,7 +10579,7 @@ ${body}
       return "unverified";
     try {
       const metadata = await checkpointMetadata2(base64UrlDecode(checkpoint.cose));
-      return metadata && metadata.logId === logId && metadata.size === BigInt(size) && metadata.root === Array.from(root, (byte) => byte.toString(16).padStart(2, "0")).join("") ? "verified" : "invalid";
+      return metadata && metadata.logId === logId && metadata.size === BigInt(size) && metadata.root === Array.from(root2, (byte) => byte.toString(16).padStart(2, "0")).join("") ? "verified" : "invalid";
     } catch {
       return "invalid";
     }
@@ -10622,14 +10622,14 @@ ${body}
       return void 0;
     return { fromSeq, toSeq, size, fromIndex, toIndex, witness };
   }
-  async function rangeValid(root, first, last, certificate, proof) {
+  async function rangeValid(root2, first, last, certificate, proof) {
     const leaves = leafCount(BigInt(proof.size));
     const raw = certificate.body_digests;
     if (leaves === void 0 || leaves !== BigInt(last) || proof.fromSeq !== first || proof.toSeq !== last || proof.fromIndex !== first - 1 || proof.toIndex !== last - 1 || !Array.isArray(raw) || raw.length !== last - first + 1 || !raw.every(isHex64))
       return false;
-    return verifyRange2(root, BigInt(proof.size), BigInt(proof.fromIndex), BigInt(proof.toIndex), raw.map(hex2), proof.proof);
+    return verifyRange2(root2, BigInt(proof.size), BigInt(proof.fromIndex), BigInt(proof.toIndex), raw.map(hex2), proof.proof);
   }
-  async function memberships(root, logId, first, last, certificate, records, completeness2, checkpointSize) {
+  async function memberships(root2, logId, first, last, certificate, records, completeness2, checkpointSize) {
     const raw = certificate.memberships;
     if (!object3(raw))
       return { findings: ["memberships_absent"], failed: true };
@@ -10656,7 +10656,7 @@ ${body}
       bySequence.add(seq);
       boundRecords.add(id);
       const proof = parseProof(member.inclusion_proof);
-      if (!proof || proof.leaf_index !== leaf || proof.size !== checkpointSize || !await verifyProof(root, id, proof, leaf))
+      if (!proof || proof.leaf_index !== leaf || proof.size !== checkpointSize || !await verifyProof(root2, id, proof, leaf))
         findings.push(`membership_proof_invalid:${id}`);
     }
     let leafSeqs = /* @__PURE__ */ new Set(), unsupported = 0;
@@ -10876,7 +10876,7 @@ ${body}
       });
       return out;
     };
-    const root = copyOf2(value);
+    const root2 = copyOf2(value);
     while (frames.length > 0) {
       const frame2 = frames[frames.length - 1];
       if ("keys" in frame2) {
@@ -10899,7 +10899,7 @@ ${body}
         frame2.out.push(copyOf2(frame2.source[frame2.index++]));
       }
     }
-    return root;
+    return root2;
   }
   function deepFreeze(value) {
     const seen = /* @__PURE__ */ new WeakSet();
@@ -11931,8 +11931,8 @@ ${body}
     return { links, ignored };
   }
   var actedOnReferences2 = (record) => Array.isArray(record.references) ? record.references.flatMap((reference) => isObject3(reference) && reference.type === "agent-action-capsule" && reference.citation_purpose === "acted_on" && typeof reference.digest === "string" ? [reference.digest] : []) : [];
-  function resultDocument(context, root) {
-    return resultCarriers(context, root)[0];
+  function resultDocument(context, root2) {
+    return resultCarriers(context, root2)[0];
   }
   function resultCarriers(context, record) {
     const carriers = [];
@@ -11947,8 +11947,8 @@ ${body}
     }
     return carriers;
   }
-  function nonResultDescription(context, root) {
-    const header = verifiedPayload(context, root.capsule_id, "agent_input");
+  function nonResultDescription(context, root2) {
+    const header = verifiedPayload(context, root2.capsule_id, "agent_input");
     const recordType = isObject3(header) ? header.record_type : void 0;
     return typeof recordType === "string" ? `agent_input is a book record header of record_type ${JSON.stringify(recordType)}, not ${JSON.stringify(RESULT_RECORD_TYPE)}` : `no disclosed member carries an ${RESULT_VERSION} document or an ${RESULT_RECORD_TYPE} record header`;
   }
@@ -14307,15 +14307,17 @@ ${body}
     const got = obj3(reading.witnessed);
     const named = typeof got["witness"] === "string" && got["witness"] !== "" ? got["witness"] : void 0;
     const independent = typeof got["independent"] === "boolean" ? { independent: got["independent"] } : {};
+    const ours = named !== void 0 && got["own_witness"] === true ? { own: true } : {};
     if (got["status"] === "failed" || got["status"] === "withheld")
-      return named === void 0 ? { status: got["status"] } : { status: got["status"], witness: named, ...independent };
+      return named === void 0 ? { status: got["status"] } : { status: got["status"], witness: named, ...independent, ...ours };
     if (got["status"] !== "verified" || named === void 0 || !utcInstant(got["at"]))
       return void 0;
     return {
       status: "verified",
       witness: named,
       at: got["at"],
-      ...independent
+      ...independent,
+      ...ours
     };
   }
   function copyStampTime(at) {
@@ -14328,6 +14330,6705 @@ ${body}
     const ms = Date.parse(value);
     return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 19) + "Z" === value;
   }
+
+  // src/receipt-core.generated.ts
+  var root = {};
+  (function(root2) {
+    "use strict";
+    var KIND = "unilateral";
+    var MANIFEST = { "spec_version": "aac.presentation-manifest/v0", "id": "capsuleviewer.receipt.unilateral/v0", "presentation_api": "aac.presentation-api/v0", "runtime_min": "0.1.0", "trust_class": "trusted-executable", "requires": { "bundle_kind": "evidence-bundle/v2", "extensions": { "required": ["x-deal-v0"] } }, "forbids": { "profiles": ["spec_version:report/v1", "spec_version:evaluation-summary/v1", "result_version:evidence-result-v0"], "extensions": ["composed/v1", "x-history-selection/v0", "x-deal-seller/v0"] }, "audiences": ["keep", "counterparty", "adjudicator", "*"], "formats": ["html"], "fallback": false, "priority": 1, "executable": { "carrier": "module-slot", "script_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "style_sha256": ["1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c", "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b", "3458c2238bce3d6f6f21809d41064458904b0ec08bd9bc8804483276f0141d04"] } };
+    var WORDS2 = { "page.title": "Deal report", "badge.demo": "DEMO", "banner.private.label": "PRIVATE", "banner.private.text": "This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.", "banner.shared.label": "Shared copy", "banner.shared.text": `The report owner's own record of this deal, included in this report because their "Receipts in the settlement report" setting is on. It is not the counterparty's copy.`, "banner.page.text": "This node's own record of this exchange, saved as a page for anyone to check. It is not the other side's copy.", "summary.standalone": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: {status}. This page did not check the signature itself.", "summary.standalone.here": "This report's text is carried in the file outside the log. This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "depth.l1": "Why: what was asked, proposed, approved and done", "depth.l2": "Verify: the records, their places in the log and the checks", "l0.deal_type": "Deal", "l0.item": "Item", "l0.amount": "Amount", "l0.state": "Where it stands", "l0.state.missing": "not stated", "deal_type.purchase": "Purchase", "deal_type.sale": "Sale", "deal_type.booking": "Booking", "deal_type.subscription": "Subscription", "deal_type.rental": "Rental", "deal_type.service": "Service", "state.open": "Open", "state.cancelled": "Cancelled", "state.closed": "Closed", "shared.counterparty": "A shared copy for the other party. Left out of this copy: {kinds}.", "shared.adjudicator": "A shared copy for an adjudicator. Left out of this copy: {kinds}.", "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.", "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.", "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.", "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.", "rung.witness_failed": "A witness receipt is in this file and did not verify.", "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.", "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.", "counterparty_half.verified": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.", "countersign.some": "Countersignatures, as the verifier reported them: {statuses}.", "section.authorized": "What you asked", "section.authorized.report": "What the owner asked", "section.proposed": "What the agent proposed, and how it was checked", "section.approved": "What you approved", "section.approved.report": "What the owner approved", "section.merchant": "The merchant's own evidence", "section.acted": "What the agent did", "section.lifecycle": "Where this deal stands", "section.statements.keep": "What your agent told the buyer", "section.statements.keep.report": "What the owner's agent told the buyer", "section.statements.counterparty": "What the seller's agent told you", "section.statements.counterparty.report": "What the seller's agent told the buyer", "section.statements.adjudicator": "What the seller's agent told the buyer", "section.told": "What your agent told whom", "section.told.report": "What the owner's agent told whom", "section.deadlines": "Cancel-by and due dates", "section.cancellation": "Your cancellation", "section.cancellation.report": "The owner's cancellation", "section.anomalies": "Problems spotted", "section.other": "Other steps", "section.claims": "What this does not claim", "section.records": "Every record in this receipt", "section.provenance": "Who sealed these records", "asked.opened": "\u2713 These are the exact words sealed when the deal opened.", "asked.committed": "Your words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.committed.report": "The owner's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.mismatch": "\u26A0\uFE0F The words you asked could not be checked against the sealed record.", "asked.mismatch.report": "\u26A0\uFE0F The words the owner asked could not be checked against the sealed record.", "asked.withheld": "Withheld from this copy.", "asked.not_present": "The deal's opening step is not in this report.", "statement.opened": "\u2713 These are the exact words sealed when the agent said them; this page does not check that they are true.", "statement.mismatch": "\u26A0\uFE0F A statement here could not be checked against its sealed step.", "statement.committed": "A statement is sealed as a commitment; its opening is not in this copy.", "statement.withheld": "A statement's step is withheld from this copy.", "statement.not_present": "A statement's step is not in this report.", "class.condition": "Condition", "class.warranty": "Warranty", "class.refund_terms": "Refund terms", "class.delivery_promise": "Delivery promise", "class.other": "Other", "summary.sealed": "The text on this page was written by {producer} when the receipt was made and sealed as a record in this file; the verifier checked that record. It summarises the steps and is not the steps themselves.", "summary.lines": "The summary lines below, and each step's line, were written by {producer} and sealed with the receipt: they were checked as unchanged since, not that they are right. Under each item are the steps it was read from; each step's sealed record is checked.", "acted.nothing": "Nothing yet.", "merchant.none": "No merchant email is attached to this receipt.", "merchant.intro": "Two different things stand behind each email. The merchant's signature is checked against the merchant's published key, saved when the email was sealed; it shows what the merchant sent, and it does not depend on the agent. The receipt's seal shows these exact bytes were kept unchanged from that time on; it is the sealer's own record. Amounts, dates and order numbers below are read from the email by {producer} and may be misread.", "merchant.order": "Order {order}", "merchant.email": "Merchant email", "merchant.signature": "Merchant's signature: {text}", "merchant.seal": "Our seal: {text}", "merchant.key_supplied": "The merchant's key was supplied by hand, not read from the merchant's DNS.", "merchant.approved": "You approved", "merchant.approved.report": "The owner approved", "merchant.approved_basis": "You approved ({basis})", "merchant.approved_basis.report": "The owner approved ({basis})", "merchant.agent_reported": "The agent reported paying", "merchant.charged": "The merchant's email says (read from the email)", "merchant.charged_on": "Charged on (the email's date)", "merchant.cancel_by": "Cancel by (read from the email)", "merchant.items": "Items (read from the email)", "merchant.domains": "Signing domain", "merchant.key_size": "Merchant's key (sealed when the email was sealed)", "lifecycle.later": "{at} \xB7 confirms the close: {text}", "lifecycle.as_of": "{text} (as of {at})", "told.none": "Nothing about you was recorded as shared.", "told.none.report": "Nothing about the owner was recorded as shared.", "told.note": "Only what the agent sealed as shared is listed here; something it told without sealing it is not.", "cancellation.shows": "What this shows", "cancellation.not_shows": "What this does not show", "anomalies.agent": "Agent side", "anomalies.counterparty": "Counterparty side", "anomalies.none": "None reported.", "claims.tamper": "It is tamper-evident: it shows these records were not changed after they were sealed, not who made them.", "claims.reported": "It records what the agent reported. It does not show that what was reported was true.", "claims.merchant": "It does not prove the merchant shipped, delivered or refunded anything.", "claims.scope": "The verification below covers every step's sealed record and its place in this deal's log. The records carry fingerprints, not names or numbers; the words shown come from the device that sealed them. The seal key is on the agent's machine, so this shows the record was not changed after it was made, not who made it. It covers this skill's own records only, never the agent host's own store.", "claims.withheld": "Steps marked WITHHELD are proven present and unchanged, at their place in the log; what they say is not in this copy.", "step.position": "Step {n} \xB7 {at}", "step.unnumbered": "A step this receipt cites", "step.line": "The receipt's line: {text}", "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.", "verify.tested_here": "Checked in this browser by {verifier}: {checks}.", "verify.check_one": "{name} ({outcome})", "verify.checks_all": "{checks} (all {outcome})", "verify.self_reported": "Reported by {verifier}: {checks}. This view shows that report; it did not re-check anything itself.", "verify.reported": "Checked by {verifier}. This page shows its answer; it did not re-check anything itself.", "money.test": "Test money: this deal's payment was on a simulated rail. No real money moved.", "record.short": "{head}\u2026{tail}", "value.action.pay": "Pay", "value.action.commit": "Commit to the deal", "value.action.offer": "Make an offer", "value.action.share_contact": "Share contact details", "value.action_class.money.purchase": "Spend money on a purchase", "value.action_class.agreement.accept": "Accept an agreement", "value.action_class.marketplace.offer": "Make an offer in a marketplace", "value.action_class.disclosure.personal": "Share personal details", "value.action_class.external_commitment.other": "Another kind of commitment to an outside party", "value.result.pass": "Passed", "value.result.pause": "Paused to ask first", "value.disposition.do": "Go ahead", "value.disposition.ask": "Ask first", "value.approver.user": "The person, directly", "value.approver.human": "Another person", "value.approver.standing_intent": "The person's standing instructions to the agent", "value.approver.policy": "A policy", "value.choice.proceed": "Go ahead", "value.direction.out": "Money going out", "value.direction.in": "Money coming in", "value.rail.card": "Card", "value.rail.lightning": "Lightning", "value.rail.simulated": "Simulated (test money)", "value.judge.rules": "Rules", "value.rules.not_configured": "No rules checker was set for this check", "value.rules.evaluated": "Checked by the rules", "value.rules.not_evaluated": "The rules could not be checked", "value.rules.not_applicable": "No rules apply to this step", "value.result.deny": "Refused by the rules", "value.approver.agent_card": "The agent's card", "step.log": "seq {seq} \xB7 leaf {leaf} \xB7 {log}", "step.no_log": "no place in a log was supplied", "step.record": "Record", "step.type": "Recorded as", "step.key": "Signing key", "steps.summary": "The steps this was read from", "records.step": "Step", "records.kind": "Recorded as", "records.disclosure": "Disclosure", "records.log": "Place in the log", "records.id": "Record", "records.report": "the sealed report", "records.unknown": "not in this copy", "provenance.by": "Produced by {producers}.", "provenance.then": ", then ", "provenance.unrecorded": "a producer that did not record its version", "provenance.the_producer": "the producer", "wording.provenance": "This page's words: wording pack {id}, sha256 {sha}.", "fact.deal_type": "Deal type", "fact.allowed": "Allowed", "fact.item": "Item", "fact.quantity": "Quantity", "fact.price": "Price", "fact.expect_close_by": "Expected to close by", "fact.asked.item": "You asked for (item)", "fact.asked.item.report": "The owner asked for (item)", "fact.asked.quantity": "You asked for (quantity)", "fact.asked.quantity.report": "The owner asked for (quantity)", "fact.action": "Action", "fact.action_class": "Action class", "fact.amount": "Amount", "fact.authorized_max": "Most you allowed", "fact.authorized_max.report": "Most the owner allowed", "fact.material_fields_changed": "Material details changed", "fact.offer_fields_changed": "Offer details changed", "fact.result": "Check result", "fact.differences": "Differences found", "fact.judge": "Checked by", "fact.rules": "Rules", "fact.notes": "Notes", "fact.approver": "Approved by", "fact.choice": "Choice", "fact.direction": "Direction", "fact.rail": "Paid by", "fact.class": "Statement class", "fact.source_kind": "Said by", "receipt_page.witness.domain": " (witness.agentactioncapsule.org)", "receipt_page.witness.short": "the witness", "receipt_page.witness.short_start": "The witness", "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.", "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.", "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.unreported": "No witness result was reported to this page.", "l2.bundle_digest": "The verifier's report is for the bundle with digest", "fact.disposition": "Disposition", "bilateral.title": "Deal report: both parties' copies", "bilateral.title.one_sided": "Deal report: one party's copy", "deal.agree": "Both copies name one deal: {deal}.", "deal.one": "This copy is for deal {deal}.", "deal.mismatch": "The copies name different deals ({deals}). They are not shown as one deal, and neither is picked.", "deal.unnamed": "A copy names no deal, so the copies are not shown as one deal.", "party.heading": "{role} copy ({member})", "party.role_undeclared": "Undeclared", "parts.own": "Each copy is shown from its own records. What one copy leaves out is never filled in from the other.", "joins.heading": "How the two copies line up", "joins.none": "The composition declares no join between the copies.", "sides.case.both": "Stamped by both sides: both records are here, and the verifier found they agree.", "sides.case.one_sided": "Your receipt only: the other side's record is missing.", "sides.case.one_sided.shared": "One side's record only: the other side's record is missing.", "sides.case.limit": "Your receipt only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.limit.shared": "One side's record only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.not_agreed": "Not stamped by both: the two records do not show one agreement.", "sides.ours": "Your side \xB7 in your book", "sides.ours.shared": "The report owner's side \xB7 in their book", "sides.ours.page": "This node's side \xB7 in its book", "sides.theirs": "Their side \xB7 as received", "sides.half": "{role}'s side \xB7 as received", "sides.missing.heading": "Their side", "sides.missing.none": "No record. Nothing from their side is in this receipt.", "sides.missing.absence": "No record. Their side was asked on {start} and had not answered by {end}. The ask is on record.", "sides.missing.refusal.policy_declined": "Not shared. Their side was asked for its record, and on {date} signed a reply that its sharing policy does not allow it. This is a limit on what they share. They have not refused the deal.", "row.both": "stamped by both", "row.one_sided": "your receipt only", "row.one_sided.page": "this node's receipt only", "row.none": "no record", "row.cannot_check": "this browser can't check the receipt", "row.did_not_verify": "the receipt did not verify: do not rely on it", "row.cannot_check_pointer": "Open the bundle in the offline viewer (capsule-viewer) to check it; this page shows no verdict for it.", "row.cannot_check.report_rule": "This page can't check this receipt, so it shows nothing from it and no verdict.", "row.cannot_check.report_rule_pointer": "To check it, run `capsulectl deal verify --bundle <file>` on the receipt file. It needs the capsulectl-deal plugin.", "row.cannot_check.report_rule.row": "can't be checked here", "row.cannot_check.downgraded": "\u26A0\uFE0F The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.", "row.cannot_check.downgraded_verdict": "`capsulectl deal verify --bundle <file>` reports this copy as INVALID (sealed_report_not_named).", "row.cannot_check.downgraded.row": "receipt text not checked", "row.page.receipt": "Receipt: {label}", "row.page.records_tied": "{tied} of {total} records in the receipt are tied to a signed checkpoint.", "row.page.not_run.selection": "None of the bundle's checks failed, but one can't be run on this file: whether anything was left out, because the producer chose which records it holds.", "actions.heading": "Tell your agent:", "actions.dispute": "\u201CDispute this\u201D", "actions.send": "\u201CSend me this receipt\u201D", "actions.show_theirs": "\u201CShow me the other side's receipt\u201D", "actions.ask_again": "\u201CAsk their side again\u201D", "actions.ask": "\u201CAsk their side for their receipt\u201D", "join.line": "{basis}: declared {declared}; the verifier derived {derived}.", "join.basis.pre_agreed_identifier": "Pre-agreed identifier", "join.basis.shared_artifact_digest": "Shared artifact digest", "join.basis.issued_receipt": "Issued receipt", "join.basis.same_interval": "Same interval", "join.state.agree": "agree", "join.state.mismatch": "mismatch", "join.state.unjoined": "unjoined", "join.state.one_sided": "one-sided", "join.state.not_derivable": "not derivable", "join.result.join_state_mismatch": "What was declared is not what the verifier derived.", "corroboration.corroborating": "They agree, and their declared custody differs: corroborating, on declared custody only.", "corroboration.redundant": "They agree, but redundantly, not corroborating ({reasons}).", "l2.composition": "How the copies were put together, as the verifier checked it", "seller.title": "Sale receipt", "seller.depth.l1": "Why: what was authorised, said, offered, accepted and handed over", "seller.l0.item": "Sold", "seller.l0.amount": "Amount agreed", "seller.l0.payment": "Payment", "seller.l0.handover": "Handed over", "seller.payment.not_recorded": "Not recorded in this copy", "seller.handover.seller_observed": "By the seller's own record (not confirmed by the buyer or a carrier)", "seller.handover.none": "Not recorded", "seller.outcome.completed": "Closed: matches what was agreed", "seller.outcome.mismatch": "Closed: differs from what was agreed", "seller.outcome.not_selected": "Closed: not selected", "seller.outcome.open": "Open", "seller.fact.allowed_actions": "The agent may", "seller.fact.outcome_id": "Kind of deal", "seller.floor.committed": "The lowest price is sealed as a commitment. Its opening is in this copy; this page does not open it.", "seller.floor.withheld": "The lowest price is not in this copy.", "seller.floor.not_present": "No lowest price is sealed in this copy.", "seller.section.authorised.keep": "What you authorised", "seller.section.authorised.keep.report": "What the owner authorised", "seller.section.authorised.counterparty": "What the seller authorised their agent to do", "seller.section.authorised.adjudicator": "What the seller authorised their agent to do", "seller.section.represented.keep": "What your agent told this buyer", "seller.section.represented.keep.report": "What the owner's agent told this buyer", "seller.section.represented.counterparty": "What the seller's agent told you", "seller.section.represented.counterparty.report": "What the seller's agent told the buyer", "seller.section.represented.adjudicator": "What the seller's agent told the buyer", "seller.represented.none": "No statement to the buyer is recorded in this copy.", "seller.section.offers": "Offers, and which replaced which", "seller.offers.none": "No offer is disclosed in this copy.", "seller.offers.action": "Proposed", "seller.offers.amount": "Amount", "seller.offers.status": "Status", "seller.offers.note": "A later offer that names an earlier one replaces it; the earlier one can no longer be accepted.", "seller.offer.accepted": "accepted by the buyer", "seller.offer.superseded": "replaced by a later offer", "seller.offer.open": "not replaced", "seller.action.offer": "Offer", "seller.action.commit": "Commit", "seller.section.accepted.keep": "What the buyer accepted", "seller.section.accepted.counterparty": "What you accepted", "seller.section.accepted.counterparty.report": "What the buyer accepted", "seller.section.accepted.adjudicator": "What the buyer accepted", "seller.accepted.none": "No acceptance is recorded in this copy.", "seller.accepted.offer": "The acceptance names the offer at step", "seller.accepted.offer_not_here": "The acceptance names an offer that is not disclosed in this copy.", "seller.accepted.digest": "Digest of the exact offer accepted:", "seller.accepted.words": "The seller's agent recorded this acceptance as an observation. The buyer's words are sealed as a commitment and are not shown here.", "seller.section.payment": "Payment", "seller.payment.none": "This copy carries no payment record. Evidence the seller's agent recorded is listed with its source; this page does not read what it is about.", "seller.evidence.source": "Evidence from", "seller.evidence.verified": "marked verified", "seller.evidence.unverified": "not verified", "seller.evidence.withheld": "An evidence step is withheld from this copy.", "seller.section.handover": "Handover, and who says so", "seller.provenance.seller_observed": "The seller's own record:", "seller.provenance.seller_observed.recorded": "recorded (a claim by the seller)", "seller.provenance.seller_observed.withheld": "withheld from this copy", "seller.provenance.seller_observed.not_present": "not recorded", "seller.provenance.carrier": "A carrier's confirmation:", "seller.provenance.carrier.not_present": "none in this copy", "seller.provenance.buyer_confirmed": "The buyer's confirmation:", "seller.provenance.buyer_confirmed.not_present": "none in this copy (only the buyer's own records can carry it)", "seller.delivered.item": "Handed over (item)", "seller.delivered.quantity": "Handed over (quantity)", "seller.delivered.price": "At the price", "seller.handover.note": "A handover recorded by the seller alone shows what the seller says was handed over, not that the buyer received it.", "seller.address.committed": "An address was given. Its record carries the field's class and a commitment to the value, not the value.", "seller.address.withheld": "The address given is not in this copy.", "seller.address.not_present": "No address is recorded as given in this copy.", "seller.section.given.keep": "What your agent gave this buyer", "seller.section.given.keep.report": "What the owner's agent gave this buyer", "seller.section.given.counterparty": "What the seller's agent gave you", "seller.section.given.counterparty.report": "What the seller's agent gave the buyer", "seller.section.given.adjudicator": "What the seller's agent gave the buyer", "seller.section.obligations": "Open obligations", "seller.obligations.none": "No open obligation is recorded in this copy.", "seller.not_selected": "The seller closed this thread without a sale to this buyer. Nothing was committed or handed over in it.", "seller.threads": "This copy covers one buyer's thread. Other buyers' threads of the same sale are not in it.", "seller.claims.handover": "It does not show that the buyer received anything: a handover recorded by the seller is the seller's claim.", "seller.section.chain": "Offers and what they replaced", "seller.chain.digest": "Record digest", "seller.chain.supersedes": "Replaces step", "seller.chain.superseded_by": "Replaced by step", "seller.section.commitments": "Commitments the disclosed records seal", "seller.commitment.field": "Field", "seller.commitment.value": "Commitment", "seller.commitment.state": "Opening", "seller.commitment.opened": "opened on this page", "seller.commitment.sealed": "not opened on this page", "seller.section.legs": "Settlement legs", "seller.leg.name": "Leg", "seller.leg.state": "In this copy", "seller.leg.agreement": "Agreement", "seller.leg.payment": "Payment", "seller.leg.handover": "Handover", "seller.leg.recorded": "recorded", "seller.leg.none": "not recorded", "seller.section.keys": "Signing keys", "seller.asked.opened": "\u2713 These are the seller's exact words, sealed when the sale opened.", "seller.asked.committed": "The seller's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "seller.asked.mismatch": "\u26A0\uFE0F The seller's words could not be checked against the sealed record.", "seller.asked.withheld": "The seller's words are withheld from this copy.", "seller.asked.not_present": "The sale's opening step is not in this copy.", "seller.fact.asked.item": "To sell (item)", "seller.fact.asked.quantity": "To sell (quantity)", "seller.fact.item": "Item", "seller.fact.price": "Asking price", "seller.shared.counterparty": "A shared copy for the buyer. What it leaves out is listed under Why.", "seller.shared.adjudicator": "A shared copy for an adjudicator. What it leaves out is listed under Why.", "seller.section.left_out": "What this copy leaves out", "class.address": "address", "class.credential": "login", "class.email": "email", "class.home_address": "home address", "class.id_document": "ID document", "class.name": "name", "class.other_contact": "contact details", "class.payment_card": "payment card", "class.phone": "phone", "class.pickup_area": "pickup area", "class.pickup_location": "pickup location", "class.verification_code": "verification code", "section.journey": "How it went", "journey_by.user": "You", "journey_by.user.report": "Owner", "journey_by.agent": "Your agent", "journey_by.agent.report": "Owner's agent", "journey_by.other": "The other side", "journey_by.unknown": "Someone", "journey_note": "Who moved, and each row's names, items and amounts, come from the report sealed in this file; open a row to see the step it came from. The rest of the wording comes from this page and is not sealed.", "journey.agent.act.cancel": "Cancelled", "journey.agent.act.commit": "Booked", "journey.agent.act.offer": "Made an offer", "journey.agent.act.other": "Done", "journey.agent.act.pay": "Paid {amount}", "journey.agent.act.pay.no_amount": "Paid", "journey.agent.act.pay.within": "Paid {amount} within your {limit} limit", "journey.agent.act.pay.within.report": "Paid {amount} within the owner's {limit} limit", "journey.agent.act.sign": "Signed", "journey.agent.asked_seller": "Asked the seller", "journey.agent.checked": "Checked", "journey.agent.chose": "Chose for you", "journey.agent.chose.report": "Chose for the owner", "journey.agent.chose.item": "Chose {item} for you", "journey.agent.chose.item.report": "Chose {item} for the owner", "journey.agent.couldnt": "Couldn't ({reason})", "journey.agent.couldnt.who": "Couldn't ({who} {reason})", "journey.agent.options": "Showed you {count} options", "journey.agent.options.report": "Showed the owner {count} options", "journey.agent.paused": "Waited for your OK", "journey.agent.paused.report": "Waited for the owner's OK", "journey.agent.recommended": "Recommended", "journey.agent.searched": "Searched", "journey.agent.told": "Told {who} your {classes}", "journey.agent.told.report": "Told {who} the owner's {classes}", "journey.other.changed": "Seller changed", "journey.other.said": "Seller said", "journey.reason.blocked": "blocked", "journey.reason.cannot_ship_here": "can't ship here", "journey.reason.out_of_stock": "out of stock", "journey.reason.payment_declined": "payment declined", "journey.reason.sign_in_required": "sign-in", "journey.reason.site_error": "site error", "journey.user.approved.commit": "OK'd agreeing to {amount}", "journey.user.approved.offer": "OK'd offering {amount}", "journey.user.approved.other": "OK'd it", "journey.user.approved.pay": "OK'd paying {amount}", "journey.user.approved.share_contact": "OK'd sharing your {classes}", "journey.user.approved.share_contact.report": "OK'd sharing the owner's {classes}", "journey.user.asked": "Asked", "journey.user.called_off": "Called off", "journey.user.changed": "Changed what you asked", "journey.user.changed.report": "Changed what the owner asked", "journey.user.declined.commit": "Said no to agreeing to {amount}", "journey.user.declined.offer": "Said no to offering {amount}", "journey.user.declined.other": "Said no", "journey.user.declined.pay": "Said no to paying {amount}", "journey.user.declined.share_contact": "Said no to sharing your {classes}", "journey.user.declined.share_contact.report": "Said no to sharing the owner's {classes}", "journey.user.narrowed": "Narrowed", "journey.user.picked": "Picked", "journey.user.raised": "Raised", "journey.user.switched": "Switched to {who}", "journey.user.switched.item": "Switched to {item}", "deal.title": "Receipt report", "deal.depth.l1": "Terms: what each term stands at", "deal.state.started": "Started", "deal.state.awaiting_agreement": "Awaiting agreement", "deal.state.not_started": "Not started", "deal.report.scope": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal.", "deal.settled": "Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.", "deal.start.by": "Started by: {by}.", "deal.start.by.offerer_in_time": "the offerer, in time", "deal.start.by.acceptor_named": "the acceptor, as named", "deal.start.by.first_act": "the first act", "deal.local": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word.", "deal.rows.not_started": "Nothing is agreed yet, so there are no terms to show.", "deal.rows.withheld": "The holder has not shared each term's status with this reader.", "deal.rows.none": "The agreement lists no terms.", "deal.rows.note": "Each status is the one the holder computed. This page shows it and does not compute it.", "deal.as_of": "As the holder computed it at {at}. This is not a time any witness attests.", "deal.no_time": "no time", "deal.date.not_set": "not set", "deal.section.rows": "Terms", "deal.section.basis": "The records each term's status rests on", "deal.section.rests": "What this report rests on", "deal.col.row": "Term", "deal.col.owed_by": "Owed by", "deal.col.status": "Status", "deal.col.due": "Due", "deal.col.window_end": "Contest window ends", "deal.col.detail": "Detail", "deal.col.record": "Record", "deal.col.side": "Side", "deal.col.time": "Time", "deal.basis.none": "No record is listed for any term.", "deal.status.not_reached": "Not reached", "deal.status.not_due": "Not due", "deal.status.no_statement": "No statement", "deal.status.waiting": "Waiting for the other side", "deal.status.uncontested": "Uncontested", "deal.status.agreed_so_far": "Both say the same so far", "deal.status.agreed": "Both say the same", "deal.status.in_disagreement": "Statements differ", "deal.status.in_dispute": "In dispute", "deal.status.ruled": "Ruled", "deal.value.met": "met", "deal.value.not_met": "not met", "deal.remedy.none": "none ordered", "deal.remedy.due": "due", "deal.remedy.made": "recorded as made", "deal.remedy.not_honoured": "not honoured", "deal.remedy.not_counted": "a payment, ordered by the ruling; not checked yet", "deal.row.remedy_made": "The owing side has recorded making it (not checked).", "deal.check.passed": "passed", "deal.check.failed": "failed", "deal.check.not_run": "not run", "deal.check.not_recomputed": "not recomputed", "deal.row.value": "Statement: {value}", "deal.row.remedy": "Remedy: {remedy}", "deal.row.ruling": "Ruling: {value}, against the {side}", "deal.row.check": "Payment check: {check}", "deal.pack_digest": "The terms pack the agreement cites, by digest:", "deal.rests.own": "The holder's own log held {size} records.", "deal.rests.counterparty": "The other side's log was counted to {counted} records.", "deal.rests.fork": "The other side's log forks at record {at}.", "deal.rests.layer": "The other side keeps its own record of this deal.", "deal.rests.no_layer": "The other side does not keep its own record of this deal.", "deal.rests.witnesses": "Witnesses the agreement names: {count}.", "deal.named_witness.yes": "yes", "deal.named_witness.no": "no", "deal.col.named_witness": "Time from a named witness", "deal.row.ruling.bare": "Ruling: {value}", "deal.side.buyer": "buyer", "deal.side.seller": "seller", "deal.section.legs": "Payment records the terms' statuses rest on", "deal.col.leg_side": "Side, as the report names it", "deal.col.leg": "Leg", "deal.col.leg_status": "Status as recorded", "deal.col.amount": "Amounts as recorded", "deal.col.observed": "Observed at (as recorded)", "deal.col.payment_ref": "Payment reference", "deal.legs.note": "Each line is a payment record a term relies on, shown as the record states it. This page does not check who signed each record, does not match the legs and does not judge the payment; the payment check above is the only verdict.", "deal.col.sealer": "Sealer, as recorded", "deal.legs.note.withheld": "This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.", "deal.legs.none.withheld": "This copy withholds the terms. Among the records the report's holder says they rest on, there is no payment record.", "deal.legs.none": "No payment record is among the records the terms' statuses rest on.", "deal.legs.why.statements": "These terms rest only on what the sides say, not on a payment record, so this section shows none.", "deal.legs.why.mixed": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none.", "deal.legs.why.other": "These terms rest on deal records, none of them a payment record, so this section shows none.", "deal.legs.why.no_records": "No term's status rests on any record yet, so this section has no payment record to show.", "deal.state.terms": "Terms: {tally}", "deal.state.terms.count": "{status} ({count} of {total})", "deal.term.paid_as_agreed": "Payment as agreed", "deal.term.delivered": "Delivery", "deal.term.as_described": "Item as described", "deal.named_witness.report.own": "yes, as your report states it", "settlement.lightning.proof": "Payment: settled on Lightning; this page checked its proof against its invoice.", "settlement.lightning.failed": "Payment: recorded as settled on Lightning, but its proof did not match its invoice when this page checked it.", "settlement.lightning.sealed": "Payment: recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it.", "settlement.lightning.withheld": "Payment: recorded as settled on Lightning; this copy does not show its proof.", "settlement.lightning.partial": "Payment: recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them.", "settlement.lightning.final": "Payment: the payee's wallet reported it final on Lightning; this file carries no proof to check.", "settlement.x402": "Payment: recorded as settled on x402; this page does not check the on-chain record.", "settlement.other": "Payment: recorded as settled; this page can't check payments on this rail.", "settlement.missing": "Payment: a {rail} payment; no settlement record is in this file.", "settlement.card": "Payment: a card payment; the card processor's report is not in this file.", "settlement.size": " Size: {band}.", "size.between": "{low} \u2013 {high}", "size.under": "under {amount}", "size.range": "{low} to under {high} {currency}", "deal.surface.title": "Deal receipt", "deal.surface.title.buyer": "Order receipt", "deal.surface.title.seller": "Sale receipt", "deal.surface.tag.private": "\u{1F512} Your private copy", "deal.surface.tag.shared": "Shared copy", "deal.surface.download": "Download proof file", "deal.top.failed": "This record can't be trusted", "deal.failed.changed": "A step was changed after it was sealed.", "deal.failed.missing": "A step is missing from the log.", "deal.failed.unclear": "The steps don't line up: one may be missing or changed.", "deal.failed.half.seller": "The seller's signed agreement didn't verify.", "deal.failed.half.buyer": "The buyer's signed agreement didn't verify.", "deal.failed.half.other": "The other side's signed agreement didn't verify.", "deal.failed.witness": "The witness time stamp didn't verify.", "deal.failed.other": "The verifier did not pass this file.", "deal.failed.next": "Ask for the file again and open it here.", "deal.card.payment.failed": "As recorded, not trusted", "deal.top.settled": "Settled, as your records show", "deal.top.settled.report": "Settled, as the holder's records show", "deal.top.settled.seller": "Sale settled, as your records show", "deal.top.settled.seller.report": "Sale settled, as the holder's records show", "deal.top.ruled_not_met": "Ruled: {term} not met", "deal.top.remedied": "Settled after a remedy: {term} not met, remedy made", "deal.top.none_due": "Settled: no term came due", "deal.top.paid_waiting": "Payment recorded. Waiting for the seller to say it too", "deal.top.paid_waiting.seller": "Payment recorded as received. Waiting for the buyer to say it too", "deal.top.waiting": "Waiting for the seller to say it too", "deal.top.waiting.seller": "Waiting for the buyer to say it too", "deal.top.in_dispute": "In dispute before the adjudicator", "deal.top.in_disagreement": "The two sides' statements differ", "deal.top.state.awaiting_agreement": "Awaiting agreement", "deal.top.state.not_started": "Not started", "deal.seal.done": "Done: recorded as settled, and both sides say the same", "deal.seal.not_as_agreed": "Didn't go as agreed", "deal.seal.short": "Intact, not true: the seal says the records are unchanged, not that what they say is true.", "deal.card.status.done": "Settled", "deal.card.status.ruled_not_met": "Ruled not met", "deal.card.status.ruled_met": "Ruled met", "deal.stamp.reported": "Reported, not checked here", "deal.stamp.both_sides": "Both sides signed", "deal.stamp.both_sides.filled": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome.", "deal.stamp.both_sides.open": "No signed agreement from the other side in this copy", "deal.stamp.both_sides.not_checked": "Not checked here", "deal.stamp.both_sides.failed": "Didn't verify", "deal.stamp.time_stamped": "Witnessed", "deal.stamp.time_stamped.filled": "{witness} \xB7 {at}, as the verifier reported", "deal.stamp.time_stamped.open": "Not time-stamped yet", "deal.stamp.time_stamped.not_checked": "Not checked here", "deal.stamp.time_stamped.failed": "Didn't verify", "deal.stamp.countersigned": "Countersigned", "deal.stamp.countersigned.open": "Not countersigned", "deal.stamp.countersigned.not_checked": "Not checked here", "deal.steps.lede": "{count} sealed steps in this copy. Open one to see exactly what was recorded.", "deal.steps.none": "This copy carries no sealed steps.", "deal.step.withheld": "A sealed step whose contents are not in this copy", "deal.step.agree": "Deal agreed", "deal.step.settle.payer": "Payment recorded as settled: {amount}", "deal.step.settle.payee": "Payment recorded as received: {amount}", "deal.step.statement": "You said: {said}", "deal.step.statement.report": "The holder said: {said}", "deal.step.other": "A {kind} record", "deal.drawer.time": "When", "deal.drawer.leg": "Payment", "deal.drawer.payment_ref": "Payment reference", "deal.drawer.role": "Side", "deal.drawer.record": "Record ID", "deal.drawer.seq": "log entry {seq}", "deal.drawer.leaf": "checkpoint position {leaf}", "deal.section.proof": "Is this record intact?", "deal.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.failed": "No. The verifier reported a test that failed.", "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.", "deal.proof.producer_signatures": "Signed by the agent's device", "deal.proof.interval_coverage": "No step missing from first to last", "deal.proof.graph_closure": "Each step links to the one before", "deal.proof.per_record_membership": "Every step is in this deal's log", "deal.proof.checkpoint": "The log's summary adds up", "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as the verifier reported on your own book", "deal.proof.witness.open": "Witness time stamp: not in this copy", "deal.proof.witness.not_checked": "Witness time stamp: not checked here", "deal.proof.witness.failed": "Witness time stamp: didn't verify", "deal.proof.witness.note": "This file does not link to a History card. If you have one, a witness's time stamp may be in its checkpoint.", "deal.proof.witness.note.report": "This file does not link to the holder's History card. If you have it, a witness's time stamp may be in its checkpoint.", "deal.proof.status.pass": "passed", "deal.proof.status.fail": "failed", "deal.proof.status.absent": "not in this copy", "deal.proof.status.withheld": "not run on this copy", "deal.check.tool": "The verifier is capsulectl verify, the command that checks this file.", "deal.check.title": "Check it yourself", "deal.check.no_command": "Download the proof file and run capsulectl deal verify --bundle on it.", "deal.check.expect": "Expect: {verdict}, proof fingerprint {fingerprint} (a code that changes if anything in the proof changes except its countersignatures).", "deal.check.expect.verdict": "VALID", "deal.check.download.command": "capsulectl deal verify --bundle {file}", "deal.sep.list": "; ", "deal.sep.dot": " \xB7 ", "deal.sep.comma": ", ", "deal.dash": "-", "deal.term_value": "{term}: {value}", "deal.not_proven.true": "That what the agents said was true. Only that it wasn't changed after sealing.", "deal.not_proven.who": "Who made the records. The signing key is on your agent's machine.", "deal.not_proven.who.report": "Who made the records. The signing key is on the holder's agent's machine.", "deal.not_proven.goods": "That the goods shipped or arrived.", "deal.not_proven.paid": 'This page does not show that the payment was made: the amount and "settled" are as recorded, and it checks no payment proof.', "deal.not_proven.outside": "Anything outside this deal.", "deal.section.else": "What else is in this receipt", "deal.else.problems": "Problems spotted", "deal.else.problems.none": "None", "deal.else.whose": "Whose records these are", "deal.else.whose.text": "Only your side's records are here. The seller keeps its own copy, signed by them.", "deal.else.whose.text.report": "Only the holder's side's records are here.", "deal.else.whose.text.seller": "Only your side's records are here. The buyer keeps its own copy, signed by them.", "deal.else.half": "The other side's agreement", "deal.else.half.text": "This copy carries the seller's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.else.half.text.seller": "This copy carries the buyer's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.footer.times": "Times are in your time zone.", "deal.footer.private": "This file is your private copy: to show this deal to someone, send them the copy made for them.", "deal.footer.shared": "This is a shared copy of the holder's records.", "deal.footer.after": "Records sealed after {at} are not in this receipt.", "deal.depth.l1.checkers": "For checkers: every sealed record", "deal.depth.l2.technical": "Technical details", "deal.section.rungs": "What this copy carries", "deal.col.step": "Step", "deal.col.what": "What", "deal.col.kind": "Kind", "deal.col.place": "Place in the log (entry \xB7 checkpoint position)", "deal.col.shown": "Shown", "deal.inventory.shown": "Shown", "deal.inventory.withheld": "Withheld", "deal.inventory.log": "Log", "deal.inventory.fingerprint": "Proof fingerprint (a code that changes if anything in the proof changes except its countersignatures)", "deal.inventory.profile": "Profile checked against", "deal.inventory.producer": "Producer version", "deal.inventory.not_recorded": "not recorded", "deal.inventory.pack": "Wording pack", "deal.step.perform": "Recorded as done: {act}", "deal.else.whose.text.seller.report": "Only the holder's side's records are here.", "deal.else.half.text.report": "This copy carries the other side's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.card.payment.status": "Recorded as {status}", "deal.card.payment.several": "{count} payment records; see the steps", "deal.step.settle.status": "Payment recorded as {status}: {amount}", "deal.step.settle.refund": "Refund recorded as {status}: {amount}", "deal.agreement.state": "Agreement: {state}", "deal.step.statement.other": "The other side said: {said}", "deal.step.names.ruling": "You recorded that the ruling on {term} reached you", "deal.step.names.ruling.report": "The holder recorded that the ruling on {term} reached them", "deal.step.names.ruling.other": "The other side recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread": "You recorded that a ruling reached you; this copy does not carry it", "deal.step.names.ruling.unread.report": "The holder recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.other": "The other side recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation": "You recorded that the deal's cancellation reached you", "deal.step.names.cancellation.report": "The holder recorded that the deal's cancellation reached them", "deal.step.names.cancellation.other": "The other side recorded that the deal's cancellation reached them", "deal.step.dispute.dispute": "You disputed {term}", "deal.step.dispute.withdrawal": "You withdrew the dispute on {term}", "deal.step.dispute.challenge": "You challenged a ruling", "deal.step.dispute.other": "A {kind} record", "deal.step.dispute.dispute.report": "The holder disputed {term}", "deal.step.dispute.dispute.other": "The other side disputed {term}", "deal.step.dispute.withdrawal.report": "The holder withdrew the dispute on {term}", "deal.step.dispute.withdrawal.other": "The other side withdrew the dispute on {term}", "deal.step.dispute.challenge.report": "The holder challenged a ruling", "deal.step.dispute.challenge.other": "The other side challenged a ruling", "deal.step.kind.ruling": "A ruling whose term this copy does not carry", "deal.step.statement.empty": "A statement whose terms this copy does not carry", "deal.value.unread": "not in this copy", "deal.book.holder.report": "the holder's book", "deal.step.ruling": "Ruling on {term}: {value}", "deal.step.ruling.final": "Final ruling on {term}: {value}", "deal.step.ruling.against": "Ruling on {term}: {value}, against the {side}", "deal.step.ruling.against.final": "Final ruling on {term}: {value}, against the {side}", "deal.drawer.book": "Recorded in", "deal.book.holder": "your book", "deal.book.other": "the other side's book", "deal.book.adjudicator": "the adjudicator's book", "deal.drawer.term": "Term", "deal.drawer.forum": "Forum", "deal.drawer.adjudicator": "Adjudicator key", "deal.drawer.ruling": "Ruled", "deal.drawer.against": "Against", "deal.drawer.against.none": "neither side", "deal.drawer.final": "Final", "deal.drawer.final.yes": "yes", "deal.drawer.final.no": "no", "deal.drawer.remedy": "Remedy ordered", "deal.drawer.names.ruling": "Ruling received", "deal.drawer.names.cancellation": "Cancellation received", "deal.drawer.names.unread": "not in this copy", "deal.drawer.cites_statement": "Statement it cites", "deal.drawer.cites_statement.unread": "not in this copy", "deal.rung.unwitnessed": "No witness time stamp: this copy carries no witness receipt.", "deal.countersign.none": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature.", "deal.section.book_records": "Other records in this file", "deal.book_records.lede": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded.", "deal.book_records.lede.shared": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy.", "deal.check.page": "On this page's own file, as capsulectl gave it:", "deal.check.download": "On the downloaded proof file:", "deal.stamp.countersigned.filled": "{signer} signed this record too \xB7 {at}, by their clock", "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.", "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.", "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.filled_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n}. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.failed": "Didn't verify", "deal.stamp.countersigned.self": "Signed by the producer only, not by another party", "deal.stamp.countersigned.unresolved": "Signed by an unlisted signer", "deal.else.problems.withheld": "Not shown: each term's status is withheld from this reader", "deal.card.payment.settled": "Recorded as settled", "deal.card.payment.received": "Recorded as received", "deal.steps.lede.one": "1 sealed step in this copy. Open it to see exactly what was recorded.", "deal.top.all.not_due": "Nothing is due yet", "deal.top.all.not_reached": "No term has come due", "deal.top.all.no_statement": "No one has said yet whether the terms were met", "deal.top.all.agreed_so_far": "Both sides say the same so far; still open to dispute", "deal.top.all.agreed": "Both sides say the same", "deal.top.all.uncontested": "One side has said, and the other has not contested it so far", "counterparty.with": "With {who}, as this page checked against what the deal sealed for them.", "counterparty.unchecked": "Part of who this deal was with could not be checked against what the deal sealed, so this page does not show it.", "accepted.words": "Their words accepting the offer, checked in this page against what was sealed: \u201C{text}\u201D", "accepted.unchecked": "Their words accepting the offer could not be checked against what was sealed, so this page does not show them.", "after_yes.passed": "Each act came after {who} yes: passed, recomputed in this page from the order of this log.", "after_yes.failed.unapproved": "Each act came after {who} yes: failed; {act} was taken without {who} yes.", "after_yes.failed.order": "Each act came after {who} yes: failed; {act} does not follow its approval in this log.", "after_yes.missing": "Each act came after {who} yes: missing; the approval for {act} is not in this copy.", "after_yes.withheld": "Each act came after {who} yes: not checked; steps are withheld from this copy.", "after_yes.unplaced": "Each act came after {who} yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.", "after_yes.approvers": " How each was approved, as recorded: {list}.", "after_yes.approver.user": "{who} yes is in {their} words, recorded by {their} agent", "after_yes.approver.standing_intent": "approved under {who} standing limits, recorded by {their} agent", "after_yes.approver.agent_card": "answered on a card {who} agent showed, recorded by {their} agent", "after_yes.approver.task_authority": "allowed by the task {giver} gave {their} agent, recorded by {their} agent", "after_yes.act.named": "the {action} step", "after_yes.act.unnamed": "a step", "after_yes.who.own": "your", "after_yes.who.shared": "the holder's", "after_yes.their.own": "your", "after_yes.their.shared": "their", "after_yes.giver.own": "you", "after_yes.giver.shared": "the holder", "section.authority": "Authority, as the holder's report states it", "authority.sealed": "For each act, what it relied on, in the order the holder's sealed report lists it. This page shows it as sealed and does not check it.", "authority.uncovered": "The holder's report says this act was not covered by what it relied on.", "title.deal": " \xB7 {deal}", "seller.payment.settled.proof": "Settled on Lightning; this page checked its proof against its invoice", "seller.payment.settled.failed": "Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it", "seller.payment.settled.sealed": "Recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it", "seller.payment.settled.withheld": "Recorded as settled on Lightning; this copy does not show its proof", "seller.payment.settled.partial": "Recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them", "seller.payment.settled.final": "The payee's wallet reported it final on Lightning; this file carries no proof to check", "seller.payment.settled.x402": "Recorded as settled on x402; this page does not check the on-chain record", "seller.payment.settled.other": "Recorded as settled; this page can't check payments on this rail", "seller.payment.recorded": "This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.", "referee.named": "The referee this side named, as its sealed report states it: {referee}. This page does not check that the other side named the same one, or that the name belongs to any particular person.", "countersign.reported.resolved": "Countersigned by {name}, a signer listed in the directory the verifier was given ({directory}): it signed this bundle's digest, which covers its records but not the countersignatures beside them{checks}. It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself.", "countersign.reported.checks": ", with its own results ({checks})", "countersign.reported.not_independent": "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.", "countersign.reported.unresolved_signer": "The verifier reported a countersignature by a key the directory it was given ({directory}) does not list ({key}): its signer is unknown. This page did not check it itself.", "countersign.reported.unverified": "The verifier reported a countersignature of a type it does not check, so this page does not show it as a countersignature.", "countersign.reported.receipt.verified": " Its log signature verifies, as the verifier reported.", "countersign.reported.receipt.absent": " It carries no log signature.", "countersign.reported.receipt.unverified": " Its log signature does not verify, as the verifier reported.", "provider.title": "Your receipt for an exchange you served", "provider.own_half": "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.", "provider.no_content": "It names the model and what was received. It holds no request or response text.", "provider.records_note": "The exchange and each payment are records of their own, listed below.", "provider.model": "Model served", "provider.served_at": "Served at", "provider.received": "Received", "provider.received_count": "Received ({count})", "provider.fee": "Fee for receiving", "provider.total": "Received in total", "provider.payment_record": "Payment record", "provider.payment_hash": "Payment hash", "provider.exchange_record": "Exchange record", "provider.minute_note": "Records keep the time to the minute.", "provider.not_shown": "not shown", "provider.title_asked": "Your record of an exchange you were asked to serve", "provider.model_asked": "Model asked for", "provider.recorded_at": "Recorded at", "provider.status.failed": "This node's record says the exchange failed. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_reason": "This node's record says the exchange failed: {reason}. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_unpaid": "This node's record says the exchange failed. It was not served. This node received no payment for it.", "provider.status.failed_reason_unpaid": "This node's record says the exchange failed: {reason}. It was not served. This node received no payment for it.", "provider.no_content_unpaid": "It names the model. It holds no request or response text.", "provider.records_note_unpaid": "The exchange is a record of its own:", "provider.status.dispatched": "This node's record says the request was sent on, but the host reported no response. It does not show that the exchange was served.", "provider.reason.payment_required": "payment required", "provider.reason.refused": "refused", "provider.reason.upstream_error": "upstream error", "provider.reason.timeout": "timed out", "provider.reason.dropped": "dropped", "provider.check.download.command": "capsulectl verify --bundle {file}", "provider.check.no_command": "Download the proof file and run capsulectl verify --bundle on it.", "deal.stamp.time_stamped.filled_checked": "{witness} \xB7 {at}, as the verifier reported", "deal.proof.witness.filled_checked": "Witness time stamp: {witness} at {at}, on your own book", "deal.stamp.time_stamped.filled_checked_not_listed": "{witness} \xB7 {at}, as the verifier reported. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.filled_checked_not_listed": "Witness time stamp: {witness} at {at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.open_named": "Not time-stamped yet by {witness}", "deal.stamp.time_stamped.failed_named": "{witness}: didn't verify", "deal.proof.witness.open_named": "Witness time stamp from {witness}: not in this copy", "deal.proof.witness.failed_named": "Witness time stamp from {witness}: didn't verify", "deal.stamp.time_stamped.open_named_not_listed": "Not time-stamped yet by {witness}. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.failed_named_not_listed": "{witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.open_named_not_listed": "Witness time stamp from {witness}: not in this copy. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.failed_named_not_listed": "Witness time stamp from {witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.counterparty_half": "The seller's signed agreement", "deal.proof.counterparty_half.seller": "The buyer's signed agreement", "deal.proof.counterparty_half.report": "The other side's signed agreement", "deal.else.half.checked": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.seller": "This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.report": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it.", "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.", "deal.hero.quantity": "Quantity: {quantity}", "deal.hero.price": "Total: {price}", "deal.surface.tag.audit": "Audit copy", "deal.footer.audit": "This is an audit copy of the holder's records, made for an outside reader.", "deal.local.audit": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word.", "deal.audit.notice": "Copy made for an outside reader: personal details removed", "deal.audit.parties": "The two parties, by role and key", "deal.audit.party": "{role} \xB7 {key}", "deal.party.buyer": "Buyer", "deal.party.seller": "Seller", "deal.audit.left_out": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps.", "deal.audit.left_out.offer": "The item and quantity were left out because the signed offer carries a way to contact whoever made it.", "deal.audit.limit": "The parties' keys stay in the signed records, so a reader can link the same party across copies.", "deal.section.parties": "The parties' full keys", "deal.stamp.time_stamped.audit": "Left out of this copy", "deal.proof.witness.audit": "Witness time stamp: left out of this copy", "deal.rung.unwitnessed.audit": "This copy leaves out witness evidence: it names no witness and gives no witnessed time.", "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.", "record.rung.10.sub": "a sealed Result (a receipt has none)", "record.rung.10.proves.own": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.10.proves.shared": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.11.sub": "a countersigner's signature over this file", "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.", "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.", "receipt_page.check.witnesses": "Witness time stamp", "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.", "receipt_page.ladder.count": "{k} of {n} records", "receipt_page.ladder.records": "records {ids}", "receipt_page.ladder.inclusion": "each record's place in the log", "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.", "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.", "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under \u201CHow this page was checked\u201D.", "deal.surface.tag.shared.buyer": "Copy made for the buyer", "deal.surface.tag.shared.seller": "Copy made for the seller", "deal.surface.tag.shared.other": "Copy made for the other side", "deal.asof.own": "Your copy as of {at}", "deal.asof.shared": "This copy as of {at}", "deal.asof.newer": "A newer copy may show more.", "deal.party.line.keep.buyer": "Seller: not named in this copy", "deal.party.line.keep.seller": "Buyer: not named in this copy", "deal.party.line.keep.other": "The other side: not named in this copy", "deal.party.line.shared": "Names are left out of this copy.", "deal.tile.item": "Item", "deal.tile.paid": "Paid", "deal.tile.received": "Received", "deal.tile.amount": "Amount", "deal.tile.disputed": "Disputed", "deal.tile.challenge": "Challenge until", "deal.tile.challenge.sub": "either side", "deal.tile.due": "Due", "deal.tile.met": "Met", "deal.tile.ruled": "Ruled", "deal.tile.ruled.value.met": "Met", "deal.tile.ruled.value.not_met": "Not met", "deal.badge.signed": "Both sides signed", "deal.badge.signed.note": "Both sides signed the agreement, not its outcome.", "deal.badge.witnessed": "Witnessed", "deal.badge.countersigned": "Countersigned", "deal.trust.title": "How you can trust this receipt", "deal.trust.state.passed": "\u2713 passed", "deal.trust.state.reported": "\u25D0 reported, not checked here", "deal.trust.state.not_checked": "\u25CB not checked here", "deal.trust.state.failed": "\u2717 failed", "deal.trust.pill.passed": "\u2713 {n} passed", "deal.trust.pill.reported": "\u25D0 {n} reported, not checked here", "deal.trust.pill.not_checked": "\u25CB {n} not checked here", "deal.trust.pill.failed": "\u2717 {n} failed", "deal.callout.challenged": "Challenged.", "deal.callout.challenged.on": "Challenged on {at}.", "deal.callout.challenged.sub": "The ruling stands unless the adjudicator rules again.", "deal.action.sub.buyer": "For your bank, support or a challenge.", "deal.action.sub.seller": "For your records, support or a challenge.", "deal.action.sub.counterparty": "For your records or a challenge.", "deal.action.sub.adjudicator": "For the case record.", "deal.closing.keep": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.counterparty": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.adjudicator": "Both books' records are unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.mark.passed": "\u2713", "deal.mark.reported": "\u25D0", "deal.mark.not_checked": "\u25CB", "deal.mark.failed": "\u2717", "deal.surface.tag.adjudicator": "Copy made for an adjudicator", "deal.closing.failed": "A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.", "deal.surface.save": "Save proof", "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "deal.tile.challenge.ended": "Challenge window ended", "deal.closing.reported.keep": "The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.reported.counterparty": "The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.reported.adjudicator": "The verifier reported both books' records unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Check the proof file yourself.", "deal.top.withheld": "Outcomes are not shown in this copy.", "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}", "deal.step.statement.adjudicator.buyer": "The buyer said: {said}", "deal.step.statement.adjudicator.seller": "The seller said: {said}", "deal.step.names.ruling.adjudicator.buyer": "The buyer recorded that the ruling on {term} reached them", "deal.step.names.ruling.adjudicator.seller": "The seller recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread.adjudicator.buyer": "The buyer recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.adjudicator.seller": "The seller recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation.adjudicator.buyer": "The buyer recorded that the deal's cancellation reached them", "deal.step.names.cancellation.adjudicator.seller": "The seller recorded that the deal's cancellation reached them", "deal.step.dispute.dispute.adjudicator.buyer": "The buyer disputed {term}", "deal.step.dispute.dispute.adjudicator.seller": "The seller disputed {term}", "deal.step.dispute.withdrawal.adjudicator.buyer": "The buyer withdrew the dispute on {term}", "deal.step.dispute.withdrawal.adjudicator.seller": "The seller withdrew the dispute on {term}", "deal.step.dispute.challenge.adjudicator.buyer": "The buyer challenged a ruling", "deal.step.dispute.challenge.adjudicator.seller": "The seller challenged a ruling", "deal.book.holder.adjudicator.buyer": "the buyer's book", "deal.book.holder.adjudicator.seller": "the seller's book", "deal.book.other.adjudicator.buyer": "the buyer's book", "deal.book.other.adjudicator.seller": "the seller's book", "deal.proof.witness.note.adjudicator.buyer": "This file does not link to the buyer's History card. If you have it, a witness's time stamp may be in its checkpoint.", "deal.proof.witness.note.adjudicator.seller": "This file does not link to the seller's History card. If you have it, a witness's time stamp may be in its checkpoint.", "noun.deal": "Deal", "noun.deal.lower": "deal", "noun.deals.lower": "deals", "layer.technical": "Technical details", "layer.caveats": "What this does not show", "trust.warning": "\u26A0\uFE0F {answer}", "technical.content": "Content", "technical.payment_steps": "Payment steps", "technical.checks": "Checks", "trust.rewritten.met": "Sealed and checkpointed", "trust.rewritten.met.time_stamped": "Sealed and checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_checkpointed": "Sealed, not yet checkpointed", "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_met": "Changed after sealing", "trust.rewritten.not_checked": "Checkpoint not checked", "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.", "trust.same_story.met": "Confirmed by them", "trust.same_story.not_met": "They recorded something different", "trust.same_story.failed": "Their agreement didn't verify", "trust.same_story.not_checked": "Their copy not checked", "trust.as_offered.met": "As offered", "trust.as_offered.not_met": "Not as offered", "trust.as_offered.absent": "No offer in this copy", "trust.as_offered.none_due": "No term came due", "trust.as_offered.open": "Terms not settled yet", "trust.stands_behind.met": "Countersigned by {name}", "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent", "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}", "trust.stands_behind.not_met.owner": "Only your own signature", "trust.stands_behind.not_met": "Only the holder's signature", "trust.stands_behind.failed": "Countersignature didn't verify", "trust.stands_behind.not_checked": "Countersignature not checked", "trust.stands_behind.unsigned": "No signature on this card", "trust.stands_behind.signature_not_checked": "Signature not checked here", "word.sealed": "Sealed", "word.in_checkpoint": "In a checkpoint", "word.time_stamped": "Time-stamped", "word.countersigned": "Countersigned" };
+    var PACK = { "id": "capsuleviewer.receipt.wording.en/v1", "sha256": "669ed75d47271371659362fdecb3c2fb76f8cb10a6f3a3376774b126b9fa76d2" };
+    var SHARED_PACK = { "id": "capsuleviewer.dealing.wording/v0", "sha256": "318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d" };
+    var ORDER = { "layers": ["verdict", "facts", "trust", "technical"], "trust": ["rewritten", "same_story", "as_offered", "stands_behind"], "technical": ["content", "payment_steps", "checks"] };
+    var KIT_CSS = `/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * kit.css -- the presentation component kit's stylesheet.
+ *
+ * The token block below is generated from capsule_viewer/kit/tokens.py
+ * (python -m capsule_viewer.kit tokens --write); tests/test_kit_tokens.py
+ * fails if the two disagree. Every colour in the component rules is a
+ * var(--cv-*) reference -- the same test refuses a literal colour outside the
+ * generated block.
+ *
+ * Phone behaviour lives here, in the primitives: each responsive component is
+ * its own size container and reflows on ITS width (@container), so a module
+ * that places a MetricGrid or DataTable in a narrow column gets the phone
+ * layout without writing a media query. Nothing in the kit scrolls the page
+ * sideways: long tokens (digests, ids) wrap anywhere.
+ */
+/* BEGIN GENERATED TOKENS (capsule_viewer.kit.tokens) -- do not edit by hand */
+:root {
+  --cv-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --cv-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --cv-font-size-sm: 0.8125rem;
+  --cv-font-size-md: 0.9375rem;
+  --cv-font-size-lg: 1.125rem;
+  --cv-line-height: 1.5;
+  --cv-space-1: 0.25rem;
+  --cv-space-2: 0.5rem;
+  --cv-space-3: 0.75rem;
+  --cv-space-4: 1rem;
+  --cv-space-5: 1.5rem;
+  --cv-radius: 0.5rem;
+  --cv-radius-pill: 999px;
+  --cv-color-text: #1b1f27;
+  --cv-color-text-muted: #4d5564;
+  --cv-color-surface: #ffffff;
+  --cv-color-surface-sunken: #f4f5f7;
+  --cv-color-border: #d3d7de;
+  --cv-color-accent: #2445a8;
+  --cv-color-positive-fg: #17603a;
+  --cv-color-positive-bg: #e6f3eb;
+  --cv-color-negative-fg: #a31d1d;
+  --cv-color-negative-bg: #fbe9e9;
+  --cv-color-caution-fg: #6f4700;
+  --cv-color-caution-bg: #fcf1dc;
+  --cv-color-neutral-fg: #3d4452;
+  --cv-color-neutral-bg: #eceef2;
+  --cv-color-info-fg: #1f3c94;
+  --cv-color-info-bg: #e7ecfb;
+}
+/* END GENERATED TOKENS */
+
+.cv-kit { font-family: var(--cv-font-sans); font-size: var(--cv-font-size-md); line-height: var(--cv-line-height); color: var(--cv-color-text); background: var(--cv-color-surface); overflow-wrap: anywhere; }
+body.cv-kit { margin: 0; }
+.cv-page { max-width: 60rem; margin: 0 auto; padding: var(--cv-space-5) var(--cv-space-4); }
+.cv-kit *, .cv-kit *::before, .cv-kit *::after { box-sizing: border-box; }
+.cv-kit :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+.cv-kit :where(ul, ol) { list-style: none; }
+.cv-mono { font-family: var(--cv-font-mono); font-size: var(--cv-font-size-sm); }
+.cv-muted { color: var(--cv-color-text-muted); }
+
+/* Section */
+.cv-section { margin: 0 0 var(--cv-space-5); }
+.cv-section__title { font-size: var(--cv-font-size-lg); font-weight: 600; margin-bottom: var(--cv-space-3); }
+.cv-section__body { display: flex; flex-direction: column; gap: var(--cv-space-3); min-width: 0; }
+
+/* MetricGrid: as many columns as fit, never narrower than the label needs; one column on a phone. */
+.cv-metrics-wrap { container-type: inline-size; }
+.cv-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--cv-space-3); }
+.cv-metric { min-width: 0; border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius); padding: var(--cv-space-3); background: var(--cv-color-surface-sunken); }
+.cv-metric__label { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+.cv-metric__value { font-size: var(--cv-font-size-lg); font-weight: 600; }
+.cv-metric__note { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+@container (max-width: 24rem) { .cv-metrics { grid-template-columns: 1fr; } }
+
+/* DataTable: a real table when there is room; stacked label/value rows when there is not. */
+.cv-table-wrap { container-type: inline-size; }
+.cv-table { width: 100%; border-collapse: collapse; font-size: var(--cv-font-size-sm); }
+.cv-table caption { text-align: left; font-weight: 600; padding-bottom: var(--cv-space-2); }
+.cv-table th, .cv-table td { text-align: left; vertical-align: top; padding: var(--cv-space-2); border-bottom: 1px solid var(--cv-color-border); min-width: 0; }
+.cv-table th { color: var(--cv-color-text-muted); font-weight: 600; background: var(--cv-color-surface-sunken); }
+/* A column header is one short word: never broken mid-word to squeeze a wide table ("Ste" over "p"). */
+.cv-table th { overflow-wrap: normal; }
+@container (max-width: 40rem) {
+  .cv-table, .cv-table tbody, .cv-table tr, .cv-table td { display: block; width: 100%; }
+  .cv-table caption { display: block; }
+  .cv-table thead { display: none; }
+  .cv-table tr { border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius); margin-bottom: var(--cv-space-2); }
+  .cv-table td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--cv-space-2); }
+  .cv-table td::before { content: attr(data-label); color: var(--cv-color-text-muted); font-weight: 600; }
+  .cv-table tr > td:last-child { border-bottom: 0; }
+}
+
+/* CalendarGrid: always seven columns; the cells shrink, the text wraps. */
+.cv-calendar { font-size: var(--cv-font-size-sm); }
+.cv-calendar__title { font-weight: 600; margin-bottom: var(--cv-space-2); }
+.cv-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cv-calendar__dow { text-align: center; color: var(--cv-color-text-muted); font-weight: 600; padding: var(--cv-space-1) 0; }
+.cv-calendar__day { min-width: 0; min-height: 3rem; border: 1px solid var(--cv-color-border); border-radius: 4px; padding: 2px var(--cv-space-1); background: var(--cv-color-surface); }
+.cv-calendar__day--blank { border-color: transparent; background: transparent; }
+.cv-calendar__num { font-weight: 600; }
+.cv-calendar__mark { display: block; font-size: 0.6875rem; line-height: 1.25; border-radius: 3px; padding: 0 2px; }
+
+/* Tones shared by badges, pills, calendar marks and verification outcomes. */
+.cv-tone--positive { color: var(--cv-color-positive-fg); background: var(--cv-color-positive-bg); }
+.cv-tone--negative { color: var(--cv-color-negative-fg); background: var(--cv-color-negative-bg); }
+.cv-tone--caution { color: var(--cv-color-caution-fg); background: var(--cv-color-caution-bg); }
+.cv-tone--neutral { color: var(--cv-color-neutral-fg); background: var(--cv-color-neutral-bg); }
+.cv-tone--info { color: var(--cv-color-info-fg); background: var(--cv-color-info-bg); }
+
+/* Receipt sides: ours blue, theirs amber (always "as received"), a missing side grey and dashed. No side is ever the negative tone: one side missing is not a finding. */
+.cv-sides { display: flex; flex-direction: column; gap: var(--cv-space-2); margin: 0 0 var(--cv-space-3); }
+.cv-sides__case { padding: var(--cv-space-1) var(--cv-space-3); border-radius: var(--cv-radius); font-weight: 600; font-size: var(--cv-font-size-sm); }
+.cv-half { min-width: 0; border-radius: var(--cv-radius); padding: var(--cv-space-1) var(--cv-space-3) var(--cv-space-2); border: 1px solid var(--cv-color-border); }
+.cv-half > .cv-section { margin-bottom: 0; }
+.cv-half__label { font-size: var(--cv-font-size-sm); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cv-color-text-muted); margin-bottom: var(--cv-space-1); }
+.cv-half--ours { background: var(--cv-color-info-bg); border-color: var(--cv-color-info-fg); }
+.cv-half--theirs { background: var(--cv-color-caution-bg); border-color: var(--cv-color-caution-fg); }
+.cv-half--missing { background: var(--cv-color-neutral-bg); border: 1px dashed var(--cv-color-neutral-fg); }
+.cv-actions { display: flex; flex-wrap: wrap; column-gap: var(--cv-space-3); font-size: var(--cv-font-size-sm); font-weight: 600; color: var(--cv-color-info-fg); }
+.cv-actions__heading { font-weight: 400; color: var(--cv-color-text-muted); }
+
+/* DisclosureBadge and VerdictPill. The pill is scoped to the kit wrapper: the page shell's verification banner is a .cv-pill outside it, and a module's stylesheet must not restyle the banner (the frame check refuses the module). */
+.cv-badge, .cv-kit .cv-pill { display: inline-block; max-width: 100%; font-size: var(--cv-font-size-sm); font-weight: 600; border-radius: var(--cv-radius-pill); padding: 0 var(--cv-space-2); border: 1px solid currentColor; }
+.cv-badge { letter-spacing: 0.02em; }
+/* A state label breaks between words, never inside one. */
+.cv-badge, .cv-kit .cv-pill { overflow-wrap: normal; }
+.cv-refusal { color: var(--cv-color-negative-fg); background: var(--cv-color-negative-bg); border: 1px dashed currentColor; }
+
+/* CitationList */
+.cv-citations { display: flex; flex-direction: column; gap: var(--cv-space-2); counter-reset: cv-cite; }
+.cv-citation { counter-increment: cv-cite; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--cv-space-2); }
+.cv-citation::before { content: "[" counter(cv-cite) "]"; color: var(--cv-color-text-muted); }
+.cv-citation__ref { display: block; color: var(--cv-color-text-muted); }
+
+/* Drilldown: native details/summary -- opens with no script; prints open. */
+.cv-drilldown { border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius); background: var(--cv-color-surface); }
+.cv-drilldown > summary { cursor: pointer; padding: var(--cv-space-2) var(--cv-space-3); font-weight: 600; color: var(--cv-color-accent); }
+.cv-drilldown__body { padding: 0 var(--cv-space-3) var(--cv-space-3); display: flex; flex-direction: column; gap: var(--cv-space-2); min-width: 0; }
+
+/* EvidenceDetails */
+.cv-evidence { display: flex; flex-direction: column; gap: var(--cv-space-2); }
+.cv-evidence__item { border-left: 3px solid var(--cv-color-border); padding-left: var(--cv-space-3); display: flex; flex-direction: column; gap: var(--cv-space-1); }
+.cv-evidence__head { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); align-items: baseline; }
+.cv-evidence__label { font-weight: 600; }
+
+/* VerificationDetails */
+.cv-verification { display: flex; flex-direction: column; gap: var(--cv-space-2); }
+.cv-verification__outcome { border-radius: var(--cv-radius); padding: var(--cv-space-2) var(--cv-space-3); font-weight: 600; }
+.cv-checks { display: flex; flex-direction: column; gap: var(--cv-space-1); }
+.cv-check { display: flex; flex-wrap: wrap; gap: var(--cv-space-2); align-items: baseline; }
+
+/* PartyCard */
+.cv-party { border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius); padding: var(--cv-space-3); background: var(--cv-color-surface-sunken); }
+.cv-party__role { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.cv-party__name { font-weight: 600; }
+.cv-party__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--cv-space-1) var(--cv-space-3); margin-top: var(--cv-space-2); font-size: var(--cv-font-size-sm); }
+.cv-party__facts dt { color: var(--cv-color-text-muted); }
+.cv-party-wrap { container-type: inline-size; }
+@container (max-width: 20rem) { .cv-party__facts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Timeline: entries in the order given. */
+.cv-timeline { border-left: 2px solid var(--cv-color-border); padding-left: var(--cv-space-3); display: flex; flex-direction: column; gap: var(--cv-space-3); }
+.cv-timeline__at { display: block; color: var(--cv-color-text-muted); }
+.cv-timeline__label { font-weight: 600; }
+
+@media print {
+  .cv-kit { background: none; }
+  .cv-drilldown > summary { color: var(--cv-color-text); }
+  /* A closed drilldown still prints its body (Chromium's details-content). */
+  .cv-drilldown::details-content { content-visibility: visible; display: block; }
+  .cv-section, .cv-metric, .cv-party, .cv-table tr, .cv-evidence__item { break-inside: avoid; }
+}
+`;
+    var KIT_DARK_CSS = `/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * kit-dark.css -- GENERATED from tokens/tokens.json ("kit-dark") by
+ * scripts/gen-tokens.py. Do not edit by hand.
+ *
+ * Inserted after kit.css by the go/receipt modules only, as a stylesheet of
+ * their own, and scoped to a receipt ([data-receipt-module]), so no other
+ * kit module's card changes. Each colour token becomes
+ * light-dark(<light>, <dark>), which follows the colour scheme the host page
+ * declares (color-scheme), not the reader's OS: a host that declares
+ * "light dark" gets the dark values in dark mode, and a host that declares
+ * none stays light. A browser without light-dark() skips the @supports block
+ * and keeps kit.css's light values.
+ */
+@supports (color: light-dark(#000, #fff)) {
+  [data-receipt-module] {
+    --cv-color-text: light-dark(#1b1f27, #e6e9ef);
+    --cv-color-text-muted: light-dark(#4d5564, #aab1bd);
+    --cv-color-surface: light-dark(#ffffff, #16191f);
+    --cv-color-surface-sunken: light-dark(#f4f5f7, #1e222a);
+    --cv-color-border: light-dark(#d3d7de, #3a414d);
+    --cv-color-accent: light-dark(#2445a8, #9db4ff);
+    --cv-color-positive-fg: light-dark(#17603a, #7fd8a2);
+    --cv-color-positive-bg: light-dark(#e6f3eb, #12301f);
+    --cv-color-negative-fg: light-dark(#a31d1d, #ff9a92);
+    --cv-color-negative-bg: light-dark(#fbe9e9, #3b1a18);
+    --cv-color-caution-fg: light-dark(#6f4700, #f0c674);
+    --cv-color-caution-bg: light-dark(#fcf1dc, #33270d);
+    --cv-color-neutral-fg: light-dark(#3d4452, #c7ccd6);
+    --cv-color-neutral-bg: light-dark(#eceef2, #262b34);
+    --cv-color-info-fg: light-dark(#1f3c94, #a9bdff);
+    --cv-color-info-bg: light-dark(#e7ecfb, #1b2546);
+  }
+}
+`;
+    var RECEIPT_CSS = `/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * receipt.css -- the receipt modules' own rules, inserted after kit.css and
+ * kit-dark.css by the go/receipt modules only, and scoped to a receipt
+ * ([data-receipt-module]), so no other kit module's card changes.
+ *
+ * kit.css lets text wrap anywhere so a long id never pushes a table sideways.
+ * Beside a 64-character record id that squeezed a short word to "buye / r".
+ * A side or a term name breaks between words, never inside one (#429).
+ */
+[data-receipt-module] .cv-receipt-word { overflow-wrap: normal; }
+
+/*
+ * The v1 receipt's top surface (#382, Steven's design): a header, a hero card
+ * with the seal and three cards, the stamps, then the steps beside the proof
+ * panel. One column under 720px, so a phone shows the proof panel and a step's
+ * drawer on one narrow screen; long ids and the verify line wrap.
+ */
+[data-receipt-module] .cv-rcpt { display: grid; gap: 0.875rem; }
+[data-receipt-module] .cv-rcpt-header { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+[data-receipt-module] .cv-rcpt-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+[data-receipt-module] .cv-rcpt-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-tag { border-radius: var(--cv-radius-pill); padding: 0.125rem 0.625rem; font-size: var(--cv-font-size-sm); background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); }
+[data-receipt-module] .cv-rcpt-tag--private { background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); }
+[data-receipt-module] .cv-rcpt-button { display: inline-block; border-radius: var(--cv-radius); padding: 0.5rem 0.875rem; font-weight: 600; text-decoration: none; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
+[data-receipt-module] .cv-rcpt-button--primary { background: var(--cv-color-accent); color: #ffffff; }
+[data-receipt-module] .cv-rcpt-panel { background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: calc(var(--cv-radius) * 2); padding: 0.75rem 1rem; min-width: 0; }
+[data-receipt-module] .cv-rcpt-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: center; }
+[data-receipt-module] .cv-rcpt-top { display: flex; gap: 0.875rem; align-items: center; min-width: 0; }
+[data-receipt-module] .cv-rcpt-seal { flex: none; }
+[data-receipt-module] .cv-rcpt-headline { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+[data-receipt-module] .cv-rcpt-mood { margin: 0.25rem 0 0; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-lede { margin: 0.25rem 0 0.5rem; }
+[data-receipt-module] .cv-rcpt-card { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; min-width: 0; }
+[data-receipt-module] .cv-rcpt-card__label, [data-receipt-module] .cv-rcpt-tile__label { font-size: var(--cv-font-size-sm); font-weight: 600; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-card__value { font-size: var(--cv-font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-card__note, [data-receipt-module] .cv-rcpt-sub { display: block; font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.875rem; align-items: start; }
+[data-receipt-module] .cv-rcpt-main, [data-receipt-module] .cv-rcpt-side { display: grid; gap: 0.875rem; min-width: 0; }
+[data-receipt-module] .cv-rcpt-h { margin: 0 0 0.25rem; font-size: var(--cv-font-size-lg); }
+[data-receipt-module] .cv-rcpt-h4 { font-weight: 600; margin-bottom: 0.25rem; }
+[data-receipt-module] .cv-rcpt-steps { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+[data-receipt-module] .cv-rcpt-step { border-top: 1px solid var(--cv-color-border); }
+[data-receipt-module] .cv-rcpt-step summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.625rem; align-items: center; padding: 0.4rem 0; cursor: pointer; list-style: none; }
+[data-receipt-module] .cv-rcpt-step__n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); font-size: var(--cv-font-size-sm); font-weight: 700; }
+[data-receipt-module] .cv-rcpt-step__title { font-weight: 600; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-step__time { font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); white-space: nowrap; }
+[data-receipt-module] .cv-rcpt-step__drawer { padding: 0 0 0.5rem 2.125rem; }
+[data-receipt-module] .cv-rcpt-fields { display: grid; gap: 0.25rem; margin: 0; }
+[data-receipt-module] .cv-rcpt-field { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-field dt { color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-field dd { margin: 0; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-record { margin-top: 0.5rem; padding: 0.5rem 0.625rem; background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); display: grid; gap: 0.25rem; }
+[data-receipt-module] .cv-rcpt-record__label { font-size: var(--cv-font-size-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-fullid { display: block; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-proof { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-proof__row { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-proof__label { display: block; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-proof__code, [data-receipt-module] .cv-rcpt-proof__note { display: block; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-mark { font-weight: 700; text-align: center; }
+[data-receipt-module] .cv-rcpt-mark--pass { color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-mark--fail { color: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-receipt-module] .cv-rcpt-check { margin-top: 0.75rem; padding: 0.625rem 0.75rem; background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); display: grid; gap: 0.375rem; justify-items: start; }
+[data-receipt-module] .cv-rcpt-command { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--cv-font-mono); font-size: var(--cv-font-size-sm); }
+[data-receipt-module] .cv-rcpt-list { margin: 0; padding-left: 1.125rem; list-style: disc; }
+[data-receipt-module] .cv-rcpt-list li { margin: 0.125rem 0; }
+[data-receipt-module] .cv-rcpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-tile { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; }
+/*
+ * The R1 template (#556 step 2): as-of bar, party line, tiles (two by two on a phone, four in a row on a laptop),
+ * one amber callout, three badges, the full-width main action in the main column, the trust pills, the closing line.
+ */
+[data-receipt-module] .cv-rcpt-asof, [data-receipt-module] .cv-rcpt-party { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-party { color: inherit; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-hero { display: block; }
+[data-receipt-module] .cv-rcpt-seal { width: 48px; height: 48px; }
+[data-receipt-module] .cv-rcpt-headline--done { color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-headline--against { color: var(--cv-color-caution-fg); }
+[data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-receipt-module] .cv-rcpt-callout { border-left: 4px solid var(--cv-color-caution-fg); background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); border-radius: var(--cv-radius); padding: 0.625rem 0.875rem; }
+[data-receipt-module] .cv-rcpt-callout p { margin: 0; }
+[data-receipt-module] .cv-rcpt-callout__head { font-weight: 700; }
+[data-receipt-module] .cv-rcpt-badges, [data-receipt-module] .cv-rcpt-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-badge, [data-receipt-module] .cv-rcpt-pill { border-radius: var(--cv-radius-pill); padding: 0.125rem 0.625rem; font-size: var(--cv-font-size-sm); font-weight: 600; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); }
+[data-receipt-module] .cv-rcpt-badge--passed, [data-receipt-module] .cv-rcpt-pill--passed { background: var(--cv-color-positive-bg); color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-badge--reported, [data-receipt-module] .cv-rcpt-pill--reported { background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
+[data-receipt-module] .cv-rcpt-badge--failed, [data-receipt-module] .cv-rcpt-pill--failed { background: var(--cv-color-negative-bg); color: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-action { display: grid; gap: 0.25rem; }
+[data-receipt-module] .cv-rcpt-button--block { display: block; width: 100%; box-sizing: border-box; text-align: center; }
+[data-receipt-module] .cv-rcpt-action .cv-muted { margin: 0; }
+[data-receipt-module] .cv-rcpt-unit { font-weight: 400; }
+[data-receipt-module] .cv-rcpt-money { overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-mark--passed { color: var(--cv-color-positive-fg); }
+[data-receipt-module] .cv-rcpt-mark--failed { color: var(--cv-color-negative-fg); }
+/* A checker's tables and raw records scroll inside their own box, so every toggle open stays within 15 phone screens (V4). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] .cv-table-wrap { max-height: 20rem; overflow: auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-checked { max-height: 40rem; overflow: auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-raw { max-height: 12rem; overflow: auto; margin: 0; }
+[data-receipt-module] .cv-rcpt-closing { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
+@media (min-width: 721px) {
+  [data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  [data-receipt-module] .cv-rcpt-hero, [data-receipt-module] .cv-rcpt-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-receipt-module] .cv-rcpt-step__drawer { padding-left: 0; }
+  [data-receipt-module] .cv-rcpt-step summary { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+  [data-receipt-module] .cv-rcpt-step__time { grid-column: 2; white-space: normal; }
+  [data-receipt-module] .cv-rcpt-field { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+`;
+    var SELLER_KIND = "x-deal-seller/v0";
+    var EXTENSION2 = "x-deal-v0";
+    var EXTENSION_V1 = "x-deal-v1";
+    var STANDALONE_EXTENSION = "x-deal-report/v0";
+    var COMPOSED_KIND2 = "composed/v1";
+    var REPORT_TYPE = "deal_report";
+    var REPORT_ACTION_ID = "capsulectl-deal-report";
+    var ACCEPTANCE_KIND = "counterparty-acceptance-observation";
+    var DEPTHS = ["L0", "L1", "L2"];
+    var SHARED_AUDIENCES = ["counterparty", "adjudicator"];
+    var MAX_SAFE = 9007199254740991;
+    var VERIFIER = "the page's verifier (agent-action-capsule)";
+    var SECTION_BY_RECORD_TYPE = {
+      baseline: "authorized",
+      check: "proposed",
+      verdict: "proposed",
+      approval: "approved",
+      action: "acted",
+      claim: "statements",
+      task_authority: "authorized"
+    };
+    var RECORD_TYPE_BY_TYPED = {
+      "proposed-action/v0": "check",
+      "action-evaluation/v0": "verdict",
+      "action-approval/v0": "approval",
+      "action-record/v0": "action",
+      "task-authority/v0": "task_authority"
+    };
+    var SECTION_BY_STEP_KIND = {
+      open: "authorized",
+      snapshot: "proposed",
+      check: "proposed",
+      approval: "approved",
+      act: "acted",
+      claim: "statements"
+    };
+    var EXPONENT = {};
+    ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"].forEach(function(c) {
+      EXPONENT[c] = 0;
+    });
+    ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function(c) {
+      EXPONENT[c] = 3;
+    });
+    var MERCHANT_ROWS = ["approved", "agent_reported", "charged", "charged_on", "cancel_by", "domains", "key_size"];
+    var PROVENANCES = ["seller_observed", "carrier", "buyer_confirmed"];
+    var CUTS = { keep: ["keep", "counterparty"], counterparty: ["counterparty"], adjudicator: ["adjudicator"], audit: ["audit"] };
+    var CASE_TONE = { both: "positive", one_sided: "caution", limit: "neutral", not_agreed: "neutral" };
+    var ACTIONS = {
+      both: ["actions.dispute", "actions.send", "actions.show_theirs"],
+      one_sided: ["actions.send", "actions.ask_again"],
+      limit: ["actions.send"],
+      none: ["actions.send", "actions.ask"],
+      not_agreed: ["actions.dispute", "actions.send", "actions.show_theirs"]
+    };
+    var DISCLOSURE_STATES = {
+      disclosed: ["DISCLOSED", "positive"],
+      committed: ["COMMITTED (opening not supplied)", "info"],
+      withheld: ["WITHHELD", "caution"],
+      not_present: ["NOT PRESENT", "neutral"]
+    };
+    var VERIFICATION_OUTCOMES = {
+      verified: ["Verified", "positive"],
+      incomplete: ["Incomplete", "caution"],
+      failed: ["Did not verify", "negative"],
+      not_checked: ["Not checked", "neutral"]
+    };
+    var NOT_APPLICABLE2 = "\u2014";
+    var TEST_RAIL = "simulated";
+    var WITNESS_CHECK = "witnesses";
+    var TIME_MARK = "\0";
+    var SHORT_HEAD = 8, SHORT_TAIL = 4;
+    function isRail(f) {
+      return f.name === "rail" && f.kind === "token";
+    }
+    function testMoney(model) {
+      var rails = [];
+      seq(model.steps).forEach(function(s) {
+        s.facts.forEach(function(f) {
+          if (isRail(f)) rails.push(f);
+        });
+      });
+      return rails.length > 0 && rails.every(function(f) {
+        return f.value === TEST_RAIL;
+      });
+    }
+    var COMPOSED_SCOPE = "Composition closure covers the declared members only; it is not completeness of participation.";
+    var COMPOSED_CUSTODY = "Custody domains are labels declared by whoever composed this block. Identical labels make an agreeing pair redundant; distinct labels do not establish that two observers are independent.";
+    function own2(o, k) {
+      return o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+    }
+    function isMap(v) {
+      return v !== null && typeof v === "object" && !Array.isArray(v);
+    }
+    function map(v) {
+      return isMap(v) ? v : {};
+    }
+    function get(o, k) {
+      return own2(o, k) ? o[k] : null;
+    }
+    function seq(v) {
+      return Array.isArray(v) ? v : [];
+    }
+    function str3(v) {
+      return typeof v === "string" ? v : null;
+    }
+    function int(v) {
+      return typeof v === "number" && Number.isInteger(v) ? v : null;
+    }
+    function strings(v) {
+      if (typeof v === "string") return [v];
+      return Array.isArray(v) ? v.filter(function(x) {
+        return typeof x === "string";
+      }) : [];
+    }
+    function stringsAt(v) {
+      if (typeof v === "string") return [""];
+      var out = [];
+      if (Array.isArray(v)) v.forEach(function(x, i) {
+        if (typeof x === "string") out.push("/" + i);
+      });
+      return out;
+    }
+    function truthy(v) {
+      if (v === null || v === void 0 || v === false || v === 0 || v === "") return false;
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === "object") return Object.keys(v).length > 0;
+      return true;
+    }
+    function or(a, b) {
+      return truthy(a) ? a : b;
+    }
+    function iter(v) {
+      if (!truthy(v)) return [];
+      if (Array.isArray(v)) return v;
+      if (typeof v === "string") return Array.from(v);
+      if (isMap(v)) return Object.keys(v);
+      return [];
+    }
+    function pyStr(v) {
+      if (v === null || v === void 0) return "None";
+      if (v === true) return "True";
+      if (v === false) return "False";
+      if (typeof v === "string") return v;
+      if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(v);
+      return JSON.stringify(v);
+    }
+    function codepointCompare(a, b) {
+      var x = Array.from(a), y = Array.from(b);
+      for (var i = 0; i < Math.min(x.length, y.length); i++) {
+        var d = x[i].codePointAt(0) - y[i].codePointAt(0);
+        if (d !== 0) return d;
+      }
+      return x.length - y.length;
+    }
+    function sortedKeys(o) {
+      return Object.keys(o).sort(codepointCompare);
+    }
+    function distinct(list2) {
+      var out = [];
+      list2.forEach(function(x) {
+        if (out.indexOf(x) < 0) out.push(x);
+      });
+      return out;
+    }
+    function Unavailable(message) {
+      this.name = "ReceiptUnavailable";
+      this.message = message;
+    }
+    Unavailable.prototype = Object.create(Error.prototype);
+    var K3 = [
+      1116352408,
+      1899447441,
+      3049323471,
+      3921009573,
+      961987163,
+      1508970993,
+      2453635748,
+      2870763221,
+      3624381080,
+      310598401,
+      607225278,
+      1426881987,
+      1925078388,
+      2162078206,
+      2614888103,
+      3248222580,
+      3835390401,
+      4022224774,
+      264347078,
+      604807628,
+      770255983,
+      1249150122,
+      1555081692,
+      1996064986,
+      2554220882,
+      2821834349,
+      2952996808,
+      3210313671,
+      3336571891,
+      3584528711,
+      113926993,
+      338241895,
+      666307205,
+      773529912,
+      1294757372,
+      1396182291,
+      1695183700,
+      1986661051,
+      2177026350,
+      2456956037,
+      2730485921,
+      2820302411,
+      3259730800,
+      3345764771,
+      3516065817,
+      3600352804,
+      4094571909,
+      275423344,
+      430227734,
+      506948616,
+      659060556,
+      883997877,
+      958139571,
+      1322822218,
+      1537002063,
+      1747873779,
+      1955562222,
+      2024104815,
+      2227730452,
+      2361852424,
+      2428436474,
+      2756734187,
+      3204031479,
+      3329325298
+    ];
+    function sha256Hex3(bytes) {
+      var len = bytes.length;
+      var padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
+      padded.set(bytes);
+      padded[len] = 128;
+      var bits = len * 8;
+      var view2 = new DataView(padded.buffer);
+      view2.setUint32(padded.length - 8, Math.floor(bits / 4294967296));
+      view2.setUint32(padded.length - 4, bits >>> 0);
+      var h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+      var w2 = new Array(64);
+      for (var off = 0; off < padded.length; off += 64) {
+        for (var i = 0; i < 16; i++) w2[i] = view2.getUint32(off + i * 4);
+        for (i = 16; i < 64; i++) {
+          var x = w2[i - 15], y = w2[i - 2];
+          var s0 = (x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3;
+          var s1 = (y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10;
+          w2[i] = w2[i - 16] + s0 + w2[i - 7] + s1 | 0;
+        }
+        var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7];
+        for (i = 0; i < 64; i++) {
+          var S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
+          var t1 = k + S1 + (e & f ^ ~e & g) + K3[i] + w2[i] | 0;
+          var S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
+          var t2 = S0 + (a & b ^ a & c ^ b & c) | 0;
+          k = g;
+          g = f;
+          f = e;
+          e = d + t1 | 0;
+          d = c;
+          c = b;
+          b = a;
+          a = t1 + t2 | 0;
+        }
+        h[0] = h[0] + a | 0;
+        h[1] = h[1] + b | 0;
+        h[2] = h[2] + c | 0;
+        h[3] = h[3] + d | 0;
+        h[4] = h[4] + e | 0;
+        h[5] = h[5] + f | 0;
+        h[6] = h[6] + g | 0;
+        h[7] = h[7] + k | 0;
+      }
+      var out = "";
+      for (i = 0; i < 8; i++) out += ("00000000" + (h[i] >>> 0).toString(16)).slice(-8);
+      return out;
+    }
+    function NotCanonical(message) {
+      this.name = "NotCanonical";
+      this.message = message;
+    }
+    NotCanonical.prototype = Object.create(Error.prototype);
+    function utf86(s) {
+      var out = [];
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c >= 55296 && c <= 56319 && i + 1 < s.length) {
+          var d = s.charCodeAt(i + 1);
+          if (d >= 56320 && d <= 57343) {
+            c = 65536 + (c - 55296 << 10) + (d - 56320);
+            i++;
+          }
+        }
+        if (c >= 55296 && c <= 57343) throw new NotCanonical("a string holds a lone surrogate");
+        if (c < 128) out.push(c);
+        else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+        else if (c < 65536) out.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+        else out.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+      }
+      return new Uint8Array(out);
+    }
+    function jcsString(s) {
+      utf86(s);
+      return JSON.stringify(s);
+    }
+    function jcs2(v) {
+      if (v === null) return "null";
+      if (v === true) return "true";
+      if (v === false) return "false";
+      if (typeof v === "string") return jcsString(v);
+      if (typeof v === "number") {
+        if (!Number.isInteger(v)) throw new NotCanonical("a JSON float has no canonical form in this profile");
+        if (Math.abs(v) > MAX_SAFE) throw new NotCanonical("integer " + v + " is outside +/-" + MAX_SAFE);
+        return String(v);
+      }
+      if (Array.isArray(v)) return "[" + v.map(jcs2).join(",") + "]";
+      if (typeof v === "object") {
+        return "{" + Object.keys(v).sort().map(function(key) {
+          return jcsString(key) + ":" + jcs2(v[key]);
+        }).join(",") + "}";
+      }
+      throw new NotCanonical(typeof v + " is not a JSON value");
+    }
+    function digestOf2(value) {
+      return sha256Hex3(utf86(jcs2(value)));
+    }
+    function recordDigest(payload) {
+      try {
+        return digestOf2(payload);
+      } catch (e) {
+        if (e instanceof NotCanonical) return null;
+        throw e;
+      }
+    }
+    var HEX648 = /^[0-9a-f]{64}$/;
+    function checkOpening(committed2, nonce, text3) {
+      if ((nonce === null || nonce === void 0) && (text3 === null || text3 === void 0)) return "committed";
+      if (!(typeof committed2 === "string" && HEX648.test(committed2))) return "mismatch";
+      if (!(typeof nonce === "string" && HEX648.test(nonce) && typeof text3 === "string")) return "mismatch";
+      var recomputed;
+      try {
+        recomputed = digestOf2({ nonce, text: text3 });
+      } catch (e) {
+        if (e instanceof NotCanonical) return "mismatch";
+        throw e;
+      }
+      return recomputed === committed2 ? "opened" : "mismatch";
+    }
+    function claim(c) {
+      var o = map(c);
+      return { status: typeof o.status === "string" ? o.status : "", findings: Array.isArray(o.findings) ? o.findings : [] };
+    }
+    function producerSelection(v) {
+      var coverage = claim(v.intervalCoverage);
+      return coverage.status === "withheld" && coverage.findings.indexOf("selection_not_checkable") >= 0;
+    }
+    function bundleVerified2(verification) {
+      var v = map(verification);
+      var membership = claim(v.perRecordMembership);
+      var results = map(v.capsuleResults);
+      return claim(v.graphClosure).status === "pass" && (claim(v.intervalCoverage).status === "pass" || producerSelection(v)) && (membership.status === "pass" || membership.status === "fail" && membership.findings.length > 0 && membership.findings.every(function(f) {
+        return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0;
+      })) && Object.keys(results).every(function(id) {
+        return map(results[id]).ok === true;
+      }) && seq(v.disclosures).every(function(d) {
+        return map(d).status === "disclosure_match" || map(d).status === "withheld";
+      });
+    }
+    var OUTCOME_OF = { pass: "verified", fail: "failed", withheld: "not_checked" };
+    function pageVerification(context) {
+      var v = map(map(context).verification);
+      var checks = [["graph closure", v.graphClosure], ["interval coverage", v.intervalCoverage], ["per record membership", v.perRecordMembership]].map(function(pair2) {
+        var c = claim(pair2[1]);
+        return { name: pair2[0], outcome: own2(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed", detail: c.findings.map(String).join(", ") };
+      });
+      var outcome = bundleVerified2(v) ? "verified" : "failed";
+      if (outcome === "verified" && declinedMember(map(map(context).bundle))) {
+        outcome = "incomplete";
+        checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
+      }
+      return { verifier: VERIFIER, outcome, checks, here: map(context).strict !== void 0 };
+    }
+    function declinedMember(bundle) {
+      var block = map(get(map(get(bundle, "extensions")), COMPOSED_KIND2));
+      return seq(get(block, "members")).map(map).some(function(m) {
+        return get(m, "outcome") === "refusal" && get(map(get(m, "refusal")), "reason") === "policy_declined";
+      });
+    }
+    function reportChecked(verification, extension) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === extension && e.report === "standalone";
+      });
+      return entry !== void 0 && typeof entry.status === "string" ? entry.status : null;
+    }
+    function counterpartyHalf(verification) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      var half = entry !== void 0 ? map(entry.counterparty_half) : {};
+      return typeof half.status === "string" ? half.status : null;
+    }
+    function bookWitnessed(verification, extension) {
+      var entry = extension === EXTENSION2 ? capsulectlV0Entry(verification) : seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      var got = entry !== void 0 ? map(entry.witnessed) : {};
+      if (["verified", "failed", "withheld"].indexOf(got.status) < 0) return null;
+      var named = typeof got.witness === "string" && got.witness !== "" ? got.witness : null;
+      if (got.status === "verified" && (named === null || !validUtcTime(got.at))) return null;
+      var independent = named !== null && typeof got.independent === "boolean" ? got.independent : null;
+      var ownMark = named !== null && got.own_witness === true;
+      if (got.status !== "verified") return { status: got.status, witness: named, independent, own: ownMark };
+      return { status: got.status, witness: named, at: got.at, independent, own: ownMark };
+    }
+    function capsulectlV0Entry(verification) {
+      return seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION2 && e.reported_by === "capsulectl" && !own2(e, "status");
+      });
+    }
+    var COUNTERSIGN_REPORTED = ["resolved", "not_independent", "unresolved_signer", "unverified"];
+    function reportedCountersign2(verification) {
+      var entry = capsulectlV0Entry(verification);
+      var got = entry !== void 0 ? map(entry.countersign) : {};
+      var directory = str3(get(got, "directory"));
+      var list2 = seq(get(got, "entries")).map(map);
+      if (directory === null || !list2.length) return null;
+      if (!list2.every(function(e) {
+        return COUNTERSIGN_REPORTED.indexOf(get(e, "state")) >= 0 && str3(get(e, "key_id")) !== null;
+      })) return null;
+      return {
+        directory,
+        entries: list2.map(function(e) {
+          return {
+            state: get(e, "state"),
+            key_id: str3(get(e, "key_id")),
+            signer_name: str3(get(e, "signer_name")),
+            receipt: ["verified", "absent", "unverified"].indexOf(get(e, "receipt")) >= 0 ? get(e, "receipt") : null,
+            checks: seq(get(e, "checks")).map(map).filter(function(c) {
+              return str3(get(c, "name")) !== null && str3(get(c, "result")) !== null;
+            }).map(function(c) {
+              return { name: get(c, "name"), result: get(c, "result") };
+            })
+          };
+        })
+      };
+    }
+    function pageAssurance(context, extension) {
+      var c = map(context);
+      var v = map(c.verification);
+      var checked2 = reportChecked(v, extension);
+      var here = false;
+      if (checked2 === null && extension === EXTENSION2 && REPORT_CHECKS !== null && REPORT_CHECKS.has(context)) {
+        checked2 = REPORT_CHECKS.get(context);
+        here = true;
+      }
+      var out = {
+        bundle_digest: typeof v.bundleDigest === "string" ? v.bundleDigest : null,
+        witnesses: "absent",
+        countersignatures: seq(c.countersignatures).map(function(x) {
+          return isMap(x) && typeof x.status === "string" ? x.status : "unknown";
+        }),
+        report_checked: checked2
+      };
+      if (extension === EXTENSION_V1) {
+        out.counterparty_half = counterpartyHalf(v);
+        out.book_witnessed = bookWitnessed(v, extension);
+        out.checks = reportedChecks2(v);
+        out.verify_command = reportedCommand(v);
+        out.verdict = reportedVerdict(v);
+        out.countersigned = reportedCountersigned(v);
+        out.countersigned_copy = reportedCountersignedCopy(v);
+        out.deal_offer = reportedEntry(v, "deal_offer");
+      }
+      if (extension === EXTENSION2) {
+        var book = bookWitnessed(v, extension);
+        var rung = reportedCountersign2(v);
+        if (book !== null) out.book_witnessed = book;
+        if (rung !== null) out.countersign_reported = rung;
+      }
+      if (here) out.report_checked_here = true;
+      return out;
+    }
+    var REPORT_CHECKS = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+    function pageReportCheck(bundle) {
+      var graph2 = root2.EvidenceGraph;
+      return graph2 && typeof graph2.dealStandaloneReport === "function" ? graph2.dealStandaloneReport(bundle) : null;
+    }
+    function askReportCheck(context, check) {
+      var c = map(context);
+      if (REPORT_CHECKS === null || REPORT_CHECKS.has(context) || !isMap(c.verification)) return null;
+      if (!own2(map(map(c.bundle).extensions), STANDALONE_EXTENSION) || reportChecked(c.verification, EXTENSION2) !== null) return null;
+      return Promise.resolve(check(c.bundle)).then(function(status3) {
+        if (status3 === "pass" || status3 === "fail") REPORT_CHECKS.set(context, status3);
+      });
+    }
+    var SETTLEMENT_CHECKS = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+    var ASSET_CODES = { "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC" };
+    var BAND_SYMBOLS = { USD: "$", EUR: "\u20AC", GBP: "\xA3" };
+    var LEG_VALUE = /^(0|[1-9][0-9]*)$/;
+    function settledLegs(context, disclosed) {
+      var legs = [];
+      seq(map(context).records).forEach(function(r) {
+        var s = map(get(r, "settlement"));
+        var cid = str3(get(r, "capsule_id"));
+        if (cid === null || s.leg !== "payee_observed" || s.status !== "settled") return;
+        var input = disclosed(cid, "agent_input");
+        legs.push({ id: cid, settlement: s, input: isMap(input) ? input : null });
+      });
+      return legs;
+    }
+    function legRail(legs) {
+      var type = function(l) {
+        return or(str3(get(map(get(l.settlement, "payment_ref")), "type")), "");
+      };
+      if (legs.every(function(l) {
+        return type(l) === "ln.payment_hash";
+      })) return "lightning";
+      if (legs.every(function(l) {
+        return type(l).indexOf("x402.") === 0;
+      })) return "x402";
+      return "other";
+    }
+    function legPreimage(l) {
+      var p = get(map(get(l.input, "body")), "preimage");
+      return typeof p === "string" && p !== "" ? p : null;
+    }
+    function lightningProof(legs) {
+      if (legs.some(function(l) {
+        return l.input === null;
+      })) return "withheld";
+      var carried = legs.filter(function(l) {
+        return legPreimage(l) !== null;
+      }).length;
+      return carried === legs.length ? "sealed" : carried ? "partial" : "final";
+    }
+    function addDigits(a, b) {
+      var out = "", carry = 0;
+      for (var i = a.length - 1, j = b.length - 1; i >= 0 || j >= 0 || carry; i--, j--) {
+        var s = (i >= 0 ? a.charCodeAt(i) - 48 : 0) + (j >= 0 ? b.charCodeAt(j) - 48 : 0) + carry;
+        out = String(s % 10) + out;
+        carry = s >= 10 ? 1 : 0;
+      }
+      return out.replace(/^0+(?=.)/, "");
+    }
+    function legBand(legs) {
+      var amounts = [];
+      legs.forEach(function(l) {
+        ["received", "receive_fee"].forEach(function(k) {
+          if (own2(l.settlement, k)) amounts.push(get(l.settlement, k));
+        });
+      });
+      if (!amounts.length) return null;
+      var code2 = str3(get(map(amounts[0]), "assetCode")), scale = int(get(map(amounts[0]), "assetScale"));
+      if (code2 === null || code2 === "" || scale === null || scale < 0) return null;
+      var sum2 = "0";
+      for (var i = 0; i < amounts.length; i++) {
+        var a = map(amounts[i]), value = get(a, "value");
+        if (get(a, "assetCode") !== code2 || int(get(a, "assetScale")) !== scale || typeof value !== "string" || !LEG_VALUE.test(value)) return null;
+        sum2 = addDigits(sum2, value);
+      }
+      if (sum2 === "0") return null;
+      return { currency: own2(ASSET_CODES, code2) ? ASSET_CODES[code2] : code2, decade: sum2.length - scale - 1 };
+    }
+    function bandPower(d) {
+      if (d > 18 || d < -18) return "1e" + d;
+      if (d >= 0) return "1" + new Array(d + 1).join("0");
+      return "0." + new Array(-d).join("0") + "1";
+    }
+    function bandGrouped(digits) {
+      return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function bandLabel(band) {
+      var sym = own2(BAND_SYMBOLS, band.currency) ? BAND_SYMBOLS[band.currency] : null;
+      if (sym !== null && band.decade <= 17) {
+        if (band.decade <= 0) return w("size.under", { amount: sym + "10" });
+        return w("size.between", { low: sym + bandGrouped(bandPower(band.decade)), high: sym + bandGrouped(bandPower(band.decade + 1).slice(1).replace(/0/g, "9")) });
+      }
+      return w("size.range", { low: bandPower(band.decade), high: bandPower(band.decade + 1), currency: band.currency });
+    }
+    function settlementOf(v, checked2) {
+      var legs = settledLegs(v.context, v.disclosed);
+      if (!legs.length) {
+        var rail = null, railAt = null;
+        v.records.forEach(function(cid) {
+          var p = v.disclosed(cid, "agent_input");
+          var named = str3(get(map(get(p, "body")), "rail"));
+          if (rail === null && isMap(p) && recordTypeOf(p) === "action" && named !== null && named !== "" && named !== TEST_RAIL) {
+            rail = named;
+            railAt = inRecord(cid, "/agent_input/body/rail");
+          }
+        });
+        return rail === null ? null : { state: "missing", rail, band: null, src: { derived: "rail", from: [railAt] } };
+      }
+      var railOf = legRail(legs);
+      var state = railOf !== "lightning" ? railOf : lightningProof(legs);
+      if (state === "sealed" && (checked2 === "proof" || checked2 === "failed")) state = checked2;
+      return { state, rail: null, band: legBand(legs), src: { derived: "legs", from: legs.map(function(l) {
+        return inRecord(l.id, "/record/settlement");
+      }) } };
+    }
+    function settledLine(line) {
+      return !!line && line.state !== "missing";
+    }
+    function askSettlementCheck(context, check) {
+      if (SETTLEMENT_CHECKS === null || SETTLEMENT_CHECKS.has(context) || typeof check !== "function") return null;
+      var legs = settledLegs(context, disclosedIn(context));
+      if (!legs.length || legRail(legs) !== "lightning" || lightningProof(legs) !== "sealed") return null;
+      var answers;
+      try {
+        answers = Promise.all(legs.map(function(l) {
+          return check(get(l.settlement, "payment_ref"), legPreimage(l));
+        }));
+      } catch (err) {
+        answers = Promise.reject(err);
+      }
+      return answers.then(function(got) {
+        var state = got.every(function(a) {
+          return a === "PASS";
+        }) ? "proof" : got.some(function(a) {
+          return a === "FAIL";
+        }) ? "failed" : "sealed";
+        SETTLEMENT_CHECKS.set(context, state);
+      }, function() {
+        SETTLEMENT_CHECKS.set(context, "sealed");
+      });
+    }
+    function pagePreimageCheck(paymentRef, preimage) {
+      var graph2 = root2.EvidenceGraph;
+      if (!graph2 || typeof graph2.paymentPreimageCheck !== "function") return Promise.resolve(null);
+      return graph2.paymentPreimageCheck(paymentRef, preimage);
+    }
+    var COUNTERPARTY_KINDS = ["payee", "name", "domain", "phone", "email"];
+    var ACCEPTANCE_KIND = "counterparty-acceptance-observation";
+    function hexBytes4(h) {
+      if (typeof h !== "string" || h.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(h)) return null;
+      var out = new Uint8Array(h.length / 2);
+      for (var i = 0; i < out.length; i++) out[i] = parseInt(h.slice(2 * i, 2 * i + 2), 16);
+      return out;
+    }
+    function concatBytes3(a, b) {
+      var out = new Uint8Array(a.length + b.length);
+      out.set(a);
+      out.set(b, a.length);
+      return out;
+    }
+    function hmacHex(key, msg) {
+      var k = new Uint8Array(64);
+      k.set(key.length > 64 ? hexBytes4(sha256Hex3(key)) : key);
+      var inner = new Uint8Array(64), outer = new Uint8Array(64);
+      for (var i = 0; i < 64; i++) {
+        inner[i] = k[i] ^ 54;
+        outer[i] = k[i] ^ 92;
+      }
+      return sha256Hex3(concatBytes3(outer, hexBytes4(sha256Hex3(concatBytes3(inner, msg)))));
+    }
+    var GO_SPACE = "\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+    var GO_TRIM = new RegExp("^[" + GO_SPACE + "]+|[" + GO_SPACE + "]+$", "g");
+    var GO_FIELDS = new RegExp("[" + GO_SPACE + "]+");
+    var PHONE_EXTENSION = /[\t\n\f\r ]*(?:ext\.?|x|#)[\t\n\f\r ]*[0-9]+[\t\n\f\r ]*$/i;
+    var PAYEE_IS_PHONE = /^[\t\n\f\r ]*\+?[0-9\t\n\f\r ().-]{7,}[\t\n\f\r ]*$/;
+    var LEGAL_FORMS = ["llc", "inc", "ltd", "corp", "co", "company", "gmbh", "llp", "plc"];
+    var PUNCTUATION = (function() {
+      try {
+        return new RegExp("\\p{P}", "gu");
+      } catch (e) {
+        return null;
+      }
+    })();
+    function nfc(s, form) {
+      return typeof s.normalize === "function" ? s.normalize(form || "NFC") : null;
+    }
+    function goTrim(s) {
+      return s.replace(GO_TRIM, "");
+    }
+    function goLower(s) {
+      return Array.from(s).map(function(c) {
+        return c === "\u0130" ? "i" : c.toLowerCase();
+      }).join("");
+    }
+    function caseFold(s) {
+      return Array.from(s).map(function(c) {
+        if (c === "\u0131") return c;
+        if (c === "\u1E9E") return "ss";
+        return Array.from(c.toUpperCase().toLowerCase()).map(function(f) {
+          var cp = f.codePointAt(0);
+          if (cp >= 43888 && cp <= 43967) return String.fromCodePoint(cp - 43888 + 5024);
+          if (cp >= 5112 && cp <= 5117) return String.fromCodePoint(cp - 5112 + 5104);
+          return f;
+        }).join("");
+      }).join("");
+    }
+    function normPhone(v) {
+      v = nfc(v, "NFKC");
+      if (v === null) return [];
+      v = goTrim(v);
+      var at2 = v.search(PHONE_EXTENSION);
+      if (at2 >= 0) v = v.slice(0, at2);
+      var digits = v.replace(/[^0-9]/g, "");
+      if (v.charAt(0) !== "+") {
+        if (digits.length === 10) digits = "1" + digits;
+        else if (!(digits.length === 11 && digits.charAt(0) === "1")) return [];
+      }
+      return digits.length < 8 || digits.length > 15 ? [] : ["+" + digits];
+    }
+    function normEmail(v) {
+      v = nfc(goTrim(v));
+      if (v === null) return [];
+      v = goLower(v);
+      var ats = v.split("@").length - 1;
+      return ats !== 1 || v.charAt(0) === "@" || v.charAt(v.length - 1) === "@" ? [] : [v];
+    }
+    function normDomain(v) {
+      v = nfc(goTrim(v));
+      if (v === null) return [];
+      v = goLower(v).replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+      var cut = v.search(/[\/?#]/);
+      if (cut >= 0) v = v.slice(0, cut);
+      v = v.slice(v.lastIndexOf("@") + 1).replace(/:[0-9]+$/, "").replace(/\.+$/, "");
+      var labels = v.split(".");
+      if (labels.length < 2) return [];
+      var ldh = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+      if (!labels.every(function(l) {
+        return ldh.test(l) && l.slice(2, 4) !== "--";
+      })) return [];
+      var out = [];
+      for (var i = labels.length - 2; i >= 0; i--) out.push(labels.slice(i).join("."));
+      return out;
+    }
+    function normName(v) {
+      v = nfc(v);
+      if (v === null || PUNCTUATION === null) return [];
+      var toks = caseFold(v).replace(PUNCTUATION, " ").split(GO_FIELDS).filter(function(t) {
+        return t !== "";
+      });
+      if (toks.length && toks[0] === "the") toks = toks.slice(1);
+      while (toks.length && LEGAL_FORMS.indexOf(toks[toks.length - 1]) >= 0) toks = toks.slice(0, -1);
+      return toks.length ? [toks.join(" ")] : [];
+    }
+    function normalized(kind, v) {
+      if (kind === "phone") return normPhone(v);
+      if (kind === "email") return normEmail(v);
+      if (kind === "domain") return normDomain(v);
+      if (kind === "name") return normName(v);
+      if (v.indexOf("@") >= 0) return normEmail(v);
+      return PAYEE_IS_PHONE.test(v) ? normPhone(v) : normName(v);
+    }
+    function fingerprintMatches(key, kind, value, want) {
+      try {
+        return normalized(kind, value).some(function(n) {
+          return hmacHex(key, utf86("x-deal-v0/fp\0" + kind + "\0" + n)) === want;
+        });
+      } catch (err) {
+        if (err instanceof NotCanonical) return false;
+        throw err;
+      }
+    }
+    function sealedCounterpartyIds(payload) {
+      var holders = [map(get(payload, EXTENSION2)), map(get(payload, "body"))];
+      for (var i = 0; i < holders.length; i++) {
+        var ids = get(map(get(holders[i], "counterparty")), "ids");
+        if (isMap(ids)) return ids;
+      }
+      return {};
+    }
+    function counterpartyOf(reader, raw, checkedAt) {
+      checkedAt = checkedAt || {};
+      var hasWho = own2(raw, "counterparty_openings"), hasAccepted = own2(raw, "acceptance_openings");
+      if (!hasWho && !hasAccepted) return null;
+      var out = { who: null, unchecked: false, accepted: [] };
+      var cp = map(get(raw, "counterparty_openings"));
+      var key = hexBytes4(get(cp, "key"));
+      var got = {}, seen = {};
+      seq(get(cp, "steps")).forEach(function(e, index) {
+        var entry = map(e);
+        var step = or(str3(get(entry, "step")), "");
+        var payload = reader.headers.has(step) ? reader.payload(step) : null;
+        var ids = sealedCounterpartyIds(payload);
+        COUNTERPARTY_KINDS.forEach(function(kind) {
+          var value = get(entry, kind);
+          if (typeof value !== "string") return;
+          var want = str3(get(ids, kind));
+          var ok3 = key !== null && key.length > 0 && truthy(want) && !own2(seen, step + "\0" + kind) && fingerprintMatches(key, kind, value, want);
+          seen[step + "\0" + kind] = true;
+          if (ok3) {
+            got[kind] = value;
+            checkedAt[kind] = index;
+          } else {
+            delete got[kind];
+            delete checkedAt[kind];
+            out.unchecked = true;
+          }
+        });
+      });
+      var label = got.payee || got.name || got.domain || got.phone || got.email || null;
+      if (label !== null) out.who = got.domain && label !== got.domain ? label + " (" + got.domain + ")" : label;
+      var stepsSeen = {};
+      seq(get(raw, "acceptance_openings")).forEach(function(a) {
+        var opening = map(a);
+        var step = str3(get(opening, "step"));
+        var c = committed(reader, step, function(p) {
+          var body = map(get(p, "body"));
+          return get(body, "kind") === ACCEPTANCE_KIND ? get(body, "content_commitment") : null;
+        }, get(opening, "nonce"), get(opening, "text"));
+        var first = step !== null && !own2(stepsSeen, step);
+        if (step !== null) stepsSeen[step] = true;
+        out.accepted.push({ step, text: first && c.state === "opened" ? c.text : null });
+      });
+      return out;
+    }
+    var DEAL_STEP_TYPES = ["deal_step", "step_completed", "step_failed"];
+    var APPROVAL_TYPES = ["approval", "action-approval/v0"];
+    var EVALUATION_TYPES = ["verdict", "action-evaluation/v0"];
+    var CHECK_TYPES = ["check", "proposed-action/v0"];
+    var APPROVERS = ["user", "standing_intent", "agent_card", "task_authority"];
+    function dealLogSteps(v) {
+      var steps = [];
+      seq(map(v.context).records).forEach(function(r) {
+        var h = map(get(r, "evidence_record_header"));
+        var cid = str3(get(r, "capsule_id"));
+        if (cid === null || DEAL_STEP_TYPES.indexOf(get(h, "record_type")) < 0 || int(get(h, "seq")) === null) return;
+        var input = v.disclosed(cid, "agent_input");
+        var deal = null;
+        if (isMap(input)) deal = isMap(get(input, EXTENSION2)) ? input[EXTENSION2] : typeof get(input, "type") === "string" ? { record_type: input.type, refs: get(input, "refs") } : null;
+        steps.push({ id: cid, seq: h.seq, digest: str3(seq(get(h, "payload_commitments"))[0]), deal, body: map(get(input, "body")) });
+      });
+      return steps;
+    }
+    function refTo(deal, rel) {
+      var found = seq(get(deal, "refs")).find(function(r) {
+        return get(map(r), "rel") === rel;
+      });
+      return found ? str3(get(found, "digest")) : null;
+    }
+    function afterYesOf(v) {
+      var steps = dealLogSteps(v);
+      if (!steps.length) return { state: "unplaced", approvers: [] };
+      var byDigest = /* @__PURE__ */ new Map();
+      steps.forEach(function(s2) {
+        if (s2.digest !== null) byDigest.set(s2.digest, s2);
+      });
+      var earlier = function(digest2, than, types) {
+        var s2 = digest2 === null ? void 0 : byDigest.get(digest2);
+        if (!s2) return "absent";
+        if (s2.deal === null) return "withheld";
+        return s2.seq < than.seq && types.indexOf(get(s2.deal, "record_type")) >= 0 ? s2 : "bad";
+      };
+      var failed3 = function(act2, why) {
+        return { state: "failed", why, act: act2, approvers: [] };
+      };
+      var acts = [];
+      for (var i = 0; i < steps.length; i++) {
+        var s = steps[i];
+        if (s.deal === null) continue;
+        var t = get(s.deal, "record_type");
+        if ((t === "outcome" || t === "action-outcome/v0") && get(s.body, "status") === "unchecked_action") return failed3(s, "unapproved");
+        if (t === "disclosure" && get(s.body, "authority") === "none") return failed3(s, "unapproved");
+        if (t === "claim" && get(s.body, "unchecked") === true) return failed3(s, "unapproved");
+        if (refTo(s.deal, "authorized_by") !== null || t === "action" || RECORD_TYPE_BY_TYPED[t] === "action" || t === "disclosure" && get(s.body, "authority") === "approval") acts.push(s);
+      }
+      var withheld = steps.some(function(s2) {
+        return s2.deal === null;
+      });
+      if (!acts.length) return { state: withheld ? "withheld" : "none", approvers: [] };
+      var approvers = [];
+      var missing = null;
+      for (i = 0; i < acts.length; i++) {
+        var act = acts[i];
+        var by = earlier(refTo(act.deal, "authorized_by"), act, APPROVAL_TYPES.concat(EVALUATION_TYPES));
+        var evaluation = by;
+        var approver = null;
+        if (typeof by === "object" && APPROVAL_TYPES.indexOf(get(by.deal, "record_type")) >= 0) {
+          if (get(by.body, "proceed") !== true) return failed3(act, "order");
+          var answered = refTo(by.deal, "approves");
+          evaluation = earlier(answered, by, EVALUATION_TYPES);
+          var answeredBefore = steps.some(function(o) {
+            return o.deal !== null && APPROVAL_TYPES.indexOf(get(o.deal, "record_type")) >= 0 && o.seq < by.seq && refTo(o.deal, "approves") === answered;
+          });
+          if (answeredBefore) return failed3(act, "order");
+          if (get(by.deal, "record_type") === "approval") {
+            approver = str3(get(by.body, "approver"));
+            if (approver === "standing_intent" && typeof evaluation === "object" && get(evaluation.body, "result") !== "pass") return failed3(act, "order");
+          } else {
+            if (get(by.body, "authority") !== "user_approval") return failed3(act, "order");
+            if (typeof evaluation === "object" && get(evaluation.body, "disposition") !== "ASK") return failed3(act, "order");
+            approver = "user";
+          }
+        } else if (typeof by === "object") {
+          if (get(by.body, "disposition") !== "DO") return failed3(act, "order");
+          approver = "task_authority";
+        }
+        var check = typeof evaluation === "object" ? earlier(refTo(evaluation.deal, "checks"), evaluation, CHECK_TYPES) : evaluation;
+        if (check === "withheld") {
+          missing = missing || act;
+          continue;
+        }
+        if (typeof check === "string") return failed3(act, "order");
+        if (typeof get(act.body, "action") === "string" && get(check.body, "action") !== act.body.action) return failed3(act, "order");
+        if (approver !== null && approvers.indexOf(approver) < 0) approvers.push(approver);
+      }
+      if (missing !== null) return { state: "missing", act: missing, approvers };
+      return { state: withheld ? "withheld" : "passed", approvers };
+    }
+    function afterYesModel(v) {
+      var yes = afterYesOf(v);
+      if (yes.state === "none") return null;
+      var out = { state: yes.state, approvers: yes.approvers.filter(function(a) {
+        return APPROVERS.indexOf(a) >= 0;
+      }) };
+      if (yes.why) out.why = yes.why;
+      if (yes.act) out.act = { step: yes.act.id, action: str3(get(yes.act.body, "action")) };
+      out.src = { derived: "after_yes", from: yes.act ? [inRecord(yes.act.id, "/agent_input/body/action")] : [{ bundle: "/records" }] };
+      return out;
+    }
+    function pageMemberContext(bundle) {
+      var graph2 = root2.EvidenceGraph;
+      if (!graph2 || typeof graph2.buildVerifiedBundleContext !== "function") {
+        throw new Unavailable("the page's runtime offers no verifier for a carried copy");
+      }
+      return graph2.buildVerifiedBundleContext(bundle);
+    }
+    function disclosedIn(context) {
+      var resolved = map(context).resolvedDisclosures;
+      return function(id, member) {
+        var entry = resolved && typeof resolved.get === "function" ? resolved.get(id) : void 0;
+        var r = entry ? entry[member] : void 0;
+        return r && r.state === "disclosed" ? r.payload === void 0 ? null : r.payload : null;
+      };
+    }
+    function view(context, env) {
+      var c = map(context);
+      var bundle = map(c.bundle);
+      var records = seq(c.records).map(function(r) {
+        return map(r).capsule_id;
+      }).filter(function(id) {
+        return typeof id === "string";
+      });
+      var resolved = c.resolvedDisclosures;
+      var verification = env.verification(context);
+      var disclosed = disclosedIn(context);
+      var mismatch = records.some(function(id) {
+        var entry = resolved && typeof resolved.get === "function" ? resolved.get(id) : void 0;
+        return !!entry && ["agent_input", "agent_output"].some(function(m) {
+          return entry[m] && entry[m].state === "disclosure_mismatch";
+        });
+      });
+      return {
+        context,
+        bundle,
+        root: typeof c.root === "string" ? c.root : null,
+        records,
+        disclosed,
+        memberships: map(map(c.completeness).memberships),
+        verification,
+        // context.py GATE_OUTCOMES: an incomplete outcome (a producer-selected bundle, which the
+        // page supplies only for the top-level bundle) passes the gate as it does there.
+        verified: (verification.outcome === "verified" || verification.outcome === "incomplete") && !mismatch,
+        assurance: env.assurance(context)
+      };
+    }
+    function sellerKindEngaged(v) {
+      return own2(map(v.bundle.extensions), SELLER_KIND);
+    }
+    function sealedPartyRole(v) {
+      var roles = [];
+      v.records.forEach(function(cid) {
+        var payload = map(v.disclosed(cid, "agent_input"));
+        var block = map(get(payload, EXTENSION2));
+        if (get(block, "record_type") !== "baseline" || get(block, "seq") !== 1) return;
+        var intent = map(get(map(get(payload, "body")), "intent"));
+        roles.push(own2(intent, "party_role") ? intent.party_role : "buyer");
+      });
+      if (roles.length !== 1 || roles[0] !== "buyer" && roles[0] !== "seller") return null;
+      return roles[0];
+    }
+    function sellerOnly(payload) {
+      var body = map(get(payload, "body"));
+      var kind = or(get(payload, "type"), get(map(get(payload, EXTENSION2)), "record_type"));
+      if (["proposed-action/v0", "action-record/v0", "check", "action"].indexOf(kind) >= 0) return get(body, "action") === "offer";
+      if (kind === "action-approval/v0") return get(body, "kind") === ACCEPTANCE_KIND;
+      if (kind === "task-authority/v0") return own2(body, "sale_authority_commitment");
+      return false;
+    }
+    function sealedSide(v) {
+      var role = sealedPartyRole(v);
+      if (role !== null) return role;
+      for (var i = 0; i < v.records.length; i++) {
+        if (sellerOnly(map(v.disclosed(v.records[i], "agent_input")))) return "seller";
+      }
+      return null;
+    }
+    function groupThousands(whole) {
+      if (whole < 0) return "-" + groupThousands(-whole);
+      var digits = String(whole);
+      var head2 = digits.length % 3 || 3;
+      var out = [digits.slice(0, head2)];
+      for (var i = head2; i < digits.length; i += 3) out.push(digits.slice(i, i + 3));
+      return out.join(",");
+    }
+    function formatAmount(minor, currency) {
+      if (currency === "BTC") return (minor < 0 ? "-" : "") + groupThousands(Math.abs(minor)) + " msat";
+      var exponent = own2(EXPONENT, currency) ? EXPONENT[currency] : 2;
+      var sign = minor < 0 ? "-" : "";
+      var abs = Math.abs(minor);
+      var scale = Math.pow(10, exponent);
+      var whole = Math.floor(abs / scale);
+      var part = abs % scale;
+      if (!exponent) return sign + groupThousands(whole) + " " + currency;
+      return sign + groupThousands(whole) + "." + String(part).padStart(exponent, "0") + " " + currency;
+    }
+    function fact(name, value, kind) {
+      return { name, value, kind: kind || "token" };
+    }
+    function amountFact(name, minor, currency) {
+      var m = int(minor), c = str3(currency);
+      return m !== null && c ? fact(name, formatAmount(m, c), "amount") : null;
+    }
+    function token(name, value) {
+      if (typeof value === "boolean") return fact(name, value ? "true" : "false");
+      if (typeof value === "number" && Number.isInteger(value)) return fact(name, String(value), "count");
+      if (typeof value === "string" && value) return fact(name, value);
+      if (Array.isArray(value) && value.length && value.every(function(x) {
+        return typeof x === "string";
+      })) return fact(name, value.join(", "));
+      return null;
+    }
+    function withSrc(f, src) {
+      if (f !== null && src) f.src = src;
+      return f;
+    }
+    function amountSrc(minorSrc, currencySrc) {
+      return minorSrc && currencySrc ? { derived: "amount", from: [minorSrc, currencySrc] } : null;
+    }
+    function facts(recordType, body, at2) {
+      at2 = at2 || function() {
+        return null;
+      };
+      var terms = map(get(body, "terms"));
+      var currencyAt = truthy(get(body, "currency")) ? at2("/currency") : at2("/terms/currency");
+      var currency = or(get(body, "currency"), get(terms, "currency"));
+      var tok = function(name, value, path2) {
+        return withSrc(token(name, value), at2(path2));
+      };
+      var amt = function(name, minor, cur, minorPath, curSrc) {
+        return withSrc(amountFact(name, minor, cur), amountSrc(at2(minorPath), curSrc));
+      };
+      var found;
+      if (recordType === "baseline") {
+        var intent = map(get(body, "intent"));
+        var asked = map(get(intent, "asked"));
+        found = [tok("deal_type", get(body, "deal_type"), "/deal_type")].concat(sortedKeys(asked).map(function(key) {
+          return tok("asked." + key, asked[key], "/intent/asked/" + pointerKey(key));
+        })).concat([
+          tok("allowed", get(intent, "allowed"), "/intent/allowed"),
+          tok("item", get(terms, "item"), "/terms/item"),
+          tok("quantity", get(terms, "quantity"), "/terms/quantity"),
+          amt("price", get(terms, "price_minor"), get(terms, "currency"), "/terms/price_minor", at2("/terms/currency")),
+          tok("expect_close_by", get(body, "expect_close_by"), "/expect_close_by")
+        ]);
+      } else if (recordType === "check") {
+        found = [
+          tok("action", get(body, "action"), "/action"),
+          tok("action_class", get(body, "action_class"), "/action_class"),
+          amt("amount", get(body, "amount_minor"), currency, "/amount_minor", currencyAt),
+          amt("authorized_max", get(body, "authorized_max_minor"), currency, "/authorized_max_minor", currencyAt),
+          tok("item", get(terms, "item"), "/terms/item"),
+          tok("quantity", get(terms, "quantity"), "/terms/quantity"),
+          tok("material_fields_changed", get(body, "material_fields_changed"), "/material_fields_changed"),
+          tok("offer_fields_changed", get(body, "offer_fields_changed"), "/offer_fields_changed")
+        ];
+      } else if (recordType === "verdict") {
+        var differences = get(body, "differences");
+        found = [
+          tok("result", get(body, "result"), "/result"),
+          tok("disposition", get(body, "disposition"), "/disposition"),
+          // The count of differences, not their text: derived from the list.
+          Array.isArray(differences) ? withSrc(fact("differences", String(differences.length), "count"), at2("/differences") && { derived: "count", from: [at2("/differences")] }) : null,
+          tok("judge", get(map(get(body, "judge")), "kind"), "/judge/kind"),
+          tok("rules", get(map(get(body, "rules")), "status"), "/rules/status"),
+          tok("notes", get(body, "notes"), "/notes")
+        ];
+      } else if (recordType === "approval") {
+        found = [tok("approver", get(body, "approver"), "/approver"), tok("choice", get(body, "choice"), "/choice")];
+      } else if (recordType === "action") {
+        found = [
+          tok("action", get(body, "action"), "/action"),
+          amt("amount", get(body, "amount_minor"), currency, "/amount_minor", currencyAt),
+          tok("direction", get(body, "direction"), "/direction"),
+          tok("rail", get(body, "rail"), "/rail")
+        ];
+      } else if (recordType === "claim") {
+        found = [tok("class", get(body, "class"), "/class"), tok("source_kind", get(body, "source_kind"), "/source_kind")];
+      } else {
+        found = [];
+      }
+      return found.filter(function(f) {
+        return f !== null;
+      });
+    }
+    function pointerKey(k) {
+      return String(k).replace(/~/g, "~0").replace(/\//g, "~1");
+    }
+    function item(text3, steps, at2, flagged) {
+      return { text: text3, steps: steps || [], at: at2 === void 0 ? null : at2, flagged: !!flagged };
+    }
+    function items(raw, stepsKey, at2) {
+      var out = [];
+      seq(raw).forEach(function(entry, i) {
+        entry = map(entry);
+        var text3 = str3(get(entry, "text"));
+        if (text3 !== null) {
+          var it = withSrc(item(text3, strings(get(entry, stepsKey || "steps")), str3(get(entry, "at"))), at2 ? at2(i) : null);
+          Object.defineProperty(it, "steps_key", { value: stepsKey || "steps" });
+          Object.defineProperty(it, "steps_at", { value: stringsAt(get(entry, stepsKey || "steps")) });
+          out.push(it);
+        }
+      });
+      return out;
+    }
+    function pyStrip2(s) {
+      return s.replace(/^\s+|\s+$/g, "");
+    }
+    function deadline(d) {
+      var when2 = or(str3(get(d, "cancel_by")), or(str3(get(d, "due_by")), ""));
+      var marking2 = or(str3(get(d, "marking")), or(str3(get(d, "status")), ""));
+      var text3 = pyStrip2(when2 + " \xB7 " + marking2 + ": " + or(str3(get(d, "text")), "") + ". " + or(str3(get(d, "holds")), ""));
+      return item(text3, [], null, get(d, "status") === "open" || get(d, "status") === "carried_at_close");
+    }
+    function merchant(m) {
+      var rows = MERCHANT_ROWS.filter(function(key) {
+        return truthy(str3(get(m, key)));
+      }).map(function(key) {
+        return [key, or(str3(get(m, key)), "")];
+      });
+      var its = strings(get(m, "items"));
+      if (its.length) rows.push(["items", its.join(" \xB7 ")]);
+      return {
+        order_id: str3(get(m, "order_id")),
+        verified: get(m, "verified") === true,
+        merchant_says: or(str3(get(m, "merchant_says")), ""),
+        we_say: or(str3(get(m, "we_say")), ""),
+        key_supplied: get(m, "key_source") === "supplied",
+        approved_basis: str3(get(m, "approved_basis")),
+        rows,
+        steps: strings(get(m, "steps"))
+      };
+    }
+    function told(t) {
+      var parts2 = [str3(get(t, "text")), str3(get(t, "at")), str3(get(t, "authority_text"))].filter(truthy);
+      return item(parts2.join(" \xB7 "), strings(get(t, "steps")), null, get(t, "authority") === "none");
+    }
+    function journeyOf(raw, at2) {
+      var out = [];
+      seq(raw).forEach(function(e, i) {
+        if (!isMap(e)) return;
+        var entry = map(e);
+        var key = or(str3(get(entry, "key")), "");
+        var facts2 = map(get(entry, "facts"));
+        var pairs = [];
+        Object.keys(facts2).forEach(function(name) {
+          var value = str3(facts2[name]);
+          if (value !== null) pairs.push([name, value]);
+        });
+        out.push(withSrc({ by: or(str3(get(entry, "by")), ""), key, step: str3(get(entry, "step")), facts: pairs, classes: Array.isArray(get(facts2, "classes")) ? strings(get(facts2, "classes")) : null }, at2 ? at2(i) : null));
+      });
+      return out;
+    }
+    function report(capsuleId, raw) {
+      var base = function(path2) {
+        return inRecord(capsuleId, "/agent_input/report" + path2);
+      };
+      var each = function(path2) {
+        return function(i) {
+          return base(path2 + "/" + i);
+        };
+      };
+      var life = map(get(raw, "lifecycle"));
+      var deadlines = seq(get(raw, "deadlines")).map(map);
+      var anomalies = seq(get(raw, "anomalies")).map(map);
+      var side = function(name) {
+        var out = [];
+        anomalies.forEach(function(a, i) {
+          if (get(a, "side") === name) out.push(withSrc(item(or(str3(get(a, "text")), ""), strings(get(a, "steps")), null, true), base("/anomalies/" + i)));
+        });
+        return out;
+      };
+      var r = {
+        capsule_id: capsuleId,
+        audience: or(str3(get(raw, "audience")), ""),
+        state: str3(get(life, "state")),
+        did: items(get(raw, "did"), "steps", each("/did")),
+        money: str3(get(map(get(raw, "money")), "text")),
+        lifecycle: str3(get(life, "text")),
+        later: items(get(life, "later"), "capsule_id", each("/lifecycle/later")),
+        may_change: str3(get(life, "may_change")),
+        as_of: str3(get(life, "as_of")),
+        scope: str3(get(raw, "scope")),
+        did_line: str3(get(raw, "did_line")),
+        instructions: str3(get(raw, "instructions")),
+        // A told line and a deadline join several members of their entry: the entry is their source.
+        told: seq(get(raw, "told")).map(function(t, i) {
+          return withSrc(told(map(t)), { derived: "told", from: [base("/told/" + i)] });
+        }),
+        deadlines: deadlines.map(function(d, i) {
+          return withSrc(deadline(d), { derived: "deadline", from: [base("/deadlines/" + i)] });
+        }),
+        deadline_note: deadlines.length ? str3(get(deadlines[0], "note")) : null,
+        cancellations: seq(get(raw, "cancellations")).map(map).map(function(c, i) {
+          var entry = withSrc({ proven: strings(get(c, "proven")), not_proven: strings(get(c, "not_proven")), confirmed: get(c, "merchant") === "confirmed", steps: strings(get(c, "steps")) }, base("/cancellations/" + i));
+          Object.defineProperty(entry, "steps_at", { value: stringsAt(get(c, "steps")) });
+          Object.defineProperty(entry, "proven_at", { value: stringsAt(get(c, "proven")) });
+          Object.defineProperty(entry, "not_proven_at", { value: stringsAt(get(c, "not_proven")) });
+          return entry;
+        }),
+        merchant: seq(get(raw, "merchant")).map(function(m, i) {
+          var entry = withSrc(merchant(map(m)), base("/merchant/" + i));
+          Object.defineProperty(entry, "steps_at", { value: stringsAt(get(map(m), "steps")) });
+          return entry;
+        }),
+        email_scope: str3(get(raw, "email_scope")),
+        agent_anomalies: side("agent"),
+        counterparty_anomalies: side("counterparty"),
+        withheld: strings(get(raw, "withheld")),
+        journey: journeyOf(get(raw, "journey"), each("/journey"))
+      };
+      r.sources = sourcesOf(r, {
+        capsule_id: inRecord(capsuleId, "/record/capsule_id"),
+        audience: base("/audience"),
+        state: base("/lifecycle/state"),
+        money: base("/money/text"),
+        lifecycle: base("/lifecycle/text"),
+        may_change: base("/lifecycle/may_change"),
+        as_of: base("/lifecycle/as_of"),
+        scope: base("/scope"),
+        did_line: base("/did_line"),
+        instructions: base("/instructions"),
+        deadline_note: base("/deadlines/0/note"),
+        email_scope: base("/email_scope"),
+        withheld: own2(raw, "withheld") ? base("/withheld") : null
+      });
+      return r;
+    }
+    function authorityOf(raw) {
+      var blocks = [];
+      seq(get(raw, "authority")).forEach(function(b) {
+        if (!isMap(b)) return;
+        var layers = [];
+        seq(get(b, "layers")).forEach(function(l) {
+          if (!isMap(l)) return;
+          var text3 = str3(get(l, "text"));
+          if (text3 === null) return;
+          layers.push({ layer: or(str3(get(l, "layer")), ""), at: str3(get(l, "at")), text: text3, note: or(str3(get(l, "note")), null), step: str3(get(l, "step")) });
+        });
+        blocks.push({ action: or(str3(get(b, "action")), ""), step: str3(get(b, "step")), covered: get(b, "covered") === true, layers });
+      });
+      if (!blocks.length) return null;
+      return { order: str3(get(raw, "authority_order")), blocks };
+    }
+    function refereeOf(reader, raw) {
+      if (get(raw, "audience") !== "adjudicator") return null;
+      var named = str3(get(map(get(map(get(reader.v.bundle, "extensions")), EXTENSION2)), "sealed_report"));
+      if (named === null) return null;
+      var payload = reader.standalone() ? reader.standaloneContent(named) : reader.payload(named);
+      var referee = str3(get(payload, "referee"));
+      return truthy(referee) ? referee : null;
+    }
+    function Reader3(v) {
+      this.v = v;
+      var headers = /* @__PURE__ */ new Map();
+      seq(v.bundle.records).map(map).forEach(function(r) {
+        if (typeof r.capsule_id === "string") headers.set(r.capsule_id, r);
+      });
+      this.headers = headers;
+    }
+    Reader3.prototype.payload = function(cid) {
+      var value = this.v.disclosed(cid, "agent_input");
+      return isMap(value) ? value : null;
+    };
+    Reader3.prototype.disclosure = function(cid) {
+      if (!this.headers.has(cid)) return "not_present";
+      return this.payload(cid) !== null ? "disclosed" : "withheld";
+    };
+    Reader3.prototype.isReport = function(cid) {
+      var payload = this.payload(cid);
+      if (payload !== null) return get(payload, "type") === REPORT_TYPE;
+      return get(this.headers.get(cid) || {}, "action_id") === REPORT_ACTION_ID;
+    };
+    Reader3.prototype.log = function(cid) {
+      var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
+      var logId = str3(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
+      return logId !== null && s !== null && leaf !== null ? { log_id: logId, seq: s, leaf_index: leaf } : null;
+    };
+    Reader3.prototype.standalone = function() {
+      var extensions2 = map(get(this.v.bundle, "extensions"));
+      var named = str3(get(map(get(extensions2, EXTENSION2)), "sealed_report"));
+      return named !== null && !this.headers.has(named) && own2(extensions2, STANDALONE_EXTENSION);
+    };
+    Reader3.prototype.standaloneReport = function(named) {
+      var content = this.standaloneContent(named);
+      return content === null ? null : get(content, "report");
+    };
+    Reader3.prototype.standaloneContent = function(named) {
+      var self = this;
+      if (this.headers.has(named)) return null;
+      var block = map(get(map(get(this.v.bundle, "extensions")), STANDALONE_EXTENSION));
+      var record = map(get(block, "record"));
+      if (get(record, "capsule_id") !== named || Object.keys(block).sort().join() !== "agent_input,record" || get(record, "action_id") !== REPORT_ACTION_ID) {
+        throw new Unavailable("the named report " + named + " is neither a record in the bundle nor the one in " + STANDALONE_EXTENSION);
+      }
+      if (this.v.assurance.report_checked !== "pass") throw new Unavailable("the verifier did not report a passing check of the standalone report");
+      if (this.v.records.some(function(cid) {
+        return self.isReport(cid);
+      })) throw new Unavailable("a standalone report and a report record are both in the bundle");
+      var content = map(get(block, "agent_input"));
+      var rep = get(content, "report");
+      if (get(content, "type") !== REPORT_TYPE || !isMap(rep)) throw new Unavailable("the standalone report carries no report object");
+      return content;
+    };
+    Reader3.prototype.sealedReport = function() {
+      var self = this;
+      var extension = map(get(map(get(this.v.bundle, "extensions")), EXTENSION2));
+      var named = str3(get(extension, "sealed_report"));
+      if (named === null) throw new Unavailable("the x-deal-v0 extension names no sealed report");
+      var standalone = this.standaloneReport(named);
+      if (standalone !== null) return [named, standalone];
+      var disclosed = this.v.records.filter(function(cid) {
+        return self.isReport(cid) && self.payload(cid) !== null;
+      });
+      if (!(disclosed.length === 1 && disclosed[0] === named)) {
+        throw new Unavailable("disclosed deal reports are not exactly the named one, " + named);
+      }
+      var rep = get(this.payload(named) || {}, "report");
+      if (!isMap(rep)) throw new Unavailable("the sealed report carries no report object");
+      return [named, rep];
+    };
+    function sourcesOf(model, srcs) {
+      var out = {};
+      Object.keys(srcs).forEach(function(k) {
+        var v = model[k];
+        if (v !== null && v !== void 0 && srcs[k]) out[k] = srcs[k];
+      });
+      return out;
+    }
+    function stepOf(reader, cid, entry, entryAt, citedAt) {
+      entryAt = entryAt || function() {
+        return null;
+      };
+      var payload = reader.payload(cid);
+      var recordType = null;
+      var recordTypeAt = null;
+      var body = {};
+      if (payload !== null) {
+        var typed = str3(get(payload, "type"));
+        recordType = or(
+          str3(get(map(get(payload, EXTENSION2)), "record_type")),
+          or(str3(get(payload, "record_type")), typed !== null && own2(RECORD_TYPE_BY_TYPED, typed) ? typed : null)
+        );
+        recordTypeAt = truthy(str3(get(map(get(payload, EXTENSION2)), "record_type"))) ? "/agent_input/" + EXTENSION2 + "/record_type" : truthy(str3(get(payload, "record_type"))) ? "/agent_input/record_type" : "/agent_input/type";
+        body = map(get(payload, "body"));
+      }
+      var key = or(recordType, "");
+      var kind = own2(RECORD_TYPE_BY_TYPED, key) ? RECORD_TYPE_BY_TYPED[key] : recordType;
+      var section;
+      if (kind !== null) section = own2(SECTION_BY_RECORD_TYPE, kind) ? SECTION_BY_RECORD_TYPE[kind] : "other";
+      else {
+        var stepKind = or(str3(get(entry, "kind")), "");
+        section = own2(SECTION_BY_STEP_KIND, stepKind) ? SECTION_BY_STEP_KIND[stepKind] : "other";
+      }
+      var step = {
+        capsule_id: cid,
+        disclosure: reader.disclosure(cid),
+        section,
+        record_type: recordType,
+        log: reader.log(cid),
+        key_id: str3(get(reader.headers.get(cid) || {}, "key_id")),
+        facts: facts(kind, body, payload === null ? null : function(path2) {
+          return inRecord(cid, "/agent_input/body" + path2);
+        }),
+        line: str3(get(entry, "line")),
+        at: str3(get(entry, "at")),
+        n: int(get(entry, "n"))
+      };
+      step.sources = stepSources(step, cid, recordTypeAt, entryAt, citedAt || null);
+      return step;
+    }
+    function stepSources(step, cid, recordTypeAt, entryAt, citedAt) {
+      return sourcesOf(step, {
+        capsule_id: step.disclosure !== "not_present" ? inRecord(cid, "/record/capsule_id") : entryAt("capsule_id") || citedAt || null,
+        record_type: recordTypeAt === null ? null : inRecord(cid, recordTypeAt),
+        // Where the record sits on its log: the membership proof the page checked.
+        log: { checked: "memberships", path: "/" + pointerKey(cid) + "/log_coordinates" },
+        key_id: inRecord(cid, "/record/key_id"),
+        line: entryAt("line"),
+        at: entryAt("at"),
+        n: entryAt("n")
+      });
+    }
+    function producerOf(payload) {
+      var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
+      var version = str3(get(producer, "version"));
+      if (version === null) return null;
+      return or(str3(get(producer, "name")), "an unnamed producer") + " " + version + " (" + or(str3(get(producer, "commit")), "unknown") + ")";
+    }
+    function producerNameOf(payload) {
+      var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
+      return str3(get(producer, "version")) === null ? null : str3(get(producer, "name"));
+    }
+    function committed(reader, stepId, commitmentOf, nonce, text3, label, at2) {
+      label = label === void 0 ? null : label;
+      at2 = at2 || {};
+      var out;
+      if (stepId === null || reader.disclosure(stepId) === "not_present") out = { state: "not_present", step: stepId, text: null, label };
+      else if (reader.payload(stepId) === null) out = { state: "withheld", step: stepId, text: null, label };
+      else {
+        var state = checkOpening(commitmentOf(reader.payload(stepId)), nonce, text3);
+        out = { state, step: stepId, text: state === "opened" ? str3(text3) : null, label };
+      }
+      out.sources = sourcesOf(out, {
+        step: at2.step || null,
+        text: at2.text ? { record: at2.text.record, path: at2.text.path, checked_against: at2.commitment } : null,
+        label: at2.label || null
+      });
+      return out;
+    }
+    function askedOf(reader, raw, reportId) {
+      var opening = map(get(raw, "asked_opening"));
+      var stepId = str3(get(raw, "asked_step"));
+      return committed(reader, stepId, function(p) {
+        return get(map(get(map(get(p, "body")), "intent")), "verbatim_commitment");
+      }, get(opening, "nonce"), get(opening, "text"), null, {
+        step: inRecord(reportId, "/agent_input/report/asked_step"),
+        text: inRecord(reportId, "/agent_input/report/asked_opening/text"),
+        commitment: stepId === null ? null : inRecord(stepId, "/agent_input/body/intent/verbatim_commitment")
+      });
+    }
+    function statementsOf(reader, raw, reportId) {
+      return seq(get(raw, "representations")).map(map).map(function(r, i) {
+        var index = int(get(r, "index"));
+        var claimOf2 = function(payload2) {
+          var body = map(get(payload2, "body"));
+          if (index === null) return body;
+          var claims = seq(get(body, "claims"));
+          return index >= 0 && index < claims.length ? map(claims[index]) : {};
+        };
+        var commitmentOf = function(payload2) {
+          var c = claimOf2(payload2);
+          return get(c, "source_kind") === "agent" ? get(c, "text_commitment") : null;
+        };
+        var stepId = str3(get(r, "step"));
+        var payload = stepId ? reader.payload(stepId) : null;
+        var label = payload !== null ? str3(get(claimOf2(payload), "class")) : null;
+        var claimAt = stepId === null ? null : "/agent_input/body" + (index === null ? "" : "/claims/" + index);
+        var here = "/agent_input/report/representations/" + i;
+        return committed(reader, stepId, commitmentOf, get(r, "nonce"), get(r, "text"), label, {
+          step: inRecord(reportId, here + "/step"),
+          text: inRecord(reportId, here + "/text"),
+          commitment: claimAt === null ? null : inRecord(stepId, claimAt + "/text_commitment"),
+          label: claimAt === null ? null : inRecord(stepId, claimAt + "/class")
+        });
+      });
+    }
+    function partOf(step, name) {
+      if (step === null || step === void 0) return "not_present";
+      if (step.disclosure !== "disclosed") return step.disclosure;
+      for (var i = 0; i < step.facts.length; i++) if (step.facts[i].name === name) return step.facts[i];
+      return "not_present";
+    }
+    function headlineOf(steps, rootId, rep) {
+      var opened = steps.find(function(s) {
+        return s.section === "authorized";
+      }) || null;
+      var it = partOf(opened, "item");
+      if (it === "not_present") it = partOf(opened, "asked.item");
+      var rootStep = steps.find(function(s) {
+        return s.capsule_id === rootId;
+      }) || null;
+      var acted = rootStep !== null && rootStep.section === "acted" ? rootStep : steps.slice().reverse().find(function(s) {
+        return s.section === "acted";
+      }) || null;
+      var head2 = { deal_type: partOf(opened, "deal_type"), item: it, amount: partOf(acted, "amount"), state: rep.state };
+      Object.defineProperty(head2, "part_steps", { value: { deal_type: opened && opened.capsule_id, item: opened && opened.capsule_id, amount: acted && acted.capsule_id } });
+      return head2;
+    }
+    function stepIn(model, cid) {
+      return model.steps.find(function(s) {
+        return s.capsule_id === cid;
+      }) || null;
+    }
+    function copyAudience(v) {
+      var raw = new Reader3(v).sealedReport()[1];
+      var audience = str3(get(raw, "audience"));
+      if (audience === null) throw new Unavailable("the sealed report names no audience");
+      return audience;
+    }
+    function namedDeals(v) {
+      var named = [];
+      v.records.forEach(function(cid) {
+        var payload = v.disclosed(cid, "agent_input");
+        if (!isMap(payload)) return;
+        var deal = or(str3(get(map(get(payload, EXTENSION2)), "deal_id")), or(str3(get(payload, "deal_id")), str3(get(payload, "chain_id"))));
+        if (deal !== null && named.indexOf(deal) < 0) named.push(deal);
+      });
+      return named.sort(codepointCompare);
+    }
+    function buildReceipt(v, audience) {
+      if (!v.verified) throw new Unavailable("the bundle did not verify");
+      var reader = new Reader3(v);
+      var sealed = reader.sealedReport();
+      var reportId = sealed[0], raw = sealed[1];
+      var rep = report(reportId, raw);
+      if (audience !== null && rep.audience !== audience) throw new Unavailable("this copy was cut for " + rep.audience + ", not " + audience);
+      var entries = /* @__PURE__ */ new Map();
+      var entryIndex = /* @__PURE__ */ new Map();
+      seq(get(raw, "steps")).map(map).forEach(function(e, i) {
+        var cid = str3(get(e, "capsule_id"));
+        if (cid !== null) {
+          entries.set(cid, e);
+          entryIndex.set(cid, i);
+        }
+      });
+      var entryAt = function(cid) {
+        return function(member) {
+          return entryIndex.has(cid) ? inRecord(reportId, "/agent_input/report/steps/" + entryIndex.get(cid) + "/" + member) : null;
+        };
+      };
+      var order = v.records.filter(function(cid) {
+        return !reader.isReport(cid);
+      });
+      var cited = Array.from(entries.keys());
+      var citedAt = /* @__PURE__ */ new Map();
+      rep.did.concat(rep.told, rep.later).forEach(function(i) {
+        cited = cited.concat(i.steps);
+        i.steps.forEach(function(cid) {
+          if (!citedAt.has(cid) && i.src) citedAt.set(cid, { derived: "cited", from: [i.src.derived ? i.src.from[0] : i.src] });
+        });
+      });
+      cited.forEach(function(cid) {
+        if (order.indexOf(cid) < 0 && !reader.isReport(cid)) order.push(cid);
+      });
+      var steps = order.map(function(cid) {
+        return stepOf(reader, cid, entries.has(cid) ? entries.get(cid) : {}, entryAt(cid), citedAt.get(cid));
+      });
+      v.records.forEach(function(cid) {
+        if (!reader.isReport(cid)) return;
+        var step = {
+          capsule_id: cid,
+          disclosure: reader.disclosure(cid),
+          section: "report",
+          record_type: cid === reportId ? REPORT_TYPE : null,
+          log: reader.log(cid),
+          key_id: str3(get(reader.headers.get(cid), "key_id")),
+          facts: [],
+          line: null,
+          at: null,
+          n: null
+        };
+        step.sources = stepSources(step, cid, cid === reportId && reader.payload(cid) !== null ? "/agent_input/type" : null, function() {
+          return null;
+        });
+        steps.push(step);
+      });
+      var payloads = v.records.map(function(cid) {
+        return reader.payload(cid);
+      }).filter(function(p) {
+        return p !== null;
+      });
+      var producerAt = [];
+      v.records.forEach(function(cid) {
+        var p = reader.payload(cid);
+        if (p === null || producerOf(p) === null) return;
+        producerAt.push(inRecord(cid, isMap(get(map(get(p, EXTENSION2)), "producer")) ? "/agent_input/" + EXTENSION2 + "/producer" : "/agent_input/producer"));
+      });
+      var demo = payloads.some(function(p) {
+        return get(map(get(p, EXTENSION2)), "record_type") === "baseline" && get(map(get(p, "body")), "demo") === true;
+      });
+      var model = {
+        deal_id: or(str3(get(raw, "deal_id")), ""),
+        demo,
+        headline: headlineOf(steps, v.root, rep),
+        asked: askedOf(reader, raw, reportId),
+        statements: statementsOf(reader, raw, reportId),
+        steps,
+        report: rep,
+        producers: distinct(payloads.map(producerOf)),
+        producer_names: distinct(payloads.map(producerNameOf)),
+        bundle_digest: v.assurance.bundle_digest,
+        witnessed: v.assurance.witnesses,
+        countersignatures: v.assurance.countersignatures,
+        verification: v.verification,
+        report_checked: reader.standalone() ? or(str3(v.assurance.report_checked), null) : null
+      };
+      if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
+      if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
+      if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
+      model.headline.sources = sourcesOf(model.headline, { state: rep.sources.state || null });
+      model.sources = sourcesOf(model, {
+        deal_id: inRecord(reportId, "/agent_input/report/deal_id"),
+        producers: producerAt.length ? { derived: "producer", from: producerAt } : null,
+        producer_names: producerAt.length ? { derived: "producer_name", from: producerAt } : null,
+        bundle_digest: { checked: "bundle_digest" },
+        report_checked: model.report_checked_here === true ? { checked: "report_check" } : { report: "x-deal-v0", path: "/status" },
+        book_witnessed: { report: "x-deal-v0", path: "/witnessed" },
+        countersign_reported: { report: "x-deal-v0", path: "/countersign" }
+      });
+      return model;
+    }
+    var V1_AUDIENCES = ["keep", "counterparty", "adjudicator", "audit"];
+    var V1_START_STATES = ["started", "awaiting_agreement", "not_started"];
+    var V1_START_BY = ["offerer_in_time", "acceptor_named", "first_act"];
+    var V1_ROWS_STATES = ["listed", "not_started", "withheld"];
+    var V1_STATUSES = ["not_reached", "not_due", "no_statement", "waiting", "uncontested", "agreed_so_far", "agreed", "in_disagreement", "in_dispute", "ruled"];
+    var V1_VALUES = ["met", "not_met"];
+    var V1_REMEDIES = ["none", "due", "made", "not_honoured", "not_counted"];
+    var V1_SIDES = ["buyer", "seller"];
+    var V1_CHECKS = ["passed", "failed", "not_run", "not_recomputed"];
+    function closedWord(list2, value, what) {
+      if (typeof value !== "string" || list2.indexOf(value) < 0) throw new Unavailable("the v1 report's " + what + " is not one of " + list2.join(", "));
+      return value;
+    }
+    function optionalWord(list2, value, what) {
+      return value === null || value === void 0 ? null : closedWord(list2, value, what);
+    }
+    var RFC3339_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+    function validUtcTime(t) {
+      if (!RFC3339_UTC.test(t)) return false;
+      var ms = Date.parse(t);
+      return !isNaN(ms) && new Date(ms).toISOString().slice(0, 19) + "Z" === t;
+    }
+    function rowDate(value, what) {
+      var t = str3(value);
+      if (t === null || t !== "not_set" && !validUtcTime(t)) {
+        throw new Unavailable("the v1 report's " + what + " is neither an RFC 3339 UTC time nor not_set");
+      }
+      return t;
+    }
+    function flag(o, k, what) {
+      var value = get(o, k);
+      if (typeof value !== "boolean") throw new Unavailable("the v1 report's " + what + " is not a boolean");
+      return value;
+    }
+    var V1_REPORT_MEMBERS = ["type", "profile", "deal_id", "audience", "nonce", "as_of", "deal_checkpoint", "pack_digest", "start", "settled", "rows_state", "rows", "rests_on", "report", "disputes", "rulings_unnamed", "status_fact", "referee"];
+    var V1_FIELD_NAMES = ["against", "as_of", "audience", "by", "check", "claimant", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+    function foldName(k) {
+      return String(k).toUpperCase().toLowerCase();
+    }
+    function refuseRespelledNames(node) {
+      if (Array.isArray(node)) {
+        node.forEach(refuseRespelledNames);
+        return;
+      }
+      if (!isMap(node)) return;
+      Object.keys(node).forEach(function(k) {
+        if (V1_FIELD_NAMES.indexOf(k) < 0) {
+          var folded = foldName(k);
+          if (V1_FIELD_NAMES.some(function(n) {
+            return foldName(n) === folded;
+          })) throw new Unavailable("the v1 report has a member spelled otherwise than a field name: " + k);
+        }
+        if (k !== "report" && k !== "owed") refuseRespelledNames(node[k]);
+      });
+    }
+    function failV1(what) {
+      throw new Unavailable("the v1 report's " + what);
+    }
+    function dealRow(raw) {
+      if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
+      var r = raw;
+      var id = str3(get(r, "id"));
+      if (id === null || id === "") throw new Unavailable("a row of the v1 report has no id");
+      var ruling = get(r, "ruling");
+      if (ruling !== null && (!isMap(ruling) || flag(ruling, "final", "ruling final") !== true)) throw new Unavailable("the v1 report's ruling is not a final ruling or null");
+      if (ruling !== null && !own2(ruling, "against")) throw new Unavailable("the v1 report's ruling has no against member");
+      var relied = get(r, "relied_on");
+      if (!Array.isArray(relied)) throw new Unavailable("the v1 report's row relied_on is not an array");
+      if (!isMap(get(r, "owed"))) throw new Unavailable("the v1 report's row owed is not an object");
+      var late = get(r, "late");
+      if (own2(r, "late")) {
+        if (!isMap(late) || !Array.isArray(get(late, "statements")) || !Array.isArray(get(late, "disputes"))) throw new Unavailable("the v1 report's row late is not {statements, disputes} lists");
+      }
+      return {
+        id,
+        owed_by: or(str3(get(r, "owed_by")), ""),
+        due: rowDate(get(r, "due"), "due"),
+        window_end: rowDate(get(r, "window_end"), "window_end"),
+        status: closedWord(V1_STATUSES, get(r, "status"), "row status"),
+        value: optionalWord(V1_VALUES, get(r, "value"), "row value"),
+        remedy: optionalWord(V1_REMEDIES, get(r, "remedy"), "row remedy"),
+        remedy_made: flag(r, "remedy_made", "row remedy_made"),
+        local: flag(r, "local", "row local"),
+        check: closedWord(V1_CHECKS, get(r, "check"), "row check"),
+        // `late` (optional in section 9, undefined until rowstatus reports it) is not read: the page shows no late line.
+        ruling: isMap(ruling) ? { value: or(str3(get(ruling, "value")), ""), against: optionalWord(V1_SIDES, get(ruling, "against"), "ruling against") } : null,
+        relied_on: relied.map(function(e) {
+          if (!isMap(e)) throw new Unavailable("a relied_on entry of the v1 report is not an object");
+          var time2 = str3(get(e, "time"));
+          var named = flag(e, "witnessed", "relied_on named-witness flag");
+          if (named !== (time2 !== null)) throw new Unavailable("a relied_on entry's named-witness flag does not match its time");
+          return { record: or(str3(get(e, "record")), ""), side: or(str3(get(e, "side")), ""), time: time2, named_witness: named };
+        })
+      };
+    }
+    Reader3.prototype.dealReportV1 = function() {
+      var extensions2 = map(get(this.v.bundle, "extensions"));
+      if (own2(extensions2, EXTENSION2)) throw new Unavailable("a deal has one version: the bundle carries x-deal-v0 beside x-deal-v1");
+      var named = str3(get(map(get(extensions2, EXTENSION_V1)), "sealed_report"));
+      if (named === null) throw new Unavailable("the x-deal-v1 extension names no sealed report");
+      if (!own2(extensions2, STANDALONE_EXTENSION)) throw new Unavailable("the v1 report is standalone and the bundle carries none in " + STANDALONE_EXTENSION);
+      var content = this.standaloneContent(named);
+      if (content === null) throw new Unavailable("the v1 report is a record on a log; a v1 report travels standalone");
+      return [named, content];
+    };
+    var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "records", "received"];
+    function bookPair(pair2) {
+      if (!isMap(pair2) || !isMap(get(pair2, "record"))) throw new Unavailable("a book pair of the x-deal-v1 extension is not a Capsule pair");
+      return pair2;
+    }
+    function bookPairs(pairs, what) {
+      if (!isMap(pairs)) throw new Unavailable("the x-deal-v1 extension's " + what + " is not an object");
+      Object.keys(pairs).forEach(function(k) {
+        if (get(get(bookPair(pairs[k]), "record"), "capsule_id") !== k) throw new Unavailable("a book pair's Capsule id is not its key in the x-deal-v1 extension: " + k);
+      });
+      return pairs;
+    }
+    function dealBook(extension) {
+      Object.keys(extension).forEach(function(k) {
+        if (k !== "sealed_report" && k !== "book") throw new Unavailable("the x-deal-v1 extension has a member section 9 does not: " + k);
+      });
+      var book = get(extension, "book");
+      if (!isMap(book)) throw new Unavailable("the x-deal-v1 extension carries no book object");
+      Object.keys(book).forEach(function(k) {
+        if (V1_BOOK_MEMBERS.indexOf(k) < 0) throw new Unavailable("the x-deal-v1 extension's book has a member section 9 does not: " + k);
+      });
+      if (!isMap(get(book, "agreement")) || !isMap(get(book, "relied_on"))) throw new Unavailable("the x-deal-v1 extension's book has no agreement and relied_on objects");
+      var out = {
+        agreement: get(book, "agreement"),
+        relied: bookPairs(get(book, "relied_on"), "relied_on"),
+        offer: own2(book, "offer") ? bookPair(get(book, "offer")) : null,
+        records: own2(book, "records") ? bookPairs(get(book, "records"), "records") : null,
+        received: null
+      };
+      if (own2(book, "received")) {
+        if (out.records === null) throw new Unavailable("the x-deal-v1 extension's book carries received without records");
+        var received = get(book, "received");
+        if (!isMap(received) || str3(get(received, "log_id")) === null || !Array.isArray(get(received, "proofs"))) throw new Unavailable("the x-deal-v1 extension's received is not {log_id, records, proofs}");
+        out.received = bookPairs(get(received, "records"), "received records");
+      }
+      return out;
+    }
+    var LEG_MONEY = ["amount", "received", "receive_fee"];
+    function legAmount(a) {
+      if (!isMap(a)) return "-";
+      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      if (value === null || !/^-?\d+$/.test(value) || code2 === null || code2 === "" || scale === null || scale < 0 || scale > 255) {
+        return [value, code2, scale === null ? null : "scale " + scale].filter(function(x) {
+          return x !== null;
+        }).join(" ") || "-";
+      }
+      if (!scale) return value + " " + code2;
+      var sign = value.charAt(0) === "-" ? "-" : "";
+      var digits = value.replace("-", "").padStart(scale + 1, "0");
+      return sign + digits.slice(0, digits.length - scale) + "." + digits.slice(digits.length - scale) + " " + code2;
+    }
+    function readLeg(record, id, side) {
+      var settlement = get(record, "settlement");
+      if (!isMap(settlement)) throw new Unavailable("a leg's settlement is not an object");
+      var leg = str3(get(settlement, "leg")), status3 = str3(get(settlement, "status"));
+      if (leg === null || status3 === null) throw new Unavailable("a leg's settlement has no leg and status");
+      var ref = get(settlement, "payment_ref");
+      return {
+        record: id,
+        // Where the leg's members are read: its record's settlement (section 2, money).
+        src: inRecord(id, "/record/settlement"),
+        side,
+        sealer_role: str3(get(settlement, "sealer_role")),
+        leg,
+        status: status3,
+        // Each money member: its name, as an older line says it (legAmount), and as recorded.
+        money: LEG_MONEY.filter(function(k) {
+          return own2(settlement, k);
+        }).map(function(k) {
+          return [k, legAmount(get(settlement, k)), get(settlement, k)];
+        }),
+        observed_at: str3(get(settlement, "observed_at")),
+        payment_ref: isMap(ref) ? { type: or(str3(get(ref, "type")), ""), value: or(str3(get(ref, "value")), "") } : null
+      };
+    }
+    function bookLegs(relied) {
+      return Object.keys(relied).filter(function(k) {
+        return own2(get(relied[k], "record"), "settlement");
+      }).map(function(k) {
+        return readLeg(get(relied[k], "record"), k, null);
+      });
+    }
+    function legsOf(rows, rowsState, relied) {
+      if (rowsState === "listed") {
+        var named = {};
+        rows.forEach(function(row2) {
+          row2.relied_on.forEach(function(e) {
+            named[e.record] = true;
+          });
+        });
+        Object.keys(relied).forEach(function(k) {
+          if (!own2(named, k)) throw new Unavailable("the x-deal-v1 extension's book holds a record no row relies on: " + k);
+        });
+      }
+      return rows.map(function(row2) {
+        var legs = [];
+        row2.relied_on.forEach(function(e) {
+          if (!own2(relied, e.record)) throw new Unavailable("a record a row relies on is not in the x-deal-v1 extension's book: " + e.record);
+          var record = get(get(relied, e.record), "record");
+          e.record_type = str3(get(map(get(map(get(get(relied, e.record), "payload")), EXTENSION_V1)), "record_type"));
+          if (!own2(record, "settlement")) return;
+          var leg = readLeg(record, e.record, e.side);
+          leg.side_src = e.src ? at(e.src, "/side") : null;
+          legs.push(leg);
+        });
+        return legs;
+      });
+    }
+    function buildDeal(v, audience) {
+      if (!v.verified) throw new Unavailable("the bundle did not verify");
+      var reader = new Reader3(v);
+      var sealed = reader.dealReportV1();
+      var content = sealed[1];
+      if (get(content, "profile") !== EXTENSION_V1) throw new Unavailable("the sealed report is not an x-deal-v1 report");
+      refuseRespelledNames(content);
+      Object.keys(content).forEach(function(k) {
+        if (V1_REPORT_MEMBERS.indexOf(k) < 0) throw new Unavailable("the v1 report has a member section 9 does not: " + k);
+      });
+      var cut = closedWord(V1_AUDIENCES, get(content, "audience"), "audience");
+      if (audience !== null && cut !== audience) throw new Unavailable("this copy was cut for " + cut + ", not " + audience);
+      var startRaw = map(get(content, "start"));
+      var agreementState = sourced({
+        state: closedWord(V1_START_STATES, get(startRaw, "state"), "start state"),
+        local: flag(startRaw, "local", "start local"),
+        by: optionalWord(V1_START_BY, get(startRaw, "by"), "start by")
+      }, inRecord(sealed[0], "/agent_input/start"));
+      var keep = cut === "keep";
+      if (!isMap(get(content, "report"))) throw new Unavailable("the v1 report's report text is not an object");
+      var unnamed = get(content, "rulings_unnamed");
+      if (own2(content, "rulings_unnamed") && (int(unnamed) === null || unnamed < 1)) throw new Unavailable("the v1 report's rulings_unnamed is not a positive count");
+      if (own2(content, "disputes") && (!Array.isArray(get(content, "disputes")) || !get(content, "disputes").length)) throw new Unavailable("the v1 report's disputes is not a non-empty list");
+      var rowsState = closedWord(V1_ROWS_STATES, get(content, "rows_state"), "rows_state");
+      var rawRows = get(content, "rows");
+      if (!Array.isArray(rawRows)) throw new Unavailable("the v1 report's rows is not an array");
+      var rows = rawRows.map(dealRow);
+      rows.forEach(function(row2, i) {
+        row2.src = inRecord(sealed[0], "/agent_input/rows/" + i);
+        row2.relied_on.forEach(function(e, j) {
+          e.src = inRecord(sealed[0], "/agent_input/rows/" + i + "/relied_on/" + j);
+        });
+      });
+      if (!keep) rows.forEach(function(row2) {
+        row2.relied_on.forEach(function(e) {
+          e.time = null;
+          e.named_witness = null;
+        });
+      });
+      var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)));
+      var relied = book.relied;
+      var legs = legsOf(rows, rowsState, relied);
+      rows.forEach(function(row2, i) {
+        row2.legs = legs[i];
+      });
+      var withheldLegs = rowsState === "withheld" ? bookLegs(relied) : [];
+      if (!keep) rows.concat([{ legs: withheldLegs }]).forEach(function(row2) {
+        seq(row2.legs).forEach(function(l) {
+          l.observed_at = null;
+        });
+      });
+      if (rowsState === "withheld" !== (cut === "adjudicator")) throw new Unavailable("the v1 report's rows_state is withheld exactly on an adjudicator's copy");
+      if (rowsState !== "listed" && rows.length) throw new Unavailable("the v1 report lists rows while its rows_state is " + rowsState);
+      var rests = map(get(content, "rests_on"));
+      var theirs = get(rests, "counterparty");
+      var rep = report(sealed[0], map(get(content, "report")));
+      rep.audience = cut;
+      var steps = dealSteps(v, book, keep);
+      var records = steps.map(function(s) {
+        var r = s.raw;
+        delete s.raw;
+        return keep || r === null ? r : { value: timeless(r.value), src: r.src };
+      });
+      var offer = holderOffer(steps, book, v.assurance.deal_offer);
+      return {
+        deal_id: or(str3(get(content, "deal_id")), ""),
+        audience: cut,
+        as_of: or(str3(get(content, "as_of")), ""),
+        pack_digest: str3(get(content, "pack_digest")),
+        agreement: agreementState,
+        settled: flag(content, "settled", "settled"),
+        rows_state: rowsState,
+        rows,
+        withheld_legs: withheldLegs,
+        rests_on: {
+          own_size: int(get(map(get(rests, "own")), "size")),
+          counterparty: isMap(theirs) ? { counted: int(get(theirs, "counted")), fork_at: int(get(theirs, "fork_at")) } : null,
+          // The adjudicator's copy omits these two (section 9's audience table): absent is not zero.
+          counterparty_layer: own2(rests, "counterparty_layer") ? flag(rests, "counterparty_layer", "counterparty_layer") : null,
+          witnesses: own2(rests, "witnesses") ? Array.isArray(rests.witnesses) ? rests.witnesses.length : failV1("witnesses is not an array") : null
+        },
+        report: rep,
+        bundle_digest: v.assurance.bundle_digest,
+        witnessed: v.assurance.witnesses,
+        countersignatures: v.assurance.countersignatures,
+        counterparty_half: or(str3(v.assurance.counterparty_half), null),
+        // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
+        book_witnessed: keep ? v.assurance.book_witnessed || null : null,
+        verification: v.verification,
+        report_checked: or(str3(v.assurance.report_checked), null),
+        // The top surface (#382): every record the copy carries, the holder's role as its own
+        // agreement states it, capsulectl's answer per check and the command it gave, and the
+        // copy itself for "Download proof file" (null when it cannot be written back exactly).
+        sealed_steps: steps,
+        // Every record the copy carries, once each, raw (section 2, records[]): the same collection the steps read.
+        records,
+        role: roleOf(steps),
+        parties: partiesOf(steps, str3(get(get(book.agreement, "record"), "capsule_id"))),
+        // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
+        // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
+        offer_carried: book.offer !== null,
+        checks: or(v.assurance.checks, null),
+        verify_command: or(str3(v.assurance.verify_command), null),
+        verdict: or(str3(v.assurance.verdict), null),
+        countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
+        countersigned_copy: v.assurance.countersigned_copy || null,
+        // What the holder's own offer says (section 2: item, quantity, price), each with its source.
+        item: offer === null ? null : offer.item,
+        quantity: offer === null ? null : offer.quantity,
+        price: offer === null ? null : offer.price,
+        log_id: str3(get(map(get(content, "deal_checkpoint")), "log_id")),
+        checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
+        proof_file: proofFile(v.bundle),
+        // Where each plain member above that the drawer shows as a value was read (section 2: every value has its
+        // source). These members keep their plain shape because the v0 kinds' drawer helpers share it until PR 4 of
+        // the note moves them. Rows, relied_on entries and legs carry their own (`src`). A member that only picks a
+        // pack line (settled, rows_state, the checks, the witness report) is not shown as a value and has none here.
+        sources: {
+          deal_id: inRecord(sealed[0], "/agent_input/deal_id"),
+          as_of: inRecord(sealed[0], "/agent_input/as_of"),
+          pack_digest: inRecord(sealed[0], "/agent_input/pack_digest"),
+          profile: inRecord(sealed[0], "/agent_input/profile"),
+          log_id: inRecord(sealed[0], "/agent_input/deal_checkpoint/log_id"),
+          checkpoint_size: inRecord(sealed[0], "/agent_input/deal_checkpoint/mmr_size"),
+          own_size: inRecord(sealed[0], "/agent_input/rests_on/own/size"),
+          counted: inRecord(sealed[0], "/agent_input/rests_on/counterparty/counted"),
+          fork_at: inRecord(sealed[0], "/agent_input/rests_on/counterparty/fork_at"),
+          witnesses: inRecord(sealed[0], "/agent_input/rests_on/witnesses"),
+          rows: inRecord(sealed[0], "/agent_input/rows"),
+          // The bundle's digest, which the page binds capsulectl's report to (verifier-report.ts, boundToBundle).
+          bundle_digest: { checked: "bundle_digest" },
+          // capsulectl's report as the page was given it: its verdict, and its x-deal-v1 entry's status.
+          verdict: { report: "capsulectl", path: "/verdict" },
+          report_checked: { report: "x-deal-v1", path: "/status" },
+          // capsulectl's witness time of the holder's own book (verify --stamp-proof), as its x-deal-v1 entry gives it.
+          book_witness: { report: "x-deal-v1", path: "/witnessed" },
+          // The command the page's maker gave for checking this copy (verifyCommand).
+          verify_command: { report: "verify_command" },
+          // The page's own checks: its classification of each countersignature and of the countersigned copy.
+          countersigned: { checked: "countersigned" },
+          countersigned_copy: { checked: "countersigned_copy" }
+        }
+      };
+    }
+    function timeless(record) {
+      var copy = {};
+      Object.keys(record).forEach(function(k) {
+        if (k !== "timestamp") copy[k] = record[k];
+      });
+      if (isMap(get(record, "settlement"))) {
+        copy.settlement = {};
+        Object.keys(record.settlement).forEach(function(k) {
+          if (k !== "observed_at") copy.settlement[k] = record.settlement[k];
+        });
+      }
+      return copy;
+    }
+    function holderOffer(steps, book, given) {
+      var agree2 = steps.find(function(s) {
+        return vof(s.kind) === "agree" && s.offer_ref !== null;
+      });
+      var cited = agree2 ? agree2.offer_ref : null;
+      function terms(payload) {
+        if (!isMap(payload) || cited === null || recordDigest(payload) !== cited) return null;
+        if (str3(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
+        return map(get(map(get(payload, "body")), "terms"));
+      }
+      var t = null, src = null;
+      if (book.offer !== null) {
+        var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
+        var id = str3(get(record, "capsule_id"));
+        var attested = str3(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+        var sent = Object.keys(book.offer).length === 2 && own2(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
+        t = sent ? terms(input) : null;
+        if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
+        src = function(path2) {
+          return inRecord(id, "/agent_input/body/terms" + path2);
+        };
+      } else if (isMap(given)) {
+        t = terms(given);
+        src = function(path2) {
+          return { report: "deal_offer", path: "/body/terms" + path2 };
+        };
+      }
+      if (t === null) return null;
+      var item2 = str3(get(t, "item"));
+      var minor = int(get(t, "price_minor")), currency = str3(get(t, "currency"));
+      return {
+        item: sourced(item2 !== null && item2.trim() !== "" ? item2.trim() : null, src("/item")),
+        quantity: sourced(int(get(t, "quantity")), src("/quantity")),
+        price: sourced(minor !== null && currency !== null ? { minor, currency } : null, src(""))
+      };
+    }
+    function roleOf(steps) {
+      var agree2 = steps.find(function(s) {
+        return vof(s.kind) === "agree";
+      });
+      var role = agree2 ? vof(agree2.role) : null;
+      return role === "buyer" || role === "seller" ? role : null;
+    }
+    function partiesOf(steps, agreementId) {
+      var agree2 = steps.find(function(s) {
+        return s.record === agreementId && vof(s.kind) === "agree";
+      });
+      if (!agree2 || agree2.keys === null || agree2.role === null) return null;
+      var role = vof(agree2.role);
+      if (role !== "buyer" && role !== "seller") return null;
+      if (vof(agree2.keys.holder) === null || vof(agree2.keys.other) === null) return null;
+      var list2 = [
+        { holder: true, role: agree2.role, key: agree2.keys.holder },
+        { holder: false, role: sourced(role === "buyer" ? "seller" : "buyer", agree2.role.src), key: agree2.keys.other }
+      ];
+      return list2.sort(function(a, b) {
+        return a.role.value === "buyer" ? -1 : b.role.value === "buyer" ? 1 : 0;
+      });
+    }
+    function proofFile(bundle) {
+      try {
+        return jcs2(bundle);
+      } catch (e) {
+        if (e instanceof NotCanonical) return null;
+        throw e;
+      }
+    }
+    function base64Bytes(text3) {
+      if (typeof text3 !== "string" || !/^[A-Za-z0-9_\-+/]*={0,2}$/.test(text3)) return null;
+      var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      var clean2 = text3.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+      if (clean2.length % 4 === 1) return null;
+      var out = [], bits = 0, acc = 0;
+      for (var i = 0; i < clean2.length; i++) {
+        acc = acc << 6 | alphabet.indexOf(clean2.charAt(i));
+        bits += 6;
+        if (bits >= 8) {
+          bits -= 8;
+          out.push(acc >> bits & 255);
+        }
+      }
+      return new Uint8Array(out);
+    }
+    function utf8Text(bytes) {
+      try {
+        if (typeof TextDecoder === "function") return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        return decodeURIComponent(escape(String.fromCharCode.apply(null, Array.prototype.slice.call(bytes))));
+      } catch (e) {
+        return null;
+      }
+    }
+    function attestedHeader(record, header) {
+      var attested = str3(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+      return isMap(header) && attested !== null && recordDigest(header) === attested ? header : null;
+    }
+    function committedPayload(header, payloads) {
+      var commitment = str3(seq(get(header, "payload_commitments"))[0]);
+      if (commitment === null || !HEX648.test(commitment)) return null;
+      var bytes = base64Bytes(get(payloads, commitment));
+      if (bytes === null || sha256Hex3(bytes) !== commitment) return null;
+      var text3 = utf8Text(bytes);
+      if (text3 === null) return null;
+      try {
+        var payload = JSON.parse(text3);
+        return isMap(payload) ? payload : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function sourced(value, src) {
+      return value === null || value === void 0 ? null : { value, src };
+    }
+    function inRecord(id, path2) {
+      return { record: id, path: path2 };
+    }
+    function vof(s) {
+      return s === null || s === void 0 ? null : s.value;
+    }
+    function citations2(record, header, payload) {
+      var out = [];
+      seq(get(header, "links")).forEach(function(l) {
+        if (get(l, "type") === "cites" && str3(get(l, "target")) !== null) out.push(l.target);
+      });
+      seq(get(record, "references")).forEach(function(r) {
+        if (str3(get(r, "digest")) !== null) out.push(r.digest);
+      });
+      (function walk(node) {
+        if (Array.isArray(node)) {
+          node.forEach(walk);
+          return;
+        }
+        if (!isMap(node)) return;
+        if (get(node, "type") === "deal-record" && str3(get(node, "digest")) !== null) out.push(node.digest);
+        Object.keys(node).forEach(function(k) {
+          walk(node[k]);
+        });
+      })(payload);
+      var body = map(get(map(payload), "body"));
+      var seen = str3(get(map(get(map(payload), EXTENSION_V1)), "seen"));
+      if (seen !== null) out.push(seen);
+      if (str3(get(map(get(map(payload), EXTENSION_V1)), "record_type")) === "ruling") {
+        var ids = function(node) {
+          if (typeof node === "string") out.push(node);
+          else if (isMap(node)) Object.keys(node).forEach(function(k) {
+            ids(node[k]);
+          });
+        };
+        ids(get(body, "read"));
+        ids(get(body, "sources"));
+      }
+      return out;
+    }
+    function causalOrder(steps, agreementId, keep) {
+      var byKey = {};
+      steps.forEach(function(s) {
+        byKey[s.record] = s.record;
+        if (s.payload_digest !== null) byKey[s.payload_digest] = s.record;
+      });
+      var after = {};
+      steps.forEach(function(s) {
+        after[s.record] = {};
+        s.cites.forEach(function(c) {
+          if (own2(byKey, c) && byKey[c] !== s.record) after[s.record][byKey[c]] = true;
+        });
+      });
+      var books = {};
+      steps.forEach(function(s) {
+        var n = vof(s.seq);
+        if (s.book_id !== null && n !== null) (books[s.book_id] = books[s.book_id] || []).push(s);
+      });
+      Object.keys(books).forEach(function(b) {
+        var list2 = books[b].slice().sort(function(x, y) {
+          return vof(x.seq) - vof(y.seq);
+        });
+        for (var i = 1; i < list2.length; i++) if (vof(list2[i].seq) > vof(list2[i - 1].seq)) after[list2[i].record][list2[i - 1].record] = true;
+      });
+      if (own2(after, agreementId)) {
+        after[agreementId] = {};
+        steps.forEach(function(s) {
+          if (s.record !== agreementId) after[s.record][agreementId] = true;
+        });
+      }
+      function before(x, y) {
+        if (keep) {
+          var a = vof(x.time), b = vof(y.time);
+          if (a !== b) return a === null ? 1 : b === null ? -1 : a < b ? -1 : 1;
+        }
+        return x.record < y.record ? -1 : x.record > y.record ? 1 : 0;
+      }
+      var done = {}, out = [];
+      while (out.length < steps.length) {
+        var left = steps.filter(function(s) {
+          return !own2(done, s.record);
+        });
+        var ready = left.filter(function(s) {
+          return Object.keys(after[s.record]).every(function(k) {
+            return own2(done, k);
+          });
+        });
+        var next = (ready.length ? ready : left).slice().sort(before)[0];
+        done[next.record] = true;
+        out.push(next);
+      }
+      return out;
+    }
+    function bookOf(record, agreementRecord, agreementBody) {
+      var key = str3(get(record, "key_id"));
+      if (key === null) return null;
+      if (key === str3(get(agreementRecord, "key_id"))) return "holder";
+      if (key === str3(get(agreementBody, "counterparty_key"))) return "other";
+      if (key === str3(get(map(get(agreementBody, "adjudicator")), "key_id"))) return "adjudicator";
+      return null;
+    }
+    function dealSteps(v, book, keep) {
+      var bundle = v.bundle;
+      var payloads = map(get(map(get(bundle, "extensions")), "evidencebook/payloads"));
+      var disclosures2 = map(get(bundle, "disclosures"));
+      var pairs = {}, ids = [];
+      function add3(pair2, where) {
+        var record = get(pair2, "record");
+        var id = str3(get(record, "capsule_id"));
+        if (id === null) return;
+        if (own2(pairs, id)) {
+          if (recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("the x-deal-v1 extension carries two different records under one Capsule id: " + id);
+          return;
+        }
+        pairs[id] = { pair: pair2, where };
+      }
+      var base = "/extensions/" + EXTENSION_V1 + "/book/";
+      add3(book.agreement, base + "agreement");
+      Object.keys(book.relied).forEach(function(k) {
+        add3(book.relied[k], base + "relied_on/" + k);
+      });
+      if (book.records !== null) Object.keys(book.records).forEach(function(k) {
+        add3(book.records[k], base + "records/" + k);
+      });
+      if (book.received !== null) Object.keys(book.received).forEach(function(k) {
+        add3(book.received[k], base + "received/records/" + k);
+      });
+      var bundled = {};
+      seq(get(bundle, "records")).forEach(function(record, i) {
+        if (!isMap(record)) return;
+        var id = or(str3(get(record, "capsule_id")), "");
+        if (own2(bundled, id)) return;
+        if (own2(pairs, id) && recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("a book pair's record is not the bundle's record of the same Capsule id: " + id);
+        bundled[id] = { record, where: "/records/" + i };
+        ids.push(id);
+      });
+      Object.keys(pairs).forEach(function(id) {
+        if (!own2(bundled, id)) ids.push(id);
+      });
+      var agreementId = str3(get(get(book.agreement, "record"), "capsule_id"));
+      var raw = ids.map(function(id) {
+        var pair2 = own2(pairs, id) ? pairs[id].pair : null;
+        var record = own2(bundled, id) ? bundled[id].record : get(pair2, "record");
+        var header = attestedHeader(record, pair2 ? get(pair2, "header") : get(map(get(disclosures2, id)), "agent_input"));
+        var payload = null;
+        var commitment = header !== null ? str3(seq(get(header, "payload_commitments"))[0]) : null;
+        if (header !== null) {
+          payload = pair2 && isMap(get(pair2, "payload")) && recordDigest(get(pair2, "payload")) === commitment ? get(pair2, "payload") : committedPayload(header, payloads);
+        }
+        return { id, record, header, payload, commitment, where: own2(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own2(bundled, id) };
+      });
+      var agreement = raw.find(function(r) {
+        return r.id === agreementId;
+      });
+      var agreementBody = agreement && agreement.payload !== null ? map(get(agreement.payload, "body")) : {};
+      var steps = raw.map(function(r) {
+        var id = r.id, record = r.record, header = r.header, payload = r.payload;
+        var shown2 = payload !== null;
+        var block = map(get(map(payload), EXTENSION_V1));
+        var body = map(get(map(payload), "body"));
+        var kind = shown2 ? str3(get(block, "record_type")) : null;
+        var coords = map(get(map(get(v.memberships, id)), "log_coordinates"));
+        var settlement = get(record, "settlement");
+        var at2 = shown2 ? str3(get(block, "at")) : null;
+        var leg = isMap(settlement) ? readLeg(record, id, null) : null;
+        if (leg !== null && !keep) leg.observed_at = null;
+        var names2 = map(get(body, "names"));
+        var named = ["ruling", "cancellation"].find(function(k) {
+          return isMap(get(names2, k));
+        });
+        return {
+          record: id,
+          // Where the copy holds the record: a bundle record, or a book pair of the x-deal-v1 extension.
+          src: { bundle: r.where },
+          book: sourced(bookOf(record, agreement ? agreement.record : null, agreementBody), inRecord(id, "/record/key_id")),
+          // The step's own sealed time (its block's `at`), else the record's timestamp to the second; the keep copy's only.
+          time: keep ? sourced(stepTime(at2, str3(get(record, "timestamp"))), inRecord(id, at2 !== null && validUtcTime(at2) ? "/payload/" + EXTENSION_V1 + "/at" : "/record/timestamp")) : null,
+          seq: shown2 && int(get(block, "seq")) !== null ? sourced(int(get(block, "seq")), inRecord(id, "/payload/" + EXTENSION_V1 + "/seq")) : header !== null ? sourced(int(get(header, "seq")), inRecord(id, "/header/seq")) : null,
+          // The record's leaf, from the inclusion proof the page checked (its per-record membership).
+          leaf: sourced(int(get(coords, "leaf_index")), { checked: "memberships", path: "/" + id + "/log_coordinates/leaf_index" }),
+          kind: sourced(kind, inRecord(id, "/payload/" + EXTENSION_V1 + "/record_type")),
+          shown: shown2,
+          role: shown2 ? sourced(str3(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
+          leg: sourced(leg, inRecord(id, "/record/settlement")),
+          // The settlement's money members as recorded, each shown once in its recorded asset.
+          money: isMap(settlement) ? LEG_MONEY.reduce(function(acc, k) {
+            if (isMap(get(settlement, k))) acc[k] = sourced(get(settlement, k), inRecord(id, "/record/settlement/" + k));
+            return acc;
+          }, {}) : {},
+          // Each statement with its place in the record's list (`i`), where the drawer reads it.
+          // A dispute's `statements` are not term statements but references to the statement records it cites
+          // (evidencebook xdealv1 DisputeBody, []Ref), read as `cites_statements` below (#491).
+          statements: shown2 && kind !== "dispute" ? sourced(seq(get(body, "statements")).map(function(st, i) {
+            return isMap(st) ? { row: or(str3(get(st, "row")), ""), value: optionalWordOrNull(V1_VALUES, get(st, "value")), i } : null;
+          }).filter(function(st) {
+            return st !== null;
+          }), inRecord(id, "/payload/body/statements")) : null,
+          // The statement records a dispute cites, each by its payload digest; `record` is filled below when the copy
+          // carries it, as a statement's `names` is.
+          cites_statements: shown2 && kind === "dispute" ? sourced(seq(get(body, "statements")).map(function(ref, i) {
+            return isMap(ref) ? { digest: str3(get(ref, "digest")), record: null, i } : null;
+          }).filter(function(ref) {
+            return ref !== null;
+          }), inRecord(id, "/payload/body/statements")) : null,
+          // The arrived record a statement names (evidencebook xdealv1 StatementNames): a ruling or a cancellation,
+          // by its payload digest; `record` is filled below when the copy carries it.
+          names: named !== void 0 ? sourced({ kind: named, digest: str3(get(get(names2, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
+          dispute: kind === "dispute" ? sourced({
+            kind: str3(get(body, "kind")),
+            row: str3(get(body, "row")),
+            forum: str3(get(body, "forum")),
+            adjudicator: str3(get(body, "adjudicator"))
+          }, inRecord(id, "/payload/body")) : null,
+          ruling: kind === "ruling" ? sourced({
+            row: str3(get(body, "row")),
+            against: optionalWordOrNull(V1_SIDES, get(body, "against")),
+            value: optionalWordOrNull(V1_VALUES, get(body, "value")),
+            remedy: isMap(get(body, "remedy")) ? {
+              kind: str3(get(get(body, "remedy"), "kind")),
+              amount_minor: int(get(get(body, "remedy"), "amount_minor")),
+              currency: str3(get(get(body, "remedy"), "currency")),
+              due: str3(get(get(body, "remedy"), "due"))
+            } : null,
+            final: get(body, "final") === true,
+            forum: str3(get(body, "forum"))
+          }, inRecord(id, "/payload/body")) : null,
+          act: shown2 ? sourced(str3(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
+          // The offer the sealed agreement cites (#461): its digest, read only from the agreement's sealed payload.
+          offer_ref: kind === "agree" ? str3(get(map(get(body, "offer")), "digest")) : null,
+          // The two parties' keys, as the sealed agreement states them: its own signing key (the holder's) and its
+          // counterparty_key (the other side's). Read only from the agreement itself (partiesOf).
+          keys: kind === "agree" && id === agreementId ? {
+            holder: sourced(str3(get(record, "key_id")), inRecord(id, "/record/key_id")),
+            other: sourced(str3(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key"))
+          } : null,
+          // A refund or a remedy's payment (evidencebook payment.go: `reverses`, `remedy_for`), never the deal's own payment.
+          refund: shown2 && (own2(body, "reverses") || own2(body, "remedy_for")),
+          raw: sourced(record, { bundle: r.where + (r.bundled ? "" : "/record") }),
+          payload_digest: shown2 ? recordDigest(payload) : r.commitment,
+          cites: citations2(record, header, payload),
+          book_id: header !== null ? str3(get(header, "book_id")) : null
+        };
+      });
+      var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
+      ordered.forEach(function(s) {
+        if (s.names !== null && s.names.value.digest !== null) {
+          var hit = ordered.find(function(o) {
+            return o.payload_digest === s.names.value.digest;
+          });
+          if (hit) s.names.value.record = hit.record;
+        }
+        (vof(s.cites_statements) || []).forEach(function(ref) {
+          var cited = ref.digest !== null ? ordered.find(function(o) {
+            return o.payload_digest === ref.digest;
+          }) : null;
+          if (cited) ref.record = cited.record;
+        });
+      });
+      ordered.forEach(function(s) {
+        delete s.cites;
+        delete s.book_id;
+      });
+      return ordered;
+    }
+    function stepTime(at2, timestamp) {
+      if (at2 !== null && validUtcTime(at2)) return at2;
+      var m = timestamp !== null ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?Z$/.exec(timestamp) : null;
+      return m && validUtcTime(m[1] + "Z") ? m[1] + "Z" : timestamp;
+    }
+    function optionalWordOrNull(words, value) {
+      return typeof value === "string" && words.indexOf(value) >= 0 ? value : null;
+    }
+    function reportedChecks2(verification) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      var given = entry !== void 0 ? get(entry, "checks") : null;
+      if (!isMap(given)) return null;
+      var out = {};
+      Object.keys(given).forEach(function(name) {
+        var c = map(given[name]);
+        if (typeof c.status === "string") out[name] = { status: c.status, findings: seq(c.findings).filter(function(f) {
+          return typeof f === "string";
+        }) };
+      });
+      return out;
+    }
+    function reportedEntry(verification, member) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      return entry !== void 0 ? get(entry, member) : null;
+    }
+    function reportedVerdict(verification) {
+      var v = reportedEntry(verification, "verdict");
+      return typeof v === "string" && v !== "" ? v : null;
+    }
+    function reportedCountersigned(verification) {
+      var given = reportedEntry(verification, "countersigned");
+      if (!Array.isArray(given)) return null;
+      return given.filter(isMap).map(function(c) {
+        return { kind: or(str3(get(c, "kind")), "unknown"), name: str3(get(c, "name")), at: str3(get(c, "at")) };
+      });
+    }
+    function reportedCountersignedCopy(verification) {
+      var c = map(reportedEntry(verification, "countersigned_copy"));
+      var name = str3(get(c, "name")), at2 = str3(get(c, "at")), k = get(c, "k"), n = get(c, "n");
+      if (name === null || at2 === null || !Number.isInteger(k) || !Number.isInteger(n) || k < 1 || k > n) return null;
+      return { name, at: at2, k, n, independent: get(c, "independent") === true };
+    }
+    function reportedCommand(verification) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      var command = entry !== void 0 ? get(entry, "verify_command") : null;
+      return typeof command === "string" && command !== "" ? command : null;
+    }
+    function sellerAmount(body, minorKey, at2) {
+      var minor = get(body, minorKey || "amount_minor"), currency = str3(get(body, "currency"));
+      if (typeof minor === "number" && Number.isInteger(minor) && currency) {
+        return withSrc(fact("amount", formatAmount(minor, currency), "amount"), at2 ? amountSrc(at2("/" + (minorKey || "amount_minor")), at2("/currency")) : null);
+      }
+      return null;
+    }
+    function recordTypeOf(payload) {
+      return or(str3(get(payload, "type")), str3(get(map(get(payload, EXTENSION2)), "record_type")));
+    }
+    function refDigests(payload, rel) {
+      var refs = or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"));
+      var out = [];
+      seq(refs).forEach(function(ref) {
+        ref = map(ref);
+        var digest2 = str3(get(ref, "digest"));
+        if (get(ref, "rel") === rel && digest2 !== null) out.push(digest2);
+      });
+      return out;
+    }
+    function refPointers(payload, rel) {
+      var inExtension = !truthy(get(payload, "refs"));
+      var base = inExtension ? "/agent_input/" + pointerKey(EXTENSION2) + "/refs/" : "/agent_input/refs/";
+      var out = [];
+      seq(or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"))).forEach(function(ref, i) {
+        ref = map(ref);
+        if (get(ref, "rel") === rel && str3(get(ref, "digest")) !== null) out.push(base + i + "/digest");
+      });
+      return out;
+    }
+    function commitmentPointers(body, prefix) {
+      prefix = prefix || "";
+      var out = [];
+      sortedKeys(body).forEach(function(key) {
+        var value = body[key];
+        if (key.slice(-"_commitment".length) === "_commitment") {
+          if (str3(value) !== null) out.push(prefix + "/" + pointerKey(key));
+          return;
+        }
+        out = out.concat(commitmentPointers(map(value), prefix + "/" + pointerKey(key)));
+      });
+      return out;
+    }
+    function commitmentsOf(step, body, prefix) {
+      prefix = prefix || "";
+      var out = [];
+      sortedKeys(body).forEach(function(key) {
+        var value = body[key];
+        if (key.slice(-"_commitment".length) === "_commitment") {
+          var c = str3(value);
+          if (c !== null) out.push([step, prefix + key, c]);
+          return;
+        }
+        out = out.concat(commitmentsOf(step, map(value), prefix + key + "."));
+      });
+      return out;
+    }
+    function buildSeller(v, audience) {
+      if (!sellerKindEngaged(v)) throw new Unavailable("the copy does not engage " + SELLER_KIND);
+      var role = sealedSide(v);
+      if (role !== "seller") throw new Unavailable("the copy engages " + SELLER_KIND + " and its sealed records show side " + role + ", not seller");
+      var receipt = buildReceipt(v, audience);
+      var raw = new Reader3(v).sealedReport()[1];
+      var payloads = /* @__PURE__ */ new Map();
+      receipt.steps.forEach(function(step) {
+        var payload = v.disclosed(step.capsule_id, "agent_input");
+        if (isMap(payload) && step.section !== "report") payloads.set(step.capsule_id, payload);
+      });
+      var kindOf = /* @__PURE__ */ new Map();
+      iter(get(raw, "steps")).map(map).forEach(function(entry) {
+        var cid = str3(get(entry, "capsule_id")), kind = str3(get(entry, "kind"));
+        if (cid !== null && kind !== null) kindOf.set(cid, kind);
+      });
+      var bodies = function(recordType) {
+        var out = [];
+        payloads.forEach(function(p, cid) {
+          if (recordTypeOf(p) === recordType) out.push([cid, map(get(p, "body"))]);
+        });
+        return out;
+      };
+      var withheld = function(kind) {
+        return receipt.steps.filter(function(s) {
+          return s.disclosure === "withheld" && kindOf.get(s.capsule_id) === kind;
+        }).map(function(s) {
+          return s.capsule_id;
+        });
+      };
+      var byDigest = /* @__PURE__ */ new Map();
+      var digestOfPayload = /* @__PURE__ */ new Map();
+      payloads.forEach(function(p, cid) {
+        var d = recordDigest(p);
+        digestOfPayload.set(cid, d);
+        if (d !== null) byDigest.set(d, cid);
+      });
+      var bodyAt = function(cid, path2) {
+        return inRecord(cid, "/agent_input/body" + path2);
+      };
+      var acceptances = [];
+      bodies("action-approval/v0").forEach(function(pair2) {
+        var cid = pair2[0], body = pair2[1];
+        if (get(body, "kind") !== ACCEPTANCE_KIND) return;
+        var named = str3(get(map(get(body, "proposed_action_ref")), "digest"));
+        var acceptance = {
+          step: cid,
+          channel: str3(get(body, "channel")),
+          observed_at: str3(get(body, "observed_at")),
+          offer_digest: named,
+          offer: named && byDigest.has(named) ? byDigest.get(named) : null
+        };
+        acceptance.sources = sourcesOf(acceptance, {
+          step: inRecord(cid, "/record/capsule_id"),
+          channel: bodyAt(cid, "/channel"),
+          observed_at: bodyAt(cid, "/observed_at"),
+          offer_digest: bodyAt(cid, "/proposed_action_ref/digest"),
+          // The offer whose payload digest this page computed equals the one named.
+          offer: acceptance.offer === null ? null : { derived: "ref", from: [bodyAt(cid, "/proposed_action_ref/digest"), inRecord(acceptance.offer, "/agent_input")] }
+        });
+        acceptances.push(acceptance);
+      });
+      var proposed = bodies("proposed-action/v0").filter(function(pair2) {
+        return ["offer", "commit"].indexOf(get(pair2[1], "action")) >= 0;
+      });
+      var supersededBy = /* @__PURE__ */ new Map();
+      var supersededByAt = /* @__PURE__ */ new Map();
+      proposed.forEach(function(pair2) {
+        var at2 = refPointers(payloads.get(pair2[0]), "supersedes");
+        refDigests(payloads.get(pair2[0]), "supersedes").forEach(function(d, i) {
+          var old = byDigest.get(d);
+          if (truthy(old)) {
+            supersededBy.set(old, pair2[0]);
+            supersededByAt.set(old, { derived: "ref_by", from: [inRecord(pair2[0], at2[i]), inRecord(old, "/agent_input")] });
+          }
+        });
+      });
+      var acceptedBy = /* @__PURE__ */ new Map();
+      acceptances.forEach(function(a) {
+        if (a.offer !== null) acceptedBy.set(a.offer, a.step);
+      });
+      var offers = proposed.map(function(pair2) {
+        var cid = pair2[0], body = pair2[1];
+        var supersedes = null;
+        var supersedesAt = null;
+        var refs = refDigests(payloads.get(cid), "supersedes");
+        var refsAt = refPointers(payloads.get(cid), "supersedes");
+        for (var i = 0; i < refs.length; i++) {
+          if (byDigest.has(refs[i])) {
+            supersedes = byDigest.get(refs[i]);
+            supersedesAt = { derived: "ref", from: [inRecord(cid, refsAt[i]), inRecord(supersedes, "/agent_input")] };
+            break;
+          }
+        }
+        var offer = {
+          step: cid,
+          action: pyStr(get(body, "action")),
+          amount: sellerAmount(body, null, function(path2) {
+            return bodyAt(cid, path2);
+          }),
+          digest: digestOfPayload.get(cid),
+          supersedes,
+          superseded_by: supersededBy.has(cid) ? supersededBy.get(cid) : null,
+          accepted_by: acceptedBy.has(cid) ? acceptedBy.get(cid) : null
+        };
+        offer.sources = sourcesOf(offer, {
+          step: inRecord(cid, "/record/capsule_id"),
+          action: bodyAt(cid, "/action"),
+          // This page's digest of the offer's payload (recordDigest).
+          digest: { derived: "payload_digest", from: [inRecord(cid, "/agent_input")] },
+          supersedes: supersedesAt,
+          superseded_by: supersededByAt.has(cid) ? supersededByAt.get(cid) : null,
+          accepted_by: offer.accepted_by === null ? null : { derived: "ref_by", from: [bodyAt(offer.accepted_by, "/proposed_action_ref/digest"), inRecord(cid, "/agent_input")] }
+        });
+        return offer;
+      });
+      var evidence = bodies("evidence").map(function(pair2) {
+        var e = { step: pair2[0], disclosure: "disclosed", source: str3(get(pair2[1], "source")), verified: get(pair2[1], "verified") === true };
+        e.sources = sourcesOf(e, { step: inRecord(pair2[0], "/record/capsule_id"), source: bodyAt(pair2[0], "/source"), verified: bodyAt(pair2[0], "/verified") });
+        return e;
+      }).concat(withheld("evidence").map(function(cid) {
+        return { step: cid, disclosure: "withheld", source: null, verified: null, sources: { step: inRecord(cid, "/record/capsule_id") } };
+      }));
+      var handover = { state: "not_present", step: null, facts: [] };
+      var delivered = bodies("action-outcome/v0").map(function(pair2) {
+        return [pair2[0], map(get(pair2[1], "delivered"))];
+      }).filter(function(pair2) {
+        return truthy(pair2[1]);
+      });
+      if (delivered.length) {
+        var last = delivered[delivered.length - 1];
+        var terms = last[1];
+        var deliveredAt = function(path2) {
+          return bodyAt(last[0], "/delivered" + path2);
+        };
+        var hf = ["item", "quantity"].filter(function(k) {
+          return own2(terms, k);
+        }).map(function(k) {
+          return withSrc(fact(k, pyStr(terms[k]), k === "quantity" ? "count" : "token"), deliveredAt("/" + k));
+        });
+        var price = sellerAmount(terms, "price_minor", deliveredAt);
+        if (price) hf.push(withSrc(fact("price", price.value, "amount"), price.src));
+        handover = { state: "recorded", step: last[0], facts: hf };
+      } else if (withheld("outcome").length) {
+        var wo = withheld("outcome");
+        handover = { state: "withheld", step: wo[wo.length - 1], facts: [] };
+      }
+      if (handover.step !== null) handover.sources = { step: inRecord(handover.step, "/record/capsule_id") };
+      var closes = bodies("close");
+      var outcome = closes.length ? str3(get(closes[closes.length - 1][1], "outcome")) : null;
+      var outcomeAt = closes.length ? bodyAt(closes[closes.length - 1][0], "/outcome") : null;
+      var baselines = bodies("baseline");
+      var opening = baselines.length ? baselines[0][1] : {};
+      var authorities = bodies("task-authority/v0");
+      var authorityBody = authorities.length ? authorities[0][1] : {};
+      var intent = map(get(opening, "intent"));
+      var oterms = map(get(opening, "terms"));
+      var openingId = baselines.length ? baselines[0][0] : null;
+      var it = truthy(str3(get(oterms, "item"))) ? withSrc(fact("item", oterms.item), bodyAt(openingId, "/terms/item")) : "not_present";
+      if (typeof it === "string" && truthy(str3(get(map(get(intent, "asked")), "item")))) it = withSrc(fact("item", pyStr(map(get(intent, "asked")).item)), bodyAt(openingId, "/intent/asked/item"));
+      var commits = offers.filter(function(o) {
+        return o.action === "commit";
+      });
+      var acted = bodies("action-record/v0").filter(function(pair2) {
+        return get(pair2[1], "action") === "commit";
+      });
+      var amount = "not_present";
+      var lastActed = acted.length ? acted[acted.length - 1] : null;
+      if (lastActed !== null && sellerAmount(lastActed[1])) amount = sellerAmount(lastActed[1], null, function(path2) {
+        return bodyAt(lastActed[0], path2);
+      }) || "not_present";
+      else if (commits.length && commits[commits.length - 1].amount) amount = commits[commits.length - 1].amount;
+      else if (receipt.steps.some(function(s) {
+        return kindOf.get(s.capsule_id) === "act" && s.disclosure === "withheld";
+      })) amount = "withheld";
+      var boundsSealed = truthy(or(str3(get(authorityBody, "bounds_commitment")), str3(get(intent, "bounds_commitment"))));
+      var floor;
+      if (truthy(get(raw, "bounds_openings"))) floor = "committed";
+      else if (boundsSealed || withheld("task_authority").length || withheld("open").length) floor = "withheld";
+      else floor = "not_present";
+      var isAddress = function(f) {
+        return get(map(f), "class") === "address";
+      };
+      var addressSteps = [];
+      iter(get(raw, "told")).map(map).forEach(function(t) {
+        if (!iter(get(t, "fields")).some(isAddress)) return;
+        iter(get(t, "steps")).map(str3).forEach(function(cid) {
+          if (cid !== null && kindOf.get(cid) === "disclosure") addressSteps.push(cid);
+        });
+      });
+      bodies("disclosure").forEach(function(pair2) {
+        if (iter(get(pair2[1], "fields")).some(isAddress) && addressSteps.indexOf(pair2[0]) < 0) addressSteps.push(pair2[0]);
+      });
+      var address;
+      if (addressSteps.some(function(cid) {
+        return payloads.has(cid);
+      })) address = "committed";
+      else if (addressSteps.length) address = "withheld";
+      else address = "not_present";
+      var authorityId = authorities.length ? authorities[0][0] : null;
+      var authority = [
+        truthy(get(authorityBody, "allowed_actions")) ? withSrc(fact("allowed_actions", iter(authorityBody.allowed_actions).map(pyStr).join(", ")), { derived: "join", from: [bodyAt(authorityId, "/allowed_actions")] }) : null,
+        truthy(str3(get(authorityBody, "outcome_id"))) ? withSrc(fact("outcome_id", authorityBody.outcome_id), bodyAt(authorityId, "/outcome_id")) : null
+      ].filter(function(f) {
+        return f !== null;
+      });
+      var commitments = [];
+      payloads.forEach(function(p, cid) {
+        commitments = commitments.concat(commitmentsOf(cid, map(get(p, "body"))));
+      });
+      var commitmentAt = [];
+      payloads.forEach(function(p, cid) {
+        commitmentPointers(map(get(p, "body"))).forEach(function(path2) {
+          commitmentAt.push(bodyAt(cid, path2));
+        });
+      });
+      var keys2 = distinct(receipt.steps.map(function(s) {
+        return s.key_id;
+      }).filter(truthy));
+      var seller = {
+        receipt,
+        item: truthy(opening) || !withheld("open").length ? it : "withheld",
+        amount,
+        outcome,
+        floor,
+        address,
+        authority,
+        offers,
+        acceptances,
+        evidence,
+        handover,
+        commitments,
+        keys: keys2
+      };
+      seller.sources = sourcesOf(seller, {
+        outcome: outcomeAt,
+        commitments: commitmentAt.length ? { derived: "commitments", from: commitmentAt } : null,
+        keys: keys2.length ? { derived: "distinct", from: receipt.steps.filter(function(s) {
+          return truthy(s.key_id);
+        }).map(function(s) {
+          return inRecord(s.capsule_id, "/record/key_id");
+        }) } : null
+      });
+      return seller;
+    }
+    function pyStrings(v) {
+      return seq(v).map(pyStr);
+    }
+    function pair(v) {
+      var s = pyStrings(v).concat(["", ""]);
+      return [s[0], s[1]];
+    }
+    function pyClaim(c) {
+      var o = map(c);
+      return { status: pyStr(get(o, "status")), findings: pyStrings(get(o, "findings")) };
+    }
+    function compositionOf(v) {
+      var entry = seq(map(v.context).extensions).find(function(e) {
+        return get(map(e), "kind") === COMPOSED_KIND2;
+      });
+      if (entry === void 0) return null;
+      var raw = map(get(map(entry), "composed"));
+      if (!truthy(raw)) throw new Unavailable("the page's verifier names a composed/v1 block and carries no result for it");
+      if (get(raw, "malformed") === true || !own2(raw, "composedDigest")) {
+        return {
+          status: pyStr(get(raw, "status")),
+          findings: pyStrings(get(raw, "findings")),
+          malformed: true,
+          digest_declared: "",
+          digest_recomputed: "",
+          digest_matches: false,
+          members: [],
+          observers: [],
+          closure: { status: "fail", findings: [] },
+          closure_missing: [],
+          joins: [],
+          corroboration: []
+        };
+      }
+      var digest2 = map(get(raw, "composedDigest"));
+      var closure = map(get(raw, "compositionClosure"));
+      var declared = map(get(map(get(v.bundle, "extensions")), COMPOSED_KIND2));
+      return {
+        status: pyStr(get(raw, "status")),
+        findings: pyStrings(get(raw, "findings")),
+        malformed: false,
+        digest_declared: pyStr(get(digest2, "declared")),
+        digest_recomputed: pyStr(or(get(digest2, "recomputed"), "")),
+        digest_matches: get(digest2, "matches") === true,
+        members: seq(get(raw, "members")).map(map).map(function(m) {
+          var b = get(m, "bundle");
+          var signature2 = get(m, "refusalSignature");
+          return {
+            id: pyStr(get(m, "id")),
+            observer: pyStr(get(m, "observer")),
+            outcome: pyStr(get(m, "outcome")),
+            body: pyStr(get(m, "body")),
+            digest: pyStr(get(m, "digest")),
+            findings: pyStrings(get(m, "findings")),
+            claims: isMap(b) ? [pyClaim(b.graphClosure), pyClaim(b.intervalCoverage), pyClaim(b.perRecordMembership)] : null,
+            refusal_signature: typeof signature2 === "string" ? signature2 : null,
+            report: null
+          };
+        }),
+        observers: seq(get(declared, "observers")).map(map).map(function(o) {
+          return { id: pyStr(get(o, "id")), role: pyStr(get(o, "role")), custody_domain: pyStr(get(o, "custody_domain")) };
+        }),
+        closure: pyClaim(closure),
+        closure_missing: pyStrings(get(closure, "missing")),
+        joins: seq(get(raw, "joins")).map(map).map(function(j) {
+          var derived = get(j, "derived");
+          return {
+            members: pair(get(j, "members")),
+            basis: pyStr(get(j, "basis")),
+            declared: pyStr(get(j, "declared")),
+            derived: typeof derived === "string" ? derived : null,
+            result: pyStr(get(j, "result")),
+            differences: seq(get(j, "differences")).map(map).map(function(d) {
+              return {
+                pointer: pyStr(get(d, "pointer")),
+                values: seq(get(d, "values")).map(map).map(function(x) {
+                  return { member: pyStr(get(x, "member")), resolved: get(x, "resolved") === true, value: own2(x, "value") ? x.value : null };
+                })
+              };
+            })
+          };
+        }),
+        corroboration: seq(get(raw, "corroboration")).map(map).map(function(c) {
+          var rep = get(c, "report");
+          return { members: pair(get(c, "members")), result: pyStr(get(c, "result")), reasons: pyStrings(get(c, "reasons")), report: typeof rep === "string" ? rep : null };
+        })
+      };
+    }
+    function compositionProblem(c) {
+      if (c.status !== "pass" || !c.digest_matches || c.closure.status !== "pass") return "the composition did not pass";
+      var members = c.members;
+      var copies = members.filter(function(m) {
+        return m.outcome === "artifact";
+      });
+      if (members.length !== 2 || !copies.length || members.some(function(m) {
+        return m.body !== "carried";
+      })) return "a bilateral receipt is two carried members, at least one a copy";
+      if (copies.length === 1 && members.some(function(m) {
+        return m.outcome !== "artifact" && m.outcome !== "absence" && m.outcome !== "refusal";
+      })) return "a one-sided receipt's other member is an absence or a refusal";
+      if (copies.length === 1 && c.joins.some(function(j) {
+        return j.derived !== "one_sided";
+      })) return "a one-sided composition's joins do not all derive one_sided";
+      if (members.some(function(m) {
+        return m.digest !== "reproduced";
+      })) return "a carried member's digest was not reproduced";
+      if (distinct(members.map(function(m) {
+        return m.id;
+      })).length !== 2 || distinct(members.map(function(m) {
+        return m.observer;
+      })).length !== 2) {
+        return "the two copies are not from two observers";
+      }
+      if (c.corroboration.length !== c.joins.length) return "the report does not give one corroboration result per join";
+      return null;
+    }
+    function pageMayShow(audience, cuts) {
+      if (audience === null) {
+        return Object.keys(CUTS).some(function(a) {
+          return pageMayShow(a, cuts);
+        });
+      }
+      var allowed = own2(CUTS, audience) ? CUTS[audience] : [];
+      return cuts.every(function(cut) {
+        return allowed.indexOf(cut) >= 0;
+      }) && cuts.filter(function(cut) {
+        return cut === "keep";
+      }).length <= 1;
+    }
+    function oneDeal(named) {
+      var every = [];
+      named.forEach(function(deals) {
+        deals.forEach(function(d) {
+          if (every.indexOf(d) < 0) every.push(d);
+        });
+      });
+      every.sort(codepointCompare);
+      if (named.some(function(deals) {
+        return deals.length === 0;
+      })) return ["unnamed", every];
+      if (every.length === 1) return ["agree", every];
+      return ["mismatch", every];
+    }
+    function carriedBodies(v) {
+      var block = map(get(map(get(v.bundle, "extensions")), COMPOSED_KIND2));
+      return seq(get(block, "members")).map(map).filter(function(raw) {
+        return get(raw, "outcome") === "artifact" && isMap(get(raw, "bundle"));
+      });
+    }
+    function carriedAt(v) {
+      var block = map(get(map(get(v.bundle, "extensions")), COMPOSED_KIND2));
+      var out = [];
+      seq(get(block, "members")).map(map).forEach(function(raw, i) {
+        if (get(raw, "outcome") === "artifact" && isMap(get(raw, "bundle"))) out.push("/extensions/" + pointerKey(COMPOSED_KIND2) + "/members/" + i + "/bundle");
+      });
+      return out;
+    }
+    function missingMember(v, composition) {
+      var others = composition.members.filter(function(m) {
+        return m.outcome === "absence" || m.outcome === "refusal";
+      });
+      if (others.length !== 1) return null;
+      var member = others[0];
+      var observer = composition.observers.find(function(o) {
+        return o.id === member.observer;
+      }) || null;
+      var block = map(get(map(get(v.bundle, "extensions")), COMPOSED_KIND2));
+      var raw = seq(get(block, "members")).map(map).find(function(r) {
+        return get(r, "id") === member.id;
+      }) || {};
+      if (member.outcome === "refusal") {
+        var body = map(get(raw, "refusal"));
+        var issued = str3(get(body, "issued_at")), reason = str3(get(body, "reason"));
+        if (issued === null || reason !== "policy_declined" || member.refusal_signature !== "verified") {
+          throw new Unavailable("the refusal member " + pyRepr(member.id) + " is not a verified policy_declined refusal");
+        }
+        return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [issued, issued], kind: "refusal", reason }, composition, member, observer, block, "/refusal/issued_at", "/refusal/issued_at", "/refusal/reason");
+      }
+      var win = map(get(map(get(raw, "absence")), "window"));
+      var start = str3(get(win, "from")), end = str3(get(win, "to"));
+      if (start === null || end === null) throw new Unavailable("the absence member " + pyRepr(member.id) + " carries no window");
+      return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [start, end], kind: "absence", reason: null }, composition, member, observer, block, "/absence/window/from", "/absence/window/to", null);
+    }
+    function withMissingSrc(missing, composition, member, observer, block, fromPath, toPath, reasonPath) {
+      var members = seq(get(block, "members")).map(map);
+      var ri = members.findIndex(function(r) {
+        return get(r, "id") === member.id;
+      });
+      var oi = observer ? composition.observers.indexOf(observer) : -1;
+      var at2 = function(path2) {
+        return { bundle: "/extensions/" + pointerKey(COMPOSED_KIND2) + "/members/" + ri + path2 };
+      };
+      Object.defineProperty(missing, "marks", {
+        value: {
+          start: at2(fromPath),
+          end: at2(toPath),
+          reason: reasonPath ? at2(reasonPath) : null,
+          role: oi < 0 ? null : { bundle: "/extensions/" + pointerKey(COMPOSED_KIND2) + "/observers/" + oi + "/role" },
+          outcome: { report: COMPOSED_KIND2, path: "/members/" + composition.members.indexOf(member) + "/outcome" }
+        }
+      });
+      return missing;
+    }
+    var MONTHS4 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function plainDate(value) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value);
+      if (m === null || +m[2] < 1 || +m[2] > 12) return value;
+      return MONTHS4[+m[2] - 1] + " " + +m[3] + ", " + m[1];
+    }
+    function plainTime(value) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]00:00)$/.exec(value);
+      if (m === null || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31 || +m[4] > 23 || +m[5] > 59) return value;
+      return MONTHS4[+m[2] - 1] + " " + +m[3] + ", " + m[1] + ", " + m[4] + ":" + m[5] + " UTC";
+    }
+    function utcClock2(value, minutesOnly) {
+      var m = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})(:\d{2})?(?:\.\d+)?(?:Z|[+-]00:00)$/.exec(value);
+      if (m === null) return value;
+      return m[1] + (minutesOnly ? "" : m[2] || ":00") + " UTC";
+    }
+    function localFormat() {
+      var Format = typeof Intl !== "undefined" && Intl.DateTimeFormat;
+      if (!Format) return null;
+      try {
+        return new Format(void 0, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+      } catch (e) {
+        return null;
+      }
+    }
+    function localTimes2(root3) {
+      var format = localFormat();
+      if (format === null) return;
+      Array.prototype.forEach.call(root3.querySelectorAll("[data-time]:not([data-zone=utc])"), function(node) {
+        var date = new Date(node.getAttribute("data-time"));
+        if (!isNaN(date.getTime())) node.textContent = format.format(date);
+      });
+    }
+    function twoCopyCase(dealState, joins) {
+      var agreed = joins.length > 0 && joins.every(function(jv) {
+        return jv.join.derived === "agree" && jv.join.result === "derived_matches" && !!jv.corroboration && jv.corroboration.result === "corroborating";
+      });
+      return dealState === "agree" && agreed ? "both" : "not_agreed";
+    }
+    function buildBilateral(v, env) {
+      if (!v.verified) return Promise.reject(new Unavailable("the bundle did not verify"));
+      var composition;
+      try {
+        composition = env.composition(v);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+      if (composition === null) return Promise.reject(new Unavailable("no composed/v1 result was reported for this bundle"));
+      var problem = compositionProblem(composition);
+      if (problem !== null) return Promise.reject(new Unavailable(problem));
+      var raws = carriedBodies(v);
+      var rawsAt = carriedAt(v);
+      var members = [];
+      for (var i = 0; i < raws.length; i++) {
+        var member = composition.members.find(function(m) {
+          return m.id === pyStr(get(raws[i], "id"));
+        });
+        if (!member) return Promise.reject(new Unavailable("the verifier assesses no carried bundle for a member"));
+        members.push(member);
+      }
+      return Promise.all(raws.map(function(raw, i2) {
+        return Promise.resolve().then(function() {
+          return env.memberContext(raw.bundle, members[i2].id);
+        }).then(null, function(err) {
+          throw err instanceof Unavailable ? err : new Unavailable("a carried copy could not be verified: " + (err && err.message));
+        });
+      })).then(function(contexts2) {
+        var copies = composition.members.filter(function(m) {
+          return m.outcome === "artifact";
+        }).length;
+        if (contexts2.length !== copies) throw new Unavailable("the bundle does not carry the copies its report assessed");
+        var parties = contexts2.map(function(ctx, i2) {
+          var pv = view(ctx, env);
+          var m = members[i2];
+          var observer = composition.observers.find(function(o) {
+            return o.id === m.observer;
+          }) || null;
+          var cut = copyAudience(pv);
+          if (!sellerKindEngaged(pv) && sealedSide(pv) === "seller") throw new Unavailable(m.id + " is sealed as a seller's copy and does not engage the seller kind");
+          var seller = sellerKindEngaged(pv) ? buildSeller(pv, cut) : null;
+          var party = {
+            member: m.id,
+            observer: m.observer,
+            role: observer ? observer.role : null,
+            custody_domain: observer ? observer.custody_domain : null,
+            audience: cut,
+            deals: namedDeals(pv),
+            assurance: pv.assurance,
+            receipt: buildReceipt(pv, cut),
+            seller
+          };
+          var mi = composition.members.indexOf(m), oi = composition.observers.indexOf(observer);
+          party.src = { bundle: rawsAt[i2] };
+          party.sources = sourcesOf(party, {
+            member: { report: COMPOSED_KIND2, path: "/members/" + mi + "/id" },
+            observer: { report: COMPOSED_KIND2, path: "/members/" + mi + "/observer" },
+            role: oi < 0 ? null : { bundle: "/extensions/" + pointerKey(COMPOSED_KIND2) + "/observers/" + oi + "/role" },
+            custody_domain: oi < 0 ? null : { bundle: "/extensions/" + pointerKey(COMPOSED_KIND2) + "/observers/" + oi + "/custody_domain" },
+            audience: party.receipt.report.sources.audience || null
+          });
+          return party;
+        });
+        if (!pageMayShow(env.audience, parties.map(function(p) {
+          return p.audience;
+        }))) {
+          throw new Unavailable("a page does not show copies cut for " + parties.map(function(p) {
+            return p.audience;
+          }).join(", "));
+        }
+        var deal = oneDeal(parties.map(function(p) {
+          return p.deals;
+        }));
+        var joins = composition.joins.map(function(j, i2) {
+          return { join: j, corroboration: composition.corroboration[i2] };
+        });
+        var missing = missingMember(v, composition);
+        var model = {
+          deal: deal[0] === "agree" ? deal[1][0] : null,
+          deal_state: deal[0],
+          named: deal[1],
+          parties,
+          joins,
+          composition,
+          bundle_digest: v.assurance.bundle_digest,
+          verification: v.verification,
+          case: missing !== null ? missing.kind === "refusal" ? "limit" : "one_sided" : twoCopyCase(deal[0], joins),
+          missing
+        };
+        joins.forEach(function(j, i2) {
+          j.src = { report: COMPOSED_KIND2, path: "/joins/" + i2 };
+          Object.defineProperty(j, "corroboration_src", { value: { report: COMPOSED_KIND2, path: "/corroboration/" + i2 } });
+        });
+        Object.defineProperty(model, "party_srcs", { value: rawsAt.map(function(p) {
+          return { bundle: p };
+        }) });
+        model.sources = sourcesOf(model, {
+          // The one deal every carried copy's disclosed records name (namedDeals).
+          deal: model.deal === null ? null : { derived: "one_deal", from: parties.map(function(p, i2) {
+            return { bundle: rawsAt[i2] };
+          }) },
+          bundle_digest: { checked: "bundle_digest" }
+        });
+        return model;
+      });
+    }
+    function Drawing(doc) {
+      this.doc = doc;
+    }
+    Drawing.prototype.el = function(tag, attrs, children) {
+      var node = this.doc.createElement(tag);
+      var a = attrs || {};
+      Object.keys(a).forEach(function(k) {
+        if (a[k] !== null && a[k] !== void 0) node.setAttribute(k, a[k]);
+      });
+      this.append(node, children);
+      return node;
+    };
+    Drawing.prototype.append = function(node, children) {
+      var self = this;
+      if (children === null || children === void 0) return;
+      if (Array.isArray(children)) {
+        children.forEach(function(c) {
+          self.append(node, c);
+        });
+        return;
+      }
+      node.appendChild(typeof children === "string" ? this.doc.createTextNode(children) : children);
+    };
+    Drawing.prototype.frag = function(children) {
+      var f = this.doc.createDocumentFragment();
+      this.append(f, children);
+      return f;
+    };
+    function pyRepr(s) {
+      var quote = s.indexOf("'") >= 0 && s.indexOf('"') < 0 ? '"' : "'";
+      var body = s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+      if (quote === "'") body = body.replace(/'/g, "\\'");
+      return quote + body + quote;
+    }
+    function Kit(d) {
+      this.d = d;
+    }
+    Kit.prototype.refusal = function(component, value, reason) {
+      return this.d.el("span", { class: "cv-refusal cv-badge", "data-refused": component }, [component + " refused " + pyRepr(value) + ": " + reason]);
+    };
+    Kit.prototype.section = function(title, children, level) {
+      level = level || 2;
+      if ([2, 3, 4].indexOf(level) < 0) throw new Error("section level must be 2, 3 or 4, got " + level);
+      var d = this.d;
+      return d.el("section", { class: "cv-section", "data-cv": "section" }, [
+        d.el("h" + level, { class: "cv-section__title" }, [title]),
+        d.el("div", { class: "cv-section__body" }, children)
+      ]);
+    };
+    Kit.prototype.metricGrid = function(metrics) {
+      var d = this.d;
+      var tiles = metrics.map(function(m) {
+        var parts2 = [d.el("dt", { class: "cv-metric__label" }, [m.label]), d.el("dd", { class: "cv-metric__value" }, [m.value])];
+        if (m.note) parts2.push(d.el("dd", { class: "cv-metric__note" }, [m.note]));
+        return d.el("div", { class: "cv-metric" }, parts2);
+      });
+      return d.el("div", { class: "cv-metrics-wrap", "data-cv": "metric-grid" }, [d.el("dl", { class: "cv-metrics" }, tiles)]);
+    };
+    Kit.prototype.dataTable = function(columns, rows) {
+      var d = this.d;
+      rows.forEach(function(row2, i) {
+        if (row2.length !== columns.length) throw new Error("data_table row " + i + " has " + row2.length + " cells for " + columns.length + " columns");
+      });
+      var head2 = d.el("thead", {}, [d.el("tr", {}, columns.map(function(c) {
+        return d.el("th", { scope: "col" }, [c]);
+      }))]);
+      var body = d.el("tbody", {}, rows.map(function(row2) {
+        return d.el("tr", {}, row2.map(function(cell2, i) {
+          return d.el("td", { "data-label": typeof columns[i] === "string" ? columns[i] : columns[i].textContent }, [cell2]);
+        }));
+      }));
+      return d.el("div", { class: "cv-table-wrap", "data-cv": "data-table" }, [d.el("table", { class: "cv-table" }, [head2, body])]);
+    };
+    Kit.prototype.disclosureBadge = function(state, src) {
+      if (!own2(DISCLOSURE_STATES, state)) return this.refusal("DisclosureBadge", state, "state must be one of " + Object.keys(DISCLOSURE_STATES).join(", "));
+      var entry = DISCLOSURE_STATES[state];
+      return this.d.el("span", { class: "cv-badge cv-tone--" + entry[1], "data-cv": "disclosure-badge", "data-state": state }, [VS(entry[0], src, "disclosure")]);
+    };
+    Kit.prototype.drilldown = function(summary, children, expanded) {
+      var d = this.d;
+      var attrs = { class: "cv-drilldown", "data-cv": "drilldown" };
+      if (expanded) attrs.open = "";
+      return d.el("details", attrs, [d.el("summary", {}, [summary]), d.el("div", { class: "cv-drilldown__body" }, children)]);
+    };
+    Kit.prototype.evidenceDetails = function(list2) {
+      var d = this.d, kit = this;
+      return d.el("ul", { class: "cv-evidence", "data-cv": "evidence-details" }, list2.map(function(it) {
+        var parts2 = [d.el("div", { class: "cv-evidence__head" }, [d.el("span", { class: "cv-evidence__label" }, [it.label]), kit.disclosureBadge(it.disclosure, it.disclosure_src)])];
+        if (it.media_type) parts2.push(d.el("span", { class: "cv-muted" }, [it.media_type]));
+        if (it.digest) parts2.push(d.el("span", { class: "cv-mono" }, [VS(it.digest, it.digest_src)]));
+        if (it.note) parts2.push(d.el("span", {}, [it.note]));
+        return d.el("li", { class: "cv-evidence__item" }, parts2);
+      }));
+    };
+    Kit.prototype.outcome = function(outcome, cls, src) {
+      if (!own2(VERIFICATION_OUTCOMES, outcome)) return this.refusal("VerificationDetails", outcome, "outcome must be one of " + Object.keys(VERIFICATION_OUTCOMES).join(", "));
+      var entry = VERIFICATION_OUTCOMES[outcome];
+      return this.d.el("span", { class: cls + " cv-tone--" + entry[1], "data-outcome": outcome }, [VS(entry[0], src, "outcome")]);
+    };
+    Kit.prototype.verificationDetails = function(result2) {
+      var d = this.d, kit = this;
+      var headline = d.el("div", { class: "cv-verification__outcome-row" }, [
+        kit.outcome(result2.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome")),
+        d.el("span", { class: "cv-muted" }, [VK("reported_by") + VS(result2.verifier, verSrc("/verifier"))])
+      ]);
+      var checks = result2.checks.map(function(c, i) {
+        var parts2 = [kit.outcome(c.outcome, "cv-pill", verSrc("/checks/" + i + "/outcome")), d.el("span", {}, [VS(c.name, verSrc("/checks/" + i + "/name"))])];
+        if (c.detail) parts2.push(d.el("span", { class: "cv-mono cv-muted" }, [VS(c.detail, verSrc("/checks/" + i + "/detail"))]));
+        return d.el("li", { class: "cv-check" }, parts2);
+      });
+      return d.el("div", { class: "cv-verification", "data-cv": "verification-details" }, [headline, d.el("ul", { class: "cv-checks" }, checks)]);
+    };
+    var PLACEHOLDER4 = /\{([a-z_]+)\}/g;
+    function word(key) {
+      if (sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report")) return WORDS2[key + ".report"];
+      return own2(WORDS2, key) ? WORDS2[key] : null;
+    }
+    function wText(key, values) {
+      var template = word(key);
+      if (template === null) return "[" + key + "]";
+      if (marking) return markedWord(key, template, values);
+      return template.replace(PLACEHOLDER4, function(_, name) {
+        if (!values || !own2(values, name)) throw new Error("no value for {" + name + "} in " + key);
+        return values[name];
+      });
+    }
+    function w(key, values) {
+      if (tagging !== null && word(key) !== null) return packNode(tagging, key, values);
+      return wText(key, values);
+    }
+    var tagging = null;
+    var TEXT_NODE = 3;
+    function packNode(d, key, values) {
+      var chosen = sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report") ? key + ".report" : key;
+      var template = WORDS2[chosen];
+      var node = d.el("span", { "data-src": "pack", "data-key": chosen });
+      var re = new RegExp(PLACEHOLDER4.source, "g"), last = 0, m;
+      while ((m = re.exec(template)) !== null) {
+        if (m.index > last) node.appendChild(d.doc.createTextNode(template.slice(last, m.index)));
+        if (!values || !own2(values, m[1])) throw new Error("no value for {" + m[1] + "} in " + key);
+        node.appendChild(placeholderNode(d, m[1], values[m[1]]));
+        last = re.lastIndex;
+      }
+      if (last < template.length) node.appendChild(d.doc.createTextNode(template.slice(last)));
+      return node;
+    }
+    function placeholderNode(d, name, value) {
+      var placed = value !== null && typeof value === "object" && value.nodeType === 1 && value.parentNode !== null;
+      var node = placed ? value.cloneNode(true) : value !== null && typeof value === "object" && value.nodeType === 1 && !value.hasAttribute("data-ph") ? value : d.el("span", {}, Array.isArray(value) ? value : [value === null || value === void 0 ? "" : value]);
+      node.setAttribute("data-ph", name);
+      return node;
+    }
+    var markScope = null;
+    function sourceRef(src) {
+      var ref = sourceRefIn(src);
+      return markScope !== null && marking ? "within:" + markScope + "|" + ref : ref;
+    }
+    function sourceRefIn(src) {
+      if (own2(src, "record")) return "record:" + src.record + "#" + src.path;
+      if (own2(src, "report")) return "report:" + src.report + "#" + (src.path || "");
+      if (own2(src, "checked")) return "checked:" + src.checked + "#" + (src.path || "");
+      if (own2(src, "bundle")) return "bundle:" + src.bundle;
+      if (own2(src, "pack")) return "pack:" + src.pack;
+      throw new Error("a source with no kind");
+    }
+    var FORMATS = {
+      // As recorded.
+      text: function(v) {
+        return String(v);
+      },
+      // As recorded, with surrounding white space left out.
+      trim: function(v) {
+        return String(v).trim();
+      },
+      // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
+      amount: function(v) {
+        return moneyOf(v);
+      },
+      // The other unit of a money member whose recorded unit is msat or sat (D1/D2, #556, ruled u660), said beside the
+      // recorded one in grey and never in place of it: msat beside sat, sat beside msat; "" for anything else.
+      other_unit: function(v) {
+        return otherUnitOf(v);
+      },
+      // A record id, digest or key as its short form ("record.short").
+      short: function(v) {
+        return shortText(String(v));
+      },
+      // A raw record as JSON, and the same with its time and a leg's observed time left out (timeless).
+      json: function(v) {
+        return JSON.stringify(v, null, 2);
+      },
+      json_timeless: function(v) {
+        return JSON.stringify(timeless(v), null, 2);
+      },
+      // A record's time to the second (stepTime): its sealed `at`, else its timestamp without fractions.
+      second: function(v) {
+        return stepTime(null, String(v));
+      },
+      // A money member as an older line says it (legAmount): value and asset code, scaled.
+      asset: function(v) {
+        return legAmount(v);
+      },
+      // An offer's price, from its terms ({price_minor, currency}), in the offer's own currency, never converted.
+      price: function(v) {
+        var minor = int(get(v, "price_minor")), currency = str3(get(v, "currency"));
+        return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
+      },
+      // A fixed word of the kit, by its name.
+      kit: function(v) {
+        return own2(KIT_WORDS, v) ? KIT_WORDS[v] : String(v);
+      },
+      // A record id's first sixteen characters, as the provider's table shows it.
+      prefix16: function(v) {
+        return String(v).slice(0, 16);
+      },
+      // A body member as a fact says it (token): a boolean as true or false, a whole number as digits, a list of words
+      // joined by a comma.
+      token: function(v) {
+        if (typeof v === "boolean") return v ? "true" : "false";
+        if (Array.isArray(v)) return v.map(String).join(", ");
+        return String(v);
+      },
+      // A verification outcome as the kit says it ("Verified"), and the same inside a sentence ("verified").
+      disclosure: function(v) {
+        return own2(DISCLOSURE_STATES, v) ? DISCLOSURE_STATES[v][0] : String(v);
+      },
+      outcome: function(v) {
+        return own2(VERIFICATION_OUTCOMES, v) ? VERIFICATION_OUTCOMES[v][0] : String(v);
+      },
+      outcome_lower: function(v) {
+        return own2(VERIFICATION_OUTCOMES, v) ? VERIFICATION_OUTCOMES[v][0].toLowerCase() : String(v);
+      },
+      // A UTC instant's clock to the minute ("18:56 UTC"), said beside a deadline's local time.
+      utc_minutes: function(v) {
+        return utcClock2(String(v), true);
+      },
+      // The proof file's name from the deal id ("<deal>.bundle.json"), quoted for a shell when it is not plain.
+      proof_file: function(v) {
+        var name = (v || "deal") + ".bundle.json";
+        return /^[A-Za-z0-9._-]+$/.test(name) ? name : "'" + name.replace(/'/g, "'\\''") + "'";
+      }
+    };
+    function valueNode(d, value, src, fmt6, attrs) {
+      if (!own2(FORMATS, fmt6)) throw new Error("no formatter " + fmt6);
+      return d.el("span", Object.assign({ "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": fmt6 }, attrs || {}), [FORMATS[fmt6](value)]);
+    }
+    var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+    function derivedNode(d, how, text3, srcs, attrs) {
+      if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
+      return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text3)]);
+    }
+    var marking = false;
+    var MK = { word: "\uFDD0", sep: "\uFDD1", wordEnd: "\uFDD2", ph: "\uFDD3", phEnd: "\uFDD4", val: "\uFDD5", valEnd: "\uFDD6", ptr: "\uFDD7", list: "\uFDD8", listEnd: "\uFDD9", when: "\uFDDA" };
+    var MARK_CHARS = /[\uFDD0-\uFDDB]/;
+    function stripMarks(text3) {
+      var str4 = String(text3), out = "", i = 0;
+      function skipTo(ch, times) {
+        for (var n = 0; n < times; n++) {
+          var at2 = str4.indexOf(ch, i);
+          i = at2 < 0 ? str4.length : at2 + 1;
+        }
+      }
+      while (i < str4.length) {
+        var c = str4.charAt(i++);
+        if (c === MK.word || c === MK.ph || c === MK.list) skipTo(MK.sep, 1);
+        else if (c === MK.val) skipTo(MK.sep, 3);
+        else if (c === MK.sep || c === MK.wordEnd || c === MK.phEnd || c === MK.valEnd || c === MK.listEnd || c === MK.ptr || c === MK.when) continue;
+        else out += c;
+      }
+      return out;
+    }
+    function markedWord(key, template, values, ptr, when2) {
+      var chosen = sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report") ? key + ".report" : key;
+      var re = new RegExp(PLACEHOLDER4.source, "g"), last = 0, m, body = "";
+      while ((m = re.exec(template)) !== null) {
+        body += template.slice(last, m.index);
+        if (!values || !own2(values, m[1])) throw new Error("no value for {" + m[1] + "} in " + key);
+        var v = values[m[1]];
+        body += MK.ph + m[1] + MK.sep + (v === null || v === void 0 ? "" : String(v)) + MK.phEnd;
+        last = re.lastIndex;
+      }
+      body += template.slice(last);
+      return MK.word + chosen + (ptr ? MK.ptr + sourceRef(ptr) : "") + (when2 ? MK.when + sourceRef(when2) : "") + MK.sep + body + MK.wordEnd;
+    }
+    function V(value, src, fmt6) {
+      var was = marking;
+      marking = false;
+      var text3;
+      try {
+        text3 = FORMATS[fmt6 || "text"](value);
+      } finally {
+        marking = was;
+      }
+      if (!was || !src) return text3;
+      if (src.derived !== void 0) return VD(src.derived, text3, src.from);
+      return MK.val + sourceRef(src) + MK.sep + (fmt6 || "text") + MK.sep + MK.sep + stripMarks(text3) + MK.valEnd;
+    }
+    function VD(how, text3, srcs, time2) {
+      if (!marking || !srcs || !srcs.length || srcs.some(function(x) {
+        return !x;
+      })) return String(text3);
+      return MK.val + srcs.map(sourceRef).join(" ") + MK.sep + "d:" + how + MK.sep + (time2 || "") + MK.sep + stripMarks(text3) + MK.valEnd;
+    }
+    function VS(text3, src, fmt6) {
+      if (!marking || !src || text3 === null || text3 === void 0) return text3;
+      if (src.derived !== void 0) return VD(src.derived, text3, src.from);
+      return MK.val + sourceRef(src) + MK.sep + (fmt6 || "token") + MK.sep + MK.sep + stripMarks(text3) + MK.valEnd;
+    }
+    function VL(items2, sep) {
+      if (!marking) return items2.join(sep);
+      return MK.list + sep + MK.sep + items2.join(sep) + MK.listEnd;
+    }
+    function VTW(key, values, src) {
+      var template = word(key);
+      return marking && src && template !== null ? markedWord(key, template, values || {}, src) : w(key, values);
+    }
+    var KIT_WORDS = { reported_by: " reported by ", deal_file: "deal.bundle.json" };
+    function VK(name) {
+      return marking ? MK.val + "kit:" + name + MK.sep + "kit" + MK.sep + MK.sep + KIT_WORDS[name] + MK.valEnd : KIT_WORDS[name];
+    }
+    function WW(key, values, when2) {
+      if (!marking || !when2) return w(key, values);
+      var template = word(key);
+      return template === null ? w(key, values) : markedWord(key, template, values || {}, null, when2);
+    }
+    function subSrc(src, suffix) {
+      if (!src || src.derived !== void 0 || src.path === void 0) return null;
+      var out = {};
+      Object.keys(src).forEach(function(k) {
+        out[k] = src[k];
+      });
+      out.path = src.path + suffix;
+      return out;
+    }
+    function classifiedSrc(stepId) {
+      return { derived: "classified", from: [stepId ? { checked: "disclosure", path: "/" + pointerKey(stepId) } : { checked: "viewer-state", path: "/committed" }] };
+    }
+    function disclosureSrc(cid) {
+      return { checked: "disclosure", path: "/" + pointerKey(cid) };
+    }
+    function itemSrc(it, member) {
+      if (member === "/at" && it && it.at_src) return it.at_src;
+      if (!it || !it.src) return null;
+      return it.src.derived !== void 0 ? member === "/text" ? it.src : null : subSrc(it.src, member);
+    }
+    function subSrcReplace(src, re, to) {
+      if (!src || src.derived !== void 0 || src.path === void 0) return null;
+      var out = {};
+      Object.keys(src).forEach(function(k) {
+        out[k] = src[k];
+      });
+      out.path = src.path.replace(re, to);
+      return out;
+    }
+    function entryIds(src, key, at2) {
+      return function(k) {
+        return src && key && at2 ? subSrc(src, "/" + key + at2[k]) : null;
+      };
+    }
+    function verSrc(path2) {
+      return { checked: "verification", path: path2 };
+    }
+    function VLW(items2, sepWord) {
+      if (!marking) return items2.join(sepWord);
+      return MK.list + "\0w" + MK.sep + items2.join(sepWord) + MK.listEnd;
+    }
+    function VT(prefix, value, src) {
+      var text3 = word(prefix + "." + value);
+      if (!marking || !src) return text3 !== null ? text3 : String(value);
+      return text3 === null ? V(value, src, "text") : markedWord(prefix + "." + value, text3, {}, src);
+    }
+    function VTime(at2, src) {
+      var shown2 = plainTime(at2);
+      if (!marking || at2 === "") return shown2;
+      return MK.val + (src ? sourceRef(src) : "") + MK.sep + "second" + MK.sep + (shown2 !== at2 ? at2 : "") + MK.sep + stripMarks(shown2) + MK.valEnd;
+    }
+    function parseMarks(doc, str4) {
+      var pos = 0;
+      function readTo(ch) {
+        var at2 = str4.indexOf(ch, pos);
+        var out = at2 < 0 ? str4.slice(pos) : str4.slice(pos, at2);
+        pos = at2 < 0 ? str4.length : at2 + 1;
+        return out;
+      }
+      function seq2(end) {
+        var out = [], text3 = "";
+        function flush() {
+          if (text3 !== "") {
+            out.push(doc.createTextNode(unescapeMarks(text3)));
+            text3 = "";
+          }
+        }
+        while (pos < str4.length) {
+          var ch = str4.charAt(pos);
+          if (ch === end) break;
+          if (ch === MK.word) {
+            pos++;
+            var whenAt = readTo(MK.sep).split(MK.when);
+            var head2 = whenAt[0].split(MK.ptr);
+            var kids = seq2(MK.wordEnd);
+            pos++;
+            flush();
+            var pack = doc.createElement("span");
+            pack.setAttribute("data-src", "pack");
+            pack.setAttribute("data-key", unescapeMarks(head2[0]));
+            if (head2.length > 1) pack.setAttribute("data-ptr", unescapeMarks(head2.slice(1).join(MK.ptr)));
+            if (whenAt.length > 1) pack.setAttribute("data-when", unescapeMarks(whenAt.slice(1).join(MK.when)));
+            kids.forEach(function(k) {
+              pack.appendChild(k);
+            });
+            out.push(pack);
+          } else if (ch === MK.ph) {
+            pos++;
+            var name = readTo(MK.sep);
+            var inner = seq2(MK.phEnd);
+            pos++;
+            flush();
+            var node;
+            if (inner.length === 1 && inner[0].nodeType === 1 && inner[0].hasAttribute("data-src") && !inner[0].hasAttribute("data-ph")) node = inner[0];
+            else {
+              node = doc.createElement("span");
+              inner.forEach(function(k) {
+                node.appendChild(k);
+              });
+            }
+            node.setAttribute("data-ph", unescapeMarks(name));
+            out.push(node);
+          } else if (ch === MK.val) {
+            pos++;
+            var ref = readTo(MK.sep), how = readTo(MK.sep), time2 = readTo(MK.sep), shown2 = readTo(MK.valEnd);
+            flush();
+            var v = doc.createElement("span");
+            v.setAttribute("data-src", "field");
+            v.setAttribute("data-ptr", unescapeMarks(ref));
+            if (how.indexOf("d:") === 0) v.setAttribute("data-derive", how.slice(2));
+            else v.setAttribute("data-fmt", how);
+            if (time2 !== "") v.setAttribute("data-time", unescapeMarks(time2));
+            v.appendChild(doc.createTextNode(unescapeMarks(shown2)));
+            out.push(v);
+          } else if (ch === MK.list) {
+            pos++;
+            var sep = readTo(MK.sep);
+            var items2 = seq2(MK.listEnd);
+            pos++;
+            flush();
+            var list2 = doc.createElement("span");
+            list2.setAttribute("data-src", "list");
+            if (sep === "\0w") list2.setAttribute("data-sepw", "");
+            else list2.setAttribute("data-sep", unescapeMarks(sep));
+            items2.forEach(function(k) {
+              list2.appendChild(k);
+            });
+            out.push(list2);
+          } else if (ch === MK.sep || ch === MK.wordEnd || ch === MK.phEnd || ch === MK.valEnd || ch === MK.ptr || ch === MK.listEnd || ch === MK.when) {
+            pos++;
+          } else {
+            text3 += ch;
+            pos++;
+          }
+        }
+        flush();
+        return out;
+      }
+      var nodes = seq2(null);
+      var frag = doc.createDocumentFragment();
+      nodes.forEach(function(n) {
+        frag.appendChild(n);
+      });
+      return frag;
+    }
+    function plainMarked(doc, str4) {
+      return parseMarks(doc, str4).textContent;
+    }
+    function expandMarks(doc, node) {
+      if (node.nodeType === 1) {
+        Array.prototype.slice.call(node.attributes).forEach(function(a) {
+          if (MARK_CHARS.test(a.value)) node.setAttribute(a.name, plainMarked(doc, a.value));
+        });
+      }
+      Array.prototype.slice.call(node.childNodes).forEach(function(c) {
+        if (c.nodeType === 3) {
+          if (MARK_CHARS.test(c.nodeValue)) node.replaceChild(parseMarks(doc, c.nodeValue), c);
+        } else if (c.nodeType === 1) expandMarks(doc, c);
+      });
+    }
+    function markTexts(node, how, srcs) {
+      Array.prototype.slice.call(node.childNodes).forEach(function(c) {
+        if (c.nodeType === 3) {
+          if (c.nodeValue.trim() !== "") c.nodeValue = VD(how, c.nodeValue, srcs);
+        } else if (c.nodeType === 1) markTexts(c, how, srcs);
+      });
+    }
+    var ESC = "\uFDDB";
+    function escapeMarks(text3) {
+      return text3.replace(/[\uFDD0-\uFDDB]/g, function(c) {
+        return ESC + (c.charCodeAt(0) - 64976).toString(16).toUpperCase();
+      });
+    }
+    function unescapeMarks(text3) {
+      return text3.replace(/\uFDDB([0-9A-B])/g, function(_, d) {
+        return String.fromCharCode(64976 + parseInt(d, 16));
+      });
+    }
+    function escapedCopy(v, seen) {
+      if (typeof v === "string") return MARK_CHARS.test(v) ? escapeMarks(v) : v;
+      if (v === null || typeof v !== "object") return v;
+      var proto = Object.getPrototypeOf(v);
+      if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return v;
+      if (seen.has(v)) return seen.get(v);
+      var out = Array.isArray(v) ? [] : {};
+      seen.set(v, out);
+      Object.getOwnPropertyNames(v).forEach(function(k) {
+        if (k === "length" && Array.isArray(v)) return;
+        var d = Object.getOwnPropertyDescriptor(v, k);
+        if (!("value" in d)) return;
+        Object.defineProperty(out, k, { value: k === "proof_file" ? d.value : escapedCopy(d.value, seen), enumerable: d.enumerable, writable: true, configurable: true });
+      });
+      return out;
+    }
+    function drawMarked(doc, draw) {
+      marking = true;
+      try {
+        var levels = draw();
+        levels.forEach(function(n) {
+          expandMarks(doc, n);
+        });
+        return levels;
+      } finally {
+        marking = false;
+      }
+    }
+    var drawCarrier = null;
+    function sharedCarrier(carrier) {
+      return carrier === "report" || carrier === "page";
+    }
+    var drawCore = null;
+    var drawShared = false;
+    function nameWitnesses(rootEl) {
+      var mentions = Array.prototype.slice.call(rootEl.querySelectorAll("[data-witness-mention]"));
+      var names2 = /* @__PURE__ */ new Map();
+      mentions.forEach(function(m) {
+        var n = m.getAttribute("data-witness-name");
+        if (!names2.has(n)) names2.set(n, { first: m, said: false });
+        else if (hiddenMention(names2.get(n).first) && !hiddenMention(m)) names2.get(n).first = m;
+      });
+      var doc = rootEl.ownerDocument || rootEl;
+      mentions.forEach(function(m) {
+        var seen = names2.get(m.getAttribute("data-witness-name"));
+        var ours = m.getAttribute("data-witness-own") === "true";
+        var first = seen.first === m;
+        if (m.hasAttribute("data-witness-done")) return;
+        var keep = first || names2.size > 1;
+        m.setAttribute("data-witness-done", keep ? "full" : "short");
+        if (keep) {
+          if (ours) m.appendChild(doc.createTextNode(WORDS2["receipt_page.witness.domain"]));
+          return;
+        }
+        m.replaceChildren(doc.createTextNode(WORDS2[opensText(m, doc) ? "receipt_page.witness.short_start" : "receipt_page.witness.short"]));
+      });
+    }
+    function hiddenMention(node) {
+      for (var e = node.parentNode; e && e.nodeType === 1; e = e.parentNode)
+        if (e.hasAttribute("hidden") || e.nodeName === "DETAILS" && !e.hasAttribute("open")) return true;
+      return false;
+    }
+    function opensText(node, doc) {
+      var block = node.parentNode;
+      while (block && block.nodeType === 1 && !/^(LI|P|TD|TH|DD|DT|DIV|H[1-6])$/.test(block.nodeName) && !/(^| )cv-rcpt-stamp__text( |$)/.test(block.getAttribute("class") || "")) block = block.parentNode;
+      if (!block || block.nodeType !== 1) return true;
+      var walker = doc.createTreeWalker(
+        block,
+        4
+        /* SHOW_TEXT */
+      );
+      var before = "";
+      for (var t = walker.nextNode(); t !== null; t = walker.nextNode()) {
+        if (node.contains(t)) break;
+        if (node.compareDocumentPosition(t) & 4) break;
+        before += t.nodeValue;
+      }
+      before = before.replace(/\s+$/, "");
+      return before === "" || /[.!?]$/.test(before);
+    }
+    function Drawer(doc, depth, seller) {
+      this.d = new Drawing(doc);
+      this.kit = new Kit(this.d);
+      this.depth = depth;
+      this.seller = !!seller;
+      this.carrier = drawCarrier;
+      this.core = drawCore;
+      this.utcTimes = false;
+    }
+    var P3 = Drawer.prototype;
+    P3.p = function(text3, attrs) {
+      return this.d.el("p", attrs, [text3]);
+    };
+    P3.note = function(text3, attrs) {
+      return this.d.el("p", Object.assign({ class: "cv-muted" }, attrs || {}), [text3]);
+    };
+    P3.timeEl = function(at2, src) {
+      if (marking) return VTime(at2, src);
+      var shown2 = plainTime(at2);
+      var marks = tagging !== null && src ? { "data-src": "field", "data-ptr": sourceRef(src), "data-fmt": "second" } : null;
+      if (shown2 !== at2 && this.utcTimes) return this.d.el("span", Object.assign({ "data-time": at2, "data-zone": "utc" }, marks || {}), [shown2]);
+      if (shown2 !== at2) return this.d.el("span", Object.assign({ "data-time": at2 }, marks || {}), [shown2]);
+      return marks !== null ? this.d.el("span", marks, [at2]) : at2;
+    };
+    P3.timed = function(key, at2, values, src) {
+      if (tagging !== null || marking) return w(key, Object.assign({}, values || {}, { at: this.timeEl(at2, src) }));
+      var clean2 = {};
+      Object.keys(values || {}).forEach(function(k) {
+        clean2[k] = values[k].split(TIME_MARK).join("");
+      });
+      var parts2 = w(key, Object.assign({ at: TIME_MARK }, clean2)).split(TIME_MARK);
+      if (parts2.length < 2) return parts2[0];
+      return [parts2[0], this.timeEl(at2), parts2.slice(1).join(TIME_MARK)];
+    };
+    function shortText(id) {
+      if (id.length <= SHORT_HEAD + SHORT_TAIL + 1) return id;
+      return wText("record.short", { head: id.slice(0, SHORT_HEAD), tail: id.slice(-SHORT_TAIL) });
+    }
+    P3.short = function(id) {
+      return shortText(id);
+    };
+    P3.shortId = function(id, src) {
+      return this.d.el("span", { class: "cv-mono", "data-capsule-id": id }, [src ? V(id, src, "short") : this.short(id)]);
+    };
+    P3.factValue = function(f) {
+      var d = this.d;
+      var worded = f.kind === "token" ? word("value." + f.name + "." + f.value.toLowerCase()) : null;
+      var shown2 = VS(f.value, f.src);
+      if (worded === null) return d.el("dd", { class: "cv-mono", "data-fact": f.name }, [shown2]);
+      var key = "value." + f.name + "." + f.value.toLowerCase();
+      var say2 = marking && f.src ? markedWord(key, worded, {}, f.src) : worded;
+      if (worded.toLowerCase() === f.value.toLowerCase()) return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say2]);
+      return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say2, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown2])]);
+    };
+    P3.checkedNote = function(result2) {
+      var pill = this.kit.outcome(result2.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
+      var ran = [];
+      result2.checks.forEach(function(c, i) {
+        if (c.name !== WITNESS_CHECK) ran.push({ c, i });
+      });
+      var nameSrc = function(r) {
+        return verSrc("/checks/" + r.i + "/name");
+      };
+      var said = function(r) {
+        return V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower");
+      };
+      var same3 = function(r) {
+        return r.c.outcome === ran[0].c.outcome;
+      };
+      var tested;
+      if (ran.length && ran.every(same3)) {
+        tested = ran.length > 1 ? WW("verify.checks_all", { checks: VL(ran.map(function(r) {
+          return V(r.c.name, nameSrc(r), "text");
+        }), ", "), outcome: said(ran[0]) }, verSrc("")) : WW("verify.check_one", { name: V(ran[0].c.name, nameSrc(ran[0]), "text"), outcome: said(ran[0]) }, verSrc(""));
+      } else {
+        tested = VL(ran.map(function(r) {
+          return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: said(r) }, verSrc(""));
+        }), ", ");
+      }
+      var who = V(result2.verifier, verSrc("/verifier"), "text");
+      var here = result2.verifier === VERIFIER && result2.here === true && tested;
+      var state = verSrc("");
+      var text3 = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state) : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
+      return this.d.el("p", { "data-checked": "true" }, [pill, " ", text3]);
+    };
+    P3.enumText = function(prefix, value, src) {
+      var text3 = word(prefix + "." + value);
+      if (text3 !== null) return marking && src ? VT(prefix, value, src) : text3;
+      return this.d.el("span", { class: "cv-mono", "data-unworded": prefix + "." + value }, [VS(value, src)]);
+    };
+    P3.privateBanner = function() {
+      if (sharedCarrier(this.carrier)) {
+        var shared = this.d.el("span", { class: "cv-badge" }, [w("banner.shared.label")]);
+        return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : "banner.shared.text")]);
+      }
+      var label = this.d.el("span", { class: "cv-badge" }, [w("banner.private.label")]);
+      return this.d.el("p", { class: "cv-tone--caution", "data-banner": "private" }, [label, " ", w("banner.private.text")]);
+    };
+    P3.sides = function(kase, halves, keep, line) {
+      var d = this.d;
+      var parts2 = halves.slice();
+      if (line !== false) {
+        var key = (kase === "one_sided" || kase === "limit") && (!keep || sharedCarrier(this.carrier)) ? "sides.case." + kase + ".shared" : "sides.case." + kase;
+        parts2.unshift(d.el("p", { class: "cv-sides__case cv-tone--" + CASE_TONE[kase], "data-case": kase }, [w(key)]));
+      }
+      return d.el("div", { class: "cv-sides", "data-receipt-case": kase }, parts2);
+    };
+    P3.actions = function(kase) {
+      if (sharedCarrier(this.carrier)) return null;
+      var d = this.d;
+      var items2 = [d.el("li", { class: "cv-actions__heading" }, [w("actions.heading")])].concat(ACTIONS[kase].map(function(k) {
+        return d.el("li", { "data-action": k.replace(/^actions\./, "") }, [w(k)]);
+      }));
+      return d.el("ul", { class: "cv-actions", "data-actions": "true" }, items2);
+    };
+    P3.half = function(kind, label, body, attrs) {
+      return this.d.el("div", Object.assign({ class: "cv-half cv-half--" + kind, "data-half": kind }, attrs || {}), [this.d.el("p", { class: "cv-half__label" }, [label])].concat(body));
+    };
+    P3.missingHalf = function(missing, keep) {
+      var text3;
+      var at2 = missing !== null && missing.marks ? missing.marks : {};
+      var date = function(iso, src) {
+        return VD("plain_date", plainDate(iso), src ? [src] : null);
+      };
+      if (missing === null) text3 = w("sides.missing.none");
+      else if (missing.kind === "refusal") text3 = VTW("sides.missing.refusal." + missing.reason, { date: date(missing.window[0], at2.start) }, at2.reason);
+      else text3 = WW("sides.missing.absence", { start: date(missing.window[0], at2.start), end: date(missing.window[1], at2.end) }, at2.outcome);
+      var label = keep || missing === null || missing.role === null ? w("sides.missing.heading") : VS(missing.role, at2.role);
+      var attrs = missing !== null ? { "data-outcome": missing.kind, "data-party": missing.member } : { "data-outcome": "none" };
+      return this.half("missing", label, [this.d.el("p", {}, [text3])], attrs);
+    };
+    P3.part = function(part, prefix, stepId) {
+      if (typeof part === "object" && part !== null) return prefix ? this.enumText(prefix, part.value, part.src) : VS(part.value, part.src);
+      return this.kit.disclosureBadge(part, stepId ? disclosureSrc(stepId) : { derived: "classified", from: [{ checked: "viewer-state", path: "/headline" }] });
+    };
+    P3.headline = function(model) {
+      var h = model.headline;
+      var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
+      var dealType = this.d.el("p", { "data-deal-type": "true" }, [w("l0.deal_type"), ": ", this.part(h.deal_type, "deal_type", h.part_steps && h.part_steps.deal_type)]);
+      var cards = [{ label: w("l0.item"), value: this.part(h.item, null, h.part_steps && h.part_steps.item) }];
+      if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
+      cards.push({ label: w("l0.state"), value: state });
+      return [dealType, this.kit.metricGrid(cards)];
+    };
+    P3.copyNotes = function(model, skipShared) {
+      var parts2 = [];
+      var aud = model.report.audience;
+      if (!skipShared && SHARED_AUDIENCES.indexOf(aud) >= 0) parts2.push(this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud }));
+      if (model.referee) parts2.push(this.p(w("referee.named", { referee: model.referee }), { "data-rung": "referee" }));
+      if (model.report.scope) parts2.push(this.p(tagging !== null ? this.val(model.report.scope, inRecord(model.report.capsule_id, "/agent_input/report/scope")) : VS(model.report.scope, model.report.sources && model.report.sources.scope), { "data-sealed-text": "scope" }));
+      if (model.counterparty_named) parts2 = parts2.concat(this.counterpartyNamed(model.counterparty_named));
+      if (!this.core) parts2.push(this.p(this.witness(model), { "data-rung": "witness" }));
+      if (model.counterparty_half === "verified") parts2.push(this.p(w("counterparty_half.verified"), { "data-rung": "counterparty-half" }));
+      if (model.countersign_reported) parts2 = parts2.concat(this.countersignReported(model.countersign_reported));
+      else parts2.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
+      if (model.after_yes) parts2.push(this.p(this.afterYes(model, model.after_yes), { "data-rung": "after-yes", "data-after-yes": model.after_yes.state }));
+      if (model.settlement) parts2.push(this.p(this.settlement(model.settlement), { "data-rung": "settlement", "data-settlement": model.settlement.state }));
+      if (testMoney(model)) parts2.push(this.p(w("money.test"), { class: "cv-tone--caution", "data-test-money": "true" }));
+      return parts2;
+    };
+    P3.withheldKinds = function(model) {
+      var rep = model.report;
+      if (tagging === null) {
+        return marking ? VL(rep.withheld.map(function(k, i) {
+          return VS(k, inRecord(rep.capsule_id, "/agent_input/report/withheld/" + i));
+        }), ", ") : rep.withheld.join(", ");
+      }
+      var self = this;
+      return this.joined(rep.withheld.map(function(k, i) {
+        return self.val(k, inRecord(rep.capsule_id, "/agent_input/report/withheld/" + i));
+      }), "comma");
+    };
+    P3.ownPage = function(model) {
+      return model.report.audience === "keep" && !sharedCarrier(this.carrier);
+    };
+    P3.witness = function(model) {
+      var book = this.ownPage(model) ? model.book_witnessed : null;
+      if (book) {
+        var named = tagging !== null && model.sources && model.sources.book_witness && book.witness !== null ? this.witnessMention(book, at(model.sources.book_witness, "/witness")) : book.witness;
+        if (book.status === "verified") return this.timed(book.independent === false ? "rung.book_witnessed_not_listed" : "rung.book_witnessed", book.at, { witness: named, utc: utcClock2(book.at) });
+        var bookKey = book.status === "failed" ? "rung.book_witness_failed" : "rung.book_witness_withheld";
+        return book.witness !== null ? w(bookKey + (book.independent === false ? "_named_not_listed" : "_named"), { witness: named }) : w(bookKey);
+      }
+      var state = { checked: "assurance", path: "/witnesses" };
+      if (model.witnessed === "pass") return WW("rung.witness_verified", {}, state);
+      if (model.witnessed === "fail") return WW("rung.witness_failed", {}, state);
+      if (model.witnessed === "withheld") return WW(Array.isArray(model.sealed_steps) ? model.audience === "audit" ? "deal.rung.unwitnessed.audit" : "deal.rung.unwitnessed" : "rung.unwitnessed", {}, state);
+      return WW("rung.unreported", {}, state);
+    };
+    P3.counterpartyNamed = function(named) {
+      var self = this;
+      var out = [];
+      if (named.who !== null) out.push(this.p(w("counterparty.with", { who: named.who }), { "data-rung": "counterparty", "data-counterparty": "checked" }));
+      if (named.unchecked) out.push(this.p(w("counterparty.unchecked"), { class: "cv-tone--caution", "data-rung": "counterparty", "data-counterparty": "unchecked" }));
+      named.accepted.forEach(function(a) {
+        if (a.text !== null) out.push(self.p(w("accepted.words", { text: a.text }), { "data-rung": "accepted", "data-accepted": a.step }));
+        else out.push(self.p(w("accepted.unchecked"), { class: "cv-tone--caution", "data-rung": "accepted", "data-accepted": "unchecked" }));
+      });
+      return out;
+    };
+    P3.afterYes = function(model, yes) {
+      var side = model.report.audience === "keep" && !sharedCarrier(this.carrier) ? "own" : "shared";
+      var who = w("after_yes.who." + side), their = w("after_yes.their." + side), giver = w("after_yes.giver." + side);
+      var act = function() {
+        var step = stepIn(model, yes.act.step);
+        if (step !== null && step.line) return "\u201C" + step.line + "\u201D";
+        return yes.act.action !== null ? w("after_yes.act.named", { action: yes.act.action }) : w("after_yes.act.unnamed");
+      };
+      var text3;
+      if (yes.state === "failed") text3 = w("after_yes.failed." + yes.why, { who, act: act() });
+      else if (yes.state === "missing") text3 = w("after_yes.missing", { who, act: act() });
+      else text3 = w("after_yes." + yes.state, { who });
+      var said = yes.approvers.map(function(a) {
+        return w("after_yes.approver." + a, { who, their, giver });
+      });
+      return said.length ? text3 + w("after_yes.approvers", { list: said.join("; ") }) : text3;
+    };
+    P3.settlement = function(line) {
+      if (line.state === "missing") {
+        return line.rail === "card" ? w("settlement.card") : w("settlement.missing", { rail: line.rail.replace(/_/g, " ") });
+      }
+      var text3 = w(["x402", "other"].indexOf(line.state) >= 0 ? "settlement." + line.state : "settlement.lightning." + line.state);
+      return line.band ? text3 + w("settlement.size", { band: bandLabel(line.band) }) : text3;
+    };
+    P3.countersign = function(model) {
+      if (model.countersigned_copy) {
+        var copy = this.countersigned(model);
+        if ((copy.state === "filled" || copy.state === "partial") && copy.words) {
+          return this.timed("deal.stamp.countersigned." + copy.words, copy.at, { signer: copy.signer, k: copy.k, n: copy.n }, copy.at_src);
+        }
+      }
+      if (!model.countersignatures.length) return w(model.counterparty_half === "verified" ? "countersign.none.two_sided" : Array.isArray(model.sealed_steps) ? "deal.countersign.none" : "countersign.none");
+      var self = this;
+      var statuses = tagging === null ? model.countersignatures.join(", ") : this.joined(model.countersignatures.map(function(st, i) {
+        return self.val(st, { checked: "countersignatures", path: "/" + i + "/status" });
+      }), "comma");
+      return w("countersign.some", { statuses });
+    };
+    P3.countersignReported = function(rung) {
+      var self = this;
+      return rung.entries.map(function(e) {
+        var text3;
+        if (e.state === "resolved") {
+          var checks = e.checks.map(function(c) {
+            return c.name + ": " + c.result;
+          }).join(", ");
+          text3 = w("countersign.reported.resolved", { name: e.signer_name, directory: rung.directory, checks: checks ? w("countersign.reported.checks", { checks }) : "" });
+        } else if (e.state === "unresolved_signer") {
+          text3 = w("countersign.reported.unresolved_signer", { directory: rung.directory, key: e.key_id.length > 16 ? e.key_id.slice(0, 16) + "\u2026" : e.key_id });
+        } else {
+          text3 = w("countersign.reported." + e.state);
+        }
+        if (e.receipt !== null && e.state !== "not_independent" && e.state !== "unverified") text3 += w("countersign.reported.receipt." + e.receipt);
+        var attrs = { "data-rung": "countersign", "data-countersign": e.state };
+        if (e.state === "not_independent") attrs["class"] = "cv-tone--caution";
+        return self.p(text3, attrs);
+      });
+    };
+    P3.logText = function(log, src) {
+      return log ? w("step.log", { seq: V(log.seq, subSrc(src, "/seq"), "text"), leaf: V(log.leaf_index, subSrc(src, "/leaf_index"), "text"), log: V(log.log_id, subSrc(src, "/log_id"), "text") }) : w("step.no_log");
+    };
+    P3.factLabel = function(name) {
+      if (this.seller) {
+        var worded = word("seller.fact." + name);
+        if (truthy(worded)) return w("seller.fact." + name);
+      }
+      return w("fact." + name);
+    };
+    P3.step = function(step, testMoneyOnly) {
+      var d = this.d, self = this;
+      var S = step.sources || {};
+      var label = step.n !== null && step.at ? this.timed("step.position", step.at, { n: VS(String(step.n), S.n) }, S.at) : w("step.unnumbered");
+      var parts2 = [this.kit.evidenceDetails([{ label, disclosure: step.disclosure, disclosure_src: disclosureSrc(step.capsule_id), digest: step.capsule_id, digest_src: S.capsule_id, media_type: "", note: this.logText(step.log, S.log) }])];
+      if (step.line) parts2.push(this.p(w("step.line", { text: VS(step.line, S.line) }), { "data-sealed-text": "step-line" }));
+      if (step.disclosure === "disclosed") {
+        var list2 = step.facts.filter(function(f) {
+          return !(testMoneyOnly && isRail(f));
+        }).map(function(f) {
+          return [d.el("dt", {}, [self.factLabel(f.name)]), self.factValue(f)];
+        });
+        if (step.record_type) list2.unshift([d.el("dt", {}, [w("step.type")]), d.el("dd", { class: "cv-mono", "data-fact": "record_type" }, [VS(step.record_type, S.record_type)])]);
+        parts2.push(d.el("dl", { "data-facts": "true" }, list2));
+      }
+      var attrs = { "data-record": step.capsule_id, "data-disclosure": step.disclosure };
+      if (step.log) attrs["data-log"] = step.log.log_id + ":" + step.log.seq + ":" + step.log.leaf_index;
+      return d.el("div", attrs, parts2);
+    };
+    P3.steps = function(model, ids, idAt) {
+      var d = this.d, kit = this.kit, self = this;
+      return d.el("ol", {}, ids.map(function(cid, k) {
+        var step = stepIn(model, cid);
+        if (step === null) return d.el("li", {}, [kit.disclosureBadge("not_present", disclosureSrc(cid)), " ", d.el("span", { class: "cv-mono" }, [VS(cid, idAt ? idAt(k) : null)])]);
+        var S = step.sources || {};
+        var line = step.line ? VS(step.line, S.line) : "";
+        var at2 = step.at ? [self.timeEl(step.at, S.at), " \xB7 "] : "";
+        return d.el("li", { "data-step": cid }, [kit.disclosureBadge(step.disclosure, disclosureSrc(cid)), " ", d.el("span", {}, [at2, line])]);
+      }));
+    };
+    P3.item = function(model, it, prefix) {
+      var shown2 = VS(it.text, itemSrc(it, "/text"));
+      var text3 = it.at ? [prefix || "", this.timeEl(it.at, itemSrc(it, "/at")), " \xB7 ", shown2] : [prefix || "", shown2];
+      if (it.flagged) text3 = ["\u26A0\uFE0F ", text3];
+      if (!it.steps.length) return this.p(text3, { "data-sealed-text": "item" });
+      return this.d.el("div", { "data-item": "true" }, [
+        this.p(text3, { "data-sealed-text": "item" }),
+        this.kit.section(w("steps.summary"), [this.steps(model, it.steps, it.ids_at || entryIds(it.src, it.steps_key, it.steps_at))], 4)
+      ]);
+    };
+    P3.authoritySealed = function(model, authority) {
+      var self = this, kit = this.kit;
+      var body = [this.note(w("authority.sealed"))];
+      var aSrc = model.sources && model.sources.authority_sealed;
+      if (authority.order !== null) body.push(this.note(VS(authority.order, aSrc ? subSrcReplace(aSrc, /\/authority$/, "/authority_order") : null), { "data-sealed-text": "authority-order" }));
+      authority.blocks.forEach(function(b, bi) {
+        var layers = b.layers.map(function(l, li) {
+          var at2 = aSrc ? subSrc(aSrc, "/" + bi + "/layers/" + li) : null;
+          var entry = item(l.text, l.step !== null ? [l.step] : [], l.at, !b.covered && l.layer === "action");
+          if (at2) entry.src = at2;
+          var line = self.item(model, entry);
+          if (l.note === null) return line;
+          return [line, self.note(VS(l.note, at2 ? subSrc(at2, "/note") : null), { "data-sealed-text": "authority-note" })];
+        });
+        var head2 = b.covered ? [] : [self.p(w("authority.uncovered"), { class: "cv-tone--caution", "data-authority-uncovered": b.step || "" })];
+        var action = VS(b.action, aSrc ? subSrc(aSrc, "/" + bi + "/action") : null);
+        var block = kit.section(b.covered ? action : "\u26A0\uFE0F " + action, head2.concat(layers), 3);
+        block.setAttribute("data-authority-block", b.covered ? "covered" : "uncovered");
+        body.push(block);
+      });
+      var section = kit.section(w("section.authority"), body);
+      section.setAttribute("data-authority", "sealed");
+      return section;
+    };
+    P3.sectionSteps = function(model, section) {
+      var self = this;
+      var testMoneyOnly = testMoney(model);
+      return model.steps.filter(function(s) {
+        return s.section === section;
+      }).map(function(s) {
+        return self.step(s, testMoneyOnly);
+      });
+    };
+    P3.committed = function(c, prefix) {
+      if (c.state === "opened" && c.text !== null) {
+        var label = "";
+        if (c.label) {
+          var worded = word("class." + c.label);
+          label = truthy(worded) ? VT("class", c.label, c.sources && c.sources.label) + ": " : "";
+        }
+        return [
+          this.d.el("p", { "data-committed": prefix, "data-state": "opened" }, [label + "\u201C" + VS(c.text, c.sources && c.sources.text) + "\u201D"]),
+          this.note(w(prefix + ".opened"))
+        ];
+      }
+      if (c.state === "committed") {
+        return [this.kit.disclosureBadge("committed", classifiedSrc(c.step)), this.note(w(prefix + ".committed"), { "data-committed": prefix, "data-state": "committed" })];
+      }
+      if (c.state === "withheld" || c.state === "not_present") {
+        return [this.kit.disclosureBadge(c.state, classifiedSrc(c.step)), this.note(w(prefix + "." + c.state), { "data-committed": prefix, "data-state": c.state })];
+      }
+      return this.p(w(prefix + ".mismatch"), { "data-committed": prefix, "data-state": "mismatch" });
+    };
+    P3.claims = function(keys2) {
+      var d = this.d;
+      return [
+        d.el("ul", {}, keys2.map(function(k) {
+          return d.el("li", { "data-claim": k }, [w(k)]);
+        })),
+        this.note(w("claims.scope"))
+      ];
+    };
+    P3.deadlineList = function(deadlines) {
+      var d = this.d;
+      return d.el("ul", {}, deadlines.map(function(x) {
+        return d.el("li", { "data-flagged": x.flagged ? "true" : "false" }, [VS(x.text, x.src)]);
+      }));
+    };
+    P3.producer = function(model) {
+      var ns = model.producer_names;
+      return model.report_checked === null && ns.length === 1 && ns[0] !== null ? ns[0] : w("provenance.the_producer");
+    };
+    P3.sealedNote = function(model) {
+      var state = { checked: "report-state", path: "" };
+      if (model.report_checked === null) return this.note(WW("summary.sealed", { producer: this.producer(model) }, state), { "data-sealed": "x-deal-v0" });
+      if (model.report_checked_here === true && model.report_checked === "pass") return this.note(WW("summary.standalone.here", {}, state), { "data-sealed": "x-deal-report", "data-checked-here": "true" });
+      return this.note(WW("summary.standalone", { status: V(model.report_checked, model.sources && model.sources.report_checked, "text") }, state), { "data-sealed": "x-deal-report" });
+    };
+    P3.journeyLabel = function(move) {
+      var template = word(move.key);
+      if (template === null) return "";
+      var facts2 = {};
+      move.facts.forEach(function(pair2) {
+        facts2[pair2[0]] = pair2[1];
+      });
+      var values = {};
+      Object.keys(facts2).forEach(function(name) {
+        if (name !== "detail") values[name] = facts2[name];
+      });
+      if (own2(facts2, "reason")) {
+        var reason = facts2.reason === "other" ? own2(facts2, "detail") ? facts2.detail : null : word("journey.reason." + facts2.reason) || "";
+        delete values.reason;
+        if (reason !== null) values.reason = reason;
+      }
+      if (move.classes !== null) {
+        var named = move.classes.map(function(c) {
+          return word("class." + c) || c.replace(/_/g, " ");
+        });
+        values.classes = named.length < 2 ? named.join("") : named.slice(0, -1).join(", ") + " and " + named[named.length - 1];
+      }
+      var missing = false;
+      template.replace(PLACEHOLDER4, function(_, name) {
+        if (!own2(values, name)) missing = true;
+        return "";
+      });
+      if (missing) return "";
+      return template.replace(PLACEHOLDER4, function(_, name) {
+        return values[name];
+      }).replace(/\s*\(\s*\)/g, "").replace(/\s+\)/g, ")");
+    };
+    P3.journey = function(model) {
+      var r = model.report, self = this;
+      if (SHARED_AUDIENCES.indexOf(r.audience) >= 0 || !r.journey.length) return [];
+      var rows = [];
+      var said = null;
+      r.journey.forEach(function(move) {
+        var step = move.step ? model.steps.find(function(s) {
+          return s.capsule_id === move.step;
+        }) || null : null;
+        var when2 = step !== null && step.disclosure === "disclosed" ? step.at : null;
+        var shown2 = when2 && when2 !== said ? when2 : null;
+        said = when2 || said;
+        var mover = word("journey_by." + move.by) || w("journey_by.unknown");
+        var label = self.journeyLabel(move);
+        var entry = item(label ? mover + " \xB7 " + label : mover, move.step ? [move.step] : [], shown2, false);
+        if (move.src) entry.src = { derived: "journey_line", from: [move.src] };
+        if (shown2 && step !== null && step.sources) entry.at_src = step.sources.at;
+        rows.push(self.item(model, entry));
+      });
+      return [this.kit.section(w("section.journey"), rows.concat([this.note(w("journey_note"))]))];
+    };
+    P3.l1 = function(model) {
+      var d = this.d, kit = this.kit, self = this;
+      var r = model.report;
+      var out = [this.sealedNote(model)];
+      out.push(kit.section(w("section.authorized"), [this.committed(model.asked, "asked"), this.sectionSteps(model, "authorized")]));
+      if (model.authority_sealed) out.push(this.authoritySealed(model, model.authority_sealed));
+      out = out.concat(this.journey(model));
+      out.push(kit.section(w("section.proposed"), this.sectionSteps(model, "proposed")));
+      out.push(kit.section(w("section.approved"), this.sectionSteps(model, "approved")));
+      out.push(kit.section(w("section.merchant"), this.merchant(model)));
+      var acted = [this.note(w("summary.lines", { producer: this.producer(model) }))];
+      var did = r.did.map(function(i) {
+        return self.item(model, i);
+      });
+      acted = acted.concat(did.length ? did : [this.note(w("acted.nothing"))]);
+      if (r.money) acted.push(this.p(VS(r.money, r.sources && r.sources.money), { "data-sealed-text": "money" }));
+      acted = acted.concat(this.sectionSteps(model, "acted"));
+      if (r.did_line) acted.push(this.note(VS(r.did_line, r.sources && r.sources.did_line), { "data-sealed-text": "did-line" }));
+      out.push(kit.section(w("section.acted"), acted));
+      if (r.lifecycle) {
+        var life = [this.p(VS(r.lifecycle, r.sources && r.sources.lifecycle), { "data-sealed-text": "lifecycle" })];
+        r.later.forEach(function(i) {
+          var later = item(self.timed("lifecycle.later", i.at || "", { text: VS(i.text, itemSrc(i, "/text")) }, i.at ? itemSrc(i, "/at") : null), i.steps);
+          later.ids_at = entryIds(i.src, i.steps_key, i.steps_at);
+          life.push(self.item(model, later));
+        });
+        if (r.may_change && r.as_of) life.push(this.note(this.timed("lifecycle.as_of", r.as_of, { text: VS(r.may_change, r.sources && r.sources.may_change) }, r.sources && r.sources.as_of), { "data-sealed-text": "may-change" }));
+        out.push(kit.section(w("section.lifecycle"), life));
+      }
+      if (model.statements.length) {
+        var heading = ["keep"].concat(SHARED_AUDIENCES).indexOf(r.audience) >= 0 ? "section.statements." + r.audience : "section.statements.keep";
+        out.push(kit.section(w(heading), [model.statements.map(function(c) {
+          return self.committed(c, "statement");
+        }), this.sectionSteps(model, "statements")]));
+      }
+      var toldItems = r.told.map(function(i) {
+        return self.item(model, i);
+      });
+      out.push(kit.section(w("section.told"), [toldItems.length ? toldItems : [this.note(w("told.none"))], this.note(w("told.note"))]));
+      if (r.deadlines.length) {
+        var extra = r.deadline_note ? [this.note(VS(r.deadline_note, r.sources && r.sources.deadline_note))] : [];
+        out.push(kit.section(w("section.deadlines"), [this.deadlineList(r.deadlines), extra]));
+      }
+      r.cancellations.forEach(function(c) {
+        var shows = kit.section(w("cancellation.shows"), [
+          d.el("ul", {}, c.proven.map(function(p, pi) {
+            return d.el("li", {}, [VS(p, subSrc(c.src, "/proven" + (c.proven_at ? c.proven_at[pi] : "/" + pi)))]);
+          })),
+          kit.section(w("cancellation.not_shows"), [d.el("ul", {}, c.not_proven.map(function(p, pi) {
+            return d.el("li", {}, [VS(p, subSrc(c.src, "/not_proven" + (c.not_proven_at ? c.not_proven_at[pi] : "/" + pi)))]);
+          }))], 4),
+          self.steps(model, c.steps, entryIds(c.src, "steps", c.steps_at))
+        ], 3);
+        out.push(kit.section(w("section.cancellation"), [shows]));
+      });
+      if (!r.agent_anomalies.length && !r.counterparty_anomalies.length) {
+        out.push(kit.section(w("section.anomalies"), [this.note(w("anomalies.none"))]));
+      } else {
+        var anomalies = [["agent", r.agent_anomalies], ["counterparty", r.counterparty_anomalies]].map(function(pair2) {
+          var body = pair2[1].map(function(i) {
+            return self.item(model, i);
+          });
+          return kit.section(w("anomalies." + pair2[0]), body.length ? body : [self.note(w("anomalies.none"))], 3);
+        });
+        out.push(kit.section(w("section.anomalies"), anomalies));
+      }
+      var other = this.sectionSteps(model, "other");
+      if (other.length) out.push(kit.section(w("section.other"), other));
+      var keys2 = ["claims.tamper", "claims.reported", "claims.merchant"];
+      if (model.steps.some(function(s) {
+        return s.disclosure === "withheld";
+      })) keys2.push("claims.withheld");
+      out.push(kit.section(w("section.claims"), this.claims(keys2)));
+      return out;
+    };
+    P3.merchant = function(model) {
+      var d = this.d, kit = this.kit, self = this;
+      var r = model.report;
+      if (!r.merchant.length) return [this.note(w("merchant.none"))];
+      var out = [this.note(w("merchant.intro", { producer: this.producer(model) }))];
+      if (r.email_scope) out.push(this.p(VS(r.email_scope, r.sources && r.sources.email_scope), { "data-sealed-text": "email-scope" }));
+      r.merchant.forEach(function(m) {
+        var rows = m.rows.map(function(row2) {
+          var label = row2[0] === "approved" && m.approved_basis ? w("merchant.approved_basis", { basis: VS(m.approved_basis, subSrc(m.src, "/approved_basis")) }) : w("merchant." + row2[0]);
+          return [label, row2[0] === "items" ? VD("join_dot", row2[1], m.src ? [subSrc(m.src, "/items")] : null) : VS(row2[1], subSrc(m.src, "/" + row2[0]))];
+        });
+        var body = [
+          self.p(w("merchant.signature", { text: VS(m.merchant_says, subSrc(m.src, "/merchant_says")) }), { "data-merchant-verified": m.verified ? "true" : "false" }),
+          self.note(w("merchant.seal", { text: VS(m.we_say, subSrc(m.src, "/we_say")) }))
+        ];
+        if (m.key_supplied) body.push(self.p(w("merchant.key_supplied")));
+        if (rows.length) body.push(d.el("dl", {}, rows.map(function(row2) {
+          return [d.el("dt", {}, [row2[0]]), d.el("dd", {}, [row2[1]])];
+        })));
+        body.push(self.steps(model, m.steps, entryIds(m.src, "steps", m.steps_at)));
+        var title = m.order_id ? w("merchant.order", { order: VS(m.order_id, subSrc(m.src, "/order_id")) }) : w("merchant.email");
+        out.push(kit.section(title, body, 3));
+      });
+      return out;
+    };
+    P3.l2 = function(model) {
+      var d = this.d, kit = this.kit, self = this;
+      var out = this.core ? [] : [kit.verificationDetails(model.verification)];
+      if (model.bundle_digest) {
+        out.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [VS(model.bundle_digest, model.sources.bundle_digest)])]));
+      }
+      var rows = model.steps.map(function(s) {
+        var S = s.sources || {};
+        var position = s.n !== null ? VS(String(s.n), S.n) : s.section === "report" ? w("records.report") : "";
+        return [position, s.record_type ? VS(s.record_type, S.record_type) : w("records.unknown"), kit.disclosureBadge(s.disclosure, disclosureSrc(s.capsule_id)), self.logText(s.log, S.log), self.shortId(s.capsule_id, S.capsule_id)];
+      });
+      out.push(kit.section(w("section.records"), [
+        kit.dataTable([w("records.step"), w("records.kind"), w("records.disclosure"), w("records.log"), w("records.id")], rows)
+      ], 3));
+      var producerSrc = model.sources.producers;
+      var producers = VLW(model.producers.map(function(p) {
+        return p !== null ? VS(p, producerSrc) : w("provenance.unrecorded");
+      }), w("provenance.then"));
+      var prov = [this.note(w("provenance.by", { producers }), { "data-provenance": "true" })];
+      if (model.report.instructions) prov.push(this.note(VS(model.report.instructions, model.report.sources && model.report.sources.instructions), { "data-sealed-text": "instructions" }));
+      prov.push(this.note(w("wording.provenance", { id: V(PACK.id, { pack: "id" }, "text"), sha: PACK.sha256 ? V(PACK.sha256, { pack: "sha256" }, "text") : "-" })));
+      out.push(kit.section(w("section.provenance"), prov, 3));
+      return out;
+    };
+    P3.levels = function(model) {
+      var l1Open = this.depth === "L1" || this.depth === "L2";
+      return {
+        headline: this.d.el("div", { "data-headline": "true" }, this.headline(model)),
+        notes: this.copyNotes(model),
+        l1: this.l1(model),
+        l2: this.l2(model),
+        l1_open: l1Open,
+        l2_open: this.depth === "L2"
+      };
+    };
+    P3.audienceKey = function(prefix, model) {
+      var audience = model.receipt.report.audience;
+      return prefix + "." + (["keep"].concat(SHARED_AUDIENCES).indexOf(audience) >= 0 ? audience : "keep");
+    };
+    P3.n = function(model, step) {
+      var found = step ? stepIn(model.receipt, step) : null;
+      return found !== null && found.n !== null ? VS(String(found.n), found.sources && found.sources.n) : "-";
+    };
+    P3.withheldRow = function(state, key, attr) {
+      return this.d.el("p", { "data-seller": attr, "data-state": state }, [this.kit.disclosureBadge(state, { derived: "classified", from: [{ checked: "viewer-state", path: "/" + attr }] }), " ", this.d.el("span", {}, [w(key + "." + state)])]);
+    };
+    P3.handoverText = function(h) {
+      if (h.state === "recorded") return w("seller.handover.seller_observed");
+      if (h.state === "withheld") return this.kit.disclosureBadge("withheld", { derived: "classified", from: [{ checked: "viewer-state", path: "/handover" }] });
+      return w("seller.handover.none");
+    };
+    P3.sellerHeadline = function(model) {
+      var d = this.d;
+      var state;
+      if (model.outcome) state = this.enumText("seller.outcome", model.outcome, model.sources && model.sources.outcome);
+      else if (model.receipt.report.state) state = this.enumText("state", model.receipt.report.state, model.receipt.headline.sources && model.receipt.headline.sources.state);
+      else state = w("l0.state.missing");
+      var grid = this.kit.metricGrid([
+        { label: w("seller.l0.item"), value: this.part(model.item) },
+        { label: w("seller.l0.amount"), value: this.part(model.amount) },
+        { label: w("l0.state"), value: state }
+      ]);
+      var payment = d.el("p", { "data-seller-line": "payment" }, [w("seller.l0.payment"), ": ", this.sellerPayment(model.receipt.settlement)]);
+      var handover = d.el("p", { "data-seller-line": "handover" }, [
+        w("seller.l0.handover"),
+        ": ",
+        d.el("span", { "data-handover": model.handover.state }, [this.handoverText(model.handover)])
+      ]);
+      return [grid, payment, handover];
+    };
+    P3.sellerPayment = function(line) {
+      return settledLine(line) ? w("seller.payment.settled." + line.state) : w("seller.payment.not_recorded");
+    };
+    P3.sellerNotes = function(model) {
+      var audience = model.receipt.report.audience;
+      var notes = this.copyNotes(model.receipt);
+      if (SHARED_AUDIENCES.indexOf(audience) >= 0) notes[0] = this.p(w("seller.shared." + audience), { "data-shared": audience });
+      return notes;
+    };
+    P3.leftOut = function(model) {
+      var audience = model.receipt.report.audience;
+      if (SHARED_AUDIENCES.indexOf(audience) < 0) return [];
+      var kinds = this.withheldKinds(model.receipt);
+      return [this.kit.section(w("seller.section.left_out"), [this.p(w("shared." + audience, { kinds }), { "data-left-out": audience })])];
+    };
+    P3.sellerL1 = function(model) {
+      var d = this.d, kit = this.kit, self = this;
+      var r = model.receipt;
+      var out = [this.sealedNote(r)].concat(this.leftOut(model));
+      var authorised = [this.committed(r.asked, "seller.asked")];
+      if (model.authority.length) {
+        authorised.push(d.el("dl", {}, model.authority.map(function(f) {
+          return [d.el("dt", {}, [w("seller.fact." + f.name)]), d.el("dd", { class: "cv-mono", "data-fact": f.name }, [VS(f.value, f.src)])];
+        })));
+      }
+      authorised.push(this.withheldRow(model.floor, "seller.floor", "floor"));
+      authorised = authorised.concat(this.sectionSteps(r, "authorized"));
+      out.push(kit.section(w(this.audienceKey("seller.section.authorised", model)), authorised));
+      if (r.authority_sealed) out.push(this.authoritySealed(r, r.authority_sealed));
+      out = out.concat(this.journey(r));
+      var toldList = r.statements.map(function(c) {
+        return self.committed(c, "statement");
+      });
+      out.push(kit.section(w(this.audienceKey("seller.section.represented", model)), [
+        toldList.length ? toldList : [this.note(w("seller.represented.none"))],
+        this.sectionSteps(r, "statements")
+      ]));
+      out.push(kit.section(w("seller.section.offers"), [this.offers(model), this.sectionSteps(r, "proposed")]));
+      out.push(kit.section(w(this.audienceKey("seller.section.accepted", model)), [this.acceptances(model), this.sectionSteps(r, "approved")]));
+      var payment = [this.note(w(settledLine(r.settlement) ? "seller.payment.recorded" : "seller.payment.none"), { "data-seller": "payment" })];
+      model.evidence.forEach(function(e) {
+        if (e.disclosure === "disclosed") {
+          var verified = WW(e.verified ? "seller.evidence.verified" : "seller.evidence.unverified", {}, e.sources && e.sources.verified);
+          payment.push(d.el("p", { "data-evidence": e.step }, [w("seller.evidence.source") + " " + (e.source ? VS(e.source, e.sources && e.sources.source) : "-") + " \xB7 " + verified]));
+        } else {
+          payment.push(d.el("p", { "data-evidence": e.step }, [kit.disclosureBadge(e.disclosure, disclosureSrc(e.step)), " ", d.el("span", {}, [w("seller.evidence.withheld")])]));
+        }
+      });
+      out.push(kit.section(w("seller.section.payment"), payment));
+      out.push(kit.section(w("seller.section.handover"), [this.handover(model), this.sectionSteps(r, "acted")]));
+      var given = [this.withheldRow(model.address, "seller.address", "address")];
+      r.report.told.forEach(function(i) {
+        given.push(self.item(r, i));
+      });
+      given.push(this.note(w("told.note")));
+      out.push(kit.section(w(this.audienceKey("seller.section.given", model)), given));
+      if (r.report.deadlines.length) out.push(kit.section(w("seller.section.obligations"), [this.deadlineList(r.report.deadlines)]));
+      else out.push(kit.section(w("seller.section.obligations"), [this.note(w("seller.obligations.none"))]));
+      var stands = [];
+      if (model.outcome) {
+        stands.push(d.el("p", { "data-outcome": model.outcome }, [this.enumText("seller.outcome", model.outcome, model.sources && model.sources.outcome)]));
+        if (model.outcome === "not_selected") stands.push(this.note(w("seller.not_selected")));
+      }
+      if (r.report.lifecycle) stands.push(this.p(VS(r.report.lifecycle, r.report.sources && r.report.sources.lifecycle), { "data-sealed-text": "lifecycle" }));
+      stands.push(this.note(w("seller.threads")));
+      out.push(kit.section(w("section.lifecycle"), stands));
+      var other = this.sectionSteps(r, "other");
+      if (other.length) out.push(kit.section(w("section.other"), other));
+      var keys2 = ["claims.tamper", "claims.reported", "seller.claims.handover"];
+      if (r.steps.some(function(s) {
+        return s.disclosure === "withheld";
+      })) keys2.push("claims.withheld");
+      out.push(kit.section(w("section.claims"), this.claims(keys2)));
+      return out;
+    };
+    P3.offers = function(model) {
+      var d = this.d, self = this;
+      if (!model.offers.length) return [this.note(w("seller.offers.none"))];
+      var rows = model.offers.map(function(o) {
+        var status3 = o.accepted_by ? w("seller.offer.accepted") : o.superseded_by ? w("seller.offer.superseded") : w("seller.offer.open");
+        return [
+          self.n(model, o.step),
+          self.enumText("seller.action", o.action, o.sources && o.sources.action),
+          o.amount ? VS(o.amount.value, o.amount.src) : "-",
+          d.el("span", { "data-offer-status": o.accepted_by ? "accepted" : o.superseded_by ? "superseded" : "open", "data-offer": o.step }, [status3])
+        ];
+      });
+      return [
+        this.kit.dataTable([w("records.step"), w("seller.offers.action"), w("seller.offers.amount"), w("seller.offers.status")], rows),
+        this.note(w("seller.offers.note"))
+      ];
+    };
+    P3.acceptances = function(model) {
+      var d = this.d, self = this;
+      if (!model.acceptances.length) return [this.note(w("seller.accepted.none"))];
+      return model.acceptances.map(function(a) {
+        var offer = model.offers.find(function(o) {
+          return o.step === a.offer;
+        }) || null;
+        var named, detail;
+        if (offer !== null) {
+          named = w("seller.accepted.offer");
+          detail = self.n(model, offer.step) + " \xB7 " + (offer.amount ? VS(offer.amount.value, offer.amount.src) : "-");
+        } else {
+          named = w("seller.accepted.offer_not_here");
+          detail = "";
+        }
+        var parts2 = [
+          d.el("p", {}, [named, " ", d.el("span", { "data-accepted-offer": a.offer || "" }, [detail])]),
+          d.el("p", {}, [w("seller.accepted.digest"), " ", d.el("span", { class: "cv-mono", "data-offer-digest": "true" }, [a.offer_digest ? VS(a.offer_digest, a.sources && a.sources.offer_digest) : "-"])])
+        ];
+        if (a.channel || a.observed_at) parts2.push(self.note((a.channel ? VS(a.channel, a.sources && a.sources.channel) : "-") + " \xB7 " + (a.observed_at ? VS(a.observed_at, a.sources && a.sources.observed_at) : "-")));
+        parts2.push(self.note(w("seller.accepted.words")));
+        return d.el("div", { "data-acceptance": a.step }, parts2);
+      });
+    };
+    P3.handover = function(model) {
+      var d = this.d;
+      var h = model.handover;
+      var rows = PROVENANCES.map(function(provenance) {
+        var state = provenance === "seller_observed" ? h.state : "not_present";
+        return d.el("li", { "data-provenance": provenance, "data-state": state }, [
+          d.el("strong", {}, [w("seller.provenance." + provenance)]),
+          " ",
+          d.el("span", {}, [w("seller.provenance." + provenance + "." + state)])
+        ]);
+      });
+      var out = [d.el("ul", {}, rows)];
+      if (h.facts.length) {
+        out.push(d.el("dl", {}, h.facts.map(function(f) {
+          return [d.el("dt", {}, [w("seller.delivered." + f.name)]), d.el("dd", { class: "cv-mono", "data-fact": f.name }, [VS(f.value, f.src)])];
+        })));
+      }
+      out.push(this.note(w("seller.handover.note")));
+      return out;
+    };
+    P3.sellerL2 = function(model) {
+      var d = this.d, kit = this.kit, self = this;
+      var out = this.l2(model.receipt);
+      var chain = model.offers.map(function(o) {
+        var OS = o.sources || {};
+        return [self.n(model, o.step), o.digest ? VS(o.digest, OS.digest) : "-", o.supersedes ? self.n(model, o.supersedes) : "-", o.superseded_by ? self.n(model, o.superseded_by) : "-"];
+      });
+      if (chain.length) {
+        out.push(kit.section(w("seller.section.chain"), [
+          kit.dataTable([w("records.step"), w("seller.chain.digest"), w("seller.chain.supersedes"), w("seller.chain.superseded_by")], chain)
+        ], 3));
+      }
+      var opened = [];
+      if (model.receipt.asked.state === "opened") opened.push(model.receipt.asked.step + "\0intent.verbatim_commitment");
+      model.receipt.statements.forEach(function(c) {
+        if (c.state === "opened") opened.push(c.step + "\0text_commitment");
+      });
+      var commitmentSrc = model.sources && model.sources.commitments;
+      var rows = model.commitments.map(function(c, i) {
+        var isOpened = opened.indexOf(c[0] + "\0" + c[1]) >= 0;
+        var at2 = commitmentSrc && commitmentSrc.from ? commitmentSrc.from[i] : null;
+        return [self.n(model, c[0]), at2 ? VD("commitment_field", c[1], [at2]) : c[1], d.el("span", { class: "cv-mono" }, [VS(c[2], at2)]), w(isOpened ? "seller.commitment.opened" : "seller.commitment.sealed")];
+      });
+      out.push(kit.section(w("seller.section.commitments"), [
+        kit.dataTable([w("records.step"), w("seller.commitment.field"), w("seller.commitment.value"), w("seller.commitment.state")], rows)
+      ], 3));
+      var legs = [
+        [w("seller.leg.agreement"), w(model.offers.some(function(o) {
+          return o.action === "commit";
+        }) ? "seller.leg.recorded" : "seller.leg.none")],
+        [w("seller.leg.payment"), w(settledLine(model.receipt.settlement) ? "seller.leg.recorded" : "seller.leg.none")],
+        [w("seller.leg.handover"), w("seller.provenance.seller_observed." + model.handover.state)]
+      ];
+      out.push(kit.section(w("seller.section.legs"), [kit.dataTable([w("seller.leg.name"), w("seller.leg.state")], legs)], 3));
+      out.push(kit.section(w("seller.section.keys"), [
+        d.el("ul", {}, model.keys.map(function(k) {
+          return d.el("li", { class: "cv-mono", "data-key": "true" }, [VS(k, model.sources && model.sources.keys)]);
+        }))
+      ], 3));
+      return out;
+    };
+    P3.sellerLevels = function(model) {
+      var l1Open = this.depth === "L1" || this.depth === "L2";
+      return {
+        headline: this.d.el("div", { "data-headline": "true" }, this.sellerHeadline(model)),
+        notes: this.sellerNotes(model),
+        l1: this.sellerL1(model),
+        l2: this.sellerL2(model),
+        l1_open: l1Open,
+        l2_open: this.depth === "L2"
+      };
+    };
+    P3.dealId = function(model) {
+      return model.deal_id ? [this.d.el("span", { "data-deal-id": model.deal_id }, [w("title.deal", { deal: VS(model.deal_id, model.sources.deal_id) })])] : [];
+    };
+    P3.page = function(l0, l1Summary, l1, l1Open, l2, l2Open, after, l2Summary) {
+      var d = this.d;
+      return [
+        d.el("div", { "data-level": "L0" }, l0),
+        d.el("div", { "data-level": "L1" }, [this.kit.drilldown(l1Summary, l1, l1Open)].concat(after ? [].concat(after).filter(function(x) {
+          return x !== null;
+        }) : [])),
+        d.el("div", { "data-level": "L2" }, [this.kit.drilldown(l2Summary || w("depth.l2"), l2, l2Open)])
+      ];
+    };
+    function drawUnilateral(doc, depth, model) {
+      var dr = new Drawer(doc, depth, false);
+      var levels = dr.levels(model);
+      var l0 = [];
+      if (model.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
+      l0.push(dr.d.el("h2", {}, [w("page.title")].concat(dr.dealId(model))));
+      l0.push(dr.checkedNote(model.verification));
+      var keep = model.report.audience === "keep";
+      if (keep) l0.push(dr.privateBanner());
+      l0 = l0.concat([levels.headline], levels.notes);
+      if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
+      return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model, model.deal_id, "deal", model.sources && model.sources.deal_id)]);
+    }
+    function drawSeller(doc, depth, model) {
+      var dr = new Drawer(doc, depth, true);
+      var levels = dr.sellerLevels(model);
+      var l0 = [];
+      if (model.receipt.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
+      l0.push(dr.d.el("h2", {}, [w("seller.title")].concat(dr.dealId(model.receipt))));
+      l0.push(dr.checkedNote(model.receipt.verification));
+      var keep = model.receipt.report.audience === "keep";
+      if (keep) l0.push(dr.privateBanner());
+      l0 = l0.concat([levels.headline], levels.notes);
+      if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
+      return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal", model.receipt.sources && model.receipt.sources.deal_id)]);
+    }
+    P3.token = function(prefix, value, src) {
+      var text3 = word(prefix + "." + value);
+      if (tagging !== null && src) {
+        if (text3 === null) return this.val(value, src, "text");
+        var node = w(prefix + "." + value);
+        node.setAttribute("data-ptr", sourceRef(src));
+        return node;
+      }
+      return text3 !== null ? text3 : value;
+    };
+    P3.val = function(value, src, fmt6, attrs) {
+      return valueNode(this.d, value, src, fmt6 || "text", attrs);
+    };
+    P3.witnessMention = function(book, src) {
+      return this.d.el("span", { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" }, [this.val(book.witness, src, "text")]);
+    };
+    function at(src, suffix) {
+      var out = Object.assign({}, src);
+      out.path = (src.path || "") + suffix;
+      return out;
+    }
+    P3.joined = function(parts2, kind) {
+      var out = [];
+      parts2.forEach(function(p, i) {
+        if (i) out.push(w("deal.sep." + kind));
+        out.push(p);
+      });
+      return this.d.el("span", { "data-src": "list" }, out);
+    };
+    function lowerNode(node) {
+      if (node === null || typeof node !== "object") return lowerFirst(node);
+      node.setAttribute("data-case", "lower-first");
+      var first = node.firstChild;
+      while (first !== null && first.nodeType !== TEXT_NODE) first = first.firstChild;
+      if (first !== null) first.nodeValue = lowerFirst(first.nodeValue);
+      return node;
+    }
+    P3.dealState = function(model) {
+      var d = this.d;
+      var start = vof(model.agreement);
+      var parts2 = [this.agreementState(model)];
+      if (start.state === "started" && model.settled) parts2.push(w("deal.sep.dot"), d.el("span", { "data-settled": "true" }, [w("deal.settled")]));
+      var line = d.el("span", { "data-deal-state": start.state }, parts2);
+      if (start.state === "started" && !model.settled && model.rows_state === "listed" && model.rows.length) {
+        return [line, w("deal.sep.dot"), d.el("span", { "data-deal-terms": "true" }, [this.termsTally(model)])];
+      }
+      return line;
+    };
+    P3.agreementState = function(model) {
+      return w("deal.agreement.state", { state: lowerNode(this.token("deal.state", vof(model.agreement).state, at(model.agreement.src, "/state"))) });
+    };
+    P3.termsTally = function(model) {
+      var self = this, d = this.d, rows = model.rows, order = [];
+      rows.forEach(function(row2) {
+        if (order.indexOf(row2.status) < 0) order.push(row2.status);
+      });
+      var all = model.sources.rows;
+      return w("deal.state.terms", { tally: this.joined(order.map(function(status3) {
+        var first = rows.find(function(r) {
+          return r.status === status3;
+        });
+        return w("deal.state.terms.count", {
+          status: self.token("deal.status", status3, at(first.src, "/status")),
+          count: derivedNode(d, "count_where", rows.filter(function(r) {
+            return r.status === status3;
+          }).length, [all], { "data-where": "status=" + status3 }),
+          total: derivedNode(d, "length", rows.length, [all])
+        });
+      }), "list") });
+    };
+    P3.termName = function(id, src) {
+      if (id === "") return this.d.el("span", { class: "cv-mono", "data-row-id": id });
+      if (word("deal.term." + id) === null) return this.d.el("span", { class: "cv-mono", "data-row-id": id }, [this.val(id, src)]);
+      return this.d.el("span", { class: "cv-receipt-word", "data-row-id": id, title: id }, [this.token("deal.term", id, src)]);
+    };
+    P3.sideWord = function(side, src) {
+      return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]);
+    };
+    P3.dealHeadline = function(model) {
+      var d = this.d, S = model.sources;
+      var out = [this.kit.metricGrid([{ label: w("l0.state"), value: this.dealState(model) }])];
+      var start = vof(model.agreement);
+      if (start.by !== null) out.push(this.note(w("deal.start.by", { by: this.token("deal.start.by", start.by, at(model.agreement.src, "/by")) }), { "data-start-by": start.by }));
+      if (start.local) out.push(this.note(w(this.localKey(model)), { "data-local": "start" }));
+      if (model.rows_state !== "listed") out.push(this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state }));
+      var asOf = !model.as_of ? w("deal.as_of", { at: w("deal.no_time") }) : validUtcTime(model.as_of) ? this.timed("deal.as_of", model.as_of, {}, S.as_of) : w("deal.as_of", { at: this.val(model.as_of, S.as_of) });
+      out.push(this.note(asOf, { "data-as-of": model.as_of }));
+      return d.el("div", { "data-headline": "true" }, out);
+    };
+    P3.dateText = function(value, src) {
+      if (value === "not_set") return w("deal.date.not_set");
+      if (!validUtcTime(value)) return this.val(value, src);
+      return this.d.el("span", {}, [this.timeEl(value, src)]);
+    };
+    P3.v1Time = function(value, src) {
+      return validUtcTime(value) ? this.timeEl(value, src) : this.val(value, src);
+    };
+    P3.dash = function() {
+      return w("deal.dash");
+    };
+    P3.localKey = function(model) {
+      return model.audience === "audit" ? "deal.local.audit" : "deal.local";
+    };
+    P3.rowDetail = function(row2, model) {
+      var bits = [];
+      if (row2.value !== null && row2.status !== "ruled") bits.push(w("deal.row.value", { value: this.token("deal.value", row2.value, at(row2.src, "/value")) }));
+      if (row2.remedy !== null) bits.push(w("deal.row.remedy", { remedy: this.token("deal.remedy", row2.remedy, at(row2.src, "/remedy")) }));
+      if (row2.remedy === "not_counted" && row2.remedy_made) bits.push(w("deal.row.remedy_made"));
+      if (row2.ruling !== null) {
+        var value = this.token("deal.value", row2.ruling.value, at(row2.src, "/ruling/value"));
+        bits.push(row2.ruling.against !== null ? w("deal.row.ruling", { value, side: this.token("deal.side", row2.ruling.against, at(row2.src, "/ruling/against")) }) : w("deal.row.ruling.bare", { value }));
+      }
+      bits.push(w("deal.row.check", { check: this.token("deal.check", row2.check, at(row2.src, "/check")) }));
+      if (row2.local) bits.push(w(this.localKey(model)));
+      return this.joined(bits, "list");
+    };
+    P3.dealRows = function(model) {
+      var d = this.d, self = this;
+      if (model.rows_state !== "listed") return [this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state })];
+      if (!model.rows.length) return [this.note(w("deal.rows.none"), { "data-rows-state": "listed" })];
+      var rows = model.rows.map(function(row2) {
+        return [
+          self.termName(row2.id, at(row2.src, "/id")),
+          self.sideWord(row2.owed_by, at(row2.src, "/owed_by")),
+          d.el("span", { "data-row-status": row2.status }, [self.token("deal.status", row2.status, at(row2.src, "/status"))]),
+          self.dateText(row2.due, at(row2.src, "/due")),
+          self.dateText(row2.window_end, at(row2.src, "/window_end")),
+          self.rowDetail(row2, model)
+        ];
+      });
+      return [
+        this.kit.dataTable([w("deal.col.row"), w("deal.col.owed_by"), w("deal.col.status"), w("deal.col.due"), w("deal.col.window_end"), w("deal.col.detail")], rows),
+        this.note(w("deal.rows.note"))
+      ];
+    };
+    P3.legMembers = function(leg) {
+      var d = this.d, self = this;
+      if (!leg.money.length) return this.dash();
+      return this.joined(leg.money.map(function(m) {
+        var src = at(leg.src, "/" + m[0]);
+        return d.el("span", {}, [derivedNode(d, "key", m[0], [src]), " ", self.val(m[2], src, "asset")]);
+      }), "list");
+    };
+    P3.dealLegs = function(model) {
+      var d = this.d, self = this;
+      var withheld = model.rows_state === "withheld";
+      if (!withheld && (model.rows_state !== "listed" || !model.rows.length)) return [];
+      var rows = [];
+      function cells(leg, lead) {
+        return lead.concat([
+          self.val(leg.leg, at(leg.src, "/leg")),
+          self.val(leg.status, at(leg.src, "/status")),
+          self.legMembers(leg),
+          // A record's time only on the holder's own page (Sherlock2, u239).
+          leg.observed_at !== null && self.ownPage(model) ? self.v1Time(leg.observed_at, at(leg.src, "/observed_at")) : w("deal.no_time"),
+          leg.payment_ref !== null ? d.el("span", {}, [self.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))]) : self.dash(),
+          d.el("span", { class: "cv-mono", "data-leg-record": leg.record }, [self.val(leg.record, inRecord(leg.record, "/record/capsule_id"))])
+        ]);
+      }
+      var head2 = [w(withheld ? "deal.col.sealer" : "deal.col.leg_side"), w("deal.col.leg"), w("deal.col.leg_status"), w("deal.col.amount"), w("deal.col.observed"), w("deal.col.payment_ref"), w("deal.col.record")];
+      if (withheld) {
+        model.withheld_legs.forEach(function(leg) {
+          rows.push(cells(leg, [leg.sealer_role !== null ? self.val(leg.sealer_role, at(leg.src, "/sealer_role")) : self.dash()]));
+        });
+      } else {
+        head2.unshift(w("deal.col.row"));
+        model.rows.forEach(function(row2) {
+          row2.legs.forEach(function(leg) {
+            rows.push(cells(leg, [self.termName(row2.id, at(row2.src, "/id")), self.sideWord(leg.side, leg.side_src)]));
+          });
+        });
+      }
+      var inner = rows.length ? [this.kit.dataTable(head2, rows), this.note(w(withheld ? "deal.legs.note.withheld" : "deal.legs.note"), { "data-legs": withheld ? "withheld" : "listed" })] : [this.note(w(withheld ? "deal.legs.none.withheld" : "deal.legs.none"), { "data-legs": "none" })];
+      var why = !rows.length && !withheld ? legsWhy(model.rows) : null;
+      if (why !== null) inner.push(this.note(w("deal.legs.why." + why), { "data-legs-why": why }));
+      return [this.kit.section(w("deal.section.legs"), inner)];
+    };
+    function legsWhy(rows) {
+      var types = [];
+      rows.forEach(function(row2) {
+        row2.relied_on.forEach(function(e) {
+          types.push(e.record_type);
+        });
+      });
+      if (!types.length) return "no_records";
+      if (types.indexOf("settle") >= 0) return null;
+      var statements = types.filter(function(t) {
+        return t === "statement";
+      }).length;
+      return statements === types.length ? "statements" : statements ? "mixed" : "other";
+    }
+    P3.dealL1 = function(model) {
+      var S = model.sources;
+      return [
+        this.note(w("summary.standalone", { status: model.report_checked === null ? this.dash() : this.val(model.report_checked, S.report_checked) }), { "data-sealed": "x-deal-report" }),
+        this.note(w("deal.report.scope")),
+        this.kit.section(w("deal.section.rows"), this.dealRows(model))
+      ].concat(this.dealLegs(model));
+    };
+    P3.dealL2 = function(model) {
+      var d = this.d, kit = this.kit, self = this, S = model.sources;
+      var out = this.core ? [] : [kit.verificationDetails(model.verification)];
+      if (model.bundle_digest) {
+        out.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [this.val(model.bundle_digest, S.bundle_digest)])]));
+      }
+      var witnessColumns = this.ownPage(model);
+      var basis = [];
+      model.rows.forEach(function(row2) {
+        row2.relied_on.forEach(function(e) {
+          var cells = [self.termName(row2.id, at(row2.src, "/id")), d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
+          if (witnessColumns) cells.push(
+            e.time !== null ? self.v1Time(e.time, at(e.src, "/time")) : w("deal.no_time"),
+            d.el("span", { "data-named-witness": e.named_witness ? "yes" : "no" }, [w(e.named_witness ? "deal.named_witness.report.own" : "deal.named_witness.no")])
+          );
+          basis.push(cells);
+        });
+      });
+      var head2 = [w("deal.col.row"), w("deal.col.record"), w("deal.col.side")];
+      if (witnessColumns) head2.push(w("deal.col.time"), w("deal.col.named_witness"));
+      var inner = basis.length ? [kit.dataTable(head2, basis)] : [this.note(w("deal.basis.none"))];
+      out.push(kit.section(w("deal.section.basis"), inner, 3));
+      var rest = [];
+      if (model.pack_digest) rest.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
+      var r = model.rests_on;
+      if (r.own_size !== null) rest.push(this.note(w("deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
+      if (r.counterparty !== null) {
+        rest.push(this.note(w("deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
+        if (r.counterparty.fork_at) rest.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
+      }
+      if (r.counterparty_layer !== null) rest.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
+      if (r.witnesses !== null) rest.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
+      rest.push(this.note(w("wording.provenance", { id: this.val(PACK.id, { pack: "id" }), sha: PACK.sha256 ? this.val(PACK.sha256, { pack: "sha256" }) : this.dash() })));
+      rest.push(this.note(w("wording.provenance", { id: this.val(SHARED_PACK.id, { pack: "shared_id" }), sha: SHARED_PACK.sha256 ? this.val(SHARED_PACK.sha256, { pack: "shared_sha256" }) : this.dash() })));
+      out.push(kit.section(w("deal.section.rests"), rest, 3));
+      return out;
+    };
+    var SVG_NS2 = "http://www.w3.org/2000/svg";
+    var SEAL_BODY = [
+      ["path", { d: "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", fill: "#7F96A8" }],
+      ["ellipse", { cx: "60", cy: "88", rx: "24", ry: "19", fill: "#C9D5DE" }],
+      ["circle", { cx: "60", cy: "40", r: "26", fill: "#8FA5B6" }]
+    ];
+    var SEAL_MOODS = {
+      done: [
+        ["circle", { cx: "50", cy: "37", r: "3.6", fill: "#13202B" }],
+        ["circle", { cx: "70", cy: "37", r: "3.6", fill: "#13202B" }],
+        ["circle", { cx: "43", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }],
+        ["circle", { cx: "77", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }],
+        ["ellipse", { cx: "60", cy: "48", rx: "9", ry: "6", fill: "#C9D5DE" }],
+        ["ellipse", { cx: "60", cy: "45.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
+        ["path", { d: "M57 50 Q60 53 63 50", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
+        ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
+        ["circle", { cx: "96", cy: "78", r: "14", fill: "#C2412D" }],
+        ["path", { d: "M90.5 78.5 L94.5 82.5 L101.5 74.5", stroke: "#FFFFFF", "stroke-width": "2.6", fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }]
+      ],
+      not_as_agreed: [
+        ["path", { d: "M45 31 L54 34 M75 31 L66 34", stroke: "#13202B", "stroke-width": "1.8", "stroke-linecap": "round" }],
+        ["circle", { cx: "50", cy: "39", r: "3.4", fill: "#13202B" }],
+        ["circle", { cx: "70", cy: "39", r: "3.4", fill: "#13202B" }],
+        ["ellipse", { cx: "60", cy: "49", rx: "9", ry: "6", fill: "#C9D5DE" }],
+        ["ellipse", { cx: "60", cy: "46.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
+        ["path", { d: "M56.5 53 Q60 50.5 63.5 53", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
+        ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
+        ["circle", { cx: "96", cy: "78", r: "14", fill: "#D97A1E" }],
+        ["path", { d: "M96 71 L96 79", stroke: "#FFFFFF", "stroke-width": "2.8", "stroke-linecap": "round" }],
+        ["circle", { cx: "96", cy: "84.5", r: "1.7", fill: "#FFFFFF" }]
+      ]
+    };
+    P3.seal = function(mood) {
+      var doc = this.d.doc;
+      var svg2 = doc.createElementNS(SVG_NS2, "svg");
+      [["viewBox", "0 0 120 120"], ["width", "72"], ["height", "72"], ["aria-hidden", "true"], ["focusable", "false"], ["class", "cv-rcpt-seal"], ["data-seal", mood]].forEach(function(a) {
+        svg2.setAttribute(a[0], a[1]);
+      });
+      SEAL_BODY.concat(SEAL_MOODS[mood]).forEach(function(shape2) {
+        var node = doc.createElementNS(SVG_NS2, shape2[0]);
+        Object.keys(shape2[1]).forEach(function(k) {
+          node.setAttribute(k, shape2[1][k]);
+        });
+        svg2.appendChild(node);
+      });
+      return svg2;
+    };
+    function ownLegs(model) {
+      var want = model.role === "seller" ? "payee" : "payer";
+      var mine = function(leg) {
+        return leg.leg.indexOf(want) === 0;
+      };
+      var relied = [];
+      if (model.rows_state === "listed") model.rows.forEach(function(r) {
+        seq(r.legs).forEach(function(l) {
+          if (mine(l) && relied.indexOf(l.record) < 0) relied.push(l.record);
+        });
+      });
+      return model.sealed_steps.filter(function(s) {
+        return s.leg !== null && !s.refund && mine(s.leg.value) && (!relied.length || relied.indexOf(s.record) >= 0);
+      });
+    }
+    function ownLeg(model) {
+      var legs = ownLegs(model);
+      return legs.length === 1 ? legs[0].leg.value : null;
+    }
+    function paidLeg(model) {
+      var leg = ownLeg(model);
+      return leg !== null && leg.status === "settled" ? leg : null;
+    }
+    function dealFailure(model) {
+      var causes = [];
+      var checks = model.checks;
+      var failed3 = function(name) {
+        return checks !== null && own2(checks, name) && checks[name].status === "fail";
+      };
+      if (failed3("producer_signatures") || failed3("checkpoint")) causes.push("changed");
+      else if (failed3("interval_coverage")) causes.push("missing");
+      else if (failed3("graph_closure") || failed3("per_record_membership")) causes.push("unclear");
+      if (model.counterparty_half === "failed") causes.push("half");
+      if (model.book_witnessed !== null && model.book_witnessed.status === "failed") causes.push("witness");
+      if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
+      return causes;
+    }
+    function dealVerdict(model) {
+      var failure = dealFailure(model);
+      if (failure.length > 0) return { mood: null, line: "failed", causes: failure };
+      var rows = model.rows_state === "listed" ? model.rows : [];
+      var ruled = rows.find(function(r) {
+        return r.status === "ruled" && r.ruling !== null && r.ruling.value === "not_met";
+      });
+      if (ruled) return { mood: "not_as_agreed", line: "ruled_not_met", term: ruled.id, remedy: ruled.remedy };
+      if (vof(model.agreement).state !== "started") return { mood: null, line: "state." + vof(model.agreement).state };
+      var leg = paidLeg(model);
+      if (model.settled) {
+        var conceded = rows.find(function(r) {
+          return r.value === "not_met" && r.remedy_made;
+        });
+        if (conceded) return { mood: null, line: "remedied", term: conceded.id };
+        if (rows.length && rows.every(function(r) {
+          return r.status === "not_reached";
+        })) return { mood: null, line: "none_due" };
+        var agreed = rows.length > 0 && rows.every(function(r) {
+          return r.status === "agreed" && r.value === "met";
+        });
+        return { mood: agreed && leg !== null ? "done" : null, line: "settled" };
+      }
+      if (rows.some(function(r) {
+        return r.status === "in_dispute";
+      })) return { mood: null, line: "in_dispute" };
+      if (rows.some(function(r) {
+        return r.status === "in_disagreement";
+      })) return { mood: null, line: "in_disagreement" };
+      if (rows.length && rows.every(function(r) {
+        return r.status === "waiting";
+      })) return { mood: null, line: leg !== null ? "paid_waiting" : "waiting" };
+      if (model.rows_state === "withheld") return { mood: null, line: "withheld" };
+      var only = rows.length && rows.every(function(r) {
+        return r.status === rows[0].status;
+      }) ? rows[0].status : null;
+      if (only !== null && own2(WORDS2, "deal.top.all." + only)) return { mood: null, line: "all." + only };
+      return { mood: null, line: "terms" };
+    }
+    function adjudicatorRole(model, side) {
+      if (model.audience !== "adjudicator" || model.role === null) return null;
+      return side === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
+    }
+    P3.say = function(model, key, values) {
+      var forms = [];
+      var role = adjudicatorRole(model, "holder");
+      if (role !== null) forms.push(key + ".adjudicator." + role);
+      if (!this.ownPage(model)) {
+        if (model.role === "seller") forms.push(key + ".seller.report");
+        forms.push(key + ".report");
+      }
+      if (model.role === "seller") forms.push(key + ".seller");
+      forms.push(key);
+      var chosen = forms.find(function(k) {
+        return own2(WORDS2, k);
+      });
+      return w(chosen || key, values);
+    };
+    P3.sideSay = function(model, key, values) {
+      return model.role === null ? w(key + ".report", values) : this.say(model, key, values);
+    };
+    function moneyOf(a) {
+      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      if (code2 === "BTC" && value !== null && /^\d+$/.test(value) && (scale === 11 || scale === 8) && Number.isSafeInteger(Number(value))) {
+        var n = Number(value);
+        return groupThousands(n) + (scale === 11 ? " msat" : n === 1 ? " sat" : " sats");
+      }
+      return legAmount(a);
+    }
+    function otherUnitOf(a) {
+      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      if (code2 !== "BTC" || value === null || !/^\d+$/.test(value) || scale !== 11 && scale !== 8 || !Number.isSafeInteger(Number(value))) return "";
+      var n = Number(value);
+      if (scale === 8) return Number.isSafeInteger(n * 1e3) ? groupThousands(n * 1e3) + " msat" : "";
+      var whole = Math.floor(n / 1e3), thousandths = n % 1e3;
+      var text3 = thousandths === 0 ? groupThousands(whole) : groupThousands(whole) + "." + String(thousandths).padStart(3, "0").replace(/0+$/, "");
+      return text3 + (text3 === "1" ? " sat" : " sats");
+    }
+    P3.twoUnits = function(money, src) {
+      var recorded = this.val(money, src, "amount");
+      if (otherUnitOf(money) === "") return recorded;
+      var grey = this.val(money, src, "other_unit", { class: "cv-muted cv-rcpt-unit" });
+      return this.joined([recorded, grey], "dot");
+    };
+    P3.surfaceHeader = function(model) {
+      var d = this.d;
+      var audit = model.audience === "audit" || model.audience === "adjudicator";
+      var title = d.el("span", { class: "cv-rcpt-title", "data-receipt-title": audit ? "deal" : model.role || "deal" }, [w(!audit && model.role === "seller" ? "deal.surface.title.seller" : !audit && model.role === "buyer" ? "deal.surface.title.buyer" : "deal.surface.title")]);
+      var tag = this.ownPage(model) ? d.el("span", { class: "cv-rcpt-tag cv-rcpt-tag--private", "data-banner": "private" }, [w("deal.surface.tag.private")]) : d.el("span", { class: "cv-rcpt-tag", "data-banner": model.audience === "audit" ? "audit" : model.audience === "adjudicator" ? "adjudicator" : "shared" }, [this.madeFor(model)]);
+      return d.el("div", { class: "cv-rcpt-header", "data-surface": "header" }, [d.el("div", { class: "cv-rcpt-tags" }, [title, tag])]);
+    };
+    function proofName(model) {
+      return (model.deal_id || "deal") + ".bundle.json";
+    }
+    P3.proofDownload = function(model, cls, word2) {
+      var d = this.d;
+      var name = proofName(model);
+      var link = d.el("a", { class: cls, href: "#", download: name, "data-proof-download": name }, [w(word2 || "deal.surface.download")]);
+      var text3 = model.proof_file;
+      link.addEventListener("click", function() {
+        var view2 = link.ownerDocument.defaultView;
+        var url = view2 && view2.URL && typeof view2.URL.createObjectURL === "function" && typeof view2.Blob === "function" ? view2.URL.createObjectURL(new view2.Blob([text3], { type: "application/json" })) : "data:application/json;charset=utf-8," + encodeURIComponent(text3);
+        link.setAttribute("href", url);
+      });
+      return link;
+    };
+    function rowOf(model, id) {
+      return model.rows.find(function(r) {
+        return r.id === id;
+      }) || null;
+    }
+    P3.offerShown = function(model, v) {
+      return v !== null && (v.src.report !== "deal_offer" || this.ownPage(model));
+    };
+    P3.failedTopLine = function(model, verdict2) {
+      var d = this.d, self = this;
+      var side = model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : "other";
+      var line = [d.el("h2", { class: "cv-rcpt-headline cv-rcpt-headline--against", "data-top-line": "failed", "data-headline": "" }, [w("deal.top.failed")])];
+      verdict2.causes.forEach(function(cause) {
+        line.push(self.p(w(cause === "half" ? "deal.failed.half." + side : "deal.failed." + cause), { class: "cv-rcpt-lede", "data-failure-cause": cause }));
+      });
+      line.push(this.p(w("deal.failed.next"), { class: "cv-rcpt-lede", "data-failure-next": "" }));
+      return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, [d.el("div", { class: "cv-rcpt-topline" }, line)]);
+    };
+    P3.topLine = function(model, verdict2, warnings) {
+      if (verdict2.line === "failed") return this.failedTopLine(model, verdict2);
+      var d = this.d, self = this;
+      var key = "deal.top." + verdict2.line;
+      var values = {};
+      var row2 = verdict2.term ? rowOf(model, verdict2.term) : null;
+      if (verdict2.term) values.term = this.token("deal.term", verdict2.term, at(row2.src, "/id"));
+      var text3 = verdict2.line === "terms" ? this.termsTally(model) : this.say(model, key, values);
+      var tone = verdict2.mood === "done" ? "done" : verdict2.mood === "not_as_agreed" ? "against" : "plain";
+      var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict2.line, "data-headline": "" };
+      if (verdict2.mood === "not_as_agreed") headlineAttrs["data-outcome"] = "ruled not met";
+      else if (verdict2.mood === "done") headlineAttrs["data-outcome"] = "met";
+      var line = [d.el("h2", headlineAttrs, [text3])];
+      if (verdict2.mood !== null) line.push(this.p(w("deal.seal." + verdict2.mood), { class: "cv-rcpt-mood", "data-mood": verdict2.mood }));
+      (warnings || []).forEach(function(wr) {
+        line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question }));
+      });
+      var parts2 = [];
+      if (verdict2.mood !== null) parts2.push(this.seal(verdict2.mood));
+      parts2.push(d.el("div", { class: "cv-rcpt-topline" }, line));
+      return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, parts2);
+    };
+    P3.statusWord = function(model, verdict2) {
+      if (verdict2.mood === "done") return w("deal.card.status.done");
+      var rows = model.rows_state === "listed" ? model.rows : [];
+      var ruled = rows.filter(function(r) {
+        return r.status === "ruled";
+      });
+      if (ruled.length) {
+        if (ruled.some(function(r) {
+          return r.ruling !== null && r.ruling.value === "not_met";
+        })) return w("deal.card.status.ruled_not_met");
+        if (ruled.every(function(r) {
+          return r.ruling !== null && r.ruling.value === "met";
+        })) return w("deal.card.status.ruled_met");
+        return this.token("deal.status", "ruled", at(ruled[0].src, "/status"));
+      }
+      var first = rows.length ? rows[0].status : null;
+      if (first !== null && vof(model.agreement).state === "started" && rows.every(function(r) {
+        return r.status === first;
+      })) return this.token("deal.status", first, at(rows[0].src, "/status"));
+      return this.agreementState(model);
+    };
+    P3.recordedState = function(model) {
+      var d = this.d, S = model.sources;
+      var checks = model.checks;
+      var checkpoint = checks !== null && own2(checks, "checkpoint") ? checks.checkpoint.status : null;
+      if (checkpoint === null) return { state: "not_checked" };
+      if (checkpoint === "fail") return { state: "failed" };
+      if (checkpoint !== "pass") return { state: "open" };
+      var leaves = mmrLeaves(model.checkpoint_size), size = model.rests_on.own_size;
+      return leaves !== null && size !== null && leaves < size ? { state: "partial", k: derivedNode(d, "leaves", leaves, [S.checkpoint_size]), n: this.val(size, S.own_size) } : { state: "filled" };
+    };
+    P3.bothSides = function(model) {
+      var half = model.counterparty_half;
+      if (half === "verified") return { state: "filled" };
+      if (half === "failed") return { state: "failed" };
+      return { state: model.checks === null ? "not_checked" : "open" };
+    };
+    P3.countersigned = function(model) {
+      var S = model.sources;
+      var copy = model.countersigned_copy;
+      var copyAt = copy ? stepTime(null, copy.at) : null;
+      if (copy && copyAt !== null && validUtcTime(copyAt)) {
+        var through = copy.k < copy.n ? "partial_copy" : "filled_copy";
+        return {
+          state: copy.k < copy.n ? "partial" : "filled",
+          words: copy.independent ? through : through + "_not_listed",
+          signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
+          at: copyAt,
+          at_src: at(S.countersigned_copy, "/at"),
+          k: this.val(copy.k, at(S.countersigned_copy, "/k")),
+          n: this.val(copy.n, at(S.countersigned_copy, "/n"))
+        };
+      }
+      var list2 = model.countersigned;
+      if (list2 === null) return model.countersignatures.length ? { state: "not_checked" } : { state: "open" };
+      var given = list2.filter(function(c) {
+        return c.kind !== "hollow";
+      });
+      if (!given.length) return { state: "open" };
+      var secondOf = function(t) {
+        var s = t !== null ? stepTime(null, t) : null;
+        return s !== null && validUtcTime(s) ? s : null;
+      };
+      var resolved = given.find(function(c) {
+        return c.kind === "resolved" && c.name !== null && secondOf(c.at) !== null;
+      });
+      if (resolved) {
+        var i = list2.indexOf(resolved);
+        return { state: "filled", signer: this.val(resolved.name, at(S.countersigned, "/" + i + "/name")), at: secondOf(resolved.at), at_src: at(S.countersigned, "/" + i + "/at") };
+      }
+      if (given.some(function(c) {
+        return c.kind === "invalid";
+      })) return { state: "failed" };
+      if (given.some(function(c) {
+        return c.kind === "not-independent";
+      })) return { state: "self" };
+      if (given.some(function(c) {
+        return c.kind === "unresolved-signer";
+      })) return { state: "unresolved" };
+      return { state: "not_checked" };
+    };
+    function mmrLeaves(size) {
+      if (size === null || size < 0) return null;
+      for (var l = 0; l <= size; l++) {
+        var ones = 0, x = l;
+        while (x) {
+          ones += x & 1;
+          x >>>= 1;
+        }
+        if (2 * l - ones === size) return l;
+      }
+      return null;
+    }
+    P3.timeStamp = function(model) {
+      if (model.audience === "audit") return { state: "not_checked", words: "audit" };
+      if (!this.ownPage(model)) return { state: "not_checked" };
+      var book = model.book_witnessed;
+      if (book === null) return { state: "not_checked" };
+      var S = model.sources;
+      if (book.status === "verified") {
+        return { state: "filled", words: book.independent === false ? "filled_checked_not_listed" : "filled_checked", at: book.at, at_src: at(S.book_witness, "/at"), witness: this.witnessMention(book, at(S.book_witness, "/witness")) };
+      }
+      var state = book.status === "failed" ? "failed" : "open";
+      if (book.witness !== null) return { state, words: state + (book.independent === false ? "_named_not_listed" : "_named"), witness: this.witnessMention(book, at(S.book_witness, "/witness")) };
+      return { state };
+    };
+    function lowerFirst(text3) {
+      return typeof text3 === "string" && text3 ? text3.charAt(0).toLowerCase() + text3.slice(1) : text3;
+    }
+    P3.termWord = function(id, src) {
+      return id === null ? null : lowerNode(this.token("deal.term", id, src));
+    };
+    P3.stepSay = function(model, step, key, values) {
+      if (vof(step.book) !== "other") return this.say(model, key, values);
+      var role = adjudicatorRole(model, "other");
+      return w(role !== null && own2(WORDS2, key + ".adjudicator." + role) ? key + ".adjudicator." + role : key + ".other", values);
+    };
+    function idSrc(id) {
+      return inRecord(id, "/record/capsule_id");
+    }
+    P3.stepTitle = function(model, step) {
+      if (!step.shown) return w("deal.step.withheld");
+      var kind = vof(step.kind), leg = vof(step.leg), self = this;
+      if (kind === "agree") return w("deal.step.agree");
+      if (kind === "settle" && leg !== null) {
+        var payee = leg.leg.indexOf("payee") === 0;
+        var money = this.rawMoney(step, payee ? "received" : "amount");
+        var amount = money !== null ? this.twoUnits(money.value, money.src) : this.dash();
+        var status3 = this.val(leg.status, at(leg.src, "/status"));
+        if (step.refund) return w("deal.step.settle.refund", { amount, status: status3 });
+        if (leg.status !== "settled") return w("deal.step.settle.status", { amount, status: status3 });
+        return w(payee ? "deal.step.settle.payee" : "deal.step.settle.payer", { amount });
+      }
+      if (kind === "statement") {
+        var parts2 = [];
+        var names2 = vof(step.names);
+        if (names2 !== null) {
+          var named = names2.record !== null ? model.sealed_steps.find(function(o) {
+            return o.record === names2.record;
+          }) : null;
+          var ruling = named ? vof(named.ruling) : null;
+          var term = ruling !== null ? this.termWord(ruling.row, at(named.ruling.src, "/row")) : null;
+          var key = "deal.step.names." + names2.kind + (names2.kind === "ruling" && term === null ? ".unread" : "");
+          parts2.push(this.stepSay(model, step, key, { term }));
+        }
+        var said = (vof(step.statements) || []).map(function(st) {
+          var src = at(step.statements.src, "/" + st.i);
+          return w("deal.term_value", { term: self.token("deal.term", st.row, at(src, "/row")), value: st.value !== null ? self.token("deal.value", st.value, at(src, "/value")) : w("deal.value.unread") });
+        });
+        if (said.length) parts2.push(this.stepSay(model, step, "deal.step.statement", { said: this.joined(said, "list") }));
+        if (!parts2.length) parts2.push(w("deal.step.statement.empty"));
+        return this.joined(parts2, "dot");
+      }
+      if (kind === "dispute") {
+        var dispute = vof(step.dispute);
+        var dterm = this.termWord(dispute.row, at(step.dispute.src, "/row"));
+        if (dispute.kind === "challenge") return this.stepSay(model, step, "deal.step.dispute.challenge", {});
+        if ((dispute.kind === "dispute" || dispute.kind === "withdrawal") && dterm !== null) return this.stepSay(model, step, "deal.step.dispute." + dispute.kind, { term: dterm });
+        return w("deal.step.dispute.other", { kind: dispute.kind ? this.val(dispute.kind, at(step.dispute.src, "/kind")) : this.val(kind, step.kind.src) });
+      }
+      if (kind === "ruling") {
+        var r = vof(step.ruling), rsrc = step.ruling.src;
+        var rterm = this.termWord(r.row, at(rsrc, "/row"));
+        if (rterm === null || r.value === null) return w("deal.step.kind.ruling");
+        var values = { term: rterm, value: this.token("deal.value", r.value, at(rsrc, "/value")), side: r.against !== null ? this.token("deal.side", r.against, at(rsrc, "/against")) : null };
+        return w("deal.step.ruling" + (r.against !== null ? ".against" : "") + (r.final ? ".final" : ""), values);
+      }
+      if (kind === "perform") return w("deal.step.perform", { act: vof(step.act) !== null ? this.val(vof(step.act), step.act.src) : this.dash() });
+      var known = kind !== null ? word("deal.step.kind." + kind) : null;
+      return known !== null ? w("deal.step.kind." + kind) : w("deal.step.other", { kind: kind ? this.val(kind, step.kind.src) : this.dash() });
+    };
+    P3.rawMoney = function(step, key) {
+      return step.money && own2(step.money, key) ? step.money[key] : null;
+    };
+    P3.bookWord = function(model, step) {
+      var book = vof(step.book);
+      var otherRole = adjudicatorRole(model, "other");
+      var node = book === "holder" ? this.say(model, "deal.book.holder") : book === "other" && otherRole !== null ? w("deal.book.other.adjudicator." + otherRole) : w("deal.book." + book);
+      var agree2 = model.sealed_steps.find(function(s) {
+        return vof(s.kind) === "agree";
+      });
+      if (agree2 && node && typeof node === "object") {
+        var path2 = book === "holder" ? "/record/key_id" : book === "other" ? "/payload/body/counterparty_key" : "/payload/body/adjudicator/key_id";
+        node.setAttribute("data-derive", "book");
+        node.setAttribute("data-ptr", [sourceRef(step.book.src), sourceRef(inRecord(agree2.record, path2))].join(" "));
+      }
+      return node;
+    };
+    P3.stepDrawer = function(model, step) {
+      var d = this.d, self = this;
+      var kind = vof(step.kind), leg = vof(step.leg);
+      var rows = [];
+      if (vof(step.book) !== null) rows.push([w("deal.drawer.book"), this.bookWord(model, step)]);
+      if (vof(step.time) !== null && this.ownPage(model)) rows.push([w("deal.drawer.time"), this.v1Time(vof(step.time), step.time.src)]);
+      if (leg !== null) {
+        leg.money.forEach(function(m) {
+          var money = self.rawMoney(step, m[0]), src = at(leg.src, "/" + m[0]);
+          rows.push([derivedNode(d, "key", m[0], [src]), money !== null ? self.val(money.value, money.src, "amount") : self.val(m[2], src, "asset")]);
+        });
+      }
+      (vof(step.statements) || []).forEach(function(st) {
+        var src = at(step.statements.src, "/" + st.i);
+        rows.push([self.termName(st.row, at(src, "/row")), st.value !== null ? self.token("deal.value", st.value, at(src, "/value")) : self.dash()]);
+      });
+      var dispute = vof(step.dispute), ruling = vof(step.ruling), names2 = vof(step.names);
+      if (dispute !== null) {
+        var ds = step.dispute.src;
+        if (dispute.row !== null) rows.push([w("deal.drawer.term"), this.termName(dispute.row, at(ds, "/row"))]);
+        if (dispute.forum !== null) rows.push([w("deal.drawer.forum"), d.el("span", { class: "cv-mono" }, [this.val(dispute.forum, at(ds, "/forum"))])]);
+        if (dispute.adjudicator !== null) rows.push([w("deal.drawer.adjudicator"), d.el("span", { class: "cv-mono", title: dispute.adjudicator }, [this.val(dispute.adjudicator, at(ds, "/adjudicator"), "short")])]);
+      }
+      (vof(step.cites_statements) || []).forEach(function(ref) {
+        var src = at(step.cites_statements.src, "/" + ref.i);
+        rows.push([w("deal.drawer.cites_statement"), ref.record !== null ? d.el("span", { class: "cv-mono", title: ref.record }, [
+          derivedNode(d, "named", shortText(ref.record), [at(src, "/digest"), idSrc(ref.record)])
+        ]) : w("deal.drawer.cites_statement.unread")]);
+      });
+      if (ruling !== null) {
+        var rs = step.ruling.src;
+        if (ruling.row !== null) rows.push([w("deal.drawer.term"), this.termName(ruling.row, at(rs, "/row"))]);
+        rows.push([w("deal.drawer.ruling"), ruling.value !== null ? this.token("deal.value", ruling.value, at(rs, "/value")) : this.dash()]);
+        rows.push([w("deal.drawer.against"), ruling.against !== null ? this.sideWord(ruling.against, at(rs, "/against")) : w("deal.drawer.against.none")]);
+        rows.push([w("deal.drawer.final"), w(ruling.final ? "deal.drawer.final.yes" : "deal.drawer.final.no")]);
+        if (ruling.remedy !== null && ruling.remedy.kind !== null) {
+          var kindSrc = at(rs, "/remedy/kind");
+          rows.push([w("deal.drawer.remedy"), word("deal.remedy." + ruling.remedy.kind) !== null ? this.token("deal.remedy", ruling.remedy.kind, kindSrc) : d.el("span", { class: "cv-mono" }, [this.val(ruling.remedy.kind, kindSrc)])]);
+        }
+        if (ruling.forum !== null) rows.push([w("deal.drawer.forum"), d.el("span", { class: "cv-mono" }, [this.val(ruling.forum, at(rs, "/forum"))])]);
+      }
+      if (names2 !== null) rows.push([w("deal.drawer.names." + names2.kind), names2.record !== null ? d.el("span", { class: "cv-mono", title: names2.record }, [
+        derivedNode(d, "named", shortText(names2.record), [at(step.names.src, "/digest"), idSrc(names2.record)])
+      ]) : w("deal.drawer.names.unread")]);
+      if (kind === "agree" && vof(step.role) !== null) rows.push([w("deal.drawer.role"), this.sideWord(vof(step.role), step.role.src)]);
+      return [d.el("dl", { class: "cv-rcpt-fields" }, rows.map(function(r) {
+        return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [r[0]]), d.el("dd", {}, [r[1]])]);
+      }))];
+    };
+    P3.paymentTechnical = function(model) {
+      var d = this.d, self = this;
+      var steps = model.sealed_steps.filter(function(s) {
+        return vof(s.leg) !== null;
+      });
+      if (!steps.length) return [];
+      var rows = steps.map(function(step) {
+        var leg = vof(step.leg);
+        var ref = leg.payment_ref !== null ? d.el("span", { class: "cv-mono" }, [self.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))]) : self.dash();
+        return [
+          d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")]),
+          self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot"),
+          ref
+        ];
+      });
+      return [this.kit.dataTable([w("deal.col.record"), w("deal.drawer.leg"), w("deal.drawer.payment_ref")], rows)];
+    };
+    P3.timeline = function(model, part) {
+      var d = this.d, self = this;
+      var all = model.sealed_steps;
+      var steps = all.filter(function(s) {
+        return s.leg !== null === (part === "payment_steps");
+      });
+      var own3 = this.ownPage(model);
+      var count3 = derivedNode(d, "count", steps.length, steps.map(function(s) {
+        return idSrc(s.record);
+      }));
+      var title = part === "payment_steps" ? w("technical.payment_steps") : w("technical.content");
+      var head2 = [d.el("h4", { class: "cv-rcpt-h" }, [title])];
+      if (part !== "payment_steps") head2.push(this.note(w(steps.length === 1 ? "deal.steps.lede.one" : "deal.steps.lede", { count: count3 })));
+      if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": part === "payment_steps" ? "payment-steps" : "steps" }, head2.concat([this.note(w("deal.steps.none"))]));
+      var list2 = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function(step, i) {
+        return d.el("li", { class: "cv-rcpt-step", "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-record": step.record }, [
+          d.el("details", {}, [
+            d.el("summary", {}, [
+              d.el("span", { class: "cv-rcpt-step__n", "aria-hidden": "true" }, [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)])]),
+              d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)]),
+              d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own3 ? self.v1Time(vof(step.time), step.time.src) : ""])
+            ]),
+            d.el("div", { class: "cv-rcpt-step__drawer" }, self.stepDrawer(model, step))
+          ])
+        ]);
+      }));
+      return d.el("section", { class: "cv-rcpt-panel", "data-surface": part === "payment_steps" ? "payment-steps" : "steps" }, head2.concat([list2]));
+    };
+    var PROOF_ROWS = ["producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint"];
+    P3.commandRow = function(noteKey, what, command) {
+      var d = this.d;
+      return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [command])])];
+    };
+    P3.checkYourself = function(model) {
+      var d = this.d, S = model.sources;
+      var parts2 = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
+      if (model.verify_command !== null) {
+        parts2 = parts2.concat(this.commandRow("deal.check.page", "page", this.val(model.verify_command, S.verify_command)));
+      }
+      if (model.proof_file !== null) {
+        parts2 = parts2.concat(this.commandRow("deal.check.download", "download", w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") })));
+      }
+      if (model.verify_command === null && model.proof_file === null) parts2.push(this.note(w("deal.check.no_command")));
+      if (model.bundle_digest) {
+        var verdict2 = model.verdict ? this.val(model.verdict, S.verdict) : w("deal.check.expect.verdict");
+        parts2.push(this.note(w("deal.check.expect", { verdict: verdict2, fingerprint: this.val(model.bundle_digest, S.bundle_digest, "short") }), { "data-expect": model.bundle_digest }));
+      }
+      if (model.proof_file !== null) parts2.push(this.proofDownload(model, "cv-rcpt-button", "deal.surface.save"));
+      return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts2);
+    };
+    P3.recheck = function(model, id, kind, idSrc2) {
+      var d = this.d;
+      var parts2 = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
+      if (model.proof_file === null) parts2.push(this.note(w(kind + ".check.no_command")));
+      else {
+        parts2 = parts2.concat(this.commandRow("deal.check.download", "download", w(kind + ".check.download.command", { file: id ? V(id, idSrc2, "proof_file") : VK("deal_file") })));
+        parts2.push(this.proofDownload({ deal_id: id, proof_file: model.proof_file }, "cv-rcpt-button"));
+      }
+      return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts2);
+    };
+    P3.elseHere = function(model) {
+      var d = this.d;
+      var rows = model.rows_state === "listed" ? model.rows : [];
+      var problems = rows.filter(function(r) {
+        return r.status === "in_dispute" || r.status === "in_disagreement" || r.ruling !== null && r.ruling.value === "not_met";
+      });
+      var self = this;
+      var problemText = model.rows_state === "withheld" ? w("deal.else.problems.withheld") : problems.length ? this.joined(problems.map(function(r) {
+        return w("deal.term_value", { term: self.token("deal.term", r.id, at(r.src, "/id")), value: self.token("deal.status", r.status, at(r.src, "/status")) });
+      }), "list") : w("deal.else.problems.none");
+      var tiles = [
+        { key: "problems", label: w("deal.else.problems"), text: problemText },
+        { key: "whose", label: w("deal.else.whose"), text: this.say(model, "deal.else.whose.text") }
+      ];
+      if (model.counterparty_half === "verified") tiles.push({ key: "half", label: w("deal.else.half"), text: this.sideSay(model, "deal.else.half.checked") });
+      return d.el("section", { class: "cv-rcpt-panel", "data-surface": "else" }, [
+        d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.else")]),
+        d.el("div", { class: "cv-rcpt-tiles" }, tiles.map(function(t) {
+          return d.el("div", { class: "cv-rcpt-tile", "data-else": t.key }, [d.el("div", { class: "cv-rcpt-tile__label" }, [t.label]), d.el("div", {}, [t.text])]);
+        }))
+      ]);
+    };
+    P3.auditPanel = function(model) {
+      var d = this.d, self = this;
+      var parts2 = [d.el("p", { class: "cv-rcpt-lede", "data-audit": "notice" }, [w("deal.audit.notice")])];
+      if (model.parties !== null) {
+        var items2 = model.parties.map(function(p) {
+          var role;
+          if (p.holder) role = self.token("deal.party", p.role.value, p.role.src);
+          else {
+            role = w("deal.party." + p.role.value);
+            role.setAttribute("data-derive", "opposite");
+            role.setAttribute("data-ptr", sourceRef(model.parties.find(function(q) {
+              return q.holder;
+            }).role.src));
+          }
+          var short2 = self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value });
+          return d.el("li", { "data-party": p.role.value }, [w("deal.audit.party", { role, key: short2 })]);
+        });
+        parts2.push(d.el("h3", { class: "cv-rcpt-h" }, [w("deal.audit.parties")]), d.el("ul", { class: "cv-rcpt-list", "data-audit": "parties" }, items2));
+      }
+      parts2.push(d.el("p", { "data-audit": "left-out" }, [w("deal.audit.left_out")]));
+      if (!model.offer_carried) parts2.push(d.el("p", { "data-audit": "offer-left-out" }, [w("deal.audit.left_out.offer")]));
+      parts2.push(d.el("p", { "data-audit": "limit" }, [w("deal.audit.limit")]));
+      return d.el("section", { class: "cv-rcpt-panel", "data-surface": "audit" }, parts2);
+    };
+    P3.auditKeys = function(model) {
+      if (model.parties === null) return [];
+      var d = this.d, self = this;
+      var items2 = model.parties.map(function(p) {
+        var role = p.holder ? self.token("deal.party", p.role.value, p.role.src) : w("deal.party." + p.role.value);
+        if (!p.holder) {
+          role.setAttribute("data-derive", "opposite");
+          role.setAttribute("data-ptr", sourceRef(model.parties.find(function(q) {
+            return q.holder;
+          }).role.src));
+        }
+        return d.el("li", { "data-party-key": p.role.value }, [w("deal.audit.party", { role, key: self.val(p.key.value, p.key.src, "text", { class: "cv-mono" }) })]);
+      });
+      return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items2)], 3)];
+    };
+    P3.recordTable = function(model) {
+      var d = this.d, self = this, S = model.sources;
+      var rows = model.sealed_steps.map(function(step, i) {
+        return [
+          derivedNode(d, "ordinal", i + 1, [idSrc(step.record)]),
+          self.stepTitle(model, step),
+          d.el("span", { class: "cv-mono" }, [vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()]),
+          d.el("span", { class: "cv-mono" }, [self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")]),
+          d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [self.val(step.record, idSrc(step.record))]),
+          w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")
+        ];
+      });
+      var facts2 = [
+        [w("deal.inventory.log"), model.log_id !== null ? d.el("span", { class: "cv-mono" }, [this.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")],
+        [w("deal.inventory.fingerprint"), model.bundle_digest ? d.el("span", { class: "cv-mono" }, [this.val(model.bundle_digest, S.bundle_digest)]) : w("deal.inventory.not_recorded")],
+        [w("deal.inventory.profile"), d.el("span", { class: "cv-mono" }, [this.val(EXTENSION_V1, S.profile)])],
+        [w("deal.inventory.producer"), w("deal.inventory.not_recorded")],
+        [w("deal.inventory.pack"), d.el("span", { class: "cv-mono" }, [this.val(PACK.id, { pack: "id" })])]
+      ];
+      return [
+        rows.length ? this.kit.dataTable([w("deal.col.step"), w("deal.col.what"), w("deal.col.kind"), w("deal.col.place"), w("deal.col.record"), w("deal.col.shown")], rows) : this.note(w("deal.steps.none")),
+        d.el("dl", { class: "cv-rcpt-fields", "data-inventory": "facts" }, facts2.map(function(f) {
+          return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [f[0]]), d.el("dd", {}, [f[1]])]);
+        }))
+      ];
+    };
+    P3.bookRecords = function(model) {
+      var d = this.d, self = this;
+      var extra = model.records.filter(function(r) {
+        return r.src.bundle.indexOf("/records/") !== 0;
+      });
+      if (!extra.length) return [];
+      var own3 = this.ownPage(model);
+      var lede = own3 ? "deal.book_records.lede" : "deal.book_records.lede.shared";
+      return [this.kit.section(w("deal.section.book_records"), [this.note(w(lede))].concat(extra.map(function(r) {
+        var id = or(str3(get(r.value, "capsule_id")), "");
+        return d.el("details", { class: "cv-rcpt-id", "data-book-record": id, "data-ptr": r.src.bundle }, [
+          d.el("summary", {}, [d.el("span", { class: "cv-mono", title: id }, [self.val(id, idSrc(id), "short")])]),
+          d.el("pre", { class: "cv-mono cv-rcpt-raw" }, [self.val(r.value, r.src, own3 ? "json" : "json_timeless")])
+        ]);
+      })), 3)];
+    };
+    P3.mode = function(model) {
+      if (model.audience === "adjudicator" || model.audience === "audit") return model.audience;
+      return this.ownPage(model) ? "keep" : "counterparty";
+    };
+    P3.madeFor = function(model) {
+      if (model.audience === "audit") return w("deal.surface.tag.audit");
+      if (model.audience === "adjudicator") return w("deal.surface.tag.adjudicator");
+      return w(model.role === "seller" ? "deal.surface.tag.shared.buyer" : model.role === "buyer" ? "deal.surface.tag.shared.seller" : "deal.surface.tag.shared.other");
+    };
+    P3.asOfBar = function(model) {
+      if (!(model.as_of && validUtcTime(model.as_of))) return null;
+      var d = this.d;
+      return d.el("p", { class: "cv-rcpt-asof", "data-surface": "asof" }, [this.timed(this.ownPage(model) ? "deal.asof.own" : "deal.asof.shared", model.as_of, {}, model.sources.as_of), w("deal.sep.dot"), w("deal.asof.newer")]);
+    };
+    P3.partyLine = function(model) {
+      var d = this.d, self = this;
+      var mode = this.mode(model);
+      if (mode === "audit") return this.auditPanel(model);
+      if (mode === "adjudicator" && model.parties !== null) {
+        var items2 = model.parties.map(function(p) {
+          var role = p.holder ? self.token("deal.party", p.role.value, p.role.src) : w("deal.party." + p.role.value);
+          if (!p.holder) {
+            role.setAttribute("data-derive", "opposite");
+            role.setAttribute("data-ptr", sourceRef(model.parties.find(function(q) {
+              return q.holder;
+            }).role.src));
+          }
+          return d.el("span", { "data-party": p.role.value }, [w("deal.audit.party", { role, key: self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value }) })]);
+        });
+        return d.el("div", { class: "cv-rcpt-party", "data-surface": "party" }, [d.el("p", {}, [this.joined(items2, "dot")]), d.el("p", {}, [w("deal.party.line.shared")])]);
+      }
+      var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : "deal.party.line.shared";
+      return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w(key)]);
+    };
+    var CHECK_STATES2 = ["passed", "reported", "not_checked", "failed"];
+    function srWord(key) {
+      var node = w(key);
+      node.setAttribute("class", "cv-rcpt-sr");
+      return node;
+    }
+    P3.checkList = function(model) {
+      var self = this, S = model.sources;
+      var stateOf = function(status3) {
+        return status3 === "pass" ? "reported" : status3 === "fail" ? "failed" : "not_checked";
+      };
+      var out = [];
+      var half = model.counterparty_half;
+      out.push({ key: "counterparty_half", by: "capsulectl", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: half === "verified" ? "reported" : half === "failed" ? "failed" : "not_checked", text: this.sideSay(model, "deal.proof.counterparty_half"), note: w("deal.badge.signed.note") });
+      var stamp = this.timeStamp(model);
+      var stampState = stamp.state === "filled" ? "reported" : stamp.state === "failed" ? "failed" : "not_checked";
+      var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
+      var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }, stamp.at_src) : w(stampKey, stamp.witness !== void 0 ? { witness: stamp.witness } : {});
+      if (this.core && stamp.state !== "not_checked") witnessText = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessText]);
+      out.push({
+        key: "witnesses",
+        by: "capsulectl",
+        stamp: "time_stamped",
+        detail: stamp.state,
+        badge: "witnessed",
+        state: stampState,
+        text: witnessText,
+        note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note")
+      });
+      var counter = this.countersigned(model);
+      var counterState = counter.state === "filled" ? "passed" : counter.state === "partial" ? "reported" : counter.state === "failed" ? "failed" : "not_checked";
+      var counterKey = "deal.stamp.countersigned." + (counter.words || counter.state);
+      var counterValues = {};
+      if (counter.signer !== void 0) counterValues.signer = counter.signer;
+      if (counter.k !== void 0) {
+        counterValues.k = counter.k;
+        counterValues.n = counter.n;
+      }
+      out.push({ key: "countersigned", by: "page", stamp: "countersigned", detail: counter.state, badge: "countersigned", state: counterState, text: counter.at !== void 0 ? this.timed(counterKey, counter.at, counterValues, counter.at_src) : w(counterKey, counterValues), note: null });
+      var recorded = this.recordedState(model);
+      out.push({ key: "checkpoint", by: "capsulectl", badge: null, state: recorded.state === "filled" || recorded.state === "partial" ? "reported" : recorded.state === "failed" ? "failed" : "not_checked", text: w("deal.proof.checkpoint"), note: recorded.state === "partial" ? w("deal.check.checkpoint.partial", { k: recorded.k, n: recorded.n }) : null });
+      var checks = model.checks;
+      PROOF_ROWS.forEach(function(name) {
+        if (name === "checkpoint") return;
+        var status3 = checks !== null && own2(checks, name) ? checks[name].status : null;
+        out.push({ key: name, by: "capsulectl", badge: null, state: stateOf(status3), text: w("deal.proof." + name), note: status3 === "withheld" ? w("deal.proof.status.withheld") : null });
+      });
+      return out;
+    };
+    function dashed(state) {
+      return state.replace("_", "-");
+    }
+    P3.badges = function(list2, verdict2) {
+      var d = this.d;
+      if (verdict2.line === "failed") list2 = list2.filter(function(c) {
+        return c.state === "failed";
+      });
+      return d.el("ul", { class: "cv-rcpt-badges", "data-surface": "badges" }, list2.filter(function(c) {
+        return c.badge !== null;
+      }).map(function(c) {
+        return d.el("li", { class: "cv-rcpt-badge cv-rcpt-badge--" + c.state, "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": c.state, "data-state": dashed(c.state) }, [
+          d.el("span", { class: "cv-rcpt-mark", "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+          " ",
+          w("deal.badge." + c.badge),
+          srWord("deal.trust.state." + c.state)
+        ]);
+      }));
+    };
+    P3.trustSection = function(model, list2, verdict2) {
+      var d = this.d;
+      var failedPage = verdict2.line === "failed";
+      var core = !!this.core;
+      var shown2 = core ? list2.filter(function(c) {
+        return c.badge !== null || c.stamp !== void 0;
+      }) : list2;
+      if (failedPage) shown2 = shown2.filter(function(c) {
+        return c.state === "failed";
+      });
+      var counts2 = CHECK_STATES2.map(function(s) {
+        return shown2.filter(function(c) {
+          return c.state === s;
+        }).length;
+      });
+      var pills = core ? [] : CHECK_STATES2.map(function(s, i) {
+        return counts2[i] ? d.el("li", { class: "cv-rcpt-pill cv-rcpt-pill--" + s, "data-pill": s }, [w("deal.trust.pill." + s, { n: derivedNode(d, "tally", counts2[i], [{ pack: "id" }], { "data-where": "state=" + s }) })]) : null;
+      }).filter(function(p) {
+        return p !== null;
+      });
+      var rows = shown2.map(function(c) {
+        var parts3 = [
+          d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+          d.el("span", { class: "cv-rcpt-proof__text" }, [
+            srWord("deal.trust.state." + c.state),
+            d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.text])
+          ].concat(c.note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.note])] : []))
+        ];
+        var attrs = { class: "cv-rcpt-proof__row", "data-check-state": c.state, "data-trust-row": c.key, "data-state": dashed(c.state), "data-by": c.by };
+        if (c.stamp) {
+          attrs["data-stamp"] = c.stamp;
+          attrs["data-stamp-state"] = c.detail;
+        }
+        return d.el("li", attrs, parts3);
+      });
+      var checks = model.checks;
+      var statuses = PROOF_ROWS.map(function(name) {
+        return checks !== null && own2(checks, name) ? checks[name].status : null;
+      });
+      var byKey = function(k) {
+        return list2.find(function(c) {
+          return c.key === k;
+        });
+      };
+      var lede = checks === null ? "deal.proof.lede.none" : statuses.some(function(s) {
+        return s === "fail";
+      }) ? "deal.proof.lede.failed" : statuses.every(function(s) {
+        return s === "pass";
+      }) ? "deal.proof.lede.passed" : "deal.proof.lede.partial";
+      var signed = byKey("counterparty_half").state, witnessed = byKey("witnesses").state;
+      if (failedPage || list2.some(function(c) {
+        return c.state === "failed";
+      })) lede = "deal.proof.lede.failed";
+      else if (lede === "deal.proof.lede.none" && (signed === "reported" || witnessed === "reported")) lede = "deal.proof.lede.answers.some";
+      if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
+      var parts2 = [
+        d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
+        d.el("ul", { class: "cv-rcpt-pills" }, pills),
+        this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() })
+      ];
+      if (core) parts2.push(this.p(d.el("a", { href: "#" + this.core, "data-cites-core": "checks" }, [w("deal.proof.cited")]), { "data-proof-cites": "core" }));
+      if (!failedPage) parts2.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }), this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" }));
+      parts2.push(d.el("ul", { class: core ? "cv-rcpt-badgerows" : "cv-rcpt-proof" }, rows));
+      return d.el("section", { class: "cv-rcpt-panel", "data-surface": "trust", "data-section": "trust" }, parts2);
+    };
+    P3.tiles = function(model, verdict2) {
+      var d = this.d, self = this;
+      var mode = this.mode(model);
+      var tiles = [];
+      var shown2 = function(v) {
+        return self.offerShown(model, v);
+      };
+      var failed3 = verdict2.line === "failed";
+      if (!failed3 && (shown2(model.item) || shown2(model.quantity) || shown2(model.price))) {
+        var sub = [];
+        if (shown2(model.quantity)) sub.push(w("deal.hero.quantity", { quantity: this.val(model.quantity.value, model.quantity.src) }));
+        if (shown2(model.price)) sub.push(w("deal.hero.price", { price: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") }));
+        tiles.push({ key: "item", label: w("deal.tile.item"), value: shown2(model.item) ? this.val(model.item.value, model.item.src, "trim") : this.dash(), sub: sub.length ? this.joined(sub, "dot") : null });
+      }
+      var leg = ownLeg(model);
+      var legStep = leg !== null ? model.sealed_steps.find(function(s) {
+        return vof(s.leg) === leg;
+      }) : null;
+      var moneyKey = model.role === "seller" ? "received" : "amount";
+      var money = legStep && own2(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
+      var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
+      if (money !== null) {
+        var status3 = failed3 ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
+        tiles.push({ key: "amount", label: w(amountLabel), value: this.twoUnits(money.value, money.src), sub: status3 });
+      } else if (ownLegs(model).length > 1) {
+        var several = ownLegs(model);
+        tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function(s) {
+          return s.leg.src;
+        })) }), sub: null });
+      }
+      var rows = model.rows_state === "listed" ? model.rows : [];
+      if (failed3) {
+      } else if (mode === "adjudicator") {
+        var disputed = rows.find(function(r) {
+          return r.status === "in_dispute" || r.status === "ruled";
+        });
+        if (disputed) tiles.push({ key: "disputed", label: w("deal.tile.disputed"), value: this.token("deal.term", disputed.id, at(disputed.src, "/id")), sub: null });
+      } else if (mode === "keep") {
+        var state = this.stateTile(model, verdict2, rows);
+        if (state !== null) tiles.push(state);
+      }
+      var closing = null;
+      rows.forEach(function(r) {
+        if (validUtcTime(r.window_end) && (closing === null || Date.parse(r.window_end) > Date.parse(closing.end))) closing = { end: r.window_end, src: at(r.src, "/window_end") };
+      });
+      var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
+      var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
+      if (closing !== null && !failed3) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.challenge.ended" : "deal.tile.challenge"), value: this.timeEl(closing.end, closing.src), sub: w("deal.tile.challenge.sub") });
+      return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function(t) {
+        var parts2 = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
+        if (t.sub) parts2.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
+        return d.el("div", { class: "cv-rcpt-card", "data-tile": t.key }, parts2);
+      }));
+    };
+    P3.stateTile = function(model, verdict2, rows) {
+      var ruled = rows.filter(function(r) {
+        return r.status === "ruled" && r.ruling !== null;
+      });
+      if (ruled.length) {
+        var notMet = ruled.some(function(r) {
+          return r.ruling.value === "not_met";
+        });
+        var allMet = ruled.every(function(r) {
+          return r.ruling.value === "met";
+        });
+        var remedied = ruled.find(function(r) {
+          return r.remedy !== null;
+        });
+        var remedy = remedied ? this.d.el("span", { "data-remedy": remedied.remedy }, [w("deal.row.remedy", { remedy: this.token("deal.remedy", remedied.remedy, at(remedied.src, "/remedy")) })]) : null;
+        return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: remedy };
+      }
+      if (verdict2.line === "settled" && rows.length && rows.every(function(r) {
+        return r.value === "met";
+      })) return { key: "state", label: w("deal.tile.met"), value: this.statusWord(model, verdict2), sub: null };
+      if (model.settled) return null;
+      var due = null;
+      rows.forEach(function(r) {
+        if (validUtcTime(r.due) && r.status !== "agreed" && (due === null || Date.parse(r.due) < Date.parse(due.at))) due = { at: r.due, src: at(r.src, "/due") };
+      });
+      return due !== null ? { key: "state", label: w("deal.tile.due"), value: this.timeEl(due.at, due.src), sub: null } : null;
+    };
+    P3.callout = function(model, verdict2) {
+      var d = this.d;
+      if (verdict2.line === "failed") return null;
+      var rows = model.rows_state === "listed" ? model.rows : [];
+      var challenge = model.sealed_steps.find(function(s) {
+        return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge";
+      });
+      if (challenge && rows.some(function(r) {
+        return r.status === "ruled";
+      })) {
+        var when2 = vof(challenge.time) !== null && this.ownPage(model) && validUtcTime(vof(challenge.time));
+        return d.el("div", { class: "cv-rcpt-callout", "data-surface": "callout", "data-callout": "challenged" }, [
+          d.el("p", { class: "cv-rcpt-callout__head" }, [when2 ? this.timed("deal.callout.challenged.on", vof(challenge.time), {}, challenge.time.src) : w("deal.callout.challenged")]),
+          d.el("p", {}, [w("deal.callout.challenged.sub")])
+        ]);
+      }
+      return null;
+    };
+    P3.mainAction = function(model) {
+      if (model.proof_file === null) return null;
+      var d = this.d;
+      var mode = this.mode(model);
+      var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
+      return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block", "deal.surface.save"), this.note(w(sub))]);
+    };
+    P3.paymentNote = function(model) {
+      var paid = model.sealed_steps.some(function(s) {
+        return s.leg !== null && s.leg.value.status === "settled";
+      });
+      return paid ? this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "payment-note" }, [w("deal.not_proven.paid")]) : null;
+    };
+    P3.closing = function(model, list2, verdict2) {
+      var mode = this.mode(model);
+      var tail = mode === "keep" ? "keep" : mode === "adjudicator" ? "adjudicator" : "counterparty";
+      var key;
+      if (verdict2.line === "failed" || list2.some(function(c) {
+        return c.state === "failed";
+      })) key = "deal.closing.failed";
+      else {
+        var records = list2.filter(function(c) {
+          return PROOF_ROWS.indexOf(c.key) >= 0;
+        });
+        if (records.length && records.every(function(c) {
+          return c.state === "passed";
+        })) key = "deal.closing." + tail;
+        else if (records.some(function(c) {
+          return c.state === "reported" || c.state === "passed";
+        })) key = "deal.closing.reported." + tail;
+        else key = "deal.closing.unchecked";
+      }
+      return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key)]);
+    };
+    function drawDeal(doc, depth, model) {
+      var dr = new Drawer(doc, depth, false);
+      tagging = dr.d;
+      try {
+        return drawDealTagged(dr, depth, model);
+      } finally {
+        tagging = null;
+      }
+    }
+    function drawDealTagged(dr, depth, model) {
+      var d = dr.d;
+      dr.utcTimes = drawShared || !dr.ownPage(model);
+      var verdict2 = dealVerdict(model);
+      var checks = dr.checkList(model);
+      var warnings = checks.filter(function(c) {
+        return c.state === "failed";
+      }).map(function(c) {
+        return { question: c.key, text: c.text };
+      });
+      var callout = dr.callout(model, verdict2);
+      var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
+        dr.surfaceHeader(model),
+        dr.asOfBar(model),
+        dr.partyLine(model),
+        d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict2, warnings)]),
+        dr.tiles(model, verdict2),
+        callout,
+        dr.badges(checks, verdict2),
+        dr.mainAction(model),
+        dr.timeline(model, "content"),
+        model.sealed_steps.some(function(s) {
+          return s.leg !== null;
+        }) ? dr.timeline(model, "payment_steps") : null,
+        dr.trustSection(model, checks, verdict2),
+        dr.paymentNote(model),
+        dr.closing(model, checks, verdict2)
+      ])];
+      var technical = [
+        dr.elseHere(model),
+        dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
+        // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
+        // detail: the core moves its card into this slot, right after "For checkers" (#549).
+        dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
+        dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model, false), 3)
+      ].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model));
+      var open = depth === "L1" || depth === "L2";
+      return [
+        d.el("div", { "data-level": "L0" }, l0),
+        d.el("div", { "data-level": "L1" }, []),
+        d.el("div", { "data-level": "L2" }, [dr.kit.drilldown(w("layer.technical"), technical, open)])
+      ];
+    }
+    function pairText2(members) {
+      return members[0] + " \u2013 " + members[1];
+    }
+    function findingsText2(findings) {
+      return findings.length ? findings.join(", ") : "none";
+    }
+    function claimText2(c) {
+      return c.findings.length ? c.status + " (" + c.findings.join(", ") + ")" : c.status;
+    }
+    function pyJson(v) {
+      if (v === null || v === void 0) return "null";
+      if (Array.isArray(v)) return "[" + v.map(pyJson).join(",") + "]";
+      if (typeof v === "object") return "{" + Object.keys(v).map(function(k) {
+        return JSON.stringify(k) + ":" + pyJson(v[k]);
+      }).join(",") + "}";
+      return JSON.stringify(v);
+    }
+    function corroborationText2(c) {
+      if (c.result === "redundant") return (c.report || "redundant, not corroborating") + " (" + c.reasons.join(", ") + ")";
+      if (c.result === "corroborating") return "corroborating, on declared custody";
+      return "not applicable: the join did not derive agree";
+    }
+    function compositionSection(dr, c) {
+      var d = dr.d, kit = dr.kit;
+      var out = [d.el("p", { "data-composition-status": c.status }, ["composed/v1 check: " + c.status])];
+      if (c.findings.length) out.push(d.el("p", {}, ["findings: " + c.findings.join(", ")]));
+      if (c.malformed) return kit.section("Composition", out, 3);
+      out.push(d.el("p", {}, [COMPOSED_SCOPE]));
+      out.push(kit.section("Composed digest", [kit.dataTable(
+        ["declared", "recomputed", "matches"],
+        [[c.digest_declared, c.digest_recomputed || "uncomputable", c.digest_matches ? "yes" : "no"]]
+      )], 4));
+      var rows = c.members.map(function(m) {
+        return [m.id, m.observer, m.outcome, m.body, m.digest].concat(m.claims !== null ? m.claims.map(claimText2) : [NOT_APPLICABLE2, NOT_APPLICABLE2, NOT_APPLICABLE2]).concat([m.refusal_signature || NOT_APPLICABLE2, findingsText2(m.findings)]);
+      });
+      out.push(kit.section("Members", [kit.dataTable([
+        "member",
+        "observer",
+        "outcome",
+        "body",
+        "digest",
+        "graph closure",
+        "interval coverage",
+        "per-record membership",
+        "refusal signature",
+        "findings"
+      ], rows)], 4));
+      out.push(kit.section("Observers", [
+        kit.dataTable(["observer", "role", "custody domain"], c.observers.map(function(o) {
+          return [o.id, o.role, o.custody_domain];
+        })),
+        d.el("p", {}, [COMPOSED_CUSTODY])
+      ], 4));
+      var missing = c.closure_missing.length ? c.closure_missing.join(", ") : "none";
+      out.push(kit.section("Composition closure", [
+        d.el("p", { "data-closure-status": c.closure.status }, [c.closure.status + "; missing: " + missing + "; findings: " + findingsText2(c.closure.findings)])
+      ], 4));
+      if (!c.joins.length) {
+        out.push(kit.section("Joins", [d.el("p", {}, ["No joins."])], 4));
+        return kit.section("Composition", out, 3);
+      }
+      var joins = [kit.dataTable(["members", "basis", "declared", "derived", "result"], c.joins.map(function(j) {
+        return [pairText2(j.members), j.basis, j.declared, j.derived || "not derivable", j.result];
+      }))];
+      c.joins.forEach(function(j) {
+        if (!j.differences.length) return;
+        var lists = j.differences.map(function(diff) {
+          return d.el("dl", { "data-pointer": diff.pointer }, [d.el("dt", {}, [diff.pointer])].concat(diff.values.map(function(x) {
+            return d.el("dd", {}, [x.resolved ? x.member + ": " + pyJson(x.value) : x.member + ": does not resolve"]);
+          })));
+        });
+        joins.push(d.el("div", { "data-differences": "true" }, [d.el("p", {}, ["Differing values: " + pairText2(j.members)])].concat(lists)));
+      });
+      out.push(kit.section("Joins", joins, 4));
+      out.push(kit.section("Agreement", [kit.dataTable(["members", "result"], c.corroboration.map(function(x) {
+        return [pairText2(x.members), corroborationText2(x)];
+      }))], 4));
+      return kit.section("Composition", out, 3);
+    }
+    function enumToken(prefix, value, src, nullable) {
+      var t = word(prefix + "." + value);
+      if (!marking || !src) return truthy(t) ? t : value;
+      if (nullable && truthy(t)) return WW(prefix + "." + value, {}, src);
+      return truthy(t) ? VT(prefix, value, src) : VS(value, src);
+    }
+    function drawBilateral(doc, depth, model) {
+      var dr = new Drawer(doc, depth, false);
+      var d = dr.d, kit = dr.kit;
+      var drawn = model.parties.map(function(p) {
+        markScope = p.src && p.src.bundle ? p.src.bundle : null;
+        try {
+          if (p.seller !== null) return new Drawer(doc, depth, true).sellerLevels(p.seller);
+          return new Drawer(doc, depth, false).levels(p.receipt);
+        } finally {
+          markScope = null;
+        }
+      });
+      var heading = function(party) {
+        return w("party.heading", { role: party.role ? VS(party.role, party.sources.role) : w("party.role_undeclared"), member: VS(party.member, party.sources.member) });
+      };
+      var keep = model.parties.some(function(p) {
+        return p.audience === "keep";
+      });
+      var one = model.parties.length === 1;
+      var l0 = [d.el("h2", {}, [w(one ? "bilateral.title.one_sided" : "bilateral.title")]), dr.checkedNote(model.verification)];
+      if (keep) l0.push(dr.privateBanner());
+      var dealText;
+      if (model.deal_state === "agree" && model.deal !== null) dealText = w(one ? "deal.one" : "deal.agree", { deal: VS(model.deal, model.sources && model.sources.deal) });
+      else if (model.deal_state === "mismatch") dealText = w("deal.mismatch", { deals: VD("named_deals", model.named.join(", "), model.party_srcs) });
+      else dealText = w("deal.unnamed");
+      l0.push(d.el("p", { "data-deal-state": model.deal_state }, [dealText]));
+      if (one) {
+      } else if (!model.joins.length) {
+        l0.push(kit.section(w("joins.heading"), [d.el("p", {}, [w("joins.none")])], 3));
+      } else {
+        l0.push(kit.section(w("joins.heading"), [d.el("ul", {}, model.joins.map(function(jv) {
+          var j = jv.join, c = jv.corroboration;
+          var derived = j.derived || "not_derivable";
+          var parts2 = [d.el("span", {}, [w("join.line", { basis: enumToken("join.basis", j.basis, subSrc(jv.src, "/basis")), declared: enumToken("join.state", j.declared, subSrc(jv.src, "/declared")), derived: enumToken("join.state", derived, subSrc(jv.src, "/derived"), j.derived === null || j.derived === "") })])];
+          if (j.result === "join_state_mismatch") parts2.push(d.el("span", {}, [" " + WW("join.result.join_state_mismatch", {}, subSrc(jv.src, "/result"))]));
+          var cat = jv.corroboration_src;
+          if (c && c.result === "corroborating") parts2.push(d.el("span", {}, [" " + WW("corroboration.corroborating", {}, subSrc(cat, "/result"))]));
+          else if (c && c.result === "redundant") parts2.push(d.el("span", {}, [" " + WW("corroboration.redundant", { reasons: VL(c.reasons.map(function(x, ri) {
+            return VS(x, subSrc(cat, "/reasons/" + ri));
+          }), ", ") }, subSrc(cat, "/result"))]));
+          return d.el("li", {
+            "data-join-basis": j.basis,
+            "data-join-declared": j.declared,
+            "data-join-derived": derived,
+            "data-join-result": j.result,
+            "data-corroboration": c ? c.result : "none"
+          }, parts2);
+        }))], 3));
+      }
+      var halves = model.parties.map(function(party, i) {
+        var levels = drawn[i];
+        var section = kit.section(heading(party), [levels.headline].concat(levels.notes), 3);
+        var attrs = { "data-party": party.member, "data-cut": party.audience };
+        if (party.audience === "keep") return dr.half("ours", w(dr.carrier === "page" ? "sides.ours.page" : sharedCarrier(dr.carrier) ? "sides.ours.shared" : "sides.ours"), [section], attrs);
+        var label = keep ? w("sides.theirs") : w("sides.half", { role: party.role ? VS(party.role, party.sources.role) : w("party.role_undeclared") });
+        return dr.half("theirs", label, [section], attrs);
+      });
+      if (model.missing !== null) halves.push(dr.missingHalf(model.missing, keep));
+      l0.push(dr.sides(model.case, halves, keep));
+      if (!one) l0.push(d.el("p", { class: "cv-muted" }, [w("parts.own")]));
+      var l1 = model.parties.map(function(p, i) {
+        return d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l1, 3)]);
+      });
+      var l2 = dr.core ? [] : [kit.verificationDetails(model.verification)];
+      if (model.bundle_digest) {
+        l2.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [VS(model.bundle_digest, model.sources && model.sources.bundle_digest)])]));
+      }
+      var composition = compositionSection(dr, model.composition);
+      if (marking) markTexts(composition, "composition", [{ checked: "composition", path: "" }]);
+      l2.push(d.el("div", { "data-composition": "true" }, [kit.section(w("l2.composition"), [composition], 3)]));
+      model.parties.forEach(function(p, i) {
+        l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3)]));
+      });
+      return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", [keep ? dr.actions(model.case) : null, dr.recheck(model, model.deal, "deal", model.sources && model.sources.deal)]);
+    }
+    var PROVIDER_POC = "x-mesh-poc-v1";
+    var PROVIDER_LEG = "payee_observed";
+    var LN_HASH = /^[0-9a-f]{64}$/;
+    function paymentHash(settlement) {
+      var ref = map(get(settlement, "payment_ref"));
+      var value = get(ref, "value");
+      return get(ref, "type") === "ln.payment_hash" && typeof value === "string" && LN_HASH.test(value) ? value : null;
+    }
+    var CANONICAL_UINT = /^(?:0|[1-9][0-9]*)$/;
+    function groupDigits(digits) {
+      var head2 = digits.length % 3 || 3;
+      var out = [digits.slice(0, head2)];
+      for (var i = head2; i < digits.length; i += 3) out.push(digits.slice(i, i + 3));
+      return out.join(",");
+    }
+    function addDigits(a, b) {
+      var out = "", carry = 0;
+      for (var i = a.length - 1, j = b.length - 1; i >= 0 || j >= 0 || carry; i--, j--) {
+        var s = (i >= 0 ? +a[i] : 0) + (j >= 0 ? +b[j] : 0) + carry;
+        out = s % 10 + out;
+        carry = s >= 10 ? 1 : 0;
+      }
+      return out.replace(/^0+(?=.)/, "");
+    }
+    function providerAmount(amount) {
+      if (!isMap(amount)) return null;
+      var keys2 = Object.keys(amount).sort();
+      if (keys2.join(",") !== "assetCode,assetScale,value") return null;
+      var value = amount.value, code2 = amount.assetCode, scale = amount.assetScale;
+      if (typeof value !== "string" || !CANONICAL_UINT.test(value)) return null;
+      if (typeof code2 !== "string" || code2 === "" || int(scale) === null || scale < 0 || scale > 255) return null;
+      if (code2 === "BTC" && scale === 11) return { text: groupDigits(value) + " msat", msat: value };
+      return { text: value + " \xD7 10^-" + scale + " " + code2, msat: null };
+    }
+    var ISO_OFFSET = /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/;
+    function providerUtc(stamp) {
+      var m = ISO_OFFSET.exec(stamp);
+      if (m === null) return "?";
+      var y = +m[1], mo = +m[2], da = +m[3], h = +m[4], mi = +m[5], s = m[6] === void 0 ? 0 : +m[6];
+      if (y < 1 || mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59 || s > 59) return "?";
+      var base = /* @__PURE__ */ new Date(0);
+      base.setUTCFullYear(y, mo - 1, da);
+      base.setUTCHours(h, mi, s, 0);
+      if (base.getUTCFullYear() !== y || base.getUTCMonth() !== mo - 1 || base.getUTCDate() !== da) return "?";
+      var off = 0;
+      if (m[8] !== "Z" && m[8] !== "z") {
+        var digits = m[8].slice(1).replace(":", "");
+        var oh = +digits.slice(0, 2), om = digits.length > 2 ? +digits.slice(2, 4) : 0;
+        if (oh > 23 || om > 59) return "?";
+        off = (m[8][0] === "-" ? -1 : 1) * (oh * 60 + om);
+      }
+      var when2 = new Date(base.getTime() - off * 6e4);
+      var year = when2.getUTCFullYear();
+      if (year < 1 || year > 9999) return "?";
+      return when2.toISOString().slice(0, 19) + "Z";
+    }
+    function isProviderLeg(record) {
+      var leg = map(get(record, "settlement"));
+      return get(leg, "leg") === PROVIDER_LEG && get(leg, "sealer_role") === "payee" && get(leg, "status") === "settled";
+    }
+    var PROVIDER_REASONS = ["payment_required", "refused", "upstream_error", "timeout", "dropped"];
+    function providerParts(v) {
+      var records = get(v.bundle, "records");
+      if (!Array.isArray(records) || !records.every(isMap)) return null;
+      var root3 = get(v.bundle, "root");
+      var exchange = records.filter(function(r) {
+        return get(r, "capsule_id") === root3;
+      });
+      var others = records.filter(function(r) {
+        return get(r, "capsule_id") !== root3;
+      });
+      if (exchange.length !== 1 || !others.every(isProviderLeg)) return null;
+      var poc = get(map(get(map(get(exchange[0], "model_attestation")), "compute_attestation")), PROVIDER_POC);
+      if (!isMap(poc) || !isMap(get(poc, "serving_provenance"))) return null;
+      if ((own2(poc, "role") ? poc.role : "served") !== "served") return null;
+      if (own2(poc, "unsealed_failures")) return null;
+      var effect = get(map(get(exchange[0], "effect")), "status");
+      if (effect !== "confirmed" && effect !== "failed" && effect !== "dispatched") return null;
+      if (!others.length && effect !== "failed") return null;
+      var reason = get(poc, "failure_class");
+      return {
+        exchange: exchange[0],
+        legs: others,
+        effect,
+        reason: effect === "failed" && PROVIDER_REASONS.indexOf(reason) >= 0 ? reason : null
+      };
+    }
+    function pyText(value) {
+      if (value === null || value === void 0 || typeof value === "object") return "";
+      if (typeof value === "boolean") return value ? "True" : "False";
+      return String(value);
+    }
+    function buildProvider(v) {
+      var parts2 = v.verified ? providerParts(v) : null;
+      if (parts2 === null) throw new Unavailable("not a provider's served exchange with its payments");
+      var total = "0";
+      var payments = parts2.legs.map(function(leg) {
+        var settlement = map(get(leg, "settlement"));
+        var received = providerAmount(get(settlement, "received"));
+        var fee = providerAmount(get(settlement, "receive_fee"));
+        total = total !== null && received !== null && received.msat !== null ? addDigits(total, received.msat) : null;
+        var id = pyText(get(leg, "capsule_id"));
+        var payment = { capsule_id: id, payment_hash: paymentHash(settlement), received: received && received.text, fee: fee && fee.text };
+        payment.sources = sourcesOf(payment, {
+          capsule_id: inRecord(id, "/record/capsule_id"),
+          payment_hash: inRecord(id, "/record/settlement/payment_ref/value"),
+          received: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/received")] },
+          fee: { derived: "provider_amount", from: [inRecord(id, "/record/settlement/receive_fee")] }
+        });
+        return payment;
+      });
+      var exchangeId = pyText(get(parts2.exchange, "capsule_id"));
+      var model = {
+        effect: parts2.effect,
+        reason: parts2.reason,
+        exchange_id: exchangeId,
+        model: pyText(get(map(get(parts2.exchange, "model_attestation")), "model_id")),
+        served_at: providerUtc(pyText(get(parts2.exchange, "timestamp"))),
+        payments,
+        total: total === null ? null : groupDigits(total) + " msat"
+      };
+      model.sources = sourcesOf(model, {
+        effect: inRecord(exchangeId, "/record/effect/status"),
+        reason: inRecord(exchangeId, "/record/model_attestation/compute_attestation/" + pointerKey(PROVIDER_POC) + "/failure_class"),
+        exchange_id: inRecord(exchangeId, "/record/capsule_id"),
+        model: inRecord(exchangeId, "/record/model_attestation/model_id"),
+        served_at: { derived: "provider_utc", from: [inRecord(exchangeId, "/record/timestamp")] },
+        // The sum of every leg's received amount, in msat.
+        total: { derived: "provider_total", from: parts2.legs.map(function(leg) {
+          return inRecord(pyText(get(leg, "capsule_id")), "/record/settlement/received");
+        }) }
+      });
+      return model;
+    }
+    function drawProvider(doc, depth, model) {
+      var d = new Drawing(doc);
+      var kit = new Kit(d);
+      var S = model.sources || {};
+      var mono = function(id) {
+        return d.el("span", { class: "cv-mono" }, [id]);
+      };
+      var shared = sharedCarrier(drawCarrier);
+      var stamp = model.served_at || "?";
+      var shownAt = plainTime(stamp);
+      var local = shownAt !== stamp && !shared;
+      var at2 = marking ? VD("provider_utc", shownAt, S.served_at && S.served_at.from, local ? stamp : "") : local ? d.el("span", { "data-time": stamp }, [shownAt]) : shownAt;
+      var served = model.effect === "confirmed";
+      var unpaid = model.effect === "failed" && !model.payments.length;
+      var tail = unpaid ? "_unpaid" : "";
+      var by = S.effect ? { checked: "provider-state", path: "" } : null;
+      var status3 = served ? null : model.effect === "dispatched" ? WW("provider.status.dispatched", {}, by) : model.reason !== null ? WW("provider.status.failed_reason" + tail, { reason: VT("provider.reason", model.reason, S.reason) }, by) : WW("provider.status.failed" + tail, {}, by);
+      var metrics = [
+        { label: WW(served ? "provider.model" : "provider.model_asked", {}, by), value: model.model ? VS(model.model, S.model) : "?" },
+        { label: WW(served ? "provider.served_at" : "provider.recorded_at", {}, by), value: at2 }
+      ];
+      if (model.total !== null && !unpaid) metrics.push({ label: w("provider.total"), value: VS(model.total, S.total) });
+      var notShown = w("provider.not_shown");
+      var rows = model.payments.map(function(p) {
+        var P4 = p.sources || {};
+        return [p.payment_hash ? mono(VS(p.payment_hash, P4.payment_hash)) : notShown, mono(V(p.capsule_id, P4.capsule_id, "prefix16")), p.received ? VS(p.received, P4.received) : notShown, p.fee ? VS(p.fee, P4.fee) : notShown];
+      });
+      var table3 = kit.dataTable([w("provider.payment_hash"), w("provider.payment_record"), w("provider.received"), w("provider.fee")], rows);
+      var records = unpaid ? [d.el("p", { class: "cv-muted", "data-provider": "records" }, [WW("provider.records_note_unpaid", {}, by) + " ", mono(V(model.exchange_id, S.exchange_id, "prefix16"))])] : [
+        d.el("p", { class: "cv-muted", "data-provider": "records" }, [WW("provider.records_note", {}, by)]),
+        d.el("p", { "data-provider": "exchange-record" }, [w("provider.exchange_record") + " ", mono(V(model.exchange_id, S.exchange_id, "prefix16"))]),
+        kit.drilldown(w("provider.received_count", { count: VD("ref_count", String(model.payments.length), model.payments.map(function(p) {
+          return p.sources && p.sources.capsule_id;
+        })) }), [table3], true)
+      ];
+      var l0 = d.el("div", { "data-level": "L0" }, [
+        sharedCarrier(drawCarrier) ? null : d.el("h2", {}, [WW(served ? "provider.title" : "provider.title_asked", {}, by)]),
+        d.el("div", { class: "cv-provider-receipt", "data-module": moduleId("provider") }, [
+          d.el("p", { "data-provider": "own-half" }, [w("provider.own_half")]),
+          status3 === null ? null : d.el("p", { "data-provider": "status", "data-effect": model.effect }, [status3]),
+          d.el("p", { "data-provider": "no-content" }, [WW("provider.no_content" + tail, {}, by)]),
+          kit.metricGrid(metrics),
+          d.el("p", { class: "cv-muted", "data-provider": "minute" }, [w("provider.minute_note")])
+        ].concat(records))
+      ]);
+      var check = new Drawer(doc, "L0", false).recheck(model, model.exchange_id, "provider", model.sources && model.sources.exchange_id);
+      return [l0, d.el("div", { "data-level": "L1" }, [check]), d.el("div", { "data-level": "L2" }, [])];
+    }
+    function moduleId(kind) {
+      return "capsuleviewer.receipt." + kind + (kind === "deal" ? "/v1" : "/v0");
+    }
+    function marked(draw) {
+      return function(doc, depth, model) {
+        var copy = escapedCopy(model, /* @__PURE__ */ new Map());
+        return drawMarked(doc, function() {
+          return draw(doc, depth, copy);
+        });
+      };
+    }
+    var DRAW = { unilateral: marked(drawUnilateral), seller: marked(drawSeller), bilateral: marked(drawBilateral), deal: drawDeal, provider: marked(drawProvider) };
+    function withCode(d, text3) {
+      return text3.split(/`([^`]+)`/).map(function(part, i) {
+        return i % 2 ? d.el("code", { class: "cv-mono" }, [part]) : part;
+      }).filter(function(part) {
+        return part !== "";
+      });
+    }
+    function cannotCheckLevels(doc, reason) {
+      var d = new Drawing(doc);
+      var attrs = { class: "cv-tone--caution", "data-cannot-check": "true" };
+      if (reason) attrs["data-cannot-check-reason"] = reason;
+      var line = reason === "downgraded" ? d.el("div", attrs, [d.el("p", {}, [w("row.cannot_check.downgraded")]), d.el("p", {}, withCode(d, w("row.cannot_check.downgraded_verdict")))]) : d.el("p", attrs, reason === "report_rule" ? withCode(d, w("row.cannot_check.report_rule") + " " + w("row.cannot_check.report_rule_pointer")) : [w("row.cannot_check") + ". " + w("row.cannot_check_pointer")]);
+      return [d.el("div", { "data-level": "L0" }, [line]), d.el("div", { "data-level": "L1" }, []), d.el("div", { "data-level": "L2" }, [])];
+    }
+    var TITLES = { unilateral: "page.title", seller: "seller.title", bilateral: "bilateral.title", deal: "deal.title", provider: "provider.title" };
+    function insertStyle(doc, id, css) {
+      if (!css || doc.getElementById(id)) return;
+      var style = doc.createElement("style");
+      style.id = id;
+      style.textContent = css;
+      (doc.head || doc.documentElement).appendChild(style);
+    }
+    function ensureStyle(doc) {
+      insertStyle(doc, "cv-kit-css", KIT_CSS);
+      insertStyle(doc, "cv-receipt-dark-css", KIT_DARK_CSS);
+      insertStyle(doc, "cv-receipt-css", RECEIPT_CSS);
+    }
+    function createModule(kind, env) {
+      if (!own2(DRAW, kind)) throw new Error("no receipt module " + kind);
+      var e = {
+        audience: env && env.audience !== void 0 ? env.audience : null,
+        verification: env && env.verification || pageVerification,
+        assurance: env && env.assurance || function(context) {
+          return pageAssurance(context, kind === "deal" ? EXTENSION_V1 : EXTENSION2);
+        },
+        composition: env && env.composition || compositionOf,
+        memberContext: env && env.memberContext || pageMemberContext,
+        reportCheck: env && env.reportCheck || pageReportCheck,
+        preimageCheck: env && env.preimageCheck || pagePreimageCheck,
+        // The page says each time in the reader's zone; the parity tests leave it off to compare with the script-free twin.
+        localTime: !!(env && env.localTime)
+      };
+      var cannotCheckHere = function(context) {
+        return !(env && env.verification) && map(context).strict === void 0;
+      };
+      var pageChecks = !(env && env.assurance);
+      var reportRuleNotRun = function(context) {
+        if (!pageChecks || kind !== "deal") return false;
+        var c = map(context);
+        if (!own2(map(get(map(c.bundle), "extensions")), STANDALONE_EXTENSION)) return false;
+        if (reportChecked(c.verification, EXTENSION_V1) !== null) return false;
+        return view(context, e).verified === true;
+      };
+      var settles = kind === "unilateral" || kind === "seller";
+      var downgraded = function(context) {
+        if (!settles) return false;
+        var extensions2 = map(get(map(map(context).bundle), "extensions"));
+        if (!own2(extensions2, EXTENSION2)) return false;
+        if (str3(get(map(get(extensions2, EXTENSION2)), "sealed_report")) !== null) return false;
+        return view(context, e).verified === true;
+      };
+      var build = function(context) {
+        if (cannotCheckHere(context)) return { cannot_check: true };
+        if (downgraded(context)) return { cannot_check: true, reason: "downgraded" };
+        if (reportRuleNotRun(context)) return { cannot_check: true, reason: "report_rule" };
+        var asked = [
+          // A provider bundle carries no sealed report.
+          pageChecks && kind !== "deal" && kind !== "provider" ? askReportCheck(context, e.reportCheck) : null,
+          // The settlement line's Lightning proof, on the x-deal-v0 receipts only.
+          pageChecks && settles ? askSettlementCheck(context, e.preimageCheck) : null
+        ].filter(function(p) {
+          return p !== null;
+        });
+        if (asked.length) return Promise.all(asked).then(function() {
+          return buildChecked(context);
+        });
+        return buildChecked(context);
+      };
+      var withViewerLines = function(v, receipt) {
+        if (settles) {
+          var line = settlementOf(v, pageChecks && SETTLEMENT_CHECKS !== null ? SETTLEMENT_CHECKS.get(v.context) : void 0);
+          if (line !== null) receipt.settlement = line;
+        }
+        var reader = new Reader3(v);
+        var sealed = reader.sealedReport();
+        var raw = sealed[1];
+        var checkedAt = {};
+        var named = counterpartyOf(reader, raw, checkedAt);
+        if (named !== null) receipt.counterparty_named = named;
+        var authority = authorityOf(raw);
+        if (authority !== null) receipt.authority_sealed = authority;
+        var referee = refereeOf(reader, raw);
+        if (referee !== null) receipt.referee = referee;
+        var yes = afterYesModel(v);
+        if (yes !== null) receipt.after_yes = yes;
+        var inReport = function(path2) {
+          return inRecord(sealed[0], "/agent_input/report" + path2);
+        };
+        var lines = sourcesOf(receipt, {
+          // The accepted words, from the acceptance openings; who, from each opening value whose fingerprint
+          // this page recomputed (a value that did not is not a source).
+          counterparty_named: { derived: "counterparty_openings", from: [own2(raw, "acceptance_openings") ? inReport("/acceptance_openings") : null].concat(Object.keys(checkedAt).sort().map(function(kind2) {
+            return inReport("/counterparty_openings/steps/" + checkedAt[kind2] + "/" + kind2);
+          })) },
+          authority_sealed: inReport("/authority"),
+          referee: inRecord(sealed[0], "/agent_input/referee")
+        });
+        receipt.sources = receipt.sources || {};
+        Object.keys(lines).forEach(function(k) {
+          receipt.sources[k] = lines[k];
+        });
+      };
+      var withProofFile = function(v, model) {
+        model.proof_file = proofFile(v.bundle);
+        return model;
+      };
+      var buildChecked = function(context) {
+        var v = view(context, e);
+        if (kind === "provider") return withProofFile(v, buildProvider(v));
+        if (kind === "deal") return buildDeal(v, e.audience);
+        if (kind === "bilateral") {
+          var both = buildBilateral(v, e);
+          return both && typeof both.then === "function" ? both.then(function(m) {
+            return withProofFile(v, m);
+          }) : withProofFile(v, both);
+        }
+        if (kind === "seller") {
+          var sale = buildSeller(v, e.audience);
+          withViewerLines(v, sale.receipt);
+          withProofFile(v, sale.receipt);
+          return sale;
+        }
+        if (sellerKindEngaged(v) || sealedSide(v) === "seller") throw new Unavailable("a seller's copy is the seller receipt's");
+        var receipt = buildReceipt(v, e.audience);
+        withViewerLines(v, receipt);
+        withProofFile(v, receipt);
+        return receipt;
+      };
+      var declined = function(err) {
+        if (err instanceof Unavailable) return false;
+        throw err;
+      };
+      return {
+        manifest: kind === KIND ? MANIFEST : { id: moduleId(kind) },
+        title: w(TITLES[kind]),
+        // Declining is canRender's answer: nothing of this module is shown.
+        canRender: function(context) {
+          try {
+            var built = build(context);
+            if (built && typeof built.then === "function") return built.then(function() {
+              return true;
+            }, declined);
+            return true;
+          } catch (err) {
+            return declined(err);
+          }
+        },
+        buildModel: build,
+        // Draws into host.L0, host.L1 and host.L2 at host.depth.
+        render: function(model, host) {
+          var doc = host.L0.ownerDocument;
+          var depth = DEPTHS.indexOf(host.depth) >= 0 ? host.depth : "L0";
+          ensureStyle(doc);
+          var carried = host.L0.closest ? host.L0.closest("[data-receipt-carrier]") : null;
+          var mark = carried ? carried.getAttribute("data-receipt-carrier") : null;
+          drawCarrier = mark === "report" || mark === "page" ? mark : null;
+          var core = host.L2.previousElementSibling;
+          drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
+          drawShared = !!(host.trust && host.trust.copy === "shared");
+          var levels;
+          try {
+            levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
+          } finally {
+            drawCarrier = null;
+            drawCore = null;
+          }
+          var inReadersZone = e.localTime && !drawShared;
+          drawShared = false;
+          levels.forEach(function(level) {
+            level.normalize();
+          });
+          [host.L0, host.L1, host.L2].forEach(function(region, i) {
+            var wrap = doc.createElement("div");
+            wrap.className = "cv-kit";
+            wrap.setAttribute("data-receipt-module", moduleId(kind));
+            wrap.appendChild(levels[i]);
+            region.appendChild(wrap);
+            if (inReadersZone) localTimes2(wrap);
+          });
+        }
+      };
+    }
+    var module = createModule(KIND, { localTime: true });
+    root2.CapsuleViewerReceipt = {
+      KIND,
+      MANIFEST,
+      WORDS: WORDS2,
+      PACK,
+      KIT_CSS,
+      module,
+      createModule,
+      Unavailable,
+      checkOpening,
+      recordDigest,
+      sha256Hex: sha256Hex3,
+      utf8: utf86,
+      jcs: jcs2,
+      formatAmount,
+      providerAmount,
+      providerUtc,
+      plainTime,
+      localTimes: localTimes2,
+      nameWitnesses,
+      // How the model reads one report entry or the legs, so the source test (js-tests/receipt_v0_sources.test.js)
+      // rebuilds a value from the entry its source names and compares the whole of it.
+      entryReaders: {
+        item: function(e, stepsKey) {
+          return items([e], stepsKey)[0] || null;
+        },
+        told: function(e) {
+          return told(map(e));
+        },
+        deadline: function(e) {
+          return deadline(map(e));
+        },
+        merchant: function(e) {
+          return merchant(map(e));
+        },
+        journey: function(e) {
+          return journeyOf([e])[0] || null;
+        },
+        authorityBlocks: function(list2) {
+          var a = authorityOf({ authority: list2 });
+          return a === null ? [] : a.blocks;
+        },
+        // The line a journey move reads as, as the drawer words it ("<who> · <what>"), for one report entry and the carrier.
+        journeyLine: function(e, carrier) {
+          var was = marking, wasCarrier = drawCarrier;
+          marking = false;
+          drawCarrier = carrier || null;
+          try {
+            var move = journeyOf([e])[0];
+            if (!move) return null;
+            var mover = word("journey_by." + move.by) || wText("journey_by.unknown");
+            var label = new Drawer(null, "L0", false).journeyLabel(move);
+            return label ? mover + " \xB7 " + label : mover;
+          } finally {
+            marking = was;
+            drawCarrier = wasCarrier;
+          }
+        },
+        legBand: function(settlements) {
+          return legBand(settlements.map(function(s) {
+            return { settlement: map(s) };
+          }));
+        }
+      },
+      // The anti-hardcode test's formatters and derivations (capsule-viewer#488), unit-tested there.
+      FORMATS,
+      DERIVATIONS,
+      // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
+      // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
+      reportOf: function(capsuleId, raw) {
+        return report(capsuleId, raw);
+      },
+      VERIFIER,
+      plainDate,
+      // Every text the composition section may say for a page's verifier result: the section drawn without marks.
+      compositionTexts: function(context, doc) {
+        var was = marking;
+        marking = false;
+        try {
+          var v = view(context, { verification: pageVerification, assurance: function(c2) {
+            return pageAssurance(c2, EXTENSION2);
+          } });
+          var c = compositionOf(v);
+          if (c === null) return [];
+          var out = [];
+          var walk = function(n) {
+            if (n.nodeType === 3) {
+              if (n.nodeValue.trim() !== "") out.push(n.nodeValue);
+            } else Array.prototype.forEach.call(n.childNodes, walk);
+          };
+          walk(compositionSection(new Drawer(doc, "L0", false), c));
+          return out;
+        } finally {
+          marking = was;
+        }
+      },
+      // What the page's checks gave a module (the page's own verification and what it was told besides): the anti-hardcode test
+      // resolves a "checked" source against them (capsule-viewer#533).
+      reading: { verification: function(context) {
+        return pageVerification(context);
+      }, assurance: function(context, kind) {
+        return pageAssurance(context, kind === "deal" ? EXTENSION_V1 : EXTENSION2);
+      } },
+      bundleVerified: bundleVerified2
+    };
+    if (typeof root2.EvidenceGraph !== "undefined" && root2.EvidenceGraph && typeof root2.EvidenceGraph.registerPresentation === "function") {
+      root2.EvidenceGraph.registerPresentation(module);
+    }
+  })(root);
+  var RECEIPT_CORE = root.CapsuleViewerReceipt;
 
   // src/receipt-core-words.generated.ts
   var RECEIPT_RECORD_PACK = {
@@ -14348,6 +21049,9 @@ ${body}
     sha256: "4017f35658b487e3d01147ea0a323e5497fa9c59ac44f43b0238b9868e62986d"
   };
   var RECEIPT_PAGE_WORDS = {
+    "receipt_page.witness.domain": " (witness.agentactioncapsule.org)",
+    "receipt_page.witness.short": "the witness",
+    "receipt_page.witness.short_start": "The witness",
     "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
     "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
     "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
@@ -16423,10 +23127,10 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     for (const toggle of shows.reverse()) if (!toggle.open) openToggle(toggle);
     target.scrollIntoView?.();
   }
-  function anchorCases(root) {
-    const cards = root.querySelectorAll("[data-case]");
+  function anchorCases(root2) {
+    const cards = root2.querySelectorAll("[data-case]");
     if (cards.length === 0) return 0;
-    const top = root.getRootNode();
+    const top = root2.getRootNode();
     let held2;
     if (top.nodeType !== 9) {
       held2 = treeAddresses.get(top);
@@ -16760,7 +23464,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   }
   var same2 = (a, b) => a === b && typeof a === typeof b;
   function drawSvg(chart, index) {
-    const root = svg("svg", {
+    const root2 = svg("svg", {
       viewBox: `0 0 ${W} ${H}`,
       width: W,
       height: H,
@@ -16788,7 +23492,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       })
     );
     defs.append(pattern);
-    root.append(defs);
+    root2.append(defs);
     const xs = domainOf(chart, "x");
     const plotW = W - PAD.left - PAD.right;
     const plotH = H - PAD.top - PAD.bottom;
@@ -16801,7 +23505,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const max = Math.max(min === 0 ? 1 : 0, ...values);
     const yAt = (v) => PAD.top + plotH * (max - v) / (max - min);
     const zero2 = yAt(0);
-    root.append(
+    root2.append(
       svg("line", {
         x1: PAD.left,
         y1: zero2,
@@ -16810,7 +23514,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         stroke: "#6B7482"
       })
     );
-    root.append(
+    root2.append(
       svg("line", {
         x1: PAD.left,
         y1: PAD.top,
@@ -16822,7 +23526,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const label = (text3, attrs) => {
       const t = svg("text", { "font-size": 11, fill: "#1F2733", ...attrs });
       t.textContent = text3;
-      root.append(t);
+      root2.append(t);
     };
     if (chart.mark !== "rect") {
       label("0", { x: PAD.left - 4, y: zero2 + 4, "text-anchor": "end" });
@@ -16867,7 +23571,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         fill: `url(#${hatchId})`
       });
       cell2.setAttribute("data-not-run", scalarText(x));
-      root.append(cell2);
+      root2.append(cell2);
     });
     if (chart.mark === "rect") {
       const ys = domainOf(chart, "y");
@@ -16882,7 +23586,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       for (const g of chart.groups) {
         if (g.value === void 0) continue;
         const j = ys.findIndex((y) => same2(y, g.key.y));
-        root.append(
+        root2.append(
           svg("rect", {
             x: xAt(g.key.x) + 1,
             y: PAD.top + rowH * j + 1,
@@ -16893,7 +23597,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
           })
         );
       }
-      return root;
+      return root2;
     }
     const series = chart.channels.color === void 0 ? [void 0] : domainOf(chart, "color");
     const inSeries = (g, s) => s === void 0 || same2(g.key.color, s);
@@ -16904,7 +23608,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         const sub = band / series.length;
         for (const g of groups) {
           if (g.value === void 0) continue;
-          root.append(
+          root2.append(
             svg("rect", {
               x: xAt(g.key.x) + sub * k + 1,
               y: Math.min(yAt(g.value), zero2),
@@ -16919,7 +23623,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       let segment = [];
       const flush = () => {
         if (chart.mark === "line" && segment.length > 1)
-          root.append(
+          root2.append(
             svg("polyline", {
               points: segment.join(" "),
               fill: "none",
@@ -16937,7 +23641,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         const cx = xAt(g.key.x) + band / 2;
         const cy = yAt(g.value);
         segment.push(`${cx.toFixed(2)},${cy.toFixed(2)}`);
-        root.append(
+        root2.append(
           svg("circle", {
             cx: cx.toFixed(2),
             cy: cy.toFixed(2),
@@ -16948,7 +23652,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       }
       flush();
     });
-    return root;
+    return root2;
   }
   function valueEvidence(key, name, group, w) {
     const ids = [
@@ -17152,7 +23856,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   };
   function barOf(t) {
     const total = t.good + t.bad + t.open;
-    const root = svgEl("svg", {
+    const root2 = svgEl("svg", {
       viewBox: "0 0 100 4",
       preserveAspectRatio: "none",
       class: "cv-bar",
@@ -17163,7 +23867,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     for (const cls of ["good", "bad", "open"]) {
       if (t[cls] === 0) continue;
       const width = 100 * t[cls] / total;
-      root.append(
+      root2.append(
         svgEl("rect", {
           x: x.toFixed(2),
           y: 0,
@@ -17174,7 +23878,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       );
       x += width;
     }
-    return root;
+    return root2;
   }
   function judgedLine(t, w) {
     const parts2 = [
@@ -17545,7 +24249,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const plotW = TL.w - TL.left - TL.right;
     const band = plotW / Math.max(1, units.length);
     const height = TL.top + TL.row * view.lanes.length + 6;
-    const root = svgEl("svg", {
+    const root2 = svgEl("svg", {
       viewBox: `0 0 ${String(TL.w)} ${String(height)}`,
       class: "cv-timeline",
       "aria-hidden": "true",
@@ -17555,7 +24259,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const text3 = (label, attrs) => {
       const t = svgEl("text", { class: "cv-tl-text", ...attrs });
       t.textContent = label;
-      root.append(t);
+      root2.append(t);
     };
     units.forEach((u, i) => {
       if (!u.notRun) return;
@@ -17567,7 +24271,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         class: "cv-tl-notrun"
       });
       rect.setAttribute("data-not-run", u.unit);
-      root.append(rect);
+      root2.append(rect);
     });
     if (units.length > 0)
       for (const at of [0, Math.floor((units.length - 1) / 2), units.length - 1])
@@ -17578,7 +24282,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         });
     view.lanes.forEach((lane, row2) => {
       const mid = TL.top + TL.row * row2 + TL.row / 2;
-      root.append(
+      root2.append(
         svgEl("line", {
           x1: TL.left,
           x2: TL.w - TL.right,
@@ -17621,11 +24325,11 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
           class: `cv-tl-mark cv-tl-tick cv-tl-${cls}`
         });
         mark.setAttribute("data-day", day);
-        root.append(mark);
+        root2.append(mark);
       }
     });
     const scroll = el4("div", "cv-view-table");
-    scroll.append(root);
+    scroll.append(root2);
     figure.append(scroll);
     const lists = el4("div", "cv-tl-lists");
     view.lanes.forEach((lane) => {
@@ -18925,7 +25629,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("4e13cbf8337dbb1c0728448da3919fc33440172c");
+    return commitPrefix("fbf08aaa44bc0791cf855cc9e0f4a21925ebdbe3");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -26677,22 +33381,22 @@ ${key}`);
     regions.L2.append(levels.L2);
     applyDepth({ ...levels, depth: regions.depth });
   }
-  function renderOutcomeReportPage(result2, options, bundle, verified, root) {
+  function renderOutcomeReportPage(result2, options, bundle, verified, root2) {
     return renderContractReport(
       result2,
       { grouping: "lines", options },
       bundle,
       verified,
-      root
+      root2
     );
   }
-  function renderCompliancePage(result2, presentation, bundle, verified, root) {
+  function renderCompliancePage(result2, presentation, bundle, verified, root2) {
     return renderContractReport(
       result2,
       { grouping: "groups", presentation },
       bundle,
       verified,
-      root
+      root2
     );
   }
 
@@ -28618,7 +35322,7 @@ ${pad.repeat(depth)}`;
       (token) => token.replaceAll("_", " ")
     );
   }
-  function renderVerificationBanner(root, model, coverage, witness, bookWitness) {
+  function renderVerificationBanner(root2, model, coverage, witness, bookWitness, shared = false) {
     const bar = element7("div");
     bar.className = model.state === "failed" ? "cv-shell-bar cv-failed" : model.state === "incomplete" ? "cv-shell-bar cv-incomplete" : "cv-shell-bar";
     const banner = element7("span", model.line);
@@ -28643,34 +35347,34 @@ ${pad.repeat(depth)}`;
     }
     const link = element7("a", CHECKED_SECTION_TITLE);
     link.className = "cv-shell-link";
-    const checkedId = checkedSectionId(root);
+    const checkedId = checkedSectionId(root2);
     link.setAttribute("href", `#${checkedId}`);
     link.addEventListener("click", () => {
-      openWithAncestors(root.ownerDocument.getElementById(checkedId));
+      openWithAncestors(root2.ownerDocument.getElementById(checkedId));
     });
     bar.append(link);
-    root.append(bar);
+    root2.append(bar);
     if (model.detail !== "") {
       const detail = element7("p", model.detail);
       detail.className = "cv-banner-detail";
       detail.dataset.bannerDetail = "";
-      root.append(detail);
+      root2.append(detail);
     }
     if (bookWitness !== void 0 && (model.state === "verified" || model.state === "incomplete")) {
-      const notice = bookWitnessLine(bookWitness);
+      const notice = bookWitnessLine(bookWitness, shared);
       notice.className = "cv-banner-detail cv-witness-notice";
       notice.dataset.witnessNotice = "book-witnessed";
-      root.append(notice);
+      root2.append(notice);
     } else if (witness !== void 0) {
       const notice = element7("p", WITNESS_NOTICE_LINES[witness]);
       notice.className = "cv-banner-detail cv-witness-notice";
       notice.dataset.witnessNotice = witness;
-      root.append(notice);
+      root2.append(notice);
     }
     if (model.refusal === void 0) return bar;
     const refusal = element7("p", model.refusal);
     refusal.dataset.refusal = "unverified-bundle";
-    root.append(refusal);
+    root2.append(refusal);
     return bar;
   }
   function bannerWitnessNotice(model, bundle, verification, bookWitnessed = false) {
@@ -28680,14 +35384,14 @@ ${pad.repeat(depth)}`;
     if (model.checkpoint !== "verified") return void 0;
     return witnessNotice(bundle, verification);
   }
-  function renderChecking(root) {
+  function renderChecking(root2) {
     const bar = element7("div");
     bar.className = "cv-shell-bar";
     const banner = element7("span", VERIFICATION_BANNER_LINES.checking);
     banner.className = "cv-pill";
     banner.dataset.verify = "checking";
     bar.append(banner);
-    root.replaceChildren(bar);
+    root2.replaceChildren(bar);
     return bar;
   }
   var UNABLE_TO_VERIFY_LINES2 = {
@@ -28696,22 +35400,22 @@ ${pad.repeat(depth)}`;
     command: "To check this file, run:",
     noCommand: "To check this file, open it from a secure (https) page, or check it with a verifier outside this viewer."
   };
-  function renderUnableToVerify(root, options = {}) {
-    root.replaceChildren();
+  function renderUnableToVerify(root2, options = {}) {
+    root2.replaceChildren();
     const banner = element7("p", UNABLE_TO_VERIFY_LINES2.banner);
     banner.dataset.verify = "unable";
     const reason = element7("p", UNABLE_TO_VERIFY_LINES2.reason);
     reason.dataset.refusal = "unable-to-verify";
-    root.append(banner, reason);
+    root2.append(banner, reason);
     if (options.verifyCommand === void 0) {
-      root.append(element7("p", UNABLE_TO_VERIFY_LINES2.noCommand));
+      root2.append(element7("p", UNABLE_TO_VERIFY_LINES2.noCommand));
       return;
     }
     const command = element7("code", options.verifyCommand);
     command.dataset.verifyCommand = "";
     const block = element7("pre");
     block.append(command);
-    root.append(element7("p", UNABLE_TO_VERIFY_LINES2.command), block);
+    root2.append(element7("p", UNABLE_TO_VERIFY_LINES2.command), block);
   }
   function checkedSummaryLine(verified, model) {
     const total = model.checks.length;
@@ -28787,22 +35491,22 @@ ${pad.repeat(depth)}`;
   var checkedIds = /* @__PURE__ */ new WeakMap();
   var renderRoots = /* @__PURE__ */ new WeakSet();
   var nestedRenders = 0;
-  function checkedSectionId(root) {
-    const known = checkedIds.get(root);
+  function checkedSectionId(root2) {
+    const known = checkedIds.get(root2);
     if (known !== void 0) return known;
     let nested = false;
-    for (let a = root.parentElement; a !== null; a = a.parentElement)
+    for (let a = root2.parentElement; a !== null; a = a.parentElement)
       if (renderRoots.has(a)) {
         nested = true;
         break;
       }
-    renderRoots.add(root);
+    renderRoots.add(root2);
     nestedRenders += 1;
     const id = nested ? `${CHECKED_SECTION_ID}-${nestedRenders}` : CHECKED_SECTION_ID;
-    checkedIds.set(root, id);
+    checkedIds.set(root2, id);
     return id;
   }
-  function renderPresentationHeader(root, bundle) {
+  function renderPresentationHeader(root2, bundle) {
     const presentation = readPresentationBlock(bundle);
     if (presentation === void 0) return;
     const header = element7("header");
@@ -28823,7 +35527,7 @@ ${pad.repeat(depth)}`;
       title.dataset.presentationField = "title";
       header.append(title);
     }
-    root.append(header);
+    root2.append(header);
   }
   function stampText(stamp) {
     switch (stamp.kind) {
@@ -28858,10 +35562,10 @@ ${pad.repeat(depth)}`;
       item.append(receipt);
     }
   }
-  function renderStamps(host, stamps, copy) {
+  function renderStamps(host, stamps, copy, shared = false) {
     host.append(element7("h4", "Countersignatures"));
     const list2 = element7("ul");
-    const copyLine = copy === void 0 ? null : countersignedCopyLine(copy);
+    const copyLine = copy === void 0 ? null : countersignedCopyLine(copy, shared);
     if (copyLine !== null) list2.append(copyLine);
     stamps.forEach((stamp) => {
       if (copyLine !== null && stamp.kind === "hollow") return;
@@ -28879,7 +35583,7 @@ ${pad.repeat(depth)}`;
     });
     host.append(list2);
   }
-  function countersignedCopyLine(copy) {
+  function countersignedCopyLine(copy, shared = false) {
     const at = copyStampTime(copy.at);
     if (at === null) return null;
     const item = element7("li");
@@ -28891,7 +35595,7 @@ ${pad.repeat(depth)}`;
       copy.independent ? `deal.stamp.countersigned.${form}` : `deal.stamp.countersigned.${form}_not_listed`,
       { signer: copy.name, at: mark, k: copy.k, n: copy.n }
     ).split(mark);
-    const time2 = element7("span", localTime(at));
+    const time2 = element7("span", localTime(at, shared));
     time2.dataset.time = at;
     const text3 = element7("span");
     text3.append(before ?? "", time2, after.join(mark));
@@ -29313,7 +36017,7 @@ ${pad.repeat(depth)}`;
     scope.dataset.checks = "scope";
     host.append(scope);
   }
-  async function renderVerificationPage(root, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt) {
+  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false) {
     const { bundle, verification: verified } = context;
     const passed = bundleVerified(verified) && reportFailed.length === 0;
     const section = element7("section");
@@ -29453,7 +36157,7 @@ ${pad.repeat(depth)}`;
           )
         );
     }
-    renderStamps(page, stamps, receipt?.countersignedCopy);
+    renderStamps(page, stamps, receipt?.countersignedCopy, shared);
     renderCompletenessStatement(page, model.completeness);
     const pageChecks = withUnanchoredChecks(model.checks, verified);
     if (receipt === void 0) renderChecks(page, pageChecks);
@@ -29464,7 +36168,7 @@ ${pad.repeat(depth)}`;
       verifierHint,
       reportFailed,
       verdict2,
-      receipt === void 0 ? [] : reportedRows(receipt, model.checkLists),
+      receipt === void 0 ? [] : reportedRows(receipt, model.checkLists, shared),
       receipt === void 0
     );
     page.append(element7("p", model.verifyIndependentlyLine));
@@ -29492,7 +36196,7 @@ ${pad.repeat(depth)}`;
       document.createTextNode(` \xB7 ${line}`)
     );
     folded.append(heading, section);
-    root.append(folded);
+    root2.append(folded);
     return line;
   }
   function metRate(report) {
@@ -29691,7 +36395,7 @@ ${pad.repeat(depth)}`;
       row2.citations.forEach((citation) => host.append(renderCitation(citation)));
     }
   }
-  function renderReportRowsTable(reportRows, root) {
+  function renderReportRowsTable(reportRows, root2) {
     const section = element7("section");
     section.dataset.page = "report-rows";
     section.append(element7("h1", reportRows.title ?? "Report"));
@@ -29719,7 +36423,7 @@ ${pad.repeat(depth)}`;
         reportRows
       )
     );
-    root.append(section);
+    root2.append(section);
   }
   function renderCitedMember(host, field, resolution, committed, label = field, timesWithheld = false) {
     if (resolution.state !== "disclosed" && resolution.state !== "disclosure_mismatch" && committed === void 0)
@@ -30073,7 +36777,7 @@ ${pad.repeat(depth)}`;
   ];
   var RESULT_COUNT_MARKS = `[${CORE_STRIP_ATTRIBUTE}], .cv-strip, [data-bucket], [data-bucket-count], [data-count-mismatch]`;
   var CARD_UNFIT_NOTE = "This Result's claims don't fit the report layout, so every claim is listed below instead.";
-  function renderResultPage(result2, root) {
+  function renderResultPage(result2, root2) {
     const section = element7("section");
     section.dataset.page = "result";
     section.append(element7("h1", "Evidence result"));
@@ -30193,16 +36897,16 @@ ${pad.repeat(depth)}`;
       detail,
       renderProvenance(result2.capsuleId, result2.logCoordinates, result2)
     );
-    root.append(section);
+    root2.append(section);
   }
-  function renderGraph(graph2, root, records) {
+  function renderGraph(graph2, root2, records) {
     const aggregate = element7("section");
     aggregate.append(element7("h1", "Evidence graph"));
     const metrics = element7("dl");
     appendValue(metrics, "per-axis", graph2.aggregate.perAxis);
     appendValue(metrics, "counts", graph2.aggregate.counts);
     aggregate.append(metrics);
-    root.append(aggregate, renderCalibration(graph2.calibration));
+    root2.append(aggregate, renderCalibration(graph2.calibration));
     const calendar = element7("section");
     calendar.append(element7("h2", "Daily reports"));
     const detail = element7("section");
@@ -30217,7 +36921,7 @@ ${pad.repeat(depth)}`;
       );
       calendar.append(tile2);
     });
-    root.append(calendar, detail);
+    root2.append(calendar, detail);
   }
   function memo(build) {
     const cache = /* @__PURE__ */ new WeakMap();
@@ -30572,10 +37276,10 @@ ${pad.repeat(depth)}`;
     "presentation-unresolved": "The presentation for this bundle could not be resolved. No presentation content is shown; the verification page below lists the checks.",
     "presentation-failed": "The presentation for this bundle failed. No presentation content is shown; the verification page below lists the checks."
   };
-  async function renderEvidenceGraph(input, root, countersigners, options = {}) {
+  async function renderEvidenceGraph(input, root2, countersigners, options = {}) {
     if (!isVerifiedBundleContext(input) && digestCapability() === "none") {
       renderUnableToVerify(
-        root,
+        root2,
         options.verifyCommand === void 0 ? {} : { verifyCommand: options.verifyCommand }
       );
       return;
@@ -30583,36 +37287,36 @@ ${pad.repeat(depth)}`;
     if (isVerifiedBundleContext(input))
       return renderVerifiedContext(
         countersigners === void 0 ? input : withCountersigners(input, countersigners),
-        root,
+        root2,
         options
       );
-    const group = checkingRenders.get(root) ?? {
-      before: [...root.childNodes],
+    const group = checkingRenders.get(root2) ?? {
+      before: [...root2.childNodes],
       active: /* @__PURE__ */ new Set()
     };
-    checkingRenders.set(root, group);
+    checkingRenders.set(root2, group);
     const { active } = group;
-    const checking = renderChecking(root);
+    const checking = renderChecking(root2);
     active.add(checking);
     try {
       const verifiedContext = await buildVerifiedBundleContext(input, {
         ...countersigners === void 0 ? {} : { countersigners }
       });
       const checkedAt = options.trust?.checkedAt instanceof Date ? options.trust.checkedAt : /* @__PURE__ */ new Date();
-      await renderVerifiedContext(verifiedContext, root, {
+      await renderVerifiedContext(verifiedContext, root2, {
         ...options,
         trust: { ...options.trust, checkedAt }
       });
     } catch (err) {
-      if (checking.parentNode === root) {
+      if (checking.parentNode === root2) {
         const other = [...active].find((node) => node !== checking);
-        if (other !== void 0) root.replaceChildren(other);
-        else root.replaceChildren(...group.before);
+        if (other !== void 0) root2.replaceChildren(other);
+        else root2.replaceChildren(...group.before);
       }
       throw err;
     } finally {
       active.delete(checking);
-      if (active.size === 0) checkingRenders.delete(root);
+      if (active.size === 0) checkingRenders.delete(root2);
     }
   }
   var SIDE_MARGINS = ["margin-left", "margin-right"];
@@ -30682,12 +37386,12 @@ ${pad.repeat(depth)}`;
       moves.map((i) => n[i])
     ];
   }
-  function readable(parts2, root) {
-    const doc = root.ownerDocument;
+  function readable(parts2, root2) {
+    const doc = root2.ownerDocument;
     const view = doc.defaultView;
     if (view === null || view.navigator.userAgent.includes("jsdom"))
       return "unseen";
-    const tree = root.getRootNode();
+    const tree = root2.getRootNode();
     const scope = tree === doc ? [doc] : [doc, tree];
     const sheet = new view.CSSStyleSheet();
     sheet.replaceSync(
@@ -30722,7 +37426,7 @@ ${pad.repeat(depth)}`;
                   break;
                 }
                 if (hit.contains(own2)) break;
-                if ((root.contains(hit) || doc.head?.contains(hit) === true) && !seeThrough(hit, view))
+                if ((root2.contains(hit) || doc.head?.contains(hit) === true) && !seeThrough(hit, view))
                   return "no";
               }
               if (shown2) seen++;
@@ -30843,12 +37547,12 @@ ${pad.repeat(depth)}`;
     "capsuleviewer.receipt.unilateral/v0",
     "capsuleviewer.receipt.seller/v0"
   ]);
-  function receiptCoreOf(module, context, reading, root, countersignedCopy) {
+  function receiptCoreOf(module, context, reading, root2, countersignedCopy) {
     if (module === void 0 || !RECEIPT_PAGE_MODULE_IDS.has(module.manifest.id))
       return void 0;
     const pass2 = reading?.kind === "pass" ? reading : null;
     const audience = sealedAudience(context);
-    const ownPage = BOOK_WITNESS_MODULES.has(module.manifest.id) && audience === "keep" && !sharedCarrierOf(root);
+    const ownPage = BOOK_WITNESS_MODULES.has(module.manifest.id) && audience === "keep" && !sharedCarrierOf(root2);
     const book = ownPage ? bookWitnessOf(pass2) : void 0;
     return {
       reading: pass2,
@@ -30871,7 +37575,27 @@ ${pad.repeat(depth)}`;
   function utcClock(at) {
     return `${at.slice(11, 19)} UTC`;
   }
-  function localTime(at) {
+  var MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ];
+  function localTime(at, shared = false) {
+    if (shared) {
+      const date = new Date(at);
+      if (Number.isNaN(date.getTime())) return at;
+      const month = MONTHS[date.getUTCMonth()];
+      return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}, ${date.toISOString().slice(11, 16)} UTC`;
+    }
     try {
       return new Intl.DateTimeFormat(void 0, {
         year: "numeric",
@@ -30885,32 +37609,45 @@ ${pad.repeat(depth)}`;
       return at;
     }
   }
-  function bookWitnessLine(book) {
+  function bookWitnessLine(book, shared = false) {
     const line = element7("p");
+    const mention = () => {
+      const name = book.witness;
+      const node = element7("span", name);
+      node.dataset.witnessMention = "";
+      node.dataset.witnessName = name;
+      node.dataset.witnessOwn = book.own === true ? "true" : "false";
+      return node;
+    };
+    const fillNodes = (key, vars, node) => {
+      const text3 = receiptWord(key, vars);
+      for (const part of text3.split(/(\u0000|\u0001)/u)) {
+        const made = part === "\0" || part === "" ? node(part) : void 0;
+        line.append(made ?? part);
+      }
+    };
     if (book.status !== "verified") {
       const key = book.status === "failed" ? "rung.book_witness_failed" : "rung.book_witness_withheld";
-      line.textContent = book.witness === void 0 ? receiptWord(key) : receiptWord(
-        book.independent === false ? `${key}_named_not_listed` : `${key}_named`,
-        { witness: book.witness }
-      );
+      if (book.witness === void 0) line.textContent = receiptWord(key);
+      else
+        fillNodes(
+          book.independent === false ? `${key}_named_not_listed` : `${key}_named`,
+          { witness: "" },
+          () => mention()
+        );
       line.dataset.bookWitness = book.status;
       if (book.witness !== void 0 && book.independent === false)
         line.dataset.witnessListed = "not";
       return line;
     }
-    const mark = "\0";
-    const [before, ...after] = receiptWord(
+    const time2 = element7("span", localTime(book.at, shared));
+    time2.dataset.time = book.at;
+    fillNodes(
       // The x-deal-v1 receipt says one zone (D1, ruled u660): no UTC clock beside the reader's own time.
       `${book.independent === false ? "rung.book_witnessed_not_listed" : "rung.book_witnessed"}${book.status === "verified" && book.r1 === true ? ".deal_v1" : ""}`,
-      {
-        witness: book.witness,
-        utc: utcClock(book.at),
-        at: mark
-      }
-    ).split(mark);
-    const time2 = element7("span", localTime(book.at));
-    time2.dataset.time = book.at;
-    line.append(before ?? "", time2, after.join(mark));
+      { witness: "", utc: utcClock(book.at), at: "\0" },
+      (mark) => mark === "\0" ? time2 : mention()
+    );
     line.dataset.bookWitness = "verified";
     if (book.independent === false) line.dataset.witnessListed = "not";
     return line;
@@ -30922,7 +37659,7 @@ ${pad.repeat(depth)}`;
     per_record_membership: "membership",
     checkpoint: "checkpoint-signature"
   };
-  function reportedRows(receipt, lists) {
+  function reportedRows(receipt, lists, shared = false) {
     const reading = receipt.reading;
     if (reading === null) return [];
     const rows = [];
@@ -30963,7 +37700,7 @@ ${pad.repeat(depth)}`;
         status: book.status === "verified" ? "pass" : book.status === "failed" ? "fail" : "withheld",
         node: () => {
           const item = element7("li");
-          item.append(...Array.from(bookWitnessLine(book).childNodes));
+          item.append(...Array.from(bookWitnessLine(book, shared).childNodes));
           return item;
         }
       });
@@ -30994,8 +37731,8 @@ ${pad.repeat(depth)}`;
       sha256: RECEIPT_RECORD_PACK.sha256
     });
   }
-  function sharedCarrierOf(root) {
-    const mark = root.closest?.(`[${RECEIPT_CARRIER_ATTRIBUTE}]`)?.getAttribute(RECEIPT_CARRIER_ATTRIBUTE);
+  function sharedCarrierOf(root2) {
+    const mark = root2.closest?.(`[${RECEIPT_CARRIER_ATTRIBUTE}]`)?.getAttribute(RECEIPT_CARRIER_ATTRIBUTE);
     return mark === "report" || mark === "page";
   }
   async function openReceipt(text3, panel, options) {
@@ -31020,11 +37757,14 @@ ${pad.repeat(depth)}`;
     await renderEvidenceGraph(context, panel, void 0, {
       audience: DEFAULT_AUDIENCE,
       format: DEFAULT_FORMAT,
-      ...options.registry === void 0 ? {} : { registry: options.registry }
+      ...options.registry === void 0 ? {} : { registry: options.registry },
+      // A receipt inside a sent copy is part of that copy: it says its times
+      // in UTC like the page around it (evidencebook#1156).
+      ...options.trust?.copy === void 0 ? {} : { trust: { copy: options.trust.copy } }
     });
     return "opened";
   }
-  async function renderVerifiedContext(checkedContext, root, options) {
+  async function renderVerifiedContext(checkedContext, root2, options) {
     const reading = options.verifierReport === void 0 || !bundleVerified(checkedContext.verification) ? null : await verifierReportReading(checkedContext, options.verifierReport);
     const context = checkedContext;
     const stamps = await classifyCountersignatures(
@@ -31149,21 +37889,21 @@ ${pad.repeat(depth)}`;
       return node;
     };
     let regions = {
-      L0: root,
-      L1: root,
-      L2: root,
-      core: root
+      L0: root2,
+      L1: root2,
+      L2: root2,
+      core: root2
     };
     let bar;
     let stripNode;
-    const receipt = verified ? receiptCoreOf(selected?.module, context, reading, root, countersignedCopy) : void 0;
+    const receipt = verified ? receiptCoreOf(selected?.module, context, reading, root2, countersignedCopy) : void 0;
     const bannerBook = receipt?.bookWitness?.status === "verified" ? receipt.bookWitness : void 0;
     const drawFrame = () => {
-      root.replaceChildren();
-      root.classList.remove("cv-shell-chrome");
-      renderPresentationHeader(root, bundle);
+      root2.replaceChildren();
+      root2.classList.remove("cv-shell-chrome");
+      renderPresentationHeader(root2, bundle);
       bar = renderVerificationBanner(
-        root,
+        root2,
         // An Evidence Result page draws a trust section: its banner carries no token.
         strip === void 0 ? bannerModel : { ...bannerModel, detail: plainBannerDetail(bannerModel.detail) },
         coverage,
@@ -31173,11 +37913,12 @@ ${pad.repeat(depth)}`;
           withStrict(context),
           bannerBook !== void 0
         ),
-        bannerBook
+        bannerBook,
+        copyOf(options) === "shared"
       );
       const L2 = region("L2");
       const core = region("L2-core");
-      if (receipt !== void 0) core.dataset.checkedId = checkedSectionId(root);
+      if (receipt !== void 0) core.dataset.checkedId = checkedSectionId(root2);
       const L2module = region("L2-module");
       L2.append(core, L2module);
       if (verified) {
@@ -31185,21 +37926,21 @@ ${pad.repeat(depth)}`;
         stripNode = strip === void 0 ? void 0 : renderCoreStrip(strip);
         if (stripNode !== void 0) regions.L0.append(stripNode);
         if (chartsNode !== void 0) regions.L1.append(chartsNode);
-        root.append(regions.L0, regions.L1, L2);
+        root2.append(regions.L0, regions.L1, L2);
       } else {
-        regions = { L0: root, L1: root, L2: L2module, core };
-        root.append(L2);
+        regions = { L0: root2, L1: root2, L2: L2module, core };
+        root2.append(L2);
       }
     };
     const notice = (note) => {
       if (verified) regions.L1.append(note);
-      else root.insertBefore(note, regions.core.parentElement);
+      else root2.insertBefore(note, regions.core.parentElement);
     };
     drawFrame();
     const snapshot = (parts2) => JSON.stringify(parts2.map((part) => part.outerHTML));
     const looks = (parts2, chromed) => {
-      const view2 = root.ownerDocument.defaultView;
-      if (!root.isConnected || view2 === null)
+      const view2 = root2.ownerDocument.defaultView;
+      if (!root2.isConnected || view2 === null)
         return {
           look: "",
           offsets: [],
@@ -31208,14 +37949,14 @@ ${pad.repeat(depth)}`;
           readable: "unseen",
           clips: []
         };
-      const had = root.classList.contains("cv-shell-chrome");
-      root.classList.toggle("cv-shell-chrome", chromed);
+      const had = root2.classList.contains("cv-shell-chrome");
+      root2.classList.toggle("cv-shell-chrome", chromed);
       const ancestors = [];
-      for (let at = root.parentElement; at !== null; at = at.parentElement)
+      for (let at = root2.parentElement; at !== null; at = at.parentElement)
         ancestors.push(at);
       const elements = [
         ...ancestors,
-        root,
+        root2,
         ...stripNode === void 0 ? [] : [regions.L0],
         ...parts2.flatMap((part) => [part, ...part.querySelectorAll("*")])
       ];
@@ -31254,7 +37995,7 @@ ${pad.repeat(depth)}`;
         const style = jsdom ? void 0 : view2.getComputedStyle(at);
         if (fixed && style !== void 0 && holdsFixed(style)) fixed = false;
         if (!fixed && (at.scrollLeft !== 0 || at.scrollTop !== 0)) {
-          const move = at === root.ownerDocument.scrollingElement || jsdom ? { x: at.scrollLeft, y: at.scrollTop } : linearTransform(at, view2).transformPoint({
+          const move = at === root2.ownerDocument.scrollingElement || jsdom ? { x: at.scrollLeft, y: at.scrollTop } : linearTransform(at, view2).transformPoint({
             x: at.scrollLeft,
             y: at.scrollTop
           });
@@ -31263,7 +38004,7 @@ ${pad.repeat(depth)}`;
         }
         if (style?.position === "fixed") fixed = true;
       }
-      const words = readable(parts2, root);
+      const words = readable(parts2, root2);
       const strip2 = parts2.length > 0 ? parts2[parts2.length - 1] : void 0;
       const below = jsdom || strip2 === void 0 || strip2 !== stripNode ? 0 : strip2.getBoundingClientRect().top - box.top;
       const clips = jsdom ? [] : elements.flatMap((element8) => {
@@ -31273,7 +38014,7 @@ ${pad.repeat(depth)}`;
         const matrix = linearTransform(element8, view2);
         const across = matrix.transformPoint({ x: element8.clientWidth });
         const down = matrix.transformPoint({ y: element8.clientHeight });
-        const viewport = element8 === root.ownerDocument.scrollingElement;
+        const viewport = element8 === root2.ownerDocument.scrollingElement;
         const width = viewport ? element8.clientWidth : Math.hypot(across.x, across.y);
         const height = viewport ? element8.clientHeight : Math.hypot(down.x, down.y);
         const own2 = matrix.transformPoint({
@@ -31291,7 +38032,7 @@ ${pad.repeat(depth)}`;
           }
         ];
       });
-      root.classList.toggle("cv-shell-chrome", had);
+      root2.classList.toggle("cv-shell-chrome", had);
       return { look: seen, offsets, place, below, readable: words, clips };
     };
     const frameOf = () => {
@@ -31315,29 +38056,29 @@ ${pad.repeat(depth)}`;
     let frame2 = selected !== void 0 || section !== void 0 ? frameOf() : void 0;
     const stripIntact = (last) => {
       if (stripNode === void 0)
-        return root.querySelector(RESULT_COUNT_MARKS) === null;
-      return regions.L0.parentNode === root && regions.L0.previousSibling === last && regions.L0.firstChild === stripNode && !stripNode.hidden && root.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1;
+        return root2.querySelector(RESULT_COUNT_MARKS) === null;
+      return regions.L0.parentNode === root2 && regions.L0.previousSibling === last && regions.L0.firstChild === stripNode && !stripNode.hidden && root2.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1;
     };
     const assertFrameIntact = () => {
       const at = frame2;
       const [top, ...below] = at.parts;
       const last = at.parts[at.parts.length - 1];
       const pill = top.querySelector("[data-verify]");
-      const banners = root.querySelectorAll(
+      const banners = root2.querySelectorAll(
         "[data-verify], [data-banner-detail], [data-witness-notice]"
       );
       const expected = [pill, ...below];
       if (pill === null || banners.length !== expected.length || expected.some((part, i) => banners[i] !== part) || // Nodes, not elements: a bare text node before the banner is words
       // too. The core draws no text node at the root.
-      root.firstChild !== (at.header ?? top) || top.previousSibling !== at.header || at.header !== null && at.header.parentNode !== root || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || top.parentNode !== root || top.hidden || !stripIntact(last) || snapshot(at.held) !== at.words || !sameLook(
-        looks(at.held, root.classList.contains("cv-shell-chrome")),
-        root.classList.contains("cv-shell-chrome") ? at.looks.chrome : at.looks.plain
+      root2.firstChild !== (at.header ?? top) || top.previousSibling !== at.header || at.header !== null && at.header.parentNode !== root2 || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || top.parentNode !== root2 || top.hidden || !stripIntact(last) || snapshot(at.held) !== at.words || !sameLook(
+        looks(at.held, root2.classList.contains("cv-shell-chrome")),
+        root2.classList.contains("cv-shell-chrome") ? at.looks.chrome : at.looks.plain
       ))
         throw new Error("a module altered the verification banner");
     };
     if (refused.length > 0)
-      root.dataset.presentationRefused = refused.map((r) => r.id).join(" ");
-    else delete root.dataset.presentationRefused;
+      root2.dataset.presentationRefused = refused.map((r) => r.id).join(" ");
+    else delete root2.dataset.presentationRefused;
     let chrome;
     if (selected !== void 0) {
       const host = {
@@ -31363,7 +38104,7 @@ ${pad.repeat(depth)}`;
           if (name !== OUTCOME_CHROME && name !== COMPLIANCE_CHROME)
             throw new Error(`unknown chrome class ${JSON.stringify(name)}`);
           chrome = name;
-          root.classList.add("cv-shell-chrome");
+          root2.classList.add("cv-shell-chrome");
         }
       };
       try {
@@ -31410,8 +38151,8 @@ ${pad.repeat(depth)}`;
         refusal = "presentation-failed";
       }
     }
-    const view = root.ownerDocument.defaultView;
-    if (refusal === void 0 && (selected !== void 0 || section !== void 0) && root.isConnected && view !== null && !view.navigator.userAgent.includes("jsdom")) {
+    const view = root2.ownerDocument.defaultView;
+    if (refusal === void 0 && (selected !== void 0 || section !== void 0) && root2.isConnected && view !== null && !view.navigator.userAgent.includes("jsdom")) {
       await settled(view);
       try {
         assertFrameIntact();
@@ -31461,7 +38202,7 @@ ${pad.repeat(depth)}`;
       const next = element7("p", DEAL_FAILURE_WORDS.next);
       next.dataset.dealFailureNext = "";
       box.append(next);
-      root.insertBefore(box, root.firstChild);
+      root2.insertBefore(box, root2.firstChild);
     }
     const applied = /* @__PURE__ */ new Set([
       "presentation-header",
@@ -31486,7 +38227,7 @@ ${pad.repeat(depth)}`;
       refusal === void 0 && citesCheckedSigners(selected),
       // A contract report draws the hint in its trust section's "Check it yourself" row (this page's
       // own render, not another page's in the same document).
-      root.querySelector("[data-section='for-checkers'] [data-verifier-hint]") !== null ? void 0 : options.verifierHint,
+      root2.querySelector("[data-section='for-checkers'] [data-verifier-hint]") !== null ? void 0 : options.verifierHint,
       depth,
       stamps,
       chartDigests,
@@ -31500,33 +38241,35 @@ ${pad.repeat(depth)}`;
         ) : receiptRecordWords(contractReportGroupingOf(bundle)),
         voice: options.voice ?? "shared"
       } : void 0,
-      checkedSectionId(root),
+      checkedSectionId(root2),
       reportFailed,
       verdictLine,
-      receipt !== void 0 && coreSlot !== null ? { ...receipt, inline: true } : receipt
+      receipt !== void 0 && coreSlot !== null ? { ...receipt, inline: true } : receipt,
+      copyOf(options) === "shared"
     );
     if (coreSlot !== null) coreSlot.append(regions.core);
-    const summary = root.querySelector("[data-verify-summary]");
+    RECEIPT_CORE.nameWitnesses(root2);
+    const summary = root2.querySelector("[data-verify-summary]");
     if (summary !== null) summary.textContent = checkedLine;
     if (receipt !== void 0) {
-      const checkedId = checkedSectionId(root);
-      for (const link of root.querySelectorAll(
+      const checkedId = checkedSectionId(root2);
+      for (const link of root2.querySelectorAll(
         "a[data-cites-core]"
       ))
         if (link.getAttribute("href") === `#${checkedId}`)
           link.addEventListener("click", () => {
-            openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
+            openWithAncestors(root2.querySelector(`[id="${checkedId}"]`));
           });
     }
-    linkCitedBy(root);
-    revealRecordsByHash(root.ownerDocument);
+    linkCitedBy(root2);
+    revealRecordsByHash(root2.ownerDocument);
   }
-  function linkCitedBy(root) {
+  function linkCitedBy(root2) {
     const anchors = /* @__PURE__ */ new Map();
-    for (const anchor of root.querySelectorAll(".cv-record-anchor"))
+    for (const anchor of root2.querySelectorAll(".cv-record-anchor"))
       anchors.set(anchor.id, anchor);
     const citing = /* @__PURE__ */ new Map();
-    for (const action of root.querySelectorAll(
+    for (const action of root2.querySelectorAll(
       "details.cv-ev[data-cites]"
     ))
       for (const digest2 of (action.dataset.cites ?? "").split(" ")) {
@@ -33147,7 +39890,7 @@ ${pad.repeat(depth)}`;
     }
     return { ms };
   }
-  var MONTHS = [
+  var MONTHS2 = [
     "Jan",
     "Feb",
     "Mar",
@@ -33164,7 +39907,7 @@ ${pad.repeat(depth)}`;
   var two = (n) => String(n).padStart(2, "0");
   function dateOf(t) {
     const d = new Date(t.ms);
-    return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    return `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
   }
   function minuteOf(t) {
     const d = new Date(t.ms);
@@ -33172,7 +39915,7 @@ ${pad.repeat(depth)}`;
   }
   function shortMinuteOf(t) {
     const d = new Date(t.ms);
-    return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+    return `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
   }
   var PLACEHOLDER3 = /\{([a-z_]+)\}/gu;
   function placeholders2(text3) {
@@ -33553,9 +40296,9 @@ ${pad.repeat(depth)}`;
     };
     if (!isObj8(doc)) return bad2("is not a bundle");
     const records = doc["records"];
-    const root = Array.isArray(records) ? records[0] : void 0;
-    if (!isObj8(root)) return bad2("has no root record");
-    const cid = root["capsule_id"];
+    const root2 = Array.isArray(records) ? records[0] : void 0;
+    if (!isObj8(root2)) return bad2("has no root record");
+    const cid = root2["capsule_id"];
     const disclosures2 = doc["disclosures"];
     const disclosed = typeof cid === "string" && isObj8(disclosures2) ? disclosures2[cid] : void 0;
     const card2 = isObj8(disclosed) ? disclosed["agent_input"] : void 0;
@@ -33576,8 +40319,8 @@ ${pad.repeat(depth)}`;
       return bad2("its card's outcomes are not a tally");
     const nc = card2["not_counted"];
     const waiting = isObj8(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
-    const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
-    const signedAt = typeof root["timestamp"] === "string" ? parseInstant(root["timestamp"]) : void 0;
+    const keyId = typeof root2["key_id"] === "string" ? root2["key_id"] : "";
+    const signedAt = typeof root2["timestamp"] === "string" ? parseInstant(root2["timestamp"]) : void 0;
     const ext = isObj8(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
     const asOf = isObj8(ext) && isObj8(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? parseInstant(ext["as_of"]["anchor_time"]) : void 0;
     const policyWindow2 = isObj8(ext) && isObj8(ext["policy"]) ? ext["policy"]["window"] : void 0;
@@ -35886,12 +42629,12 @@ ${pad.repeat(depth)}`;
   var clone = (v) => JSON.parse(JSON.stringify(v));
   function rootRecord2(context) {
     const records = context.bundle.records;
-    const root = Array.isArray(records) ? records.find(
+    const root2 = Array.isArray(records) ? records.find(
       (r) => r !== null && typeof r === "object" && r["capsule_id"] === context.root
     ) : void 0;
     return {
-      key_id: typeof root?.["key_id"] === "string" ? root["key_id"] : "",
-      timestamp: typeof root?.["timestamp"] === "string" ? root["timestamp"] : ""
+      key_id: typeof root2?.["key_id"] === "string" ? root2["key_id"] : "",
+      timestamp: typeof root2?.["timestamp"] === "string" ? root2["timestamp"] : ""
     };
   }
   async function buildHistoryViewModel(context) {
@@ -35917,11 +42660,11 @@ ${pad.repeat(depth)}`;
         copy,
         properties: checked("card_check", noneChecked2())
       };
-    const root = rootRecord2(context);
+    const root2 = rootRecord2(context);
     const signer = {
-      key: { value: root.key_id, src: { record: rootId, path: "/key_id" } },
+      key: { value: root2.key_id, src: { record: rootId, path: "/key_id" } },
       signed_at: {
-        value: root.timestamp,
+        value: root2.timestamp,
         src: { record: rootId, path: "/timestamp" }
       }
     };
@@ -36134,7 +42877,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
   var DEAL_ID = /^deal-[0-9a-f]{16}$/u;
   var HEX647 = /^[0-9a-f]{64}$/u;
   var BLOCK2 = `/extensions/${HISTORY_SELECTION_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
-  var MONTHS2 = [
+  var MONTHS3 = [
     "Jan",
     "Feb",
     "Mar",
@@ -36277,7 +43020,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
   var parts = (iso) => {
     const d = new Date(iso);
     return {
-      month: MONTHS2[d.getUTCMonth()],
+      month: MONTHS3[d.getUTCMonth()],
       day: d.getUTCDate(),
       year: d.getUTCFullYear()
     };
