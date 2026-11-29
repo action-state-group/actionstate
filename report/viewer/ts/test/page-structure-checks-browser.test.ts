@@ -135,6 +135,8 @@ for (const name of [
   "contract report / result-generic-claim-not-carried",
 ])
   REQUIRES[name] = ["V2", "V5", "V13"];
+// The Outcomes report (#633): its Show evidence rows name records, never print an id above the trust section.
+REQUIRES["contract report / outcome"] = ["V2", "V5", "V13"];
 // The EU report and the shared copies (#594, #595): nothing above the trust section but plain words.
 for (const name of [
   "contract report / eu-groups",

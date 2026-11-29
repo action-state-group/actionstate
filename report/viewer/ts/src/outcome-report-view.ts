@@ -1432,6 +1432,21 @@ function renderMeta(
   );
   what.dataset.whatChecked = String(rules);
   checked.append(what);
+  // What the report covers and leaves out (#640).
+  const covers = el(
+    "div",
+    "d",
+    w.t("lines.meta.covers", {
+      conversations: w.p("lines.meta.covers.conversations", model.totalCount, {
+        n: fmtCount(model.totalCount),
+      }),
+      transcripts: transcriptsLeftOut(model.conversations)
+        ? w.t("lines.meta.covers.transcripts")
+        : "",
+    }),
+  );
+  covers.dataset.covers = String(model.totalCount);
+  checked.append(covers);
   row2.append(checked, details);
   section.append(row2);
   if (note !== undefined) {
@@ -1440,6 +1455,20 @@ function renderMeta(
     notes.append(label);
   }
   host.append(section);
+}
+
+/**
+ * True when no listed conversation shows its transcript (each is absent or
+ * not shown), so the scope line may say the transcripts are left out. A
+ * conversation whose turns are shown (verified, or cited by every claim)
+ * makes that false, so a mixed bundle says nothing about them (#640).
+ */
+export function transcriptsLeftOut(
+  conversations: readonly { readonly transcript: { readonly state: string } }[],
+): boolean {
+  return conversations.every(
+    (c) => c.transcript.state !== "verified" && c.transcript.state !== "cited",
+  );
 }
 
 // ---------------------------------------------------------------------------

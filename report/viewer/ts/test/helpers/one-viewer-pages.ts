@@ -613,6 +613,47 @@ function contractReportPages(): PageCase[] {
 }
 
 /**
+ * The Outcomes report (#633): the outcome fixture sealed unsigned, as the
+ * contract-report goldens seal it, in the buyer's and the operator's wording
+ * packs. Drawn from the bundle's own Result, so the cards' markup is what a
+ * reader opens, not a vector's.
+ */
+async function outcomePages(): Promise<PageCase[]> {
+  const core: CoreLists = {
+    ...none,
+    page: [
+      "record-digests",
+      "record-rules",
+      "closure",
+      "range",
+      "membership",
+      "disclosures",
+    ],
+  };
+  const region = "[data-core-strip] [data-bucket]";
+  const source = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "test", "testdata", "outcome-report-bundle.json"),
+      "utf8",
+    ),
+  ) as Obj;
+  const { bundle } = await sealEvidenceBundle(source);
+  return [
+    modulePage(
+      "contract report",
+      "outcome",
+      bundle as Obj,
+      null,
+      {},
+      {
+        core,
+        region,
+      },
+    ),
+  ];
+}
+
+/**
  * A plain bundle page whose bootstrap also tries the network: the offline
  * check must report it (a self-test of point 3).
  */
@@ -720,6 +761,7 @@ export async function allPages(): Promise<PageCase[]> {
     ...(await corePages()),
     ...historyPages(),
     ...contractReportPages(),
+    ...(await outcomePages()),
     ...(await historySelectionPages()),
   ];
 }

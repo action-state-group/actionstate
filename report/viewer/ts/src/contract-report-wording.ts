@@ -1043,6 +1043,12 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.cal.sealed",
   "lines.tier.mixed",
   "lines.meta.what-checked.text",
+  "lines.meta.covers",
+  "lines.meta.covers.transcripts",
+  "lines.meta.covers.conversations.one",
+  "lines.meta.covers.conversations.other",
+  "lines.summary.records.one",
+  "lines.summary.records.other",
   // The spelled-out numbers up to twelve: a pack must not make "2" read as
   // "one hundred".
   "lines.count.0",
@@ -1503,7 +1509,7 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "d0662581bb3f8ad6c3f680f40ec9276fd9f439f8e6cb2de9231742a19d577010",
+  lines: "a535d04ca3d61969c16fd1497544fe79e60b3b1279e2c3c3d71ae7292f067793",
   groups: "4c97038ca46dbfa0f8d1f3facbb48012cfadd7d20fc47422f12ce2eefa4f4aea",
   generic: "fccda348c948ef2e7ceae11de451acee2d496248d3a1946c49a95903e811194a",
 });

@@ -378,6 +378,24 @@ it("chrome rule: a presentation/v1 VERIFIED badge renders in the header only, ne
   expect(checksList.querySelector("img")).toBeNull();
 });
 
+it("the header says the producer's name and the report title apart, never run together (#640)", async () => {
+  const bundle = await derivedFixture("week-bundle-presentation.json");
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root);
+  const header = root.querySelector<HTMLElement>(
+    '[data-presentation="header"]',
+  )!;
+  const name = header.querySelector(
+    '[data-presentation-field="producer-display-name"]',
+  );
+  const title = header.querySelector('[data-presentation-field="title"]');
+  // The fixture carries both; the separator sits between them and nowhere else.
+  expect(name).not.toBeNull();
+  expect(title).not.toBeNull();
+  expect(name!.nextElementSibling!.textContent).toBe(" · ");
+  expect(name!.nextElementSibling!.nextElementSibling).toBe(title);
+});
+
 it("renders a report/v1 bundle as generic rows, never the evaluation-graph view", async () => {
   const { bundle, ids } = await sealEvidenceBundle(
     (await fixture("report-rows-bundle.json")) as Record<string, unknown>,
