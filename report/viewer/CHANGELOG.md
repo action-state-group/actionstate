@@ -11,6 +11,10 @@ here. The format follows
 
 ## Unreleased
 
+### Added
+
+- The Go module carries the sent-History page (#576, row 9b of `docs/design/one-viewer.md` section 3, #524): `go/historyselection` gives `Module()` and `Styles()` for `capsuleviewer.history-selection/v0`, as `go/receipt` does for the receipt modules, so a Go program draws the page for an `x-history-selection/v0` bundle with no second copy of the script or the wording. The page's code is the TypeScript module in the page runtime; the package carries the module-slot script that registers it (`EvidenceGraph.registerPresentation(EvidenceGraph.historySelectionModule)`), the module's manifest with `executable` naming that script (the offline builder checks the pin), and a byte copy of its stylesheet, which `ts/test/go-history-selection-page-browser.test.ts` holds to the TypeScript constant. `go/pageruntime` is rebuilt (its checked-in build predated the module); `go/emitter/runtime-style-hashes.txt` is unchanged, since the module's stylesheet is pinned by its manifest, not inserted by the runtime. Go tests build pages from the History fixtures and check every pinned digest; the browser test opens them with the committed runtime and scripts. `deal history --html` is evidencebook#1143.
+
 ## ts 0.28.1 (2026-11-28)
 
 Everything below was merged to main after ts 0.28.0. The report-page fixes are the reason for this release; the rest is listed as merged.
