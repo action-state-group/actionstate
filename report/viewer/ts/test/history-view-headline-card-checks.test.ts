@@ -144,7 +144,7 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
         expect(
           t.match(/witness\.agentactioncapsule\.org/gu)?.length ?? 0,
         ).toBeLessThanOrEqual(1);
-        // The one golden whose node reports that very name, unmarked: shown as the node's words, with no domain.
+        // The one golden whose node reports that very name, unmarked: shown as the node's words, quoted, with no domain (#659).
         if (n !== "mesh-witness-unmarked")
           expect(t).not.toContain("Action State's witness");
       }

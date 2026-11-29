@@ -727,6 +727,26 @@ function witnessKey(raw: string): string {
     .replace(/[./]+$/u, "");
 }
 
+/**
+ * Whether a whole string is a URL (a scheme, "://" and a host) or a bare dotted hostname with an optional port (#659).
+ * The URL parser decides, so a trailing dot, an internationalized name and a bad port are judged as a browser judges
+ * them. It never guesses from spaces or capital letters: a string that is neither is the node's words.
+ */
+function isUrlOrHost(raw: string): boolean {
+  if (/\s/u.test(raw)) return false;
+  const parse = (s: string): URL | undefined => {
+    try {
+      return new URL(s);
+    } catch {
+      return undefined;
+    }
+  };
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]/iu.test(raw))
+    return (parse(raw)?.hostname ?? "") !== "";
+  if (/[/?#@\\%]/u.test(raw)) return false;
+  return (parse(`http://${raw}`)?.hostname ?? "").includes(".");
+}
+
 interface ReadDeal {
   readonly kind: "deal";
   /** Where the input holds this row, a JSON pointer. */
@@ -4009,9 +4029,15 @@ export function buildHistoryView(
         ? own
           ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
             say("witness.own") + say("witness.domain")
-          : ptr === undefined
-            ? raw
-            : inputText(ptr, raw)
+          : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
+            // bare hostname, which read as the node's string without help (#659, Sherlock2).
+            !isUrlOrHost(raw)
+            ? say("witness.quoted", {
+                name: ptr === undefined ? raw : inputText(ptr, raw),
+              })
+            : ptr === undefined
+              ? raw
+              : inputText(ptr, raw)
         : say("witness.short"),
     );
   };
