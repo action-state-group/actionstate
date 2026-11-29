@@ -13,7 +13,7 @@ here. The format follows
 
 ### Added
 
-- The Go module carries the sent-History page (#576): `go/historyselection` gives `Module()` and `Styles()` for `capsuleviewer.history-selection/v0`, as `go/receipt` does for the receipt modules, so a Go program draws the page for an `x-history-selection/v0` bundle with no second copy of the page's code or wording. The page's code stays the TypeScript module in the page runtime; the package adds the one-line module-slot script that registers it, the module's manifest (its `executable` names that script) and the module's stylesheet. The stylesheet and manifest are copies, held equal to the TypeScript module by `ts/test/go-history-selection-page-browser.test.ts`. `go/pageruntime` is rebuilt, since its checked-in build predated the module; `go/emitter/runtime-style-hashes.txt` is unchanged, because the module's stylesheet is pinned by its manifest, not inserted by the runtime. `deal history --html` is evidencebook#1143.
+- Go: `go/historyselection` carries the sent-History page (`capsuleviewer.history-selection/v0`) with `Module()` and `Styles()`, as `go/receipt` does for receipts, so a Go program draws the page for an `x-history-selection/v0` bundle with no second copy of its script or words. `go/pageruntime` is rebuilt to include the module. (#576; `docs/design/one-viewer.md` section 3, row 9b)
 
 ### Fixed
 
