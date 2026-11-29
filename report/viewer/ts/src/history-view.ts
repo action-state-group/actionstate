@@ -2658,6 +2658,9 @@ const TOP = [
 export function buildHistoryView(
   input: unknown,
   overlay?: unknown,
+  // A static page runs no script, so nothing on it ran in the reader's browser
+  // (capsule-viewer#530): see `where` below.
+  options: { readonly static?: boolean } = {},
 ):
   | { readonly ok: true; readonly tree: HistoryElement }
   | { readonly ok: false; readonly reasons: readonly string[] } {
@@ -2760,6 +2763,10 @@ export function buildHistoryView(
   const checkedBy = ck
     ? (r.string(ck["by"], "input.checked.by", 200) ?? "")
     : "";
+  // `page` says the caller's script ran the checks when the page opened. A
+  // static page has no script, so it draws the builder line instead: the
+  // checks are the caller's, named by `checked.by`, and none ran here.
+  const drawnWhere = options.static === true ? "builder" : where;
 
   let outcome: "answered" | "refused" | "unreadable" = "answered";
   let refusedReason: string | undefined;
@@ -3608,7 +3615,7 @@ export function buildHistoryView(
       ? el(
           "p",
           { class: "cvh-note" },
-          where === "page"
+          drawnWhere === "page"
             ? say("checked.where.page", { by: checkedBy })
             : say("checked.where.builder", {
                 at: minuteOf(built),
@@ -3636,7 +3643,7 @@ export function buildHistoryView(
 
 /** The History view as HTML text; throws HistoryViewRefused on a refused input. */
 export function historyViewHtml(input: unknown, overlay?: unknown): string {
-  const built = buildHistoryView(input, overlay);
+  const built = buildHistoryView(input, overlay, { static: true });
   if (!built.ok) throw new HistoryViewRefused(built.reasons);
   return serializeHistoryElement(built.tree);
 }

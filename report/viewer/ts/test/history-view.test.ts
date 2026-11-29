@@ -71,8 +71,11 @@ describe("the History view's vectors", () => {
           localTime: false,
         }),
       ).toBe(true);
-      expect(container.innerHTML).toBe(
-        historyViewHtml(input, overlayFor(name)),
+      // Only the "how this was checked" sentence may differ: a static page
+      // never says its checks ran in the browser (#530).
+      const provenance = /<p class="cvh-note">These checks [^<]*<\/p>/u;
+      expect(container.innerHTML.replace(provenance, "")).toBe(
+        historyViewHtml(input, overlayFor(name)).replace(provenance, ""),
       );
     });
 
@@ -498,6 +501,59 @@ describe("the stand-in's round 1 (PR 249)", () => {
     renderHistoryView({ ...mesh(), "$&": 1 }, container);
     expect(container.textContent).toContain("input.$&");
   });
+});
+
+describe("who ran the checks, on a static page and a scripted one (#530)", () => {
+  const page = Object.entries(vectors.cases).filter(
+    ([, c]) =>
+      (c["checked"] as { where?: string } | undefined)?.where === "page",
+  );
+  const noteOf = (html: string): string => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return (
+      [...div.querySelectorAll(".cvh-note")]
+        .map((n) => n.textContent ?? "")
+        .find((t) => t.startsWith("These checks ")) ?? ""
+    );
+  };
+
+  it("the vectors include the mesh cases that name the page", () => {
+    expect(page.map(([n]) => n)).toEqual(
+      expect.arrayContaining(["mesh-service-history", "mesh-peers"]),
+    );
+  });
+
+  for (const [name, input] of page) {
+    const by = (input["checked"] as { by: string }).by;
+    it(`${name}: a static page names who ran the checks and never says the browser did`, () => {
+      for (const html of [
+        historyViewHtml(input, overlayFor(name)),
+        historyViewDocument(input, overlayFor(name)),
+      ]) {
+        expect(html).not.toMatch(/in this browser/iu);
+        const note = noteOf(html);
+        // Pages where no check passed or failed draw no such sentence.
+        if (note !== "") {
+          expect(note).toMatch(/^These checks cover the records as of /u);
+          expect(note).toContain(`(${by})`);
+        }
+      }
+    });
+
+    it(`${name}: a scripted page keeps saying its checks ran when the page opened`, () => {
+      const container = document.createElement("div");
+      renderHistoryView(input, container, overlayFor(name), {
+        localTime: false,
+      });
+      const note = noteOf(container.innerHTML);
+      const staticNote = noteOf(historyViewHtml(input, overlayFor(name)));
+      if (staticNote !== "")
+        expect(note).toBe(
+          `These checks ran in this browser when the page opened (${by}).`,
+        );
+    });
+  }
 });
 
 describe("the page verdict", () => {
