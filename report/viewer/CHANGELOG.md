@@ -18,6 +18,7 @@ here. The format follows
 
 ### Added
 
+- Structure, word and data checks over complete emitted pages (#556, step 8; test code only, no page changes): V2 (`details` depth), V5 (nothing above the trust section a reader should not see), V6 (each badge equals its trust row), V7 (the "never" words), V9 (sample rows out of the headline count), V10 (withheld strings absent from a shared copy's bytes, raw and decoded), V11 (opens from `file://`, no request, no remote reference) and V12 (a passed row was run by the page or answered `pass` by its named verifier), in `ts/test/helpers/page-structure-checks.ts` and `ts/test/page-structure-checks-browser.test.ts`. Today's pages break two: the History pages' "Second signature" label and the contract report's claims nested in request rows; both are listed in the test's known gaps, which the template PRs delete as they fix them.
 - Fixtures for the receipt and History templates (#556, step 1): checked-in HTML and 393/1440 px screenshots of the Mesh provider receipt and the Mesh payer receipt as the scripts draw them today, an x-deal-v1 adjudicator-copy page, and a mesh node "No checkpoints yet." History case. No page changes.
 
 ### Added
