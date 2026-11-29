@@ -18873,7 +18873,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("0fafacd9a90555cdfce26f35c602ec29fe7184fa");
+    return commitPrefix("5133fabc1decc8425a39fe9e2f4103f05615a8c2");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28822,12 +28822,12 @@ ${pad.repeat(depth)}`;
         const pointer3 = element6("p", FULL_VERIFIER_LINE);
         pointer3.dataset.checks = "full-verifier";
         host.append(pointer3);
-        if (verifierHint !== void 0 && verifierHint !== "") {
-          const hint = element6("pre", verifierHint);
-          hint.dataset.verifierHint = "";
-          host.append(hint);
-        }
       }
+    }
+    if (verifierHint !== void 0 && verifierHint !== "") {
+      const hint = element6("pre", verifierHint);
+      hint.dataset.verifierHint = "";
+      host.append(hint);
     }
     const scope = element6("p", CHECKS_SCOPE_LINE);
     scope.dataset.checks = "scope";
