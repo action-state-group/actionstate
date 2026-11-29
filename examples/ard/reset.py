@@ -467,10 +467,13 @@ def follow_main(say=print, demo: Path | None = None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``demo.py reset [--home DIR]``; ``ARD_HOME`` wins over ``--home``, as for the demo's other commands. In main mode
-    it ends by following main (:func:`follow_main`)."""
+    """``demo.py reset [--home DIR] [--end-of-run]``; ``ARD_HOME`` wins over ``--home``, as for the demo's other commands.
+    In main mode the reset that starts a run ends by following main (:func:`follow_main`); the one that ends a run
+    (``--end-of-run``) only removes the home, resolves and builds nothing, and leaves ``resolved.txt`` naming what the
+    run used (evidencebook-skills#535)."""
     ap = argparse.ArgumentParser(prog="demo.py reset", description=__doc__.splitlines()[0])
     ap.add_argument("--home", default=DEFAULT_HOME)
+    ap.add_argument("--end-of-run", action="store_true", help="shutting a run down: do not refresh main afterwards")
     args = ap.parse_args(argv)
     reset(Path(os.environ.get("ARD_HOME", args.home)).expanduser())
-    return follow_main()
+    return 0 if args.end_of_run else follow_main()

@@ -33,6 +33,7 @@ def parser() -> argparse.ArgumentParser:
                                  epilog=envhelp.help_text({"seed": "seed", "run": "run", "reset": "reset"}))
     ap.add_argument("command", nargs="?", choices=["seed", "run", "reset"])
     ap.add_argument("--home", default=DEFAULT_HOME)
+    ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
     ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
     return ap
@@ -50,7 +51,7 @@ if __name__ == "__main__":
     if _args.command == "reset":
         import reset  # noqa: E402
 
-        sys.exit(reset.main(["--home", _args.home]))
+        sys.exit(reset.main(["--home", _args.home] + (["--end-of-run"] if _args.end_of_run else [])))
 
 _paths.setup()
 

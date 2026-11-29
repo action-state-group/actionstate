@@ -122,6 +122,18 @@ def test_down_leaves_the_witness_when_reset_refuses(world):
     assert "witness down" not in steps
 
 
+def test_down_ends_the_run_without_refreshing_main_and_up_still_does(world, monkeypatch):
+    """evidencebook-skills#535: only the reset that starts a run refreshes main."""
+    steps, _ = world
+    argvs = []
+    inner = testbed.subprocess.run
+    monkeypatch.setattr(testbed.subprocess, "run", lambda argv, **kw: argvs.append(list(argv)) or inner(argv, **kw))
+    testbed.down(say=lambda *_: None, ask=lambda q: "n")
+    _up()
+    resets = [a[2:] for a in argvs if a[1:2] and a[1].endswith("demo.py") and a[2] == "reset"]
+    assert resets == [["reset", "--end-of-run"], ["reset"]]
+
+
 def test_a_witness_that_fails_to_start_is_stopped(world, monkeypatch):
     # start.sh starts the witness before its health check, so a failed start can leave it running
     steps, _ = world

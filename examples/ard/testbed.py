@@ -361,7 +361,8 @@ def reopen(c: dict) -> int:
 
 def down(say=print, ask=input) -> int:
     _goose_check(ask)
-    rc = subprocess.run([_python(), str(HERE / "demo.py"), "reset"], env=os.environ).returncode
+    # --end-of-run: a shut-down resolves and builds nothing, so it is quiet and offline-safe and resolved.txt keeps the run's commits
+    rc = subprocess.run([_python(), str(HERE / "demo.py"), "reset", "--end-of-run"], env=os.environ).returncode
     if rc != 0:  # the home and its windows' records stay, so the witness they name stays too
         raise Stop("reset refused (it says why above); the witness was left running")
     close_screens()

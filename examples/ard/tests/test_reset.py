@@ -533,3 +533,16 @@ def test_a_refused_reset_does_not_touch_main(mac, monkeypatch, tmp_path):
     with pytest.raises(reset.ResetRefused):
         reset.main(["--home", str(home)])
     assert calls == [] and home.exists()
+
+
+def test_the_reset_that_ends_a_run_never_follows_main(tmp_path, monkeypatch):
+    """evidencebook-skills#535: --end-of-run only removes the home; the reset that starts a run still refreshes main."""
+    (tmp_path / "resolved.txt").write_text("mode: main\nevidencebook: " + "1" * 40 + "\n")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))
+    monkeypatch.delenv("ARD_HOME", raising=False)
+    calls = _fake_setup(monkeypatch)
+    monkeypatch.setattr(reset, "reset", lambda home, **kw: 0)
+    assert reset.main(["--home", str(tmp_path / "home"), "--end-of-run"]) == 0
+    assert calls == [] and (tmp_path / "resolved.txt").read_text().startswith("mode: main\nevidencebook: 1")
+    assert reset.main(["--home", str(tmp_path / "home")]) == 0
+    assert calls == [["/bin/bash", str(reset.HERE / "setup.sh"), "--main", "--update"]]
