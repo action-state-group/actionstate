@@ -131,6 +131,20 @@ def main() -> None:
         "machine": {"file": "maya-history-card.json", "text": ft, "verify": verify(fd)},
         "deals": {"deal-final": {"amount": {"value": "999", "assetCode": "BTC", "assetScale": 11},
                                  "recorded": {"state": "passed", "at": "2026-11-27T03:12:00Z", "through": {"k": 1, "n": 2}}}}}
+    # One deal whose Witnessed and Countersigned slots passed through step 2 of 4
+    # only: both stamps are rings reading "... through step k of n", never filled
+    # (#481; the receipt's partial stamp; capsule-viewer#610).
+    part = {"k": 2, "n": 4}
+    pt, pd = bundle(card3, {"as_of": as_of, "policy": case.get("policy", {}), "deals": [deals3[0]]},
+                    "2026-11-27T03:12:30Z")
+    cases["card-yours-partial-stamps"] = base("owner", "Maya") | {
+        "machine": {"file": "maya-history-card.json", "text": pt, "verify": verify(pd, witness=witness)},
+        "deals": {ids[0]: {
+            "item": "200 conference badges, delivered by Friday",
+            "time_stamped": {"state": "passed", "by": "Action State's witness",
+                             "at": "2026-11-27T03:13:00Z", "through": part},
+            "countersigned": {"state": "passed", "by": "Ledger Notary",
+                              "at": "2026-11-27T03:14:00Z", "through": part}}}}
     ot1, od1 = bundle(card1, block1, "2026-10-01T09:00:00Z")
     cases["card-yours-v1"] = base("owner", "Rowan") | {
         "machine": {"file": "rowan-card.json", "text": ot1, "verify": verify(od1, witnesses="fail")}}

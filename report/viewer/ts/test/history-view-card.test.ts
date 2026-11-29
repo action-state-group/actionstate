@@ -933,25 +933,9 @@ describe("round 1 of the review", () => {
   });
 
   it("a stamp covering part of the steps says how far and is not drawn filled", () => {
-    const input = clone(cases["card-yours"]) as Json;
-    const deals = input["deals"] as Record<string, Json>;
-    const id = Object.keys(deals)[0]!;
-    const through = { k: 2, n: 4 };
-    deals[id] = {
-      recorded: { state: "passed", at: "2026-11-27T03:12:00Z", through },
-      time_stamped: {
-        state: "passed",
-        by: "W",
-        at: "2026-11-27T03:13:00Z",
-        through,
-      },
-      countersigned: {
-        state: "passed",
-        by: "C",
-        at: "2026-11-27T03:14:00Z",
-        through,
-      },
-    };
+    // The card-yours-partial-stamps vector (capsule-viewer#610): one deal whose
+    // Witnessed and Countersigned slots passed through step 2 of 4.
+    const input = cases["card-yours-partial-stamps"] as Json;
     const row = [
       ...page(input, { localTime: false }).querySelectorAll(
         '[data-history="row"]',
@@ -972,9 +956,17 @@ describe("round 1 of the review", () => {
       "partial",
     ]);
     expect(stamps.map((s) => s.textContent)).toEqual([
-      "WitnessedW · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
-      "CountersignedC signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
+      "WitnessedAction State's witness · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
+      "CountersignedLedger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
     ]);
+    // The committed golden shows the same two rings, so a regenerated page
+    // cannot silently lose them.
+    const golden = readFileSync(
+      join(here, "goldens", "history-view", "card-yours-partial-stamps.html"),
+      "utf8",
+    );
+    expect(golden).toContain("Time-stamped through step 2 of 4");
+    expect(golden).toContain("Countersigned through step 2 of 4");
   });
 
   it("a term's words follow its value; final met terms read as went as agreed", () => {
