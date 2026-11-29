@@ -525,46 +525,7 @@ const KNOWN: {
   readonly pages: readonly string[];
   readonly violation: string;
   readonly issue: string;
-}[] = [
-  {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/531",
-    violation: "2:no re-check line",
-    pages: [
-      "receipt unilateral/v0 / keep",
-      "receipt unilateral/v0 / counterparty",
-      "receipt unilateral/v0 / adjudicator",
-      "receipt unilateral/v0 / main-standalone-keep",
-      "receipt unilateral/v0 / keep + another bundle's report",
-      "receipt seller/v0 / seller-keep",
-      "receipt seller/v0 / seller-counterparty",
-      "receipt seller/v0 / seller-keep + another bundle's report",
-      "receipt bilateral/v0 / bilateral-keep",
-      "receipt bilateral/v0 / bilateral-counterparty",
-      "receipt bilateral/v0 / bilateral-keep + another bundle's report",
-      "receipt provider/v0 / mesh-provider-selected",
-      "receipt provider/v0 / mesh-provider-selected, no report",
-    ],
-  },
-  {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/532",
-    violation: "2:no re-check line",
-    pages: [
-      "core (no module) / signed",
-      "core (no module) / unsigned checkpoint",
-      "core (no module) / forged checkpoint",
-      "core (no module) / signed, no SubtleCrypto",
-      "contract report / result-generic",
-      "contract report / result-generic-claim-not-carried",
-      "contract report / eu-groups",
-      "contract report / result-generic, unsigned",
-      "history selection/v0 / two picked deals",
-      "history selection/v0 / one picked deal",
-      "history selection/v0 / a copy that is not the one sealed",
-      "history selection/v0 / a deal the pick does not name",
-      "history selection/v0 / the pick withheld",
-    ],
-  },
-];
+}[] = [];
 
 /**
  * Point 3's anti-hardcode test per module (receipt-view-model.md section 5):

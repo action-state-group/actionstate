@@ -1368,12 +1368,15 @@ function renderCheckLists(
       const pointer = element("p", FULL_VERIFIER_LINE);
       pointer.dataset.checks = "full-verifier";
       host.append(pointer);
-      if (verifierHint !== undefined && verifierHint !== "") {
-        const hint = element("pre", verifierHint);
-        hint.dataset.verifierHint = "";
-        host.append(hint);
-      }
     }
+  }
+  // The host's own verifier text is how a page names a command that re-checks it without the page (one-viewer.md
+  // section 2.2 point 2; the neutral core names none itself, Sherlock2 2026-11-28, #532). It shows whether or not
+  // anything is left unchecked: a page that checked everything still says how to re-check it.
+  if (verifierHint !== undefined && verifierHint !== "") {
+    const hint = element("pre", verifierHint);
+    hint.dataset.verifierHint = "";
+    host.append(hint);
   }
   const scope = element("p", CHECKS_SCOPE_LINE);
   scope.dataset.checks = "scope";
@@ -3165,9 +3168,12 @@ export interface RenderEvidenceGraphOptions {
   readonly verifyCommand?: string;
   /**
    * The host's own text for running a full verifier (for example its
-   * command line), shown as plain text under the verification page's
-   * not-checked list, after the core's neutral pointer. Presentation only:
-   * it changes no list and no result. Omitted, only the pointer is shown.
+   * command line), shown as plain text at the end of the verification page's
+   * check lists, after the core's neutral pointer when there is one. It is how
+   * a page names a command that re-checks it without the page: the neutral
+   * core names none itself (#532). Presentation only: it changes no list and
+   * no result. Omitted, only the pointer is shown, and only when something
+   * was not checked.
    */
   readonly verifierHint?: string;
   /**

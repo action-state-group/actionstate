@@ -161,6 +161,18 @@ describe.skipIf(executablePath === undefined)(
       expect(shown.checkpointLine).toBeNull();
     });
 
+    it("a host's verifierHint shows even when nothing is left unchecked, so the page still names a re-check command (#532)", async () => {
+      const { bundle } = await sealEvidenceBundle(signedSource(), {
+        signCheckpoint: true,
+      });
+      const shown = await open(
+        bundle,
+        'renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierHint: "example-verifier --bundle FILE" });',
+      );
+      expect(shown.notChecked).toEqual([]);
+      expect(shown.hint).toBe("example-verifier --bundle FILE");
+    });
+
     it("a signed checkpoint is checked in a page with no SubtleCrypto, and a forged one fails there", async () => {
       const { bundle } = await sealEvidenceBundle(signedSource(), {
         signCheckpoint: true,

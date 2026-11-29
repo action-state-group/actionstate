@@ -175,12 +175,20 @@ export const VIEWER_FIELDS = ["settlement", "counterparty_named", "after_yes", "
 export const VIEWER_LINES = ['[data-rung="settlement"]', '[data-rung="counterparty"]', '[data-rung="accepted"]', '[data-rung="after-yes"]', '[data-authority]', '[data-rung="referee"]', '[data-deal-id]'].join(", ");
 
 /**
+ * The re-check block (capsule-viewer#531): every receipt page ends with one, and the model carries the file it
+ * names (proof_file). The twin never draws either. They are dropped from every comparison and not counted per
+ * fixture: js-tests/receipt_recheck.test.js holds the block itself.
+ */
+export const RECHECK_FIELD = "proof_file";
+export const RECHECK_LINE = '[data-surface="check"]';
+
+/**
  * A script's model with the viewer's own lines (VIEWER_FIELDS) taken out, so
  * every other field is still compared with the twin.
  */
 export function withoutViewerFields(model) {
   const out = withoutSources(model);
-  for (const field of VIEWER_FIELDS) {
+  for (const field of [...VIEWER_FIELDS, RECHECK_FIELD]) {
     delete out[field];
     if (out.receipt && typeof out.receipt === "object") delete out.receipt[field];
   }
@@ -203,7 +211,7 @@ export function withoutSources(model) {
 }
 /** The script's level elements with the viewer's own lines (VIEWER_LINES) removed, so every other byte is still compared. */
 export function withoutViewerLines(nodes) {
-  for (const node of nodes) for (const line of node.querySelectorAll(VIEWER_LINES)) line.remove();
+  for (const node of nodes) for (const line of node.querySelectorAll(VIEWER_LINES + ", " + RECHECK_LINE)) line.remove();
   return nodes;
 }
 
