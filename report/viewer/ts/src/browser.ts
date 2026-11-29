@@ -86,3 +86,13 @@ export {
   historyViewModelJson,
   historyViewModule,
 } from "./history-view-module.js";
+
+// The sent-History page as a presentation module over the
+// x-history-selection/v0 bundle (capsule-viewer#524 row 8). Not registered by
+// default: a page registers it with
+// EvidenceGraph.registerPresentation(EvidenceGraph.historySelectionModule).
+export {
+  buildHistorySelectionModel,
+  historySelectionModelJson,
+  historySelectionModule,
+} from "./history-selection-module.js";

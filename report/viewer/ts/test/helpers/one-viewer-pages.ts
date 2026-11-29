@@ -24,9 +24,16 @@ import {
   historyViewHtml,
   historyViewStyles,
 } from "../../src/history-view.js";
-import { jcs } from "@action-state-group/agent-action-capsule";
+import { jcs, jsonDigest } from "@action-state-group/agent-action-capsule";
 import { readdirSync } from "node:fs";
 import { TEST_KEYS, sealEvidenceBundle } from "./sealed-bundle.js";
+import { HISTORY_SELECTION_MANIFEST } from "../../src/history-selection-module.js";
+import {
+  DEAL_A,
+  DEAL_B,
+  dealCopy,
+  pickBundle,
+} from "./history-selection-bundle.js";
 
 export type Obj = Record<string, unknown>;
 
@@ -595,6 +602,89 @@ export async function fetchingPage(): Promise<PageCase> {
   );
 }
 
+/**
+ * The sent-History module (x-history-selection/v0, capsule-viewer#524 row 8):
+ * a TypeScript module of the core runtime, registered by the page's script
+ * as a host registers it, with the stylesheet pin its manifest carries. Each
+ * bundle is a sealed one whose outer checks pass; the negative cases break
+ * only the pick-to-deals correspondence, so it is the module that refuses.
+ * The re-check line is the core's, which draws none for a page whose checks
+ * all ran (capsule-viewer#532, listed in the test's KNOWN gaps).
+ */
+async function historySelectionPages(): Promise<PageCase[]> {
+  const ENTRY = "history selection/v0";
+  const code =
+    "EvidenceGraph.registerPresentation(EvidenceGraph.historySelectionModule);";
+  const module = {
+    code,
+    sha256: hex(code),
+    styleSha256: HISTORY_SELECTION_MANIFEST.executable?.style_sha256 ?? [],
+  };
+  const page = (
+    name: string,
+    bundle: Obj,
+    region: string,
+    lists: CoreLists | null = { ...none, page: ALL_PAGE },
+  ): PageCase => ({
+    name: `${ENTRY} / ${name}`,
+    entry: ENTRY,
+    shape: "bundle",
+    bundle,
+    region,
+    ...(lists === null ? {} : { core: lists }),
+    async html() {
+      const core = await coreRuntime();
+      return emitEvidenceGraphHtml(bundle, core, {
+        coreRuntimeSha256: hex(core),
+        modules: [module],
+        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2" }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);`,
+      });
+    },
+  });
+  const drawn = '[data-hs="page"]';
+  const refused = '[data-hs="refused"]';
+  const one = dealCopy([["2026-08-30T10:00:00Z", "dispatched"]]);
+  return [
+    page("two picked deals", (await pickBundle()).bundle, drawn),
+    page(
+      "one picked deal",
+      (await pickBundle({ deals: [DEAL_A] })).bundle,
+      drawn,
+    ),
+    // Negative: the carried copy is not the one the pick sealed.
+    page(
+      "a copy that is not the one sealed",
+      (
+        await pickBundle({
+          deals: [DEAL_A],
+          carried: { [DEAL_A]: one },
+          digestOf: { [DEAL_A]: "0".repeat(64) },
+        })
+      ).bundle,
+      refused,
+    ),
+    // Negative: the pick itself is withheld (not disclosed), so nothing can be read from it.
+    page(
+      "the pick withheld",
+      (await pickBundle({ withhold: true })).bundle,
+      refused,
+      null,
+    ),
+    // Negative: a deal carried that the pick does not name.
+    page(
+      "a deal the pick does not name",
+      (
+        await pickBundle({
+          deals: [DEAL_A],
+          carried: { [DEAL_A]: one, [DEAL_B]: one },
+          digestOf: { [DEAL_A]: await jsonDigest(one) },
+        })
+      ).bundle,
+      refused,
+    ),
+  ];
+}
+
 export async function allPages(): Promise<PageCase[]> {
   return [
     ...v0Pages(),
@@ -603,5 +693,6 @@ export async function allPages(): Promise<PageCase[]> {
     ...(await corePages()),
     ...historyPages(),
     ...contractReportPages(),
+    ...(await historySelectionPages()),
   ];
 }

@@ -589,6 +589,11 @@ const KNOWN: {
       "contract report / result-generic-claim-not-carried",
       "contract report / eu-groups",
       "contract report / result-generic, unsigned",
+      "history selection/v0 / two picked deals",
+      "history selection/v0 / one picked deal",
+      "history selection/v0 / a copy that is not the one sealed",
+      "history selection/v0 / a deal the pick does not name",
+      "history selection/v0 / the pick withheld",
     ],
   },
 ];
@@ -623,6 +628,7 @@ const ANTI_HARDCODE: Record<string, { test: string } | { issue: string }> = {
   "contract report": {
     issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
   },
+  "history selection/v0": { test: "history-selection-anti-hardcode.test.ts" },
 };
 
 describe.skipIf(executablePath === undefined)(
@@ -870,6 +876,7 @@ describe.skipIf(executablePath === undefined)(
         "historyViewHtml",
         "historyViewDocument",
         "contract report",
+        "history selection/v0",
       ])
         expect(entries).toContain(e);
     });
