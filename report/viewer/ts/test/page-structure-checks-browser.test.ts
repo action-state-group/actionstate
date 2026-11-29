@@ -100,6 +100,8 @@ const H2_REQUIRES = (n: string): string[] => [
   "V5",
   "V7",
   "V11",
+  // A headline or closing line that says a check holds needs that check's row passed (#619).
+  "V12",
   ...(H2_NO_ROWS.has(n) ? [] : ["V6"]),
 ];
 // H1 (#556): the History card's pages carry the contract markup, so structure, badge, word, offline and verifier
@@ -165,23 +167,8 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 };
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
-/** The History cases whose page names the witness's domain more than once. */
-const WITNESS_DOMAIN_PAGES: readonly string[] = [
-  "mesh-witness-last-unregistered",
-];
-
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-const KNOWN: { page: string; violation: string; issue: string }[] = [
-  // The History view names the witness's domain on each row; the History step of #556 (#608, and #607's "History follows
-  // in its own step") makes it once per page, and removes these entries.
-  ...WITNESS_DOMAIN_PAGES.flatMap((c) =>
-    ["historyViewDocument", "historyViewHtml"].map((entry) => ({
-      page: `${entry} / ${c}`,
-      violation: "V7:the witness's domain said more than once",
-      issue: "https://github.com/action-state-group/capsule-viewer/issues/607",
-    })),
-  ),
-];
+const KNOWN: { page: string; violation: string; issue: string }[] = [];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(
@@ -575,6 +562,70 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(ALL_CHECKS.V12!(withheld)).toEqual([
           "V12:witnesses passed by capsulectl, whose answer is withheld",
+        ]);
+      });
+
+      it("V12: a headline or closing line that says a check holds needs that check's row passed (#619)", async () => {
+        const row = (id: string, state: string, by = "page") =>
+          `<li data-trust-row="${id}" data-state="${state}" data-by="${by}"></li>`;
+        const line = (where: "headline" | "closing", needs: string) =>
+          where === "headline"
+            ? `<p data-headline="" data-claims="${needs}">x</p>`
+            : `<p data-history="closing" data-claims="${needs}">x</p>`;
+        const ran =
+          '<ul data-checks="page"><li data-check="a"></li><li data-check="b"></li></ul>';
+        // The claim's own row is passed: nothing to report.
+        const ok = await open(
+          synthetic(`${ran}${row("a", "passed")}${line("headline", "a")}`),
+        );
+        expect(ALL_CHECKS.V12!(ok)).toEqual([]);
+        expect(applies("V12", ok)).toBe(true);
+        // A line that claims nothing still means V12 applies, and passes.
+        const none = await open(
+          synthetic(
+            `${row("a", "reported", "builder")}${line("headline", "")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(none)).toEqual([]);
+        expect(applies("V12", none)).toBe(true);
+        // The old behaviour: the headline says a check holds while its row is only reported.
+        const old = await open(
+          synthetic(
+            `${row("a", "reported", "builder")}${line("headline", "a")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(old)).toEqual([
+          "V12:the headline says a holds, but its row is not passed",
+        ]);
+        // An unrelated passed row does not carry the claim.
+        const unrelated = await open(
+          synthetic(
+            `${ran}${row("b", "passed")}${row("a", "reported", "builder")}${line("closing", "a b")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(unrelated)).toEqual([
+          "V12:the closing says a holds, but its row is not passed",
+        ]);
+        // A claim with no row at all fails too.
+        const missing = await open(synthetic(line("closing", "zzz")));
+        expect(ALL_CHECKS.V12!(missing)).toEqual([
+          "V12:the closing says zzz holds, but its row is not passed",
+        ]);
+      });
+
+      it("V12: a row reported from capsulectl needs its answer to be a pass (#631)", async () => {
+        const reported =
+          '<li data-trust-row="graph_closure" data-state="reported" data-by="capsulectl"></li>';
+        const withAnswer = (st: string) =>
+          `<ul data-checks="capsulectl"><li data-check="capsulectl-graph_closure" data-check-status="${st}"></li></ul>`;
+        const ok = await open(synthetic(`${withAnswer("pass")}${reported}`));
+        expect(ALL_CHECKS.V12!(ok)).toEqual([]);
+        expect(applies("V12", ok)).toBe(true);
+        const bad = await open(
+          synthetic(`${withAnswer("withheld")}${reported}`),
+        );
+        expect(ALL_CHECKS.V12!(bad)).toEqual([
+          "V12:graph_closure reported from capsulectl, whose answer is withheld",
         ]);
       });
 

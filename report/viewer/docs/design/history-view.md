@@ -217,10 +217,10 @@ members in `v0`; a change of meaning is `v1`.
 
 | Part | Checkpoint page (mesh, Goose, saved Evidence page) | Deal page (Muse) |
 | --- | --- | --- |
-| Header | "History · <holder>" · scope · "🔒 Your private copy", "Copy made for <who>" or what the node gives anyone | "Your History" (owner) or "History · Shared by <name>" · the same tag |
-| As-of bar | "Your copy as of <time> · A newer copy may show more." ("This copy as of" when it is not the owner's) | the same |
+| Header | "History · <holder>" · scope · "🔒 Your private copy", "Copy made for <who>" or "Copy made for anyone who asks" (with "What this node gives anyone who asks" under it) | "Your History" (owner) or "History · Shared by <name>" · the same tag |
+| As-of bar | "Your copy as of <time> · A newer copy may show more." | the same |
 | Hero | the seal and one headline: "2 checkpoints · 127 entries · last cut 18:07 UTC · every checkpoint signature checks" | the seal, "<n> deals" and "newest first" |
-| Tiles | Checkpoints · Entries in the log · Last checkpoint · Time-stamped (k of n) | Deals · Time-stamped · Countersigned |
+| Tiles | Checkpoints · Entries in the log · Last checkpoint · Witnessed (k of n) | Deals · Witnessed · Countersigned |
 | Callout | "What this does not show" (the one amber callout) | the same |
 | Badges | Both sides signed · Witnessed · Countersigned, each with its state | the same |
 | Rows | cut time to the minute, entries; the three stamps; no proof inside a row | asked, outcome and money, opened, last step; the stamp row |
@@ -244,7 +244,7 @@ mesh page does today, but keeps the trust section, so the reader sees
 which check failed. A failed `witness` or `second_signature` (a check, or a
 row's slot) is drawn in its chip or that row's slot only, so one deal's
 failed stamp never hides the others; "every checkpoint signature checks" needs
-every row `pass` and every check that ran `pass` ("every signature
+every row `pass` and every check that ran `pass`, and the page itself ran them (#619: a check the builder ran is "reported, not checked here" and the headline then says "signatures not checked here"; the closing line and the "Locked as it happened" line follow the same rule) ("every signature
 checks, including the answer's own, by the node's published key" needs `envelope_signature`
 and `key_is_node` to pass as well), and names the checks that
 did not run in the trust section; otherwise "signatures not checked

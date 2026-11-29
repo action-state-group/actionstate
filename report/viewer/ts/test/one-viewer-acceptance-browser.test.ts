@@ -407,7 +407,9 @@ export async function violations(
     const checks = ((machine["verify"] as Obj)["checks"] ?? {}) as Obj;
     for (const claim of shown.claims) {
       const want = checks[claim.id] ?? "absent";
-      if (claim.status !== want)
+      // The page re-checks none of the verifier's checks, so a pass is drawn "reported", never "passed" (#631).
+      const drawn = want === "pass" ? "reported" : want;
+      if (claim.status !== drawn)
         add(
           `1:card row ${claim.id}:${claim.status} is not capsulectl's (${String(want)})`,
         );

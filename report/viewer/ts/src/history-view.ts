@@ -307,7 +307,8 @@ function roundStamp(
       el("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
       el("span", { class: "cvh-stamp-name" }, name),
       // The ring's meaning for a reader who cannot see it.
-      shape === "reported" && reportedWords !== undefined
+      (shape === "reported" || shape === "partial") &&
+        reportedWords !== undefined
         ? el("span", { class: "cvh-sr" }, reportedWords)
         : null,
     ),
@@ -2013,7 +2014,16 @@ function drawCardParts(f: CardFrame): CardParts {
           : proof["witnesses"] === "fail"
             ? "fail"
             : "absent",
-      countersigned: "absent",
+      // The verifier has no countersign check, so a countersignature the copy carries is the copy's own say-so: the
+      // badge and its check row read "reported" (source: this copy) when any deal carries one, "failed" when a
+      // carried one failed, and the deal rows keep each deal's own state (#631).
+      countersigned: [...extras.values()].some(
+        (e) => e.countersigned?.state === "failed",
+      )
+        ? "fail"
+        : [...extras.values()].some((e) => e.countersigned?.state === "passed")
+          ? "reported"
+          : "absent",
     };
   })();
   const badges =
@@ -2071,7 +2081,8 @@ function drawCardParts(f: CardFrame): CardParts {
             ? state
             : "open",
         line,
-        say("card.stamp.reported"),
+        // Said for a ring whose pass is the copy's own say-so, whatever it covers (a part of the steps too).
+        reportOnly ? say("card.stamp.reported") : undefined,
       );
     const slotState = (s: Slot | undefined): string =>
       s === undefined || s.state === "not_checked"
@@ -2337,7 +2348,7 @@ function drawCardParts(f: CardFrame): CardParts {
               { class: "cvh-stamps" },
               stamp("card.stamp.both_sides", bothState, bothLine, true),
               stamp("card.stamp.time_stamped", tsState, tsLine),
-              stamp("card.stamp.countersigned", csState, csLine),
+              stamp("card.stamp.countersigned", csState, csLine, true),
             ),
         x?.receipt !== undefined
           ? el(
@@ -2441,7 +2452,10 @@ function drawCardParts(f: CardFrame): CardParts {
     code: string,
     status: string,
     label: (HistoryElement | string)[],
-    row: { readonly id: string; readonly by: "capsulectl" | "page" } = {
+    row: {
+      readonly id: string;
+      readonly by: "capsulectl" | "page" | "copy";
+    } = {
       id: code,
       by: "capsulectl",
     },
@@ -2473,7 +2487,8 @@ function drawCardParts(f: CardFrame): CardParts {
         el(
           "span",
           { class: "cvh-sr" },
-          `${say(`card.proof.status.${status}`)}: `,
+          // A countersignature is read from the copy; the verifier did not report it.
+          `${say(`card.proof.status.${status === "reported" && row.by === "copy" ? "reported_copy" : status}`)}: `,
         ),
         el("span", null, ...label),
         " ",
@@ -2484,13 +2499,20 @@ function drawCardParts(f: CardFrame): CardParts {
   const badgeRows = (["signed", "countersigned"] as const).map((k) =>
     proofRow(`badge_${k}`, badgeChecks[k], [say(`card.proof.badge.${k}`)], {
       id: k,
-      by: "capsulectl",
+      by:
+        k === "countersigned" && badgeChecks[k] !== "absent"
+          ? "copy"
+          : "capsulectl",
     }),
   );
   const witnessStatus = proof["witnesses"] ?? "absent";
   const proofRows = [
+    // capsulectl verify ran these and this page re-checks none of them, so a pass is drawn as reported, never
+    // passed (#631, #556 V12): the same rule the witnesses row and the badges follow.
     ...PROOF_CHECKS.map((c) =>
-      proofRow(c, proof[c] ?? "absent", [say(`card.proof.${c}`)]),
+      proofRow(c, proof[c] === "pass" ? "reported" : (proof[c] ?? "absent"), [
+        say(`card.proof.${c}`),
+      ]),
     ),
     proofRow(
       "witnesses",
@@ -3451,8 +3473,13 @@ export function buildHistoryView(
   // were checked too; otherwise the verdict names only what passed.
   const passed = (id: string): boolean =>
     checks.some((c) => c.id === id && c.status === "pass");
+  // The headline says a check holds only when its row reads "passed" (#619, #556 V6 and V12), and a row reads
+  // "passed" only for a check this page ran in the reader's browser: a check the builder ran is "reported, not
+  // checked here", and the headline then drops the claim.
+  const ranHere = drawnWhere === "page";
+  const claimsPass = allPass && ranHere;
   const everySignature =
-    allPass && passed("envelope_signature") && passed("key_is_node");
+    claimsPass && passed("envelope_signature") && passed("key_is_node");
   const verdictKey = everySignature ? "verdict.pass.all" : "verdict.pass";
 
   const statusOf = (id: string): CheckStatus | undefined =>
@@ -3464,12 +3491,67 @@ export function buildHistoryView(
   const secondFailed = statusOf("second_signature") === "fail";
   // The seal's first lines say how the records are locked; only checks that
   // passed may say it.
-  const lockChecked =
+  // Only checks this page ran say it (#619): the builder's pass is reported, so its page says the records were not
+  // checked here.
+  const lockChecks =
     kind === "checkpoint"
-      ? statusOf("checkpoint_signatures") === "pass" &&
-        statusOf("checkpoint_chain") === "pass" &&
-        statusOf("consistency") === "pass"
-      : dealRecorded;
+      ? ["checkpoint_signatures", "checkpoint_chain", "consistency"]
+      : ["deal_report"];
+  const lockChecked =
+    ranHere && lockChecks.every((id) => statusOf(id) === "pass");
+
+  // The witness's name, once per page (#607, #619): the first mention in reading order (the rows, then the settings
+  // list) keeps the name the node gave; each later mention is "the witness". Two different witnesses are each said in
+  // full, since "the witness" would not say which. `RECEIPT_CORE.nameWitnesses` does this over a DOM; this view builds a
+  // string, so it applies the same rule as it builds, and marks each mention the way that function does (the page
+  // checks read the marks). The H2 input has no directory key, and the name is a string the node supplies, so the page
+  // never calls a witness Action State's own: that label needs a key mark from the reader's directory (Sherlock2, #619).
+  const witnessKey = (raw: string): string =>
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//u, "")
+      .replace(/[./]+$/u, "");
+  const witnessNames = new Set<string>(
+    [
+      ...rows.flatMap((x) =>
+        x.witness.state === "passed" && x.witness.by !== undefined
+          ? [x.witness.by]
+          : [],
+      ),
+      ...(sharing?.witnesses ?? []),
+    ].map(witnessKey),
+  );
+  const witnessSaid = new Set<string>();
+  const WITNESS_MARK = "\u0000";
+  const witnessMention = (raw: string): HistoryElement => {
+    const key = witnessKey(raw);
+    const full = !witnessSaid.has(key) || witnessNames.size > 1;
+    witnessSaid.add(key);
+    return el(
+      "span",
+      {
+        "data-witness-mention": "",
+        "data-witness-name": key,
+        "data-witness-own": "false",
+        "data-witness-done": full ? "full" : "short",
+      },
+      full ? raw : say("witness.short"),
+    );
+  };
+  // A pack line with each WITNESS_MARK replaced, in order, by a mention.
+  const withMentions = (
+    text: string,
+    mentions: readonly HistoryElement[],
+  ): (string | HistoryElement)[] => {
+    const parts = text.split(WITNESS_MARK);
+    // A pack line that drops its placeholder would lose the name: fail loudly, as `say` does.
+    if (parts.length !== mentions.length + 1)
+      throw new Error("history-view: a witness line lost its placeholder");
+    return parts.flatMap((part, i) =>
+      i < mentions.length ? [part, mentions[i]!] : [part],
+    );
+  };
 
   // Header. A card titled with its holder's name (header.title.person) names
   // the holder in its callout too, from the same field (Sherlock2, F10).
@@ -3487,12 +3569,13 @@ export function buildHistoryView(
       audienceKind === "shared"
         ? say("header.title.shared", { name: name ?? "" })
         : say("header.title.person", { name: name ?? "" });
+  // A page for anyone who asks wears the copy tag (#556 header), and keeps what the node gives as its subtitle.
   const badge =
     audienceKind === "private"
       ? say("card.tag.private")
       : audienceKind === "shared"
         ? say("badge.shared", { who: audienceFor ?? "" })
-        : say("badge.anyone");
+        : say("card.tag.anyone");
   const header = el(
     "header",
     { class: "cvh-header", "data-history": "header" },
@@ -3508,12 +3591,15 @@ export function buildHistoryView(
         )
       : null,
     el("p", { class: "cvh-badge", "data-audience": audienceKind }, badge),
+    audienceKind === "anyone"
+      ? el("p", { class: "cvh-subtitle" }, say("badge.anyone"))
+      : null,
   );
   // The as-of bar (#556 H2): the copy's own time, then the line that says a newer copy may show more.
   const asOfBar = el(
     "p",
     { class: "cvh-asof", "data-history": "as-of" },
-    say(reader === "owner" ? "card.asof.owner" : "card.asof.shared"),
+    say("card.asof.owner"),
     " ",
     minuteOf(built),
     " · ",
@@ -3524,9 +3610,8 @@ export function buildHistoryView(
   const heroLines: string[] = [];
   let drawRows = false;
   if (outcome === "refused") {
+    // The node's own token (`no_checkpoint`) is a record, not a headline: it is said in the trust section (V5).
     heroLines.push(say("hero.refused"));
-    if (refusedReason !== undefined)
-      heroLines.push(say("hero.refused.reason", { reason: refusedReason }));
   } else if (outcome === "unreadable") heroLines.push(say("hero.unreadable"));
   else if (failed) heroLines.push(say("hero.failed"));
   else if (rows.length === 0)
@@ -3543,7 +3628,7 @@ export function buildHistoryView(
         plural("hero.checkpoints", cps.length, {
           entries: plural("hero.entries", entries),
           at: shortMinuteOf(last.cut),
-          verdict: say(allPass ? verdictKey : "verdict.unchecked"),
+          verdict: say(claimsPass ? verdictKey : "verdict.unchecked"),
         }),
       );
     } else
@@ -3565,7 +3650,17 @@ export function buildHistoryView(
         el(
           "p",
           i === 0
-            ? { class: "cvh-hero-line", "data-headline": "" }
+            ? {
+                class: "cvh-hero-line",
+                "data-headline": "",
+                // The checks this line says hold (V12): each needs a "passed" row.
+                "data-claims":
+                  claimsPass && kind === "checkpoint"
+                    ? everySignature
+                      ? "checkpoint_signatures envelope_signature key_is_node"
+                      : "checkpoint_signatures"
+                    : "",
+              }
             : { class: "cvh-hero-note" },
           line,
         ),
@@ -3574,28 +3669,32 @@ export function buildHistoryView(
   );
 
   // Rows.
-  const slotLine = (s: Slot, second: boolean): string => {
+  const slotLine = (s: Slot, second: boolean): (string | HistoryElement)[] => {
     if (s.state === "passed") {
       const at = s.at ? minuteOf(s.at) : "";
-      let line = second
-        ? say("slot.second.by", { by: s.by ?? "", at })
+      const line: (string | HistoryElement)[] = second
+        ? [say("slot.second.by", { by: s.by ?? "", at })]
         : s.by !== undefined
-          ? say("slot.timestamped.by", { at, by: s.by })
-          : say("slot.timestamped.at", { at });
+          ? withMentions(say("slot.timestamped.by", { at, by: WITNESS_MARK }), [
+              witnessMention(s.by),
+            ])
+          : [say("slot.timestamped.at", { at })];
       if (s.through && s.through.k < s.through.n)
-        line += ` · ${say("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`;
+        line.push(
+          ` · ${say("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`,
+        );
       return line;
     }
-    if (s.state === "failed") return say("slot.failed");
+    if (s.state === "failed") return [say("slot.failed")];
     if (s.state === "none")
-      return say(second ? "slot.second.none" : "slot.timestamped.none");
-    return say("slot.unchecked");
+      return [say(second ? "slot.second.none" : "slot.timestamped.none")];
+    return [say("slot.unchecked")];
   };
   const stamp = (
     nameKey: string,
     filled: boolean,
     state: string,
-    line: string | null,
+    line: string | readonly (string | HistoryElement)[] | null,
   ): HistoryElement =>
     roundStamp(
       say(nameKey),
@@ -3607,7 +3706,7 @@ export function buildHistoryView(
           : state === "failed"
             ? "failed"
             : "open",
-      line !== null ? [line] : [],
+      line === null ? [] : typeof line === "string" ? [line] : line,
     );
   // A slot that passed but covers only some of the deal's steps is a ring, not a
   // filled disc (#481); its line already says "through step k of n".
@@ -3769,7 +3868,9 @@ export function buildHistoryView(
 
   let shares: HistoryElement | null = null;
   if (sharing) {
-    const lines: string[] = [say("shares.summary")];
+    const lines: (string | readonly (string | HistoryElement)[])[] = [
+      say("shares.summary"),
+    ];
     // Stated only by a Goose node's policy; a node that does not state them
     // gets no line. They sit right after the first line, which they extend.
     // A token the pack names is drawn by its plain name, any other as it is.
@@ -3841,7 +3942,12 @@ export function buildHistoryView(
     else
       lines.push(
         sharing.witnesses.length > 0
-          ? say("shares.witnesses", { witnesses: sharing.witnesses.join(", ") })
+          ? withMentions(
+              say("shares.witnesses", {
+                witnesses: sharing.witnesses.map(() => WITNESS_MARK).join(", "),
+              }),
+              sharing.witnesses.map(witnessMention),
+            )
           : say("shares.witnesses.none"),
       );
     // The signed-request rule is the mesh plugin's, carried by its policy; a
@@ -3867,7 +3973,13 @@ export function buildHistoryView(
       "section",
       { class: "cvh-shares", "data-history": "shares" },
       el("h2", null, say("shares.heading")),
-      el("ul", null, ...lines.map((l) => el("li", null, l))),
+      el(
+        "ul",
+        null,
+        ...lines.map((l) =>
+          el("li", null, ...(typeof l === "string" ? [l] : l)),
+        ),
+      ),
       el(
         "p",
         { class: "cvh-note" },
@@ -4122,6 +4234,13 @@ export function buildHistoryView(
                     }),
               )
             : null,
+          outcome === "refused" && refusedReason !== undefined
+            ? el(
+                "p",
+                { class: "cvh-note", "data-history": "refused-reason" },
+                say("hero.refused.reason", { reason: refusedReason }),
+              )
+            : null,
           directory !== undefined
             ? el(
                 "p",
@@ -4138,7 +4257,11 @@ export function buildHistoryView(
     outcome === "answered" && !failed && drawRows
       ? el(
           "p",
-          { class: "cvh-closing", "data-history": "closing" },
+          {
+            class: "cvh-closing",
+            "data-history": "closing",
+            "data-claims": lockChecked ? lockChecks.join(" ") : "",
+          },
           say(
             `closing.${kind === "checkpoint" ? "checkpoints" : "deals"}${lockChecked ? "" : ".unchecked"}`,
           ),
@@ -4154,7 +4277,7 @@ export function buildHistoryView(
       "data-history": "view",
       "data-kind": kind,
       "data-surface": surface,
-      "data-verdict": failed ? "failed" : allPass ? "pass" : "unchecked",
+      "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked",
     },
     header,
     asOfBar,

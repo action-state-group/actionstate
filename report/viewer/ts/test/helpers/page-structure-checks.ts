@@ -56,6 +56,11 @@ export interface PageSnapshot {
     by: string | null;
   }[];
   readonly headline: { text: string; outcome: string | null } | null;
+  /**
+   * The lines that say a check holds (`[data-claims]`, on the headline and the closing line): the check ids each says
+   * hold, empty when the line claims none. A page with one has said what its lines rest on (V12).
+   */
+  readonly claims: readonly { where: string; needs: readonly string[] }[];
   /** The headline count, or null when the page has none. */
   readonly headlineCount: number | null;
   /** A headline count element is there but its value is not a whole number. */
@@ -226,6 +231,10 @@ export function readSnapshot(
       id: e.dataset.trustRow ?? "",
       state: e.dataset.state ?? "",
       by: e.dataset.by ?? null,
+    })),
+    claims: q<HTMLElement>("[data-claims]").map((e) => ({
+      where: e.hasAttribute("data-headline") ? "headline" : "closing",
+      needs: (e.dataset.claims ?? "").split(/\s+/u).filter((x) => x !== ""),
     })),
     headline:
       head === null
@@ -442,9 +451,34 @@ export const v11Offline: Check = (s) => [
   ...s.remoteRefs.map((r) => `V11:remote reference ${r}`),
 ];
 
-/** V12: a row shown passed was run by this page (in its page list) or names its verifier, which ran it. */
-export const v12Verifier: Check = (s) =>
-  s.trustRows
+/**
+ * V12: a row shown passed was run by this page (in its page list) or names its verifier, which ran it; a row the
+ * verifier reported is one whose answer is a pass; and a headline or closing line that says a check holds needs that
+ * check's own row to read passed (#619).
+ */
+export const v12Verifier: Check = (s) => [
+  ...s.claims.flatMap((c) =>
+    c.needs.flatMap((id) =>
+      s.trustRows.some((r) => r.id === id && r.state === "passed")
+        ? []
+        : [`V12:the ${c.where} says ${id} holds, but its row is not passed`],
+    ),
+  ),
+  ...s.trustRows
+    // "signed" is a badge's aggregate row (V6 reads it against its badge); the verifier answers per check, not per badge.
+    .filter(
+      (r) =>
+        r.state === "reported" && r.by === "capsulectl" && r.id !== "signed",
+    )
+    .flatMap((r) => {
+      const answer = s.verifierRan.find((v) => v.id === r.id);
+      return answer?.status === "pass"
+        ? []
+        : [
+            `V12:${r.id} reported from capsulectl, whose answer is ${answer?.status ?? "absent"}`,
+          ];
+    }),
+  ...s.trustRows
     .filter((r) => r.state === "passed")
     .flatMap((r) => {
       if (r.by === "page")
@@ -465,7 +499,8 @@ export const v12Verifier: Check = (s) =>
         : [
             `V12:${r.id} passed by ${r.by}, whose answer is ${answer?.status ?? "absent"}`,
           ];
-    });
+    }),
+];
 
 export const ALL_CHECKS: Record<string, Check> = {
   C: vContract,
@@ -501,7 +536,10 @@ export function applies(id: string, s: PageSnapshot): boolean {
     case "V11":
       return true;
     case "V12":
-      return s.trustRows.some((r) => r.state === "passed");
+      return (
+        s.claims.length > 0 ||
+        s.trustRows.some((r) => r.state === "passed" || r.by === "capsulectl")
+      );
     case "V13":
       return s.closing !== null;
     default:

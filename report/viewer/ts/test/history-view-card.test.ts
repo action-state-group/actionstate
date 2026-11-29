@@ -957,7 +957,7 @@ describe("round 1 of the review", () => {
     ]);
     expect(stamps.map((s) => s.textContent)).toEqual([
       "WitnessedAction State's witness · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
-      "CountersignedLedger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
+      "CountersignedReported, not checked hereLedger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
     ]);
     // The committed golden shows the same two rings, so a regenerated page
     // cannot silently lose them.

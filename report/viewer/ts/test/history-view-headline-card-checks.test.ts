@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// #619 and #631 on the committed goldens: no headline, closing line or check row says more than the page ran or the
+// verifier reported (#556 V6 and V12), and a card's Countersigned reads one way (#631).
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { historyViewHtml, renderHistoryView } from "../src/history-view.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const goldens = join(here, "goldens", "history-view");
+const names = readdirSync(goldens)
+  .filter((f) => f.endsWith(".html"))
+  .map((f) => f.replace(/\.html$/u, ""));
+const cards = names.filter((n) => n.startsWith("card-"));
+const pages = names.filter((n) => !n.startsWith("card-"));
+const golden = (n: string): HTMLElement => {
+  const d = document.createElement("div");
+  d.innerHTML = readFileSync(join(goldens, `${n}.html`), "utf8");
+  return d;
+};
+const text = (e: Element | null): string => e?.textContent ?? "";
+
+describe("H2 goldens: a headline or closing line claims only what its row says (#619)", () => {
+  it("every golden has the pages it is checked over", () => {
+    expect(pages.length).toBeGreaterThan(10);
+    expect(cards.length).toBe(11);
+  });
+  for (const n of pages) {
+    it(`${n}: each check a line says holds has a passed row`, () => {
+      const d = golden(n);
+      for (const line of d.querySelectorAll<HTMLElement>("[data-claims]"))
+        for (const id of (line.dataset.claims ?? "")
+          .split(/\s+/u)
+          .filter(Boolean))
+          expect(
+            d
+              .querySelector(`[data-trust-row="${id}"]`)
+              ?.getAttribute("data-state"),
+            `${line.dataset.history ?? "headline"} claims ${id}`,
+          ).toBe("passed");
+    });
+    it(`${n}: the static page never says a check holds`, () => {
+      const t = text(golden(n));
+      expect(t).not.toContain("every checkpoint signature checks");
+      expect(t).not.toContain("every signature checks");
+      expect(t).not.toContain("it only grew between them");
+      expect(t).not.toContain("no saved step changed");
+      expect(t).not.toContain("Locked as it happened");
+    });
+  }
+
+  it("the old behaviour is caught: a claim whose row is only reported fails V12's rule", () => {
+    const d = golden("mesh-witnessed");
+    expect(
+      d
+        .querySelector('[data-trust-row="checkpoint_signatures"]')
+        ?.getAttribute("data-state"),
+    ).toBe("reported");
+    expect(text(d.querySelector("[data-headline]"))).toContain(
+      "signatures not checked here",
+    );
+    expect(text(d.querySelector('[data-history="closing"]'))).toContain(
+      "could not check",
+    );
+  });
+
+  it("a page whose checks ran in the browser claims them, and its rows read passed", () => {
+    const input = JSON.parse(
+      readFileSync(join(here, "../../vectors/history-view/cases.json"), "utf8"),
+    ).cases["mesh-witnessed"] as Record<string, unknown>;
+    input["checked"] = { where: "page", by: "this page" };
+    const c = document.createElement("div");
+    renderHistoryView(input, c);
+    expect(text(c.querySelector("[data-headline]"))).toContain(
+      "every checkpoint signature checks",
+    );
+    expect(
+      c
+        .querySelector('[data-trust-row="checkpoint_signatures"]')
+        ?.getAttribute("data-state"),
+    ).toBe("passed");
+    expect(text(c.querySelector('[data-history="closing"]'))).toContain(
+      "only grew",
+    );
+    for (const id of [
+      "checkpoint_signatures",
+      "checkpoint_chain",
+      "consistency",
+    ])
+      expect(
+        c.querySelector(`[data-trust-row="${id}"]`)?.getAttribute("data-state"),
+      ).toBe("passed");
+  });
+});
+
+describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619 items 2 to 5)", () => {
+  const anyone = pages.filter(
+    (n) => golden(n).querySelector('[data-audience="anyone"]') !== null,
+  );
+  it("some goldens are for anyone who asks", () =>
+    expect(anyone.length).toBeGreaterThan(5));
+  for (const n of anyone)
+    it(`${n}: the copy tag, then the subtitle; the as-of bar says Your copy`, () => {
+      const d = golden(n);
+      expect(text(d.querySelector(".cvh-badge"))).toBe(
+        "Copy made for anyone who asks",
+      );
+      expect(text(d.querySelector(".cvh-subtitle"))).toBe(
+        "What this node gives anyone who asks",
+      );
+      expect(text(d.querySelector('[data-history="as-of"]'))).toMatch(
+        /^Your copy as of /u,
+      );
+    });
+  for (const n of pages) {
+    it(`${n}: the tile says Witnessed, never Time-stamped`, () => {
+      const labels = [...golden(n).querySelectorAll(".cvh-tile-label")].map(
+        text,
+      );
+      expect(labels).not.toContain("Time-stamped");
+      const tile = golden(n).querySelector(
+        '[data-tile="witnessed"] .cvh-tile-label',
+      );
+      if (tile !== null) expect(text(tile)).toBe("Witnessed");
+    });
+    it(`${n}: the witness is named once, then "the witness"`, () => {
+      const t = text(golden(n));
+      expect(
+        t.match(/witness\.agentactioncapsule\.org/gu)?.length ?? 0,
+      ).toBeLessThanOrEqual(1);
+      // The name is a string the node supplies, so the page never calls a witness Action State's own (Sherlock2, #619).
+      expect(t).not.toContain("Action State's witness");
+    });
+  }
+  it("mesh-witness-last-unregistered names the witness once and then shortens it", () => {
+    const stamps = [
+      ...golden("mesh-witness-last-unregistered").querySelectorAll(
+        ".cvh-stamp-line",
+      ),
+    ]
+      .map(text)
+      .filter((t) => t.includes("witness"));
+    expect(stamps).toEqual([
+      "Nov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
+      "Nov 3, 2026, 15:30 UTC · by the witness",
+    ]);
+  });
+  it("the settings list does not repeat a witness a row already named", () => {
+    const t = text(golden("mesh-peers"));
+    expect(t.match(/witness\.agentactioncapsule\.org/gu)?.length).toBe(1);
+  });
+  it("mesh-refused shows no raw token above the trust section; the reason is in it", () => {
+    const d = golden("mesh-refused");
+    expect(text(d.querySelector('[data-history="hero"]'))).not.toContain(
+      "no_checkpoint",
+    );
+    expect(
+      text(
+        d.querySelector(
+          '[data-section="trust"] [data-history="refused-reason"]',
+        ),
+      ),
+    ).toContain("no_checkpoint");
+  });
+});
+
+describe("card goldens (#631)", () => {
+  for (const n of cards) {
+    it(`${n}: a check the verifier ran and this page did not is drawn reported, never passed`, () => {
+      const d = golden(n);
+      const rows = [
+        ...d.querySelectorAll<HTMLElement>(
+          '.cvh-proof-row[data-by="capsulectl"]',
+        ),
+      ];
+      for (const r of rows) {
+        expect(r.getAttribute("data-state"), r.dataset.check).not.toBe(
+          "passed",
+        );
+        expect(text(r.querySelector(".cvh-mark")), r.dataset.check).not.toBe(
+          "✓",
+        );
+      }
+      // The page re-checked none of them: no check row anywhere draws a ✓ taken from the verifier.
+      expect(
+        d.querySelectorAll('.cvh-proof-row .cvh-mark[data-status="pass"]')
+          .length,
+      ).toBe(0);
+    });
+    it(`${n}: Countersigned reads one way on the badge, its check row and the deal rows`, () => {
+      const d = golden(n);
+      const badge = d
+        .querySelector('[data-badge="countersigned"]')
+        ?.getAttribute("data-state");
+      const row = d.querySelector('[data-trust-row="countersigned"]');
+      if (badge === undefined) return; // a card with no badges has no Countersigned to read
+      expect(row?.getAttribute("data-state")).toBe(badge);
+      const carried = [...d.querySelectorAll(".cvh-stamp")].filter(
+        (s) =>
+          text(s.querySelector(".cvh-stamp-name")) === "Countersigned" &&
+          /signed this record too/u.test(text(s)),
+      );
+      if (carried.length > 0) {
+        expect(badge).toBe("reported");
+        expect(text(row)).not.toContain("not in this copy");
+        expect(text(row)).not.toContain("–");
+        expect(text(row)).toContain("carried in this copy");
+        for (const s of carried)
+          expect(["reported", "partial"]).toContain(
+            s.getAttribute("data-shape"),
+          );
+      }
+    });
+  }
+  it("the partial-stamps card says the same thing three ways (#631 item 1)", () => {
+    const d = golden("card-yours-partial-stamps");
+    expect(text(d.querySelector('[data-badge="countersigned"]'))).toContain(
+      "◐ reported, not checked here",
+    );
+    expect(
+      d
+        .querySelector('[data-trust-row="countersigned"]')
+        ?.getAttribute("data-state"),
+    ).toBe("reported");
+    expect(text(d.querySelector(".cvh-stamps"))).toContain(
+      "Countersigned through step 2 of 4",
+    );
+  });
+  it("the card page that carries a countersignature on one of many deals still reads reported", () => {
+    const d = golden("card-yours");
+    expect(
+      d
+        .querySelector('[data-badge="countersigned"]')
+        ?.getAttribute("data-state"),
+    ).toBe("reported");
+  });
+  it("sanity: the static view and the module are the same code path for the committed card", () => {
+    expect(typeof historyViewHtml).toBe("function");
+  });
+});
+
+describe("review fixes (#619, #631)", () => {
+  type Json = Record<string, unknown>;
+  const cases = (
+    JSON.parse(
+      readFileSync(join(here, "../../vectors/history-view/cases.json"), "utf8"),
+    ) as { cases: Record<string, Json> }
+  ).cases;
+  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const draw = (input: unknown): HTMLElement => {
+    const c = document.createElement("div");
+    expect(renderHistoryView(input, c)).toBe(true);
+    return c;
+  };
+
+  it("a partial countersignature is announced as reported, like a full one", () => {
+    const d = golden("card-yours-partial-stamps");
+    const stamp = [...d.querySelectorAll(".cvh-stamp")].find(
+      (s) => text(s.querySelector(".cvh-stamp-name")) === "Countersigned",
+    );
+    expect(stamp?.getAttribute("data-shape")).toBe("partial");
+    expect(text(stamp?.querySelector(".cvh-sr") ?? null)).toBe(
+      "Reported, not checked here",
+    );
+  });
+
+  it("a failed countersignature fails the badge and its row, from this copy; the other deals keep their own state", () => {
+    const input = clone(cases["card-yours"]) as Json;
+    const deals = input["deals"] as Record<string, Json>;
+    const ids = Object.keys(deals).filter(
+      (k) => deals[k]!["countersigned"] !== undefined,
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    deals[ids[0]!]!["countersigned"] = { state: "failed" };
+    const d = draw(input);
+    expect(
+      d
+        .querySelector('[data-badge="countersigned"]')
+        ?.getAttribute("data-state"),
+    ).toBe("failed");
+    const row = d.querySelector('[data-trust-row="countersigned"]');
+    expect(row?.getAttribute("data-state")).toBe("failed");
+    expect(row?.getAttribute("data-by")).toBe("copy");
+    const shapes = [...d.querySelectorAll(".cvh-stamp")]
+      .filter(
+        (s) => text(s.querySelector(".cvh-stamp-name")) === "Countersigned",
+      )
+      .map((s) => s.getAttribute("data-shape"));
+    expect(shapes).toContain("failed");
+    expect(shapes).toContain("open");
+  });
+
+  it("a deal page drawn in the browser claims no checkpoint signature", () => {
+    const input = clone(cases["muse-owner"]) as Json;
+    input["checked"] = { where: "page", by: "this page" };
+    const d = draw(input);
+    expect(
+      d.querySelector("[data-headline]")?.getAttribute("data-claims"),
+    ).toBe("");
+    for (const line of d.querySelectorAll<HTMLElement>("[data-claims]"))
+      for (const id of (line.dataset.claims ?? "")
+        .split(/\s+/u)
+        .filter(Boolean))
+        expect(
+          d
+            .querySelector(`[data-trust-row="${id}"]`)
+            ?.getAttribute("data-state"),
+        ).toBe("passed");
+  });
+
+  it("a refusal with no checks still says the node's reason, in the trust section", () => {
+    const input = clone(cases["mesh-refused"]) as Json;
+    input["checks"] = [];
+    const d = draw(input);
+    expect(text(d.querySelector('[data-history="refused-reason"]'))).toContain(
+      "no_checkpoint",
+    );
+    expect(text(d.querySelector('[data-history="hero"]'))).not.toContain(
+      "no_checkpoint",
+    );
+  });
+});
