@@ -11,6 +11,10 @@ here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Go: `emitter.OfflineOptions.VerifierHint` lets a Go host pass its own re-check command (for example `capsulectl verify --bundle <file>`) to an offline or embedded page, as the page runtime's `verifierHint` option, so the page shows it in its "For checkers" section (#584, the Go host path of #532). The viewer core still names no command: a page built without a hint shows none. A fragment permalink does not carry it, as it does not carry `Charts` or `Receipts`.
+
 ### Fixed
 
 - The deal receipt's Status card says the ruling for a deal with a ruled term ("Ruled not met", "Ruled met", or "Ruled" when the ruling is neither), no longer the agreement's start state ("Agreement: started") beside "Ruled: Delivery not met" (#538). The start state stays in the checkers' line.
