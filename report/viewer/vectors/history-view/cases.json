@@ -670,6 +670,308 @@
         "witnesses": []
       }
     },
+    "mesh-no-checkpoints": {
+      "view": "history-view/v0",
+      "kind": "checkpoint",
+      "surface": "neutral",
+      "reader": "recipient",
+      "holder": {
+        "node": "3f9a6c21d0e4b7a85c2f19e0d3b6a4c7e8f01234"
+      },
+      "audience": {
+        "kind": "anyone"
+      },
+      "built_at": "2026-11-03T18:09:41Z",
+      "checked": {
+        "where": "page",
+        "by": "capsules-plugin 0.1.13"
+      },
+      "outcome": {
+        "kind": "answered"
+      },
+      "checks": [
+        {
+          "id": "readable",
+          "status": "pass"
+        },
+        {
+          "id": "artifact_digest",
+          "status": "pass"
+        },
+        {
+          "id": "card_digest",
+          "status": "pass"
+        }
+      ],
+      "sharing": {
+        "standard_history": true,
+        "history_segments": "counterparties",
+        "record_at_completion": "counterparty",
+        "adjudications": "deliver_to_subjects",
+        "exchange_corroboration": true,
+        "adjudicate_differing_twins": false,
+        "witnesses": []
+      },
+      "rows": []
+    },
+    "mesh-saved-evidence-card": {
+      "view": "history-view/v0",
+      "kind": "checkpoint",
+      "surface": "neutral",
+      "reader": "recipient",
+      "holder": {
+        "node": "8146640f02493af4fbc54fe33388e75dc2c937ae0b7727cc2b2afb1b75199a3e"
+      },
+      "audience": {
+        "kind": "anyone"
+      },
+      "built_at": "2026-10-29T18:00:00Z",
+      "checked": {
+        "where": "page",
+        "by": "capsules-plugin web-ui"
+      },
+      "outcome": {
+        "kind": "answered"
+      },
+      "rows": [
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-09-28T00:00:00Z",
+          "log_size": 31,
+          "anchor": "33b88581cdab7c1614ee282166dfe3868083c5de3e699a3a1ff10761e1739b83",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-09-28T12:00:00Z",
+          "log_size": 596,
+          "anchor": "dd4d7167db1c7fb3ef96c098e3b0eb2f2146cc2ba5e7da6da14f361bca4af692",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "artifact_digest",
+          "status": "pass"
+        },
+        {
+          "id": "checkpoint_signatures",
+          "status": "pass"
+        },
+        {
+          "id": "checkpoint_chain",
+          "status": "pass"
+        },
+        {
+          "id": "anchor",
+          "status": "pass"
+        },
+        {
+          "id": "witness",
+          "status": "not_run"
+        },
+        {
+          "id": "envelope_signature",
+          "status": "not_run"
+        },
+        {
+          "id": "key_is_node",
+          "status": "not_run"
+        },
+        {
+          "id": "reply_bound",
+          "status": "not_run"
+        },
+        {
+          "id": "consistency",
+          "status": "pass"
+        }
+      ],
+      "sharing": {
+        "standard_history": true,
+        "history_segments": "counterparties",
+        "record_at_completion": "counterparty",
+        "adjudications": "deliver_to_subjects",
+        "exchange_corroboration": false
+      }
+    },
+    "mesh-saved-evidence-service-history": {
+      "view": "history-view/v0",
+      "kind": "checkpoint",
+      "surface": "neutral",
+      "reader": "recipient",
+      "holder": {
+        "node": "8146640f02493af4fbc54fe33388e75dc2c937ae0b7727cc2b2afb1b75199a3e"
+      },
+      "audience": {
+        "kind": "anyone"
+      },
+      "built_at": "2026-10-29T18:00:00Z",
+      "checked": {
+        "where": "page",
+        "by": "capsules-plugin web-ui"
+      },
+      "outcome": {
+        "kind": "answered"
+      },
+      "rows": [
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-01-07T10:00:00Z",
+          "log_size": 10,
+          "anchor": "c5e642cd1deefd3f65abfe0efab384178363149fa6d57d6768b6edc5ac351dc2",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-01-12T00:00:00Z",
+          "log_size": 22,
+          "anchor": "db29282092a5047958ddd67431d129862f673a1fec8cd6198bc3d52d5c6cd84d",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-01-14T08:00:00Z",
+          "log_size": 38,
+          "anchor": "8553bde7ecc66b58d555019e09d7927f12eaa6af2c24a5445d8c10d41a1a252a",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "cut_at": "2026-01-19T00:00:00Z",
+          "log_size": 56,
+          "anchor": "d3102687f99d898e6f83f8b7968eccc4040a2036029cb50bf4b31aab4196a9d3",
+          "signature": "pass",
+          "witness": {
+            "state": "not_checked"
+          },
+          "second_signature": {
+            "state": "not_checked"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "artifact_digest",
+          "status": "pass"
+        },
+        {
+          "id": "card_digest",
+          "status": "pass"
+        },
+        {
+          "id": "checkpoint_signatures",
+          "status": "pass"
+        },
+        {
+          "id": "checkpoint_chain",
+          "status": "pass"
+        },
+        {
+          "id": "anchor",
+          "status": "pass"
+        },
+        {
+          "id": "period_counts",
+          "status": "not_run"
+        },
+        {
+          "id": "witness",
+          "status": "not_run"
+        },
+        {
+          "id": "envelope_signature",
+          "status": "not_run"
+        },
+        {
+          "id": "key_is_node",
+          "status": "not_run"
+        },
+        {
+          "id": "reply_bound",
+          "status": "not_run"
+        },
+        {
+          "id": "consistency",
+          "status": "pass"
+        }
+      ],
+      "periods": [
+        {
+          "from": "2026-01-05T00:00:00Z",
+          "to": "2026-01-12T00:00:00Z",
+          "cells": [
+            {
+              "what": "model a",
+              "value": "withheld"
+            },
+            {
+              "what": "model b",
+              "withheld": true
+            },
+            {
+              "what": "all models",
+              "value": "12"
+            }
+          ]
+        },
+        {
+          "from": "2026-01-12T00:00:00Z",
+          "to": "2026-01-19T00:00:00Z",
+          "cells": [
+            {
+              "what": "model a",
+              "value": "6"
+            },
+            {
+              "what": "model b",
+              "value": "12"
+            },
+            {
+              "what": "all models",
+              "value": "18"
+            }
+          ]
+        }
+      ],
+      "sharing": {
+        "standard_history": true,
+        "history_segments": "counterparties",
+        "record_at_completion": "counterparty",
+        "adjudications": "deliver_to_subjects",
+        "exchange_corroboration": false
+      }
+    },
     "mesh-unreadable": {
       "view": "history-view/v0",
       "kind": "checkpoint",

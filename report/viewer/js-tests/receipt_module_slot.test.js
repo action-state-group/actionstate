@@ -42,7 +42,7 @@ import { CLOSE_TIMEOUT_MS, findChrome, launch } from "./headlessChrome.js";
 import { pixelDifference } from "./pngPixels.js";
 import {
   caseInputs, KINDS, loadScript, manifestOf, PY, PY_ENV, receiptGolden, readBundle, readVerify, RECEIPTS,
-  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, VIEWER_LINES, withCurrentPack,
+  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, VIEWER_LINES, RECHECK_LINE, withCurrentPack,
 } from "./receiptScripts.js";
 
 const MAIN = [
@@ -328,7 +328,7 @@ const PIXEL_TOLERANCE = 0.002;
 // script's page before it is compared with the Python page, so every other
 // element, box and pixel is still compared. Their own tests test the lines;
 // the parity test lists which fixtures draw each. The count is per selector.
-const DROP_VIEWER_LINES = `(() => { const counts = {}; for (const sel of ${JSON.stringify(VIEWER_LINES.split(", "))}) { const lines = document.querySelectorAll(sel); counts[sel] = lines.length; lines.forEach((e) => e.remove()); } return Object.entries(counts).filter(([, n]) => n > 0).map(([s, n]) => s + " " + n).join("; "); })()`;
+const DROP_VIEWER_LINES = `(() => { document.querySelectorAll(${JSON.stringify(RECHECK_LINE)}).forEach((e) => e.remove()); const counts = {}; for (const sel of ${JSON.stringify(VIEWER_LINES.split(", "))}) { const lines = document.querySelectorAll(sel); counts[sel] = lines.length; lines.forEach((e) => e.remove()); } return Object.entries(counts).filter(([, n]) => n > 0).map(([s, n]) => s + " " + n).join("; "); })()`;
 const OPEN_ALL = `document.querySelectorAll("details").forEach((d) => { d.open = true; }); document.querySelectorAll("details").length`;
 
 describe.skipIf(!chromePath)("in headless Chromium", () => {

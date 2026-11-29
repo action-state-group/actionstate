@@ -4084,7 +4084,7 @@
     var d = this.d;
     return [
       d.el("div", { "data-level": "L0" }, l0),
-      d.el("div", { "data-level": "L1" }, [this.kit.drilldown(l1Summary, l1, l1Open)].concat(after ? [after] : [])),
+      d.el("div", { "data-level": "L1" }, [this.kit.drilldown(l1Summary, l1, l1Open)].concat(after ? [].concat(after).filter(function (x) { return x !== null; }) : [])),
       d.el("div", { "data-level": "L2" }, [this.kit.drilldown(l2Summary || w("depth.l2"), l2, l2Open)]),
     ];
   };
@@ -4101,7 +4101,7 @@
     l0 = l0.concat([levels.headline], levels.notes);
     // The holder's own copy and nothing from the other side: no record.
     if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
-    return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, keep ? dr.actions("none") : null);
+    return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model, model.deal_id, "deal")]);
   }
 
   function drawSeller(doc, depth, model) {
@@ -4115,7 +4115,7 @@
     if (keep) l0.push(dr.privateBanner());
     l0 = l0.concat([levels.headline], levels.notes);
     if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
-    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, keep ? dr.actions("none") : null);
+    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal")]);
   }
 
   // ---- drawing: the v1 deal receipt -----------------------------------------
@@ -5020,18 +5020,22 @@
     ];
     return d.el("li", { class: "cv-rcpt-proof__row", "data-check": name, "data-check-status": status }, parts);
   };
+  // One command of a "Check it yourself" block: a note saying what it runs on, then the command, marked
+  // `[data-verify-command]` (what: "page" or "download").
+  P.commandRow = function (noteKey, what, command) {
+    var d = this.d;
+    return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [command])])];
+  };
   P.checkYourself = function (model) {
     var d = this.d, S = model.sources;
     var parts = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
     // capsulectl's command checks the file it was given (this page); the downloaded proof file is checked
     // by name, quoted for a shell when it is not plain.
     if (model.verify_command !== null) {
-      parts.push(this.note(w("deal.check.page")), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": "page" }, [this.val(model.verify_command, S.verify_command)])]));
+      parts = parts.concat(this.commandRow("deal.check.page", "page", this.val(model.verify_command, S.verify_command)));
     }
     if (model.proof_file !== null) {
-      parts.push(this.note(w("deal.check.download")), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": "download" }, [
-        w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") }),
-      ])]));
+      parts = parts.concat(this.commandRow("deal.check.download", "download", w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") })));
     }
     if (model.verify_command === null && model.proof_file === null) parts.push(this.note(w("deal.check.no_command")));
     if (model.bundle_digest) {
@@ -5039,6 +5043,21 @@
       parts.push(this.note(w("deal.check.expect", { verdict: verdict, fingerprint: this.val(model.bundle_digest, S.bundle_digest, "short") }), { "data-expect": model.bundle_digest }));
     }
     if (model.proof_file !== null) parts.push(this.proofDownload(model, "cv-rcpt-button"));
+    return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts);
+  };
+  // "Check it yourself" on the x-deal-v0 receipts and the provider's (#531): the file half of checkYourself, over
+  // the copy as this page carries it (model.proof_file), named by `id` ("<id>.bundle.json"). `kind` picks the
+  // pack's command line: "deal" is capsulectl's deal verb, "provider" the generic capsulectl verify (a provider
+  // receipt is no deal). A copy that cannot be written back exactly has no file to check: the pack's line says
+  // where to get one, as checkYourself does.
+  P.recheck = function (model, id, kind) {
+    var d = this.d;
+    var parts = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
+    if (model.proof_file === null) parts.push(this.note(w(kind + ".check.no_command")));
+    else {
+      parts = parts.concat(this.commandRow("deal.check.download", "download", w(kind + ".check.download.command", { file: FORMATS.proof_file(id) })));
+      parts.push(this.proofDownload({ deal_id: id, proof_file: model.proof_file }, "cv-rcpt-button"));
+    }
     return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts);
   };
 
@@ -5337,7 +5356,7 @@
     }
     l2.push(d.el("div", { "data-composition": "true" }, [kit.section(w("l2.composition"), [compositionSection(dr, model.composition)], 3)]));
     model.parties.forEach(function (p, i) { l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3)])); });
-    return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", keep ? dr.actions(model.case) : null);
+    return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", [keep ? dr.actions(model.case) : null, dr.recheck(model, model.deal, "deal")]);
   }
 
   // ---- the provider's own receipt (provider.py) ------------------------------
@@ -5587,7 +5606,9 @@
         d.el("p", { class: "cv-muted", "data-provider": "minute" }, [w("provider.minute_note")]),
       ].concat(records)),
     ]);
-    return [l0, d.el("div", { "data-level": "L1" }, []), d.el("div", { "data-level": "L2" }, [])];
+    // The re-check block (#531) sits where the deal receipts put theirs, the end of L1.
+    var check = new Drawer(doc, "L0", false).recheck(model, model.exchange_id, "provider");
+    return [l0, d.el("div", { "data-level": "L1" }, [check]), d.el("div", { "data-level": "L2" }, [])];
   }
 
   // ---- the modules (presentation contract: canRender, buildModel, render) ----
@@ -5772,14 +5793,21 @@
       receipt.sources = receipt.sources || {};
       Object.keys(lines).forEach(function (k) { receipt.sources[k] = lines[k]; });
     };
+    // The copy as this page carries it, for the re-check block (#531): the file `capsulectl ... verify --bundle`
+    // reads, or null when it cannot be written back exactly. The frozen Python twin has none (VIEWER_FIELDS).
+    var withProofFile = function (v, model) { model.proof_file = proofFile(v.bundle); return model; };
     var buildChecked = function (context) {
       var v = view(context, e);
-      if (kind === "provider") return buildProvider(v);
+      if (kind === "provider") return withProofFile(v, buildProvider(v));
       if (kind === "deal") return buildDeal(v, e.audience);
-      if (kind === "bilateral") return buildBilateral(v, e);
+      if (kind === "bilateral") {
+        var both = buildBilateral(v, e);
+        return both && typeof both.then === "function" ? both.then(function (m) { return withProofFile(v, m); }) : withProofFile(v, both);
+      }
       if (kind === "seller") {
         var sale = buildSeller(v, e.audience);
         withViewerLines(v, sale.receipt);
+        withProofFile(v, sale.receipt);
         return sale;
       }
       // A seller's copy, by its packaging or by its own sealed records, is
@@ -5787,6 +5815,7 @@
       if (sellerKindEngaged(v) || sealedSide(v) === "seller") throw new Unavailable("a seller's copy is the seller receipt's");
       var receipt = buildReceipt(v, e.audience);
       withViewerLines(v, receipt);
+      withProofFile(v, receipt);
       return receipt;
     };
     var declined = function (err) {

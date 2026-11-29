@@ -124,6 +124,14 @@ export interface PageCase {
   html(): Promise<string>;
 }
 
+/**
+ * The re-check command a host passes as `verifierHint` on the pages the neutral core draws with no receipt
+ * module (the core's own pages, the contract report, the sent-History page). The core names no command itself
+ * (Sherlock2 2026-11-28, #532); capsulectl, the host that draws these pages in production, passes this one,
+ * so the acceptance test opens them as that host does. A receipt module names its own command.
+ */
+export const HOST_HINT = "capsulectl verify --bundle <file>";
+
 export function modulePage(
   entry: string,
   name: string,
@@ -150,7 +158,7 @@ export function modulePage(
       return emitEvidenceGraphHtml(bundle, core, {
         coreRuntimeSha256: hex(core),
         modules: kind === null ? [] : [receiptModule(kind)],
-        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2", ...options }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);${bootstrapExtra}`,
+        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2", ...(kind === null ? { verifierHint: HOST_HINT } : {}), ...options }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);${bootstrapExtra}`,
       });
     },
   };
@@ -608,8 +616,8 @@ export async function fetchingPage(): Promise<PageCase> {
  * as a host registers it, with the stylesheet pin its manifest carries. Each
  * bundle is a sealed one whose outer checks pass; the negative cases break
  * only the pick-to-deals correspondence, so it is the module that refuses.
- * The re-check line is the core's, which draws none for a page whose checks
- * all ran (capsule-viewer#532, listed in the test's KNOWN gaps).
+ * The re-check command is the host's (HOST_HINT): the neutral core names none
+ * (capsule-viewer#532).
  */
 async function historySelectionPages(): Promise<PageCase[]> {
   const ENTRY = "history selection/v0";
@@ -637,7 +645,7 @@ async function historySelectionPages(): Promise<PageCase[]> {
       return emitEvidenceGraphHtml(bundle, core, {
         coreRuntimeSha256: hex(core),
         modules: [module],
-        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2" }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);`,
+        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2", verifierHint: HOST_HINT }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);`,
       });
     },
   });

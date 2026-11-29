@@ -24,3 +24,19 @@ UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_
 The HTML pages are what a reader outside these tests opens to see a current deal receipt. Each is self-contained: its styles are inlined, and it carries no script and loads nothing over the network, so it opens from `file://`. It holds only the surface (L0) with every toggle closed: the "For checkers" and "Technical details" layers are not on it, and since it has no script, its "Download proof file" buttons do nothing. Judge the page's words and layout, not those buttons.
 
 The test fails when a checked-in page is missing or differs from what the deal module draws now; comparing the pages needs no browser. A change to what the deal receipt draws regenerates the pages and images with `UPDATE_GOLDENS=1 npx vitest run js-tests/receipt_deal_v1_surface.test.js`, in the same pull request. Drawing the images needs Google Chrome or Chromium (`CHROME_PATH` names one elsewhere), so with `UPDATE_GOLDENS=1` and no browser the test fails rather than leave the images stale.
+
+## The Mesh exchange receipt (R2) and the History pages (#556)
+
+`js-tests/receipt_mesh_surface.test.js` draws the two Mesh exchange receipts with the `go/receipt` scripts, as the x-deal-v1 pages above are drawn (surface only, styles inlined, no script, no network), and checks the facts of each fixture first. Its PNGs are at 393 and 1440 px, the widths #556 checks. They record what the scripts draw now, not the redesign.
+
+| Page | Images | What it is |
+|---|---|---|
+| `receipt-mesh-provider.html` | `receipt-mesh-provider-{393,1440}.png` | The provider's own receipt (module `provider`, `tests/testdata/receipt/mesh-provider-selected`): the exchange it served and its two received payments of 995 msat, 5 msat fee each. |
+| `receipt-mesh-payer.html` | `receipt-mesh-payer-{393,1440}.png` | The payer's own receipt of a paid exchange (module `unilateral`, `mesh-payer-selected`): producer-selected, so the headline is Incomplete. |
+
+The adjudicator page of the x-deal-v1 receipt is `receipt-deal-v1-adjudicator.html`, with `receipt-deal-v1-adjudicator-{393,1440}.png` (`js-tests/receipt_deal_v1_surface.test.js`, from `tests/testdata/deal-v1/view-model/adjudicator-copy.bundle.json`, rows withheld). The mesh node's empty History, "No checkpoints yet.", is the case `mesh-no-checkpoints` in `vectors/history-view/cases.json`; its page is `ts/test/goldens/history-view/mesh-no-checkpoints.html`.
+
+```sh
+UPDATE_GOLDENS=1 npx vitest run js-tests/receipt_mesh_surface.test.js js-tests/receipt_deal_v1_surface.test.js
+(cd ts && UPDATE_GOLDENS=1 npx vitest run test/history-view.test.ts)
+```
