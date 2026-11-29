@@ -149,19 +149,23 @@ export const KNOWN: Record<string, string> = {
     "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
   "H1 card-yours-v1|1440|V8-private-not-local-named:f Oct 28, 2026, 12:00 UTC":
     "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 muse-owner|1440|V8-private-not-local-named:Oct 20, 2026, 15:48 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 muse-owner|1440|V8-private-not-local-named:Oct 23, 2026, 10:16 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 muse-owner|393|V8-private-not-local-named:Oct 23, 2026, 10:16 UTC":
+    "#556 step 4 (H1 History)",
+  "H1 muse-owner|393|V8-private-not-local-named:Oct 20, 2026, 15:48 UTC":
+    "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:d Oct 20, 2026, 15:40 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:p Oct 20, 2026, 15:48 UTC":
     "#556 step 4 (H1 History)",
-  "H1 muse-owner|393|V8-private-not-local-named:EDOct 20, 2026, 15:48 UTC":
-    "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:d Oct 22, 2026, 09:00 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:p Oct 23, 2026, 10:15 UTC":
-    "#556 step 4 (H1 History)",
-  "H1 muse-owner|393|V8-private-not-local-named:EDOct 23, 2026, 10:16 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:· Oct 23, 2026, 11:00 UTC,":
     "#556 step 4 (H1 History)",
@@ -177,13 +181,9 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 muse-owner|1440|V8-private-not-local-named:p Oct 20, 2026, 15:48 UTC":
     "#556 step 4 (H1 History)",
-  "H1 muse-owner|1440|V8-private-not-local-named:EDOct 20, 2026, 15:48 UTC":
-    "#556 step 4 (H1 History)",
   "H1 muse-owner|1440|V8-private-not-local-named:d Oct 22, 2026, 09:00 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|1440|V8-private-not-local-named:p Oct 23, 2026, 10:15 UTC":
-    "#556 step 4 (H1 History)",
-  "H1 muse-owner|1440|V8-private-not-local-named:EDOct 23, 2026, 10:16 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|1440|V8-private-not-local-named:· Oct 23, 2026, 11:00 UTC,":
     "#556 step 4 (H1 History)",
