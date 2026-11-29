@@ -17,9 +17,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
-FAST = ["unit", "viewer-drift", "admission-engine", "live-engine", "report-grades", "obligations-report", "contracts", "neutrality",
+FAST = ["unit", "admission-engine", "live-engine", "report-grades", "obligations-report", "contracts", "neutrality",
         "ard-demo-unit", "tau2-live-unit"]
-E2E = ["ard-demo", "tau2-live"]
+E2E = ["ard-demo", "tau2-live", "viewer-drift"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1"}

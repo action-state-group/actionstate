@@ -3,18 +3,20 @@
 # The local check before a push (asg-agent-team-ethan#409): every job of the
 # two CI workflows, with the commands and flags CI runs, on this machine.
 #
-#   scripts/check.sh          every job but the two end-to-end ones: the pull
+#   scripts/check.sh          every job but the three tests.yml runs after merge
+#                             (ard-demo, tau2-live, viewer-drift): the pull
 #                             request set (fast.yml), the checks of
 #                             contracts.yml and neutrality.yml, and the unit
 #                             tests tests.yml's ard-demo and tau2-live jobs run
 #                             (ard-demo-unit, tau2-live-unit)
-#   scripts/check.sh --full   every job, ard-demo and tau2-live (tests.yml)
-#                             included
+#   scripts/check.sh --full   every job, ard-demo, tau2-live and viewer-drift
+#                             (tests.yml) included
 #   scripts/check.sh --plan   print which jobs a run would take and run none
 #                             (with --full: the full set)
 #
-# ard-demo and tau2-live, the end-to-end runs of tests.yml's two jobs, run
-# only with --full: ard-demo takes about 8 minutes on its own (tau2-live under
+# viewer-drift (tests.yml, #500: a capsule-viewer release is no change's fault, so it
+# is no pull request's check) runs only with --full, as ard-demo and tau2-live, the
+# end-to-end runs of tests.yml's two jobs, do: ard-demo takes about 8 minutes on its own (tau2-live under
 # a minute since #431), and the check before every push stays well under 10
 # (evidencebook-skills#425). CI's tests.yml runs both nightly and on every push
 # to main that changes their inputs. The exit status is non-zero when any job
@@ -66,11 +68,11 @@ cd "$root"
 # (demo_homes below).
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
-jobs=(unit viewer-drift admission-engine live-engine report-grades obligations-report contracts neutrality ard-demo-unit
-  tau2-live-unit ard-demo tau2-live)
+jobs=(unit admission-engine live-engine report-grades obligations-report contracts neutrality ard-demo-unit
+  tau2-live-unit ard-demo tau2-live viewer-drift)
 
-# The end-to-end jobs, run only with --full.
-e2e=(ard-demo tau2-live)
+# The jobs tests.yml runs after merge (the two end-to-end runs and viewer-drift, #500), run only with --full.
+e2e=(ard-demo tau2-live viewer-drift)
 
 # runs JOB: whether this run takes JOB.
 runs() {
