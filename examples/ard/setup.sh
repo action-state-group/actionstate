@@ -580,6 +580,8 @@ main() {
     esac
   done
   [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
+  # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
+  [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
   KEEP_LOG=0
   trap '[ "$KEEP_LOG" = 1 ] || rm -f "$LOG"' EXIT
@@ -624,6 +626,14 @@ main() {
   say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine ${CAPSULE_ENGINE_COMMIT:0:7}$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
   [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"Before each run\" in the RUNBOOK."
+  # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child
+  # cannot set its parent's environment, so it is a file, and only this path reaches a testbed.sh that started before the
+  # fix (the running file is the old text, which sets no flag; it still runs this copy of the set-up and the new testbed.py).
+  # It names the checkout commit, the time and the testbed.sh process (our parent, which becomes testbed.py by exec).
+  if [ "${ARD_SETUP_WITNESS:-}" = testbed ] && [ "$MAIN_MODE" = 1 ]; then
+    printf '%s %s %s\n' "$(git -C "$SKILLS" rev-parse HEAD)" "$(date +%s)" "$PPID" > "$DEMO/.main-resolved.tmp" &&
+      mv -f "$DEMO/.main-resolved.tmp" "$DEMO/.main-resolved"
+  fi
 }
 
 main ${1+"$@"}

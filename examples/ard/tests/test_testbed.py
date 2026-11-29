@@ -860,18 +860,68 @@ def test_four_real_goose_processes_start_on_an_empty_root_once_its_database_is_m
         assert all(rc == 0 and "locked" not in out for out, rc in outs), outs
 
 
-def test_up_hands_the_main_flag_to_its_reset_alone_and_takes_it_out_of_the_environment(world, monkeypatch):
-    """The flag testbed.sh sets is read by this run's reset only; nothing started later inherits it (a tmux server's shells,
-    a reset run by hand), or main would no longer be followed."""
+def _marker(tmp_path, monkeypatch, *, commit=None, stamp=None, pid=None, text=None):
+    """A ``.main-resolved`` in a demo home, as setup.sh leaves it (by default: this checkout, now, this process)."""
+    head = "a" * 40
+    monkeypatch.setattr(testbed, "_checkout_head", lambda: head)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    (tmp_path / "demo").mkdir(exist_ok=True)
+    path = tmp_path / "demo" / ".main-resolved"
+    path.write_text(text if text is not None else f"{commit or head} {int(time.time()) if stamp is None else stamp} {os.getpid() if pid is None else pid}\n")
+    return path
+
+
+def test_up_hands_the_main_flag_to_its_reset_alone_and_uses_up_the_marker(world, tmp_path, monkeypatch):
+    """The set-up's marker (#542) is read by this run's reset only; nothing started later inherits it (a tmux server's shells,
+    a reset run by hand) and a second ``up`` finds none, so its reset follows main."""
     envs = []
     real = testbed.subprocess.run
     monkeypatch.setattr(testbed.subprocess, "run", lambda argv, **kw: (envs.append((list(argv), (kw.get("env") or {}).get("ARD_MAIN_RESOLVED"))), real(argv, **kw))[1])
-    monkeypatch.setenv("ARD_MAIN_RESOLVED", "1")
+    marker = _marker(tmp_path, monkeypatch)
     _up(agents="cli")
-    assert "ARD_MAIN_RESOLVED" not in os.environ
-    resets = [flag for argv, flag in envs if argv[1:3] and argv[1].endswith("demo.py") and argv[2] == "reset"]
-    others = [flag for argv, flag in envs if not (argv[1:3] and argv[1].endswith("demo.py") and argv[2] == "reset")]
-    assert resets == ["1"] and set(others) <= {None}
+    assert "ARD_MAIN_RESOLVED" not in os.environ and not marker.exists()
+    is_reset = lambda argv: argv[1:3] and argv[1].endswith("demo.py") and argv[2] == "reset"
+    assert [flag for argv, flag in envs if is_reset(argv)] == ["1"]
+    assert set(flag for argv, flag in envs if not is_reset(argv)) <= {None}
+    envs.clear()
+    _up(agents="cli")  # no set-up before this one
+    assert [flag for argv, flag in envs if is_reset(argv)] == [None]
+    # a testbed.sh from #543 exports the flag itself: with no valid marker the reset still follows main, and nothing inherits it
+    envs.clear()
+    monkeypatch.setenv("ARD_MAIN_RESOLVED", "1")
+    _marker(tmp_path, monkeypatch, commit="0" * 40)
+    _up(agents="cli")
+    assert [flag for argv, flag in envs if is_reset(argv)] == [None] and "ARD_MAIN_RESOLVED" not in os.environ
+
+
+@pytest.mark.parametrize("what, kw", [
+    ("another commit", {"commit": "0" * 40}),
+    ("another process", {"pid": os.getpid() + 1}),
+    ("an earlier day", {"stamp": int(time.time()) - 86400}),
+    ("a time to come", {"stamp": int(time.time()) + 3600}),
+    ("garbage", {"text": "not a marker\n"}),
+    ("nothing but spaces", {"text": "  \n"}),
+])
+def test_a_marker_that_does_not_vouch_for_this_run_is_ignored_and_deleted(tmp_path, monkeypatch, what, kw):
+    marker = _marker(tmp_path, monkeypatch, **kw)
+    assert testbed.main_resolved_by_set_up() is False and not marker.exists(), what
+
+
+def test_the_real_head_query_agrees_with_what_the_set_up_writes(tmp_path):
+    """No stand-ins: the marker setup.sh writes is ``git rev-parse HEAD`` of the checkout, this process's id and the time,
+    and testbed.py's own check of them (real git, real process id) accepts it."""
+    head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    code = ("import os, sys, time; sys.path.insert(0, %r); import testbed\n"
+            "open(os.environ['ARD_DEMO_DIR'] + '/.main-resolved', 'w').write('%s %%d %%d\\n' %% (time.time(), os.getpid()))\n"
+            "print(testbed.main_resolved_by_set_up())") % (str(HERE), head)
+    out = subprocess.run([sys.executable, "-c", code], env={**os.environ, "ARD_DEMO_DIR": str(tmp_path)}, capture_output=True, text=True)
+    assert out.stdout.strip() == "True", out.stdout + out.stderr
+
+
+def test_a_marker_that_vouches_for_this_run_counts_once(tmp_path, monkeypatch):
+    marker = _marker(tmp_path, monkeypatch)
+    assert testbed.main_resolved_by_set_up() is True and not marker.exists()
+    assert testbed.main_resolved_by_set_up() is False  # and nothing is left: no marker, no word
 
 
 def test_a_goose_that_prints_nothing_or_does_not_answer_is_reported_in_plain_words(ow, tmp_path, monkeypatch):
@@ -888,10 +938,12 @@ def test_a_goose_that_prints_nothing_or_does_not_answer_is_reported_in_plain_wor
     assert "timed out" not in str(e.value)
 
 
-def test_testbed_sh_tells_the_reset_that_its_set_up_just_resolved_main():
-    """evidencebook-skills#542: the flag is exported after the set-up and before testbed.py up (whose reset reads it)."""
+def test_testbed_sh_hands_over_to_the_checkouts_own_copy_after_the_set_up_and_sets_no_flag():
+    """evidencebook-skills#542: the running text is the old file once the set-up moved the checkout, so after the set-up it
+    execs the checkout's testbed.sh, which skips the set-up; the hand-over is once and not inherited."""
     text = (HERE / "testbed.sh").read_text()
-    assert text.index('/setup.sh"') < text.index("export ARD_MAIN_RESOLVED=1") < text.index('testbed.py" up')
+    assert text.index('/setup.sh"') < text.index("ARD_TESTBED_SET_UP_DONE=1 exec") < text.index('testbed.py" up')
+    assert "ARD_MAIN_RESOLVED" not in text  # one mechanism: the marker (testbed.py), for a run an old testbed.sh started
 
 
 def test_the_recipes_read_the_testbeds_environment_and_their_own_chat_record(ow, tmp_path, monkeypatch):

@@ -384,12 +384,44 @@ SWITCH = {
 }
 
 
+MARKER_MAX_AGE_S = 1800  # a set-up's word that it just resolved main goes stale quickly
+
+
+def _checkout_head() -> str:
+    return subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def main_resolved_by_set_up(now: float | None = None) -> bool:
+    """Did the set-up that this very process's ``testbed.sh`` ran just resolve and build main (evidencebook-skills#542)?
+
+    ``setup.sh`` leaves ``$DEMO/.main-resolved`` (commit, time, process id) when it ends well in testbed mode; it is read
+    once and always deleted. It counts only if it names this checkout's commit and this process (testbed.sh execs into
+    testbed.py, so the process id is the same) and is under half an hour old: a marker left by a run that died, another commit
+    or another launch is ignored. ``up`` without a set-up before it finds none and its reset follows main, as before.
+    The marker serves a run started by a pre-fix ``testbed.sh``, whose old text, still running after the set-up moved the
+    checkout, never sets a flag; a current testbed.sh re-executes the checkout's own copy instead (testbed.sh)."""
+    import reset
+    path = reset.demo_dir() / ".main-resolved"
+    try:
+        text = path.read_text()
+    except OSError:
+        return False
+    path.unlink(missing_ok=True)
+    try:
+        commit, stamp, pid = text.split()
+        age = (time.time() if now is None else now) - int(stamp)
+        return commit == _checkout_head() and int(pid) == os.getpid() and 0 <= age <= MARKER_MAX_AGE_S
+    except ValueError:
+        return False
+
+
 def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
     cli = c.get("agents") == "cli"
-    # testbed.sh's set-up has just resolved and built main (evidencebook-skills#542): only this run's reset is told so, and the
-    # flag leaves this process's environment, so no later process (a tmux server's shells, a hand-run reset) inherits it
-    resolved = os.environ.pop("ARD_MAIN_RESOLVED", None)
-    reset_env = {**os.environ, **({"ARD_MAIN_RESOLVED": resolved} if resolved else {})}
+    # testbed.sh's set-up has just resolved and built main (evidencebook-skills#542): only this run's reset is told so
+    # (a testbed.sh from #543 exports the flag itself: take it out of this environment, so only the marker, which that
+    # file's set-up also leaves, says so for this run's reset and nothing started later inherits it)
+    os.environ.pop("ARD_MAIN_RESOLVED", None)
+    reset_env = {**os.environ, **({"ARD_MAIN_RESOLVED": "1"} if main_resolved_by_set_up() else {})}
     if not cli:  # a goose command line session needs no Goose Desktop; reset still refuses while one of its windows runs
         _goose_check(ask)
     if c["witness"] == "public" and probe and (outcome := probe_hosted(say)) != "ok":

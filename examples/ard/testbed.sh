@@ -9,19 +9,28 @@
 # main (evidencebook-skills#513, #525), resolved again on every run; ARD_SETUP_MAIN=1 does the same. Without it the set-up
 # installs the latest published releases.
 #
-# All of it is one function, run on the last line: bash reads the whole file first, so the set-up moving this
-# checkout to its pinned commit cannot change the code that is running.
+# All of it is one function, run on the last line: bash reads the whole file first, so the set-up moving this checkout
+# to its pinned commit cannot change the code that is running. The same fact is the catch: after the set-up moved the
+# checkout, the running text is the OLD file. So the set-up's end hands over to the checkout's own copy once
+# (ARD_TESTBED_SET_UP_DONE=1 makes that copy skip the set-up), and whatever this file does after the set-up is the
+# updated file's (evidencebook-skills#542). A run started by a file from before that hand-over existed is covered by the
+# marker setup.sh leaves for testbed.py instead.
 set -euo pipefail
 
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
   local skills="$demo/evidencebook-skills"
-  # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
-  local setup_args=()
-  if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
-  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
-  # the set-up above has just resolved and built main: the reset that starts the run need not do it again (#542)
-  export ARD_MAIN_RESOLVED=1
+  local args=("$@")
+  if [ "${ARD_TESTBED_SET_UP_DONE:-}" = 1 ]; then
+    unset ARD_TESTBED_SET_UP_DONE  # the hand-over below is once, and nothing started later inherits it
+    if [ "${1:-}" = --main ]; then shift; fi
+  else
+    # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
+    local setup_args=()
+    if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
+    ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+    ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/demo/ard/testbed.sh" ${args[@]+"${args[@]}"}
+  fi
   # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
   export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \

@@ -15,6 +15,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -235,7 +236,8 @@ def mac(tmp_path):
     (skills / ".venv" / "bin").mkdir(parents=True)
     # with $STUB_DIR/venv-cut the venv was cut short: no pip and no packages, until pip installs them
     # the witness check (witness_check.py) says $STUB_DIR/witness-out and exits with $STUB_DIR/witness-rc
-    _exe(skills / ".venv" / "bin" / "python", f'''case "${{1:-}}" in */testbed.py) echo "testbed.py $*" >>"$STUB_LOG"; exit 0 ;; */witness_check.py)
+    _exe(skills / ".venv" / "bin" / "python", f'''case "${{1:-}}" in */testbed.py) echo "testbed.py $*" >>"$STUB_LOG"
+  echo "marker pid=$$ $(cat "${{ARD_DEMO_DIR:-$HOME/ard-demo}}/.main-resolved" 2>/dev/null)" >>"$STUB_LOG"; exit 0 ;; */witness_check.py)
   echo "witness-check $ARD_EVIDENCEBOOK $CAPSULECTL_DEAL" >>"$STUB_LOG"
   cat "$STUB_DIR/witness-out" 2>/dev/null || echo "Action State's witness took a test stamp."
   exit "$(cat "$STUB_DIR/witness-rc" 2>/dev/null || echo 0)" ;;
@@ -1042,3 +1044,75 @@ def test_the_testbed_passes_main_to_the_set_up(mainmac):
     run = mac.run(None, "--witness", "local", script=HERE / "testbed.sh")  # without it: back to the pins, as before
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["mode"] == "release"
+
+
+# The testbed.sh of 7c361a2, before #542: it sets no flag for the reset and runs the set-up, then testbed.py, from its own old text.
+OLD_TESTBED_SH = r"""#!/bin/bash
+set -euo pipefail
+main() {
+  local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
+  local skills="$demo/evidencebook-skills"
+  local setup_args=()
+  if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
+  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+  export ARD_EVIDENCEBOOK="$demo/evidencebook" \
+    CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
+    CAPSULE_ENGINE="$demo/bin/capsule-engine"
+  cd "$skills"
+  exec "$skills/.venv/bin/python" "$skills/demo/ard/testbed.py" up "$@"
+}
+main "$@"
+"""
+
+
+def _marker(mac):
+    """The marker line the stand-in testbed.py saw (its own process id, then the file's text), or None."""
+    lines = [c for c in mac.calls() if c.startswith("marker pid=")]
+    assert len(lines) == 1, lines
+    pid, _, rest = lines[0].removeprefix("marker pid=").partition(" ")
+    return pid, rest.split()
+
+
+def test_the_set_up_vouches_for_its_main_in_a_marker_naming_the_testbed_process_and_commit(mainmac):
+    """#542: testbed.py is the process testbed.sh became by exec, so the marker's process id is testbed.py's own."""
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    run = mac.run(None, "--main", "--witness", "local", script=HERE / "testbed.sh")
+    assert run.returncode == 0, run.stdout + run.stderr
+    pid, (commit, stamp, parent) = _marker(mac)
+    assert parent == pid and len(commit) == 40 and abs(int(stamp) - time.time()) < 300
+    assert not (mac.demo / ".main-resolved.tmp").exists()
+
+
+def test_a_testbed_sh_from_before_the_fix_still_prints_the_set_up_once_through_the_marker(mainmac, tmp_path):
+    """#542, the reported case: the old text keeps running after the set-up moved the checkout and sets no flag; the set-up's
+    marker, which names the old text's process, is what the new testbed.py reads."""
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    old = tmp_path / "old-testbed.sh"
+    old.write_text(OLD_TESTBED_SH)
+    run = mac.run(None, "--main", "--witness", "local", script=old)
+    assert run.returncode == 0, run.stdout + run.stderr
+    pid, (commit, stamp, parent) = _marker(mac)
+    assert parent == pid
+    assert run.stdout.count("Checking what the demo needs") == 1 and "Next:" not in run.stdout
+
+
+@pytest.mark.parametrize("args, marker", [(("--main",), True), ((), False)])
+def test_only_a_testbed_main_set_up_leaves_a_marker(mainmac, args, marker):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    assert mac.run(None, *args, "--witness", "local", script=HERE / "testbed.sh").returncode == 0
+    assert (mac.demo / ".main-resolved").exists() is marker  # the stand-in testbed.py leaves it where the real one deletes it
+
+
+def test_a_set_up_run_alone_leaves_no_marker_and_a_failed_one_clears_an_old_marker(mainmac):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    marker = mac.demo / ".main-resolved"
+    marker.write_text("0" * 40 + " 1 1\n")  # left by some earlier run
+    (mac.stubs / "witness-rc").write_text("1\n")  # outside testbed mode a refusing witness stops the set-up
+    run = mac.run(None, "--main")
+    assert run.returncode != 0 and not marker.exists()
+    (mac.stubs / "witness-rc").write_text("0\n")
+    assert mac.run(None, "--main").returncode == 0 and not marker.exists()  # not in testbed mode: nothing to vouch for
