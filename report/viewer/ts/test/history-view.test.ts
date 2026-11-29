@@ -195,6 +195,8 @@ describe("the view's own pack", () => {
           k !== "tile.countersigned" &&
           k !== "trust.badge.countersigned" &&
           k !== "card.proof.badge.countersigned" &&
+          k !== "card.proof.reason.countersigned" &&
+          k !== "card.proof.reason.countersigned_unchecked" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
           k !== "witness.own",
       )

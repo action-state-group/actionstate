@@ -867,12 +867,11 @@ describe("one source with the receipt", () => {
       ["card.proof.interval_coverage", "deal.proof.interval_coverage"],
       ["card.proof.graph_closure", "deal.proof.graph_closure"],
       ["card.proof.checkpoint", "deal.proof.checkpoint"],
-      ["card.proof.witness.open", "deal.proof.witness.open"],
       ["card.proof.witness.failed", "deal.proof.witness.failed"],
       ["card.proof.status.pass", "deal.proof.status.pass"],
       ["card.proof.status.fail", "deal.proof.status.fail"],
-      ["card.proof.status.absent", "deal.proof.status.absent"],
-      ["card.proof.status.withheld", "deal.proof.status.withheld"],
+      // The card reads a missing or unrun check as "not checked here" in both the badge and its row (#631); the
+      // receipt's "not in this copy" words are the receipt's own until it moves to the same four states.
       ["card.check.title", "deal.check.title"],
       // The receipt glosses its stamp, proof ledes and "Expect" line for a buyer (#543); the History card's own
       // explanations are its module's (#506), so those seven are not held equal until the card moves to them.

@@ -895,6 +895,17 @@ const STATE_WORD: Readonly<Record<string, string>> = {
   withheld: "not-checked",
 };
 
+/**
+ * The mark each of the four check states draws (#631): a badge and its check row take the mark from the state
+ * `STATE_WORD` names, so a check that did not run reads "○" in both and no fifth mark exists.
+ */
+const STATE_MARK: Readonly<Record<string, string>> = {
+  passed: "✓",
+  reported: "◐",
+  failed: "✗",
+  "not-checked": "○",
+};
+
 /** capsulectl verify's checks the proof panel shows, in the receipt's order. */
 const PROOF_CHECKS = [
   "producer_signatures",
@@ -2461,6 +2472,8 @@ function drawCardParts(f: CardFrame): CardParts {
     row: {
       readonly id: string;
       readonly by: "capsulectl" | "page" | "copy";
+      /** Why a check that did not run was not checked, drawn after the state word (Sherlock2, #631). */
+      readonly reason?: string;
     } = {
       id: code,
       by: "capsulectl",
@@ -2479,38 +2492,72 @@ function drawCardParts(f: CardFrame): CardParts {
       el(
         "span",
         { class: "cvh-mark", "data-status": status },
-        status === "pass"
-          ? "✓"
-          : status === "reported"
-            ? "◐"
-            : status === "fail"
-              ? "✗"
-              : "–",
+        STATE_MARK[STATE_WORD[status] ?? "not-checked"] ?? "○",
       ),
       el(
         "span",
         null,
-        el(
-          "span",
-          { class: "cvh-sr" },
-          // A countersignature is read from the copy; the verifier did not report it.
-          `${say(`card.proof.status.${status === "reported" && row.by === "copy" ? "reported_copy" : status}`)}: `,
-        ),
+        // A reason begins with the state words itself (Sherlock2, #631), so the status line is not said twice.
+        row.reason === undefined
+          ? el(
+              "span",
+              { class: "cvh-sr" },
+              // A countersignature is read from the copy; the verifier did not report it.
+              `${say(`card.proof.status.${status === "reported" && row.by === "copy" ? "reported_copy" : status}`)}: `,
+            )
+          : null,
         el("span", null, ...label),
+        row.reason === undefined ? null : el("span", null, row.reason),
         " ",
         el("code", { class: "cvh-code" }, code.replace(/_/gu, " ")),
       ),
     );
   // The trust rows of the badges "Both sides signed" and "Countersigned" (V6): the same list the badges read.
-  const badgeRows = (["signed", "countersigned"] as const).map((k) =>
-    proofRow(`badge_${k}`, badgeChecks[k], [say(`card.proof.badge.${k}`)], {
-      id: k,
-      by:
-        k === "countersigned" && badgeChecks[k] !== "absent"
-          ? "copy"
-          : "capsulectl",
-    }),
-  );
+  // Why a check that did not run was not checked (Sherlock2, #631), read from the same values as the badge: the copy
+  // carries no such data, or it does and the verifier did not run the test. A row says only what is true of this copy.
+  // Each reason is picked from what this copy holds (Sherlock2, #631): a copy that carries nothing says it carries
+  // none, a copy that carries the data but was not checked says that.
+  const reasonOf = (k: BadgeKey, verifierRan: boolean): string | undefined => {
+    if (badgeChecks[k] !== "absent") return undefined;
+    if (!verifierRan) return say("card.proof.reason.withheld");
+    if (k === "signed") {
+      const deals = obj.deals ?? [];
+      const without = deals.filter((d) => !d.bothHalves).length;
+      return without === deals.length
+        ? say("card.proof.reason.signed")
+        : plural("card.proof.reason.signed_some", without, {
+            total: String(deals.length),
+          });
+    }
+    return [...extras.values()].every(
+      (e) => e.countersigned === undefined || e.countersigned.state === "none",
+    )
+      ? say("card.proof.reason.countersigned")
+      : say("card.proof.reason.countersigned_unchecked");
+  };
+  const badgeRows = (["signed", "countersigned"] as const).map((k) => {
+    // "Both sides signed" is absent either because a deal lacks the other side's signature or because a signature
+    // check did not pass; only the first is the copy's own lack.
+    const verifierRan =
+      k !== "signed" ||
+      ["producer_signatures", "graph_closure", "per_record_membership"].every(
+        (c) => proof[c] === "pass",
+      );
+    const reason = reasonOf(k, verifierRan);
+    return proofRow(
+      `badge_${k}`,
+      badgeChecks[k],
+      [say(`card.proof.badge.${k}`)],
+      {
+        id: k,
+        by:
+          k === "countersigned" && badgeChecks[k] !== "absent"
+            ? "copy"
+            : "capsulectl",
+        ...(reason === undefined ? {} : { reason }),
+      },
+    );
+  });
   const witnessStatus = proof["witnesses"] ?? "absent";
   const proofRows = [
     // capsulectl verify ran these and this page re-checks none of them, so a pass is drawn as reported, never
@@ -2537,7 +2584,20 @@ function drawCardParts(f: CardFrame): CardParts {
                 : "card.proof.witness.open",
             ),
           ],
-      { id: "witnessed", by: "capsulectl" },
+      {
+        id: "witnessed",
+        by: "capsulectl",
+        ...(witnessStatus === "pass" || witnessStatus === "fail"
+          ? {}
+          : {
+              // A stamp the copy carries on a deal but the verifier did not check is not a copy with no stamp.
+              reason: [...extras.values()].some(
+                (e) => e.witness !== undefined && e.witness.state !== "none",
+              )
+                ? say("card.proof.reason.withheld")
+                : say("card.proof.reason.witnessed"),
+            }),
+      },
     ),
     ...badgeRows,
   ];

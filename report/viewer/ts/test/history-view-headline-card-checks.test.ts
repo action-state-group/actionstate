@@ -178,6 +178,72 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
   });
 });
 
+describe("card goldens (#631): a badge and its check row read the same state", () => {
+  // The four states: a mark, and the words the row's status line says for it.
+  const rowWords: Record<string, RegExp> = {
+    "✓": /^passed: $/u,
+    "◐": /not checked here: $/u,
+    "○": /^not checked here: /u,
+    "✗": /^failed: $/u,
+  };
+  for (const n of cards) {
+    it(`${n}: each badge and its check row agree on state, mark and words`, () => {
+      const d = golden(n);
+      const badges = [...d.querySelectorAll<HTMLElement>("[data-badge]")];
+      for (const b of badges) {
+        const k = b.dataset.badge ?? "";
+        const row = d.querySelector<HTMLElement>(
+          `.cvh-proof-row[data-trust-row="${k}"]`,
+        );
+        expect(row, `${n}: the ${k} badge has a check row`).not.toBeNull();
+        expect(row?.getAttribute("data-state"), k).toBe(
+          b.getAttribute("data-state"),
+        );
+        const mark = text(row?.querySelector(".cvh-mark") ?? null);
+        expect(text(b), `${k} badge mark`).toContain(`${mark} `);
+        // The status line is hidden text, or the reason when the row has one (it begins with the state words).
+        const kids = [...(row?.children[1]?.children ?? [])];
+        const words = text(
+          kids.find((c) => c.classList.contains("cvh-sr")) ?? kids[1] ?? null,
+        );
+        expect(words, `${k} row words`).toMatch(rowWords[mark] ?? /^$/u);
+      }
+    });
+    it(`${n}: a row's reason says only what is true of the copy`, () => {
+      const d = golden(n);
+      const row = (k: string): string =>
+        text(d.querySelector(`.cvh-proof-row[data-trust-row="${k}"]`));
+      // Where no deal carries the other side's signature, or the copy has no countersignature or witness stamp.
+      const none: Record<string, [string, string]> = {
+        "card-theirs": ["signed", "no signature from the other side"],
+        "card-theirs-v1-unwitnessed": ["witnessed", "no witness time-stamp"],
+      };
+      const [k, words] = none[n] ?? ["", ""];
+      if (k !== "")
+        expect(row(k)).toContain(
+          `not checked here: this copy carries ${words}`,
+        );
+      if (n === "card-theirs")
+        expect(row("countersigned")).toContain(
+          "not checked here: this copy carries no countersignature",
+        );
+      // A mixed copy: some deals carry the other side's signature, so its row counts the deals that do not.
+      if (n === "card-yours")
+        expect(row("signed")).toContain(
+          "not checked here: 8 of 14 deals in this copy carry no signature from the other side",
+        );
+    });
+    it(`${n}: no check row or mark says "not in this copy", "not run on this copy" or draws –`, () => {
+      const d = golden(n);
+      const t = text(d);
+      expect(t).not.toContain("not in this copy");
+      expect(t).not.toContain("not run on this copy");
+      for (const m of d.querySelectorAll(".cvh-mark"))
+        expect(text(m)).not.toBe("–");
+    });
+  }
+});
+
 describe("card goldens (#631)", () => {
   for (const n of cards) {
     it(`${n}: a check the verifier ran and this page did not is drawn reported, never passed`, () => {
@@ -331,6 +397,81 @@ describe("review fixes (#619, #631)", () => {
     );
     expect(text(d.querySelector('[data-history="hero"]'))).not.toContain(
       "no_checkpoint",
+    );
+  });
+});
+
+describe("card rows pick their reason from what the copy holds (#631)", () => {
+  const input = (): Record<string, unknown> =>
+    JSON.parse(
+      JSON.stringify(
+        (
+          JSON.parse(
+            readFileSync(
+              join(here, "..", "..", "vectors", "history-view", "cases.json"),
+              "utf8",
+            ),
+          ) as { cases: Record<string, unknown> }
+        ).cases["card-yours"],
+      ),
+    ) as Record<string, unknown>;
+  const rowText = (inp: Record<string, unknown>, id: string): string => {
+    const d = document.createElement("div");
+    expect(renderHistoryView(inp, d)).toBe(true);
+    return text(d.querySelector(`.cvh-proof-row[data-trust-row="${id}"]`));
+  };
+  const machineChecks = (
+    inp: Record<string, unknown>,
+  ): Record<string, string> =>
+    (
+      (inp["machine"] as Record<string, unknown>)["verify"] as Record<
+        string,
+        unknown
+      >
+    )["checks"] as Record<string, string>;
+
+  it("a withheld witness check on a copy that carries a deal's stamp does not say the copy has none", () => {
+    const inp = input();
+    machineChecks(inp)["witnesses"] = "withheld";
+    delete (
+      (inp["machine"] as Record<string, unknown>)["verify"] as Record<
+        string,
+        unknown
+      >
+    )["witness"];
+    const t = rowText(inp, "witnessed");
+    expect(t).toContain(
+      "not checked here: the verifier did not run this test on this copy",
+    );
+    expect(t).not.toContain("carries no witness time-stamp");
+  });
+  it("a withheld witness check on a copy with no stamp says it carries none", () => {
+    const inp = input();
+    machineChecks(inp)["witnesses"] = "withheld";
+    const m = inp["machine"] as Record<string, unknown>;
+    delete (m["verify"] as Record<string, unknown>)["witness"];
+    for (const d of Object.values(
+      inp["deals"] as Record<string, Record<string, unknown>>,
+    ))
+      d["time_stamped"] = { state: "none" };
+    expect(rowText(inp, "witnessed")).toContain(
+      "not checked here: this copy carries no witness time-stamp",
+    );
+  });
+  it("a mixed copy counts its deals without the other side's signature", () => {
+    expect(rowText(input(), "signed")).toMatch(
+      /not checked here: \d+ of 14 deals in this copy carry no signature from the other side/u,
+    );
+  });
+  it("a carried countersignature that was not checked says so", () => {
+    const inp = input();
+    for (const d of Object.values(
+      inp["deals"] as Record<string, Record<string, unknown>>,
+    ))
+      if (d["countersigned"] !== undefined)
+        d["countersigned"] = { state: "not_checked" };
+    expect(rowText(inp, "countersigned")).toContain(
+      "not checked here: this copy carries a countersignature that was not checked",
     );
   });
 });
