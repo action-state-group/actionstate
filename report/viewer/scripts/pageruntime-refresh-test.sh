@@ -11,9 +11,11 @@
 #   --stage replaces a stale runtime with one built from the tree, and leaves a
 #     fresh one alone;
 #   the refresh does nothing while ts/ is unchanged; after a ts/ change it
-#     pushes the refresh to main only once the four required checks passed on
-#     that commit, leaves main alone when one failed, and rebuilds on the new
-#     main when main moved meanwhile.
+#     opens a pull request and squash-merges it (bound to its head) only once
+#     the four required checks passed on that commit; it leaves main alone when
+#     one failed, merges over a main that moved only outside ts/, rebuilds on the
+#     new main when ts/ moved meanwhile, and runs its before-push command on the
+#     commit and stops, pushing nothing, when that fails.
 set -euo pipefail
 
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
@@ -29,7 +31,7 @@ head="$(git -C "$root" rev-parse HEAD)"
 git clone --quiet --bare "$root" "$work/origin.git"
 git -C "$work/origin.git" update-ref refs/heads/main "$head"
 # The clone copies this repository's branches; when the test runs on the refresh
-# branch itself (the dispatched run) that includes bot/pageruntime-refresh, which
+# branch itself that includes bot/pageruntime-refresh, which
 # the fixture must start without.
 # The bare clone's HEAD names the branch that was checked out; git refuses to delete
 # the branch HEAD names, so the refresh's cleanup would fail on it.
@@ -37,34 +39,71 @@ git -C "$work/origin.git" symbolic-ref HEAD refs/heads/main
 for ref in $(git -C "$work/origin.git" for-each-ref --format='%(refname)' refs/heads | grep -vx refs/heads/main); do
   git -C "$work/origin.git" update-ref -d "$ref"
 done
-clone() { git clone --quiet "$work/origin.git" "$1" && git -C "$1" checkout --quiet main; }
+clone() { git clone --quiet --no-hardlinks "$work/origin.git" "$1" && git -C "$1" checkout --quiet main; }
 tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p'; }
 
-# A stub gh: required checks answer from $STUB_CHECKS (ok or fail), a dispatch
-# is logged, and $STUB_MOVE (a file) makes the first dispatch land another
-# commit on origin's main, as a merge would while the checks run.
+# A stub gh: required checks answer from $STUB_CHECKS (ok or fail), a pull
+# request create is logged, and $STUB_MOVE (a file) makes the first create or
+# list land another commit on origin's main, as a merge would while the checks run.
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
+move() {
+  if [ -n "${STUB_MOVE:-}" ] && [ -f "$STUB_MOVE" ]; then
+    rm "$STUB_MOVE"; rm -rf "$STUB_MOVE.clone"
+    git clone --quiet --no-hardlinks "$ORIGIN" "$STUB_MOVE.clone" && cd "$STUB_MOVE.clone" && git checkout --quiet main
+    if [ -n "${STUB_MOVE_TS:-}" ]; then
+      echo "// moved ts" >> ts/src/browser.ts && git commit --quiet -am "other ts merge" && git push --quiet origin main
+    else
+      echo "// moved" >> docs/moved.txt && git add docs/moved.txt && git commit --quiet -m "other merge" && git push --quiet origin main
+    fi
+  fi
+}
 case "$1" in
   api)
+    # Checks exist only on the commit the refresh branch points at (a stale or
+    # wrong sha has none, so the script would wait for them forever).
+    sha="$(printf '%s\n' "$@" | sed -n 's#^repos/[^/]*/[^/]*/commits/\([0-9a-f]*\)/check-runs.*#\1#p' | head -1)"
+    echo "api $sha" >> "$STUB_LOG"
+    [ "$sha" = "$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh 2>/dev/null)" ] || exit 0
     for n in python js go pageruntime; do
-      if [ "${STUB_CHECKS:-ok}" = fail ] && [ "$n" = go ]; then echo "$n completed failure"; else echo "$n completed success"; fi
+      if [ "${STUB_CHECKS:-ok}" = fail ] && [ "$n" = go ]; then echo "2 $n completed failure"; echo "1 $n completed success"; else echo "1 $n completed failure"; echo "2 $n completed success"; fi
     done ;;
-  workflow)
+  pr)
     echo "$*" >> "$STUB_LOG"
-    if [ -n "${STUB_MOVE:-}" ] && [ -f "$STUB_MOVE" ]; then
-      rm "$STUB_MOVE"
-      git clone --quiet "$ORIGIN" "$STUB_MOVE.clone" && cd "$STUB_MOVE.clone" && git checkout --quiet main
-      echo "// moved" >> docs/moved.txt && git add docs/moved.txt && git commit --quiet -m "other merge" && git push --quiet origin main
-    fi ;;
+    case "$2" in
+      list) [ -n "${STUB_MOVE_ON_MERGE:-}" ] || move; [ -f "$STUB_PR" ] && echo 7 || true ;;
+      create) : > "$STUB_PR" ;;
+      comment)
+        file="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "-F" { f = 1 }')"
+        cp "$file" "$STUB_PR.comment" ;;
+      merge)
+        # A squash merge of the branch onto origin's main, refused unless the
+        # head commit is the one named by --match-head-commit.
+        want="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "--match-head-commit" { f = 1 }')"
+        [ "$3" = 7 ] || { echo "stub gh: merge without the pull request number" >&2; exit 1; }
+        [ "$4" = -R ] && [ "$5" = o/r ] || { echo "stub gh: merge without -R owner/name" >&2; exit 1; }
+        grep -qx "Review record, head $want." "$STUB_PR.comment" 2>/dev/null || { echo "stub gh: merge without a review record naming $want" >&2; exit 1; }
+        { grep -q '^local: ' "$STUB_PR.comment" && grep -q '^review: ' "$STUB_PR.comment"; } || { echo "stub gh: the record lacks local:/review:" >&2; exit 1; }
+        have="$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh)"
+        [ "$want" = "$have" ] || { echo "stub gh: head $have is not $want" >&2; exit 1; }
+        [ -z "${STUB_MOVE_ON_MERGE:-}" ] || move
+        rm -rf "$STUB_PR.clone"
+        git clone --quiet --no-hardlinks "$ORIGIN" "$STUB_PR.clone" && cd "$STUB_PR.clone" && git checkout --quiet main \
+          && git merge --squash --quiet origin/bot/pageruntime-refresh && git commit --quiet -m "refresh (#7)" && git push --quiet origin main || exit 1
+        git --git-dir="$ORIGIN" update-ref -d refs/heads/bot/pageruntime-refresh
+        rm -f "$STUB_PR" ;;
+    esac ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 EOF
 chmod +x "$work/bin/gh"
+# The before-push command the script requires: it writes the review record.
+# It also fails if it still holds the script's lock fd (9): a child that did would keep the lock after a SIGKILL.
+default_before_push='if { : >&9; } 2>/dev/null; then echo "fd 9 is open in the before-push command" >&2; exit 1; fi; printf "local: stub\nreview: stub\n" > "$PAGERUNTIME_REFRESH_RECORD"'
 refresh() {
   (cd "$1" && env PATH="$work/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r ORIGIN="$work/origin.git" \
-    STUB_LOG="$work/gh.log" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
+    STUB_LOG="$work/gh.log" STUB_PR="$work/pr.open" PAGERUNTIME_REFRESH_BEFORE_PUSH="${BEFORE_PUSH-$default_before_push}" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
 }
 
 # A page-code pull request's HEAD has a stale runtime on purpose, so the
@@ -113,7 +152,7 @@ fresh="$work/fresh"
 clone "$fresh"
 refresh "$fresh" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed on a fresh runtime"; }
 [ "$(git -C "$work/origin.git" rev-parse main)" = "$head" ] || fail "the refresh changed main with ts/ unchanged"
-[ ! -f "$work/gh.log" ] || fail "the refresh dispatched CI with ts/ unchanged"
+[ ! -f "$work/gh.log" ] || fail "the refresh called gh with ts/ unchanged"
 
 # --stage leaves a fresh runtime alone, but rebuilds for an uncommitted ts/ edit.
 sum_of() { shasum -a 256 "$1/go/pageruntime/evidence-graph.iife.js" | cut -d' ' -f1; }
@@ -198,23 +237,88 @@ if (cd "$meta" && PAGERUNTIME_BASE=main~1 scripts/pageruntime.sh --pr) >/dev/nul
 orphan="$(git -C "$pr" commit-tree 'HEAD^{tree}' -m orphan)"
 if (cd "$pr" && PAGERUNTIME_BASE="$orphan" scripts/pageruntime.sh --pr) >/dev/null 2>&1; then fail "--pr passed when the diff against the base could not be taken"; fi
 
-# ts/ changed on main: failed checks leave main alone.
+# A failing before-push command stops the refresh with nothing pushed.
 git -C "$stale" push --quiet origin HEAD:main
+bp="$work/bp"; clone "$bp"
+if BEFORE_PUSH=false refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on after its before-push command failed"; fi
+git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed its branch after its before-push command failed"
+[ ! -f "$work/gh.log" ] || fail "the refresh called the stub after its before-push command failed"
+# Without a before-push command, or when its record lacks the local: or review: line, nothing is pushed.
+if BEFORE_PUSH= refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on with no before-push command"; fi
+if BEFORE_PUSH='printf "local: only\n" > "$PAGERUNTIME_REFRESH_RECORD"' refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on with a record lacking its review: line"; fi
+git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed its branch without a complete record"
+[ ! -f "$work/gh.log" ] || fail "the refresh called the stub without a complete record"
+
+# ts/ changed on main: failed checks leave main alone and the pull request open.
 moved="$(git -C "$work/origin.git" rev-parse main)"
 run="$work/run1"; clone "$run"
-if STUB_CHECKS=fail refresh "$run" > "$work/out" 2>&1; then fail "the refresh pushed with a required check failed"; fi
+if STUB_CHECKS=fail refresh "$run" > "$work/out" 2>&1; then fail "the refresh merged with a required check failed"; fi
 [ "$(git -C "$work/origin.git" rev-parse main)" = "$moved" ] || fail "main moved though a required check failed"
-grep -q "workflow run ci.yml --ref bot/pageruntime-refresh" "$work/gh.log" || fail "CI was not dispatched on the refresh branch"
+grep -q "^pr create" "$work/gh.log" || { cat "$work/out" "$work/gh.log" >&2; fail "no pull request was opened"; }
+grep -q "^pr merge" "$work/gh.log" && fail "a pull request was merged with a required check failed"
+[ -f "$work/pr.open" ] || fail "the failed run did not leave its pull request open"
 
-# Checks passed, and main moves while they run: rebuilt on the new main.
+grep -q "^pr comment" "$work/gh.log" && fail "a review record was posted though the checks failed"
+# The next run reuses the open pull request and, with the checks passed and
+# main moved by a change outside ts/ while they ran, merges it: no rebuild.
+: > "$work/gh.log"
 echo ok > "$work/move"
 run="$work/run2"; clone "$run"
-STUB_MOVE="$work/move" refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when main moved"; }
-grep -q "rebuilding on the new main" "$work/out" || fail "a rejected push did not start another attempt"
+STUB_MOVE="$work/move" refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when main moved outside ts/"; }
+grep -q "^pr create" "$work/gh.log" && fail "an open refresh pull request was not reused"
+grep -q "rebuilding on the new main" "$work/out" && fail "a move outside ts/ started another attempt"
+grep -q "^pr merge 7 -R o/r .*--squash --match-head-commit [0-9a-f]\{40\}" "$work/gh.log" || fail "the pull request was not squash-merged bound to its head"
 final="$work/final"; clone "$final"
 [ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/"
 (cd "$final" && scripts/pageruntime.sh --main) >/dev/null || fail "--main fails on main after the refresh"
 git -C "$final" log -3 --format=%s > "$work/log3"
-grep -q "build(pageruntime): refresh" "$work/log3" || { cat "$work/log3" >&2; fail "main has no refresh commit"; }
+grep -q "refresh" "$work/log3" || { cat "$work/log3" >&2; fail "main has no refresh commit"; }
 git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh branch was left behind"
+# Every poll was for the refresh branch's own head, never for another commit.
+[ "$(grep -c '^api ' "$work/gh.log")" -ge 1 ] || fail "the refresh did not read the checks"
+
+# ts/ changes again after the record: main moves in ts/ while the checks run,
+# so the refresh built from the old main is not merged and one is rebuilt.
+tsmove="$work/tsmove"; clone "$tsmove"
+echo "// ts again" >> "$tsmove/ts/src/browser.ts"
+git -C "$tsmove" commit --quiet -am "change ts again"
+git -C "$tsmove" push --quiet origin main
+: > "$work/gh.log"
+echo ok > "$work/move"
+run="$work/run3"; clone "$run"
+STUB_MOVE="$work/move" STUB_MOVE_TS=1 refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when ts/ moved on main"; }
+grep -q "rebuilding on the new main" "$work/out" || fail "a move in ts/ did not start another attempt"
+[ "$(grep -c '^pr merge' "$work/gh.log")" = 1 ] || fail "the stale refresh was merged or none was"
+final="$work/final2"; clone "$final"
+[ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/ after the rebuild"
+(cd "$final" && scripts/pageruntime.sh --main) >/dev/null || fail "--main fails on main after the rebuilt refresh"
+# ts/ lands on main between the final check and the merge (nothing pins a merge's
+# base): the stale refresh merges, the script sees ts/ moved and rebuilds.
+tsmove="$work/tsmove2"; clone "$tsmove"
+echo "// ts a third time" >> "$tsmove/ts/src/browser.ts"
+git -C "$tsmove" commit --quiet -am "change ts a third time"
+git -C "$tsmove" push --quiet origin main
+: > "$work/gh.log"
+echo ok > "$work/move"
+run="$work/run4"; clone "$run"
+STUB_MOVE="$work/move" STUB_MOVE_TS=1 STUB_MOVE_ON_MERGE=1 refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when ts/ moved as it merged"; }
+grep -q "ts/ moved on main as the refresh merged" "$work/out" || fail "a move in ts/ during the merge was not noticed"
+[ "$(grep -c '^pr merge' "$work/gh.log")" = 2 ] || fail "the refresh was not rebuilt and merged again"
+final="$work/final3"; clone "$final"
+[ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/ after the merge window"
+
+# A second run in the same clone is refused while another process holds the lock
+# (a kernel lock, released when its holder exits, however it exits); a lock file
+# left behind by a run that is gone does not block.
+run="$work/run5"; clone "$run"
+lock="$run/.git/pageruntime-refresh.lock"
+( exec 9>"$lock"; perl -e 'use Fcntl ":flock"; open(my $fh, "<&=", 9) or exit 2; flock($fh, LOCK_EX | LOCK_NB) or exit 1' && exec sleep 60 ) &
+holder=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$holder" 2>/dev/null && break; sleep 1; done
+sleep 1
+if refresh "$run" > "$work/out" 2>&1; then fail "a second run went on while another held the lock"; fi
+grep -q "holds" "$work/out" || { cat "$work/out" >&2; fail "the refused run did not say why"; }
+kill -9 "$holder"; wait "$holder" 2>/dev/null || true
+[ -e "$lock" ] || fail "the lock file test is vacuous: the holder never created it"
+refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "a lock left by a dead run blocked the refresh"; }
 echo "pageruntime-refresh-test: ok"

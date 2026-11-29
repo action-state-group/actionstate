@@ -154,19 +154,26 @@ one.
 The module ships the page runtime as built (`go/pageruntime`). Pull requests
 do not commit it (#623): CI builds one from a pull request's tree for its
 tests, so parallel `ts/` pull requests no longer conflict on it. `main`'s
-runtime is refreshed after `ts/` changes by a by-hand pull request:
-`scripts/pageruntime.sh --write` on a clean checkout of `main`, committing the
-refreshed files (the runtime, its `.sha256` and `pageruntime.go`'s `Commit` and
+runtime is refreshed after `ts/` changes by a pull request that changes only
+`go/pageruntime`, made by `scripts/pageruntime.sh --write` on a clean checkout
+of `main`, committing the refreshed files (the runtime, its `.sha256` and `pageruntime.go`'s `Commit` and
 `TsTree`) on a branch and merging it like any pull request (its diff changes
 the runtime, so the `pageruntime` check rebuilds at `Commit` and compares byte
 for byte). `scripts/pageruntime.sh --main` is the check that `main`'s runtime
-is the one for its `ts/`. ci.yml's `pageruntime-refresh` job would make that
-refresh itself (a branch, a dispatched `ci.yml` run and a push to `main`), but
-it is off (it runs only when the repository variable `PAGERUNTIME_REFRESH` is
-`on`), because GitHub rejects its push to `main` even when `python`, `js`, `go`
-and `pageruntime` passed on the commit ("4 of 4 required status checks are
-expected", run 46262087714). A release refresh (step 5 above) is the same
-by-hand form on the tag. Until a refresh lands, a consumer resolving `main`
+is the one for its `ts/`. `scripts/pageruntime-refresh.sh` does the refresh:
+it builds the commit on `origin/main`, runs the command in
+`PAGERUNTIME_REFRESH_BEFORE_PUSH` (the local check and a review, which writes
+the review record), pushes the branch `bot/pageruntime-refresh`, opens a pull
+request, waits for `python`, `js`, `go` and `pageruntime` on its head, posts the
+record on it and squash-merges it, bound to that head, when `ts/` on `main` is
+still the tree it built from. It runs from a person's `gh` login on a Mac, not
+in a workflow: GitHub rejects a push to `main` past the required checks ("4 of 4
+required status checks are expected", run 46262087714), the checks of a
+dispatched run do not count as required, and the runs of a pull request opened
+with `GITHUB_TOKEN` wait for a person to approve them (#637). Without it, the
+same refresh is by hand: `scripts/pageruntime.sh --write` on a clean checkout
+of `main`, committed on a branch and merged like any pull request.
+A release refresh (step 5 above) is the by-hand form on the tag. Until a refresh lands, a consumer resolving `main`
 gets the runtime of the last one.
 The build also reads whether the tag `ts/v<version>` points at that commit (a
 page from any other commit says "plus unreleased changes" after the viewer

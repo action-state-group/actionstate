@@ -17,9 +17,13 @@ check again against the hosted runner's current Chrome.
 `Commit` and `TsTree` lines are generated, and a pull request does not commit
 them (capsule-viewer#623): CI builds a runtime from your tree for the Go and
 `ts/` tests (`scripts/pageruntime.sh --stage`), and after a merge that changed
-`ts/` the refresh is a by-hand pull request (`scripts/pageruntime.sh --write`
-on a clean main; `ci.yml`'s `pageruntime-refresh` job would commit it on its
-own, but it is off, because GitHub rejects its push to main: #623). If your branch still carries them and a rebase conflicts
+`ts/` the refresh is a pull request opened by `scripts/pageruntime-refresh.sh`, run
+from a person's `gh` login (it needs a `PAGERUNTIME_REFRESH_BEFORE_PUSH` that
+writes the review record; see the script's header), or by hand
+(`scripts/pageruntime.sh --write` on a clean main). It is not a workflow: GitHub
+rejects a push to main past the required checks, a dispatched run's checks do
+not count as required, and a pull request opened with `GITHUB_TOKEN` waits for a
+person to approve its runs (#623, #637). If your branch still carries them and a rebase conflicts
 there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime`, and
 continue the rebase. Run `scripts/pageruntime.sh --stage` only to test locally,
 and never commit what it writes. Only a refresh pull request, one that
