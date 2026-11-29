@@ -12,7 +12,7 @@ Every deal record is capsulectl-deal's (evidencebook, x-deal-v1): no deal record
 
 | Part | Code | What it uses |
 |---|---|---|
-| Each party's profile and its deal verbs | `party.py` | `capsulectl-deal` through the Goose reference's `Ctl` (evidencebook `python/examples/goose`, at the pin); its `Node` for a party's node book |
+| Each party's profile and its deal verbs | `party.py` | `capsulectl-deal` through the Goose reference's `Ctl` (evidencebook `python/examples/goose`, at the pin, or at main with `setup.sh --main`); its `Node` for a party's node book |
 | The parties and their facts | `cast.py`, `sellers/<name>.yaml`, `catalog.yaml` | each seller's own file: the product it offers and what it discloses (subjects, derivations, `human_gated`, `answers_within`), which `flow.advertise` signs into its commitment; the product's title and price from the catalog stand-in, which the stage serves at `/catalog/<seller>/<product>.json` and each listing links (Maya's search checks the listing's offer against it); edit either, then reset and seed |
 | The sample history | `seed.py` | 15 real x-deal-v1 deals for Alder and 10 for Kestrel (`cast.SAMPLE_DEALS`), each seller with its own sample buyer; contest windows of seconds, stamped on demand, so the seed takes about a minute and the cards count the deals held a minute or two later |
 | Discovery | `ard.py`, `discovery.py`, `stage.py` | each seller's own `/.well-known/ard.json` and signed `evidence-commitment/1` (with its `history_card/2` staple, ops u539) and the signed `disclosure-policy/0` its `lcap.policy_uri` names, a stand-in registry answering `POST /search` |

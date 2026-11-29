@@ -48,30 +48,54 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   run with the `claude-acp` provider (`goose configure`). The `goose` command must be on
   `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
 - capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
-  opens under). The commands below download capsulectl and both plugins from their releases,
+  opens under). The commands below download the latest published capsulectl and both plugins from their releases,
   check each against its release's SHA256SUMS, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
-  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux.
+  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest capsulectl version that
+  capsule-cli and evidencebook have both published and installs capsule-engine at its newest `go/` tag (go checks the
+  module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
+  download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
+  when both plugins are found. The commands print the capsulectl and capsule-engine
+  versions they installed and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
+  v0.6.0, the version this README installed before it followed the latest tag (evidencebook-skills#513); if a screen or
+  a result differs from this guide, compare those two versions first.
 
   ```sh
   cd demo/tau2-live
-  V=v0.1.3; P=darwin-arm64
-  CLI=https://github.com/action-state-group/capsule-cli/releases/download/$V
-  EB=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
-  mkdir -p .tools/bin .tools/plugins .tools/dl/cli .tools/dl/eb
-  (cd .tools/dl/cli && curl -fsSLO $CLI/SHA256SUMS && curl -fsSLO $CLI/capsulectl-$V-$P \
-    && grep " capsulectl-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
-  && (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS && curl -fsSLO $EB/capsulectl-deal-$V-$P \
-    && curl -fsSLO $EB/capsulectl-book-$V-$P \
-    && grep " capsulectl-deal-$V-$P\$" SHA256SUMS | shasum -a 256 -c - \
-    && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
-  && install -m 755 .tools/dl/cli/capsulectl-$V-$P .tools/bin/capsulectl \
-  && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
-  && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book
-  chmod 755 .tools/plugins
-  GOBIN=$PWD/.tools/bin go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@v0.6.0
-  export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
-  capsulectl plugin ls | grep -o '"name":"[a-z]*"'    # "book" and "deal"
+  (
+    V=$(for t in $(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*' \
+          | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
+        a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS) || exit 1
+        [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
+        b=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS) || exit 1
+        [ "$b" = 404 ] && continue; [ "$b" = 200 ] || exit 1
+        echo "$t"; break
+      done)
+    [ -n "$V" ] || { echo "no capsulectl release that both repositories have published was found"; exit 1; }
+    P=darwin-arm64
+    CLI=https://github.com/action-state-group/capsule-cli/releases/download/$V
+    EB=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
+    mkdir -p .tools/bin .tools/plugins .tools/dl/cli .tools/dl/eb || exit 1
+    (cd .tools/dl/cli && curl -fsSLO $CLI/SHA256SUMS && curl -fsSLO $CLI/capsulectl-$V-$P \
+      && grep " capsulectl-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
+    && (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS && curl -fsSLO $EB/capsulectl-deal-$V-$P \
+      && curl -fsSLO $EB/capsulectl-book-$V-$P \
+      && grep " capsulectl-deal-$V-$P\$" SHA256SUMS | shasum -a 256 -c - \
+      && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
+    && install -m 755 .tools/dl/cli/capsulectl-$V-$P .tools/bin/capsulectl \
+    && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
+    && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
+    || exit 1
+    chmod 755 .tools/plugins || exit 1
+    E=$(git ls-remote --tags https://github.com/action-state-group/capsule-engine 'refs/tags/go/v*' \
+          | sed -n 's#.*refs/tags/go/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r | head -1)
+    [ -n "$E" ] || { echo "capsule-engine has no go/vX.Y.Z tag"; exit 1; }
+    GOBIN=$PWD/.tools/bin go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@$E || exit 1
+    go version -m .tools/bin/capsule-engine | grep -F "$E" > /dev/null || { echo "capsule-engine is not $E"; exit 1; }
+    printf 'capsulectl %s\ncapsule-engine %s\n' "$V" "$E" | tee .tools/resolved.txt || exit 1
+  ) \
+  && export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
+  capsulectl plugin ls | grep -o '"name":"[a-z]*"'
   ```
 
 The demo keeps its own capsulectl profiles under `state/config` (it sets `XDG_CONFIG_HOME`),

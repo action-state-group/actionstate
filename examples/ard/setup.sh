@@ -9,21 +9,30 @@
 #
 # It checks what the demo needs and installs what is missing, installs the pinned tools, and stops once for the one
 # step only a person can do: choosing the demo Goose's model and signing in. Run it again at any time: it skips
-# everything already done, so on a set-up Mac it changes nothing.
+# everything already done, so on a set-up Mac it changes nothing until a newer release is published (it asks GitHub
+# which is the latest, so it needs the network).
+#
+# Two modes (evidencebook-skills#513). The default installs the latest published releases: what a person outside Action
+# State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook, capsule-cli and
+# capsule-engine at their current origin/main, builds from those checkouts, and prints and records the commits it
+# built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back
+# to an older release.
 #
 # The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving
 # the checkout this file lives in (step 2) cannot change the code that is running, and a download cut short runs
 # nothing.
 
-# The pins. The RUNBOOK's header line is the one place for them: demo/ard/tests/test_pins.py checks that these agree
-# with it, so a pin changes there and here in the same commit.
-# capsulectl and its book and deal plugins come from the capsulectl release: capsule-cli's release and evidencebook's
-# capsulectl/ release of the same version, each built from the commit below (each binary's --version names it).
-# The evidencebook checkout is at the same commit, since the demo's code reads it (ARD_EVIDENCEBOOK).
-CAPSULECTL_VERSION=v0.1.3
-EVIDENCEBOOK_PIN=af2a845888dfe52b5ab014af81144258714ff339
-CAPSULE_CLI_PIN=5db6adb9defed117ae7ae046836a59afd9354763
-CAPSULE_ENGINE_PIN=0263ff119911d91eb54dd3d3debdcc71324042eb
+# What this run builds from or installs, resolved when it runs (evidencebook-skills#513), never fixed here, so no
+# release or main of ours needs a re-pin: for a person outside Action State, the latest published capsulectl release
+# (capsule-cli vX.Y.Z and evidencebook capsulectl/vX.Y.Z, the same version) and capsule-engine's latest go/vX.Y.Z
+# tag, each with the commit its tag names; in --main mode, the commit each repository's main is at. The three commits
+# are what the checkouts are moved to and what each built binary's version output is checked against.
+CAPSULECTL_VERSION=""
+CAPSULE_ENGINE_TAG=""
+EVIDENCEBOOK_COMMIT=""
+CAPSULE_CLI_COMMIT=""
+CAPSULE_ENGINE_COMMIT=""
+# The versions of the third-party tools stay fixed: they are not ours to float.
 GOOSE_VERSION=1.59.2
 ACP_VERSION=0.108.0
 
@@ -34,10 +43,13 @@ VPY="$SKILLS/.venv/bin/python"
 LOCAL_BIN="$HOME/.local/bin"
 PLUGINS="$HOME/.local/lib/capsulectl/plugins"
 APP=/Applications/Goose.app
-CORE_V=$CAPSULECTL_VERSION
+CORE_V=""
 PLATFORM=darwin-arm64
 REAL_RAIL=0
 CONTINUED=0
+MAIN_MODE=0
+case ${ARD_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
+PLUGIN_V=""
 LOG=""
 DOING=""
 PROVIDER=""
@@ -105,6 +117,7 @@ prerequisites() {
   need npm node npm
   need tmux tmux "tmux (the testbed's screens run in it)"
   [ "$REAL_RAIL" = 0 ] || need cargo rust "Rust (the real rail)"
+  [ "$MAIN_MODE" = 0 ] || command -v gtar >/dev/null 2>&1 || tar --version 2>/dev/null | grep -q 'GNU tar' || need gtar gnu-tar "GNU tar (the plugins' release build needs it)"
   command -v lsof >/dev/null 2>&1 || stop "lsof is missing. macOS ships it in /usr/sbin, and the demo's reset needs it."
   PY=""
   local p
@@ -124,8 +137,55 @@ prerequisites() {
   QUIET_STEP=0
 }
 
+# ---- Step 1b: which releases (everyone but --main) -------------------------------------------------------------------
+# release_status <repository> <tag>: 0 when that release is published (its SHA256SUMS answers 200), 1 when GitHub says it is
+# not (404), 2 for anything else (no network, a server error): a failed probe never reads as "not published".
+release_status() {
+  local code
+  code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$ORG/$1/releases/download/$2/SHA256SUMS" 2>/dev/null) || return 2
+  case $code in 200) return 0 ;; 404) return 1 ;; *) return 2 ;; esac
+}
+tag_commit() {  # tag_commit <repository> <tag>: the commit the tag names (the peeled one for an annotated tag)
+  local c
+  c=$(git ls-remote "$ORG/$1" "refs/tags/$2" "refs/tags/$2^{}" | awk 'END { print $1 }')
+  [ -n "$c" ] || return 1
+  printf '%s\n' "$c"
+}
+semver_tags() {  # semver_tags <repository> <tag prefix>: its vX.Y.Z tags under the prefix, newest first (no pre-releases)
+  git ls-remote --tags "$ORG/$1" "refs/tags/$2v*" | awk '{ print $2 }' | sed -n "s#^refs/tags/$2\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r
+}
+# The newest version that both capsule-cli and evidencebook have published (one release gives both the same number; a probe
+# that fails for any reason but 404 stops the set-up, it never selects an older one),
+# and capsule-engine's newest go/ tag; their commits are what the checkouts and the binaries are checked against. A
+# repository that has nothing to give stops the set-up naming it. The version is the newest both have published, which can be
+# older than a tag only one of them has so far; nothing else falls back to an older release.
+resolve_latest_release() {
+  local v t st
+  DOING="finding the latest capsulectl release"
+  for v in $(semver_tags evidencebook capsulectl/); do
+    st=0; release_status evidencebook "capsulectl/$v" || st=$?
+    [ "$st" != 2 ] || stop "could not ask GitHub whether evidencebook capsulectl/$v is published. Check the network, then run this again."
+    [ "$st" = 0 ] || continue
+    st=0; release_status capsule-cli "$v" || st=$?
+    [ "$st" != 2 ] || stop "could not ask GitHub whether capsule-cli $v is published. Check the network, then run this again."
+    if [ "$st" = 0 ]; then CAPSULECTL_VERSION=$v; break; fi
+  done
+  [ -n "$CAPSULECTL_VERSION" ] \
+    || stop "found no capsulectl release that both capsule-cli and evidencebook have published. Check the network, then run this again."
+  t=$(semver_tags capsule-engine go/ | head -1) || t=""
+  [ -n "$t" ] || stop "capsule-engine has no go/vX.Y.Z tag to build."
+  CAPSULE_ENGINE_TAG=go/$t
+  CORE_V=$CAPSULECTL_VERSION
+  PLUGIN_V=$CORE_V
+  CAPSULE_CLI_COMMIT=$(tag_commit capsule-cli "$CORE_V") || stop "capsule-cli has no tag $CORE_V."
+  EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CORE_V") || stop "evidencebook has no tag capsulectl/$CORE_V."
+  CAPSULE_ENGINE_COMMIT=$(tag_commit capsule-engine "$CAPSULE_ENGINE_TAG") || stop "capsule-engine has no tag $CAPSULE_ENGINE_TAG."
+  say "  Latest published: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine $CAPSULE_ENGINE_TAG (${CAPSULE_ENGINE_COMMIT:0:7})."
+}
+
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
-at_commit() {  # at_commit <repository> <commit, or origin/<branch>>: clone it if missing; move it there unless it is
+at_commit() {  # at_commit <repository> <commit, or origin/<branch>> [built]: clone it if missing; move it there unless it is
+  # already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
   local name=$1 want=$2 dir="$DEMO/$1" head target
   if [ ! -d "$dir/.git" ]; then
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
@@ -143,6 +203,8 @@ at_commit() {  # at_commit <repository> <commit, or origin/<branch>>: clone it i
     DOING="getting $name ${target:0:7}"
     run git -C "$dir" fetch -q origin "$target"
   else  # a branch: fetch it to see where it is now
+    [ "${3:-}" != built ] || [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+      || stop "$dir has changes of its own, and the demo is built only from main, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
     DOING="getting $name"
     run git -C "$dir" fetch -q origin
     target=$(git -C "$dir" rev-parse "$want")
@@ -158,9 +220,9 @@ at_commit() {  # at_commit <repository> <commit, or origin/<branch>>: clone it i
 # ---- Step 3: capsulectl with the book and deal plugins -------------------------------------------------------------
 capsulectl_at_pin() {
   local l
-  "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_PIN" || return 1
+  "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" || return 1
   for l in book deal; do  # each plugin names the evidencebook commit it was built from
-    "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -qF "capsulectl-$l $CORE_V (commit $EVIDENCEBOOK_PIN" || return 1
+    "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -qF "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" || return 1
   done
   "$LOCAL_BIN/capsulectl" plugin ls 2>/dev/null | jq -e '.refused == []' >/dev/null 2>&1 || return 1
   [ -d "$PLUGINS/standard-history-module" ] && [ -d "$PLUGINS/capsulectl-deal.d" ]
@@ -204,11 +266,41 @@ capsulectl_step() {
   say "  Installed $CORE_V."
 }
 
+# --main: capsulectl from the capsule-cli checkout and the book and deal plugins from the evidencebook checkout, each
+# stamped with the commit it was built from, so capsulectl_at_pin (the pins now being the resolved commits) tells whether
+# they are current. capsulectl names itself main-<commit>, not a release: it is a development build to the plugin host,
+# which then accepts plugins built for the release core their go.mod pins (capsulectl-core-main.yml does the same).
+build_capsulectl_main() {
+  mkdir -p "$LOCAL_BIN" && (cd "$DEMO/capsule-cli" && go build -trimpath \
+    -ldflags "-X github.com/action-state-group/capsule-cli/cli.CLIVersion=$CORE_V -X github.com/action-state-group/capsule-cli/cli.CLICommit=$CAPSULE_CLI_COMMIT" \
+    -o "$LOCAL_BIN/capsulectl" ./cmd/capsulectl)
+}
+build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers
+  local d="$DEMO/dist/$PLUGIN_V"
+  rm -rf "$DEMO"/dist/main-* && (cd "$DEMO/evidencebook/capsulectl" && scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
+    && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && cp "$d/capsulectl-book-$PLUGIN_V-$PLATFORM" "$d/capsulectl-book" \
+    && cp "$d/capsulectl-deal-$PLUGIN_V-$PLATFORM" "$d/capsulectl-deal" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/capsulectl-book" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/capsulectl-deal"
+}
+capsulectl_main_step() {
+  say "capsulectl and its book and deal plugins, built from main ..."
+  if capsulectl_at_pin; then already "already built (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7})"; return 0; fi
+  mkdir -p "$LOCAL_BIN" "$PLUGINS"
+  say "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
+  DOING="building capsulectl from capsule-cli main (${CAPSULE_CLI_COMMIT:0:7})"; run build_capsulectl_main
+  say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} ..."
+  DOING="building the book and deal plugins from evidencebook main (${EVIDENCEBOOK_COMMIT:0:7})"; run build_plugins_main
+  DOING="checking capsulectl and its plugins"; run capsulectl_at_pin
+}
+
 # ---- Step 4: capsule-engine and the Python environment -------------------------------------------------------------
 engine_at_pin() {
   local info
   info=$(go version -m "$DEMO/bin/capsule-engine" 2>/dev/null) || return 1
-  printf '%s\n' "$info" | grep -qF "vcs.revision=$CAPSULE_ENGINE_PIN" && printf '%s\n' "$info" | grep -qF "vcs.modified=false"
+  printf '%s\n' "$info" | grep -qF "vcs.revision=$CAPSULE_ENGINE_COMMIT" && printf '%s\n' "$info" | grep -qF "vcs.modified=false"
 }
 build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
@@ -224,7 +316,7 @@ PY
 }
 engine_and_venv_step() {
   say "capsule-engine ..."
-  if engine_at_pin; then already "already built (${CAPSULE_ENGINE_PIN:0:7})"
+  if engine_at_pin; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"
   else
     say "  Building it ..."
     DOING="building capsule-engine"; run build_engine
@@ -452,16 +544,31 @@ witness_step() {
   fi
 }
 
+# The three commits this set-up built from, printed and kept in $DEMO/resolved.txt (a hand run's or CI's record of what
+# "main" meant that day).
+record_resolved() {
+  local mode=release
+  [ "$MAIN_MODE" = 0 ] || mode=main
+  {
+    printf 'mode: %s\n' "$mode"
+    [ "$MAIN_MODE" = 1 ] || printf 'capsulectl: %s\ncapsule-engine-tag: %s\n' "$CORE_V" "$CAPSULE_ENGINE_TAG"
+    printf 'evidencebook: %s\ncapsule-cli: %s\ncapsule-engine: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT" "$CAPSULE_ENGINE_COMMIT"
+  } >"$DEMO/resolved.txt"
+  say "Built from ($mode, recorded in $DEMO/resolved.txt): evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, capsule-engine $CAPSULE_ENGINE_COMMIT."
+}
+
 main() {
   set -euo pipefail
   local arg
   for arg in ${1+"$@"}; do
     case "$arg" in
       --real-rail) REAL_RAIL=1 ;;
+      --main) MAIN_MODE=1 ;;
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy (step 2)
       -h|--help) say "Sets up the ARD demo on this Mac (RUNBOOK.md, \"Set up, once\"). Run it again at any time: it skips what is done."
-                 say "  --real-rail  also check for Rust, which the real rail needs"; return 0 ;;
-      *) stop "unknown option $arg (the only option is --real-rail)." ;;
+                 say "  --real-rail  also check for Rust, which the real rail needs"
+                 say "  --main       Action State's own runs: build evidencebook, capsule-cli and capsule-engine from their main"; return 0 ;;
+      *) stop "unknown option $arg (the options are --real-rail and --main)." ;;
     esac
   done
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
@@ -477,16 +584,31 @@ main() {
     rm -f "$LOG"
     exec /bin/bash "$SKILLS/demo/ard/setup.sh" --continue ${1+"$@"}
   fi
-  at_commit evidencebook "$EVIDENCEBOOK_PIN"
-  at_commit capsule-engine "$CAPSULE_ENGINE_PIN"
+  if [ "$MAIN_MODE" = 1 ]; then
+    say "Resolving evidencebook, capsule-cli and capsule-engine at main ..."
+    at_commit evidencebook origin/main built
+    at_commit capsule-cli origin/main built
+    at_commit capsule-engine origin/main built
+    EVIDENCEBOOK_COMMIT=$(git -C "$DEMO/evidencebook" rev-parse HEAD)
+    CAPSULE_CLI_COMMIT=$(git -C "$DEMO/capsule-cli" rev-parse HEAD)
+    CAPSULE_ENGINE_COMMIT=$(git -C "$DEMO/capsule-engine" rev-parse HEAD)
+    CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
+    PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
+  else
+    say "Finding the latest releases ..."
+    resolve_latest_release
+    at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
+    at_commit capsule-engine "$CAPSULE_ENGINE_COMMIT"
+  fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
-  capsulectl_step
+  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; fi
   engine_and_venv_step
+  record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   goose_step
   goose_settings_step
   witness_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_PIN:0:7}, evidencebook ${EVIDENCEBOOK_PIN:0:7}), capsule-engine ${CAPSULE_ENGINE_PIN:0:7}, Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine ${CAPSULE_ENGINE_COMMIT:0:7}, Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   say "Next: \"Before each run\" in the RUNBOOK."
 }
 

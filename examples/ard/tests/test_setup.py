@@ -22,9 +22,10 @@ import pytest
 HERE = Path(__file__).resolve().parents[1]
 SCRIPT = HERE / "setup.sh"
 TEXT = SCRIPT.read_text()
-PIN = {k: re.search(rf"^{k}=(\S+)$", TEXT, re.M).group(1)
-       for k in ("CAPSULECTL_VERSION", "EVIDENCEBOOK_PIN", "CAPSULE_CLI_PIN", "CAPSULE_ENGINE_PIN", "GOOSE_VERSION",
-                 "ACP_VERSION")}
+# What the stand-in GitHub says is the latest (setup.sh floats what is ours, #513); the third-party versions are the script's own.
+PIN = {"CAPSULECTL_VERSION": "v0.1.7", "EVIDENCEBOOK_PIN": "e" * 40, "CAPSULE_CLI_PIN": "c" * 40,
+       "CAPSULE_ENGINE_PIN": "d" * 40, "CAPSULE_ENGINE_TAG": "go/v0.9.0",
+       **{k: re.search(rf"^{k}=(\S+)$", TEXT, re.M).group(1) for k in ("GOOSE_VERSION", "ACP_VERSION")}}
 CORE_V = PIN["CAPSULECTL_VERSION"]
 OLD_V, OLD_CLI, OLD_EB = "v0.1.0-main.052a8a6a", "052a8a6a7de4360a9e18b1269ba558bf71d0fef2", "f" * 40  # the pins before #435
 ORG = "https://github.com/action-state-group"
@@ -48,8 +49,11 @@ n=$(( $(cat "$STUB_DIR/opened" 2>/dev/null || echo 0) + 1 )); echo $n >"$STUB_DI
     "ditto": 'echo "ditto $*" >>"$STUB_LOG"; exit 1',
     # a release file under $STUB_DIR/releases/<repository>/<tag>/ is served; anything else is not reached
     "curl": r'''echo "curl $*" >>"$STUB_LOG"
-url=${!#}; out=""; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done
+args=" $* "; url=${!#}; out=""; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done
 rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/download\//\/}
+# $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
+[ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
+case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "$out"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
     "npm": 'echo "npm $*" >>"$STUB_LOG"',
@@ -71,20 +75,46 @@ esac''',
     "go": r'''echo "go $*" >>"$STUB_LOG"
 if [ "$1 $2" = "version -m" ]; then
   [ -f "$3" ] || exit 1
-  echo "	build	vcs.revision=$(cat "$3")"; echo "	build	vcs.modified=false"
+  case "$(cat "$3")" in
+    v*) echo "	mod	github.com/action-state-group/capsule-engine/go	$(cat "$3")	h1:stub=" ;;  # go install pkg@version
+    *) echo "	build	vcs.revision=$(cat "$3")"; echo "	build	vcs.modified=false" ;;
+  esac
+fi
+if [ "$1" = install ] && [ -n "${GOBIN:-}" ]; then  # go install pkg@version: the binary reports that module version
+  mkdir -p "$GOBIN"; last=${!#}; case "$last" in *@*) printf '%s\n' "${last##*@}" >"$GOBIN/capsule-engine" ;; esac
+fi
+if [ "$1" = build ]; then
+  repo=$(basename "$PWD"); [ "$repo" != go ] || repo=$(basename "$(dirname "$PWD")")
+  [ ! -f "$STUB_DIR/fail-build-$repo" ] || { echo "go build: $repo does not compile" >&2; exit 1; }
+  out=""; ld=""; shift
+  while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; -ldflags) ld=$2; shift ;; esac; shift; done
+  if [ "$repo" = capsule-cli ]; then  # capsulectl: its version and commit are the -X flags
+    v=$(sed -n 's/.*CLIVersion=\([^ ]*\).*/\1/p' <<<"$ld"); c=$(sed -n 's/.*CLICommit=\([^ ]*\).*/\1/p' <<<"$ld")
+    mkdir -p "$(dirname "$out")"; printf '#!/bin/bash\n%s\n' "$(cat "$STUB_DIR/core-body" | sed "s/@V@/$v/; s/@C@/$c/")" >"$out"; chmod +x "$out"
+  else  # capsule-engine: the binary holds the commit it was built at
+    cat ../.git/HEAD-stub >"$out"
+  fi
 fi''',
     # a checkout is a folder with .git/HEAD-stub (its commit) and, when it has changes, .git/dirty
     "git": r'''echo "git $*" >>"$STUB_LOG"
 if [ "$1" = clone ]; then d=${!#}; mkdir -p "$d/.git"; echo 0000 >"$d/.git/HEAD-stub"; exit 0; fi
+if [ "$1" = ls-remote ]; then  # tags of a repository: $STUB_DIR/tags/<repo> lists them, tagcommits/<repo>/<tag, / as _> holds a commit
+  shift; [ "$1" != --tags ] || { tags=1; shift; }
+  repo=${1##*/}; shift
+  if [ -n "${tags:-}" ]; then pre=${1#refs/tags/}; pre=${pre%v\*}
+    while read -r t; do case "$t" in "$pre"v*) printf '%s\trefs/tags/%s\n' "$(cat "$STUB_DIR/tagcommits/$repo/${t//\//_}")" "$t" ;; esac; done <"$STUB_DIR/tags/$repo"
+  else t=${1#refs/tags/}; c=$(cat "$STUB_DIR/tagcommits/$repo/${t//\//_}" 2>/dev/null) && printf '%s\t%s\n' "$c" "$1"; fi
+  exit 0
+fi
 [ "$1" = -C ] || exit 0
 d=$2; shift 2
 case "$1" in
-  rev-parse) if [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else echo "$STUB_MAIN"; fi ;;
+  rev-parse) if [ "$2" = HEAD ]; then cat "$d/.git/HEAD-stub"; elif [ "$2" = --short=7 ]; then cut -c1-7 "$d/.git/HEAD-stub"; else cat "$d/.git/main-stub" 2>/dev/null || echo "$STUB_MAIN"; fi ;;
   status) cat "$d/.git/dirty" 2>/dev/null; true ;;
   checkout) echo "${!#}" >"$d/.git/HEAD-stub" ;;
 esac''',
 }
-FORMULA = {"node": "node npm", "rust": "cargo", "tmux": "tmux"}
+FORMULA = {"node": "node npm", "rust": "cargo", "tmux": "tmux", "gnu-tar": "gtar"}
 EXTENSIONS = ("developer", "computercontroller", "skills")
 
 
@@ -124,14 +154,13 @@ def _tgz(top: str) -> bytes:
     return buf.getvalue()
 
 
-def _release(stubs: Path) -> dict[str, Path]:
+def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb: str = PIN["EVIDENCEBOOK_PIN"]) -> dict[str, Path]:
     """The stand-in release at the pins: capsule-cli's and evidencebook's, each with its SHA256SUMS; returns each
     file's path by name."""
-    v = CORE_V
     files = {
-        ("capsule-cli", v): {f"capsulectl-{v}-darwin-arm64": "#!/bin/bash\n" + _core(v, PIN["CAPSULE_CLI_PIN"]) + "\n"},
+        ("capsule-cli", v): {f"capsulectl-{v}-darwin-arm64": "#!/bin/bash\n" + _core(v, cli) + "\n"},
         ("evidencebook", f"capsulectl/{v}"): {
-            **{f"capsulectl-{n}-{v}-darwin-arm64": "#!/bin/bash\n" + _plugin(n, v, PIN["EVIDENCEBOOK_PIN"]) + "\n"
+            **{f"capsulectl-{n}-{v}-darwin-arm64": "#!/bin/bash\n" + _plugin(n, v, eb) + "\n"
                for n in ("book", "deal")},
             f"standard-history-{v}.tar.gz": _tgz("standard-history-module"),
             f"deal-view-{v}.tar.gz": _tgz("capsulectl-deal.d"),
@@ -178,8 +207,9 @@ def mac(tmp_path):
         _exe(stubs / "templates" / name, STUBS.get(name, "exit 0"))
     for formula, cmds in FORMULA.items():
         (stubs / "templates" / f"formula-{formula}").write_text(cmds)
-    for name in ("node", "tmux"):
+    for name in ("node", "tmux", "gtar"):
         _exe(stubs / name, "exit 0")
+    (stubs / "core-body").write_text(_core("@V@", "@C@"))
     (stubs / "goose-version").write_text(PIN["GOOSE_VERSION"] + "\n")
 
     demo = home / "ard-demo"
@@ -190,7 +220,7 @@ def mac(tmp_path):
     (skills / ".venv" / "bin").mkdir(parents=True)
     # with $STUB_DIR/venv-cut the venv was cut short: no pip and no packages, until pip installs them
     # the witness check (witness_check.py) says $STUB_DIR/witness-out and exits with $STUB_DIR/witness-rc
-    _exe(skills / ".venv" / "bin" / "python", f'''case "${{1:-}}" in */witness_check.py)
+    _exe(skills / ".venv" / "bin" / "python", f'''case "${{1:-}}" in */testbed.py) echo "testbed.py $*" >>"$STUB_LOG"; exit 0 ;; */witness_check.py)
   echo "witness-check $ARD_EVIDENCEBOOK $CAPSULECTL_DEAL" >>"$STUB_LOG"
   cat "$STUB_DIR/witness-out" 2>/dev/null || echo "Action State's witness took a test stamp."
   exit "$(cat "$STUB_DIR/witness-rc" 2>/dev/null || echo 0)" ;;
@@ -247,16 +277,45 @@ exec {sys.executable} "$@"''')
     m.home, m.demo, m.stubs, m.log, m.env, m.goose_config = home, demo, stubs, log, env, goose / "config.yaml"
     m.local_bin, m.plugins, m.release = local_bin, plugins, _release(stubs)
 
-    def run(stdin: str | None = None) -> subprocess.CompletedProcess:
+    def tag(repo: str, name: str, commit: str | None = None) -> None:
+        """A tag the stand-in GitHub lists for ``repo``, and the commit it names (none: listed, but no commit)."""
+        (stubs / "tags").mkdir(exist_ok=True)
+        with (stubs / "tags" / repo).open("a") as f:
+            f.write(name + "\n")
+        if commit:
+            (stubs / "tagcommits" / repo).mkdir(parents=True, exist_ok=True)
+            (stubs / "tagcommits" / repo / name.replace("/", "_")).write_text(commit + "\n")
+    m.tag = tag
+    v = CORE_V
+    tag("evidencebook", f"capsulectl/{v}", PIN["EVIDENCEBOOK_PIN"])
+    tag("evidencebook", "capsulectl/v0.1.6", "6" * 40)  # older, not wanted
+    tag("evidencebook", "capsulectl/v0.1.8-rc1", "8" * 40)  # a pre-release is never the latest
+    tag("evidencebook", "v9.9.9", "9" * 40)  # not a capsulectl tag
+    tag("capsule-cli", v, PIN["CAPSULE_CLI_PIN"])
+    tag("capsule-engine", PIN["CAPSULE_ENGINE_TAG"], PIN["CAPSULE_ENGINE_PIN"])
+    tag("capsule-engine", "go/v0.8.0", "8" * 40)
+    tag("capsule-engine", "go/v1.0.0-rc2", "2" * 40)
+    tag("capsule-engine", "v7.7.7", "7" * 40)  # not a go/ tag
+    m.add_release = lambda ver, cli, eb: (_release(stubs, ver, cli, eb), tag("evidencebook", f"capsulectl/{ver}", eb),
+                                         tag("capsule-cli", ver, cli))
+
+    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT) -> subprocess.CompletedProcess:
         log.write_text("")
-        return subprocess.run(["/bin/bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=120,
+        return subprocess.run(["/bin/bash", str(script), *args], env=env, capture_output=True, text=True, timeout=120,
                               input=stdin if stdin is not None else "")
     m.run = run
     m.calls = lambda: log.read_text().splitlines()
     return m
 
 
-CHANGES = re.compile(r"^(brew install|git clone|git -C \S+ checkout|go build|curl |npm install|osascript|ditto"
+@pytest.fixture
+def fresh(mac):
+    """A Mac with no capsulectl yet (so the next run installs what is latest), everything else set up."""
+    shutil.rmtree(mac.home / ".local")
+    return mac
+
+
+CHANGES = re.compile(r"^(brew install|git clone|git -C \S+ checkout|go build|curl (?!-sSIL )|npm install|osascript|ditto"
                      r"|capsulectl plugin install)")
 
 
@@ -308,7 +367,7 @@ def test_a_repository_off_its_pin_is_moved(mac):
 
 # ---- capsulectl from its release (#435) -------------------------------------------------------------------------------
 def _downloads(mac) -> list[str]:
-    return [c.split()[-1] for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c]
+    return [c.split()[-1] for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c and " -w " not in c]
 
 
 def _release_urls() -> list[str]:
@@ -345,7 +404,7 @@ def test_a_mac_at_the_old_pins_gets_the_release_and_a_rerun_downloads_nothing(ma
     assert (mac.plugins / "standard-history-module" / "view.css").is_file()
     assert (mac.plugins / "capsulectl-deal.d" / "view.css").is_file()
     # nothing is built, and capsule-cli's old checkout is neither moved nor needed
-    assert not [c for c in mac.calls() if c.startswith("go build") or "capsule-cli" in c and c.startswith("git")]
+    assert not [c for c in mac.calls() if c.startswith("go build") or "capsule-cli" in c and c.startswith("git") and "ls-remote" not in c]
     run = mac.run()
     assert run.returncode == 0 and _downloads(mac) == [] and f"already installed ({CORE_V})" in run.stdout
 
@@ -545,3 +604,267 @@ def test_a_witness_that_takes_no_stamp_stops_the_set_up(mac):
     assert "Set-up stopped: Action State's witness answered but refused a test stamp (HTTP 409)." in run.stderr
     assert "The details are in /tmp/x.log." in run.stderr
     assert "Set-up is done" not in run.stdout
+
+
+# ---- --main: our own runs build from the three repositories' main (#513) ----------------------------------------------
+MAIN_SHA = {"evidencebook": "1" * 40, "capsule-cli": "2" * 40, "capsule-engine": "3" * 40}
+DEPS = ("evidencebook", "capsule-cli", "capsule-engine")
+
+
+def _release_build_stub(mac) -> None:
+    """evidencebook's capsulectl/scripts/release-build.sh as a stand-in: it writes the launchers and the two view
+    archives at VERSION, stamped with COMMIT, as the real one does; $STUB_DIR/fail-build-evidencebook makes it fail."""
+    d = mac.demo / "evidencebook" / "capsulectl" / "scripts"
+    d.mkdir(parents=True, exist_ok=True)
+    out = mac.stubs / "views"
+    out.mkdir(exist_ok=True)
+    (out / "standard-history.tgz").write_bytes(_tgz("standard-history-module"))
+    (out / "deal-view.tgz").write_bytes(_tgz("capsulectl-deal.d"))
+    _exe(d / "release-build.sh", r'''echo "release-build $*" >>"$STUB_LOG"
+[ ! -f "$STUB_DIR/fail-build-evidencebook" ] || { echo "release-build: does not compile" >&2; exit 1; }
+v=$1; c=$2; o=$3; mkdir -p "$o"
+for n in book deal; do printf '#!/bin/bash\necho "capsulectl-%s %s (commit %s)"\n' $n "$v" "$c" >"$o/capsulectl-$n-$v-darwin-arm64"
+  chmod +x "$o/capsulectl-$n-$v-darwin-arm64"; done
+cp "$STUB_DIR/views/standard-history.tgz" "$o/standard-history-$v.tar.gz"; cp "$STUB_DIR/views/deal-view.tgz" "$o/deal-view-$v.tar.gz"''')
+
+
+@pytest.fixture
+def mainmac(mac):
+    """A Mac whose three repositories' mains are ahead of the pins and that has not built them yet (capsule-cli is
+    not cloned at all)."""
+    for repo, sha in MAIN_SHA.items():
+        if repo != "capsule-cli":
+            (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
+    mac.set_main = lambda repo, sha: (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
+    (mac.demo / "capsule-engine" / "go").mkdir(exist_ok=True)
+    _release_build_stub(mac)
+    # the clone stand-in leaves a checkout whose main is MAIN_SHA's (the stub's origin/main for a new clone)
+    return mac
+
+
+def _resolved(mac) -> dict[str, str]:
+    return dict(line.split(": ") for line in (mac.demo / "resolved.txt").read_text().splitlines())
+
+
+def _go_main(mac) -> None:
+    mac.stubs.joinpath("core-body").write_text(_core("@V@", "@C@"))
+
+
+def _clone_capsule_cli(mac, sha: str) -> None:
+    (mac.demo / "capsule-cli" / ".git").mkdir(parents=True, exist_ok=True)
+    (mac.demo / "capsule-cli" / ".git" / "HEAD-stub").write_text("0" * 40 + "\n")
+    (mac.demo / "capsule-cli" / ".git" / "main-stub").write_text(sha + "\n")
+
+
+def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac) == {"mode": "main", **MAIN_SHA}
+    for repo, sha in MAIN_SHA.items():
+        assert (mac.demo / repo / ".git" / "HEAD-stub").read_text().strip() == sha
+        assert sha in run.stdout  # printed in full
+    short = MAIN_SHA["capsule-cli"][:7]
+    assert _installed(mac)[0] == f"capsulectl main-{short} (commit {MAIN_SHA['capsule-cli']})"
+    assert _installed(mac)[1:] == [f"capsulectl-{n} main-{MAIN_SHA['evidencebook'][:7]} (commit {MAIN_SHA['evidencebook']})"
+                                   for n in ("book", "deal")]
+    assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == MAIN_SHA["capsule-engine"]
+    assert not [c for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c], "no release download"
+    assert run.stdout.rstrip().endswith('Next: "Before each run" in the RUNBOOK.')
+
+
+def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    assert mac.run(None, "--main").returncode == 0
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert not [c for c in mac.calls() if CHANGES.match(c) and not c.startswith("git -C") and "checkout" not in c]
+    assert "already built" in run.stdout
+    # main moves: every moved repository is rebuilt and the record names the new commits
+    moved = {"evidencebook": "4" * 40, "capsule-cli": "5" * 40, "capsule-engine": "6" * 40}
+    for repo, sha in moved.items():
+        mac.set_main(repo, sha)
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac) == {"mode": "main", **moved}
+    assert _installed(mac)[0].endswith(f"(commit {moved['capsule-cli']})")
+    assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == moved["capsule-engine"]
+
+
+@pytest.mark.parametrize("repo,named", [("capsule-cli", "capsulectl from capsule-cli main"),
+                                        ("evidencebook", "the book and deal plugins from evidencebook main"),
+                                        ("capsule-engine", "capsule-engine")])
+def test_a_main_that_does_not_build_stops_the_set_up_and_never_falls_back(mainmac, repo, named):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    assert mac.run(None, "--main").returncode == 0  # a warm cache: the previous binaries are there
+    before = (mac.local_bin / "capsulectl").read_text(), (mac.demo / "bin" / "capsule-engine").read_text()
+    for r, sha in (("evidencebook", "7" * 40), ("capsule-cli", "8" * 40), ("capsule-engine", "9" * 40)):
+        mac.set_main(r, sha)
+    (mac.stubs / f"fail-build-{repo}").write_text("")
+    run = mac.run(None, "--main")
+    assert run.returncode != 0
+    assert f"Set-up stopped while " in run.stderr and named in run.stderr, run.stderr
+    assert not [c for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c]
+    assert "Set-up is done" not in run.stdout
+    # the record still names the last good run's commits, never the failed ones
+    assert _resolved(mac)["mode"] == "main" and "7" * 40 not in (mac.demo / "resolved.txt").read_text()
+
+
+@pytest.mark.parametrize("at_tip", [True, False])
+def test_main_never_builds_from_a_checkout_with_changes_of_its_own(mainmac, at_tip):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    assert mac.run(None, "--main").returncode == 0
+    for r, sha in (("evidencebook", "4" * 40), ("capsule-cli", "5" * 40), ("capsule-engine", "6" * 40)):
+        mac.set_main(r, sha)
+    if at_tip:  # the checkout already is at main's tip, with an edit: the early "already at" exit must not skip the guard
+        (mac.demo / "capsule-engine" / ".git" / "HEAD-stub").write_text("6" * 40 + "\n")
+    (mac.demo / "capsule-engine" / ".git" / "dirty").write_text(" M go/cmd/capsule-engine/main.go\n")
+    (mac.demo / "bin" / "capsule-engine").unlink()  # a missing binary is what would send it to the build
+    run = mac.run(None, "--main")
+    assert run.returncode != 0 and "has changes of its own" in run.stderr, run.stdout + run.stderr
+    assert not [c for c in mac.calls() if c.startswith("go build")]
+
+
+def test_the_default_is_the_latest_release_and_says_so_in_its_record(mac):
+    assert mac.run().returncode == 0
+    assert _resolved(mac) == {"mode": "release", "capsulectl": CORE_V, "capsule-engine-tag": PIN["CAPSULE_ENGINE_TAG"],
+                              "evidencebook": PIN["EVIDENCEBOOK_PIN"], "capsule-cli": PIN["CAPSULE_CLI_PIN"],
+                              "capsule-engine": PIN["CAPSULE_ENGINE_PIN"]}
+
+
+def test_the_latest_release_both_repositories_published_is_resolved_when_it_runs(fresh):
+    mac = fresh
+    # evidencebook tagged v0.1.8 but capsule-cli has not published it: the newest published by both is still v0.1.7
+    mac.tag("evidencebook", "capsulectl/v0.1.8", "8" * 40)
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["capsulectl"] == CORE_V
+    # both publish it: the next run takes it, with its commits, without any change to this repository
+    mac.add_release("v0.1.8", "a" * 40, "b" * 40)
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["capsulectl"] == "v0.1.8" and _resolved(mac)["capsule-cli"] == "a" * 40
+    assert _resolved(mac)["evidencebook"] == "b" * 40 and _resolved(mac)["capsule-engine"] == PIN["CAPSULE_ENGINE_PIN"]
+    assert "Latest published: capsulectl v0.1.8" in run.stdout
+
+
+def test_a_common_release_beyond_the_fifth_newest_tag_is_found(fresh):
+    mac = fresh
+    for n in range(8, 14):  # six newer tags that only evidencebook has
+        mac.tag("evidencebook", f"capsulectl/v0.1.{n}", "9" * 40)
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["capsulectl"] == CORE_V
+
+
+def test_a_probe_that_fails_stops_the_set_up_and_never_picks_an_older_release(fresh):
+    mac = fresh
+    mac.add_release("v0.1.8", "a" * 40, "b" * 40)
+    (mac.stubs / "curl-fail").write_text("capsulectl/v0.1.8/")  # the newest release cannot be asked about: no network
+    run = mac.run()
+    assert run.returncode != 0 and "could not ask GitHub whether evidencebook capsulectl/v0.1.8 is published" in run.stderr
+    assert not (mac.demo / "resolved.txt").exists() and not [c for c in mac.calls() if CHANGES.match(c)]
+
+
+def test_the_tau2_readme_finds_the_same_common_release(fresh):
+    """demo/tau2-live/README.md's V=$(...) block, run on the stand-in GitHub: the newest version both published."""
+    readme = (HERE.parent / "tau2-live" / "README.md").read_text()
+    block = readme[readme.index("  V=$(for t in"):readme.index("    done)", readme.index("  V=$(for t in")) + len("    done)")]
+    mac = fresh
+    mac.tag("evidencebook", "capsulectl/v0.1.8", "8" * 40)  # tagged by evidencebook only, nothing published
+    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
+    assert run.stdout.strip() == f"V={CORE_V}", run.stdout + run.stderr
+    mac.add_release("v0.1.8", "a" * 40, "b" * 40)
+    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
+    assert run.stdout.strip() == "V=v0.1.8", run.stdout + run.stderr
+    (mac.stubs / "curl-fail").write_text("capsulectl/v0.1.8/")
+    run = subprocess.run(["/bin/bash", "-c", block + '\necho "V=$V"'], env=mac.env, capture_output=True, text=True)
+    assert run.stdout.strip() == "V=", "a failed probe leaves V empty, never an older version"
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+@pytest.mark.parametrize("failure", ["no-network", "nothing-published", "bad-checksum"])
+def test_the_tau2_readme_installs_nothing_when_no_release_is_found(fresh, shell, failure, tmp_path):
+    """The README's whole install block, run in a shell as a person pastes it: when the release cannot be found it
+    exits non-zero and installs nothing (no capsule-engine, no capsulectl), where an empty V once let it go on."""
+    sh = shutil.which(shell, path="/bin:/usr/bin:/opt/homebrew/bin")
+    if not sh:
+        pytest.skip(f"no {shell}")
+    readme = (HERE.parent / "tau2-live" / "README.md").read_text()
+    start = readme.index("  (\n    V=$(for t in")
+    end = readme.index("\n", readme.index("  && export PATH", start))
+    block = readme[start:end]  # the subshell and the `&& export` that follows it, as pasted
+    mac = fresh
+    if failure == "no-network":
+        (mac.stubs / "curl-fail").write_text("github.com")
+    elif failure == "nothing-published":
+        shutil.rmtree(mac.stubs / "releases")
+    else:  # bad-checksum: the probes succeed, a downloaded plugin does not match its release's SHA256SUMS
+        deal = mac.release[f"capsulectl-deal-{CORE_V}-darwin-arm64"]
+        deal.write_text(deal.read_text() + "# changed\n")
+    work = tmp_path / "tau2"
+    work.mkdir()
+    flags = ["-f", "-i"] if shell == "zsh" else []  # a Mac's interactive zsh has comments switched off (Sherlock2, #516)
+    run = subprocess.run([sh, *flags, "-c", block + "\necho done-rc=$?"], cwd=work, env=mac.env, capture_output=True, text=True)
+    assert "command not found: #" not in run.stderr and "number expected" not in run.stderr, run.stderr
+    assert "done-rc=0" not in run.stdout, run.stdout + run.stderr
+    assert "PATH" not in run.stdout and not [c for c in mac.calls() if c.startswith("go install")]
+    assert not (work / ".tools" / "bin" / "capsulectl").exists() and not (work / ".tools" / "plugins" / "capsulectl-deal").exists()
+
+
+def test_the_tau2_readme_block_has_no_comment_lines():
+    """Interactive zsh, a Mac's default shell, has comments switched off: a `#` line pasted into it runs as a command
+    (and a backticked word in it runs too), so the block's explanations are in the prose above it (Sherlock2, #516)."""
+    readme = (HERE.parent / "tau2-live" / "README.md").read_text()
+    block = readme[readme.index("  cd demo/tau2-live\n"):readme.index("\n  ```", readme.index("  cd demo/tau2-live\n"))]
+    assert not [l for l in block.splitlines() if l.lstrip().startswith("#") or re.search(r"\s#\s", l)], block
+
+
+def test_the_tau2_readme_installs_the_newest_engine_tag_and_records_both_versions(fresh, tmp_path):
+    readme = (HERE.parent / "tau2-live" / "README.md").read_text()
+    start = readme.index("  (\n    V=$(for t in")
+    block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
+    work = tmp_path / "tau2ok"
+    work.mkdir()
+    run = subprocess.run(["/bin/bash", "-c", block + "\necho done-rc=$?"], cwd=work, env=fresh.env, capture_output=True,
+                         text=True)
+    engine = PIN["CAPSULE_ENGINE_TAG"].split("/")[1]  # go/v0.9.0 is the newest go/ tag; a go/ pre-release is ignored
+    assert "done-rc=0" in run.stdout, run.stdout + run.stderr
+    assert (work / ".tools" / "resolved.txt").read_text() == f"capsulectl {CORE_V}\ncapsule-engine {engine}\n"
+    assert any(c.startswith("go install") and c.endswith(f"capsule-engine@{engine}") for c in fresh.calls())
+
+
+def test_the_tau2_readme_stops_when_the_installed_engine_is_not_the_tag(fresh, tmp_path):
+    readme = (HERE.parent / "tau2-live" / "README.md").read_text()
+    start = readme.index("  (\n    V=$(for t in")
+    block = readme[start:readme.index("\n", readme.index("  && export PATH", start))]
+    _exe(fresh.stubs / "go", 'echo "go $*" >>"$STUB_LOG"; case "$1" in install) mkdir -p "$GOBIN"; echo v0.0.1 >"$GOBIN/capsule-engine" ;; '
+         'version) echo "	mod	x	v0.0.1" ;; esac')
+    work = tmp_path / "tau2bad"
+    work.mkdir()
+    run = subprocess.run(["/bin/bash", "-c", block + "\necho done-rc=$?"], cwd=work, env=fresh.env, capture_output=True,
+                         text=True)
+    assert "done-rc=0" not in run.stdout and "is not v0.9.0" in run.stdout and "PATH" not in run.stdout, run.stdout + run.stderr
+
+
+def test_no_published_release_stops_the_set_up_naming_it(fresh):
+    shutil.rmtree(fresh.stubs / "releases")
+    run = fresh.run()
+    assert run.returncode != 0 and "found no capsulectl release that both capsule-cli and evidencebook have published" in run.stderr
+    assert not (fresh.demo / "resolved.txt").exists() and not [c for c in fresh.calls() if CHANGES.match(c)]
+
+
+def test_the_testbed_passes_main_to_the_set_up(mainmac):
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    run = mac.run(None, "--main", "--witness", "local", script=HERE / "testbed.sh")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["mode"] == "main"
+    assert any(c.endswith("testbed.py up --witness local") for c in mac.calls())
+    run = mac.run(None, "--witness", "local", script=HERE / "testbed.sh")  # without it: back to the pins, as before
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["mode"] == "release"

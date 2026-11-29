@@ -3,7 +3,10 @@
 # The multi-role testbed in one step (evidencebook-skills#382): set-up (setup.sh, which skips what is already done),
 # then every role on its own screen (testbed.py up). Arguments go to testbed.py up, such as --witness local.
 #
-#   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh [--witness public|local|off]
+#   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh [--main] [--witness public|local|off]
+#
+# --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli and capsule-engine from their main
+# (evidencebook-skills#513); ARD_SETUP_MAIN=1 does the same. Without it the set-up installs the pinned releases.
 #
 # All of it is one function, run on the last line: bash reads the whole file first, so the set-up moving this
 # checkout to its pinned commit cannot change the code that is running.
@@ -13,7 +16,9 @@ main() {
   local demo="$HOME/ard-demo"
   local skills="$demo/evidencebook-skills"
   # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
-  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh"
+  local setup_args=()
+  if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
+  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
   # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
   export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \

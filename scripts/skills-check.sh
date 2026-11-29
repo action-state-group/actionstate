@@ -26,23 +26,21 @@
 # never read or written, so the check tests what CI's clean runner tests
 # (evidencebook-skills#357).
 #
-# The pins (commits, tags, release versions) are read from the workflow files, so they
-# stay the one source. ard-demo's end-to-end test stamps on a witness started on
+# evidencebook, capsule-cli, capsule-engine and agent-action-capsule are taken at their current main, resolved
+# by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513); the pins
+# that stay (the local witness, the judge pin in requirements.txt) are read from the workflow files. ard-demo's end-to-end test stamps on a witness started on
 # this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
 # #378); CI's hosted leg, nightly only, is not run here. Pinned checkouts,
-# built binaries, released binaries and Python environments are kept in
+# built binaries and Python environments are kept in
 # ~/.cache/evidencebook-skills-check (CHECK_DEPS) and reused. A short path: pip and uv write a console script's
 # shebang only when its interpreter path is short, and the live-engine test
 # reads that shebang.
 #
-# Needs: git, gh (signed in: the pinned checkouts and releases are
-# action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
+# Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, and network: ard-demo's end-to-end
 # test stamps on a capsule-anchor witness it starts on this machine (never the
 # hosted one, evidencebook-skills#371) and viewer-drift reads capsule-viewer's
 # release tags. No secret: nothing here calls a model.
-# Released binaries are taken for this machine's platform (darwin-arm64 or
-# linux-amd64), where CI takes linux-amd64.
 set -euo pipefail
 if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 404)); then
   echo "check.sh: needs bash 4.4 or later (macOS: brew install bash)" >&2
@@ -89,11 +87,6 @@ deps=${CHECK_DEPS:-${XDG_CACHE_HOME:-$HOME/.cache}/evidencebook-skills-check}
 mkdir -p "$deps"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-case "$(uname -s)-$(uname -m)" in
-  Darwin-arm64) plat=darwin-arm64 ;;
-  Linux-x86_64) plat=linux-amd64 ;;
-  *) echo "check.sh: no released binaries for $(uname -s)-$(uname -m)" >&2; exit 2 ;;
-esac
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
 done
@@ -198,22 +191,6 @@ gobuild() {
   printf '%s\n' "$out"
 }
 
-# release REPO TAG NAME: the released binary NAME (checked against the release's SHA256SUMS); prints its path.
-release() {
-  local d="$deps/release/$1/${2//\//_}"
-  if [[ ! -x "$d/$3" ]]; then
-    deps_lock
-    if [[ ! -x "$d/$3" ]]; then
-      mkdir -p "$d"
-      gh release download "$2" -R "action-state-group/$1" -D "$d" --clobber -p SHA256SUMS -p "$3" >&2
-      (cd "$d" && grep " $3\$" SHA256SUMS | shasum -a 256 -c - >&2)
-      chmod 755 "$d/$3"
-    fi
-    deps_unlock
-  fi
-  printf '%s\n' "$d/$3"
-}
-
 # plugins NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
 plugins() {
   local d
@@ -224,10 +201,9 @@ plugins() {
 }
 
 job_unit() {
-  local ref aac py req
+  local aac py req
   req=$(req_venv)
-  ref=$(pin fast.yml unit AAC_REF)
-  aac=$(checkout agent-action-capsule "$ref")
+  aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   py=$(venv "$req" -r requirements.txt)
   AAC_CHECKOUT=$aac PATH="$py/bin:$PATH" python -m unittest discover -s tests -p 'test_*.py'
 }
@@ -285,19 +261,31 @@ local_witness() {
   cat "$out"
 }
 
-# ard_setup: the pinned evidencebook checkout and the binaries and Python environments ard-demo's two jobs use, in
-# the caller's locals eb, ce, deal, core, cpy and py (each is fetched or built once and kept in the cache).
+# main_sha REPO: the commit action-state-group/REPO's main is at now (a fresh ls-remote on every call, so the checkout
+# and build caches below, keyed by this commit, never serve an older main), printed to stderr as well.
+main_sha() {
+  local sha
+  sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1)
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main" >&2; return 1; }
+  echo "check.sh: $1 main at $sha" >&2
+  printf '%s\n' "$sha"
+}
+
+# ard_setup: evidencebook, capsule-cli and capsule-engine at their current main (evidencebook-skills#513: the
+# commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals eb,
+# ce, deal, core, cpy and py (each is fetched or built once per commit and kept in the cache). A main that does not
+# build fails the job; there is no pin to fall back to.
 ard_setup() {
-  local w=tests.yml eb_ref ce_tag v anchor_ref
-  eb_ref=$(pin $w ard-demo EVIDENCEBOOK_REF)
-  v=$(pin $w ard-demo CAPSULECTL_VERSION)
-  ce_tag=$(pin $w ard-demo CAPSULE_ENGINE_TAG)
-  eb=$(checkout evidencebook "$eb_ref")
-  ce=$(engine "$ce_tag")
-  # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383): the release the
-  # RUNBOOK installs, as CI installs it (#435).
-  deal=$(release evidencebook "capsulectl/$v" "capsulectl-deal-$v-$plat")
-  core=$(release capsule-cli "$v" "capsulectl-$v-$plat")
+  local eb_sha cli_sha ce_sha anchor_ref
+  eb_sha=$(main_sha evidencebook)
+  cli_sha=$(main_sha capsule-cli)
+  ce_sha=$(main_sha capsule-engine)
+  eb=$(checkout evidencebook "$eb_sha")
+  ce=$(engine "$ce_sha")
+  # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383), built from main as
+  # tests.yml's ard-demo job builds them.
+  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  core=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
   # The demo's countersigner (demo/ard/countersigner.py) at its own pin, installed here: the end-to-end step below
   # reaches no host but this machine, so it cannot install capsule-anchor itself.
   anchor_ref=$(sed -n 's/^ANCHOR_REF = "\([0-9a-f]*\)"$/\1/p' demo/ard/countersigner.py)
@@ -385,7 +373,7 @@ job_viewer_drift() {
 
 job_admission_engine() {
   local ref ce py req
-  ref=$(pin fast.yml admission-engine CAPSULE_ENGINE_REF)
+  ref=$(main_sha capsule-engine)
   ce=$(engine "$ref")
   req=$(req_venv)
   py=$(venv "$req" -r requirements.txt)
@@ -394,7 +382,7 @@ job_admission_engine() {
 
 job_live_engine() {
   local ref eng py req
-  ref=$(pin fast.yml live-engine CAPSULE_ENGINE_PY_REF)
+  ref=$(main_sha capsule-engine)
   eng=$(venv "engine-py-${ref:0:12}" "git+https://github.com/action-state-group/capsule-engine@${ref}#subdirectory=python")
   req=$(req_venv)
   py=$(venv "$req" -r requirements.txt)
@@ -403,8 +391,8 @@ job_live_engine() {
 
 job_report_grades() {
   local eb_ref cli_ref eb cli ctl book roots py
-  eb_ref=$(pin fast.yml report-grades EVIDENCEBOOK_REF)
-  cli_ref=$(pin fast.yml report-grades CAPSULE_CLI_REF)
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
   eb=$(checkout evidencebook "$eb_ref")
   cli=$(checkout capsule-cli "$cli_ref")
   ctl=$(gobuild "$cli" capsulectl "$cli_ref" ./cmd/capsulectl)
@@ -416,24 +404,27 @@ job_report_grades() {
 }
 
 job_obligations_report() {
-  local v ctl book roots py
-  v=$(pin fast.yml obligations-report CAPSULECTL_VERSION)
-  ctl=$(release capsule-cli "$v" "capsulectl-$v-$plat")
-  book=$(release evidencebook "capsulectl/$v" "capsulectl-book-$v-$plat")
+  local eb_ref cli_ref ctl book roots py
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
+  book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_obligations.sh
 }
 
-# tau2_setup: the binaries tau2-live's two jobs use, at the job's pins, on PATH (capsulectl, capsule-engine), and the
-# plugin root in the caller's local roots. capsulectl and its plugins are the job's release (#435).
+# tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main
+# (evidencebook-skills#513; the commits are printed), capsulectl and capsule-engine on PATH and the plugin root in the
+# caller's local roots.
 tau2_setup() {
-  local w=tests.yml v ce ctl deal book bin
-  v=$(pin $w tau2-live CAPSULECTL_VERSION)
-  ce=$(engine "$(pin $w tau2-live CAPSULE_ENGINE_REF)")
-  ctl=$(release capsule-cli "$v" "capsulectl-$v-$plat")
-  deal=$(release evidencebook "capsulectl/$v" "capsulectl-deal-$v-$plat")
-  book=$(release evidencebook "capsulectl/$v" "capsulectl-book-$v-$plat")
+  local ce ctl deal book bin cli_sha eb_sha
+  cli_sha=$(main_sha capsule-cli)
+  eb_sha=$(main_sha evidencebook)
+  ce=$(engine "$(main_sha capsule-engine)")
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
+  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  book=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-deal=$deal" "capsulectl-book=$book")
   bin=$(mktemp -d "$tmp/tau2-bin.XXXX")
   ln -sf "$ctl" "$bin/capsulectl"
