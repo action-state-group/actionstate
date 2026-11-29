@@ -483,7 +483,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
   it("a check capsulectl ran but withheld for this copy is marked not run, and the summary does not say every test passed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, interval_coverage: { status: "withheld", findings: ["selection_not_checkable"] } } } });
     expect(q(host.L0, '[data-trust-row="interval_coverage"]').getAttribute("data-check-state")).toBe("not_checked");
-    expect(q(host.L0, '[data-trust-row="interval_coverage"]').textContent).toContain("not run on this copy");
+    expect(q(host.L0, '[data-trust-row="interval_coverage"]').textContent).toContain("not checked here: the verifier did not run this test on this copy");
     expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("partial");
   });
 
@@ -710,7 +710,7 @@ describe("#461: who and what, and capsulectl said once", () => {
     for (const assurance of [{ checks: null }, { checks: null, counterparty_half: null, ...witnessed }]) {
       const { host } = await draw(bundleOf(SELLER, asKeep), { assurance });
       expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("some");
-      expect(q(host.L0, "[data-proof]").textContent).toBe("These are the only answers the verifier gave this page; a test marked – was not among them. Download the proof file and check it yourself.");
+      expect(q(host.L0, "[data-proof]").textContent).toBe("These are the only answers the verifier gave this page; a test marked ○ was not among them. Download the proof file and check it yourself.");
     }
     const nothing = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
     expect(q(nothing.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("none");
@@ -1135,6 +1135,9 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     const open = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } } });
     expect(open.host.L0.querySelectorAll("[data-failure-cause]")).toHaveLength(0);
     expect(q(open.host.L0, '[data-trust-row="checkpoint"]').getAttribute("data-check-state")).toBe("not_checked");
+    // The row says why in the card's words, and not the state twice (Sherlock2, #661).
+    expect(q(open.host.L0, '[data-trust-row="checkpoint"]').textContent).toContain("not checked here: the verifier did not run this test on this copy");
+    expect(q(open.host.L0, '[data-trust-row="checkpoint"] .cv-rcpt-sr')).toBeNull();
     const witness = await draw(bundleOf(SELLER, asKeep), { assurance: { book_witnessed: { status: "failed" } } });
     expect([...witness.host.L0.querySelectorAll("[data-failure-cause]")].map((e) => e.getAttribute("data-failure-cause"))).toEqual(["witness"]);
   });

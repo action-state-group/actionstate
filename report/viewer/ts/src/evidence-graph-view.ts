@@ -4213,13 +4213,21 @@ function reportedRows(
       ? value
       : undefined;
   const ranHere = new Set<string>(lists.page as readonly string[]);
-  const say = (name: string, label: string, status: ReportedRow["status"]) =>
-    receiptWord(
-      Object.hasOwn(SAME_CHECK, name) && ranHere.has(SAME_CHECK[name]!)
-        ? "receipt_page.check.reported.also"
-        : "receipt_page.check.reported",
-      { check: label, status: receiptWord(`deal.proof.status.${status}`) },
-    );
+  // A test the verifier did not run reads "not checked here: <reason>" (Sherlock2, #661), the card's words, so it has its
+  // own sentence instead of a status word before "as the verifier reported it".
+  const say = (name: string, label: string, status: ReportedRow["status"]) => {
+    const also =
+      Object.hasOwn(SAME_CHECK, name) && ranHere.has(SAME_CHECK[name]!);
+    const base = also
+      ? "receipt_page.check.reported.also"
+      : "receipt_page.check.reported";
+    return status === "withheld"
+      ? receiptWord(`${base}.withheld`, { check: label })
+      : receiptWord(base, {
+          check: label,
+          status: receiptWord(`deal.proof.status.${status}`),
+        });
+  };
   for (const name of REPORTED_CHECKS) {
     if (name === "witnesses") continue;
     const status = statusOf(reading.checks?.[name]?.status);

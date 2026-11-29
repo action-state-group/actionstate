@@ -89,7 +89,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     );
     // A test the page does not run says so.
     expect(rows[5]!.textContent).toBe(
-      "Witness time stamp: not run on this copy, as the verifier reported it. This page did not run this check.",
+      "Witness time stamp: not checked here: the verifier did not run this test on this copy.",
     );
     // The module draws no list of its own: its panel cites the core's.
     expect(root.querySelector(".cv-rcpt-proof")).toBeNull();
@@ -112,6 +112,20 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       root.querySelector("[data-checked] > summary, [data-checked] > h4")
         ?.textContent,
     ).toContain(summary!);
+  });
+
+  it("a withheld answer for a test this page also ran says so without claiming it was not checked (Sherlock2, #661)", async () => {
+    const report = json("keep-copy.verify.json");
+    (report["producer_signatures"] as Obj)["status"] = "withheld";
+    const root = await page("keep-copy", report);
+    const rows = [
+      ...core(root).querySelectorAll<HTMLElement>(
+        '[data-checks="capsulectl"] li',
+      ),
+    ];
+    expect(rows[0]!.textContent).toBe(
+      "Signed by the agent's device: the verifier did not run this test on this copy. This page ran this check itself, in the list above.",
+    );
   });
 
   it("the module's link opens the core's list", async () => {

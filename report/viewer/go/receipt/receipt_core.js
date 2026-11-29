@@ -5609,7 +5609,8 @@
     // Beside the page core the one witness line is the core's, and this row cites it (#489).
     if (this.core && stamp.state !== "not_checked") witnessText = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessText]);
     out.push({ key: "witnesses", by: "capsulectl", stamp: "time_stamped", detail: stamp.state, badge: "witnessed", state: stampState, text: witnessText,
-      note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note") });
+      note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note"),
+      stated: stamp.state === "open" });
     var counter = this.countersigned(model);
     // The page checks a countersignature itself (its runtime classifies it, #456), so Countersigned is the one stamp that
     // fills as a disc (#481); a copy that covers only some of the records is a ring, never a fill: reported.
@@ -5622,12 +5623,12 @@
     var recorded = this.recordedState(model);
     // The checkpoint is a row of the list, no longer a stamp (#481 dropped the RECORDED stamp): the proof label, and the
     // steps it covers where it covers only some.
-    out.push({ key: "checkpoint", by: "capsulectl", badge: null, state: recorded.state === "filled" || recorded.state === "partial" ? "reported" : recorded.state === "failed" ? "failed" : "not_checked", text: w("deal.proof.checkpoint"), note: recorded.state === "partial" ? w("deal.check.checkpoint.partial", { k: recorded.k, n: recorded.n }) : null });
+    out.push({ key: "checkpoint", by: "capsulectl", badge: null, state: recorded.state === "filled" || recorded.state === "partial" ? "reported" : recorded.state === "failed" ? "failed" : "not_checked", text: w("deal.proof.checkpoint"), note: recorded.state === "partial" ? w("deal.check.checkpoint.partial", { k: recorded.k, n: recorded.n }) : recorded.state === "open" ? w("deal.proof.status.withheld") : null, stated: recorded.state === "open" });
     var checks = model.checks;
     PROOF_ROWS.forEach(function (name) {
       if (name === "checkpoint") return;
       var status = checks !== null && own(checks, name) ? checks[name].status : null;
-      out.push({ key: name, by: "capsulectl", badge: null, state: stateOf(status), text: w("deal.proof." + name), note: status === "withheld" ? w("deal.proof.status.withheld") : null });
+      out.push({ key: name, by: "capsulectl", badge: null, state: stateOf(status), text: w("deal.proof." + name), note: status === "withheld" ? w("deal.proof.status.withheld") : null, stated: status === "withheld" });
     });
     return out;
   };
@@ -5662,7 +5663,8 @@
       var parts = [
         d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
-          srWord("deal.trust.state." + c.state),
+          // A row that gives its reason says "not checked here" itself (Sherlock2, #631, #661): the hidden state word would say it twice.
+          c.stated ? "" : srWord("deal.trust.state." + c.state),
           d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.text]),
         ].concat(c.note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.note])] : [])),
       ];

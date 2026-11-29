@@ -198,8 +198,8 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
       ],
       [
         "withheld",
-        "Witness time stamp from Example Witness: not in this copy",
-        "Witness time stamp from Example Witness: not in this copy",
+        "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
+        "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
         "The verifier found no time-stamp for your own book from the witness.",
       ],
     ];
