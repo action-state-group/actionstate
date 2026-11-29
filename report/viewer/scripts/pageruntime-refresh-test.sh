@@ -28,7 +28,10 @@ trap 'rm -rf "$work"' EXIT
 fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
 
 head="$(git -C "$root" rev-parse HEAD)"
-git clone --quiet --bare "$root" "$work/origin.git"
+# --no-local: a local clone copies the source's object directory, multi-pack-index
+# included, and that index does not list the packs the test then pushes (#663).
+# A transport clone builds its own packs and no index.
+git clone --quiet --bare --no-local "$root" "$work/origin.git"
 git -C "$work/origin.git" update-ref refs/heads/main "$head"
 # The clone copies this repository's branches; when the test runs on the refresh
 # branch itself that includes bot/pageruntime-refresh, which
