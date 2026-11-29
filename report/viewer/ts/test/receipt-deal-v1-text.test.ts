@@ -19,7 +19,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CARRIERS,
   FIXTURES,
@@ -38,6 +38,7 @@ export const TAG_ATTRIBUTES = [
   "data-derive",
   "data-case",
   "data-where",
+  "data-utc-pair",
 ];
 
 type Place = { at: string; text: string; attrs?: Record<string, string> };
@@ -113,6 +114,16 @@ const GOLDEN = resolve(
 );
 
 describe("the x-deal-v1 receipt pages say what they said before the source tags", () => {
+  // A deadline carries its UTC time in brackets only for a reader whose zone is not UTC (#564), so the golden is
+  // drawn in a fixed zone that is not, and holds on a UTC runner too.
+  const zone = process.env["TZ"];
+  beforeAll(() => {
+    process.env["TZ"] = "America/Chicago";
+  });
+  afterAll(() => {
+    if (zone === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = zone;
+  });
   it("draws the same text, place by place, on every fixture and carrier", async () => {
     const pages: Record<string, Place[][]> = {};
     for (const fixture of FIXTURES) {

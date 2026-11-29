@@ -1344,12 +1344,12 @@ var EvidenceGraph = (() => {
     encoders[Type.float.major] = encodeFloat;
     return encoders;
   }
-  function objectToTokens(obj4, options = {}, refStack) {
-    const typ = is(obj4);
+  function objectToTokens(obj5, options = {}, refStack) {
+    const typ = is(obj5);
     const customTypeEncoder = options && options.typeEncoders && /** @type {OptionalTypeEncoder} */
     options.typeEncoders[typ] || typeEncoders[typ];
     if (typeof customTypeEncoder === "function") {
-      const tokens = customTypeEncoder(obj4, typ, options, refStack);
+      const tokens = customTypeEncoder(obj5, typ, options, refStack);
       if (tokens != null) {
         return tokens;
       }
@@ -1358,7 +1358,7 @@ var EvidenceGraph = (() => {
     if (!typeEncoder) {
       throw new Error(`${encodeErrPrefix} unsupported type: ${typ}`);
     }
-    return typeEncoder(obj4, typ, options, refStack);
+    return typeEncoder(obj5, typ, options, refStack);
   }
   function sortMapEntries(entries, options) {
     const mapSorter2 = (
@@ -1605,18 +1605,18 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @param {Reference|undefined} parent
          */
-        constructor(obj4, parent2) {
-          this.obj = obj4;
+        constructor(obj5, parent2) {
+          this.obj = obj5;
           this.parent = parent2;
         }
         /**
          * @param {object|any[]} obj
          * @returns {boolean}
          */
-        includes(obj4) {
+        includes(obj5) {
           let p = this;
           do {
-            if (p.obj === obj4) {
+            if (p.obj === obj5) {
               return true;
             }
           } while (p = p.parent);
@@ -1627,11 +1627,11 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @returns {Reference}
          */
-        static createCheck(stack, obj4) {
-          if (stack && stack.includes(obj4)) {
+        static createCheck(stack, obj5) {
+          if (stack && stack.includes(obj5)) {
             throw new Error(`${encodeErrPrefix} object contains circular references`);
           }
-          return new _Ref(obj4, stack);
+          return new _Ref(obj5, stack);
         }
       };
       simpleTokens = {
@@ -1650,13 +1650,13 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        number(obj4, _typ, _options, _refStack) {
-          if (!Number.isInteger(obj4) || !Number.isSafeInteger(obj4)) {
-            return new Token(Type.float, obj4);
-          } else if (obj4 >= 0) {
-            return new Token(Type.uint, obj4);
+        number(obj5, _typ, _options, _refStack) {
+          if (!Number.isInteger(obj5) || !Number.isSafeInteger(obj5)) {
+            return new Token(Type.float, obj5);
+          } else if (obj5 >= 0) {
+            return new Token(Type.uint, obj5);
           } else {
-            return new Token(Type.negint, obj4);
+            return new Token(Type.negint, obj5);
           }
         },
         /**
@@ -1666,11 +1666,11 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        bigint(obj4, _typ, _options, _refStack) {
-          if (obj4 >= BigInt(0)) {
-            return new Token(Type.uint, obj4);
+        bigint(obj5, _typ, _options, _refStack) {
+          if (obj5 >= BigInt(0)) {
+            return new Token(Type.uint, obj5);
           } else {
-            return new Token(Type.negint, obj4);
+            return new Token(Type.negint, obj5);
           }
         },
         /**
@@ -1680,8 +1680,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Uint8Array(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, obj4);
+        Uint8Array(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, obj5);
         },
         /**
          * @param {any} obj
@@ -1690,8 +1690,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        string(obj4, _typ, _options, _refStack) {
-          return new Token(Type.string, obj4);
+        string(obj5, _typ, _options, _refStack) {
+          return new Token(Type.string, obj5);
         },
         /**
          * @param {any} obj
@@ -1700,8 +1700,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        boolean(obj4, _typ, _options, _refStack) {
-          return obj4 ? simpleTokens.true : simpleTokens.false;
+        boolean(obj5, _typ, _options, _refStack) {
+          return obj5 ? simpleTokens.true : simpleTokens.false;
         },
         /**
          * @param {any} _obj
@@ -1730,8 +1730,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        ArrayBuffer(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj4));
+        ArrayBuffer(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj5));
         },
         /**
          * @param {any} obj
@@ -1740,8 +1740,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        DataView(obj4, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj4.buffer, obj4.byteOffset, obj4.byteLength));
+        DataView(obj5, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj5.buffer, obj5.byteOffset, obj5.byteLength));
         },
         /**
          * @param {any} obj
@@ -1750,23 +1750,23 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Array(obj4, _typ, options, refStack) {
-          if (!obj4.length) {
+        Array(obj5, _typ, options, refStack) {
+          if (!obj5.length) {
             if (options.addBreakTokens === true) {
               return [simpleTokens.emptyArray, new Token(Type.break)];
             }
             return simpleTokens.emptyArray;
           }
-          refStack = Ref.createCheck(refStack, obj4);
+          refStack = Ref.createCheck(refStack, obj5);
           const entries = [];
           let i = 0;
-          for (const e of obj4) {
+          for (const e of obj5) {
             entries[i++] = objectToTokens(e, options, refStack);
           }
           if (options.addBreakTokens) {
-            return [new Token(Type.array, obj4.length), entries, new Token(Type.break)];
+            return [new Token(Type.array, obj5.length), entries, new Token(Type.break)];
           }
-          return [new Token(Type.array, obj4.length), entries];
+          return [new Token(Type.array, obj5.length), entries];
         },
         /**
          * @param {any} obj
@@ -1775,18 +1775,18 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Object(obj4, typ, options, refStack) {
+        Object(obj5, typ, options, refStack) {
           const isMap = typ !== "Object";
-          const keys2 = isMap ? obj4.keys() : Object.keys(obj4);
-          const maxLength = isMap ? obj4.size : keys2.length;
+          const keys2 = isMap ? obj5.keys() : Object.keys(obj5);
+          const maxLength = isMap ? obj5.size : keys2.length;
           let entries;
           if (maxLength) {
             entries = new Array(maxLength);
-            refStack = Ref.createCheck(refStack, obj4);
+            refStack = Ref.createCheck(refStack, obj5);
             const skipUndefined = !isMap && options.ignoreUndefinedProperties;
             let i = 0;
             for (const key of keys2) {
-              const value = isMap ? obj4.get(key) : obj4[key];
+              const value = isMap ? obj5.get(key) : obj5[key];
               if (skipUndefined && value === void 0) {
                 continue;
               }
@@ -1822,10 +1822,10 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Tagged(obj4, _typ, options, refStack) {
+        Tagged(obj5, _typ, options, refStack) {
           return [
-            new Token(Type.tag, obj4.tag),
-            objectToTokens(obj4.value, options, refStack)
+            new Token(Type.tag, obj5.tag),
+            objectToTokens(obj5.value, options, refStack)
           ];
         }
       };
@@ -1870,7 +1870,7 @@ var EvidenceGraph = (() => {
   function tokenToMap(token, tokeniser, options) {
     const useMaps = options.useMaps === true;
     const rejectDuplicateMapKeys = options.rejectDuplicateMapKeys === true;
-    const obj4 = useMaps ? void 0 : {};
+    const obj5 = useMaps ? void 0 : {};
     const m = useMaps ? /* @__PURE__ */ new Map() : void 0;
     for (let i = 0; i < token.value; i++) {
       const key = tokensToObject(tokeniser, options);
@@ -1887,7 +1887,7 @@ var EvidenceGraph = (() => {
         throw new Error(`${decodeErrPrefix} non-string keys not supported (got ${typeof key})`);
       }
       if (rejectDuplicateMapKeys) {
-        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj4, key)) {
+        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj5, key)) {
           throw new Error(`${decodeErrPrefix} found repeat map key "${key}"`);
         }
       }
@@ -1898,12 +1898,12 @@ var EvidenceGraph = (() => {
       if (useMaps) {
         m.set(key, value);
       } else if (key === "__proto__") {
-        Object.defineProperty(obj4, key, { value, configurable: true, enumerable: true, writable: true });
+        Object.defineProperty(obj5, key, { value, configurable: true, enumerable: true, writable: true });
       } else {
-        obj4[key] = value;
+        obj5[key] = value;
       }
     }
-    return useMaps ? m : obj4;
+    return useMaps ? m : obj5;
   }
   function* tokenToMapEntries(token, tokeniser, options) {
     for (let i = 0; i < token.value; i++) {
@@ -14093,8 +14093,13 @@ ${body}
     if (!v1) return dealV0Reading(context, r, extensions2.map(obj3));
     const entry = extensions2.map(obj3).find((e) => e["kind"] === DEAL_V12 && e["report"] === "standalone");
     if (entry === void 0) return null;
-    if (entry["status"] !== "pass") return { kind: "fail", why: "report" };
     const halfStatus = obj3(entry["counterparty_half"])["status"];
+    if (entry["status"] !== "pass")
+      return {
+        kind: "fail",
+        why: "report",
+        ...typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {}
+      };
     const pass2 = {
       kind: "pass",
       ...typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {},
@@ -18873,7 +18878,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("c1ae3291f7140ec883e55141ea023571b672d1f2");
+    return commitPrefix("de05ae773a41af7d04cd77ddcf9a3933f8b9838e");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27657,28 +27662,28 @@ ${pad.repeat(depth)}`;
   var COMPLIANCE_KEY_V1 = "eu-ai-act-compliance/v1";
   var COMPLIANCE_KEY_V2 = "eu-ai-act-obligations-report/v2";
   function readFinding(value, key) {
-    const obj4 = object12(value);
-    const id = str2(obj4?.id);
-    const ownerDue = str2(obj4?.owner_due);
+    const obj5 = object12(value);
+    const id = str2(obj5?.id);
+    const ownerDue = str2(obj5?.owner_due);
     if (key === COMPLIANCE_KEY_V2) {
-      const observed = str2(obj4?.observed);
+      const observed = str2(obj5?.observed);
       if (id === void 0 || observed === void 0 || ownerDue === void 0)
         return void 0;
       return { id, observed, ownerDue };
     }
-    const severity = str2(obj4?.severity);
-    const recommendation = str2(obj4?.recommendation);
+    const severity = str2(obj5?.severity);
+    const recommendation = str2(obj5?.recommendation);
     if (id === void 0 || severity === void 0 || recommendation === void 0 || ownerDue === void 0)
       return void 0;
     return { id, severity, recommendation, ownerDue };
   }
   function readRow(value, key) {
-    const obj4 = object12(value);
-    const criterionId = str2(obj4?.criterion_id);
-    const name = str2(obj4?.name);
+    const obj5 = object12(value);
+    const criterionId = str2(obj5?.criterion_id);
+    const name = str2(obj5?.name);
     if (criterionId === void 0 || name === void 0) return void 0;
-    const notEvaluableNote = str2(obj4?.not_evaluable_note);
-    const finding = obj4?.finding === void 0 ? void 0 : readFinding(obj4.finding, key);
+    const notEvaluableNote = str2(obj5?.not_evaluable_note);
+    const finding = obj5?.finding === void 0 ? void 0 : readFinding(obj5.finding, key);
     return {
       criterionId,
       name,
@@ -27687,23 +27692,23 @@ ${pad.repeat(depth)}`;
     };
   }
   function readApplicability(value) {
-    const obj4 = object12(value);
-    const status3 = obj4?.status === "in_force" || obj4?.status === "future" ? obj4.status : void 0;
-    const note = str2(obj4?.note);
+    const obj5 = object12(value);
+    const status3 = obj5?.status === "in_force" || obj5?.status === "future" ? obj5.status : void 0;
+    const note = str2(obj5?.note);
     if (status3 === void 0 || note === void 0) return void 0;
     return { status: status3, note };
   }
   function readObligation(value, extension) {
-    const obj4 = object12(value);
-    const key = str2(obj4?.key);
-    const article = str2(obj4?.article);
-    const title = str2(obj4?.title);
-    const plain2 = str2(obj4?.plain);
-    const method = str2(obj4?.method);
-    const applicability = readApplicability(obj4?.applicability);
+    const obj5 = object12(value);
+    const key = str2(obj5?.key);
+    const article = str2(obj5?.article);
+    const title = str2(obj5?.title);
+    const plain2 = str2(obj5?.plain);
+    const method = str2(obj5?.method);
+    const applicability = readApplicability(obj5?.applicability);
     if (key === void 0 || article === void 0 || title === void 0 || plain2 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
-    const rows = Array.isArray(obj4?.rows) ? obj4.rows.flatMap((r) => {
+    const rows = Array.isArray(obj5?.rows) ? obj5.rows.flatMap((r) => {
       const row2 = readRow(r, extension);
       return row2 === void 0 ? [] : [row2];
     }) : [];
@@ -27712,18 +27717,18 @@ ${pad.repeat(depth)}`;
       article,
       title,
       plain: plain2,
-      judgedTerms: strArray(obj4?.judged_terms),
+      judgedTerms: strArray(obj5?.judged_terms),
       applicability,
       method,
       rows
     };
   }
   function readQualityProtocol(value) {
-    const obj4 = object12(value);
-    if (obj4 === void 0) return void 0;
-    const protocol = str2(obj4.protocol);
-    const cadence = str2(obj4.cadence);
-    const note = str2(obj4.note);
+    const obj5 = object12(value);
+    if (obj5 === void 0) return void 0;
+    const protocol = str2(obj5.protocol);
+    const cadence = str2(obj5.cadence);
+    const note = str2(obj5.note);
     if (protocol === void 0 && cadence === void 0 && note === void 0)
       return void 0;
     return {
@@ -28109,6 +28114,57 @@ ${pad.repeat(depth)}`;
     return new Set(
       [...applied].filter((id) => !isAlias(id))
     );
+  }
+
+  // src/deal-failure-notice.ts
+  var DEAL_FAILURE_WORDS = Object.freeze({
+    headline: "This record can't be trusted",
+    changed: "A step was changed after it was sealed.",
+    missing: "A step is missing from the log.",
+    unclear: "The steps don't line up: one may be missing or changed.",
+    next: "Ask for the file again and open it here."
+  });
+  var obj4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
+  function isDealReceipt(bundle) {
+    return "x-deal-v1" in obj4(obj4(bundle)["extensions"]);
+  }
+  function dealHolderRole(bundle) {
+    const agreement = obj4(
+      obj4(obj4(obj4(bundle)["extensions"])["x-deal-v1"])["book"]
+    )["agreement"];
+    const role = obj4(obj4(obj4(agreement)["payload"])["body"])["role"];
+    return role === "buyer" || role === "seller" ? role : null;
+  }
+  function otherCheck(words) {
+    const w = words.replace(/\.$/, "");
+    return `A check failed: ${w.charAt(0).toLowerCase()}${w.slice(1)}.`;
+  }
+  function dealFailureCauses(input) {
+    const failed3 = new Set(input.failed);
+    const out = [];
+    if (failed3.has("record-digests") || failed3.has("producer-signatures"))
+      out.push(DEAL_FAILURE_WORDS.changed);
+    else if (failed3.has("range")) out.push(DEAL_FAILURE_WORDS.missing);
+    else if (failed3.has("closure") || failed3.has("membership") || failed3.has("disclosures"))
+      out.push(DEAL_FAILURE_WORDS.unclear);
+    if (input.halfFailed) {
+      const side = input.role === "buyer" ? "The seller's" : input.role === "seller" ? "The buyer's" : "The other side's";
+      out.push(`${side} signed agreement didn't verify.`);
+    }
+    const named = /* @__PURE__ */ new Set([
+      "record-digests",
+      "producer-signatures",
+      "range",
+      "closure",
+      "membership",
+      // A record that is changed or gone no longer matches the digest a disclosed value committed to.
+      "disclosures"
+    ]);
+    for (const id of input.failed)
+      if (!named.has(id)) out.push(otherCheck(input.words(id)));
+    if (out.length === 0 && input.reportFailedOther)
+      out.push("The verifier did not pass this file.");
+    return out;
   }
 
   // src/evidence-graph-view.ts
@@ -28740,9 +28796,12 @@ ${pad.repeat(depth)}`;
     host.append(table3);
   }
   var REPORTED_BY_CAPSULECTL = "Reported by the verifier";
-  var isCapsulectlReading = (f) => f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
+  var isCapsulectlReading = (f) => f === "verifier" || f === "half" || f === "verdict" || f === "deal" || f === "countersign";
   var STANDALONE_REPORT_FAILED = {
     verifier: "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
+    // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the
+    // page never says the deal report failed when the agreement did.
+    half: "Didn't verify: capsulectl deal verify reported that the other side's signed agreement carried in this copy does not verify.",
     // An x-deal-v0 copy (CV3b): capsulectl's x-deal-v0 entry did not pass, in
     // whatever form the copy carries its report.
     deal: "Didn't verify: capsulectl deal verify reported that this deal's records did not pass.",
@@ -30555,7 +30614,7 @@ ${pad.repeat(depth)}`;
     const { bundle, verification } = context;
     const reportFailed = bundleVerified(verification) ? [
       ...reading?.kind === "fail" ? [
-        reading.why === "report" ? "verifier" : reading.why === "verdict" ? "verdict" : reading.why
+        reading.why === "report" ? reading.counterpartyHalf === "failed" ? "half" : "verifier" : reading.why === "verdict" ? "verdict" : reading.why
       ] : [],
       ...await dealStandaloneReportFailures(bundle) ?? []
     ] : [];
@@ -30927,6 +30986,43 @@ ${pad.repeat(depth)}`;
       const note = element6("p", PRESENTATION_REFUSALS[refusal]);
       note.dataset.refusal = refusal;
       notice(note);
+    }
+    if (!verified && isDealReceipt(bundle)) {
+      const checks = buildVerificationPageModel(
+        bundle,
+        context.verification,
+        aacInterpreters(/* @__PURE__ */ new Set()),
+        {
+          stamps,
+          citedSigners: false,
+          ...context.strict === void 0 ? {} : { strict: context.strict }
+        }
+      ).checkLists;
+      const causes = dealFailureCauses({
+        failed: checks.failed,
+        halfFailed: reading?.kind === "fail" && reading.why === "report" && reading.counterpartyHalf === "failed",
+        reportFailedOther: reportFailed.length > 0,
+        role: dealHolderRole(bundle),
+        words: (id) => verificationCheckWords(
+          id,
+          "failed",
+          checks
+        )
+      });
+      const box = element6("section");
+      box.dataset.dealFailure = "";
+      const headline = element6("h2", DEAL_FAILURE_WORDS.headline);
+      headline.dataset.dealFailureHeadline = "";
+      box.append(headline);
+      for (const cause of causes) {
+        const line = element6("p", cause);
+        line.dataset.dealFailureCause = "";
+        box.append(line);
+      }
+      const next = element6("p", DEAL_FAILURE_WORDS.next);
+      next.dataset.dealFailureNext = "";
+      box.append(next);
+      root.insertBefore(box, root.firstChild);
     }
     const applied = /* @__PURE__ */ new Set([
       "presentation-header",
@@ -31395,10 +31491,30 @@ ${pad.repeat(depth)}`;
       "check.second_signature": "A second party signed this record",
       "check.deal_report": "Each deal was read with its own report, which writes nothing",
       refused: "This page can't show this history: {reasons}",
-      "card.title.owner": "Your History",
-      "card.title.recipient": "{name}'s History",
-      "card.tag.private": "Private: your copy",
-      "card.tag.shared": "Shared copy",
+      "card.title": "History",
+      "card.title.named": "History \xB7 {name}",
+      "card.tag.private": "\u{1F512} Your private copy",
+      "card.tag.shared": "Copy made for you",
+      "card.asof.owner": "Your copy as of",
+      "card.asof.shared": "This copy as of",
+      "card.asof.newer": "A newer copy may show more.",
+      "card.trust.as_offered.sample": "Outcomes not shown here",
+      "card.trust.heading": "How you can trust this history",
+      "card.tile.counted": "Deals counted",
+      "card.tile.held": "Met",
+      "card.tile.did_not_hold": "Not met",
+      "card.tile.undecided": "Not final yet",
+      "card.tile.sample.one": "sample deal, not counted above",
+      "card.tile.sample.other": "sample deals, not counted above",
+      "card.counts.sample_unsplit": "Outcome counts not shown: this history includes sample deals.",
+      "card.proof.badge.signed": "Both sides signed the agreement, not its outcome",
+      "card.proof.badge.countersigned": "Countersigned: another key also signed these records. Its row says whether it is independent of the sides.",
+      "card.badge.signed": "Both sides signed",
+      "card.badge.witnessed": "Witnessed",
+      "card.badge.countersigned": "Countersigned",
+      "card.badge.state.reported": "\u25D0 reported, not checked here",
+      "card.badge.state.fail": "\u2717 failed",
+      "card.badge.state.not_checked": "\u25CB not checked here",
       "card.download": "Download card",
       "card.counts.none": "No deals yet.",
       "card.counts.one": "1 deal",
@@ -31412,8 +31528,6 @@ ${pad.repeat(depth)}`;
       "card.reported": "As {name} reported.",
       "card.waiting.one": "1 more deal not counted yet: waiting for a time-stamp.",
       "card.waiting.other": "{n} more deals not counted yet: waiting for a time-stamp.",
-      "card.sample.one": "1 of these deals is sample history.",
-      "card.sample.other": "{n} of these deals are sample history.",
       "card.as_of.before": "Counted as of ",
       "card.as_of.after": ".",
       "card.rows.heading": "Your deals, newest first",
@@ -31438,12 +31552,15 @@ ${pad.repeat(depth)}`;
       "card.row.outcome.undecided": "Not final yet",
       "card.row.amount.band": "{amount} or more (value band)",
       "card.row.agreed": "Agreed",
+      "card.row.not_counted": "Not counted.",
       "card.row.both_halves": "Their signed agreement is in your records.",
       "card.row.receipt": "Open this deal's receipt",
       "card.status.not_reached": "never came due",
       "card.status.not_due": "not due yet",
       "card.status.no_statement": "no statement",
       "card.status.waiting": "waiting for the other side",
+      "card.status.waiting.met": "One side says met. The other side hasn't answered yet.",
+      "card.status.waiting.not_met": "One side says not met. The other side hasn't answered yet.",
       "card.status.uncontested": "met, not contested",
       "card.status.agreed_so_far": "both say the same so far",
       "card.status.agreed": "both say the same",
@@ -31477,6 +31594,7 @@ ${pad.repeat(depth)}`;
       "card.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
       "card.proof.lede.failed": "No. The verifier reported a test that failed.",
       "card.proof.status.pass": "passed",
+      "card.proof.status.reported": "reported by the verifier, not checked here",
       "card.proof.status.fail": "failed",
       "card.proof.status.withheld": "not run on this copy",
       "card.proof.status.absent": "not in this copy",
@@ -31625,6 +31743,778 @@ ${pad.repeat(depth)}`;
         );
       return value;
     });
+  }
+
+  // src/standard-history-card.ts
+  var STANDARD_HISTORY_EXTENSION = "x-standard-history/v0";
+  var BLOCK_MEMBERS = ["policy", "as_of", "deals", "card_statements"];
+  var AS_OF_WITNESS = ["checkpoint", "receipts"];
+  var DERIVATION = "standard_history/1";
+  var DERIVATION_2 = "standard_history/2";
+  var DERIVATION_3 = "standard_history/3";
+  var DERIVATION_4 = "standard_history/4";
+  function shelf(d) {
+    return d === DERIVATION_3 || d === DERIVATION_4;
+  }
+  var CARD_PROPERTIES = [
+    "card_form",
+    "counts_integral",
+    "denominator",
+    "window_from_policy",
+    "as_of",
+    "counts_recompute"
+  ];
+  var COUNTERPARTY_CLASSES = ["person_agent", "business_agent", "shop_preauth"];
+  var NOT_COUNTED = "shop_preauth";
+  var HOLDER_KINDS = ["person", "node"];
+  var CONTROLLER_CLASSES = {
+    person: "person_declared",
+    node: "node_declared"
+  };
+  var ROLES2 = ["provided", "bought"];
+  var OUTCOMES = ["held", "did_not_hold", "undecided"];
+  var HAPPENED = ["stamped_by_both", "receipt_only", "no_record"];
+  var SIDES = ["raised", "received"];
+  var DISPUTE_OUTCOMES = [
+    "open",
+    "for",
+    "against",
+    "split",
+    "no_finding",
+    "withdrawn"
+  ];
+  var FORUMS = ["auto", "network", "rail", "external"];
+  var NOT_COUNTED_3 = ["shop_preauth", "no_witness_time"];
+  var ROW_STATUSES = [
+    "not_reached",
+    "not_due",
+    "no_statement",
+    "waiting",
+    "uncontested",
+    "agreed_so_far",
+    "agreed",
+    "in_disagreement",
+    "in_dispute",
+    "ruled"
+  ];
+  var VALUED = ["waiting", "uncontested", "agreed_so_far", "agreed", "ruled"];
+  var ROW_VALUES = ["met", "not_met"];
+  var REMEDIES = ["none", "due", "made", "not_honoured"];
+  var UNRULED_REMEDIES = ["none", "made"];
+  var UNMET_STATUSES = ["agreed_so_far", "agreed", "uncontested"];
+  var OWED_BY = ["holder", "counterparty"];
+  var ENTRY_MEMBERS_3 = [
+    "deal",
+    "agreed_at",
+    "counterparty_class",
+    "left_out",
+    "role",
+    "amount",
+    "rows",
+    "happened",
+    "disputes"
+  ];
+  var ENTRY_MEMBERS_4 = [
+    "deal",
+    "agreed_at",
+    "counterparty_class",
+    "no_witness_time",
+    "role",
+    "amount",
+    "rows",
+    "happened",
+    "disputes"
+  ];
+  var ROW_MEMBERS = ["owed_by", "status", "value", "remedy", "local"];
+  var BASE_TALLIES = [
+    ["in_window", ["counted", "not_counted"]],
+    ["class_missing", ["count"]],
+    ["outcomes", OUTCOMES],
+    ["roles", ROLES2],
+    ["happened", HAPPENED]
+  ];
+  function talliesOf(derivation) {
+    if (!shelf(derivation)) return BASE_TALLIES;
+    const rest = [
+      ["remedied", ["count"]],
+      ["not_honoured", ["count"]],
+      ["local_times", ["count"]]
+    ];
+    return BASE_TALLIES.concat(
+      derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
+      rest
+    );
+  }
+  function membersOf(derivation) {
+    const base = [
+      "derivation",
+      "holder_kind",
+      "controller_class",
+      "anchor",
+      "since",
+      "window",
+      "policy",
+      "bands",
+      "disputes"
+    ].concat(BASE_TALLIES.map((t) => t[0]));
+    if (derivation === DERIVATION) return base;
+    if (derivation === DERIVATION_4)
+      return base.concat([
+        "unpriced",
+        "coverage_start",
+        "remedied",
+        "not_honoured",
+        "local_times"
+      ]);
+    return derivation === DERIVATION_3 ? base.concat([
+      "unpriced",
+      "coverage_start",
+      "not_counted",
+      "remedied",
+      "not_honoured",
+      "local_times"
+    ]) : base.concat(["unpriced"]);
+  }
+  var BAND_KEYS = ["currency", "decade"];
+  var MAX_COUNT = 9007199254740991;
+  var HEX644 = /^[0-9a-f]{64}$/u;
+  var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
+  var TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/u;
+  var VALUE = /^(?:0|[1-9][0-9]*)$/u;
+  var CURRENCY = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
+  var StandardHistoryInputError = class extends Error {
+    constructor(message) {
+      super(message);
+      this.name = "StandardHistoryInputError";
+    }
+  };
+  var InputError = StandardHistoryInputError;
+  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var isObj7 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var isNumber = (v) => typeof v === "number";
+  var has = (list2, v) => list2.indexOf(v) >= 0;
+  var keys = (o) => Object.keys(o);
+  function sameSet(a, b) {
+    if (a.length !== b.length) return false;
+    return a.every((x) => has(b, x));
+  }
+  function subset(a, b) {
+    return a.every((x) => has(b, x));
+  }
+  function equal2(a, b) {
+    if (Array.isArray(a) || Array.isArray(b))
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => equal2(x, b[i]));
+    if (isObj7(a) || isObj7(b))
+      return isObj7(a) && isObj7(b) && sameSet(keys(a), keys(b)) && keys(a).every((k) => equal2(a[k], b[k]));
+    return a === b;
+  }
+  var DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function daysIn(year, month) {
+    const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+    return month === 2 && leap ? 29 : DAYS[month - 1] ?? 31;
+  }
+  function cardTime(text3) {
+    const m = typeof text3 === "string" ? TIME.exec(text3) : null;
+    if (!m) throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
+    const t = {
+      y: +m[1],
+      mo: +m[2],
+      d: +m[3],
+      h: +m[4],
+      mi: +m[5],
+      s: +m[6]
+    };
+    if (t.y < 1 || t.mo < 1 || t.mo > 12 || t.d < 1 || t.d > daysIn(t.y, t.mo) || t.h > 23 || t.mi > 59 || t.s > 59)
+      throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
+    return t;
+  }
+  var time = cardTime;
+  function timeKey(t) {
+    return [t.y, t.mo, t.d, t.h, t.mi, t.s];
+  }
+  function compare2(a, b) {
+    const x = timeKey(a);
+    const y = timeKey(b);
+    for (let i = 0; i < x.length; i += 1)
+      if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
+  }
+  function windowStart(anchor, months) {
+    const total = anchor.y * 12 + (anchor.mo - 1) - months;
+    const year = Math.floor(total / 12);
+    const month = total - year * 12 + 1;
+    if (year < 1) return null;
+    return {
+      y: year,
+      mo: month,
+      d: Math.min(anchor.d, daysIn(year, month)),
+      h: anchor.h,
+      mi: anchor.mi,
+      s: anchor.s
+    };
+  }
+  function inWindow(agreedAt, window, anchor) {
+    if (compare2(agreedAt, anchor) > 0) return false;
+    if (window.all === true) return true;
+    const start = windowStart(anchor, window.months);
+    return start === null || compare2(agreedAt, start) >= 0;
+  }
+  function dealCounted(deal, derivation, window, anchorTime) {
+    if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
+    if (deal.counterparty_class === NOT_COUNTED) return false;
+    return !(derivation === DERIVATION_3 && own(deal, "left_out"));
+  }
+  function decade(amount) {
+    const value = amount.value;
+    const scale = amount.assetScale;
+    if (typeof value !== "string" || !VALUE.test(value))
+      throw new InputError(
+        `amount value is not an exact integer string: ${JSON.stringify(value)}`
+      );
+    if (!Number.isInteger(scale) || scale < 0 || scale > 255)
+      throw new InputError(
+        `amount assetScale out of range: ${JSON.stringify(scale)}`
+      );
+    return value === "0" ? null : value.length - scale - 1;
+  }
+  function checkRow(ref, row2) {
+    const bad2 = (what) => new InputError(`deal ${ref}: ${what} ${JSON.stringify(row2)}`);
+    if (!isObj7(row2) || !subset(keys(row2), ROW_MEMBERS))
+      throw bad2("malformed row result");
+    if (!has(OWED_BY, row2.owed_by) || !has(ROW_STATUSES, row2.status))
+      throw bad2("malformed row result");
+    if (own(row2, "value") !== has(VALUED, row2.status) || own(row2, "value") && !has(ROW_VALUES, row2.value))
+      throw bad2("row value");
+    const unmet = has(UNMET_STATUSES, row2.status) && row2.value === "not_met";
+    const allowed = row2.status === "ruled" ? REMEDIES : unmet ? UNRULED_REMEDIES : [];
+    if (own(row2, "remedy") !== allowed.length > 0 || own(row2, "remedy") && !has(allowed, row2.remedy))
+      throw bad2("row remedy");
+    if (own(row2, "local") && row2.local !== true) throw bad2("row local");
+  }
+  function checkEntry(deal, derivation) {
+    if (!isObj7(deal)) throw new InputError("a deal entry is not an object");
+    if (typeof deal.deal !== "string" || !deal.deal)
+      throw new InputError("deal entry without a deal reference");
+    const v3 = shelf(derivation);
+    if (v3 && !subset(
+      keys(deal),
+      derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : ENTRY_MEMBERS_4
+    ))
+      throw new InputError(
+        `deal ${deal.deal}: a member a /3 or /4 entry does not have`
+      );
+    time(deal.agreed_at);
+    if (own(deal, "counterparty_class") && !has(COUNTERPARTY_CLASSES, deal.counterparty_class))
+      throw new InputError(
+        `unknown counterparty_class: ${JSON.stringify(deal.counterparty_class)}`
+      );
+    const enums = [
+      ["role", ROLES2],
+      ["happened", HAPPENED]
+    ];
+    if (!v3) enums.push(["outcome", OUTCOMES]);
+    for (const [name, list2] of enums)
+      if (!has(list2, deal[name]))
+        throw new InputError(
+          `deal ${deal.deal}: ${name} ${JSON.stringify(deal[name])}`
+        );
+    if (v3) {
+      if (derivation === DERIVATION_4 && own(deal, "no_witness_time") && deal.no_witness_time !== true)
+        throw new InputError(
+          `deal ${deal.deal}: no_witness_time ${JSON.stringify(deal.no_witness_time)}`
+        );
+      if (own(deal, "left_out") && deal.left_out !== "no_witness_time")
+        throw new InputError(
+          `deal ${deal.deal}: left_out ${JSON.stringify(deal.left_out)}`
+        );
+      if (!Array.isArray(deal.rows) || deal.rows.length === 0)
+        throw new InputError(`deal ${deal.deal}: rows is not a non-empty array`);
+      for (const r of deal.rows) checkRow(deal.deal, r);
+    }
+    if (own(deal, "amount") || derivation === DERIVATION) {
+      const amount = deal.amount;
+      if (!isObj7(amount) || typeof amount.assetCode !== "string" || !CURRENCY.test(amount.assetCode))
+        throw new InputError(`deal ${deal.deal}: amount without an SR assetCode`);
+      decade(amount);
+    }
+    if (!Array.isArray(deal.disputes))
+      throw new InputError(`deal ${deal.deal}: disputes is not an array`);
+    for (const d of deal.disputes)
+      if (!isObj7(d) || !has(SIDES, d.side) || !has(DISPUTE_OUTCOMES, d.outcome) || !has(FORUMS, d.forum))
+        throw new InputError(
+          `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`
+        );
+  }
+  function dealEntryReadable(deal, derivation) {
+    try {
+      checkEntry(deal, shelf(derivation) ? derivation : DERIVATION);
+      return true;
+    } catch (err) {
+      if (err instanceof StandardHistoryInputError) return false;
+      throw err;
+    }
+  }
+  function outcomeOf(rows) {
+    const mine = rows.filter((r) => r.owed_by === "holder");
+    if (mine.some((r) => r.status === "ruled" && r.remedy === "not_honoured"))
+      return { outcome: "did_not_hold", detail: "not_honoured" };
+    const unmet = mine.filter(
+      (r) => (has(UNMET_STATUSES, r.status) || r.status === "ruled") && r.value === "not_met"
+    );
+    const failed3 = {
+      outcome: "did_not_hold",
+      detail: unmet.every((r) => r.remedy === "made") ? "remedied" : null
+    };
+    if (unmet.some((r) => r.status !== "agreed_so_far")) return failed3;
+    if (rows.some(
+      (r) => r.status === "in_disagreement" || r.status === "in_dispute" || r.status === "no_statement" || r.status === "waiting" && r.value === "not_met"
+    ))
+      return { outcome: "undecided", detail: null };
+    if (unmet.length) return failed3;
+    if (rows.some(
+      (r) => has(["not_reached", "not_due", "waiting", "agreed_so_far"], r.status)
+    ))
+      return { outcome: "undecided", detail: null };
+    return { outcome: "held", detail: null };
+  }
+  function zero(parts2) {
+    const t = { of: 0 };
+    for (const p of parts2) t[p] = 0;
+    return t;
+  }
+  function bandOrder(a, b) {
+    if (a.currency !== b.currency) return a.currency < b.currency ? -1 : 1;
+    if (a.decade === null !== (b.decade === null))
+      return a.decade === null ? -1 : 1;
+    const x = a.decade === null ? 0 : a.decade;
+    const y = b.decade === null ? 0 : b.decade;
+    return x === y ? 0 : x < y ? -1 : 1;
+  }
+  function counts(deals, window, anchor, derivation) {
+    const v3 = shelf(derivation);
+    const t = {};
+    for (const [name, parts2] of talliesOf(derivation)) t[name] = zero(parts2);
+    if (derivation !== DERIVATION) t["unpriced"] = zero(OUTCOMES);
+    const bands = {};
+    const order = [];
+    const disputes = {};
+    for (const side of SIDES)
+      disputes[side] = {
+        of: 0,
+        by_outcome: zero(DISPUTE_OUTCOMES),
+        by_forum: zero(FORUMS)
+      };
+    for (const deal of deals) {
+      checkEntry(deal, derivation);
+      if (!inWindow(time(deal.agreed_at), window, anchor)) continue;
+      t["in_window"].of += 1;
+      const shop = deal.counterparty_class === NOT_COUNTED;
+      if (shop || derivation === DERIVATION_3 && own(deal, "left_out")) {
+        t["in_window"].not_counted += 1;
+        if (derivation === DERIVATION_3) {
+          t["not_counted"].of += 1;
+          t["not_counted"][shop ? "shop_preauth" : "no_witness_time"] += 1;
+        }
+        continue;
+      }
+      t["in_window"].counted += 1;
+      t["class_missing"].of += 1;
+      if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
+      let result2 = deal.outcome;
+      if (v3) {
+        const r = outcomeOf(deal.rows);
+        result2 = r.outcome;
+        if (result2 === "did_not_hold")
+          for (const name of ["remedied", "not_honoured"]) {
+            t[name].of += 1;
+            if (r.detail === name) t[name].count += 1;
+          }
+        t["local_times"].of += 1;
+        if (deal.rows.some((x) => x.local === true) || deal.no_witness_time === true)
+          t["local_times"].count += 1;
+      }
+      for (const [name, value] of [
+        ["outcomes", result2],
+        ["roles", deal.role],
+        ["happened", deal.happened]
+      ]) {
+        t[name].of += 1;
+        t[name][value] += 1;
+      }
+      let band;
+      if (!own(deal, "amount")) {
+        band = t["unpriced"];
+      } else {
+        const d = decade(deal.amount);
+        const key = JSON.stringify([deal.amount.assetCode, d]);
+        if (!own(bands, key)) {
+          bands[key] = {
+            currency: deal.amount.assetCode,
+            decade: d,
+            of: 0,
+            held: 0,
+            did_not_hold: 0,
+            undecided: 0
+          };
+          order.push(bands[key]);
+        }
+        band = bands[key];
+      }
+      band.of += 1;
+      band[result2] += 1;
+      for (const x of deal.disputes) {
+        const tally2 = disputes[x.side];
+        tally2.of += 1;
+        tally2.by_outcome.of += 1;
+        tally2.by_outcome[x.outcome] += 1;
+        tally2.by_forum.of += 1;
+        tally2.by_forum[x.forum] += 1;
+      }
+    }
+    t["bands"] = order.sort(bandOrder);
+    t["disputes"] = disputes;
+    return t;
+  }
+  function windowForm(w) {
+    if (!isObj7(w)) return false;
+    if (sameSet(keys(w), ["all"])) return w.all === true;
+    return sameSet(keys(w), ["months"]) && isNumber(w.months) && w.months >= 1;
+  }
+  function policyWindow(w) {
+    return windowForm(w) && (own(w, "all") || Number.isInteger(w.months) && w.months <= MAX_COUNT);
+  }
+  function tallyForm(t, parts2) {
+    if (!isObj7(t)) return false;
+    const k = keys(t);
+    if (!subset(parts2, k) || !subset(k, parts2.concat(["of"]))) return false;
+    return k.every((x) => isNumber(t[x]));
+  }
+  function cardForm(card2, derivation) {
+    if (!isObj7(card2) || !sameSet(keys(card2), membersOf(derivation))) return false;
+    if (card2.derivation !== derivation || !has(HOLDER_KINDS, card2.holder_kind))
+      return false;
+    if (card2.controller_class !== CONTROLLER_CLASSES[card2.holder_kind])
+      return false;
+    if (!["anchor", "policy"].every(
+      (m) => typeof card2[m] === "string" && HEX644.test(card2[m])
+    ))
+      return false;
+    if (typeof card2.since !== "string" || !MONTH.test(card2.since)) return false;
+    if (!windowForm(card2.window)) return false;
+    if (!talliesOf(derivation).every(
+      ([name, parts2]) => tallyForm(card2[name], parts2)
+    ))
+      return false;
+    if (derivation !== DERIVATION && !tallyForm(card2.unpriced, OUTCOMES))
+      return false;
+    if (shelf(derivation)) {
+      if (typeof card2.coverage_start !== "string" || !MONTH.test(card2.coverage_start) || card2.coverage_start < card2.since)
+        return false;
+    }
+    const bands = card2.bands;
+    if (!Array.isArray(bands)) return false;
+    for (let i = 0; i < bands.length; i += 1) {
+      const band = bands[i];
+      if (!isObj7(band) || !subset(BAND_KEYS, keys(band))) return false;
+      if (typeof band.currency !== "string" || !CURRENCY.test(band.currency))
+        return false;
+      if (band.decade !== null && !isNumber(band.decade)) return false;
+      const rest = /* @__PURE__ */ Object.create(null);
+      for (const k of keys(band)) if (!has(BAND_KEYS, k)) rest[k] = band[k];
+      if (!tallyForm(rest, OUTCOMES)) return false;
+      if (i > 0 && bandOrder(bands[i - 1], band) >= 0) return false;
+    }
+    const disputes = card2.disputes;
+    if (!isObj7(disputes) || !sameSet(keys(disputes), SIDES)) return false;
+    return SIDES.every((side) => {
+      const d = disputes[side];
+      if (!isObj7(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"]))
+        return false;
+      if (own(d, "of") && !isNumber(d.of)) return false;
+      return tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS);
+    });
+  }
+  function numbers(v, out) {
+    if (Array.isArray(v)) for (const x of v) numbers(x, out);
+    else if (isObj7(v)) for (const k of keys(v)) numbers(v[k], out);
+    else if (isNumber(v)) out.push(v);
+    return out;
+  }
+  function integral(n, low) {
+    return Number.isInteger(n) && n >= low && n <= MAX_COUNT;
+  }
+  function countsIntegral(card2) {
+    const decades = [];
+    let rest = card2;
+    if (isObj7(card2) && Array.isArray(card2.bands)) {
+      rest = /* @__PURE__ */ Object.create(null);
+      for (const k of keys(card2)) rest[k] = card2[k];
+      rest.bands = card2.bands.map((band) => {
+        if (!isObj7(band) || !own(band, "decade")) return band;
+        decades.push(band.decade);
+        const copy = /* @__PURE__ */ Object.create(null);
+        for (const k of keys(band)) if (k !== "decade") copy[k] = band[k];
+        return copy;
+      });
+    }
+    return numbers(rest, []).every((n) => integral(n, 0)) && numbers(decades, []).every((n) => integral(n, -MAX_COUNT));
+  }
+  function sum(list2, f) {
+    return list2.reduce((s, x) => s + f(x), 0);
+  }
+  function partitions(t, parts2) {
+    return own(t, "of") && sum(parts2, (p) => t[p]) === t.of;
+  }
+  function denominator(card2, derivation) {
+    const v3 = shelf(derivation);
+    for (const [name, parts2] of talliesOf(derivation)) {
+      const t = card2[name];
+      if (!own(t, "of")) return false;
+      if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times") {
+        if (t.count > t.of) return false;
+      } else if (!partitions(t, parts2)) return false;
+    }
+    const counted2 = card2.in_window.counted;
+    if (["class_missing", "outcomes", "roles", "happened"].some(
+      (n) => card2[n].of !== counted2
+    ))
+      return false;
+    if (v3 && (card2.local_times.of !== counted2 || derivation === DERIVATION_3 && card2.not_counted.of !== card2.in_window.not_counted))
+      return false;
+    if (card2.bands.some((band) => !partitions(band, OUTCOMES) || band.of < 1))
+      return false;
+    const priced = card2.bands.slice();
+    if (derivation !== DERIVATION) {
+      if (!partitions(card2.unpriced, OUTCOMES)) return false;
+      priced.push(card2.unpriced);
+    }
+    if (["of"].concat(OUTCOMES).some((o) => sum(priced, (b) => b[o]) !== card2.outcomes[o]))
+      return false;
+    if (v3) {
+      const dnh = card2.outcomes.did_not_hold;
+      if (["remedied", "not_honoured"].some((n) => card2[n].of !== dnh) || card2.remedied.count + card2.not_honoured.count > dnh)
+        return false;
+    }
+    return SIDES.every((side) => {
+      const d = card2.disputes[side];
+      if (!own(d, "of")) return false;
+      if (!partitions(d.by_outcome, DISPUTE_OUTCOMES) || !partitions(d.by_forum, FORUMS))
+        return false;
+      return d.by_outcome.of === d.of && d.by_forum.of === d.of;
+    });
+  }
+  var status2 = (ok3) => ok3 ? "PASS" : "FAIL";
+  function checkCard(card2, policy, asOf, deals, derivation = DERIVATION) {
+    if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4], derivation))
+      throw new InputError(
+        `not a standard_history token: ${JSON.stringify(derivation)}`
+      );
+    const p = {};
+    p.card_form = status2(cardForm(card2, derivation));
+    p.counts_integral = status2(countsIntegral(card2));
+    p.denominator = p.card_form === "PASS" && p.counts_integral === "PASS" ? status2(denominator(card2, derivation)) : "NOT_CHECKED";
+    if (policy === null || policy === void 0) {
+      p.window_from_policy = "NOT_CHECKED";
+    } else {
+      if (!policyWindow(policy.window))
+        throw new InputError(
+          `not a policy window: ${JSON.stringify(policy.window)}`
+        );
+      p.window_from_policy = status2(
+        isObj7(card2) && windowForm(card2.window) && equal2(card2.window, policy.window) && card2.policy === policy.digest
+      );
+    }
+    if (asOf === null || asOf === void 0) {
+      p.as_of = "NOT_CHECKED";
+    } else {
+      time(asOf.first_checkpoint_time);
+      let ok3 = isObj7(card2) && card2.anchor === asOf.anchor && card2.since === asOf.first_checkpoint_time.slice(0, 7);
+      if (shelf(derivation)) {
+        time(asOf.coverage_start_time);
+        time(asOf.anchor_time);
+        ok3 = ok3 && card2.coverage_start === asOf.coverage_start_time.slice(0, 7) && asOf.coverage_start_time <= asOf.anchor_time;
+      }
+      p.as_of = status2(ok3);
+    }
+    const policyHeld = derivation !== DERIVATION || policy !== null && policy !== void 0;
+    const ready = deals !== null && deals !== void 0 && policyHeld && asOf !== null && asOf !== void 0 && ["card_form", "counts_integral", "denominator"].every(
+      (k) => p[k] === "PASS"
+    );
+    if (!ready) {
+      p.counts_recompute = "NOT_CHECKED";
+    } else {
+      const from = derivation === DERIVATION ? policy.window : card2.window;
+      const window = own(from, "all") ? { all: true } : { months: from.months };
+      const derived = counts(deals, window, time(asOf.anchor_time), derivation);
+      p.counts_recompute = status2(
+        keys(derived).every((k) => equal2(card2[k], derived[k]))
+      );
+    }
+    return p;
+  }
+  function isStandard(p) {
+    return CARD_PROPERTIES.every((k) => p[k] === "PASS" || p[k] === "NOT_CHECKED") && ["card_form", "counts_integral", "denominator"].every(
+      (k) => p[k] === "PASS"
+    );
+  }
+  function cardBundleVerified(v) {
+    const obj5 = (x) => isObj7(x) ? x : {};
+    const claim = (c) => ({
+      status: obj5(c).status,
+      findings: Array.isArray(obj5(c).findings) ? obj5(c).findings : []
+    });
+    if (!isObj7(v)) return false;
+    const m = claim(v.perRecordMembership);
+    const results = obj5(v.capsuleResults);
+    const unbound = (f) => typeof f === "string" && f.indexOf("membership_record_unbound:") === 0;
+    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj5(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
+      (d) => obj5(d).status === "disclosure_match" || obj5(d).status === "withheld"
+    );
+  }
+  function rootCovered(context) {
+    const m = isObj7(context.verification) && isObj7(context.verification.perRecordMembership) ? context.verification.perRecordMembership : {};
+    if (m.status === "pass") return true;
+    return (Array.isArray(m.findings) ? m.findings : []).indexOf(
+      `membership_record_unbound:${context.root}`
+    ) < 0;
+  }
+  function standardHistoryBlock(bundle) {
+    const ext = isObj7(bundle) && isObj7(bundle["extensions"]) ? bundle["extensions"] : {};
+    return own(ext, STANDARD_HISTORY_EXTENSION) ? ext[STANDARD_HISTORY_EXTENSION] : void 0;
+  }
+  var HEX_OCTETS = /^(?:[0-9a-f]{2})+$/u;
+  function hexOctets(v) {
+    return typeof v === "string" && HEX_OCTETS.test(v);
+  }
+  function readBlock(b) {
+    if (!isObj7(b))
+      throw new InputError(
+        `the ${STANDARD_HISTORY_EXTENSION} block is not an object`
+      );
+    for (const k of keys(b))
+      if (!has(BLOCK_MEMBERS, k))
+        throw new InputError(`the block carries an unknown member: ${k}`);
+    if (own(b, "policy") && (!isObj7(b.policy) || !sameSet(keys(b.policy), ["digest", "window"]) || typeof b.policy.digest !== "string"))
+      throw new InputError("the block's policy is not {digest, window}");
+    if (own(b, "as_of")) {
+      const a = b.as_of;
+      const base = ["anchor", "anchor_time", "first_checkpoint_time"];
+      if (!isObj7(a) || !base.every((k) => own(a, k)) || keys(a).some(
+        (k) => !has(base.concat(AS_OF_WITNESS, ["coverage_start_time"]), k)
+      ) || typeof a.anchor !== "string")
+        throw new InputError(
+          "the block's as_of is not {anchor, anchor_time, first_checkpoint_time} with optional coverage_start_time, checkpoint and receipts"
+        );
+      time(a.anchor_time);
+      if (own(a, "coverage_start_time")) time(a.coverage_start_time);
+      if (own(a, "checkpoint") && !hexOctets(a.checkpoint))
+        throw new InputError("the block's as_of.checkpoint is not lowercase hex");
+      if (own(a, "receipts") && !(Array.isArray(a.receipts) && a.receipts.length >= 1 && a.receipts.length <= 64 && a.receipts.every(hexOctets)))
+        throw new InputError(
+          "the block's as_of.receipts is not 1 to 64 lowercase hex strings"
+        );
+    }
+    if (own(b, "deals") && !Array.isArray(b.deals))
+      throw new InputError("the block's deals is not an array");
+    let statements = null;
+    if (own(b, "card_statements"))
+      statements = Array.isArray(b.card_statements) ? b.card_statements.map((x) => typeof x === "string" ? x : "") : [""];
+    return {
+      policy: own(b, "policy") ? b.policy : null,
+      as_of: own(b, "as_of") ? b.as_of : null,
+      deals: own(b, "deals") ? b.deals : null,
+      card_statements: statements
+    };
+  }
+  function rootCard(context) {
+    const r = context.resolvedDisclosures && context.root ? context.resolvedDisclosures.get(context.root) : void 0;
+    const input = r && r.agent_input;
+    if (!input || input.state !== "disclosed")
+      throw new InputError(
+        "the root record's agent_input, the card, is not disclosed"
+      );
+    return input.payload;
+  }
+  function noneChecked() {
+    const none2 = {};
+    for (const p of CARD_PROPERTIES) none2[p] = "NOT_CHECKED";
+    return none2;
+  }
+  function readStandardHistory(context) {
+    const ctx = context;
+    const bundle = isObj7(ctx) ? ctx.bundle : void 0;
+    const b = standardHistoryBlock(bundle);
+    const ownCopy = isObj7(b) && own(b, "deals");
+    if (!cardBundleVerified(ctx && ctx.verification))
+      return { state: "unverified", own: ownCopy, properties: noneChecked() };
+    let inputs;
+    let card2;
+    let properties;
+    let derivation;
+    let entriesMatch = false;
+    try {
+      inputs = readBlock(b);
+      card2 = rootCard(ctx);
+      derivation = isObj7(card2) && shelf(card2["derivation"]) ? card2["derivation"] : DERIVATION;
+      properties = checkCard(
+        card2,
+        inputs.policy,
+        inputs.as_of,
+        inputs.deals,
+        derivation
+      );
+      if (shelf(derivation)) {
+        entriesMatch = properties.counts_recompute === "PASS";
+        if (entriesMatch) properties.counts_recompute = "NOT_CHECKED";
+      }
+    } catch (err) {
+      if (!(err instanceof StandardHistoryInputError)) throw err;
+      return { state: "unreadable", own: ownCopy, properties: noneChecked() };
+    }
+    const held2 = {
+      policy: inputs.policy !== null,
+      as_of: inputs.as_of !== null,
+      deals: inputs.deals !== null
+    };
+    const asOf = inputs.as_of;
+    const witnessIn = asOf && (own(asOf, "receipts") || own(asOf, "checkpoint")) ? {
+      anchor: asOf.anchor,
+      checkpoint: own(asOf, "checkpoint") ? asOf.checkpoint : null,
+      receipts: own(asOf, "receipts") ? asOf.receipts : null
+    } : null;
+    const registerIn = inputs.card_statements && inputs.card_statements.length ? inputs.card_statements : null;
+    const first = ["card_form", "counts_integral"].every(
+      (k) => properties[k] === "PASS"
+    );
+    const skipped = [];
+    if (!first) skipped.push("denominator");
+    if (held2.policy && held2.as_of && held2.deals && !(first && properties.denominator === "PASS"))
+      skipped.push("counts_recompute");
+    if (!isStandard(properties))
+      return {
+        state: "refused",
+        own: ownCopy,
+        properties,
+        held: held2,
+        witnessIn,
+        registerIn,
+        skipped,
+        fails: CARD_PROPERTIES.filter((p) => properties[p] === "FAIL")
+      };
+    return {
+      state: "card",
+      own: ownCopy,
+      properties,
+      held: held2,
+      skipped,
+      witnessIn,
+      registerIn,
+      covered: rootCovered(ctx),
+      card: card2,
+      entriesMatch,
+      asOf,
+      deals: inputs.deals
+    };
   }
 
   // src/history-view.ts
@@ -32103,7 +32993,7 @@ ${pad.repeat(depth)}`;
     }
     return h.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
   }
-  var ROW_STATUSES = [
+  var ROW_STATUSES2 = [
     "not_reached",
     "not_due",
     "no_statement",
@@ -32115,6 +33005,14 @@ ${pad.repeat(depth)}`;
     "in_dispute",
     "ruled"
   ];
+  var STATE_WORD = {
+    pass: "passed",
+    fail: "failed",
+    reported: "reported",
+    not_checked: "not-checked",
+    absent: "not-checked",
+    withheld: "not-checked"
+  };
   var PROOF_CHECKS = [
     "producer_signatures",
     "interval_coverage",
@@ -32124,10 +33022,10 @@ ${pad.repeat(depth)}`;
   ];
   var FILE_JSON = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/u;
   var FILE_HTML = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.html$/u;
-  var HEX644 = /^[0-9a-f]{64}$/u;
+  var HEX645 = /^[0-9a-f]{64}$/u;
   var DIGITS = /^(0|[1-9][0-9]{0,299})$/u;
-  var CURRENCY = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
-  function isObj7(v) {
+  var CURRENCY2 = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
+  function isObj8(v) {
     return typeof v === "object" && v !== null && !Array.isArray(v);
   }
   function count2(v) {
@@ -32144,7 +33042,7 @@ ${pad.repeat(depth)}`;
     const value = typeof o["value"] === "string" ? o["value"] : "";
     const code2 = typeof o["assetCode"] === "string" ? o["assetCode"] : "";
     const scale = o["assetScale"];
-    if (!DIGITS.test(value) || !CURRENCY.test(code2) || typeof scale !== "number" || !Number.isSafeInteger(scale) || scale < 0 || scale > 255) {
+    if (!DIGITS.test(value) || !CURRENCY2.test(code2) || typeof scale !== "number" || !Number.isSafeInteger(scale) || scale < 0 || scale > 255) {
       r.refuse(
         path2,
         "is not an amount (an integer value, an ISO 4217 or CAIP-19 assetCode, assetScale 0 to 255)"
@@ -32184,43 +33082,60 @@ ${pad.repeat(depth)}`;
       r.refuse("input.machine.text", why);
       return void 0;
     };
-    if (!isObj7(doc)) return bad2("is not a bundle");
+    if (!isObj8(doc)) return bad2("is not a bundle");
     const records = doc["records"];
     const root = Array.isArray(records) ? records[0] : void 0;
-    if (!isObj7(root)) return bad2("has no root record");
+    if (!isObj8(root)) return bad2("has no root record");
     const cid = root["capsule_id"];
     const disclosures2 = doc["disclosures"];
-    const disclosed = typeof cid === "string" && isObj7(disclosures2) ? disclosures2[cid] : void 0;
-    const card2 = isObj7(disclosed) ? disclosed["agent_input"] : void 0;
-    if (!isObj7(card2)) return bad2("discloses no card on its root record");
+    const disclosed = typeof cid === "string" && isObj8(disclosures2) ? disclosures2[cid] : void 0;
+    const card2 = isObj8(disclosed) ? disclosed["agent_input"] : void 0;
+    if (!isObj8(card2)) return bad2("discloses no card on its root record");
     const derivation = card2["derivation"];
     if (typeof derivation !== "string" || !/^standard_history\/[1-4]$/u.test(derivation))
       return bad2("its card is not a standard_history card");
     const oc = card2["outcomes"];
-    if (isObj7(oc) && Object.keys(oc).some(
+    if (isObj8(oc) && Object.keys(oc).some(
       (k) => !["of", "held", "did_not_hold", "undecided"].includes(k)
     ))
       return bad2("its card's outcomes carry a member SH \xA74 does not have");
-    const of = isObj7(oc) ? count2(oc["of"]) : void 0;
-    const held2 = isObj7(oc) ? count2(oc["held"]) : void 0;
-    const didNotHold = isObj7(oc) ? count2(oc["did_not_hold"]) : void 0;
-    const undecided = isObj7(oc) ? count2(oc["undecided"]) : void 0;
+    const of = isObj8(oc) ? count2(oc["of"]) : void 0;
+    const held2 = isObj8(oc) ? count2(oc["held"]) : void 0;
+    const didNotHold = isObj8(oc) ? count2(oc["did_not_hold"]) : void 0;
+    const undecided = isObj8(oc) ? count2(oc["undecided"]) : void 0;
     if (of === void 0 || held2 === void 0 || didNotHold === void 0 || undecided === void 0 || held2 + didNotHold + undecided !== of)
       return bad2("its card's outcomes are not a tally");
     const nc = card2["not_counted"];
-    const waiting = isObj7(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
+    const waiting = isObj8(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
     const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
     const signedAt = typeof root["timestamp"] === "string" ? parseInstant(root["timestamp"]) : void 0;
-    const ext = isObj7(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
-    const asOf = isObj7(ext) && isObj7(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? parseInstant(ext["as_of"]["anchor_time"]) : void 0;
+    const ext = isObj8(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
+    const asOf = isObj8(ext) && isObj8(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? parseInstant(ext["as_of"]["anchor_time"]) : void 0;
+    const policyWindow2 = isObj8(ext) && isObj8(ext["policy"]) ? ext["policy"]["window"] : void 0;
+    const windowFrom = derivation === "standard_history/1" ? policyWindow2 : card2["window"];
+    const anchorTime = isObj8(ext) && isObj8(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
+    const countedBy = (d) => {
+      if (!isObj8(windowFrom) || typeof anchorTime !== "string") return true;
+      try {
+        return dealCounted(
+          d,
+          derivation,
+          windowFrom["all"] === true ? { all: true } : { months: windowFrom["months"] },
+          anchorTime
+        );
+      } catch (e) {
+        if (e instanceof StandardHistoryInputError) return true;
+        throw e;
+      }
+    };
     let deals;
-    if (isObj7(ext) && "deals" in ext) {
+    if (isObj8(ext) && "deals" in ext) {
       deals = [];
       const list2 = ext["deals"];
       if (!Array.isArray(list2)) return bad2("its deals are not a list");
       for (const [i, d] of list2.entries()) {
         const path2 = `input.machine.text deals[${i}]`;
-        if (!isObj7(d)) {
+        if (!isObj8(d)) {
           r.refuse(path2, "is not a deal entry");
           continue;
         }
@@ -32237,10 +33152,10 @@ ${pad.repeat(depth)}`;
         if (Array.isArray(d["rows"])) {
           terms = [];
           for (const row2 of d["rows"]) {
-            const status3 = isObj7(row2) ? row2["status"] : void 0;
-            const value = isObj7(row2) ? row2["value"] : void 0;
-            const remedy = isObj7(row2) ? row2["remedy"] : void 0;
-            if (!isObj7(row2) || row2["owed_by"] !== "holder" && row2["owed_by"] !== "counterparty" || typeof status3 !== "string" || !ROW_STATUSES.includes(status3) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
+            const status3 = isObj8(row2) ? row2["status"] : void 0;
+            const value = isObj8(row2) ? row2["value"] : void 0;
+            const remedy = isObj8(row2) ? row2["remedy"] : void 0;
+            if (!isObj8(row2) || row2["owed_by"] !== "holder" && row2["owed_by"] !== "counterparty" || typeof status3 !== "string" || !ROW_STATUSES2.includes(status3) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
               r.refuse(path2, "has a row that is not an SH \xA711.2 row result");
               continue;
             }
@@ -32259,7 +33174,8 @@ ${pad.repeat(depth)}`;
           amount,
           outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
           terms,
-          bothHalves: d["happened"] === "stamped_by_both"
+          bothHalves: d["happened"] === "stamped_by_both",
+          counted: countedBy(d)
         });
       }
     }
@@ -32286,7 +33202,8 @@ ${pad.repeat(depth)}`;
     "checks",
     "machine",
     "deals",
-    "sample"
+    "sample",
+    "sample_outcomes"
   ];
   function buildCardPage(r, o, overlay) {
     for (const k of Object.keys(o))
@@ -32332,6 +33249,25 @@ ${pad.repeat(depth)}`;
         "must be empty: a card page shows capsulectl verify's checks"
       );
     const sample = "sample" in o ? r.count(o["sample"], "input.sample") : void 0;
+    let sampleSplit;
+    if ("sample_outcomes" in o) {
+      const so = r.object(
+        o["sample_outcomes"],
+        "input.sample_outcomes",
+        ["held", "did_not_hold", "undecided"],
+        ["held", "did_not_hold", "undecided"]
+      );
+      const held2 = so ? r.count(so["held"], "input.sample_outcomes.held") : void 0;
+      const didNotHold = so ? r.count(so["did_not_hold"], "input.sample_outcomes.did_not_hold") : void 0;
+      const undecided = so ? r.count(so["undecided"], "input.sample_outcomes.undecided") : void 0;
+      if (sample === void 0)
+        r.refuse("input.sample_outcomes", "needs input.sample");
+      else if (held2 !== void 0 && didNotHold !== void 0 && undecided !== void 0) {
+        if (held2 + didNotHold + undecided !== sample)
+          r.refuse("input.sample_outcomes", "does not add up to input.sample");
+        else sampleSplit = { held: held2, didNotHold, undecided };
+      }
+    }
     const mo = r.object(
       o["machine"],
       "input.machine",
@@ -32353,7 +33289,7 @@ ${pad.repeat(depth)}`;
       "INVALID"
     ]) : void 0;
     const digest2 = vo ? r.string(vo["bundle_digest"], "input.machine.verify.bundle_digest", 64) : void 0;
-    if (digest2 !== void 0 && !HEX644.test(digest2))
+    if (digest2 !== void 0 && !HEX645.test(digest2))
       r.refuse("input.machine.verify.bundle_digest", "is not 64 lowercase hex");
     if (text3 !== void 0 && digest2 !== void 0 && sha256Hex2(text3) !== digest2)
       r.refuse(
@@ -32398,13 +33334,13 @@ ${pad.repeat(depth)}`;
         "input.machine.verify.witness",
         "is only for a passed witness check"
       );
-    const obj4 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
-    if (obj4 && reader === "recipient" && obj4.deals !== void 0)
+    const obj5 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
+    if (obj5 && reader === "recipient" && obj5.deals !== void 0)
       r.refuse(
         "input.machine.text",
         "carries the holder's deal entries; a card someone was sent never does"
       );
-    if (obj4 && reader === "owner" && obj4.deals === void 0)
+    if (obj5 && reader === "owner" && obj5.deals === void 0)
       r.refuse(
         "input.machine.text",
         "carries no deal entries; the holder's own page is drawn from its own copy"
@@ -32416,7 +33352,7 @@ ${pad.repeat(depth)}`;
       const dm = r.object(
         o["deals"],
         "input.deals",
-        obj4?.deals?.map((d) => d.id) ?? [],
+        obj5?.deals?.map((d) => d.id) ?? [],
         []
       );
       if (dm)
@@ -32449,7 +33385,9 @@ ${pad.repeat(depth)}`;
           });
         }
     }
-    if (r.reasons.length > 0 || !obj4 || name === void 0)
+    if (obj5 && sample !== void 0 && sampleSplit && (sample > obj5.outcomes.of || sampleSplit.held > obj5.outcomes.held || sampleSplit.didNotHold > obj5.outcomes.didNotHold || sampleSplit.undecided > obj5.outcomes.undecided))
+      r.refuse("input.sample_outcomes", "is more than the card counts");
+    if (r.reasons.length > 0 || !obj5 || name === void 0)
       return {
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
@@ -32458,9 +33396,10 @@ ${pad.repeat(depth)}`;
       owner: reader === "owner",
       words,
       name,
-      obj: obj4,
+      obj: obj5,
       extras,
       sample,
+      sampleSplit,
       failed: verdict2 !== "VALID",
       machine: {
         text: text3 ?? "",
@@ -32485,12 +33424,16 @@ ${pad.repeat(depth)}`;
         "data-verdict": parts2.failed ? "failed" : "pass"
       },
       parts2.header,
+      parts2.asOfBar,
       // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
-      // show), then the one Technical details disclosure, and the footer.
+      // show), then the one Technical details disclosure, and the footer. The tiles and badges follow the verdict
+      // (#556 H1).
       el13(
         "div",
         { class: "cvh-main" },
         parts2.hero,
+        parts2.tiles,
+        parts2.badges,
         parts2.rows,
         parts2.trust,
         parts2.notProven
@@ -32500,7 +33443,15 @@ ${pad.repeat(depth)}`;
     return { ok: true, tree };
   }
   function drawCardParts(f) {
-    const { owner, words, name, obj: obj4, extras, sample, failed: failed3 } = f;
+    const { owner, words, name, obj: obj5, extras, sample, failed: failed3 } = f;
+    const sampleN = sample ?? 0;
+    const unsplit = sampleN > 0 && f.sampleSplit === void 0;
+    const real = f.sampleSplit ? {
+      of: obj5.outcomes.of - sampleN,
+      held: obj5.outcomes.held - f.sampleSplit.held,
+      didNotHold: obj5.outcomes.didNotHold - f.sampleSplit.didNotHold,
+      undecided: obj5.outcomes.undecided - f.sampleSplit.undecided
+    } : obj5.outcomes;
     const m = f.machine;
     const mod3 = f.module;
     const proof = m?.proof ?? {};
@@ -32544,7 +33495,7 @@ ${pad.repeat(depth)}`;
       el13(
         "h1",
         { class: "cvh-title" },
-        owner ? say2("card.title.owner") : say2("card.title.recipient", { name: name ?? "" })
+        name === void 0 ? say2("card.title") : say2("card.title.named", { name })
       ),
       el13(
         "p",
@@ -32557,8 +33508,8 @@ ${pad.repeat(depth)}`;
         download
       )
     );
-    const oc = obj4.outcomes;
-    const counts2 = oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
+    const oc = real;
+    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
     const heroLines = failed3 ? [
       el13(
         "p",
@@ -32575,32 +33526,50 @@ ${pad.repeat(depth)}`;
         )
       ] : []
     ] : [
-      el13("p", { class: "cvh-hero-line", "data-history": "top-line" }, counts2),
+      el13(
+        "p",
+        {
+          class: "cvh-hero-line",
+          "data-history": "top-line",
+          // The markup contract of the page checks (#556): the headline, its outcome in the issue's words, and,
+          // only where rows are drawn to hold it against, its count of the rows the card counts (V9).
+          "data-headline": "",
+          "data-outcome": unsplit ? "not evaluable" : real.didNotHold > 0 ? "not met" : real.of > 0 && real.undecided === 0 ? "met" : "not evaluable",
+          // A card whose entries do not recount to its own tally (the card's counts_recompute would fail) has no
+          // count to hold against its rows, so none is marked.
+          ...owner && sampleN === 0 && f.obj.deals !== void 0 && f.obj.deals.length > 0 && f.obj.deals.filter((d) => d.counted).length === real.of ? { "data-headline-count": String(real.of) } : {}
+        },
+        counts2
+      ),
       el13(
         "p",
         { class: "cvh-hero-note" },
         owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name })
       ),
-      obj4.waiting > 0 ? el13(
+      obj5.waiting > 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
-        plural2("card.waiting", obj4.waiting)
+        plural2("card.waiting", obj5.waiting)
       ) : null,
-      sample !== void 0 && sample > 0 ? el13(
-        "p",
-        { class: "cvh-hero-note", "data-history": "sample" },
-        plural2("card.sample", sample)
-      ) : null,
-      obj4.asOf !== void 0 ? el13(
+      mod3 !== void 0 && obj5.asOf !== void 0 ? el13(
         "p",
         { class: "cvh-hero-note" },
         say2("card.as_of.before"),
-        time2(obj4.asOf),
+        time2(obj5.asOf),
         say2("card.as_of.after")
       ) : null
     ];
+    const asOfBar = m === void 0 || failed3 || obj5.asOf === void 0 ? null : el13(
+      "p",
+      { class: "cvh-asof", "data-history": "as-of" },
+      say2(owner ? "card.asof.owner" : "card.asof.shared"),
+      " ",
+      time2(obj5.asOf),
+      " \xB7 ",
+      say2("card.asof.newer")
+    );
     const trustAnswers = () => {
-      const oc2 = obj4.outcomes;
+      const oc2 = real;
       const say22 = dealingSay;
       const checkpoint = m ? proof["checkpoint"] : void 0;
       const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
@@ -32611,7 +33580,7 @@ ${pad.repeat(depth)}`;
         }).split("\0");
         return [pre, time2(witnessAt), post];
       })() : [say22(sealedKey)];
-      const deals = obj4.deals;
+      const deals = obj5.deals;
       const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
         (c) => proof[c] === "pass"
       );
@@ -32632,10 +33601,10 @@ ${pad.repeat(depth)}`;
             )
           ]
         },
-        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say22("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : oc2.of === 0 ? (
+        as_offered: unsplit ? { state: "neutral", text: [say2("card.trust.as_offered.sample")] } : oc2.didNotHold > 0 ? { state: "not_met", text: [say22("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : oc2.of === 0 ? (
           // An empty tally says no term came due only when nothing was left out of it: deals still waiting
           // for a time-stamp are not counted, and may have had terms fall due.
-          obj4.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
+          obj5.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
             state: "neutral",
             text: [say22("trust.as_offered.none_due")]
           }
@@ -32653,7 +33622,8 @@ ${pad.repeat(depth)}`;
     const answers = failed3 ? void 0 : trustAnswers();
     const trustLine = answers === void 0 ? null : el13(
       "div",
-      { class: "cvh-trust-block" },
+      { class: "cvh-trust-block", "data-section": "trust" },
+      el13("h2", null, say2("card.trust.heading")),
       el13(
         "p",
         { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
@@ -32692,6 +33662,59 @@ ${pad.repeat(depth)}`;
         )
       ];
     });
+    const tile2 = (k, n, label) => el13(
+      "li",
+      { class: "cvh-tile", "data-tile": k },
+      el13("span", { class: "cvh-tile-n" }, n),
+      el13("span", { class: "cvh-tile-label" }, label)
+    );
+    const tiles = failed3 || m === void 0 ? null : el13(
+      "ul",
+      { class: "cvh-tiles", "data-history": "tiles" },
+      ...unsplit ? [] : [
+        ["counted", real.of],
+        ["held", real.held],
+        ["did_not_hold", real.didNotHold],
+        ["undecided", real.undecided]
+      ].map(
+        ([k, n]) => tile2(k, grouped(String(n)), say2(`card.tile.${k}`))
+      ),
+      sampleN > 0 ? tile2(
+        "sample",
+        grouped(String(sampleN)),
+        plural2("card.tile.sample", sampleN)
+      ) : null
+    );
+    const badgeChecks = (() => {
+      const sigChecks = [
+        "producer_signatures",
+        "graph_closure",
+        "per_record_membership"
+      ].map((c) => proof[c]);
+      const dl = obj5.deals;
+      return {
+        signed: m === void 0 ? "absent" : sigChecks.includes("fail") ? "fail" : sigChecks.every((c) => c === "pass") && dl !== void 0 && dl.length > 0 && dl.every((d) => d.bothHalves) ? "reported" : "absent",
+        witnessed: proof["witnesses"] === "pass" ? "reported" : proof["witnesses"] === "fail" ? "fail" : "absent",
+        countersigned: "absent"
+      };
+    })();
+    const badges = answers === void 0 || m === void 0 ? null : el13(
+      "ul",
+      { class: "cvh-badges", "data-history": "badges" },
+      ...["signed", "witnessed", "countersigned"].map((k) => [k, badgeChecks[k]]).map(([k, c]) => [k, c === "absent" ? "not_checked" : c]).map(
+        ([k, st]) => el13(
+          "li",
+          {
+            class: "cvh-badge-item",
+            "data-badge": k,
+            "data-state": STATE_WORD[st] ?? "not-checked"
+          },
+          say2(`card.badge.${k}`),
+          " ",
+          say2(`card.badge.state.${st}`)
+        )
+      )
+    );
     const hero = el13(
       "section",
       { class: "cvh-hero", "data-history": "hero" },
@@ -32699,8 +33722,8 @@ ${pad.repeat(depth)}`;
       ...trustWarnings
     );
     let rowList = null;
-    if (owner && !failed3 && obj4.deals !== void 0 && obj4.deals.length > 0) {
-      const sorted = [...obj4.deals].sort(
+    if (owner && !failed3 && obj5.deals !== void 0 && obj5.deals.length > 0) {
+      const sorted = [...obj5.deals].sort(
         (a, b) => b.agreed.ms - a.agreed.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
       const stamp = (nameKey, state, line) => el13(
@@ -32778,11 +33801,14 @@ ${pad.repeat(depth)}`;
           sides[side] += 1;
           return many(holder) ? say2(`card.term.${side}.label.n`, { n: String(sides[side]) }) : say2(`card.term.${side}.label`);
         };
-        const termLine = t !== void 0 && t.length > 0 ? [...t].sort((a, b) => a.holder === b.holder ? 0 : a.holder ? -1 : 1).map(
-          (x2) => `${label(x2.holder)}: ${say2(
+        const termLine = t !== void 0 && t.length > 0 ? [...t].sort((a, b) => a.holder === b.holder ? 0 : a.holder ? -1 : 1).map((x2) => {
+          const side = label(x2.holder);
+          if (x2.status === "waiting" && x2.value !== void 0)
+            return say2(`card.status.waiting.${x2.value}`);
+          return `${side}: ${say2(
             x2.value === "not_met" && x2.status !== "ruled" && BASE[`card.status.${x2.status}.not_met`] !== void 0 ? `card.status.${x2.status}.not_met` : `card.status.${x2.status}`
-          )}${x2.status === "ruled" && x2.value !== void 0 ? say2(`card.status.ruled.${x2.value}`) : ""}`
-        ).join("; ") : null;
+          )}${x2.status === "ruled" && x2.value !== void 0 ? say2(`card.status.ruled.${x2.value}`) : ""}`;
+        }).join("; ") : null;
         const part = (key, s) => s?.through !== void 0 && s.at !== void 0 ? [
           say2(key, { k: String(s.through.k), n: String(s.through.n) }),
           " \xB7 ",
@@ -32814,8 +33840,16 @@ ${pad.repeat(depth)}`;
           {
             class: "cvh-row",
             "data-history": "row",
-            "data-deal-state": seal ? "not_as_agreed" : "plain"
+            "data-deal-state": seal ? "not_as_agreed" : "plain",
+            "data-row": "",
+            // A deal the card does not count (outside its window, left out) is marked and says so (V9).
+            ...d.counted ? {} : { "data-sample": "" }
           },
+          d.counted ? null : el13(
+            "p",
+            { class: "cvh-row-detail", "data-history": "not-counted" },
+            say2("card.row.not_counted")
+          ),
           el13(
             "div",
             { class: "cvh-row-head" },
@@ -32872,7 +33906,7 @@ ${pad.repeat(depth)}`;
       );
     }
     const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod3?.signature.status === "PASS" ? "pass" : mod3?.signature.status === "FAIL" ? "fail" : mod3?.signature.status === "NOT_PRESENT" ? "none" : "absent";
-    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj4.keyId;
+    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj5.keyId;
     const signed = el13(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
@@ -32887,7 +33921,7 @@ ${pad.repeat(depth)}`;
           (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
           name === void 0 ? { key: short2(signerKey) } : { name, key: short2(signerKey) }
         ),
-        ...obj4.signedAt !== void 0 ? [" \xB7 ", time2(obj4.signedAt)] : []
+        ...obj5.signedAt !== void 0 ? [" \xB7 ", time2(obj5.signedAt)] : []
       ),
       // What the signature shows is said only when the check passed.
       el13(
@@ -32903,17 +33937,23 @@ ${pad.repeat(depth)}`;
     );
     const statuses = PROOF_CHECKS.map((c) => proof[c]);
     const lede = failed3 ? "card.proof.lede.failed" : statuses.some((s) => s === "fail") || proof["witnesses"] === "fail" ? "card.proof.lede.failed" : statuses.every((s) => s === "pass") ? "card.proof.lede.passed" : "card.proof.lede.partial";
-    const proofRow = (code2, status3, label) => el13(
+    const proofRow = (code2, status3, label, row2 = {
+      id: code2,
+      by: "capsulectl"
+    }) => el13(
       "li",
       {
         class: "cvh-proof-row",
         "data-check": code2,
-        "data-check-status": status3
+        "data-check-status": status3,
+        "data-trust-row": row2.id,
+        "data-state": STATE_WORD[status3] ?? "not-checked",
+        "data-by": row2.by
       },
       el13(
         "span",
         { class: "cvh-mark", "data-status": status3 },
-        status3 === "pass" ? "\u2713" : status3 === "fail" ? "\u2717" : "\u2013"
+        status3 === "pass" ? "\u2713" : status3 === "reported" ? "\u25D0" : status3 === "fail" ? "\u2717" : "\u2013"
       ),
       el13(
         "span",
@@ -32928,6 +33968,12 @@ ${pad.repeat(depth)}`;
         el13("code", { class: "cvh-code" }, code2.replace(/_/gu, " "))
       )
     );
+    const badgeRows = ["signed", "countersigned"].map(
+      (k) => proofRow(`badge_${k}`, badgeChecks[k], [say2(`card.proof.badge.${k}`)], {
+        id: k,
+        by: "capsulectl"
+      })
+    );
     const witnessStatus2 = proof["witnesses"] ?? "absent";
     const proofRows = [
       ...PROOF_CHECKS.map(
@@ -32935,7 +33981,8 @@ ${pad.repeat(depth)}`;
       ),
       proofRow(
         "witnesses",
-        witnessStatus2,
+        // The row reads as the badge does (V6): capsulectl's pass is "reported", never "passed", on this page.
+        badgeChecks.witnessed === "reported" ? "reported" : witnessStatus2,
         witnessStatus2 === "pass" && witnessAt !== void 0 ? [
           say2("card.proof.witness.filled", { witness: witnessBy ?? "" }),
           " ",
@@ -32944,7 +33991,21 @@ ${pad.repeat(depth)}`;
           say2(
             witnessStatus2 === "fail" ? "card.proof.witness.failed" : "card.proof.witness.open"
           )
-        ]
+        ],
+        { id: "witnessed", by: "capsulectl" }
+      ),
+      ...badgeRows
+    ];
+    const ranLists = [
+      el13(
+        "ul",
+        { "data-checks": "capsulectl", hidden: "" },
+        ...[...PROOF_CHECKS, "witnesses"].map(
+          (c) => el13("li", {
+            "data-check": `capsulectl-${c === "witnesses" ? "witnessed" : c}`,
+            "data-check-status": proof[c] ?? "absent"
+          })
+        )
       )
     ];
     const command = `capsulectl verify --bundle ${file ?? ""}`;
@@ -32958,6 +34019,7 @@ ${pad.repeat(depth)}`;
         say2(lede)
       ),
       el13("ul", { class: "cvh-proof-list" }, ...proofRows),
+      ...ranLists,
       el13(
         "div",
         { class: "cvh-check", "data-history": "check" },
@@ -33017,19 +34079,19 @@ ${pad.repeat(depth)}`;
         "dl",
         null,
         el13("dt", null, say2("card.technical.card")),
-        el13("dd", null, el13("code", null, obj4.derivation)),
+        el13("dd", null, el13("code", null, obj5.derivation)),
         el13("dt", null, say2("card.technical.key")),
-        el13("dd", null, el13("code", null, obj4.keyId)),
+        el13("dd", null, el13("code", null, obj5.keyId)),
         ...m ? [
           el13("dt", null, say2("card.technical.digest")),
           el13("dd", null, el13("code", null, digest2 ?? ""))
         ] : [],
-        ...owner && obj4.deals !== void 0 ? [
+        ...owner && obj5.deals !== void 0 ? [
           el13("dt", null, say2("card.technical.deals")),
           el13(
             "dd",
             null,
-            ...obj4.deals.map((d) => el13("code", { class: "cvh-id" }, d.id))
+            ...obj5.deals.map((d) => el13("code", { class: "cvh-id" }, d.id))
           )
         ] : []
       )
@@ -33054,6 +34116,9 @@ ${pad.repeat(depth)}`;
     return {
       failed: failed3,
       header,
+      asOfBar,
+      tiles,
+      badges,
       hero,
       rows: rowList,
       trust: trustLine,
@@ -33134,24 +34199,26 @@ ${pad.repeat(depth)}`;
     const card2 = mc.card ?? {};
     const byRows = card2["derivation"] === "standard_history/3" || card2["derivation"] === "standard_history/4";
     const num = (v) => typeof v === "number" ? v : 0;
-    const oc = isObj7(card2["outcomes"]) ? card2["outcomes"] : {};
-    const nc = isObj7(card2["not_counted"]) ? card2["not_counted"] : {};
+    const oc = isObj8(card2["outcomes"]) ? card2["outcomes"] : {};
+    const nc = isObj8(card2["not_counted"]) ? card2["not_counted"] : {};
     const asOf = mc.asOf?.["anchor_time"];
-    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj7).map((d) => {
-      const amount = isObj7(d["amount"]) ? d["amount"] : void 0;
+    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj8).map((d) => {
+      const amount = isObj8(d["amount"]) ? d["amount"] : void 0;
       const outcome = byRows ? void 0 : d["outcome"];
       return {
         id: typeof d["deal"] === "string" ? d["deal"] : "",
         // Checked by the card's entry rule (an IP 5.2 time, a role), so neither fallback is reached.
         agreed: (typeof d["agreed_at"] === "string" ? parseInstant(d["agreed_at"]) : void 0) ?? EPOCH,
         role: d["role"] === "bought" ? "bought" : "provided",
+        // The module page draws no headline count to hold against its rows.
+        counted: true,
         amount: amount === void 0 ? void 0 : {
           value: String(amount["value"]),
           code: String(amount["assetCode"]),
           scale: num(amount["assetScale"])
         },
         outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
-        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj7).map((row2) => ({
+        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj8).map((row2) => ({
           holder: row2["owed_by"] === "holder",
           status: row2["status"],
           value: row2["value"] === "met" || row2["value"] === "not_met" ? row2["value"] : void 0,
@@ -33177,7 +34244,7 @@ ${pad.repeat(depth)}`;
   }
   function historyModuleCardParts(mc) {
     const failed3 = mc.frame.state !== "card" || mc.card === void 0;
-    const obj4 = moduleCardObject(mc);
+    const obj5 = moduleCardObject(mc);
     const say0 = (key) => {
       const t = BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
@@ -33187,7 +34254,7 @@ ${pad.repeat(depth)}`;
       owner: mc.own,
       words: {},
       name: void 0,
-      obj: obj4,
+      obj: obj5,
       extras: /* @__PURE__ */ new Map(),
       sample: void 0,
       failed: failed3,
@@ -33314,7 +34381,7 @@ ${pad.repeat(depth)}`;
   ];
   function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader2();
-    if (isObj7(input) && "machine" in input) {
+    if (isObj8(input) && "machine" in input) {
       if (input["view"] !== HISTORY_VIEW)
         r.refuse("input.view", `is not ${HISTORY_VIEW}`);
       return buildCardPage(r, input, overlay);
@@ -34079,6 +35146,7 @@ ${pad.repeat(depth)}`;
     return built.ok;
   }
   function localTimes(container, overlay) {
+    if (container.querySelector('[data-perspective="theirs"]') !== null) return;
     const times = container.querySelectorAll("time[data-time]");
     if (times.length === 0) return;
     const view = container.ownerDocument.defaultView;
@@ -34096,7 +35164,7 @@ ${pad.repeat(depth)}`;
       if (!Number.isNaN(at)) t.textContent = fmt6.format(new Date(at));
     }
     const note = container.querySelector('[data-history="times"]');
-    const words = isObj7(overlay) && isObj7(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
+    const words = isObj8(overlay) && isObj8(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
     if (note)
       note.textContent = typeof words === "string" ? words : BASE["card.footer.local"] ?? "";
   }
@@ -34125,6 +35193,9 @@ ${pad.repeat(depth)}`;
 .cvh-button{display:inline-block;border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;background:#e7ecfb;color:#1f3c94}
 .cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#fff;border:1px solid var(--cvh-line);border-radius:16px;padding:14px 16px}
 .cvh-card .cvh-hero-line{font-size:24px;line-height:1.25}.cvh-card .cvh-row{border-radius:12px}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:#d97a1e;border-width:2px}
+.cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:14px}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+.cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
 .cvh-card .cvh-stamp{border-radius:8px;border:1px dashed var(--cvh-line);padding:5px 10px;font-size:13px;color:var(--cvh-slate)}
 .cvh-card .cvh-stamp[data-filled=yes]{border:1px solid var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}.cvh-card .cvh-stamp[data-state=failed]{border:1px solid var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
@@ -34137,777 +35208,10 @@ ${pad.repeat(depth)}`;
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-card .cvh-stamp[data-filled=yes]{background:#173325}.cvh-card .cvh-stamp[data-state=failed]{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
-
-  // src/standard-history-card.ts
-  var STANDARD_HISTORY_EXTENSION = "x-standard-history/v0";
-  var BLOCK_MEMBERS = ["policy", "as_of", "deals", "card_statements"];
-  var AS_OF_WITNESS = ["checkpoint", "receipts"];
-  var DERIVATION = "standard_history/1";
-  var DERIVATION_2 = "standard_history/2";
-  var DERIVATION_3 = "standard_history/3";
-  var DERIVATION_4 = "standard_history/4";
-  function shelf(d) {
-    return d === DERIVATION_3 || d === DERIVATION_4;
-  }
-  var CARD_PROPERTIES = [
-    "card_form",
-    "counts_integral",
-    "denominator",
-    "window_from_policy",
-    "as_of",
-    "counts_recompute"
-  ];
-  var COUNTERPARTY_CLASSES = ["person_agent", "business_agent", "shop_preauth"];
-  var NOT_COUNTED = "shop_preauth";
-  var HOLDER_KINDS = ["person", "node"];
-  var CONTROLLER_CLASSES = {
-    person: "person_declared",
-    node: "node_declared"
-  };
-  var ROLES2 = ["provided", "bought"];
-  var OUTCOMES = ["held", "did_not_hold", "undecided"];
-  var HAPPENED = ["stamped_by_both", "receipt_only", "no_record"];
-  var SIDES = ["raised", "received"];
-  var DISPUTE_OUTCOMES = [
-    "open",
-    "for",
-    "against",
-    "split",
-    "no_finding",
-    "withdrawn"
-  ];
-  var FORUMS = ["auto", "network", "rail", "external"];
-  var NOT_COUNTED_3 = ["shop_preauth", "no_witness_time"];
-  var ROW_STATUSES2 = [
-    "not_reached",
-    "not_due",
-    "no_statement",
-    "waiting",
-    "uncontested",
-    "agreed_so_far",
-    "agreed",
-    "in_disagreement",
-    "in_dispute",
-    "ruled"
-  ];
-  var VALUED = ["waiting", "uncontested", "agreed_so_far", "agreed", "ruled"];
-  var ROW_VALUES = ["met", "not_met"];
-  var REMEDIES = ["none", "due", "made", "not_honoured"];
-  var UNRULED_REMEDIES = ["none", "made"];
-  var UNMET_STATUSES = ["agreed_so_far", "agreed", "uncontested"];
-  var OWED_BY = ["holder", "counterparty"];
-  var ENTRY_MEMBERS_3 = [
-    "deal",
-    "agreed_at",
-    "counterparty_class",
-    "left_out",
-    "role",
-    "amount",
-    "rows",
-    "happened",
-    "disputes"
-  ];
-  var ENTRY_MEMBERS_4 = [
-    "deal",
-    "agreed_at",
-    "counterparty_class",
-    "no_witness_time",
-    "role",
-    "amount",
-    "rows",
-    "happened",
-    "disputes"
-  ];
-  var ROW_MEMBERS = ["owed_by", "status", "value", "remedy", "local"];
-  var BASE_TALLIES = [
-    ["in_window", ["counted", "not_counted"]],
-    ["class_missing", ["count"]],
-    ["outcomes", OUTCOMES],
-    ["roles", ROLES2],
-    ["happened", HAPPENED]
-  ];
-  function talliesOf(derivation) {
-    if (!shelf(derivation)) return BASE_TALLIES;
-    const rest = [
-      ["remedied", ["count"]],
-      ["not_honoured", ["count"]],
-      ["local_times", ["count"]]
-    ];
-    return BASE_TALLIES.concat(
-      derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
-      rest
-    );
-  }
-  function membersOf(derivation) {
-    const base = [
-      "derivation",
-      "holder_kind",
-      "controller_class",
-      "anchor",
-      "since",
-      "window",
-      "policy",
-      "bands",
-      "disputes"
-    ].concat(BASE_TALLIES.map((t) => t[0]));
-    if (derivation === DERIVATION) return base;
-    if (derivation === DERIVATION_4)
-      return base.concat([
-        "unpriced",
-        "coverage_start",
-        "remedied",
-        "not_honoured",
-        "local_times"
-      ]);
-    return derivation === DERIVATION_3 ? base.concat([
-      "unpriced",
-      "coverage_start",
-      "not_counted",
-      "remedied",
-      "not_honoured",
-      "local_times"
-    ]) : base.concat(["unpriced"]);
-  }
-  var BAND_KEYS = ["currency", "decade"];
-  var MAX_COUNT = 9007199254740991;
-  var HEX645 = /^[0-9a-f]{64}$/u;
-  var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
-  var TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/u;
-  var VALUE = /^(?:0|[1-9][0-9]*)$/u;
-  var CURRENCY2 = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
-  var StandardHistoryInputError = class extends Error {
-    constructor(message) {
-      super(message);
-      this.name = "StandardHistoryInputError";
-    }
-  };
-  var InputError = StandardHistoryInputError;
-  var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var isNumber = (v) => typeof v === "number";
-  var has = (list2, v) => list2.indexOf(v) >= 0;
-  var keys = (o) => Object.keys(o);
-  function sameSet(a, b) {
-    if (a.length !== b.length) return false;
-    return a.every((x) => has(b, x));
-  }
-  function subset(a, b) {
-    return a.every((x) => has(b, x));
-  }
-  function equal2(a, b) {
-    if (Array.isArray(a) || Array.isArray(b))
-      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => equal2(x, b[i]));
-    if (isObj8(a) || isObj8(b))
-      return isObj8(a) && isObj8(b) && sameSet(keys(a), keys(b)) && keys(a).every((k) => equal2(a[k], b[k]));
-    return a === b;
-  }
-  var DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  function daysIn(year, month) {
-    const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
-    return month === 2 && leap ? 29 : DAYS[month - 1] ?? 31;
-  }
-  function cardTime(text3) {
-    const m = typeof text3 === "string" ? TIME.exec(text3) : null;
-    if (!m) throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
-    const t = {
-      y: +m[1],
-      mo: +m[2],
-      d: +m[3],
-      h: +m[4],
-      mi: +m[5],
-      s: +m[6]
-    };
-    if (t.y < 1 || t.mo < 1 || t.mo > 12 || t.d < 1 || t.d > daysIn(t.y, t.mo) || t.h > 23 || t.mi > 59 || t.s > 59)
-      throw new InputError(`not an IP \xA75.2 time: ${JSON.stringify(text3)}`);
-    return t;
-  }
-  var time = cardTime;
-  function timeKey(t) {
-    return [t.y, t.mo, t.d, t.h, t.mi, t.s];
-  }
-  function compare2(a, b) {
-    const x = timeKey(a);
-    const y = timeKey(b);
-    for (let i = 0; i < x.length; i += 1)
-      if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
-    return 0;
-  }
-  function windowStart(anchor, months) {
-    const total = anchor.y * 12 + (anchor.mo - 1) - months;
-    const year = Math.floor(total / 12);
-    const month = total - year * 12 + 1;
-    if (year < 1) return null;
-    return {
-      y: year,
-      mo: month,
-      d: Math.min(anchor.d, daysIn(year, month)),
-      h: anchor.h,
-      mi: anchor.mi,
-      s: anchor.s
-    };
-  }
-  function inWindow(agreedAt, window, anchor) {
-    if (compare2(agreedAt, anchor) > 0) return false;
-    if (window.all === true) return true;
-    const start = windowStart(anchor, window.months);
-    return start === null || compare2(agreedAt, start) >= 0;
-  }
-  function decade(amount) {
-    const value = amount.value;
-    const scale = amount.assetScale;
-    if (typeof value !== "string" || !VALUE.test(value))
-      throw new InputError(
-        `amount value is not an exact integer string: ${JSON.stringify(value)}`
-      );
-    if (!Number.isInteger(scale) || scale < 0 || scale > 255)
-      throw new InputError(
-        `amount assetScale out of range: ${JSON.stringify(scale)}`
-      );
-    return value === "0" ? null : value.length - scale - 1;
-  }
-  function checkRow(ref, row2) {
-    const bad2 = (what) => new InputError(`deal ${ref}: ${what} ${JSON.stringify(row2)}`);
-    if (!isObj8(row2) || !subset(keys(row2), ROW_MEMBERS))
-      throw bad2("malformed row result");
-    if (!has(OWED_BY, row2.owed_by) || !has(ROW_STATUSES2, row2.status))
-      throw bad2("malformed row result");
-    if (own(row2, "value") !== has(VALUED, row2.status) || own(row2, "value") && !has(ROW_VALUES, row2.value))
-      throw bad2("row value");
-    const unmet = has(UNMET_STATUSES, row2.status) && row2.value === "not_met";
-    const allowed = row2.status === "ruled" ? REMEDIES : unmet ? UNRULED_REMEDIES : [];
-    if (own(row2, "remedy") !== allowed.length > 0 || own(row2, "remedy") && !has(allowed, row2.remedy))
-      throw bad2("row remedy");
-    if (own(row2, "local") && row2.local !== true) throw bad2("row local");
-  }
-  function checkEntry(deal, derivation) {
-    if (!isObj8(deal)) throw new InputError("a deal entry is not an object");
-    if (typeof deal.deal !== "string" || !deal.deal)
-      throw new InputError("deal entry without a deal reference");
-    const v3 = shelf(derivation);
-    if (v3 && !subset(
-      keys(deal),
-      derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : ENTRY_MEMBERS_4
-    ))
-      throw new InputError(
-        `deal ${deal.deal}: a member a /3 or /4 entry does not have`
-      );
-    time(deal.agreed_at);
-    if (own(deal, "counterparty_class") && !has(COUNTERPARTY_CLASSES, deal.counterparty_class))
-      throw new InputError(
-        `unknown counterparty_class: ${JSON.stringify(deal.counterparty_class)}`
-      );
-    const enums = [
-      ["role", ROLES2],
-      ["happened", HAPPENED]
-    ];
-    if (!v3) enums.push(["outcome", OUTCOMES]);
-    for (const [name, list2] of enums)
-      if (!has(list2, deal[name]))
-        throw new InputError(
-          `deal ${deal.deal}: ${name} ${JSON.stringify(deal[name])}`
-        );
-    if (v3) {
-      if (derivation === DERIVATION_4 && own(deal, "no_witness_time") && deal.no_witness_time !== true)
-        throw new InputError(
-          `deal ${deal.deal}: no_witness_time ${JSON.stringify(deal.no_witness_time)}`
-        );
-      if (own(deal, "left_out") && deal.left_out !== "no_witness_time")
-        throw new InputError(
-          `deal ${deal.deal}: left_out ${JSON.stringify(deal.left_out)}`
-        );
-      if (!Array.isArray(deal.rows) || deal.rows.length === 0)
-        throw new InputError(`deal ${deal.deal}: rows is not a non-empty array`);
-      for (const r of deal.rows) checkRow(deal.deal, r);
-    }
-    if (own(deal, "amount") || derivation === DERIVATION) {
-      const amount = deal.amount;
-      if (!isObj8(amount) || typeof amount.assetCode !== "string" || !CURRENCY2.test(amount.assetCode))
-        throw new InputError(`deal ${deal.deal}: amount without an SR assetCode`);
-      decade(amount);
-    }
-    if (!Array.isArray(deal.disputes))
-      throw new InputError(`deal ${deal.deal}: disputes is not an array`);
-    for (const d of deal.disputes)
-      if (!isObj8(d) || !has(SIDES, d.side) || !has(DISPUTE_OUTCOMES, d.outcome) || !has(FORUMS, d.forum))
-        throw new InputError(
-          `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`
-        );
-  }
-  function dealEntryReadable(deal, derivation) {
-    try {
-      checkEntry(deal, shelf(derivation) ? derivation : DERIVATION);
-      return true;
-    } catch (err) {
-      if (err instanceof StandardHistoryInputError) return false;
-      throw err;
-    }
-  }
-  function outcomeOf(rows) {
-    const mine = rows.filter((r) => r.owed_by === "holder");
-    if (mine.some((r) => r.status === "ruled" && r.remedy === "not_honoured"))
-      return { outcome: "did_not_hold", detail: "not_honoured" };
-    const unmet = mine.filter(
-      (r) => (has(UNMET_STATUSES, r.status) || r.status === "ruled") && r.value === "not_met"
-    );
-    const failed3 = {
-      outcome: "did_not_hold",
-      detail: unmet.every((r) => r.remedy === "made") ? "remedied" : null
-    };
-    if (unmet.some((r) => r.status !== "agreed_so_far")) return failed3;
-    if (rows.some(
-      (r) => r.status === "in_disagreement" || r.status === "in_dispute" || r.status === "no_statement" || r.status === "waiting" && r.value === "not_met"
-    ))
-      return { outcome: "undecided", detail: null };
-    if (unmet.length) return failed3;
-    if (rows.some(
-      (r) => has(["not_reached", "not_due", "waiting", "agreed_so_far"], r.status)
-    ))
-      return { outcome: "undecided", detail: null };
-    return { outcome: "held", detail: null };
-  }
-  function zero(parts2) {
-    const t = { of: 0 };
-    for (const p of parts2) t[p] = 0;
-    return t;
-  }
-  function bandOrder(a, b) {
-    if (a.currency !== b.currency) return a.currency < b.currency ? -1 : 1;
-    if (a.decade === null !== (b.decade === null))
-      return a.decade === null ? -1 : 1;
-    const x = a.decade === null ? 0 : a.decade;
-    const y = b.decade === null ? 0 : b.decade;
-    return x === y ? 0 : x < y ? -1 : 1;
-  }
-  function counts(deals, window, anchor, derivation) {
-    const v3 = shelf(derivation);
-    const t = {};
-    for (const [name, parts2] of talliesOf(derivation)) t[name] = zero(parts2);
-    if (derivation !== DERIVATION) t["unpriced"] = zero(OUTCOMES);
-    const bands = {};
-    const order = [];
-    const disputes = {};
-    for (const side of SIDES)
-      disputes[side] = {
-        of: 0,
-        by_outcome: zero(DISPUTE_OUTCOMES),
-        by_forum: zero(FORUMS)
-      };
-    for (const deal of deals) {
-      checkEntry(deal, derivation);
-      if (!inWindow(time(deal.agreed_at), window, anchor)) continue;
-      t["in_window"].of += 1;
-      const shop = deal.counterparty_class === NOT_COUNTED;
-      if (shop || derivation === DERIVATION_3 && own(deal, "left_out")) {
-        t["in_window"].not_counted += 1;
-        if (derivation === DERIVATION_3) {
-          t["not_counted"].of += 1;
-          t["not_counted"][shop ? "shop_preauth" : "no_witness_time"] += 1;
-        }
-        continue;
-      }
-      t["in_window"].counted += 1;
-      t["class_missing"].of += 1;
-      if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
-      let result2 = deal.outcome;
-      if (v3) {
-        const r = outcomeOf(deal.rows);
-        result2 = r.outcome;
-        if (result2 === "did_not_hold")
-          for (const name of ["remedied", "not_honoured"]) {
-            t[name].of += 1;
-            if (r.detail === name) t[name].count += 1;
-          }
-        t["local_times"].of += 1;
-        if (deal.rows.some((x) => x.local === true) || deal.no_witness_time === true)
-          t["local_times"].count += 1;
-      }
-      for (const [name, value] of [
-        ["outcomes", result2],
-        ["roles", deal.role],
-        ["happened", deal.happened]
-      ]) {
-        t[name].of += 1;
-        t[name][value] += 1;
-      }
-      let band;
-      if (!own(deal, "amount")) {
-        band = t["unpriced"];
-      } else {
-        const d = decade(deal.amount);
-        const key = JSON.stringify([deal.amount.assetCode, d]);
-        if (!own(bands, key)) {
-          bands[key] = {
-            currency: deal.amount.assetCode,
-            decade: d,
-            of: 0,
-            held: 0,
-            did_not_hold: 0,
-            undecided: 0
-          };
-          order.push(bands[key]);
-        }
-        band = bands[key];
-      }
-      band.of += 1;
-      band[result2] += 1;
-      for (const x of deal.disputes) {
-        const tally2 = disputes[x.side];
-        tally2.of += 1;
-        tally2.by_outcome.of += 1;
-        tally2.by_outcome[x.outcome] += 1;
-        tally2.by_forum.of += 1;
-        tally2.by_forum[x.forum] += 1;
-      }
-    }
-    t["bands"] = order.sort(bandOrder);
-    t["disputes"] = disputes;
-    return t;
-  }
-  function windowForm(w) {
-    if (!isObj8(w)) return false;
-    if (sameSet(keys(w), ["all"])) return w.all === true;
-    return sameSet(keys(w), ["months"]) && isNumber(w.months) && w.months >= 1;
-  }
-  function policyWindow(w) {
-    return windowForm(w) && (own(w, "all") || Number.isInteger(w.months) && w.months <= MAX_COUNT);
-  }
-  function tallyForm(t, parts2) {
-    if (!isObj8(t)) return false;
-    const k = keys(t);
-    if (!subset(parts2, k) || !subset(k, parts2.concat(["of"]))) return false;
-    return k.every((x) => isNumber(t[x]));
-  }
-  function cardForm(card2, derivation) {
-    if (!isObj8(card2) || !sameSet(keys(card2), membersOf(derivation))) return false;
-    if (card2.derivation !== derivation || !has(HOLDER_KINDS, card2.holder_kind))
-      return false;
-    if (card2.controller_class !== CONTROLLER_CLASSES[card2.holder_kind])
-      return false;
-    if (!["anchor", "policy"].every(
-      (m) => typeof card2[m] === "string" && HEX645.test(card2[m])
-    ))
-      return false;
-    if (typeof card2.since !== "string" || !MONTH.test(card2.since)) return false;
-    if (!windowForm(card2.window)) return false;
-    if (!talliesOf(derivation).every(
-      ([name, parts2]) => tallyForm(card2[name], parts2)
-    ))
-      return false;
-    if (derivation !== DERIVATION && !tallyForm(card2.unpriced, OUTCOMES))
-      return false;
-    if (shelf(derivation)) {
-      if (typeof card2.coverage_start !== "string" || !MONTH.test(card2.coverage_start) || card2.coverage_start < card2.since)
-        return false;
-    }
-    const bands = card2.bands;
-    if (!Array.isArray(bands)) return false;
-    for (let i = 0; i < bands.length; i += 1) {
-      const band = bands[i];
-      if (!isObj8(band) || !subset(BAND_KEYS, keys(band))) return false;
-      if (typeof band.currency !== "string" || !CURRENCY2.test(band.currency))
-        return false;
-      if (band.decade !== null && !isNumber(band.decade)) return false;
-      const rest = /* @__PURE__ */ Object.create(null);
-      for (const k of keys(band)) if (!has(BAND_KEYS, k)) rest[k] = band[k];
-      if (!tallyForm(rest, OUTCOMES)) return false;
-      if (i > 0 && bandOrder(bands[i - 1], band) >= 0) return false;
-    }
-    const disputes = card2.disputes;
-    if (!isObj8(disputes) || !sameSet(keys(disputes), SIDES)) return false;
-    return SIDES.every((side) => {
-      const d = disputes[side];
-      if (!isObj8(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"]))
-        return false;
-      if (own(d, "of") && !isNumber(d.of)) return false;
-      return tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS);
-    });
-  }
-  function numbers(v, out) {
-    if (Array.isArray(v)) for (const x of v) numbers(x, out);
-    else if (isObj8(v)) for (const k of keys(v)) numbers(v[k], out);
-    else if (isNumber(v)) out.push(v);
-    return out;
-  }
-  function integral(n, low) {
-    return Number.isInteger(n) && n >= low && n <= MAX_COUNT;
-  }
-  function countsIntegral(card2) {
-    const decades = [];
-    let rest = card2;
-    if (isObj8(card2) && Array.isArray(card2.bands)) {
-      rest = /* @__PURE__ */ Object.create(null);
-      for (const k of keys(card2)) rest[k] = card2[k];
-      rest.bands = card2.bands.map((band) => {
-        if (!isObj8(band) || !own(band, "decade")) return band;
-        decades.push(band.decade);
-        const copy = /* @__PURE__ */ Object.create(null);
-        for (const k of keys(band)) if (k !== "decade") copy[k] = band[k];
-        return copy;
-      });
-    }
-    return numbers(rest, []).every((n) => integral(n, 0)) && numbers(decades, []).every((n) => integral(n, -MAX_COUNT));
-  }
-  function sum(list2, f) {
-    return list2.reduce((s, x) => s + f(x), 0);
-  }
-  function partitions(t, parts2) {
-    return own(t, "of") && sum(parts2, (p) => t[p]) === t.of;
-  }
-  function denominator(card2, derivation) {
-    const v3 = shelf(derivation);
-    for (const [name, parts2] of talliesOf(derivation)) {
-      const t = card2[name];
-      if (!own(t, "of")) return false;
-      if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times") {
-        if (t.count > t.of) return false;
-      } else if (!partitions(t, parts2)) return false;
-    }
-    const counted2 = card2.in_window.counted;
-    if (["class_missing", "outcomes", "roles", "happened"].some(
-      (n) => card2[n].of !== counted2
-    ))
-      return false;
-    if (v3 && (card2.local_times.of !== counted2 || derivation === DERIVATION_3 && card2.not_counted.of !== card2.in_window.not_counted))
-      return false;
-    if (card2.bands.some((band) => !partitions(band, OUTCOMES) || band.of < 1))
-      return false;
-    const priced = card2.bands.slice();
-    if (derivation !== DERIVATION) {
-      if (!partitions(card2.unpriced, OUTCOMES)) return false;
-      priced.push(card2.unpriced);
-    }
-    if (["of"].concat(OUTCOMES).some((o) => sum(priced, (b) => b[o]) !== card2.outcomes[o]))
-      return false;
-    if (v3) {
-      const dnh = card2.outcomes.did_not_hold;
-      if (["remedied", "not_honoured"].some((n) => card2[n].of !== dnh) || card2.remedied.count + card2.not_honoured.count > dnh)
-        return false;
-    }
-    return SIDES.every((side) => {
-      const d = card2.disputes[side];
-      if (!own(d, "of")) return false;
-      if (!partitions(d.by_outcome, DISPUTE_OUTCOMES) || !partitions(d.by_forum, FORUMS))
-        return false;
-      return d.by_outcome.of === d.of && d.by_forum.of === d.of;
-    });
-  }
-  var status2 = (ok3) => ok3 ? "PASS" : "FAIL";
-  function checkCard(card2, policy, asOf, deals, derivation = DERIVATION) {
-    if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4], derivation))
-      throw new InputError(
-        `not a standard_history token: ${JSON.stringify(derivation)}`
-      );
-    const p = {};
-    p.card_form = status2(cardForm(card2, derivation));
-    p.counts_integral = status2(countsIntegral(card2));
-    p.denominator = p.card_form === "PASS" && p.counts_integral === "PASS" ? status2(denominator(card2, derivation)) : "NOT_CHECKED";
-    if (policy === null || policy === void 0) {
-      p.window_from_policy = "NOT_CHECKED";
-    } else {
-      if (!policyWindow(policy.window))
-        throw new InputError(
-          `not a policy window: ${JSON.stringify(policy.window)}`
-        );
-      p.window_from_policy = status2(
-        isObj8(card2) && windowForm(card2.window) && equal2(card2.window, policy.window) && card2.policy === policy.digest
-      );
-    }
-    if (asOf === null || asOf === void 0) {
-      p.as_of = "NOT_CHECKED";
-    } else {
-      time(asOf.first_checkpoint_time);
-      let ok3 = isObj8(card2) && card2.anchor === asOf.anchor && card2.since === asOf.first_checkpoint_time.slice(0, 7);
-      if (shelf(derivation)) {
-        time(asOf.coverage_start_time);
-        time(asOf.anchor_time);
-        ok3 = ok3 && card2.coverage_start === asOf.coverage_start_time.slice(0, 7) && asOf.coverage_start_time <= asOf.anchor_time;
-      }
-      p.as_of = status2(ok3);
-    }
-    const policyHeld = derivation !== DERIVATION || policy !== null && policy !== void 0;
-    const ready = deals !== null && deals !== void 0 && policyHeld && asOf !== null && asOf !== void 0 && ["card_form", "counts_integral", "denominator"].every(
-      (k) => p[k] === "PASS"
-    );
-    if (!ready) {
-      p.counts_recompute = "NOT_CHECKED";
-    } else {
-      const from = derivation === DERIVATION ? policy.window : card2.window;
-      const window = own(from, "all") ? { all: true } : { months: from.months };
-      const derived = counts(deals, window, time(asOf.anchor_time), derivation);
-      p.counts_recompute = status2(
-        keys(derived).every((k) => equal2(card2[k], derived[k]))
-      );
-    }
-    return p;
-  }
-  function isStandard(p) {
-    return CARD_PROPERTIES.every((k) => p[k] === "PASS" || p[k] === "NOT_CHECKED") && ["card_form", "counts_integral", "denominator"].every(
-      (k) => p[k] === "PASS"
-    );
-  }
-  function cardBundleVerified(v) {
-    const obj4 = (x) => isObj8(x) ? x : {};
-    const claim = (c) => ({
-      status: obj4(c).status,
-      findings: Array.isArray(obj4(c).findings) ? obj4(c).findings : []
-    });
-    if (!isObj8(v)) return false;
-    const m = claim(v.perRecordMembership);
-    const results = obj4(v.capsuleResults);
-    const unbound = (f) => typeof f === "string" && f.indexOf("membership_record_unbound:") === 0;
-    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj4(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
-      (d) => obj4(d).status === "disclosure_match" || obj4(d).status === "withheld"
-    );
-  }
-  function rootCovered(context) {
-    const m = isObj8(context.verification) && isObj8(context.verification.perRecordMembership) ? context.verification.perRecordMembership : {};
-    if (m.status === "pass") return true;
-    return (Array.isArray(m.findings) ? m.findings : []).indexOf(
-      `membership_record_unbound:${context.root}`
-    ) < 0;
-  }
-  function standardHistoryBlock(bundle) {
-    const ext = isObj8(bundle) && isObj8(bundle["extensions"]) ? bundle["extensions"] : {};
-    return own(ext, STANDARD_HISTORY_EXTENSION) ? ext[STANDARD_HISTORY_EXTENSION] : void 0;
-  }
-  var HEX_OCTETS = /^(?:[0-9a-f]{2})+$/u;
-  function hexOctets(v) {
-    return typeof v === "string" && HEX_OCTETS.test(v);
-  }
-  function readBlock(b) {
-    if (!isObj8(b))
-      throw new InputError(
-        `the ${STANDARD_HISTORY_EXTENSION} block is not an object`
-      );
-    for (const k of keys(b))
-      if (!has(BLOCK_MEMBERS, k))
-        throw new InputError(`the block carries an unknown member: ${k}`);
-    if (own(b, "policy") && (!isObj8(b.policy) || !sameSet(keys(b.policy), ["digest", "window"]) || typeof b.policy.digest !== "string"))
-      throw new InputError("the block's policy is not {digest, window}");
-    if (own(b, "as_of")) {
-      const a = b.as_of;
-      const base = ["anchor", "anchor_time", "first_checkpoint_time"];
-      if (!isObj8(a) || !base.every((k) => own(a, k)) || keys(a).some(
-        (k) => !has(base.concat(AS_OF_WITNESS, ["coverage_start_time"]), k)
-      ) || typeof a.anchor !== "string")
-        throw new InputError(
-          "the block's as_of is not {anchor, anchor_time, first_checkpoint_time} with optional coverage_start_time, checkpoint and receipts"
-        );
-      time(a.anchor_time);
-      if (own(a, "coverage_start_time")) time(a.coverage_start_time);
-      if (own(a, "checkpoint") && !hexOctets(a.checkpoint))
-        throw new InputError("the block's as_of.checkpoint is not lowercase hex");
-      if (own(a, "receipts") && !(Array.isArray(a.receipts) && a.receipts.length >= 1 && a.receipts.length <= 64 && a.receipts.every(hexOctets)))
-        throw new InputError(
-          "the block's as_of.receipts is not 1 to 64 lowercase hex strings"
-        );
-    }
-    if (own(b, "deals") && !Array.isArray(b.deals))
-      throw new InputError("the block's deals is not an array");
-    let statements = null;
-    if (own(b, "card_statements"))
-      statements = Array.isArray(b.card_statements) ? b.card_statements.map((x) => typeof x === "string" ? x : "") : [""];
-    return {
-      policy: own(b, "policy") ? b.policy : null,
-      as_of: own(b, "as_of") ? b.as_of : null,
-      deals: own(b, "deals") ? b.deals : null,
-      card_statements: statements
-    };
-  }
-  function rootCard(context) {
-    const r = context.resolvedDisclosures && context.root ? context.resolvedDisclosures.get(context.root) : void 0;
-    const input = r && r.agent_input;
-    if (!input || input.state !== "disclosed")
-      throw new InputError(
-        "the root record's agent_input, the card, is not disclosed"
-      );
-    return input.payload;
-  }
-  function noneChecked() {
-    const none2 = {};
-    for (const p of CARD_PROPERTIES) none2[p] = "NOT_CHECKED";
-    return none2;
-  }
-  function readStandardHistory(context) {
-    const ctx = context;
-    const bundle = isObj8(ctx) ? ctx.bundle : void 0;
-    const b = standardHistoryBlock(bundle);
-    const ownCopy = isObj8(b) && own(b, "deals");
-    if (!cardBundleVerified(ctx && ctx.verification))
-      return { state: "unverified", own: ownCopy, properties: noneChecked() };
-    let inputs;
-    let card2;
-    let properties;
-    let derivation;
-    let entriesMatch = false;
-    try {
-      inputs = readBlock(b);
-      card2 = rootCard(ctx);
-      derivation = isObj8(card2) && shelf(card2["derivation"]) ? card2["derivation"] : DERIVATION;
-      properties = checkCard(
-        card2,
-        inputs.policy,
-        inputs.as_of,
-        inputs.deals,
-        derivation
-      );
-      if (shelf(derivation)) {
-        entriesMatch = properties.counts_recompute === "PASS";
-        if (entriesMatch) properties.counts_recompute = "NOT_CHECKED";
-      }
-    } catch (err) {
-      if (!(err instanceof StandardHistoryInputError)) throw err;
-      return { state: "unreadable", own: ownCopy, properties: noneChecked() };
-    }
-    const held2 = {
-      policy: inputs.policy !== null,
-      as_of: inputs.as_of !== null,
-      deals: inputs.deals !== null
-    };
-    const asOf = inputs.as_of;
-    const witnessIn = asOf && (own(asOf, "receipts") || own(asOf, "checkpoint")) ? {
-      anchor: asOf.anchor,
-      checkpoint: own(asOf, "checkpoint") ? asOf.checkpoint : null,
-      receipts: own(asOf, "receipts") ? asOf.receipts : null
-    } : null;
-    const registerIn = inputs.card_statements && inputs.card_statements.length ? inputs.card_statements : null;
-    const first = ["card_form", "counts_integral"].every(
-      (k) => properties[k] === "PASS"
-    );
-    const skipped = [];
-    if (!first) skipped.push("denominator");
-    if (held2.policy && held2.as_of && held2.deals && !(first && properties.denominator === "PASS"))
-      skipped.push("counts_recompute");
-    if (!isStandard(properties))
-      return {
-        state: "refused",
-        own: ownCopy,
-        properties,
-        held: held2,
-        witnessIn,
-        registerIn,
-        skipped,
-        fails: CARD_PROPERTIES.filter((p) => properties[p] === "FAIL")
-      };
-    return {
-      state: "card",
-      own: ownCopy,
-      properties,
-      held: held2,
-      skipped,
-      witnessIn,
-      registerIn,
-      covered: rootCovered(ctx),
-      card: card2,
-      entriesMatch,
-      asOf,
-      deals: inputs.deals
-    };
-  }
 
   // src/history-view-module.ts
   var HISTORY_VIEW_MODULE_ID = "capsuleviewer.history-view/v0";
@@ -34941,7 +35245,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "121fdcc6556ba4903270ca6a5eab0b3521f0e6ca1f8e86b91530ae696b9854a2"
+        "992c0101dcd2836399a79e48608b04e63fba9fb8b2120620703b30d6e1332232"
       ]
     }
   });

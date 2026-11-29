@@ -2943,14 +2943,27 @@
   }
 
   // Each data-time span the drawing made, said in the reader's own time zone.
-  function localTimes(root) {
+  // The formatter that says a time in the reader's zone, or null where the browser cannot make one (then every time stays UTC).
+  function localFormat() {
     var Format = typeof Intl !== "undefined" && Intl.DateTimeFormat;
-    if (!Format) return;
-    var format;
-    try { format = new Format(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); } catch (e) { return; }
+    if (!Format) return null;
+    try { return new Format(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); } catch (e) { return null; }
+  }
+  function localTimes(root) {
+    var format = localFormat();
+    if (format === null) return;
     Array.prototype.forEach.call(root.querySelectorAll("[data-time]"), function (node) {
       var date = new Date(node.getAttribute("data-time"));
       if (!isNaN(date.getTime())) node.textContent = format.format(date);
+    });
+    // A deadline's UTC bracket says nothing more to a reader whose zone is UTC at that instant (#564).
+    Array.prototype.forEach.call(root.querySelectorAll("[data-utc-pair]"), function (pair) {
+      var node = pair.querySelector("[data-time]");
+      if (node === null) return;
+      var date = new Date(node.getAttribute("data-time"));
+      if (isNaN(date.getTime()) || date.getTimezoneOffset() !== 0) return;
+      pair.textContent = "";
+      pair.appendChild(node);
     });
   }
 
@@ -3288,6 +3301,9 @@
   // and capsulectl's witness line once; this receipt points at them and does not repeat them. A receipt drawn on
   // its own (renderReceipt) has none and keeps its own lists.
   var drawCore = null;
+  // Whether this draw's page runs localTimes afterwards (the live page): then a time is said in the reader's zone and a
+  // deadline carries its UTC time beside it. A script-free draw (a saved page, the goldens) shows every time in UTC (#564).
+  var drawLocal = false;
 
   function Drawer(doc, depth, seller) {
     this.d = new Drawing(doc);
@@ -3296,6 +3312,7 @@
     this.seller = !!seller;
     this.carrier = drawCarrier;
     this.core = drawCore;
+    this.local = drawLocal;
   }
   var P = Drawer.prototype;
 
@@ -4220,7 +4237,9 @@
   P.dateText = function (value, src) {
     if (value === "not_set") return w("deal.date.not_set");
     if (!validUtcTime(value)) return this.val(value, src);
-    return this.d.el("span", {}, [w("deal.date.with_utc", { local: this.timeEl(value, src), utc: this.val(value, src, "utc_minutes") })]);
+    // A script-free page shows the time in UTC already: once, not twice (#564).
+    if (!this.local) return this.timeEl(value, src);
+    return this.d.el("span", { "data-utc-pair": "true" }, [w("deal.date.with_utc", { local: this.timeEl(value, src), utc: this.val(value, src, "utc_minutes") })]);
   };
   // An x-deal-v1 time: the reader's zone for a real UTC instant, else as stored.
   P.v1Time = function (value, src) { return validUtcTime(value) ? this.timeEl(value, src) : this.val(value, src); };
@@ -4630,9 +4649,12 @@
     (model.rows_state === "listed" ? model.rows : []).forEach(function (r) {
       if (validUtcTime(r.window_end) && (closing === null || Date.parse(r.window_end) > Date.parse(closing.end))) closing = { end: r.window_end, src: at(r.src, "/window_end") };
     });
+    // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
+    var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
+    var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
     // A failed copy shows no dispute window (#557, Sherlock2): a date read from a record that did not verify, or whose time
     // evidence failed, reads as fact and could make a buyer think the window has closed.
-    if (closing !== null && verdict.line !== "failed") cards.push({ key: "window", label: w("deal.card.window"), value: this.dateText(closing.end, closing.src), note: null });
+    if (closing !== null && verdict.line !== "failed") cards.push({ key: "window", label: w(ended ? "deal.card.window.ended" : "deal.card.window"), value: this.dateText(closing.end, closing.src), note: null });
     return d.el("div", { class: "cv-rcpt-cards", "data-surface": "cards" }, cards.map(function (c) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [c.label]), d.el("div", { class: "cv-rcpt-card__value" }, [c.value])];
       if (c.note) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [c.note]));
@@ -5180,7 +5202,7 @@
     return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items)], 3)];
   };
   P.surfaceFooter = function (model) {
-    var parts = [w("deal.footer.times")];
+    var parts = [w(this.local ? "deal.footer.times" : "deal.footer.times.utc")];
     parts.push(" ", this.ownPage(model) ? w("deal.footer.private") : w(model.audience === "audit" ? "deal.footer.audit" : "deal.footer.shared"));
     if (model.as_of && validUtcTime(model.as_of)) parts.push(" ", this.timed("deal.footer.after", model.as_of, {}, model.sources.as_of));
     return this.d.el("p", { class: "cv-rcpt-footer", "data-surface": "footer" }, parts);
@@ -5896,12 +5918,14 @@
         drawCarrier = mark === "report" || mark === "page" ? mark : null;
         var core = host.L2.previousElementSibling;
         drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
+        drawLocal = e.localTime && localFormat() !== null;
         var levels;
         try {
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
         } finally {
           drawCarrier = null;
           drawCore = null;
+          drawLocal = false;
         }
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several

@@ -133,10 +133,12 @@ describe("the deal/v1 receipt", () => {
     expect(asOf.getAttribute("data-time")).toBe("2026-11-10T12:00:00Z");
   });
 
-  it("shows a deadline in the reader's zone with UTC beside it; a deadline that is not a UTC time refuses the copy (#423)", async () => {
+  it("shows a deadline in the reader's zone, once on a page with no script (#564); a deadline that is not a UTC time refuses the copy (#423)", async () => {
     const p = await page(content({ rows: [{ ...ROW, due: "2026-11-01T23:59:59Z", window_end: "not_set" }] }));
     const row = p.host.L2.querySelector("[data-row-id]").closest("tr");
-    expect(row.textContent).toContain("Nov 1, 2026, 23:59 UTC (23:59 UTC)");
+    // No script, so the time is UTC already: said once, with no bracket (#564). The live page's bracket is tested in receipt_deal_v1_surface.test.js.
+    expect(row.textContent).toContain("Nov 1, 2026, 23:59 UTC");
+    expect(row.textContent).not.toContain("(23:59 UTC)");
     expect([...row.querySelectorAll("[data-time]")].map((n) => n.getAttribute("data-time"))).toEqual(["2026-11-01T23:59:59Z"]);
     // The model already refuses a deadline that is not an RFC 3339 UTC time, so none is ever drawn converted.
     for (const due of ["2026-11-01", "2026-11-01T10:00:00+05:00", "2026-02-30T10:00:00Z"])
