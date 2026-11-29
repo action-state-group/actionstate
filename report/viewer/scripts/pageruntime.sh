@@ -6,6 +6,10 @@
 #   scripts/pageruntime.sh           # check the shipped file against a rebuild at pageruntime.Commit
 #   scripts/pageruntime.sh --write   # rebuild at HEAD and refresh the file, its .sha256, pageruntime.Commit and pageruntime.TsTree
 #   scripts/pageruntime.sh --main    # the check, and the record must also be for HEAD's ts/ (what main must satisfy)
+#   scripts/pageruntime.sh --pr      # a pull request head: the check only when the diff against its base changes the
+#                                    # runtime, its .sha256 or the Commit and TsTree lines (PAGERUNTIME_BASE, default
+#                                    # origin/main); otherwise nothing
+#                                    # to check, since a PR that changes ts/ carries no runtime for its ts/ to match
 #   scripts/pageruntime.sh --stage   # for tests: if the shipped runtime is not fresh for HEAD's ts/, build one
 #                                    # from the working tree into go/pageruntime, uncommitted (never commit it)
 #   scripts/pageruntime.sh --reset   # drop the runtime from a branch's diff: restore the file, its .sha256 and
@@ -47,9 +51,10 @@ case "${1:-}" in
   "") mode=check ;;
   --write) mode=write ;;
   --main) mode=check; need_fresh=1 ;;
+  --pr) mode=pr ;;
   --stage) mode=stage ;;
   --reset) mode=reset ;;
-  *) echo "usage: scripts/pageruntime.sh [--write|--main|--stage|--reset]" >&2; exit 2 ;;
+  *) echo "usage: scripts/pageruntime.sh [--write|--main|--pr|--stage|--reset]" >&2; exit 2 ;;
 esac
 need_fresh="${need_fresh:-}"
 
@@ -62,6 +67,25 @@ is_fresh() {
   [ -z "$(git -C "$root" status --porcelain --untracked-files=no -- ts)" ] \
     && [ "$(recorded_tree)" = "$(git -C "$root" rev-parse HEAD:ts)" ] && "$0" >/dev/null 2>&1
 }
+
+# A pull request head is checked against its own record only when it changes
+# the runtime, its .sha256 or the record's Commit and TsTree lines: one that changes ts/ and carries none could never match the
+# record main holds, which only the refresh job and main's check keep
+# current. With no base to diff against the full check runs.
+if [ "$mode" = pr ]; then
+  base="${PAGERUNTIME_BASE:-origin/main}"
+  if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+    echo "pageruntime: no $base to diff against; running the full check" >&2
+  elif ! files="$(git -C "$root" diff --name-only "$base...HEAD" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256)" \
+    || ! record="$(git -C "$root" diff -U0 "$base...HEAD" -- go/pageruntime/pageruntime.go)"; then
+    # No merge base (a shallow clone) is not proof that nothing changed.
+    echo "pageruntime: cannot diff $base...HEAD; running the full check" >&2
+  elif [ -z "$files" ] && ! printf '%s\n' "$record" | grep -Eq '^[+-]const (Commit|TsTree) '; then
+    echo "pageruntime: the diff against $base carries no runtime or record; main's check covers the committed one"
+    exit 0
+  fi
+  mode=check
+fi
 
 if [ "$mode" = reset ]; then
   base="${PAGERUNTIME_BASE:-origin/main}"

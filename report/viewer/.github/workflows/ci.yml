@@ -203,7 +203,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: scripts/pageruntime.sh
+      # A pull request is checked against its own record only when it changes
+      # the runtime (--pr); main, and the refresh commit's dispatched run, are
+      # checked in full.
+      - if: github.event_name == 'pull_request'
+        env:
+          PAGERUNTIME_BASE: origin/${{ github.base_ref }}
+        run: scripts/pageruntime.sh --pr
+      - if: github.event_name != 'pull_request'
+        run: scripts/pageruntime.sh
       - run: scripts/pageruntime-squash-test.sh
       - run: scripts/pageruntime-refresh-test.sh
 

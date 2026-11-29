@@ -159,6 +159,36 @@ git -C "$rb" rebase main >/dev/null 2>&1 && fail "the second fixture rebase did 
 if (cd "$rb" && PAGERUNTIME_BASE=main scripts/pageruntime.sh --reset) >/dev/null 2>"$work/err"; then fail "--reset resolved a conflict beyond the generated lines"; fi
 grep -q "resolve it by hand" "$work/err" || { cat "$work/err" >&2; fail "--reset refused for another reason"; }
 
+# --pr: a PR head that changes ts/ and no runtime passes although the record on
+# its base (a Commit a squash dropped, so not an ancestor) cannot match its ts/;
+# the full check fails there, and --pr still fails a head whose runtime was
+# changed and is corrupt.
+pr="$work/pr"
+clone "$pr"
+sed -i.bak -e 's/^const Commit = "[0-9a-f]*"$/const Commit = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"/' "$pr/go/pageruntime/pageruntime.go"
+rm -f "$pr/go/pageruntime/pageruntime.go.bak"
+git -C "$pr" commit --quiet -am "a record naming a dropped commit"
+prbase="$(git -C "$pr" rev-parse HEAD)"
+echo "// a page-code change" >> "$pr/ts/src/browser.ts"
+git -C "$pr" commit --quiet -am "change ts"
+if (cd "$pr" && scripts/pageruntime.sh) >/dev/null 2>&1; then fail "the full check passed a ts/ change against a dropped Commit"; fi
+(cd "$pr" && PAGERUNTIME_BASE="$prbase" scripts/pageruntime.sh --pr) >/dev/null 2>&1 || fail "--pr failed a PR head that changes ts/ and no runtime"
+echo "x" >> "$pr/go/pageruntime/evidence-graph.iife.js"
+git -C "$pr" commit --quiet -am "corrupt runtime"
+if (cd "$pr" && PAGERUNTIME_BASE="$prbase" scripts/pageruntime.sh --pr) >/dev/null 2>&1; then fail "--pr passed a head that changed the runtime to bytes no build gives"; fi
+
+# --pr also checks a head that changes only the record's Commit line (a wrong
+# one must not reach main), and runs the full check when the diff cannot be
+# taken (no merge base), never reading that as "no runtime changed".
+meta="$work/meta"
+clone "$meta"
+sed -i.bak -e 's/^const Commit = "[0-9a-f]*"$/const Commit = "cafecafecafecafecafecafecafecafecafecafe"/' "$meta/go/pageruntime/pageruntime.go"
+rm -f "$meta/go/pageruntime/pageruntime.go.bak"
+git -C "$meta" commit --quiet -am "a wrong Commit line"
+if (cd "$meta" && PAGERUNTIME_BASE=main~1 scripts/pageruntime.sh --pr) >/dev/null 2>&1; then fail "--pr passed a head that changed only the record's Commit line to a wrong one"; fi
+orphan="$(git -C "$pr" commit-tree 'HEAD^{tree}' -m orphan)"
+if (cd "$pr" && PAGERUNTIME_BASE="$orphan" scripts/pageruntime.sh --pr) >/dev/null 2>&1; then fail "--pr passed when the diff against the base could not be taken"; fi
+
 # ts/ changed on main: failed checks leave main alone.
 git -C "$stale" push --quiet origin HEAD:main
 moved="$(git -C "$work/origin.git" rev-parse main)"

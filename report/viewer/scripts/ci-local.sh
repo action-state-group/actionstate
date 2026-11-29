@@ -54,8 +54,10 @@ trap 'exit 130' INT TERM
 aac=https://github.com/action-state-group/agent-action-capsule.git
 
 # ci.yml: pageruntime. It checks the committed runtime, so it runs before the
-# next step replaces that file.
-scripts/pageruntime.sh
+# next step replaces that file; as on a pull request, the check applies only
+# when the diff against origin/main changes the runtime.
+git fetch -q origin main
+scripts/pageruntime.sh --pr
 scripts/pageruntime-squash-test.sh
 scripts/pageruntime-refresh-test.sh
 
