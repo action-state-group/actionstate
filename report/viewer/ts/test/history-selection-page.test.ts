@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// The sent-History page (capsule-viewer#524 row 8): what the module draws from
+// a view model, the model's JSON, the manifest and its stylesheet pin,
+// resolution beside the x-standard-history module, and the wording held to the
+// History words list. The reader rule is history-selection-module.test.ts.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  HISTORY_SELECTION_MANIFEST,
+  HISTORY_SELECTION_WORDING,
+  historySelectionModelJson,
+  historySelectionModule,
+  historySelectionStyles,
+  renderHistorySelectionModel,
+  type HistorySelectionModel,
+} from "../src/history-selection-module.js";
+import { HISTORY_VIEW_MANIFEST } from "../src/history-view-module.js";
+import {
+  manifestProblems,
+  PresentationRegistry,
+} from "../src/presentation-registry.js";
+
+const row = (
+  at: string | undefined,
+  failed: boolean,
+  later: boolean,
+  n: number,
+) => ({
+  deal_digest: {
+    value: `${n}`.repeat(64),
+    src: { record: "root", path: `/agent_input/selection/${n}/bundle_digest` },
+  },
+  ...(at === undefined
+    ? {}
+    : {
+        at: { value: at, src: { bundle: `/extensions/x/deals/d${n}/records` } },
+      }),
+  recorded: at !== undefined,
+  failed,
+  later,
+});
+const MODEL: HistorySelectionModel = {
+  state: "pick",
+  recipient: {
+    value: "Sam, who is buying my bike",
+    src: { record: "root", path: "/agent_input/recipient" },
+  },
+  rows: [
+    row("2026-08-30T10:00:00Z", false, false, 1),
+    row("2026-09-02T09:00:00Z", true, true, 2),
+    row(undefined, false, false, 3),
+  ],
+};
+
+function draw(m: HistorySelectionModel): HTMLElement {
+  document.head.innerHTML = "";
+  const L0 = document.createElement("div");
+  renderHistorySelectionModel(m, { L0 });
+  return L0;
+}
+
+describe("the page", () => {
+  it("draws the rows, the scope and the seal, and claims no check or tool", () => {
+    const page = draw(MODEL);
+    expect(page.querySelectorAll('[data-hs="row"]')).toHaveLength(3);
+    expect(page.querySelector('[data-hs="count"]')?.textContent).toBe("3");
+    expect(page.querySelector('[data-hs="for"]')?.textContent).toContain(
+      "Sam, who is buying my bike",
+    );
+    expect(page.querySelector('[data-hs="seal"]')).not.toBeNull();
+    expect(
+      page.querySelectorAll(
+        "[data-check],[data-checked],[data-checked-here],[data-checks]",
+      ),
+    ).toHaveLength(0);
+    expect(page.textContent).not.toMatch(
+      /capsulectl|agent-action-capsule|verif/iu,
+    );
+    expect(
+      page.querySelector('[data-hs="row"]:last-child')?.textContent,
+    ).toContain("date not in this copy");
+  });
+
+  it("reads a step status as the holder's record, never as a sale", () => {
+    const text = draw(MODEL).textContent ?? "";
+    expect(text).toContain("steps recorded");
+    expect(text).toContain("a step failed");
+    expect(text).toContain("later steps exist, per the holder");
+    expect(text).toMatch(/does not say a sale went through/u);
+  });
+
+  it("draws only the refusal for a refused or unverified file", () => {
+    for (const state of ["refused", "unverified"] as const) {
+      const page = draw({ state });
+      expect(page.querySelector('[data-hs="refused"]')).not.toBeNull();
+      expect(page.querySelector('[data-hs="row"]')).toBeNull();
+      expect(page.querySelector('[data-hs="seal"]')).toBeNull();
+      expect(page.textContent).not.toMatch(/capsulectl|verif/iu);
+    }
+  });
+
+  it("puts a value from the bundle in as text, never as HTML", () => {
+    const page = draw({
+      ...MODEL,
+      recipient: {
+        value: "<img src=x onerror=alert(1)>",
+        src: { record: "root", path: "/agent_input/recipient" },
+      },
+    });
+    expect(page.querySelector("img")).toBeNull();
+    expect(page.querySelector('[data-hs="for"]')?.textContent).toContain(
+      "<img",
+    );
+  });
+
+  it("draws from the saved JSON the same page", () => {
+    const again = JSON.parse(
+      historySelectionModelJson(MODEL),
+    ) as HistorySelectionModel;
+    expect(draw(again).innerHTML).toBe(draw(MODEL).innerHTML);
+  });
+
+  it("inserts its stylesheet once", () => {
+    draw(MODEL);
+    const L0 = document.createElement("div");
+    renderHistorySelectionModel(MODEL, { L0 });
+    expect(
+      document.head.querySelectorAll("style#history-selection-css"),
+    ).toHaveLength(1);
+  });
+});
+
+describe("the module", () => {
+  it("has a valid manifest whose style pin is its stylesheet's", () => {
+    expect(manifestProblems(HISTORY_SELECTION_MANIFEST)).toEqual([]);
+    expect(HISTORY_SELECTION_MANIFEST.executable?.style_sha256).toEqual([
+      createHash("sha256").update(historySelectionStyles).digest("hex"),
+    ]);
+  });
+
+  it("sits in one registry with the x-standard-history module", () => {
+    const registry = new PresentationRegistry();
+    registry.register(historySelectionModule);
+    expect(() =>
+      registry.register({
+        ...historySelectionModule,
+        manifest: HISTORY_VIEW_MANIFEST,
+      } as never),
+    ).not.toThrow();
+  });
+
+  it("keeps its words off the History words list", () => {
+    const list = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "..",
+          "tests",
+          "testdata",
+          "history",
+          "t8-banned.json",
+        ),
+        "utf8",
+      ),
+    ) as {
+      banned_deal_status: { phrases: string[] };
+      similarity_claim: { patterns: string[] };
+    };
+    const res = [
+      ...list.banned_deal_status.phrases.map(
+        (p) => new RegExp(`\\b${p}\\b`, "iu"),
+      ),
+      ...list.similarity_claim.patterns.map((p) => new RegExp(p, "iu")),
+    ];
+    for (const [key, value] of Object.entries(
+      HISTORY_SELECTION_WORDING.entries,
+    ))
+      for (const re of res)
+        expect(re.test(value), `${key}: ${value}`).toBe(false);
+  });
+});
