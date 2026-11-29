@@ -18873,7 +18873,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("568ac80b1c55fcbb319ca9da6298560d1ad51482");
+    return commitPrefix("0fafacd9a90555cdfce26f35c602ec29fe7184fa");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -33312,7 +33312,7 @@ ${pad.repeat(depth)}`;
     "signer_directory",
     "period"
   ];
-  function buildHistoryView(input, overlay) {
+  function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader2();
     if (isObj7(input) && "machine" in input) {
       if (input["view"] !== HISTORY_VIEW)
@@ -33383,6 +33383,7 @@ ${pad.repeat(depth)}`;
       "builder"
     ]) ?? "builder" : "builder";
     const checkedBy = ck ? r.string(ck["by"], "input.checked.by", 200) ?? "" : "";
+    const drawnWhere = options.static === true ? "builder" : where;
     let outcome = "answered";
     let refusedReason;
     if ("outcome" in o) {
@@ -34033,7 +34034,7 @@ ${pad.repeat(depth)}`;
       checks.some((c) => c.status === "pass" || c.status === "fail") ? el13(
         "p",
         { class: "cvh-note" },
-        where === "page" ? say2("checked.where.page", { by: checkedBy }) : say2("checked.where.builder", {
+        drawnWhere === "page" ? say2("checked.where.page", { by: checkedBy }) : say2("checked.where.builder", {
           at: minuteOf(built),
           by: checkedBy
         })
@@ -34055,7 +34056,7 @@ ${pad.repeat(depth)}`;
     return { ok: true, tree };
   }
   function historyViewHtml(input, overlay) {
-    const built = buildHistoryView(input, overlay);
+    const built = buildHistoryView(input, overlay, { static: true });
     if (!built.ok) throw new HistoryViewRefused(built.reasons);
     return serializeHistoryElement(built.tree);
   }
