@@ -108,7 +108,7 @@ def _assess(w, buyer_party):
     return out
 
 
-def _buy(w, key, a, who=None, answer_after: float = 0):
+def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
     """Ask, open the deal and pay (buyer.open_and_pay). ``answer_after`` is how long the person takes to answer the
     payment dialog: nothing reaches the seller meanwhile."""
     import buyer
@@ -118,13 +118,14 @@ def _buy(w, key, a, who=None, answer_after: float = 0):
     who = who or w["maya"]
     rail = pay.FakeRail()
 
-    def ask(summary: str) -> bool:
+    def ask(summary) -> bool:
+        w["last_question"] = summary  # the dialog as shown, capsulectl's card included (buyer.question)
         before = wire.pending(w["home"], key, "offer")
         time.sleep(answer_after)
         assert wire.pending(w["home"], key, "offer") == before  # the seller hears nothing before the yes
         return True
     deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
-                                 lambda *_: None, simulated=True)
+                                 lambda *_: None, simulated=True, picked=picked)
     return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
 
 
@@ -343,7 +344,16 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # 185 s: within its 10-minute wait (desktop_server.DIALOG_GIVE_UP_S) but longer than any wait for the other side
     # (flow.WAIT_S): nothing reaches the seller before the yes (evidencebook-skills#289), so the deal still goes through.
     assert 185 > flow.WAIT_S
-    deal2, shipped2 = _buy(w, "alder", made["alder"][1], answer_after=185)
+    # evidencebook#1114: capsulectl's card says "first time dealing with this seller" beside a rules escalation or a
+    # broken limit (deal_card.go, card.why.first_dealing). Maya never dealt with Alder, after her deal with Kestrel, so
+    # Alder's held-order card says it as Kestrel's did (RUNBOOK steps 6 and 14): her limit is exactly the week's total with
+    # this order (as step 14's 3,000 msat), so only the rules' own hold asks, and she picks Alder and answers Buy anyway.
+    # The seller publishers are different registrable domains (ard.publisher).
+    import limits
+    limit = made["kestrel"][1].price_msat + made["alder"][1].price_msat
+    limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
+    deal2, shipped2 = _buy(w, "alder", made["alder"][1], answer_after=185, picked="Pick Alder Print Co.")
+    assert "first time dealing with this seller" in w["last_question"].text, w["last_question"].text
     assert shipped2 == "200 of 200 badges"
     buyer.close_received(w["home"], w["maya"], deal2)
     w["deal2"] = deal2

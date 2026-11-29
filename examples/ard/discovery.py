@@ -6,7 +6,7 @@ Each seller's own origin serves its ``/.well-known/ard.json`` (ARD v0.91 §5.1: 
 :class:`StandInRegistry` answers ``POST /search`` (ARD v0.91 §5.3.2) from a fixed list of those
 origins. There is no crawler (§5.2), and the registry never becomes a service anyone runs: it lives
 in this demo only, as a stand-in for registries other people run (spec u545, "no discovery system of
-our own"). Each seller's publisher is a ``.test`` domain (``alder.ard-demo.test``); the local port
+our own"). Each seller's publisher is a ``.test`` domain (``alder.test``); the local port
 is only the transport address, mapped from that domain in one fixed table (:data:`ORIGINS`), and
 nothing here proves that a seller controls its domain."""
 from __future__ import annotations

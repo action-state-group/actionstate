@@ -33,8 +33,8 @@ def test_each_seller_serves_its_own_entry_with_a_test_publisher(disc):
     with urllib.request.urlopen(disc.sellers["alder"].origin + ard.WELL_KNOWN) as r:
         m = json.loads(r.read())
     (e,) = m["entries"]
-    assert e["identifier"] == "urn:air:alder.ard-demo.test:print:alder"
-    assert e["trustManifest"]["identity"] == "alder.ard-demo.test"
+    assert e["identifier"] == "urn:air:alder.test:print:alder"
+    assert e["trustManifest"]["identity"] == "alder.test"
     assert {"identifier", "displayName", "type", "url"} <= set(e)
 
 
@@ -70,7 +70,7 @@ def test_an_entry_whose_identity_names_another_domain_is_refused(disc, monkeypat
     found = {f["id"]: f for f in ard.lookup(disc.registry.url, disc.origins, "conference badges print")}
     assert "commitment" in found["alder"]
     assert found["kestrel"]["problem"] == ard.WRONG_SITE and "commitment" not in found["kestrel"]
-    assert "'evil.example' does not name its publisher kestrel.ard-demo.test" in found["kestrel"]["detail"]
+    assert "'evil.example' does not name its publisher kestrel.test" in found["kestrel"]["detail"]
 
 
 def test_a_commitment_whose_digest_differs_from_the_entry_is_refused(disc, monkeypatch):
@@ -91,10 +91,10 @@ def test_a_commitment_whose_digest_differs_from_the_entry_is_refused(disc, monke
 
 
 def test_an_unreachable_publisher_is_refused(disc):
-    found = ard.lookup(disc.registry.url, {"alder.ard-demo.test": disc.origins["alder.ard-demo.test"]}, "badges print")
+    found = ard.lookup(disc.registry.url, {"alder.test": disc.origins["alder.test"]}, "badges print")
     by = {f["id"]: f for f in found}
     assert by["kestrel"]["problem"] == ard.UNREACHABLE
-    assert by["kestrel"]["detail"] == "publisher kestrel.ard-demo.test is not one the buyer can reach"
+    assert by["kestrel"]["detail"] == "publisher kestrel.test is not one the buyer can reach"
 
 
 def test_a_search_without_text_gets_an_error(disc):
@@ -148,3 +148,12 @@ def test_the_stage_probe_fetches_no_seller(disc, monkeypatch):
     monkeypatch.setattr(stage, "HTTP_PORT", port)
     monkeypatch.setattr(stage, "REGISTRY_URL", disc.registry.url)
     assert stage.stage_up() and not [u for u in fetched if "ard.json" in str(u)]
+
+
+def test_the_sellers_publishers_are_different_registrable_domains():
+    """evidencebook#1114: capsulectl-deal reads two domains with one registrable domain (the name before a suffix) as one
+    party, and ``.test`` is no public suffix, so ``alder.ard-demo.test`` and ``kestrel.ard-demo.test`` made Alder a seller
+    Maya had already dealt with. Each seller is its own name under ``.test``."""
+    registrable = {n: ard.publisher(n).rsplit(".", 2)[-2:] for n in SELLERS}
+    assert len({tuple(v) for v in registrable.values()}) == len(SELLERS), registrable
+    assert all(ard.publisher(n) == f"{n}.test" for n in SELLERS)

@@ -27,7 +27,7 @@ DESCRIPTION = "Answers evidence requests about its own records; verify the commi
 
 def publisher(name: str) -> str:
     """The seller's publisher domain: a ``.test`` name, reserved for testing (no DNS, no TLS)."""
-    return f"{name}.ard-demo.test"
+    return f"{name}.test"
 
 
 def identifier(name: str) -> str:
