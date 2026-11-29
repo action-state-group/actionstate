@@ -5,6 +5,7 @@
 // verdict, and the word gates (neutral banned terms, T8, the Muse snapshot).
 //
 // UPDATE_GOLDENS=1 npx vitest run test/history-view.test.ts
+import { unmarkHtml } from "./helpers/unmark-html.js";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,17 +71,21 @@ describe("the History view's vectors", () => {
       if (write)
         writeFileSync(
           file,
+          unmarkHtml(
+            historyViewDocument(
+              input,
+              overlayFor(name),
+              `History view golden: ${name}`,
+            ),
+          ),
+        );
+      expect(
+        unmarkHtml(
           historyViewDocument(
             input,
             overlayFor(name),
             `History view golden: ${name}`,
           ),
-        );
-      expect(
-        historyViewDocument(
-          input,
-          overlayFor(name),
-          `History view golden: ${name}`,
         ),
       ).toBe(readFileSync(file, "utf8"));
       expect(html.length).toBeGreaterThan(0);

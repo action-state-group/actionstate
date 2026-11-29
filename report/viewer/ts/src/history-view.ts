@@ -16,6 +16,12 @@
  * text: it never goes in an attribute and is never parsed as HTML.
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
+import {
+  expandMarked,
+  hasMarks,
+  markedWord,
+  stripMarks,
+} from "./history-marks.js";
 import { DEALING_WORDING, dealingSay } from "./dealing-wording.js";
 import {
   dealCounted,
@@ -264,7 +270,13 @@ function el(
   attrs: Readonly<Record<string, string>> | null,
   ...children: readonly (HistoryElement | string | null | false)[]
 ): HistoryElement {
-  const pairs = Object.entries(attrs ?? {});
+  // An attribute holds the words a marked string says, never its marks.
+  const pairs = Object.entries(attrs ?? {}).map(
+    ([name, value]): [string, string] => [
+      name,
+      hasMarks(value) ? stripMarks(value) : value,
+    ],
+  );
   for (const [name, value] of pairs)
     if (!ATTR_NAME.test(name) || !ATTR_VALUE.test(value))
       throw new Error(
@@ -273,9 +285,11 @@ function el(
   return {
     tag,
     attrs: pairs,
-    children: children.filter(
-      (c): c is HistoryElement | string => c !== null && c !== false,
-    ),
+    children: children
+      .filter((c): c is HistoryElement | string => c !== null && c !== false)
+      .flatMap((c) =>
+        typeof c === "string" && hasMarks(c) ? expandMarked(c) : [c],
+      ),
   };
 }
 
@@ -326,7 +340,10 @@ function escapeText(text: string): string {
 export function serializeHistoryElement(node: HistoryElement | string): string {
   if (typeof node === "string") return escapeText(node);
   const attrs = node.attrs
-    .map(([n, v]) => ` ${n}="${v.replace(/&/gu, "&amp;")}"`)
+    .map(
+      ([n, v]) =>
+        ` ${n}="${v.replace(/[&"<>]/gu, (c) => (c === "&" ? "&amp;" : c === '"' ? "&quot;" : c === "<" ? "&lt;" : "&gt;"))}"`,
+    )
     .join("");
   return `<${node.tag}${attrs}>${node.children.map(serializeHistoryElement).join("")}</${node.tag}>`;
 }
@@ -1616,11 +1633,7 @@ function drawCardParts(f: CardFrame): CardParts {
   ): string => {
     const t = words[key] ?? BASE[key];
     if (t === undefined) throw new Error(`history-view: no words for ${key}`);
-    return t.replace(PLACEHOLDER, (_, p: string) => {
-      const v = values[p];
-      if (v === undefined) throw new Error(`history-view: ${key} needs {${p}}`);
-      return v;
-    });
+    return markedWord(key, t, values, PLACEHOLDER);
   };
   const plural = (
     key: string,
@@ -4364,9 +4377,15 @@ function localTimes(container: Element, overlay: unknown): void {
     isObj(overlay) && isObj(overlay["entries"])
       ? overlay["entries"]["card.footer.local"]
       : undefined;
-  if (note)
-    note.textContent =
+  if (note) {
+    // The sentence stays the pack word it is: its key is on the node.
+    const word = container.ownerDocument.createElement("data");
+    word.setAttribute("data-src", "pack");
+    word.setAttribute("data-key", "card.footer.local");
+    word.textContent =
       typeof words === "string" ? words : (BASE["card.footer.local"] ?? "");
+    note.replaceChildren(word);
+  }
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
