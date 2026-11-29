@@ -5433,7 +5433,15 @@
     var self = this;
     var problemText = model.rows_state === "withheld" ? w("deal.else.problems.withheld") : problems.length
       ? this.joined(problems.map(function (r) {
-        return w("deal.term_value", { term: self.token("deal.term", r.id, at(r.src, "/id")), value: self.token("deal.status", r.status, at(r.src, "/status")) });
+        var term = self.token("deal.term", r.id, at(r.src, "/id"));
+        // A final not-met ruling says its outcome and, when the record names one, the side it went against (#621): a
+        // bare "Ruled" names a state, not what went wrong. `against` is buyer, seller or null, as in the row text.
+        if (r.ruling !== null && r.ruling.value === "not_met") {
+          return r.ruling.against !== null
+            ? w("deal.problem.ruled", { term: term, side: self.token("deal.side", r.ruling.against, at(r.src, "/ruling/against")) })
+            : w("deal.problem.ruled.bare", { term: term });
+        }
+        return w("deal.term_value", { term: term, value: self.token("deal.status", r.status, at(r.src, "/status")) });
       }), "list")
       : w("deal.else.problems.none");
     var tiles = [

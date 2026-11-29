@@ -602,7 +602,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: Ruled"
+    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -2157,7 +2157,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: Ruled"
+    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -3680,7 +3680,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: Ruled"
+    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -44669,7 +44669,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -45925,7 +45925,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -47165,7 +47165,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -48465,7 +48465,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -49721,7 +49721,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -50961,7 +50961,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -63002,7 +63002,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -64292,7 +64292,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -65582,7 +65582,7 @@
    },
    {
     "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: Ruled"
+    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",

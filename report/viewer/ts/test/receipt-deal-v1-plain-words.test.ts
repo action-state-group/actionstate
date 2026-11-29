@@ -18,6 +18,7 @@ import {
   moduleRegions,
 } from "./helpers/receipt-deal-v1-pages.js";
 import { renderReceipt } from "../src/receipt.js";
+import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
 
 const PACK = JSON.parse(
   readFileSync(
@@ -135,7 +136,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
-    // #639 (Sherlock2's text): each form says none is attached, what a History card is, and whose
+    // #639 (Sherlock's text): each form says none is attached, what a History card is, and whose
     // card's checkpoint may hold the witness time stamp, with the checkpoint glossed.
     const gloss =
       " is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. ";
@@ -159,5 +160,94 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         "If the seller has one," +
         tail,
     );
+  });
+});
+
+type Obj = Record<string, unknown>;
+const ruledBundle = (): Obj =>
+  JSON.parse(
+    readFileSync(
+      resolve(
+        process.cwd(),
+        "..",
+        "tests",
+        "testdata",
+        "deal-v1",
+        "ruled-dispute.bundle.json",
+      ),
+      "utf8",
+    ),
+  ) as Obj;
+
+/** The ruled deal drawn by the deal module after *edit* changed its model: the Status card and the Problems row. */
+async function ruledLines(edit: (m: Obj) => void) {
+  const core = RECEIPT_CORE as unknown as {
+    createModule(
+      kind: string,
+      env: object,
+    ): {
+      buildModel(context: unknown): Promise<Obj>;
+      render(model: Obj, host: object): void;
+    };
+  };
+  const bundle = ruledBundle();
+  const mod = core.createModule("deal", {
+    localTime: true,
+    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    assurance: () => ({
+      bundle_digest: "ab".repeat(32),
+      witnesses: "withheld",
+      countersignatures: [],
+      report_checked: "pass",
+    }),
+  });
+  const m = await mod.buildModel({
+    bundle,
+    records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+    resolvedDisclosures: new Map(),
+    root: null,
+    completeness: { memberships: {} },
+  });
+  edit(m);
+  const host = {
+    L0: document.createElement("div"),
+    L1: document.createElement("div"),
+    L2: document.createElement("div"),
+    depth: "L2",
+  };
+  mod.render(m, host);
+  const text = (root: HTMLElement, sel: string) =>
+    root.querySelector(sel)?.textContent ?? null;
+  return {
+    status: [
+      text(host.L0, '[data-tile="state"] .cv-rcpt-card__label'),
+      text(host.L0, '[data-tile="state"] .cv-rcpt-card__value'),
+    ].join(" "),
+    problems: text(host.L2, '[data-else="problems"] div:last-child'),
+  };
+}
+
+describe("a ruled deal's page says the outcome on the two lines under its headline (#621, #622)", () => {
+  it("reads 'Ruled Not met' on the Status card and names the outcome and side in Problems spotted", async () => {
+    const { status, problems } = await ruledLines(() => {});
+    expect(status).toBe("Ruled Not met");
+    expect(status).not.toMatch(/started/i);
+    expect(problems).toBe("Delivery: ruled not met, against the seller");
+  });
+
+  it("says no side when the ruling names none, and never a bare 'Ruled'", async () => {
+    const { problems } = await ruledLines((m) => {
+      for (const r of m["rows"] as { ruling: { against: unknown } | null }[])
+        if (r.ruling !== null) r.ruling.against = null;
+    });
+    expect(problems).toBe("Delivery: ruled not met");
+  });
+
+  it("does not list a term ruled met as a problem", async () => {
+    const { problems } = await ruledLines((m) => {
+      for (const r of m["rows"] as { ruling: { value: unknown } | null }[])
+        if (r.ruling !== null) r.ruling.value = "met";
+    });
+    expect(problems).toBe("None");
   });
 });

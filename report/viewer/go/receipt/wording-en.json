@@ -669,6 +669,8 @@
     "deal.sep.comma": ", ",
     "deal.dash": "-",
     "deal.term_value": "{term}: {value}",
+    "deal.problem.ruled": "{term}: ruled not met, against the {side}",
+    "deal.problem.ruled.bare": "{term}: ruled not met",
     "deal.not_proven.true": "That what the agents said was true. Only that it wasn't changed after sealing.",
     "deal.not_proven.who": "Who made the records. The signing key is on your agent's machine.",
     "deal.not_proven.who.report": "Who made the records. The signing key is on the holder's agent's machine.",
