@@ -865,7 +865,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -873,7 +873,7 @@
    },
    {
     "at": "data-deal-terms=true",
-    "text": "Terms: Waiting for the other side (1 of 2); Ruled (1 of 2)"
+    "text": "Terms: Ruled (1 of 2); Waiting for the other side (1 of 2)"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -2420,7 +2420,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -2428,7 +2428,7 @@
    },
    {
     "at": "data-deal-terms=true",
-    "text": "Terms: Waiting for the other side (1 of 2); Ruled (1 of 2)"
+    "text": "Terms: Ruled (1 of 2); Waiting for the other side (1 of 2)"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -3943,7 +3943,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -3951,7 +3951,7 @@
    },
    {
     "at": "data-deal-terms=true",
-    "text": "Terms: Waiting for the other side (1 of 2); Ruled (1 of 2)"
+    "text": "Terms: Ruled (1 of 2); Waiting for the other side (1 of 2)"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -5056,7 +5056,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -5959,7 +5959,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -6862,7 +6862,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -8071,7 +8071,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -9454,7 +9454,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -10837,7 +10837,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -11942,7 +11942,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -12865,7 +12865,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -13788,7 +13788,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -14743,7 +14743,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -15666,7 +15666,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -16589,7 +16589,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -17532,7 +17532,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -18455,7 +18455,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -19378,7 +19378,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -20391,7 +20391,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -21419,7 +21419,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -22439,7 +22439,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -23690,7 +23690,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -24939,7 +24939,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -26172,7 +26172,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -27271,7 +27271,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -28254,7 +28254,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -29237,7 +29237,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -30271,7 +30271,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -31328,7 +31328,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -32385,7 +32385,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -33581,7 +33581,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -34822,7 +34822,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -36047,7 +36047,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -37336,7 +37336,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -38577,7 +38577,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -39802,7 +39802,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -41091,7 +41091,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -42332,7 +42332,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -43557,7 +43557,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -44857,7 +44857,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -46113,7 +46113,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -47353,7 +47353,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -48653,7 +48653,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -49909,7 +49909,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -51149,7 +51149,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -52442,7 +52442,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -53683,7 +53683,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -54908,7 +54908,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -56074,7 +56074,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -57244,7 +57244,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -58414,7 +58414,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -59576,7 +59576,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -60738,7 +60738,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -61900,7 +61900,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -63182,7 +63182,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -64472,7 +64472,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -65762,7 +65762,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started · "
+    "text": "Agreement: in place · "
    },
    {
     "at": "data-settled=true",
@@ -66806,7 +66806,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -67741,7 +67741,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",
@@ -68676,7 +68676,7 @@
    },
    {
     "at": "data-deal-state=started",
-    "text": "Agreement: started"
+    "text": "Agreement: in place"
    },
    {
     "at": ".cv-metric__value",

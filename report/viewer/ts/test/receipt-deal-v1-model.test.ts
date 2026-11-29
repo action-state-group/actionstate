@@ -254,7 +254,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
         ?.textContent,
     ].join(" ");
 
-  it("says the ruled outcome as the Status card's headline, never 'Agreement: started' (#538)", async () => {
+  it("says the ruled outcome as the Status card's headline, never the agreement word (#538)", async () => {
     const root = await page(ruledBundle(), ruledReport());
     expect(root.querySelector("[data-top-line]")?.textContent).toBe(
       "Ruled: Delivery not met",
@@ -262,7 +262,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     expect(cardStatus(root)).toBe("Ruled Not met");
     // The agreement's start stays where it is a fact: the checkers' line.
     expect(root.querySelector("[data-deal-state]")?.textContent).toBe(
-      "Agreement: started",
+      "Agreement: in place",
     );
   });
 

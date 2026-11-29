@@ -4650,14 +4650,18 @@
     }
     return line;
   };
-  // "Agreement: Started": the agreement's own state, never a word for where the deal's terms stand.
+  // "Agreement: in place": the agreement's own state, never a word for where the deal's terms stand. Its words are
+  // its own ("deal.agreement.state.*"), not the deal-state words: "Started" read as the deal's outcome beside a
+  // ruling (#654), and "in place" says only that the agreement exists.
   P.agreementState = function (model) {
-    return w("deal.agreement.state", { state: lowerNode(this.token("deal.state", vof(model.agreement).state, at(model.agreement.src, "/state"))) });
+    return w("deal.agreement.state", { state: this.token("deal.agreement.state", vof(model.agreement).state, at(model.agreement.src, "/state")) });
   };
   // "Terms: Both say the same so far (2 of 2)": each status the rows give, in the rows' order, with its count.
   P.termsTally = function (model) {
     var self = this, d = this.d, rows = model.rows, order = [];
     rows.forEach(function (row) { if (order.indexOf(row.status) < 0) order.push(row.status); });
+    // A ruled status is the one that decides the deal, so it is listed first; the rest keep the rows' order (#654).
+    if (order.indexOf("ruled") > 0) order = ["ruled"].concat(order.filter(function (s) { return s !== "ruled"; }));
     var all = model.sources.rows;
     return w("deal.state.terms", { tally: this.joined(order.map(function (status) {
       var first = rows.find(function (r) { return r.status === status; });
