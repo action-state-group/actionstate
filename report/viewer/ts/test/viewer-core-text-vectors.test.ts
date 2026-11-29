@@ -392,13 +392,19 @@ describe("the host's verifier hint", () => {
     expect(hinted.lists).toEqual(plain.lists);
   });
 
-  it("is not shown, nor the pointer, when every called-for check ran", async () => {
+  // Ported at cd68af7 as "is not shown, nor the pointer, when every called-for check ran". The pointer still
+  // is not: it says to run checks that were not run. The hint now is: it is how a host names a command that
+  // re-checks the page without the page, and a page that checked everything must still name one
+  // (one-viewer.md section 2.2 point 2; the neutral core names none itself, #532).
+  it("is shown, though neither the pointer nor the not-checked list is, when every called-for check ran", async () => {
     const { root } = await show(await sealed("week-bundle.json"), {
       verifierHint: "example-verifier",
     });
     expect(root.querySelector('[data-checks="not-checked"]')).toBeNull();
     expect(root.querySelector('[data-checks="full-verifier"]')).toBeNull();
-    expect(root.querySelector("[data-verifier-hint]")).toBeNull();
+    expect(root.querySelector("[data-verifier-hint]")?.textContent).toBe(
+      "example-verifier",
+    );
   });
 });
 

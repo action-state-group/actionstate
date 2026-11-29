@@ -337,7 +337,7 @@ func TestProviderNotServedWords(t *testing.T) {
 		if class, ok := strings.CutPrefix(key, "provider.reason."); ok {
 			reasons[class] = words
 		}
-		if strings.HasPrefix(key, "provider.") && key != "provider.status.failed_reason" && key != "provider.status.failed_reason_unpaid" && key != "provider.received_count" {
+		if strings.HasPrefix(key, "provider.") && key != "provider.status.failed_reason" && key != "provider.status.failed_reason_unpaid" && key != "provider.received_count" && key != "provider.check.download.command" {
 			assert.NotContains(t, words, "{", key)
 		}
 	}

@@ -120,7 +120,10 @@ describe("the receipt export (#383)", () => {
       HTMLElement,
       HTMLElement,
     ];
-    expect(l1.textContent).toBe("");
+    // L1 holds only the re-check block (#531): the provider's command on its proof file.
+    expect(l1.textContent).toMatch(
+      /^Check it yourselfOn the downloaded proof file:capsulectl verify --bundle [0-9a-f]{64}\.bundle\.jsonDownload proof file$/u,
+    );
     expect(l2.textContent).toBe("");
     const text = l0.textContent ?? "";
     for (const words of [

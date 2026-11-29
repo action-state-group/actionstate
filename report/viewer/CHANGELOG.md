@@ -20,6 +20,11 @@ here. The format follows
 
 - Fixtures for the receipt and History templates (#556, step 1): checked-in HTML and 393/1440 px screenshots of the Mesh provider receipt and the Mesh payer receipt as the scripts draw them today, an x-deal-v1 adjudicator-copy page, and a mesh node "No checkpoints yet." History case. No page changes.
 
+### Added
+
+- The three x-deal-v0 receipts and the provider receipt name a command that re-checks the receipt file, as the x-deal-v1 receipt does (#531, `docs/design/one-viewer.md` section 2.2 point 2): the "Check it yourself" block gives capsulectl's command on the proof file, named by the deal or exchange id, with the download. The provider names `capsulectl verify --bundle`, not the deal verb. The wording pack gains `provider.check.download.command` and `provider.check.no_command`.
+- A host's `verifierHint` now shows on every verification page, not only under a non-empty not-checked list, so a page that checked everything can still name its re-check command (#532). The neutral core names no command itself (Sherlock2, 2026-11-28); a host such as capsulectl passes it.
+
 ## ts 0.28.1 (2026-11-28)
 
 Everything below was merged to main after ts 0.28.0. The report-page fixes are the reason for this release; the rest is listed as merged.

@@ -281,10 +281,12 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
       }
       compared.accepted += 1;
       const model = await module.buildModel(context);
-      expect(withoutSources(model), c.name).toEqual(py.model);
+      // The re-check block (#531) is the viewer's own: the model's proof_file and L1's one check block, which
+      // the twin never draws; both are held apart here and by js-tests/receipt_recheck.test.js.
+      expect(withoutViewerFields(model), c.name).toEqual(py.model);
       const host = renderInto(lib, module, model, "L2");
       const [l0, l1, l2] = levelNodes(host);
-      expect(l1.childNodes.length, c.name).toBe(0);
+      expect(withoutViewerLines([l1])[0].childNodes.length, c.name).toBe(0);
       expect(l2.childNodes.length, c.name).toBe(0);
       const [title, ...page] = [...l0.children];
       // The owner's title: a failed or dispatched exchange was not served (#465).
