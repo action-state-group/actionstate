@@ -1,0 +1,544 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * The structure, word and data checks of capsule-viewer#556 (V2, V5, V6, V7,
+ * V9, V10, V11, V12) over every complete emitted page of
+ * helpers/one-viewer-pages.ts, opened in headless Chromium from file:// with
+ * the network blocked. The checks are helpers/page-structure-checks.ts; this
+ * file opens the pages, lists what today's pages break (KNOWN, each with its
+ * issue), and proves each check fires on a page built to break it.
+ *
+ * A violation on a page that KNOWN does not list for it fails, and so does a
+ * KNOWN entry the page no longer has: entries match as exact multisets per
+ * page and check, so a second violation under a listed one is caught. A
+ * template PR deletes the entries it fixes and adds its page's `REQUIRES`
+ * (the checks that must apply to it), so losing a marker is a failure.
+ * Skipped where there is no Chromium.
+ */
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, type Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+import { allPages, type PageCase } from "./helpers/one-viewer-pages.js";
+import {
+  ALL_CHECKS,
+  applies,
+  unescapeJson,
+  readSnapshot,
+  v10Withheld,
+  type PageSnapshot,
+} from "./helpers/page-structure-checks.js";
+
+const executablePath = [
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
+/**
+ * Per page, the checks that must have something to look at (its template's
+ * markup). Empty for every page today; a template PR adds its pages here, so
+ * a page that drops its badges or count tile fails instead of passing over
+ * nothing.
+ */
+const REQUIRES: Record<string, readonly string[]> = {};
+
+/**
+ * Per page that is a shared copy, strings its bytes must not carry, each
+ * present in the keep copy of the same deal (asserted below). A template PR
+ * adds its shared pages (counterparty, adjudicator, the shareable card).
+ */
+const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> =
+  {};
+
+const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
+/**
+ * The History view's wording file labels the seal row "Second signature"
+ * (ts/src/wording/history-view.en.json, seal.second.label); #556 words it
+ * "Both sides signed". The H1 and H2 template PRs remove these entries.
+ */
+const SECOND_SIGNATURE_CASES = [
+  "goose-advertised-policy",
+  "goose-no-checkpoints",
+  "goose-policy-empty-stranger-safe",
+  "goose-policy-share-deal-half-only",
+  "mesh-chain-fails",
+  "mesh-every-signature",
+  "mesh-everything-off",
+  "mesh-no-checkpoints",
+  "mesh-one-setting-unstated",
+  "mesh-peers",
+  "mesh-refused",
+  "mesh-row-signature-fails",
+  "mesh-same-second",
+  "mesh-saved-evidence-card",
+  "mesh-saved-evidence-service-history",
+  "mesh-service-history",
+  "mesh-unreadable",
+  "mesh-witness-last-unregistered",
+  "mesh-witnessed",
+  "muse-empty",
+  "muse-owner",
+  "muse-picked-shared",
+];
+/**
+ * The contract report's request rows open each claim inside the row (two
+ * levels in a row; V2 allows one). The C step of #556 (contract report)
+ * removes these entries.
+ */
+const NESTED_CLAIMS: Record<string, readonly string[]> = {
+  "contract report / result-generic": [
+    "claim-1 met",
+    "claim-2 not met",
+    "claim-3 could not be decided",
+  ],
+  "contract report / result-generic, unsigned": [
+    "claim-1 met",
+    "claim-2 not met",
+    "claim-3 could not be decided",
+  ],
+  "contract report / result-generic-claim-not-carried": [
+    "claim-1 met",
+    "claim-2 not met",
+  ],
+};
+
+/** What today's pages break, per page and violation id (one entry per occurrence). */
+const KNOWN: { page: string; violation: string; issue: string }[] = [
+  ...SECOND_SIGNATURE_CASES.flatMap((c) =>
+    ["historyViewDocument", "historyViewHtml"].map((entry) => ({
+      page: `${entry} / ${c}`,
+      violation: 'V7:"Second signature"',
+      issue: ISSUE,
+    })),
+  ),
+  ...Object.entries(NESTED_CLAIMS).flatMap(([page, claims]) =>
+    claims.map((c) => ({
+      page,
+      violation: `V2:row details at level 2 (${c})`,
+      issue: ISSUE,
+    })),
+  ),
+];
+
+/** Open a page offline from file:// and read it, every `details` opened first. */
+async function snapshotOf(
+  browser: Browser,
+  directory: string,
+  name: string,
+  html: string,
+  drawn = true,
+  noWebCrypto = false,
+): Promise<PageSnapshot> {
+  const file = join(directory, `${name.replace(/[^a-z0-9]+/giu, "-")}.html`);
+  writeFileSync(file, html);
+  const context = await browser.newContext();
+  const requests: string[] = [];
+  await context.route("**/*", (route) => {
+    const url = route.request().url();
+    if (/^(?:file|data|blob):/u.test(url)) return route.continue();
+    requests.push(url);
+    return route.abort();
+  });
+  await context.setOffline(true);
+  try {
+    const page = await context.newPage();
+    // The fixture's browser, as the acceptance test opens it (a capability-negative case).
+    if (noWebCrypto)
+      await page.addInitScript(() => {
+        Object.defineProperty(globalThis, "crypto", { value: undefined });
+      });
+    page.on("request", (r) => {
+      if (!/^(?:file|data|blob):/u.test(r.url())) requests.push(r.url());
+    });
+    await page.goto(`file://${file}`);
+    if (drawn)
+      await page.evaluate(
+        () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+      );
+    // Layers the runtime builds on opening are read open: a closed row hides nothing from a check.
+    await page.evaluate(() => {
+      for (let i = 0; i < 4; i++)
+        for (const d of document.querySelectorAll("details")) {
+          d.open = true;
+          d.dispatchEvent(new Event("toggle"));
+        }
+    });
+    const read = await page.evaluate(readSnapshot, html);
+    return { ...read, fileBytes: html, requests: [...new Set(requests)] };
+  } finally {
+    await context.close();
+  }
+}
+
+/** Every violation of every check on a snapshot, as `<check>:<id>` strings (sorted). */
+function violationsOf(s: PageSnapshot): string[] {
+  return Object.values(ALL_CHECKS)
+    .flatMap((check) => check(s))
+    .sort();
+}
+
+const synthetic = (body: string, head = ""): string =>
+  `<!doctype html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`;
+
+describe.skipIf(executablePath === undefined)(
+  "structure, word and data checks over complete pages (#556 V2 V5 V6 V7 V9 V10 V11 V12)",
+  () => {
+    let browser: Browser;
+    let directory = "";
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "cv-structure-"));
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== "") rmSync(directory, { recursive: true, force: true });
+    });
+
+    const open = (html: string) =>
+      snapshotOf(browser, directory, "synthetic", html, false);
+
+    describe("each check fires on a page built to break it, and passes its good twin", () => {
+      it("V2: a row opens one level; nothing is deeper than two", async () => {
+        const ok = await open(
+          synthetic(
+            "<div data-row><details><summary>Row</summary><p>x</p></details></div><details><summary>A</summary><details><summary>B</summary>x</details></details>",
+          ),
+        );
+        expect(ALL_CHECKS.V2!(ok)).toEqual([]);
+        expect(applies("V2", ok)).toBe(true);
+        const nestedRow = await open(
+          synthetic(
+            "<div data-row><details><summary>Row</summary><details><summary>Inner</summary>x</details></details></div>",
+          ),
+        );
+        expect(ALL_CHECKS.V2!(nestedRow)).toEqual([
+          "V2:row details at level 2 (Inner)",
+        ]);
+        // Rows that nest: the outer row holds a second level.
+        const nestedRows = await open(
+          synthetic(
+            "<details data-row><summary>Outer</summary><details data-row><summary>Inner</summary>x</details></details>",
+          ),
+        );
+        expect(ALL_CHECKS.V2!(nestedRows)).toEqual([
+          "V2:row details at level 2 (Inner)",
+        ]);
+        const three = await open(
+          synthetic(
+            "<details><summary>A</summary><details><summary>B</summary><details><summary>C</summary>x</details></details></details>",
+          ),
+        );
+        expect(ALL_CHECKS.V2!(three)).toEqual(["V2:details at level 3 (C)"]);
+      });
+
+      it("V5: nothing a reader should not see above the trust section", async () => {
+        const trust =
+          '<section data-section="trust"><h2>How you can trust this receipt</h2>capsulectl verify abcdef0123456789abcdef #12 x-deal-v1</section>';
+        const ok = await open(synthetic(`<p>You bought a lamp.</p>${trust}`));
+        expect(ALL_CHECKS.V5!(ok)).toEqual([]);
+        for (const [text, id] of [
+          ["Checked by capsulectl", 'V5:tool name "capsulectl"'],
+          ["Seal 0123456789abcdef0123", 'V5:hex run "0123456789abcdef0123'],
+          [
+            "id sha256_0123456789abcdef0123456789abcdef",
+            'V5:hex run "0123456789abcdef0123',
+          ],
+          ["See #548", 'V5:"#548"'],
+          ["Kind x-deal-v1", 'V5:record-kind token "x-deal-v1"'],
+        ] as const) {
+          const bad = await open(synthetic(`<p>${text}</p>${trust}`));
+          expect(ALL_CHECKS.V5!(bad)[0], text).toContain(id);
+        }
+        // A long number is not a hash.
+        expect(
+          ALL_CHECKS.V5!(
+            await open(synthetic(`<p>Paid 1000000000000000 msat</p>${trust}`)),
+          ),
+        ).toEqual([]);
+        // Inside a closed layer above the trust section still counts (a reader opens it).
+        const closed = await open(
+          synthetic(
+            `<details><summary>More</summary>capsulectl</details>${trust}`,
+          ),
+        );
+        expect(ALL_CHECKS.V5!(closed)).toHaveLength(1);
+        // No marker: the heading is found by its words.
+        const heading = await open(
+          synthetic("<p>capsulectl</p><h2>How you can trust this receipt</h2>"),
+        );
+        expect(ALL_CHECKS.V5!(heading)).toHaveLength(1);
+        // No trust section at all: nothing to check, said so.
+        expect(applies("V5", await open(synthetic("<p>x</p>")))).toBe(false);
+      });
+
+      it("V6: each badge equals its trust row; the contract is itself checked", async () => {
+        const row = (id: string, state: string) =>
+          `<li data-trust-row="${id}" data-state="${state}" data-by="page"></li>`;
+        const ok = await open(
+          synthetic(
+            `<b data-badge="signed" data-state="passed"></b><ul>${row("signed", "passed")}</ul>`,
+          ),
+        );
+        expect(ALL_CHECKS.V6!(ok)).toEqual([]);
+        const differs = await open(
+          synthetic(
+            `<b data-badge="signed" data-state="passed"></b><ul>${row("signed", "reported")}</ul>`,
+          ),
+        );
+        expect(ALL_CHECKS.V6!(differs)).toEqual([
+          "V6:badge signed is passed, its trust row is reported",
+        ]);
+        const dangling = await open(
+          synthetic('<b data-badge="witnessed" data-state="passed"></b>'),
+        );
+        expect(ALL_CHECKS.V6!(dangling)).toEqual([
+          "V6:badge witnessed has no trust row",
+        ]);
+        const malformed = await open(
+          synthetic(
+            `<b data-badge="signed" data-state="ok"></b><ul>${row("signed", "passed")}${row("signed", "passed")}</ul>`,
+          ),
+        );
+        expect([...ALL_CHECKS.C!(malformed)].sort()).toEqual([
+          'C:badge signed state "ok"',
+          "C:duplicate trust row signed",
+        ]);
+      });
+
+      it("V7: the never words, in closed layers and across inline elements; Sold and Agreement: started only as the headline", async () => {
+        expect(
+          ALL_CHECKS.V7!(await open(synthetic("<p>Both sides signed.</p>"))),
+        ).toEqual([]);
+        const closed = await open(
+          synthetic("<details><summary>x</summary>Second signature</details>"),
+        );
+        expect(ALL_CHECKS.V7!(closed)).toEqual(['V7:"Second signature"']);
+        const split = await open(
+          synthetic("<p>Seller's <b>copy</b> matches</p>"),
+        );
+        expect(ALL_CHECKS.V7!(split)).toEqual(['V7:"Seller\'s copy matches"']);
+        const proves = await open(
+          synthetic("<p>It proves it existed before any dispute.</p>"),
+        );
+        expect(ALL_CHECKS.V7!(proves)).toEqual([
+          'V7:"proves it existed before any dispute"',
+        ]);
+        const started = await open(
+          synthetic("<h1 data-headline>Agreement: started</h1>"),
+        );
+        expect(ALL_CHECKS.V7!(started)).toEqual([
+          'V7:"Agreement: started" as the headline',
+        ]);
+        const sold = await open(
+          synthetic('<h1 data-headline data-outcome="ruled not met">Sold</h1>'),
+        );
+        expect(ALL_CHECKS.V7!(sold)).toEqual(['V7:"Sold" beside a ruled deal']);
+        // "Sold" for a deal that was not ruled is not this check's.
+        expect(
+          ALL_CHECKS.V7!(
+            await open(
+              synthetic('<h1 data-headline data-outcome="met">Sold</h1>'),
+            ),
+          ),
+        ).toEqual([]);
+      });
+
+      it("V9: the headline count excludes sample rows, which say not counted", async () => {
+        const ok = await open(
+          synthetic(
+            '<p data-headline-count="2"></p><div data-row>a</div><div data-row>b</div><div data-row data-sample>c, not counted</div>',
+          ),
+        );
+        expect(ALL_CHECKS.V9!(ok)).toEqual([]);
+        const counted = await open(
+          synthetic(
+            '<p data-headline-count="3"></p><div data-row>a</div><div data-row>b</div><div data-row data-sample>c, not counted</div>',
+          ),
+        );
+        expect(ALL_CHECKS.V9!(counted)).toEqual([
+          "V9:headline count 3, 2 non-sample rows",
+        ]);
+        // The count in the text of an empty attribute; a non-number is a violation.
+        const empty = await open(
+          synthetic(
+            "<p data-headline-count>2</p><div data-row>a</div><div data-row data-sample>b, not counted</div>",
+          ),
+        );
+        expect(ALL_CHECKS.V9!(empty)).toEqual([
+          "V9:headline count 2, 1 non-sample rows",
+        ]);
+        const nan = await open(
+          synthetic('<p data-headline-count="many"></p><div data-row>a</div>'),
+        );
+        expect(ALL_CHECKS.V9!(nan)).toEqual([
+          "V9:headline count is not a number",
+        ]);
+        expect(applies("V9", nan)).toBe(true);
+        const silent = await open(
+          synthetic("<div data-row data-sample>a sample deal</div>"),
+        );
+        expect(ALL_CHECKS.V9!(silent)).toEqual([
+          'V9:sample row without "not counted" (a sample deal)',
+        ]);
+      });
+
+      it("V10: a withheld string in the bytes, raw, as a JSON escape or as an entity", async () => {
+        const page = (body: string) => open(synthetic(body));
+        const clean = await page("<p>Shared copy</p>");
+        expect(v10Withheld(clean, ["Rowan"])).toEqual([]);
+        for (const leak of [
+          '<script type="application/json">{"n":"Rowan"}</script>',
+          '<script type="application/json">{"n":"\\u0052owan"}</script>',
+          "<p>&#82;owan</p>",
+          "<p>&#x52;owan</p>",
+          "<p>&#X52;owan</p>",
+          "<p>&#82owan</p>",
+        ]) {
+          const bad = await page(leak);
+          expect(v10Withheld(bad, ["Rowan"]), leak).toHaveLength(1);
+        }
+        expect(
+          v10Withheld(await page("<p>Jos&eacute;</p>"), ["José"]),
+        ).toHaveLength(1);
+        expect(
+          v10Withheld(await page("<p>Jos&eacute</p>"), ["José"]),
+        ).toHaveLength(1);
+        expect(unescapeJson("a \\u00e9 b")).toBe("a é b");
+      });
+
+      it("V11: a request or a remote reference fails; a file:// page with neither passes", async () => {
+        const ok = await open(synthetic("<p>x</p>"));
+        expect(ALL_CHECKS.V11!(ok)).toEqual([]);
+        const bad = await open(
+          synthetic(
+            '<img src="https://example.invalid/a.png"><a href="//example.invalid/">x</a>',
+          ),
+        );
+        const out = ALL_CHECKS.V11!(bad);
+        expect(out.filter((v) => v.startsWith("V11:remote"))).toHaveLength(2);
+        const spaced = await open(
+          synthetic(
+            '<a href=" https://example.invalid/">x</a><form action="HTTP://example.invalid/"></form><a href="#top">y</a><a href="mailto:a@b.c">z</a>',
+          ),
+        );
+        expect(ALL_CHECKS.V11!(spaced)).toHaveLength(2);
+        expect(out.filter((v) => v.startsWith("V11:request"))).toHaveLength(1);
+      });
+
+      it("V12: passed means this page ran it, or its named verifier answered pass", async () => {
+        const row = (id: string, by: string | null) =>
+          `<li data-trust-row="${id}" data-state="passed"${by === null ? "" : ` data-by="${by}"`}></li>`;
+        const checks = (cap: string) =>
+          `<ul data-checks="page"><li data-check="closure"></li></ul><ul data-checks="capsulectl">${cap}</ul>`;
+        const ok = await open(
+          synthetic(
+            `${checks('<li data-check="capsulectl-witnesses" data-check-status="pass"></li>')}${row("closure", "page")}${row("witnesses", "capsulectl")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(ok)).toEqual([]);
+        expect(applies("V12", ok)).toBe(true);
+        const notRun = await open(
+          synthetic(`${checks("")}${row("signatures", "page")}`),
+        );
+        expect(ALL_CHECKS.V12!(notRun)).toEqual([
+          'V12:signatures passed "by the page", which did not run it',
+        ]);
+        const nobody = await open(
+          synthetic(`${checks("")}${row("closure", null)}`),
+        );
+        expect(ALL_CHECKS.V12!(nobody)).toEqual([
+          "V12:closure passed with no one named as having run it",
+        ]);
+        const other = await open(
+          synthetic(
+            `${checks('<li data-check="capsulectl-witnesses" data-check-status="pass"></li>')}${row("witnesses", "unrelated-verifier")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(other)).toEqual([
+          "V12:witnesses passed by unrelated-verifier, who has no answer list on the page",
+        ]);
+        const withheld = await open(
+          synthetic(
+            `${checks('<li data-check="capsulectl-witnesses" data-check-status="withheld"></li>')}${row("witnesses", "capsulectl")}`,
+          ),
+        );
+        expect(ALL_CHECKS.V12!(withheld)).toEqual([
+          "V12:witnesses passed by capsulectl, whose answer is withheld",
+        ]);
+      });
+
+      it("a second violation under a KNOWN one is caught (entries are exact multisets)", () => {
+        const found = [
+          "V2:details at level 3 (C)",
+          "V2:details at level 3 (D)",
+        ];
+        const known = ["V2:details at level 3 (C)"];
+        expect(sameMultiset(found, known)).toBe(false);
+        expect(sameMultiset(found, [...known, found[1]!])).toBe(true);
+      });
+    });
+
+    it("every complete page: no violation but today's KNOWN ones, its required checks apply, shared copies carry no withheld string", async () => {
+      const pages = await allPages();
+      const snapshots = new Map<string, PageSnapshot>();
+      const unexpected: string[] = [];
+      for (const c of pages) {
+        const s = await snapshotOf(
+          browser,
+          directory,
+          c.name,
+          await c.html(),
+          true,
+          c.noWebCrypto === true,
+        );
+        snapshots.set(c.name, s);
+        const found = [
+          ...violationsOf(s),
+          ...v10Withheld(s, WITHHELD[c.name]?.strings ?? []),
+        ].sort();
+        const known = KNOWN.filter((k) => k.page === c.name).map(
+          (k) => k.violation,
+        );
+        if (!sameMultiset(found, known))
+          unexpected.push(
+            `${c.name}\n    found: [${found.join(" | ")}]\n    KNOWN: [${known.join(" | ")}]`,
+          );
+        for (const id of REQUIRES[c.name] ?? [])
+          if (!applies(id, s))
+            unexpected.push(`${c.name}: ${id} has nothing to check on it`);
+      }
+      // A KNOWN, REQUIRES or WITHHELD entry naming no page is a stale entry.
+      const names = new Set(pages.map((p: PageCase) => p.name));
+      for (const k of KNOWN)
+        if (!names.has(k.page))
+          unexpected.push(`KNOWN names no page: ${k.page}`);
+      for (const n of Object.keys(REQUIRES))
+        if (!names.has(n)) unexpected.push(`REQUIRES names no page: ${n}`);
+      for (const [n, w] of Object.entries(WITHHELD)) {
+        if (!names.has(n)) unexpected.push(`WITHHELD names no page: ${n}`);
+        const keep = snapshots.get(w.keep);
+        if (keep === undefined)
+          unexpected.push(`WITHHELD keep page missing: ${w.keep}`);
+        else if (w.strings.length === 0)
+          unexpected.push(`WITHHELD for ${n} has no strings`);
+        else
+          for (const str of w.strings)
+            if (!keep.fileBytes.includes(str))
+              unexpected.push(
+                `WITHHELD "${str}" is not in its keep page ${w.keep}`,
+              );
+      }
+      expect(unexpected, unexpected.join("\n")).toEqual([]);
+    });
+  },
+);
+
+function sameMultiset(a: readonly string[], b: readonly string[]): boolean {
+  return JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+}

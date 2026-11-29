@@ -195,6 +195,13 @@ type OfflineOptions struct {
 	// ReceiptsWithheld or ReceiptsNotClosed, and for a claim id or deal id
 	// that is empty or "__proto__".
 	ReceiptDeals map[string]string
+	// VerifierHint is the host's own re-check command, as plain text (for
+	// example "capsulectl verify --bundle <file>"). The viewer core names no
+	// command; a page shows this one, when set, in its "For checkers"
+	// section. "" shows none. It reaches the page as renderOptions'
+	// verifierHint (HTML and embedded pages); like Charts and Receipts, a
+	// fragment permalink does not carry it.
+	VerifierHint string
 }
 
 // checkReceipts refuses a receipt that is not JSON, or one named by an empty
@@ -461,8 +468,8 @@ func integerSpelling(value interface{}) interface{} {
 
 // renderOptions is the options argument a bootstrap passes to
 // renderEvidenceGraph, as JCS text escaped for an inline script: the
-// audience, the format, and the depth, wording pack, contract and checked
-// chart specs when set.
+// audience, the format, and the depth, wording pack, contract, checked
+// chart specs and verifier hint when set.
 func renderOptions(o OfflineOptions, format string, charts []interface{}) (string, error) {
 	options := map[string]interface{}{"audience": o.Audience, "format": format}
 	if len(charts) > 0 {
@@ -497,6 +504,9 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 		}
 		options["receiptDeals"] = deals
 	}
+	if o.VerifierHint != "" {
+		options["verifierHint"] = o.VerifierHint
+	}
 	encoded, err := canonical.JCS(options)
 	if err != nil {
 		return "", err
@@ -528,7 +538,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err
