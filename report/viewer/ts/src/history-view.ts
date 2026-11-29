@@ -291,6 +291,7 @@ function roundStamp(
   state: string,
   shape: "filled" | "partial" | "failed" | "open" | "reported",
   line: readonly (HistoryElement | string)[],
+  reportedWords?: string,
 ): HistoryElement {
   return el(
     "li",
@@ -305,6 +306,10 @@ function roundStamp(
       { class: "cvh-stamp-disc" },
       el("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
       el("span", { class: "cvh-stamp-name" }, name),
+      // The ring's meaning for a reader who cannot see it.
+      shape === "reported" && reportedWords !== undefined
+        ? el("span", { class: "cvh-sr" }, reportedWords)
+        : null,
     ),
     el("span", { class: "cvh-stamp-line" }, ...line),
   );
@@ -2066,6 +2071,7 @@ function drawCardParts(f: CardFrame): CardParts {
             ? state
             : "open",
         line,
+        say("card.stamp.reported"),
       );
     const slotState = (s: Slot | undefined): string =>
       s === undefined || s.state === "not_checked"

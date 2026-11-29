@@ -92,3 +92,4 @@
   [data-receipt-module] .cv-rcpt-step__time { grid-column: 2; white-space: normal; }
   [data-receipt-module] .cv-rcpt-field { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+[data-receipt-module] .cv-rcpt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

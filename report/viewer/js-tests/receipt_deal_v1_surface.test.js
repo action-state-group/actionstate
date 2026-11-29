@@ -240,6 +240,10 @@ describe("the cards and the stamps", () => {
       return [li.getAttribute("data-stamp-state"), li.className.replace("cv-rcpt-stamp ", "")];
     };
     expect(await stamp({ counterparty_half: "verified" })).toEqual(["filled", "cv-rcpt-stamp--reported"]);
+    // The ring says what it means to a reader who cannot see it; a filled or open stamp has no such text.
+    const sr = async (assurance) => q((await draw(bundleOf(SELLER, asKeep), { assurance })).host.L2, '[data-stamp="both_sides"] .cv-rcpt-sr')?.textContent ?? null;
+    expect(await sr({ counterparty_half: "verified" })).toBe("Reported, not checked here");
+    expect(await sr({ counterparty_half: null })).toBeNull();
     expect(await stamp({ counterparty_half: "failed" })).toEqual(["failed", "cv-rcpt-stamp--failed"]);
     expect(await stamp({ counterparty_half: null })).toEqual(["open", "cv-rcpt-stamp--open"]);
     expect(await stamp({ counterparty_half: null, checks: null })).toEqual(["not_checked", "cv-rcpt-stamp--open"]);

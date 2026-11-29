@@ -690,6 +690,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -703,6 +707,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Witnessed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": "data-cites-core=witness",
@@ -2361,6 +2369,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -3994,6 +4006,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -12327,6 +12343,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -13245,6 +13265,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -14161,6 +14185,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -15101,6 +15129,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -16019,6 +16051,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -16935,6 +16971,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -17867,6 +17907,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -18785,6 +18829,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -19701,6 +19749,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -20701,6 +20753,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -21750,6 +21806,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -22787,6 +22847,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -24030,6 +24094,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -25341,6 +25409,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -26632,6 +26704,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -34057,6 +34133,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -35358,6 +35438,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -36641,6 +36725,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -37980,6 +38068,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -39281,6 +39373,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -40564,6 +40660,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -41903,6 +42003,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -43204,6 +43308,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -44487,6 +44595,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -45856,6 +45968,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -47191,6 +47307,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -48508,6 +48628,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -49877,6 +50001,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -51212,6 +51340,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -52529,6 +52661,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -53872,6 +54008,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -55173,6 +55313,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -56456,6 +56600,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -68882,6 +69030,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -69812,6 +69964,10 @@
     "text": "Both sides signed"
    },
    {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
+   },
+   {
     "at": ".cv-rcpt-stamp__text",
     "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
    },
@@ -70740,6 +70896,10 @@
    {
     "at": ".cv-rcpt-stamp__name",
     "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "Reported, not checked here"
    },
    {
     "at": ".cv-rcpt-stamp__text",

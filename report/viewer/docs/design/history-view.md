@@ -540,17 +540,21 @@ History row does not have, so a History never draws it.
 
 **Stamps (#481).** Each row draws three round stamps, in this order: Both sides
 signed, Witnessed, Countersigned (Steven's three circles; RECORDED is no longer a
-stamp). Both sides signed fills when the row's `happened` is `stamped_by_both`, so
-their signed agreement is among the holder's records; the line says so in words. Witnessed
+stamp). Both sides signed reads the row's `happened` (`stamped_by_both`: their signed
+agreement is among the holder's records) and, like the trust line's "Confirmed by
+them", only when the card's signature, links and record-membership checks passed;
+without them it reads "Not checked here". The page does not check that agreement
+itself, so a pass is a ring marked "Reported, not checked here" (a screen-reader
+text), never a filled disc (page verification §3). Witnessed
 fills from the `time_stamped` slot (the witness and its time). Countersigned fills
 only from a countersignature checked on that deal's bundle; the other side's half of
 the deal is never drawn as Countersigned. A slot that covers part of the deal's steps
-(`through`) says "... through step k of n" and is a ring, never drawn filled. An
+(`through`) says "... through step k of n" and is a ring, never drawn filled. A
 stamp that was not checked is a dashed outline reading "Not checked here"; Both
 sides signed, when their agreement is not in the holder's records, reads "No signed
 agreement from the other side in your records". The mesh checkpoint
 rows keep their own stamps (RECORDED, TIME-STAMPED, Second signature) in the same
-round drawing. A shared card wears the round SHARED stamp where its tag was.
+round drawing. A shared card wears the round SHARED stamp beside its tag ("Copy made for you").
 
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says

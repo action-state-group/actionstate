@@ -4811,6 +4811,8 @@
         d.el("span", { class: "cv-rcpt-stamp__disc" }, [
           d.el("span", { class: "cv-rcpt-stamp__mark", "aria-hidden": "true" }, []),
           d.el("span", { class: "cv-rcpt-stamp__name" }, [w("deal.stamp." + name)]),
+          // The ring's meaning for a reader who cannot see it: the verifier reported it, this page did not check it.
+          shape === "reported" ? d.el("span", { class: "cv-rcpt-sr" }, [w("deal.stamp.reported")]) : null,
         ]),
         d.el("span", { class: "cv-rcpt-stamp__text" }, [shown]),
       ]);

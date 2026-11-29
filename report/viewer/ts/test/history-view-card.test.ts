@@ -650,7 +650,7 @@ describe("the two perspectives", () => {
       expect(stampOf(r, 0).getAttribute("data-shape")).toBe("reported");
       expect(stampOf(r, 0).getAttribute("data-filled")).toBe("no");
       expect(stampOf(r, 0).textContent).toBe(
-        "Both sides signedTheir signed agreement is in your records: the agreement, not its outcome.",
+        "Both sides signedReported, not checked hereTheir signed agreement is in your records: the agreement, not its outcome.",
       );
       if (!r.textContent?.includes("Ledger Notary"))
         expect(stampOf(r, 2).getAttribute("data-filled")).toBe("no");

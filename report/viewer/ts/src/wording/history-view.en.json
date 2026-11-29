@@ -235,6 +235,7 @@
     "card.status.ruled.met": ", met",
     "card.status.ruled.not_met": ", not met",
     "card.seal.not_as_agreed": "Didn't go as agreed",
+    "card.stamp.reported": "Reported, not checked here",
     "card.stamp.both_sides": "Both sides signed",
     "card.stamp.both_sides.filled": "Their signed agreement is in your records: the agreement, not its outcome.",
     "card.stamp.both_sides.not_checked": "Not checked here",

@@ -613,6 +613,7 @@
     "deal.card.other.buyer": "Buyer's side",
     "deal.card.other.verified": "Their signed agreement: the verifier reported it verified",
     "deal.card.other.none": "Not in this copy",
+    "deal.stamp.reported": "Reported, not checked here",
     "deal.stamp.both_sides": "Both sides signed",
     "deal.stamp.both_sides.filled": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome.",
     "deal.stamp.both_sides.open": "No signed agreement from the other side in this copy",
