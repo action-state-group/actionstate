@@ -98,8 +98,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
           root.querySelectorAll<HTMLElement>("[data-proof]"),
         )) {
           ledes += 1;
-          expect(lede.textContent, `${where}: proof lede`).toContain(
-            "capsulectl verify, the command that checks this file,",
+          // The lede says "the verifier"; the one line under "For checkers" glosses it (#549, Sherlock2).
+          expect(lede.textContent, `${where}: proof lede`).toMatch(
+            /\bthe verifier\b/i,
           );
         }
       }
@@ -118,10 +119,12 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       "deal.proof.lede.answers.failed",
       "deal.proof.lede.answers.some",
     ]) {
-      expect(e[k], k).toContain(
-        "capsulectl verify, the command that checks this file,",
-      );
+      expect(e[k], k).toMatch(/\bthe verifier\b/i);
     }
+    // The gloss of the verifier sits once, under "For checkers", before the command (#549).
+    expect(e["deal.check.tool"]).toContain(
+      "capsulectl verify, the command that checks this file",
+    );
     expect(e["deal.check.expect"]).toContain(
       "a code that changes if anything in the proof changes except its countersignatures",
     );

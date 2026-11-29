@@ -4975,7 +4975,6 @@
         d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
         this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
         this.p(d.el("a", { href: "#" + this.core, "data-cites-core": "checks" }, [w("deal.proof.cited")]), { "data-proof-cites": "core" }),
-        this.checkYourself(model),
       ]);
     }
     var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
@@ -4985,7 +4984,6 @@
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.proof")]),
       this.p(w(lede), { class: "cv-rcpt-lede", "data-proof": lede.split(".").pop() }),
       d.el("ul", { class: "cv-rcpt-proof" }, rows),
-      this.checkYourself(model),
     ];
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "proof" }, parts);
   };
@@ -5174,7 +5172,13 @@
       // Checks: the stamps, capsulectl's answer per check, then every sealed record for checkers, the ladder of
       // rungs as the page drew them before, and the report's grounds.
       checks: [d.el("h4", { class: "cv-rcpt-h" }, [w("technical.checks")]), dr.stamps(model), dr.proofPanel(model),
-        dr.kit.section(w("deal.depth.l1.checkers"), dr.recordTable(model).concat([dr.dealHeadline(model)], dr.dealL1(model)), 3),
+        // The one place that names the tool: nothing above "For checkers" does (#549). The line says which tool the
+        // verifier is, then the command to run it.
+        dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
+        // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
+        // detail: the core moves its card into this slot, right after "For checkers", so it opens and closes with
+        // Technical details (#549).
+        dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
         dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model)),
     };
     var technical = [];

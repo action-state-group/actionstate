@@ -209,7 +209,7 @@ describe("capsulectl's report: which reports are read, and how they fail (#417)"
 
   it("renderReceipt says a verified half too, a producer selection's included", async () => {
     const HALF =
-      "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. capsulectl verify reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.";
+      "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.";
     const verified = edited((r) => {
       v1Entry(r)["counterparty_half"] = { status: "verified" };
     });
@@ -301,7 +301,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         (h) => h.textContent,
       );
       expect(headings).not.toContain("Failed on this page");
-      expect(headings).toContain("Reported by capsulectl verify");
+      expect(headings).toContain("Reported by the verifier");
       expect(root.querySelectorAll('[data-checks="failed"] li')).toHaveLength(
         0,
       );
@@ -362,7 +362,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(
       root.querySelector('[data-rung="counterparty-half"]')?.textContent,
     ).toBe(
-      "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. capsulectl verify reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.",
+      "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.",
     );
     expect(root.querySelector('[data-rung="countersign"]')?.textContent).toBe(
       "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.",
@@ -415,13 +415,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")} (14:41:19 UTC), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.`,
+      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")} (14:41:19 UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
-      "capsulectl verify reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
+      "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
     );
     expect(await rung({ status: "withheld" })).toBe(
-      "capsulectl verify found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
+      "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
     );
     // Nothing reported, or not a result: no line, never "Time-stamped".
     for (const w of [

@@ -14339,24 +14339,24 @@ ${body}
     sha256: "4017f35658b487e3d01147ea0a323e5497fa9c59ac44f43b0238b9868e62986d"
   };
   var RECEIPT_PAGE_WORDS = {
-    "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
-    "rung.book_witness_failed": "capsulectl verify reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
-    "rung.book_witness_withheld": "capsulectl verify found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
-    "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
-    "rung.book_witness_failed_named": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
-    "rung.book_witness_withheld_named": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
-    "rung.book_witness_failed_named_not_listed": "capsulectl verify reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
-    "rung.book_witness_withheld_named_not_listed": "capsulectl verify found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
-    "deal.proof.lede.passed": "Yes. capsulectl verify, the command that checks this file, passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
-    "deal.proof.lede.partial": "capsulectl verify, the command that checks this file, passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
-    "deal.proof.lede.failed": "No. capsulectl verify, the command that checks this file, reported a test that failed.",
-    "deal.proof.lede.none": "This page was not given the answer of capsulectl verify, the command that checks this file, for each test. Download the proof file and check it yourself.",
+    "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
+    "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
+    "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
+    "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. This file carries no witness receipt, so this page did not check it itself.",
+    "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.",
+    "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.",
+    "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+    "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
+    "deal.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
+    "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
+    "deal.proof.lede.failed": "No. The verifier reported a test that failed.",
+    "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.",
     "deal.proof.producer_signatures": "Signed by the agent's device",
     "deal.proof.interval_coverage": "No step missing from first to last",
     "deal.proof.graph_closure": "Each step links to the one before",
     "deal.proof.per_record_membership": "Every step is in this deal's log",
     "deal.proof.checkpoint": "The log's summary adds up",
-    "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as capsulectl verify reported on your own book",
+    "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as the verifier reported on your own book",
     "deal.proof.witness.open": "Witness time stamp: not in this copy",
     "deal.proof.witness.not_checked": "Witness time stamp: not checked here",
     "deal.proof.witness.failed": "Witness time stamp: didn't verify",
@@ -14377,11 +14377,11 @@ ${body}
     "deal.proof.counterparty_half": "The seller's signed agreement",
     "deal.proof.counterparty_half.seller": "The buyer's signed agreement",
     "deal.proof.counterparty_half.report": "The other side's signed agreement",
-    "deal.proof.lede.answers.failed": "No. capsulectl verify, the command that checks this file, failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
+    "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.",
     "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
-    "deal.proof.lede.answers.some": "These are the only answers capsulectl verify, the command that checks this file, gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
-    "receipt_page.check.reported": "{check}: {status}, as capsulectl verify reported it. This page did not run this check.",
-    "receipt_page.check.reported.also": "{check}: {status}, as capsulectl verify reported it. This page also ran this check itself, in the list above.",
+    "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked \u2013 was not among them. Download the proof file and check it yourself.",
+    "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.",
+    "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.",
     "receipt_page.check.witnesses": "Witness time stamp",
     "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.",
     "receipt_page.ladder.count": "{k} of {n} records",
@@ -14389,7 +14389,7 @@ ${body}
     "receipt_page.ladder.inclusion": "each record's place in the log",
     "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.",
     "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.",
-    "deal.proof.cited": "Each check, and whether capsulectl verify or this page ran it, is listed under \u201CHow this page was checked\u201D."
+    "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under \u201CHow this page was checked\u201D."
   };
 
   // src/builtin-manifests.ts
@@ -18870,7 +18870,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("a59847c775912b4615f1715e4b13b08f72d5a27c");
+    return commitPrefix("66fe9188aafaa9108b85c1ac9ce5a26050d97eda");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28177,9 +28177,7 @@ ${pad.repeat(depth)}`;
     const checkedId = checkedSectionId(root);
     link.setAttribute("href", `#${checkedId}`);
     link.addEventListener("click", () => {
-      const section = root.ownerDocument.getElementById(checkedId);
-      if (section instanceof root.ownerDocument.defaultView.HTMLDetailsElement)
-        section.open = true;
+      openWithAncestors(root.ownerDocument.getElementById(checkedId));
     });
     bar.append(link);
     root.append(bar);
@@ -28310,6 +28308,11 @@ ${pad.repeat(depth)}`;
     ["cited-signers", "cited signers' signatures"],
     ["countersignatures", "countersignatures"]
   ]);
+  function openWithAncestors(target) {
+    for (let at = target; at !== null; at = at.parentElement) {
+      if (at.tagName === "DETAILS") at.open = true;
+    }
+  }
   var CHECKED_SECTION_TITLE = "How this page was checked";
   var CHECKED_SECTION_ID = "cv-checked";
   var checkedIds = /* @__PURE__ */ new WeakMap();
@@ -28733,7 +28736,7 @@ ${pad.repeat(depth)}`;
     table3.append(thead, body);
     host.append(table3);
   }
-  var REPORTED_BY_CAPSULECTL = "Reported by capsulectl verify";
+  var REPORTED_BY_CAPSULECTL = "Reported by the verifier";
   var isCapsulectlReading = (f) => f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
   var STANDALONE_REPORT_FAILED = {
     verifier: "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
@@ -28981,11 +28984,12 @@ ${pad.repeat(depth)}`;
       receipt === void 0 ? [] : reportedRows(receipt, model.checkLists)
     );
     page.append(element6("p", model.verifyIndependentlyLine));
-    const folded = document.createElement("details");
+    const inline = receipt?.inline === true;
+    const folded = document.createElement(inline ? "section" : "details");
     folded.className = receipt === void 0 ? "cv-checked" : "cv-checked cv-checked--card";
     folded.id = checkedId;
     folded.dataset.checked = "";
-    folded.open = !passed || depth === "L2";
+    if (!inline) folded.open = !passed || depth === "L2";
     const line = checkedSummaryLine(passed, {
       ...model,
       checks: pageChecks,
@@ -28998,7 +29002,7 @@ ${pad.repeat(depth)}`;
         ]
       }
     });
-    const heading = element6("summary");
+    const heading = element6(inline ? "h4" : "summary");
     heading.append(
       element6("strong", CHECKED_SECTION_TITLE),
       document.createTextNode(` \xB7 ${line}`)
@@ -30934,6 +30938,7 @@ ${pad.repeat(depth)}`;
           ))
             applied.add(id);
     }
+    const coreSlot = receipt === void 0 ? null : regions.L2.querySelector("[data-core-slot]");
     const checkedLine = await renderVerificationPage(
       regions.core,
       context,
@@ -30958,8 +30963,9 @@ ${pad.repeat(depth)}`;
       checkedSectionId(root),
       reportFailed,
       verdictLine,
-      receipt
+      receipt !== void 0 && coreSlot !== null ? { ...receipt, inline: true } : receipt
     );
+    if (coreSlot !== null) coreSlot.append(regions.core);
     const summary = root.querySelector("[data-verify-summary]");
     if (summary !== null) summary.textContent = checkedLine;
     if (receipt !== void 0) {
@@ -30969,9 +30975,7 @@ ${pad.repeat(depth)}`;
       ))
         if (link.getAttribute("href") === `#${checkedId}`)
           link.addEventListener("click", () => {
-            const section2 = root.querySelector(`[id="${checkedId}"]`);
-            if (section2 instanceof root.ownerDocument.defaultView.HTMLDetailsElement)
-              section2.open = true;
+            openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
           });
     }
     linkCitedBy(root);
@@ -31466,9 +31470,9 @@ ${pad.repeat(depth)}`;
       "card.signed.by": "Signed by key {key}, the key you know as {name}",
       "card.signed.note": "The signature shows who wrote this card and that it is unchanged since. It does not show that the deals happened.",
       "card.proof.heading": "Is this record intact?",
-      "card.proof.lede.passed": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
-      "card.proof.lede.partial": "capsulectl verify passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
-      "card.proof.lede.failed": "No. capsulectl verify reported a test that failed.",
+      "card.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
+      "card.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
+      "card.proof.lede.failed": "No. The verifier reported a test that failed.",
       "card.proof.status.pass": "passed",
       "card.proof.status.fail": "failed",
       "card.proof.status.withheld": "not run on this copy",

@@ -327,9 +327,7 @@ function renderVerificationBanner(
   const checkedId = checkedSectionId(root);
   link.setAttribute("href", `#${checkedId}`);
   link.addEventListener("click", () => {
-    const section = root.ownerDocument.getElementById(checkedId);
-    if (section instanceof root.ownerDocument.defaultView!.HTMLDetailsElement)
-      section.open = true;
+    openWithAncestors(root.ownerDocument.getElementById(checkedId));
   });
   bar.append(link);
   root.append(bar);
@@ -590,6 +588,17 @@ const SIGNATURE_CHECKS: ReadonlyMap<string, string> = new Map([
   ["cited-signers", "cited signers' signatures"],
   ["countersignatures", "countersignatures"],
 ]);
+
+/**
+ * Open `target` if it is a toggle, and every toggle around it: a link into a
+ * closed <details> does not open it, and the receipt's check card sits inside
+ * Technical details (#549).
+ */
+function openWithAncestors(target: Element | null): void {
+  for (let at = target; at !== null; at = at.parentElement) {
+    if (at.tagName === "DETAILS") (at as HTMLDetailsElement).open = true;
+  }
+}
 
 /** The folded verification section's heading. */
 export const CHECKED_SECTION_TITLE = "How this page was checked";
@@ -1242,7 +1251,7 @@ type PageReportFailure =
   | "deal"
   | "countersign";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
-const REPORTED_BY_CAPSULECTL = "Reported by capsulectl verify";
+const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
 const isCapsulectlReading = (f: PageReportFailure): boolean =>
   f === "verifier" || f === "verdict" || f === "deal" || f === "countersign";
 const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
@@ -1598,7 +1607,11 @@ async function renderVerificationPage(
   page.append(element("p", model.verifyIndependentlyLine));
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.
-  const folded = document.createElement("details");
+  // On a receipt whose module left a slot for it (`receipt.inline`) the card is a plain
+  // section inside Technical details, which is the one disclosure around it: a toggle of
+  // its own would be a third level (#548, #549).
+  const inline = receipt?.inline === true;
+  const folded = document.createElement(inline ? "section" : "details");
   // A receipt page's checked section is a card (#489; its rules are in
   // RECORD_PAGE_CSS, which every verification section carries).
   folded.className =
@@ -1607,7 +1620,7 @@ async function renderVerificationPage(
   folded.dataset.checked = "";
   // Open when the bundle did not verify, and at depth L2, where everything
   // is open (presentation contract section 9.1).
-  folded.open = !passed || depth === "L2";
+  if (!inline) (folded as HTMLDetailsElement).open = !passed || depth === "L2";
   const line = checkedSummaryLine(passed, {
     ...model,
     checks: pageChecks,
@@ -1622,7 +1635,7 @@ async function renderVerificationPage(
       ],
     },
   });
-  const heading = element("summary");
+  const heading = element(inline ? "h4" : "summary");
   heading.append(
     element("strong", CHECKED_SECTION_TITLE),
     document.createTextNode(` · ${line}`),
@@ -3825,6 +3838,11 @@ interface ReceiptCore {
   /** A copy made for the counterparty or the adjudicator (#482). */
   readonly shared: boolean;
   /**
+   * The module left a slot in its Technical details for the core's check card
+   * (`data-core-slot`): the card is drawn as a section there, not a toggle (#549).
+   */
+  readonly inline?: boolean;
+  /**
    * The countersigned copy the page checked itself (#456), the same finding
    * the receipt's COUNTERSIGNED stamp reads, so Technical details say what
    * the stamp says (#518).
@@ -4758,6 +4776,14 @@ async function renderVerifiedContext(
           context.bundle,
         ))
           applied.add(id);
+  // A receipt module that leaves a slot in its Technical details (`data-core-slot`, after "For checkers") takes the
+  // core's check card into it: the card is checker detail, so it sits under that disclosure and opens and closes with
+  // it (#549, Sherlock2: Technical details is the last layer and the only outer disclosure). Its id stays; the banner's
+  // link and the receipt's links open every disclosure around it before they scroll to it.
+  const coreSlot =
+    receipt === undefined
+      ? null
+      : regions.L2.querySelector<HTMLElement>("[data-core-slot]");
   const checkedLine = await renderVerificationPage(
     regions.core,
     context,
@@ -4787,8 +4813,11 @@ async function renderVerifiedContext(
     checkedSectionId(root),
     reportFailed,
     verdictLine,
-    receipt,
+    receipt !== undefined && coreSlot !== null
+      ? { ...receipt, inline: true }
+      : receipt,
   );
+  if (coreSlot !== null) coreSlot.append(regions.core);
   // The banner says the same counts as the section it links to.
   const summary = root.querySelector<HTMLElement>("[data-verify-summary]");
   if (summary !== null) summary.textContent = checkedLine;
@@ -4803,12 +4832,7 @@ async function renderVerifiedContext(
         link.addEventListener("click", () => {
           // This render's own section: another render in the document may
           // carry an id drawn the same way.
-          const section = root.querySelector(`[id="${checkedId}"]`);
-          if (
-            section instanceof
-            root.ownerDocument.defaultView!.HTMLDetailsElement
-          )
-            section.open = true;
+          openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
         });
   }
   linkCitedBy(root);

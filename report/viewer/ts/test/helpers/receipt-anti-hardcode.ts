@@ -19,7 +19,7 @@
  *   - a derived node (`data-derive`): recomputed from the sources it lists.
  *
  * Anything else that holds text fails, except white space between nodes and
- * any node listed in EXCLUDED (none since PR 3). The source is resolved, never
+ * any node listed in EXCLUDED (the core's card in the module's slot since #549). The source is resolved, never
  * searched for: a record pointer reads that record's pair, a report pointer
  * capsulectl's report as the fixture holds it, a checked pointer the side
  * input as the page checked it, a bundle pointer the bundle.
@@ -49,7 +49,11 @@ export const core = RECEIPT_CORE as unknown as Core;
  * its own, and its proof panel's summary, its link to the core's list and
  * the TIME-STAMPED stamp are pack words like every other node.
  */
-export const EXCLUDED: readonly string[] = [];
+export const EXCLUDED: readonly string[] = [
+  // The page core's check card, which the core moves into the module's slot in Technical details (#549): its words
+  // are the core's and the AAC ladder's, held to their own tests, not the module's pack.
+  "[data-core-slot] > *",
+];
 
 /** What the check reads besides the page: the fixture's inputs and the page's own checks. */
 export type Inputs = {

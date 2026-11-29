@@ -107,12 +107,6 @@ const KNOWN_ENTRIES: readonly {
   readonly violation: string;
   readonly issue: string;
 }[] = [
-  ...["capsulectl", "agent-action-capsule"].map((t) => ({
-    kinds: ALL_KINDS,
-    widths: BOTH,
-    violation: `tool-name-above-for-checkers:${t}`,
-    issue: "#549",
-  })),
   ...(["counterparty copy", "ruled dispute", "audit copy"] as const).flatMap(
     (k) =>
       ["rewritten", "same_story", "as_offered", "stands_behind"].map((t) => ({
@@ -122,12 +116,6 @@ const KNOWN_ENTRIES: readonly {
         issue: "#551",
       })),
   ),
-  {
-    kinds: ALL_KINDS,
-    widths: BOTH,
-    violation: "long-hex-above-for-checkers",
-    issue: "#550",
-  },
 ];
 /** `<kind>|<width>|<violation>` to its issue. */
 export const KNOWN: Record<string, string> = Object.fromEntries(

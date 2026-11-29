@@ -241,7 +241,7 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
     )?.textContent;
     expect(line).toContain("Time-stamped by W at ");
     expect(line).toContain(
-      "as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
+      "as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
     );
     // With no verified time-stamp reported, the header line stays.
     expect((await keepPage(keepReport())).textContent).toContain(HEADER);
