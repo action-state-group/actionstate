@@ -22,6 +22,10 @@ func TestRuntimeMatchesItsPin(t *testing.T) {
 
 // The build stamps the commit it was made from (build-iife.mjs's
 // __CAPSULE_VIEWER_COMMIT__), so a clean build at Commit names it.
+func TestTsTreeIsAGitObjectId(t *testing.T) {
+	require.Regexp(t, `^[0-9a-f]{40}$`, TsTree)
+}
+
 func TestRuntimeNamesItsCommit(t *testing.T) {
 	require.Regexp(t, `^[0-9a-f]{40}$`, Commit)
 	assert.Contains(t, string(IIFE), `"`+Commit+`"`)

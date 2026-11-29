@@ -140,7 +140,8 @@ jobs:
       - run: go test -race ./...
 
   # The page runtime go/pageruntime ships, rebuilt at the commit it states
-  # (pageruntime.Commit) and compared byte for byte.
+  # (pageruntime.Commit) and compared byte for byte; a squash merge that drops
+  # that commit is accepted by ts/'s tree (pageruntime.TsTree).
   pageruntime:
     runs-on: ubuntu-latest
     steps:
@@ -151,6 +152,7 @@ jobs:
         with:
           node-version: "22"
       - run: scripts/pageruntime.sh
+      - run: scripts/pageruntime-squash-test.sh
 
   # A red run on main opens or comments on one ci-red issue.
   report-failure:

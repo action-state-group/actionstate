@@ -6,7 +6,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { builtCommitSha, builtIsRelease } from "./built-commit.mjs";
+import {
+  builtCommitSha,
+  builtIsRelease,
+  pinnedCommitSha,
+} from "./built-commit.mjs";
 
 const tsRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -40,7 +44,9 @@ async function main() {
   // never a release flag. Only this build step can state it: tsc's ESM
   // output (dist/) has no step like this one, so it reads VIEWER_BUILD.commit
   // as not stated.
-  const commitSha = builtCommitSha(tsRoot);
+  const pin = process.env.CAPSULE_VIEWER_PIN_COMMIT;
+  const commitSha =
+    pin === undefined ? builtCommitSha(tsRoot) : pinnedCommitSha(pin);
   // The version is package.json's; whether this build is that release, or has
   // changes after it, is stated from the release tag alone.
   const unreleased = !builtIsRelease(tsRoot, commitSha, own.version);

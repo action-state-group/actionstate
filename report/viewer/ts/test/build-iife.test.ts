@@ -4,7 +4,11 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { builtCommitSha, builtIsRelease } from "../scripts/built-commit.mjs";
+import {
+  builtCommitSha,
+  builtIsRelease,
+  pinnedCommitSha,
+} from "../scripts/built-commit.mjs";
 
 let repo: string | undefined;
 
@@ -104,5 +108,20 @@ describe("builtIsRelease", () => {
     ]);
     expect(builtIsRelease(repo, head(repo), "0.1.0")).toBe(false);
     expect(builtIsRelease(repo, "", "0.1.0")).toBe(false);
+  });
+
+  it("pins only a full commit sha", () => {
+    const sha = "a".repeat(40);
+    expect(pinnedCommitSha(sha)).toBe(sha);
+    for (const bad of ["", "abc123", "A".repeat(40), `${sha}0`])
+      expect(() => pinnedCommitSha(bad)).toThrow(/40-hex/u);
+  });
+
+  it("decides a release from the tag for a commit the repository no longer holds", () => {
+    repo = freshRepo();
+    const gone = "b".repeat(40);
+    expect(builtIsRelease(repo, gone, "0.1.0")).toBe(false);
+    git(repo, ["tag", "ts/v0.1.0"]);
+    expect(builtIsRelease(repo, gone, "0.1.0")).toBe(false);
   });
 });

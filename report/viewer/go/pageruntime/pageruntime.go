@@ -16,8 +16,9 @@
 //
 // The file is committed as built at Commit, with its SHA-256 pin beside it
 // (evidence-graph.iife.js.sha256). scripts/pageruntime.sh rebuilds it at
-// Commit and compares it byte for byte (CI), and refreshes all three with
-// --write. The stylesheets the runtime inserts are listed for the page's CSP
+// Commit and compares it byte for byte (CI), and refreshes all three, with
+// Commit and TsTree, with --write. When a squash merge has dropped Commit, the
+// check rebuilds from the merged tree instead, if its ts/ is TsTree. The stylesheets the runtime inserts are listed for the page's CSP
 // in go/emitter/runtime-style-hashes.txt, which the TypeScript tests check
 // against this file's styles. NOTICE and THIRD_PARTY_NOTICES.md beside it
 // carry the bundled components' licenses.
@@ -29,8 +30,14 @@ import (
 )
 
 // Commit is the capsule-viewer commit the runtime was built from. The page's
-// "Verified by" line names it.
-const Commit = "a09a89ecb5ae2a870debccafcaa2159e9315198e"
+// "Verified by" line names it, so after a squash merge it may name a commit
+// only the pull request's ref still holds, until the next --write.
+const Commit = "4a0d09e0b6cd60ef4f0b33169d6d7b58462d3fb4"
+
+// TsTree is the git tree id of ts/ at Commit. A squash merge keeps the tree
+// but drops Commit, so scripts/pageruntime.sh accepts a Commit that is not an
+// ancestor of HEAD when HEAD's ts/ is this tree.
+const TsTree = "97b9c4fe4674d259675d66d5f55df52e44bf54bf"
 
 var (
 	// IIFE is the runtime's bytes, for go/emitter's runtime argument.

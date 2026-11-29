@@ -30,6 +30,22 @@ export function builtCommitSha(cwd) {
 }
 
 /**
+ * The commit scripts/pageruntime.sh's check pins through
+ * CAPSULE_VIEWER_PIN_COMMIT: the commit a runtime was recorded as built at,
+ * which a squash merge may have dropped from the repository. The check
+ * rebuilds from the tree of HEAD, whose ts/ is the recorded one, and states
+ * this commit exactly as the original build did. Anything but a full 40-hex
+ * sha is refused.
+ */
+export function pinnedCommitSha(value) {
+  if (!/^[0-9a-f]{40}$/u.test(value))
+    throw new Error(
+      `CAPSULE_VIEWER_PIN_COMMIT is not a 40-hex commit sha: ${JSON.stringify(value)}`,
+    );
+  return value;
+}
+
+/**
  * Whether the tree at `commit` is the release `version` names: true only when
  * the tag `ts/v<version>` points at that very commit. A build from any other
  * commit, or from a tree with no stated commit (`""`), is not that release,

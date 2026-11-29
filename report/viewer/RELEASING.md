@@ -124,7 +124,7 @@ only be withdrawn with a `retract` directive in a later version. The check
 refuses the commit unless it is on `origin/main`, `ts/v<version>` exists, the
 runtime was built at the `ts/v<version>` commit (`pageruntime.Commit`) and
 states `viewerVersion` `<version>`, `go/` differs from that commit only by the
-refresh (the runtime, its `.sha256` and `pageruntime.Commit`),
+refresh (the runtime, its `.sha256`, `pageruntime.Commit` and `pageruntime.TsTree`),
 `scripts/pageruntime.sh` rebuilds it there
 byte for byte, and the module's vet and tests pass.
 
@@ -158,10 +158,13 @@ The build also reads whether the tag `ts/v<version>` points at that commit (a
 page from any other commit says "plus unreleased changes" after the viewer
 version), so the script fetches tags first, and a tag added later to the
 commit `pageruntime.Commit` names changes the rebuild: refresh then too.
-`pageruntime.Commit` must stay an ancestor of `main`, or the `pageruntime` CI
-job fails: a squash or rebase merge rewrites that commit. So either merge the
-`ts/` change first and refresh on the merged `main` commit, or keep both
-commits in one pull request and merge it with a merge commit. A release always
+A squash or rebase merge drops the commit `pageruntime.Commit` names, so
+`--write` also records `pageruntime.TsTree`, the tree id of `ts/` at that
+commit. When `Commit` is not an ancestor of `main`, the `pageruntime` check
+accepts the record if `ts/` on `main` is still that tree, and rebuilds from
+`main`; if `ts/` changed since, rebase and run `--write` again. The page names
+a commit only the pull request's ref holds until the next `--write` names one
+on `main`. A release always
 refreshes on the merged `ts/v<version>` commit.
 
 ## Pinning a viewer release

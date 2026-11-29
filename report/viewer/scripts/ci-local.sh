@@ -93,6 +93,7 @@ light() {
 
   # ci.yml: pageruntime
   scripts/pageruntime.sh
+  scripts/pageruntime-squash-test.sh
 }
 light > "$tmp/light.log" 2>&1 &
 light_pid=$!
