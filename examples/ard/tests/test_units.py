@@ -1224,3 +1224,113 @@ def test_the_pack_only_records_an_open_dispute():
     rows = {r["id"]: r for r in src["rows"]}
     assert rows["open-disputes"]["on_fail"] == "record" and rows["disputes-against"]["on_fail"] == "LIMIT"
     assert rows["adverse-adjudication"]["on_fail"] == "NO" and rows["adverse-adjudication"]["params"]["window_days"] == 180
+
+
+# -- a seller's server answers Goose's connect before its start-up wait (evidencebook-skills#469) ---------------------
+
+def _seller_server(monkeypatch, tmp_path):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds, "ROLE", "alder")
+    monkeypatch.setattr(ds, "_seller", None)
+    monkeypatch.setattr(ds, "_seller_lock", None)
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    monkeypatch.setattr(ds.packs, "engine", lambda: None)
+    monkeypatch.setattr(ds, "_seeded", lambda: None)
+    monkeypatch.setattr(ds.stage, "ensure_stage", lambda home: None)
+    return ds
+
+
+def test_a_sellers_server_runs_before_its_agent_is_built(monkeypatch, tmp_path):
+    """The old order built the agent (which waits up to two minutes for the sample deals to count as held) first, so
+    the server could not answer Goose's connect, which gives up at 30 s, and the session never recovered."""
+    import threading
+
+    ds = _seller_server(monkeypatch, tmp_path)
+    built, release, running = threading.Event(), threading.Event(), threading.Event()
+
+    def slow_agent(home, role):
+        built.set()
+        release.wait(10)
+        return object()
+    monkeypatch.setattr(ds.flow, "SellerAgent", slow_agent)
+    monkeypatch.setattr(ds.server, "run", running.set)
+    try:
+        ds.main()
+        assert running.is_set(), "main() returned without running the server"
+        assert ds._seller is None  # the build is still waiting behind the server
+        assert built.wait(5)
+    finally:
+        release.set()
+        for t in threading.enumerate():  # finish the build before the patches are undone, or it would set globals later
+            if t.name == "seller-start":
+                t.join(10)
+
+
+def test_calls_during_the_start_up_wait_share_one_build_and_a_failed_build_can_be_tried_again(monkeypatch, tmp_path):
+    import threading
+
+    ds = _seller_server(monkeypatch, tmp_path)
+    release, made, got = threading.Event(), [], []
+
+    def agent(home, role):
+        made.append(1)
+        release.wait(10)
+        return object()
+    monkeypatch.setattr(ds.flow, "SellerAgent", agent)
+    ts = [threading.Thread(target=lambda: got.append(ds.seller())) for _ in range(3)]
+    for t in ts:
+        t.start()
+    release.set()
+    for t in ts:
+        t.join(10)
+    assert len(made) == 1 and len(got) == 3 and got[0] is got[1] is got[2]
+
+    ds._seller_lock.close()  # the first build's hold on the store, as a window's end releases it
+    monkeypatch.setattr(ds, "_seller", None)
+    monkeypatch.setattr(ds, "_seller_lock", None)
+    boom = {"on": True}
+
+    def flaky(home, role):
+        if boom["on"]:
+            raise RuntimeError("no sample history yet")
+        return object()
+    monkeypatch.setattr(ds.flow, "SellerAgent", flaky)
+    with pytest.raises(RuntimeError, match="no sample history"):  # its own reason, not "another Goose chat"
+        ds.seller()
+    boom["on"] = False
+    assert ds.seller() is not None  # the store lock was given back, so this one can take it
+
+
+def test_the_held_wait_prints_nothing_to_the_servers_stdout(monkeypatch, tmp_path, capsys):
+    import time
+
+    from cast import HELD_FROM
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    (tmp_path / HELD_FROM).write_text(str(int(time.time()) + 30))
+    agent = flow.SellerAgent.__new__(flow.SellerAgent)
+    agent.home, agent.label, agent.log = tmp_path, "Alder Print", []
+    agent._lock = __import__("threading").Lock()
+    agent.wait_sample_held()
+    assert capsys.readouterr().out == ""  # a Goose window's server speaks MCP on stdout
+    assert any("waiting" in line for line in agent.log)
+
+
+def test_a_failing_start_up_build_still_leaves_the_server_running(monkeypatch, tmp_path):
+    import threading
+
+    ds = _seller_server(monkeypatch, tmp_path)
+    running = threading.Event()
+
+    def refuses(home, role):
+        raise RuntimeError("no sample history yet")
+    monkeypatch.setattr(ds.flow, "SellerAgent", refuses)
+    monkeypatch.setattr(ds.server, "run", running.set)
+    ds.main()
+    assert running.is_set()
+    for t in threading.enumerate():
+        if t.name == "seller-start":
+            t.join(10)
+    assert "seller start-up failed" in (tmp_path / "alder" / "agent.log").read_text()
+    assert ds._seller_lock is None  # given back, so the first tool call can try again and say why

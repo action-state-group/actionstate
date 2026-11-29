@@ -495,6 +495,7 @@ class Session:
 _session: Session | None = None
 _seller: flow.SellerAgent | None = None
 _seller_lock: object | None = None
+_seller_build = threading.Lock()  # one build of the seller agent (seller()); _seller_lock is the store's file lock
 
 
 def session() -> Session:
@@ -505,13 +506,25 @@ def session() -> Session:
 
 
 def seller() -> flow.SellerAgent:
+    """This window's seller agent, built once. Built behind the running server (:func:`main`), so a first tool call
+    during the sample deals' held wait blocks on that one build. A failed build gives back the window's store lock and
+    says why to its caller, so the next call tries again (a history seeded since, say) and a refusal is its own reason,
+    never "another chat runs this side"."""
     global _seller, _seller_lock
-    if _seller is None:
-        packs.engine()
-        _seeded()
-        _seller_lock = _lock(ROLE)
-        stage.ensure_stage(_home())
-        _seller = flow.SellerAgent(_home(), ROLE)
+    with _seller_build:
+        if _seller is None:
+            try:
+                packs.engine()
+                _seeded()
+                _seller_lock = _lock(ROLE)
+                stage.ensure_stage(_home())
+                _seller = flow.SellerAgent(_home(), ROLE)
+            except Exception as exc:
+                _log(f"seller start-up failed: {exc!r}")
+                if _seller_lock is not None:
+                    _seller_lock.close()
+                    _seller_lock = None
+                raise
     return _seller
 
 
@@ -1429,9 +1442,19 @@ def ard_open_card_page() -> None:
                                                  "the file)" if opened else "written (not opened)") + f": {path}")
 
 
+def _start_seller() -> None:
+    try:
+        seller()
+    except Exception:  # said by seller() in the party log; the next seller tool call says it to the person
+        pass
+
+
 def main() -> None:
     if ROLE in SELLERS:
-        seller()  # a seller's agent runs from the moment its window opens, so the buyer finds it
+        # A seller's agent runs from the moment its window opens, so the buyer finds it. Built behind the server, which
+        # must answer Goose's connect (30 s) first: on a fresh seed the build waits up to two minutes for the sample
+        # deals to count as held (evidencebook-skills#469).
+        threading.Thread(target=_start_seller, name="seller-start", daemon=True).start()
     elif ROLE == ADJUDICATOR:
         _adjudicator()
     server.run()

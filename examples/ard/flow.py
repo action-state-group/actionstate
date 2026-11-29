@@ -229,12 +229,12 @@ class SellerAgent:
 
     def wait_sample_held(self) -> None:
         """On a home seeded under a minute ago, wait for the minute from which a stamp counts the sample deals held
-        (``seed.py``), so the card this agent publishes counts them."""
+        (``seed.py``), so the card this agent publishes counts them. Says it only in the agent's log: a Goose window's server speaks MCP on
+        stdout, and this runs behind the server (evidencebook-skills#469), where a printed line would corrupt it."""
         f = self.home / HELD_FROM
         left = int(f.read_text()) - time.time() if f.is_file() else 0
         if left > 0:
             self.say(f"waiting {left:.0f} s for the sample deals' contest windows to end, so the card counts them held")
-            print(f"{self.label}: the sample deals' contest windows end in {left:.0f} s; its card counts them then")
             time.sleep(left + 0.5)
 
     def republish(self, now: bool = False) -> None:
