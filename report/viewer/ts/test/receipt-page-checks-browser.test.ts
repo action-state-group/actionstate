@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Receipt page checks in PR CI (capsule-viewer#546): the four x-deal-v1
+ * receipt kinds (keep copy, counterparty copy, ruled dispute, audit copy), and
+ * a countersigned copy for the stamps, are opened in headless Chromium at 393
+ * and 1440 px, every toggle is opened, and a layout regression fails here, on
+ * the push, not in a person's manual run the next day:
+ *
+ * - the first-screen fields (title, headline, status, the trust line's four
+ *   answers) are present, have text and sit in the first viewport;
+ * - toggles nest at most 2 deep;
+ * - `scrollWidth == innerWidth`, with the toggles closed and open;
+ * - the page is at most a stated number of screens long, per viewport;
+ * - no tool name and no 16+ hex run above "For checkers";
+ * - each stamp agrees with the ladder row it stands for.
+ *
+ * Missing selectors and a missing "For checkers" boundary are violations of
+ * their own, so a check never passes because it matched nothing. A page that
+ * fails today is listed in KNOWN with its issue; any other violation fails,
+ * and so does a KNOWN entry the page no longer has, so a fix removes its
+ * entry. Skipped where there is no Chromium (the CI `ts` job fails without one).
+ */
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { dealV1, modulePage, type Obj } from "./helpers/one-viewer-pages.js";
+import {
+  measure,
+  VIEWPORTS,
+  violations,
+  type Limit,
+  type Limits,
+  type Measured,
+  type Viewport,
+} from "./helpers/receipt-page-checks.js";
+
+function browserPath(): string | undefined {
+  return [
+    process.env.AAC_CHROMIUM_PATH,
+    chromium.executablePath(),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find((c) => c !== undefined && c !== "" && existsSync(c));
+}
+const executablePath = browserPath();
+
+interface Kind {
+  readonly name: string;
+  readonly dir: readonly string[];
+  readonly file: string;
+  readonly options?: () => Obj;
+}
+
+/** The fixed manifest: nothing is filtered, and a missing fixture throws. */
+export const KINDS: readonly Kind[] = [
+  { name: "keep copy", dir: [], file: "keep-copy" },
+  { name: "counterparty copy", dir: [], file: "counterparty-copy" },
+  { name: "ruled dispute", dir: [], file: "ruled-dispute" },
+  { name: "audit copy", dir: ["audit"], file: "clean" },
+  // The same checkpoint, with its countersigned copy given beside it (#545's stamp).
+  {
+    name: "countersigned copy",
+    dir: ["countersigned"],
+    file: "same-checkpoint",
+    options: () => ({
+      countersignedCopy: {
+        bundle: dealV1("countersigned", "countersigned-copy.bundle.json"),
+        countersigners: dealV1("countersigned", "countersigners.json"),
+      },
+    }),
+  },
+];
+
+/**
+ * The most screens (open page height / viewport height) a page may take. Each
+ * is the height measured on the hosted runner's Chrome plus a margin, per
+ * viewport; raising one needs the reason in the PR that raises it.
+ */
+export const LIMITS: Limits = {
+  "keep copy|393": { closed: 2.5, open: 16 },
+  "keep copy|1440": { closed: 1.5, open: 8 },
+  "counterparty copy|393": { closed: 2.5, open: 24 },
+  "counterparty copy|1440": { closed: 1.5, open: 12 },
+  "ruled dispute|393": { closed: 2.5, open: 27 },
+  "ruled dispute|1440": { closed: 1.5, open: 13 },
+  "audit copy|393": { closed: 2.5, open: 21 },
+  "audit copy|1440": { closed: 1.5, open: 11 },
+  "countersigned copy|393": { closed: 2.5, open: 17 },
+  "countersigned copy|1440": { closed: 1.5, open: 9 },
+};
+
+/**
+ * Violations the current pages have, each with its issue. A violation is the
+ * text `violations` prints before its parenthesis; an entry names the kinds
+ * and widths that have it, and every one of them must still have it.
+ */
+const ALL_KINDS = KINDS.map((k) => k.name);
+const BOTH = VIEWPORTS.map((v) => v.name);
+const KNOWN_ENTRIES: readonly {
+  readonly kinds: readonly string[];
+  readonly widths: readonly string[];
+  readonly violation: string;
+  readonly issue: string;
+}[] = [
+  { kinds: ALL_KINDS, widths: BOTH, violation: "toggle-depth", issue: "#548" },
+  ...["capsulectl", "agent-action-capsule"].map((t) => ({
+    kinds: ALL_KINDS,
+    widths: BOTH,
+    violation: `tool-name-above-for-checkers:${t}`,
+    issue: "#549",
+  })),
+  ...(["counterparty copy", "ruled dispute", "audit copy"] as const).flatMap(
+    (k) =>
+      ["rewritten", "same_story", "as_offered", "stands_behind"].map((t) => ({
+        kinds: [k],
+        widths: ["393"],
+        violation: `first-screen-offscreen:trust:${t}`,
+        issue: "#551",
+      })),
+  ),
+  {
+    kinds: ALL_KINDS,
+    widths: BOTH,
+    violation: "long-hex-above-for-checkers",
+    issue: "#550",
+  },
+  {
+    kinds: ["countersigned copy"],
+    widths: BOTH,
+    violation: "stamp-row-mismatch:countersigned",
+    issue: "#552",
+  },
+];
+/** `<kind>|<width>|<violation>` to its issue. */
+export const KNOWN: Record<string, string> = Object.fromEntries(
+  KNOWN_ENTRIES.flatMap((e) =>
+    e.kinds.flatMap((k) =>
+      e.widths.map((w) => [`${k}|${w}|${e.violation}`, e.issue] as const),
+    ),
+  ),
+);
+
+const key = (v: string): string => v.replace(/ \(.*$/u, "");
+
+function pageFor(kind: Kind) {
+  const f = kind.file;
+  return modulePage(
+    "receipt deal/v1",
+    kind.name,
+    dealV1(...kind.dir, `${f}.bundle.json`),
+    "deal",
+    {
+      // The page a reader first lands on: every drawer closed. The checks open them.
+      depth: "L0",
+      verifierReport: dealV1(...kind.dir, `${f}.verify.json`),
+      ...(kind.options ? kind.options() : {}),
+    },
+  );
+}
+
+describe.skipIf(executablePath === undefined)(
+  "receipt pages keep their layout at phone and desktop width (#546)",
+  () => {
+    let browser: Browser;
+    let directory = "";
+    let count = 0;
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "cv-page-checks-"));
+      browser = await chromium.launch({ executablePath: executablePath! });
+    }, 60_000);
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== "") rmSync(directory, { recursive: true, force: true });
+    }, 60_000);
+
+    /** Opens `html` as a file page at the viewport, offline, fonts and the draw settled. */
+    async function open(html: string, v: Viewport): Promise<Page> {
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(file, html);
+      const context = await browser.newContext({
+        viewport: { width: v.width, height: v.height },
+        deviceScaleFactor: 1,
+        locale: "en-US",
+        timezoneId: "UTC",
+      });
+      await context.setOffline(true);
+      const page = await context.newPage();
+      await page.goto(`file://${file}`);
+      await page.evaluate(
+        () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+      );
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      return page;
+    }
+
+    const htmls = new Map<string, Promise<string>>();
+    const htmlOf = (kind: Kind): Promise<string> => {
+      let h = htmls.get(kind.name);
+      if (h === undefined) {
+        h = pageFor(kind).html();
+        htmls.set(kind.name, h);
+      }
+      return h;
+    };
+
+    async function measureKind(
+      kind: Kind,
+      v: Viewport,
+      mutate?: () => void,
+    ): Promise<Measured> {
+      const page = await open(await htmlOf(kind), v);
+      try {
+        if (mutate !== undefined) await page.evaluate(mutate);
+        return await page.evaluate(measure);
+      } finally {
+        await page.context().close();
+      }
+    }
+
+    it("covers exactly the five fixtures at the two widths", () => {
+      expect(KINDS.map((k) => k.name)).toEqual([
+        "keep copy",
+        "counterparty copy",
+        "ruled dispute",
+        "audit copy",
+        "countersigned copy",
+      ]);
+      expect(VIEWPORTS.map((v) => v.width)).toEqual([393, 1440]);
+    });
+
+    const seen = new Set<string>();
+    for (const kind of KINDS) {
+      for (const v of VIEWPORTS) {
+        it(`${kind.name} at ${v.name} px`, async () => {
+          const measured = await measureKind(kind, v);
+          // `PAGE_CHECKS_CALIBRATE=1` prints the screens to set LIMITS from.
+          if (process.env.PAGE_CHECKS_CALIBRATE !== undefined)
+            console.log(
+              `LIMIT ${kind.name}|${v.name} closed ${(measured.height.closed / v.height).toFixed(2)} open ${(measured.height.open / v.height).toFixed(2)}`,
+            );
+          const found = violations(
+            measured,
+            v,
+            LIMITS[`${kind.name}|${v.name}`],
+          );
+          if (process.env.PAGE_CHECKS_CALIBRATE !== undefined)
+            console.log(
+              `KEYS ${kind.name}|${v.name} ${found.map(key).join(" ; ")}`,
+            );
+          const unexpected: string[] = [];
+          for (const violation of found) {
+            const id = `${kind.name}|${v.name}|${key(violation)}`;
+            if (KNOWN[id] !== undefined) seen.add(id);
+            else unexpected.push(violation);
+          }
+          expect(unexpected, `${kind.name} at ${v.name} px`).toEqual([]);
+        }, 60_000);
+      }
+    }
+
+    it("lists no KNOWN violation a page no longer has", () => {
+      const stale = Object.keys(KNOWN).filter((id) => !seen.has(id));
+      expect(stale, "remove a fixed page's KNOWN entry").toEqual([]);
+    });
+
+    describe("each rule fails on a real page when one thing is broken", () => {
+      const keep = KINDS[0]!;
+      const phone = VIEWPORTS[0];
+      const roomy = { closed: 1000, open: 1000 };
+      // A rule's self-test proves the mutation did it: the unmutated page must
+      // not already show the violation (`marker` names the one this mutation
+      // adds when the page has a KNOWN violation of the same rule).
+      const fails = async (
+        mutate: () => void,
+        expected: string,
+        limit: Limit | undefined = { closed: 100, open: 200 },
+        marker?: string,
+      ) => {
+        const hit = (all: string[]): boolean =>
+          marker === undefined
+            ? all.map(key).includes(expected)
+            : all.some((x) => x.startsWith(expected) && x.includes(marker));
+        const before = violations(await measureKind(keep, phone), phone, limit);
+        expect(hit(before), `${expected} before the mutation`).toBe(false);
+        const m = await measureKind(keep, phone, mutate);
+        expect(hit(violations(m, phone, limit)), expected).toBe(true);
+      };
+
+      it("sideways scroll, in a closed drawer too", async () => {
+        await fails(() => {
+          const d = document.querySelector("details:not([open])");
+          const wide = document.createElement("div");
+          wide.style.cssText = "width:2000px;height:4px";
+          (d ?? document.body).append(wide);
+        }, "sideways-scroll:open");
+        await fails(() => {
+          const wide = document.createElement("div");
+          wide.style.cssText = "width:2000px;height:4px";
+          document.body.append(wide);
+        }, "sideways-scroll:closed");
+      });
+      it("a third-level toggle", async () => {
+        await fails(
+          () => {
+            const outer = document.querySelector("details");
+            const a = document.createElement("details");
+            const b = document.createElement("details");
+            const c = document.createElement("details");
+            for (const x of [a, b, c]) x.innerHTML = "<summary>x</summary>";
+            a.append(b);
+            b.append(c);
+            outer!.append(a);
+          },
+          "toggle-depth",
+          undefined,
+          "(4:",
+        );
+      });
+      it("too many screens", async () => {
+        await fails(
+          () => {
+            const pad = document.createElement("div");
+            pad.style.height = "40000px";
+            document.body.append(pad);
+          },
+          "screen-count:open",
+          { closed: 1000, open: 20 },
+        );
+      });
+      it("a tool name and a hex run above For checkers", async () => {
+        await fails(() => {
+          const p = document.createElement("p");
+          p.textContent = "run capsule-cli verify now";
+          document.querySelector("[data-surface=top]")!.append(p);
+        }, "tool-name-above-for-checkers:capsule-cli");
+        await fails(
+          () => {
+            const p = document.createElement("p");
+            p.textContent = "id 0123456789abcdef0123";
+            document.querySelector("[data-surface=top]")!.append(p);
+          },
+          "long-hex-above-for-checkers",
+          undefined,
+          "0123456789abcdef0123",
+        );
+      });
+      it("a stamp that contradicts its row", async () => {
+        await fails(() => {
+          document
+            .querySelector('[data-stamp="countersigned"]')!
+            .setAttribute("data-stamp-state", "filled");
+        }, "stamp-row-mismatch:countersigned");
+      });
+      it("a first-screen field gone, empty or pushed below the fold", async () => {
+        await fails(() => {
+          document.querySelector("[data-top-line]")!.remove();
+        }, "first-screen-missing:headline");
+        await fails(() => {
+          (
+            document.querySelector('[data-card="status"]') as HTMLElement
+          ).innerHTML = "";
+        }, "first-screen-empty:status");
+        await fails(() => {
+          const pad = document.createElement("div");
+          pad.style.height = "3000px";
+          document.querySelector("[data-surface=header]")!.after(pad);
+        }, "first-screen-offscreen:trust:rewritten");
+      });
+      it("a missing boundary or stamp target is its own violation", async () => {
+        await fails(
+          () => {
+            for (const s of Array.from(document.querySelectorAll("h3,summary")))
+              if (/^\s*For checkers/u.test(s.textContent ?? "")) s.remove();
+          },
+          "for-checkers-boundary",
+          roomy,
+        );
+        await fails(() => {
+          document.querySelector('[data-stamp="recorded"]')!.remove();
+        }, "stamp-missing:recorded");
+        await fails(() => {
+          for (const r of Array.from(
+            document.querySelectorAll("tr[data-rung]"),
+          ))
+            if (/Countersign/u.test(r.textContent ?? "")) r.remove();
+        }, "stamp-row-missing:countersigned");
+      });
+      it("a KNOWN entry covers only its own violation", () => {
+        const known = new Set(["keep copy|393|toggle-depth"]);
+        const found = ["toggle-depth (3)", "sideways-scroll:open (x)"].map(
+          (v) => `keep copy|393|${key(v)}`,
+        );
+        expect(found.filter((id) => !known.has(id))).toEqual([
+          "keep copy|393|sideways-scroll:open",
+        ]);
+      });
+    });
+  },
+);
