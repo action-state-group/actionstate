@@ -123,10 +123,10 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       );
     }
     expect(e["deal.check.expect"]).toContain(
-      "a code that changes if the proof's records change; countersignatures are not counted",
+      "a code that changes if anything in the proof changes except its countersignatures",
     );
     expect(e["deal.inventory.fingerprint"]).toContain(
-      "changes if the proof's records change",
+      "changes if anything in the proof changes except its countersignatures",
     );
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");

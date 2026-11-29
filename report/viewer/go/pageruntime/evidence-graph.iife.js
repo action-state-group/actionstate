@@ -14331,12 +14331,12 @@ ${body}
     "record.rung.10.proves.own": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.",
     "record.rung.10.proves.shared": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.",
     "record.rung.11.sub": "a countersigner's signature over this file",
-    "record.rung.11.proves.own": "A countersigner also signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
-    "record.rung.11.proves.shared": "A countersigner also signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
+    "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
+    "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
   }
 }
 `,
-    sha256: "0d6ab05b67d12be5a9d7168ec90f4f28fa7f608d940e0b34b4657a8d7f38636b"
+    sha256: "4017f35658b487e3d01147ea0a323e5497fa9c59ac44f43b0238b9868e62986d"
   };
   var RECEIPT_PAGE_WORDS = {
     "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as capsulectl verify reported on your own book. This file carries no witness receipt, so this page did not check it itself.",
@@ -18870,7 +18870,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("e6c3c4f03c3835544ffea3cea59f71eb653fc9f7");
+    return commitPrefix("14b1995446fa61ef217c82de077eb7474dc70866");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -26874,12 +26874,18 @@ ${key}`);
     );
     const stamps = input.stamps;
     const kinds = new Set(stamps.map((s) => s.kind));
+    const own2 = stamps.length === 0 || kinds.size === 1 && kinds.has("hollow") ? "NOT_PRESENT" : kinds.has("invalid") ? "FAIL" : stamps.every(
+      (s) => s.kind === "resolved" && s.statement.checks.length > 0 && s.statement.checks.every((c) => c.result === "established")
+    ) ? "PASS" : "NOT_CHECKED";
+    const copy = input.countersignedCopy;
+    const position = (input.context.strict?.records ?? []).findIndex(
+      (r) => r.capsuleId === capsuleId
+    );
+    const covered = copy !== void 0 && position >= 0 && position < copy.k;
     add3(
       11,
       "countersign",
-      stamps.length === 0 || kinds.size === 1 && kinds.has("hollow") ? "NOT_PRESENT" : kinds.has("invalid") ? "FAIL" : stamps.every(
-        (s) => s.kind === "resolved" && s.statement.checks.length > 0 && s.statement.checks.every((c) => c.result === "established")
-      ) ? "PASS" : "NOT_CHECKED",
+      covered && own2 !== "FAIL" ? "PASS" : own2,
       void 0,
       t("record.rung.11.sub")
     );
@@ -28945,7 +28951,14 @@ ${pad.repeat(depth)}`;
       if (ids.length > 0)
         page.append(
           renderPageLadder(
-            { context, capsuleIds: ids, stamps, result: result2, voice: l3.voice },
+            {
+              context,
+              capsuleIds: ids,
+              stamps,
+              countersignedCopy: receipt.countersignedCopy,
+              result: result2,
+              voice: l3.voice
+            },
             l3.words,
             {
               lede: (n) => receiptWord("receipt_page.ladder.lede", { n }),
