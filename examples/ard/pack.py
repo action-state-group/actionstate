@@ -8,12 +8,14 @@ checkout, so the work goes under ``<checkout>/demo-ard/``); deciding is ``capsul
 evaluate`` (:func:`party.decide`). Neither is reimplemented here."""
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -65,21 +67,44 @@ def threshold(source: str) -> int:
     return int(m.group(1))
 
 
+#: The folders this process compiled into, removed when it ends (:func:`compile_source`), with the process that made
+#: them: a forked child ends with its parent's list and must not remove the parent's folders. The other direction holds
+#: too: a Pack is read by the process that compiled it, so a child that outlives its parent must compile its own.
+_OWN: list[tuple[int, Path]] = []
+
+
+def _remove_own() -> None:
+    for pid, folder in _OWN:
+        if pid == os.getpid():
+            shutil.rmtree(folder, ignore_errors=True)
+    _OWN.clear()
+
+
+atexit.register(_remove_own)
+
+
 def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     """Compile ``text`` (a pack source) with the skills checkout's compiler. Returns the pack as the
-    compiler printed it (id and ``definition_digest``)."""
+    compiler printed it (id and ``definition_digest``).
+
+    Every call compiles into a folder of its own: a :class:`Pack` names its compiled file and the decision reads it each
+    time, so a folder shared by version let another process of the checkout (a hand run on the hosted witness, say)
+    rewrite it with its own witness as the trust root under a run that trusts another, and the run's next assessment
+    read ``card-witnessed`` as failed on a card whose receipt verified (evidencebook-skills#531). The folder goes when
+    this process ends; one a killed process left stays under the gitignored ``demo-ard/``, as does the shared
+    ``v<version>`` folder older checkouts made, which nothing reads any more."""
     root = skills_checkout()
-    # ARD_PACK_WORK names a subfolder of demo-ard/ for processes that compile at the same time (the test workers);
-    # unset, the work stays at demo-ard/v<version>.
-    out_dir = (work or root / "demo-ard" / os.environ.get("ARD_PACK_WORK", "")) / f"v{version}"
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True)
+    # ARD_PACK_WORK names a subfolder of demo-ard/ to keep one process's folders apart from another's (the test workers).
+    parent = work or root / "demo-ard" / os.environ.get("ARD_PACK_WORK", "")
+    parent.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(tempfile.mkdtemp(prefix=f"v{version}-", dir=parent))
+    _OWN.append((os.getpid(), out_dir))
     src = out_dir / "pack-source.yaml"
     src.write_text(text)
     run = subprocess.run([sys.executable, "scripts/pack_compile.py", "compile", str(src), "--out", str(out_dir / "compiled")],
                          cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     if run.returncode != 0:
+        shutil.rmtree(out_dir, ignore_errors=True)
         raise PackError(f"pack_compile refused the pack: {(run.stdout + run.stderr).strip()}")
     printed = json.loads(run.stdout)
     return Pack(printed["pack_id"], printed["pack_version"], printed["definition_digest"],
