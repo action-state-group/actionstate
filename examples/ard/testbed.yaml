@@ -12,3 +12,8 @@ witness: public
 
 # fake: the simulated rail, no money moves. A rail that moves real money stays behind the RUNBOOK's real-rail steps.
 rail: fake
+
+# desktop: the four agents are Goose Desktop windows, a person at the screen (the default for the room).
+# cli: the four agents are goose command line sessions in windows of the testbed's own tmux server (no Goose Desktop, no
+# Terminal window): how an agent with no screen runs the testbed, and a person can attach to them (evidencebook-skills#447).
+agents: desktop

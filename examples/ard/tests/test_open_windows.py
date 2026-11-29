@@ -194,7 +194,7 @@ def test_no_window_is_opened_with_a_spending_limit(monkeypatch):
     # opened sets one, even a variable left over from an earlier version
     for var, value in (("CAPSULE_ENGINE", "/e"), ("ARD_EVIDENCEBOOK", "/b"), ("CAPSULECTL_DEAL", "/d"), ("ARD_LIMIT_MSAT", "2000")):
         monkeypatch.setenv(var, value)
-    monkeypatch.setattr(ow, "instructions", lambda role, rail: "")
+    monkeypatch.setattr(ow, "instructions", lambda role, rail, env=None: "")
     for role in ("maya", "alder", "kestrel", "adjudicator"):
         assert not any("LIMIT" in a for a in ow.recipe(role, "fake")["extensions"][0]["args"])
 

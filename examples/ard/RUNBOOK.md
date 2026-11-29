@@ -304,7 +304,7 @@ The real rail is a separate path from "Before each run" and "The run" as written
 
 ## The testbed: every role in one step
 
-The testbed (evidencebook-skills#382) brings up every role of the deal, each on its own screen, with one command: the four agents in their Goose windows as below, and four roles that run no agent, each in a window of the tmux session `ard-testbed` showing what the parties sent that role and got back: the witness (each hash a party's book sent it, never a record, and each time-stamp it signed: a line for each stamp a deal step asks for, and one line per party for its routine stamps, one a minute, at the bottom), the payment rail (each invoice and payment, who paid whom), the catalog stand-in (each seller's products and prices, and each time an agent reads one) and the countersigner (each deal a party asked it to countersign: its own records as digests with their seal times, and its own payments' details; never the other side's records; the demo's own, so not independent of the parties). Which roles, which witness and which rail are in `demo/ard/testbed.yaml`.
+The testbed (evidencebook-skills#382) brings up every role of the deal, each on its own screen, with one command: the four agents in their Goose windows as below, and four roles that run no agent, each in a window of the tmux session `ard-testbed` showing what the parties sent that role and got back: the witness (each hash a party's book sent it, never a record, and each time-stamp it signed: a line for each stamp a deal step asks for, and one line per party for its routine stamps, one a minute, at the bottom), the payment rail (each invoice and payment, who paid whom), the catalog stand-in (each seller's products and prices, and each time an agent reads one) and the countersigner (each deal a party asked it to countersign: its own records as digests with their seal times, and its own payments' details; never the other side's records; the demo's own, so not independent of the parties). Which roles, which witness, which rail and how the agents run (`agents: desktop`, the default, or `cli`) are in `demo/ard/testbed.yaml`. Step 1 also says how to run the four agents without Goose Desktop.
 
 1. Bring it up. It runs the set-up script first (which skips everything already done). If Goose is running, it asks before quitting it. Then it resets, starts the witness when `witness: local`, makes the sample history (about a minute), starts the demo's countersigner (`countersigner.py up`, "Before each run" step 2), opens the witness, rail, catalog and countersigner screens in tmux, and opens the four Goose windows as "Before each run" steps 3 and 4 do.
 
@@ -312,12 +312,29 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
    ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh
    ```
 
-   **Expect:** the terminal says the sample history was made, then how to reach the testbed's tmux screens, and the four Goose windows open; the tmux session has four extra screens (the witness, the payment rail, the catalog and the countersigner) and no Terminal window opens. Carry on from "Before each run" step 4 (tile by hand if the windows are stacked), then step 5, wait two minutes after the sample history before your first message, and follow "The run". To show a screen, run `tmux attach -t ard-testbed` in a terminal of your own (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
+   **Expect:** the terminal says the sample history was made, then how to reach the testbed's tmux screens, and the four Goose windows open; the tmux session has four extra screens (the witness, the payment rail, the catalog and the countersigner) and no Terminal window opens. Carry on from "Before each run" step 4 (tile by hand if the windows are stacked), then step 5, wait two minutes after the sample history before your first message, and follow "The run". To show a screen, run `tmux -L ard-testbed attach -t ard-testbed` in a terminal of your own (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card.", "the screens are in tmux: tmux attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
+   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card.", "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux -L ard-testbed attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
+
+   </details>
+
+   **Without Goose Desktop** (an agent with no screen, or a Mac nobody sits at): add `--agents cli`, or set `agents: cli` in `testbed.yaml`.
+
+   ```
+   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --agents cli
+   ```
+
+   This variant needs a person once: the one-time set-up step that chooses the model opens Goose Desktop ("Set up, once" step 8; the set-up script skips it when it is done). After that, `up` starts no Goose Desktop, opens no window and asks nothing about Goose. It was run by hand with Claude Code ACP only.
+
+   **Expect:** the terminal says the sample history was made and prints "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)" and "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); Ctrl-C twice ends a session"; no window opens. To use an agent, attach to the session, go to its window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window. The testbed runs its own tmux server, so a plain `tmux attach` will not find it; the server is named `ard-testbed` for the default testbed folder, and with another `ARD_TESTBED` you use the attach line `up` prints. "Before each run" steps 4 to 6 (tiling, Trust and Execute, the Extensions icon) do not apply. Wait two minutes after the sample history, then follow "The run" in each agent's window. With Claude Code ACP, Goose's command line draws no dialog forms: Maya's agent prints each dialog's words with the exact reply, and you type it as your next message (for example "To answer Set limit, type exactly: Set limit"), as "The run" says for a Claude Code window.
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   Each agent is a goose command line session (`goose run --recipe … --interactive`, with the demo's recipes and locked Claude Code adapter, using the Goose command line that is part of Goose.app), one window each of the same tmux session as the screens. They use a Goose folder of their own (`~/ard-demo/testbed/agents/goose-root`: its settings are copied from the demo's Goose settings by every `up`, its chats are its own) with Goose's keychain closed, so they change neither Goose Desktop's settings nor its chats. Before it starts a session, `up` checks the copied settings the way the windows' start does (Claude Code ACP through the demo's locked adapter, or a provider with every Goose extension off; a provider that runs its own tools is refused), which is what "Before each run" step 6 guards, and refuses otherwise, saying why. If a session ends at start, `up` says which and prints its last lines, then stops everything it started; run it again. Reset still refuses while Goose Desktop is running, and says so.
 
    </details>
 
@@ -335,18 +352,28 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
 
    This needs the three paths of "In every terminal" exported. With the local witness it refuses once that witness has stopped (after a restart of the Mac, say): bring the testbed up again.
 
+   **With `--agents cli`:** end each session with Ctrl-C twice in its window (its window closes), then open them again on the same home, the same witness and the same Goose root, without reset:
+
+   ```
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
+   ```
+
+   It starts only the agents whose session is not running (all four after a full quit), and each opens on its own records: a seller's list of events is rebuilt from them ("window opened again"), Kestrel's card still counts a lost dispute, the adjudicator's case still shows its ruling, and nothing is paid twice. A session is a new chat: the earlier chat is not resumed.
+
 4. Shut down: quit Goose, then close the screens, reset and stop the local witness.
 
    ```
    (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down)
    ```
 
+   With `--agents cli` there is no Goose to quit: add `--agents cli` to the command, which ends the four sessions itself first (their extensions hold the demo's home, which the reset clears) and asks nothing about Goose.
+
    **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** "removed …" and, with the local witness, "stopped the testbed's local witness (pid …)". The tmux session `ard-testbed` and its four screens close too.
+   **Exact wording:** "removed …" and, with the local witness, "stopped the testbed's local witness (pid …)". The tmux session `ard-testbed` and its four screens close too (and, with `--agents cli`, the four agent windows).
 
    </details>
 
@@ -886,6 +913,12 @@ With no network or no such records, the demo says "DNS-AID lookup not used" and 
    ```
 
    On the real rail, use `--rail local` instead of `--rail fake`.
+
+   In goose command line sessions (the testbed's `--agents cli`, "The testbed" step 1): end each session with Ctrl-C twice in its window instead of Cmd+Q, then start the ones that are gone again with the testbed's `reopen`, which keeps the same home, witness and Goose root (the simulated rail only):
+
+   ```
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
+   ```
 
    **Expect:** the windows open again with their earlier history: Kestrel's card still counts the lost dispute, each seller's list of events is rebuilt from its own records, the adjudicator's window opens on its case with the ruling, and nothing is paid twice. To run deal 1 again, reset and seed first.
 

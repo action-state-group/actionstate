@@ -86,18 +86,18 @@ def skill_text(name: str) -> str:
     return text.strip(), (run.stdout.strip() if run.returncode == 0 else "")
 
 
-def registry_url() -> str:
+def registry_url(env=None) -> str:
     """The stand-in registry's search URL, the one stage.REGISTRY_URL serves (the same ARD_STAGE_PORT)."""
-    return f"http://127.0.0.1:{os.environ.get('ARD_STAGE_PORT', '47481')}/search"
+    return f"http://127.0.0.1:{(os.environ if env is None else env).get('ARD_STAGE_PORT', '47481')}/search"
 
 
-def instructions(role: str, rail: str) -> str:
+def instructions(role: str, rail: str, env=None) -> str:
     """The recipe's instructions: the party's facts, this run's rail, and the skill it follows."""
     p = PARTIES[role]
     body, commit = skill_text(p["skill"])
     facts = p["facts"]
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
-        facts += f" The ARD registry to search is {registry_url()} (a local stand-in registry, run by the operator); referrals stay off."
+        facts += f" The ARD registry to search is {registry_url(env)} (a local stand-in registry, run by the operator); referrals stay off."
     pays = ("This run pays over real Lightning: real money moves." if rail in ("lightning", "local")
             else "This run's payment rail is simulated: no money moves.")
     at = f" at evidencebook-skills {commit}" if commit else ""
@@ -122,33 +122,38 @@ def opens_pages(desktop: bool) -> bool:
     return value != "0" if desktop else value == "1"
 
 
-def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = False) -> dict:
-    env = [f"ARD_ROLE={role}", f"ARD_RAIL={rail}", f"CAPSULE_ENGINE={os.environ['CAPSULE_ENGINE']}",
-           f"ARD_EVIDENCEBOOK={os.environ['ARD_EVIDENCEBOOK']}", f"CAPSULECTL_DEAL={os.environ['CAPSULECTL_DEAL']}"]
+def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = False,
+           environ: dict[str, str] | None = None, root: Path | None = None) -> dict:
+    """The role's recipe. ``environ`` is the environment the recipe's variables are read from (this process's, unless the
+    goose command line's testbed names its own: the testbed's witness and stage port), and ``root`` the Goose root whose
+    chat record Maya's typed replies are read from (``goose_root()``, unless the command line's own root)."""
+    src = os.environ if environ is None else environ
+    env = [f"ARD_ROLE={role}", f"ARD_RAIL={rail}", f"CAPSULE_ENGINE={src['CAPSULE_ENGINE']}",
+           f"ARD_EVIDENCEBOOK={src['ARD_EVIDENCEBOOK']}", f"CAPSULECTL_DEAL={src['CAPSULECTL_DEAL']}"]
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
     for var in ("ARD_HOME", "ARD_STAGE_PORT", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
-        if os.environ.get(var):
-            env.append(f"{var}={os.environ[var]}")
+        if src.get(var):
+            env.append(f"{var}={src[var]}")
     # the page tools open their pages in the browser in a person's run only (opens_pages, #465); 0 is written too, so a
     # window started from a process that carries ARD_OPEN_PAGES=1 (env adds to what it inherits) still opens nothing
     env.append(f"ARD_OPEN_PAGES={1 if open_pages else 0}")
     if role == "maya":  # a dialog answered by typed reply is read from this Goose's own record of the chat (#418)
-        env.append(f"ARD_GOOSE_DB={goose_root() / 'data' / 'sessions' / 'sessions.db'}")
+        env.append(f"ARD_GOOSE_DB={(root or goose_root()) / 'data' / 'sessions' / 'sessions.db'}")
     if role == "maya":  # the countersign upgrade (ard_countersign): capsule-cli's own capsulectl and the countersigner's folder
-        core = os.environ.get("CAPSULECTL") or shutil.which("capsulectl")
+        core = src.get("CAPSULECTL") or shutil.which("capsulectl")
         if core:
             env.append(f"CAPSULECTL={core}")
-        if os.environ.get("ARD_COUNTERSIGN_DIR"):
-            env.append(f"ARD_COUNTERSIGN_DIR={os.environ['ARD_COUNTERSIGN_DIR']}")
+        if src.get("ARD_COUNTERSIGN_DIR"):
+            env.append(f"ARD_COUNTERSIGN_DIR={src['ARD_COUNTERSIGN_DIR']}")
     if rail == "local" and role == "maya":  # only the buyer's window pays
         for var in ("ARD_WALLET_BUYER", "ARD_WALLET_SELLER", "ARD_PAY_LOCAL"):
-            if os.environ.get(var):
-                env.append(f"{var}={os.environ[var]}")
+            if src.get(var):
+                env.append(f"{var}={src[var]}")
             elif placeholders and var in PLACEHOLDER:
                 env.append(f"{var}={PLACEHOLDER[var]}")
     p = PARTIES[role]
     return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {role}, following the {p['skill']} skill.",
-              "instructions": instructions(role, rail), "prompt": p["prompt"],
+              "instructions": instructions(role, rail, src), "prompt": p["prompt"],
               "extensions": [{"type": "stdio", "name": f"ard_{role}", "description": f"The {role} side of the ARD two-seller deal",
                               "cmd": "/usr/bin/env", "args": [*env, sys.executable, str(SERVER)], "timeout": TOOL_TIMEOUT_S}]}
 
@@ -384,19 +389,25 @@ def provider_problem(root: Path) -> str | None:
     return check_provider(root)[0]
 
 
-def check_provider(root: Path) -> tuple[str | None, str | None]:
+def check_provider(root: Path, env: dict[str, str] | None = None) -> tuple[str | None, str | None]:
     """Why the demo's Goose must not open the windows with the provider it is set to (or None), and the provider that
     check read, which launch_goose hands Goose as is (#340). Claude Code ACP needs the demo's pinned, locked adapter; a
     provider where Goose runs the tools needs every Goose extension off (set-up step 9), so only each window's own
-    extension reaches its agent; a provider that runs its own agent is refused."""
-    if extra := launchd_env("GOOSE_ADDITIONAL_CONFIG_FILES"):
-        return (f"launchd hands Goose more config files ({extra}), which this check does not read: launchctl unsetenv "
-                "GOOSE_ADDITIONAL_CONFIG_FILES, then run this again"), None
+    extension reaches its agent; a provider that runs its own agent is refused. ``env`` is the environment the goose
+    command line will run in (the testbed's ``--agents cli``): it is read instead of launchd's, which only Goose Desktop
+    inherits."""
+    where = "launchd" if env is None else "this shell"
+    read = launchd_env if env is None else (lambda name: env.get(name) or "")
+    if extra := read("GOOSE_ADDITIONAL_CONFIG_FILES"):
+        return (f"{where} hands Goose more config files ({extra}), which this check does not read: "
+                + ("launchctl unsetenv GOOSE_ADDITIONAL_CONFIG_FILES" if env is None
+                   else "unset GOOSE_ADDITIONAL_CONFIG_FILES")
+                + ", then run this again"), None
     try:
         cfg = goose_config(root)
     except ConfigError as exc:
         return str(exc), None
-    provider = launchd_env("GOOSE_PROVIDER") or provider_of(cfg)
+    provider = read("GOOSE_PROVIDER") or provider_of(cfg)
     if provider == LOCKED_PROVIDER:
         if not (acp_prefix() / "node_modules" / ".bin" / "claude-agent-acp").exists():
             return (f"the demo's own Claude Code adapter is not installed: {acp_install()} (pinned, under the demo's "
@@ -456,6 +467,66 @@ def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: s
         time.sleep(0.5)
     time.sleep(5)  # its server starts after the app: give it a moment before the first link
     return None
+
+
+#: The goose command line's own binary: Goose Desktop's app bundle carries the same version (set-up step 7 installs the
+#: app), so a Mac with no ``goose`` on its PATH still has one.
+BUNDLED_GOOSE = "/Applications/Goose.app/Contents/Resources/bin/goose"
+
+
+def goose_cli(path: str | None = None) -> str | None:
+    """The goose command line to run an agent in a terminal (the testbed's ``--agents cli``): ``goose`` on the PATH, else
+    the one inside Goose.app; None when there is neither."""
+    return shutil.which("goose", path=path) or (BUNDLED_GOOSE if os.access(BUNDLED_GOOSE, os.X_OK) else None)
+
+
+def cli_root(folder: Path, refresh: bool) -> Path:
+    """The Goose root the command line's agents run on, ``folder`` (under the testbed's own folder): its settings are a copy
+    of the demo's Goose root settings (``config/``: the provider and the extensions switched off by set-up step 9, copied
+    again by every ``up`` so a provider chosen since is picked up), and its sessions are its own, so the goose
+    command line never reads or writes Goose Desktop's chats. Typed replies are read from this root's record (#418)."""
+    source = goose_root() / "config"
+    if refresh or not (folder / "config").is_dir():
+        if source.is_dir():
+            shutil.copytree(source, folder / "config", symlinks=True, dirs_exist_ok=True)
+        else:
+            (folder / "config").mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def cli_environment(root: Path, provider: str, environ: dict[str, str]) -> dict[str, str]:
+    """What each goose command line session is given, all of it explicit: the keychain stays closed (a keychain dialog on a
+    screen nobody drives), the root, the provider the check read, and the demo's locked adapter (``open -a`` hands
+    Desktop the same through ``--env``, launch_goose)."""
+    return {"GOOSE_DISABLE_KEYRING": "true", "GOOSE_PATH_ROOT": str(root), "GOOSE_PROVIDER": provider,
+            "GOOSE_SEARCH_PATHS": json.dumps([str(LOCKED_DIR)]), "ARD_ACP_PREFIX": str(acp_prefix()),
+            "ARD_PYTHON": sys.executable, "PATH": environ.get("PATH", os.defpath), "HOME": environ.get("HOME", str(Path.home()))}
+
+
+def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool = False) -> dict[str, str]:
+    """``{role: shell command}``: one goose command line session per agent, Maya last (the order of the Desktop windows),
+    or the reason it cannot start as a :class:`ConfigError`. Each recipe is written to ``folder`` (the testbed's own
+    folder) and read from the testbed's environment, so a witness or stage port this shell carries from an earlier run
+    cannot reach it; ``GOOSE_ADDITIONAL_CONFIG_FILES`` is unset in the session, the provider check having refused it."""
+    binary = goose_cli(environ.get("PATH"))
+    if not binary:
+        raise ConfigError("the goose command line is not installed: it is part of Goose.app (set-up step 7), or put `goose` on the PATH")
+    root = cli_root(folder / "goose-root", refresh)
+    if gap := envhelp.message("open-windows.py", rail, as_command="windows"):
+        raise ConfigError(gap)
+    problem, provider = check_provider(root, environ)
+    if problem or not provider:
+        raise ConfigError(problem or "the demo's Goose has no provider yet")
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    given = cli_environment(root, provider, environ)
+    exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in given.items())
+    out = {}
+    for role in ("alder", "kestrel", "adjudicator", "maya"):
+        f = folder / f"recipe-{role}.yaml"  # JSON, which is YAML
+        f.write_text(json.dumps(recipe(role, rail, environ=environ, root=root, open_pages=False)))
+        out[role] = (f"exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
+                     f"--recipe {shlex.quote(str(f))} --interactive")
+    return out
 
 
 def already_trusted(recipes: list[dict]) -> list[str]:

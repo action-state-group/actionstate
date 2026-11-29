@@ -2,15 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """The multi-role testbed (evidencebook-skills#382): every role of the ARD deal, each on its own screen, in one step.
 
-    python testbed.py up [--witness public|local|off] [--no-probe]
+    python testbed.py up [--agents desktop|cli] [--witness public|local|off] [--no-probe]
                                      # measure the hosted witness, reset, start the witness, seed, start the
                                      # countersigner, open every screen
-    python testbed.py reopen                             # open the screens again (after quitting Goose), same witness
+    python testbed.py reopen [--agents desktop|cli]      # open the agents again (after quitting Goose), same witness
     python testbed.py down                               # close the screens, reset, stop the witness
     python testbed.py env                                # the export lines for this testbed's witness
 
 The roles and their choices are in ``testbed.yaml``. The four agents (Alder and Kestrel, the sellers; Maya, the buyer;
-the adjudicator) each get a Goose window (``goose/open-windows.py``); the witness, the payment rail, the catalog
+the adjudicator) each get a Goose Desktop window (``goose/open-windows.py``), or with ``agents: cli`` a goose command line session in a
+window of the testbed's tmux session (no Goose Desktop, no Terminal window; the way an agent with no screen runs it); the witness, the payment rail, the catalog
 stand-in and the countersigner, which run no agent, each get a window of the tmux session ``ard-testbed`` showing what the parties sent that role and got back (``watch.py``). ``up`` runs,
 in this order: if Goose is running, ask before quitting it; ``demo.py reset`` (which also stops the screens of an
 earlier run); stop the witness an earlier ``up`` started; start the witness (``witness: local``), ``demo.py seed``, open the
@@ -26,6 +27,8 @@ process of the run needs (``ARD_WITNESS=local``, ``ARD_WITNESS_URL``, ``ARD_WITN
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.util
 import os
 import shlex
 import shutil
@@ -40,6 +43,9 @@ import yaml
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "testbed.yaml"
 AGENTS = ("alder", "kestrel", "adjudicator", "maya")
+#: How the four agents run: Goose Desktop windows (the default, a person at the screen) or goose command line sessions in
+#: tmux windows (evidencebook-skills#447: no Goose Desktop, so an agent with no screen can run the testbed).
+AGENT_MODES = ("desktop", "cli")
 SCREENS = ("witness", "rail", "catalog", "countersigner")
 #: A screen's window title where the role's name alone would say too little once its heading scrolls away.
 TITLES = {"countersigner": "Countersigner (testbed, not independent)"}
@@ -61,15 +67,17 @@ def config(path: Path = CONFIG) -> dict:
     """``testbed.yaml``, refused unless it names known roles, all four agents among them, and known choices."""
     c = yaml.safe_load(path.read_text()) or {}
     roles = c.get("roles")
-    if set(c) != {"roles", "witness", "rail"} or not isinstance(roles, list):
-        raise Stop(f"{path}: needs roles, witness and rail only")
+    c.setdefault("agents", "desktop")
+    if set(c) != {"roles", "witness", "rail", "agents"} or not isinstance(roles, list):
+        raise Stop(f"{path}: needs roles, witness and rail (and agents, if named) only")
     unknown = [r for r in roles if r not in AGENTS + SCREENS]
     if unknown or len(set(roles)) != len(roles):
         raise Stop(f"{path}: roles are {', '.join(AGENTS + SCREENS)}, each once; not {', '.join(map(str, unknown)) or 'a repeat'}")
     if missing := [a for a in AGENTS if a not in roles]:
         raise Stop(f"{path}: the deal needs all four agents; {', '.join(missing)} is missing")
-    if c["witness"] not in WITNESSES or c["rail"] not in RAILS:
-        raise Stop(f"{path}: witness is one of {', '.join(WITNESSES)}; rail is {', '.join(RAILS)}")
+    if c["witness"] not in WITNESSES or c["rail"] not in RAILS or c["agents"] not in AGENT_MODES:
+        raise Stop(f"{path}: witness is one of {', '.join(WITNESSES)}; rail is {', '.join(RAILS)}; "
+                   f"agents is one of {', '.join(AGENT_MODES)}")
     return c
 
 
@@ -210,8 +218,23 @@ def run_env(witness: dict[str, str]) -> dict[str, str]:
 TMUX_SESSION = "ard-testbed"
 
 
+def tmux_socket() -> str:
+    """The name of the tmux server the testbed owns, never tmux's default server: every tmux call names it (``-L``), so
+    nothing the testbed starts or stops can land on the server a person's own sessions run on, whatever ``TMUX`` says. It is
+    ``ard-testbed`` for the default testbed folder and carries a hash of the folder for any other (``ARD_TESTBED``), so
+    two testbeds on one Mac never share a server; ``ARD_TESTBED_TMUX`` names it outright."""
+    if name := os.environ.get("ARD_TESTBED_TMUX"):
+        return name
+    default = Path("~/ard-demo/testbed").expanduser()
+    return "ard-testbed" if state_dir() == default else "ard-testbed-" + hashlib.sha1(str(state_dir()).encode()).hexdigest()[:8]
+
+
+def attach_command() -> str:
+    return f"tmux -L {shlex.quote(tmux_socket())} attach -t {TMUX_SESSION}"
+
+
 def _tmux(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["tmux", *args], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return subprocess.run(["tmux", "-L", tmux_socket(), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL)
 
 
 def close_screens() -> None:
@@ -227,17 +250,101 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     keep = ("ARD_HOME",)
     exports = "".join(f"export {k}={shlex.quote(env[k])}; " for k in keep if env.get(k))
     cmd = f"{exports}exec {shlex.quote(_python())} {shlex.quote(str(HERE / 'watch.py'))} {role}"
-    name = TITLES.get(role, role.capitalize() + " (testbed)")
+    _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
+
+
+def _new_window(name: str, cmd: str, what: str, keep_failed: bool = False) -> None:
+    """A window of the testbed's tmux session (the session is made by the first one), running ``cmd``. With ``keep_failed``
+    a window whose command fails stays, showing its output, so the reason can be read."""
+    if not shutil.which("tmux"):
+        raise Stop("tmux is not installed, and the testbed runs in it: brew install tmux, then run this again")
+    # keep_failed: remain-on-exit failed (tmux 3.2 or later) is set by the same tmux call that makes the window, so a
+    # command that ends at once cannot take its window, and its output, with it before the option is there
+    keep = [";", "set-option", "-w", "-t", f"={TMUX_SESSION}:={name}", "remain-on-exit", "failed"] if keep_failed else []
     if _tmux("has-session", "-t", f"={TMUX_SESSION}").returncode == 0:
-        run = _tmux("new-window", "-d", "-t", f"={TMUX_SESSION}:", "-n", name, cmd)
+        run = _tmux("new-window", "-d", "-t", f"={TMUX_SESSION}:", "-n", name, cmd, *keep)
     else:
-        run = _tmux("new-session", "-d", "-s", TMUX_SESSION, "-n", name, "-x", "160", "-y", "48", cmd)
+        run = _tmux("new-session", "-d", "-s", TMUX_SESSION, "-n", name, "-x", "160", "-y", "48", cmd, *keep)
     if run.returncode != 0:
-        raise Stop(f"could not open the {role} screen in tmux: {' '.join(run.stderr.split()) or run.returncode}")
+        raise Stop(f"could not open {what} in tmux: {' '.join(run.stderr.split()) or run.returncode}")
 
 
 def open_windows(env: dict[str, str], rail: str) -> int:
     return subprocess.run([_python(), str(HERE / "goose" / "open-windows.py"), "--rail", rail], env=env).returncode
+
+
+# -- the agents as goose command line sessions (evidencebook-skills#447) ----------------------------------------------------
+
+def agent_window(role: str) -> str:
+    return role.capitalize() + " (agent)"
+
+
+def _open_windows_module():
+    spec = importlib.util.spec_from_file_location("open_windows_cli", HERE / "goose" / "open-windows.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(HERE))
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.remove(str(HERE))
+    return mod
+
+
+def agent_windows_open() -> set[str]:
+    """The roles whose goose session still runs: a quit session ends its window (it is the window's only process), and one
+    that failed leaves its window, dead, to be read (:func:`open_agents_cli`)."""
+    run = _tmux("list-windows", "-t", f"={TMUX_SESSION}", "-F", "#{pane_dead}|#{window_name}")
+    alive = {line.split("|", 1)[1] for line in run.stdout.splitlines() if line.startswith("0|")} if run.returncode == 0 else set()
+    return {role for role in AGENTS if agent_window(role) in alive}
+
+
+def _why_it_ended(role: str) -> str:
+    """The last lines a goose session printed before it ended (its window stays when it failed), else nothing."""
+    run = _tmux("capture-pane", "-p", "-S", "-", "-t", f"={TMUX_SESSION}:={agent_window(role)}")  # -S -: tmux moves a dead pane's screen into its history
+    lines = [l.rstrip() for l in run.stdout.splitlines() if l.strip()] if run.returncode == 0 else []
+    return "\n".join("    " + l for l in lines[-12:])
+
+
+def close_agents() -> None:
+    """End the goose sessions of an earlier run, if any are left (their extensions end with them), by window name: nothing
+    else in the session or on the server is touched. Before a reset, which stops the demo's extensions but not the goose
+    sessions that own them."""
+    if shutil.which("tmux"):
+        for role in AGENTS:
+            _tmux("kill-window", "-t", f"={TMUX_SESSION}:={agent_window(role)}")  # a role with no window: tmux says so, nothing else
+
+
+#: How long a goose session is given to stay up before the agents count as started: one that cannot start (the adapter
+#: missing, a recipe it refuses) ends its window within a few seconds.
+START_WAIT_S = 6
+
+
+def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) -> int:
+    """Start the agents that are not running as goose command line sessions, Maya last, each a window of the testbed's tmux
+    session. 0 once they all run after :data:`START_WAIT_S`, else 1 with the ones that ended (their windows go with them)."""
+    ow = _open_windows_module()
+    try:
+        commands = ow.cli_commands(rail, env, state_dir() / "agents", refresh=refresh)
+    except ow.ConfigError as e:
+        raise Stop(str(e)) from None
+    running = agent_windows_open()
+    todo = [role for role in AGENTS if role not in running]
+    if not todo:
+        say("the agents are already running; nothing was opened")
+        return 0
+    for role in todo:
+        _tmux("kill-window", "-t", f"={TMUX_SESSION}:={agent_window(role)}")  # a failed session's window left from before
+        _new_window(agent_window(role), commands[role], f"the {role} agent", keep_failed=True)
+    time.sleep(START_WAIT_S)
+    gone = [role for role in todo if role not in agent_windows_open()]
+    if gone:
+        for role in gone:
+            say(f"the {role} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
+        say(f"To run one by hand in a terminal of your own:\n  {commands[gone[0]].removeprefix('exec ')}")
+        return 1
+    say(f"the agents are goose sessions in tmux, one window each ({attach_command()}; Ctrl-b n moves to the next); "
+        "Ctrl-C twice ends a session")
+    return 0
 
 
 def _goose_check(ask=input) -> None:
@@ -278,7 +385,9 @@ SWITCH = {
 
 
 def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
-    _goose_check(ask)
+    cli = c.get("agents") == "cli"
+    if not cli:  # a goose command line session needs no Goose Desktop; reset still refuses while one of its windows runs
+        _goose_check(ask)
     if c["witness"] == "public" and probe and (outcome := probe_hosted(say)) != "ok":
         answer = ask(f"{SWITCH[outcome]} Bring the testbed up on the local test witness instead? Receipts will then "
                      "name it, not Action State's witness. [Y/n] ")
@@ -286,6 +395,7 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
             c["witness"] = "local"
     if c["witness"] == "local" or "countersigner" in c["roles"]:
         witness_python()  # both run capsule-anchor, which needs 3.11: refused here, before the reset, not after it
+    close_agents()  # an earlier run's goose sessions (whichever mode this run is) own the demo's extensions: end them before the reset does
     if subprocess.run([_python(), str(HERE / "demo.py"), "reset"], env=os.environ).returncode != 0:
         raise Stop("reset refused (it says why above); nothing else was done")
     stop_witness(say)  # only once the reset went through: a refused reset leaves the earlier run as it was
@@ -312,8 +422,8 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
             if role in c["roles"]:
                 open_screen(role, env)
         if any(role in c["roles"] for role in SCREENS):
-            say(f"the screens are in tmux: tmux attach -t {TMUX_SESSION} (Ctrl-b n for the next one)")
-        rc = open_windows(env, c["rail"])
+            say(f"the screens are in tmux: {attach_command()} (Ctrl-b n for the next one)")
+        rc = open_agents_cli(env, c["rail"], refresh=True, say=say) if cli else open_windows(env, c["rail"])
         ok = rc == 0  # the windows are open: the witness and the screens now belong to them, until `down`
         if not ok:
             say("the windows did not all open; stopping this run's screens and witness. Run testbed.py up again")
@@ -346,7 +456,8 @@ def stop_screens(h: Path) -> None:
 
 
 def reopen(c: dict) -> int:
-    """The Goose windows again, on the witness ``up`` started (``witness.env``), or the hosted one."""
+    """The agents again, on the witness ``up`` started (``witness.env``), or the hosted one: the Goose Desktop windows, or
+    with ``agents: cli`` the goose sessions that are not running (on the same Goose root, home and witness)."""
     witness = read_env(witness_env_file())
     if witness.get("ARD_WITNESS") == "local":
         try:
@@ -356,11 +467,15 @@ def reopen(c: dict) -> int:
         if not (pid and _is_our_witness(pid)):
             raise Stop("the testbed's local witness is no longer running, and the records already made name it: run "
                        "testbed.py up again (it resets and seeds)")
+    if c.get("agents") == "cli":
+        return open_agents_cli(run_env(witness), c["rail"], refresh=False)
     return open_windows(run_env(witness), c["rail"])
 
 
-def down(say=print, ask=input) -> int:
-    _goose_check(ask)
+def down(say=print, ask=input, cli: bool = False) -> int:
+    if not cli:
+        _goose_check(ask)
+    close_agents()  # the goose sessions of a cli run (none, after a desktop one): their extensions hold the home reset clears
     # --end-of-run: a shut-down resolves and builds nothing, so it is quiet and offline-safe and resolved.txt keeps the run's commits
     rc = subprocess.run([_python(), str(HERE / "demo.py"), "reset", "--end-of-run"], env=os.environ).returncode
     if rc != 0:  # the home and its windows' records stay, so the witness they name stays too
@@ -373,6 +488,9 @@ def down(say=print, ask=input) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="testbed.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["up", "reopen", "down", "env"])
+    ap.add_argument("--agents", choices=AGENT_MODES,
+                    help="override testbed.yaml's agents for this run: desktop (Goose Desktop windows) or cli (goose "
+                         "command line sessions in tmux windows; no Goose Desktop)")
     ap.add_argument("--witness", choices=WITNESSES, help="override testbed.yaml's witness for this run")
     ap.add_argument("--no-probe", action="store_true",
                     help="with the hosted witness, skip measuring it before the run (up only)")
@@ -382,10 +500,13 @@ def main(argv: list[str] | None = None) -> int:
         c = config()
         if args.witness:
             c["witness"] = args.witness
+        if args.agents:
+            c["agents"] = args.agents
         if args.command == "env":
             sys.stdout.write(witness_env_file().read_text() if witness_env_file().is_file() else "")
             return 0
-        return {"up": lambda: up(c, probe=not args.no_probe), "reopen": lambda: reopen(c), "down": down}[args.command]()
+        return {"up": lambda: up(c, probe=not args.no_probe), "reopen": lambda: reopen(c),
+                "down": lambda: down(cli=c["agents"] == "cli")}[args.command]()
     except Stop as e:
         print(f"testbed: {e}", file=sys.stderr)
         return 2

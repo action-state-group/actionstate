@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -71,21 +72,26 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(testbed, "open_screen", lambda role, env: steps.append(f"screen {role}"))
     monkeypatch.setattr(testbed, "stop_screens", lambda h: steps.append("screens down"))
     monkeypatch.setattr(testbed, "close_screens", lambda: steps.append("tmux closed"))
+    monkeypatch.setattr(testbed, "close_agents", lambda: steps.append("agents closed"))
+    monkeypatch.setattr(testbed, "open_agents_cli", lambda env, rail, refresh, say=print: steps.append("agents") or (
+        1 if "agents" in fail else 0))
     monkeypatch.setattr(testbed, "probe_hosted", lambda say=print: steps.append("probe") or (
         "slow" if "slow" in fail else "unmeasured" if "unmeasured" in fail else "ok"))
     return steps, fail
 
 
-def _up(witness="local", ask=lambda q: "n", probe=True):
+def _up(witness="local", ask=lambda q: "n", probe=True, agents="desktop"):
     c = testbed.config()
     c["witness"] = witness
+    c["agents"] = agents
     return testbed.up(c, say=lambda *_: None, ask=ask, probe=probe)
 
 
 def test_up_resets_then_starts_the_witness_seeds_and_opens_every_screen(world):
     steps, _ = world
     assert _up() == 0
-    assert steps == ["reset", "witness down", "witness up", "seed", "countersigner up", "tmux closed", "screen witness",
+    assert steps == ["agents closed", "reset", "witness down", "witness up", "seed", "countersigner up", "tmux closed",
+                     "screen witness",
                      "screen rail",
                      "screen catalog", "screen countersigner", "windows"]
 
@@ -111,7 +117,7 @@ def test_a_refused_reset_starts_nothing_and_stops_nothing(world):
     fail.add("reset")
     with pytest.raises(testbed.Stop, match="reset refused"):
         _up()
-    assert steps == ["reset"]
+    assert steps == ["agents closed", "reset"]
 
 
 def test_down_leaves_the_witness_when_reset_refuses(world):
@@ -555,3 +561,339 @@ def test_close_screens_ends_only_the_testbed_session(monkeypatch):
     calls = _tmux_world(monkeypatch, has_session=True)
     testbed.close_screens()
     assert calls == [("kill-session", "-t", f"={testbed.TMUX_SESSION}")]
+
+
+# -- the agents as goose command line sessions (evidencebook-skills#447) -----------------------------------------------
+
+def test_the_agents_default_to_goose_desktop_and_name_only_known_modes(tmp_path):
+    base = "roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: fake\n"
+    assert testbed.config()["agents"] == "desktop"
+    assert testbed.config(_cfg(tmp_path, base))["agents"] == "desktop"
+    assert testbed.config(_cfg(tmp_path, base + "agents: cli\n"))["agents"] == "cli"
+    with pytest.raises(testbed.Stop, match="agents is one of desktop, cli"):
+        testbed.config(_cfg(tmp_path, base + "agents: terminal\n"))
+
+
+def test_up_with_cli_agents_ends_the_old_sessions_resets_and_opens_goose_sessions_not_windows(world):
+    steps, fail = world
+    fail.add("goose")  # a Goose Desktop that runs is not asked about, and no window is opened for it
+    assert _up(agents="cli") == 0
+    assert steps == ["agents closed", "reset", "witness down", "witness up", "seed", "countersigner up", "tmux closed",
+                     "screen witness", "screen rail", "screen catalog", "screen countersigner", "agents"]
+    assert "windows" not in steps and "osascript" not in steps
+
+
+def test_up_with_desktop_agents_opens_the_windows_and_first_ends_goose_sessions_a_cli_run_left(world):
+    """Switching from a cli run: its goose sessions end before the reset, whichever mode this run is in."""
+    steps, _ = world
+    assert _up(agents="desktop") == 0
+    assert steps[-1] == "windows" and "agents" not in steps and steps.index("agents closed") < steps.index("reset")
+
+
+def test_cli_agents_that_do_not_start_stop_the_run_like_windows_that_do_not_open(world):
+    steps, fail = world
+    fail.add("agents")
+    assert _up(agents="cli") == 1
+    assert steps[-5:] == ["agents", "screens down", "tmux closed", "countersigner down", "witness down"]
+
+
+def test_down_ends_the_goose_sessions_before_the_reset_and_asks_nothing_about_desktop(world):
+    steps, fail = world
+    fail.add("goose")
+    asked = []
+    assert testbed.down(say=lambda *_: None, ask=lambda q: asked.append(q) or "n", cli=True) == 0
+    assert asked == [] and steps.index("agents closed") < steps.index("reset") and steps[-2:] == ["tmux closed", "witness down"]
+
+
+def test_down_leaves_the_witness_when_reset_refuses_with_cli_agents(world):
+    steps, fail = world
+    fail.add("reset")
+    with pytest.raises(testbed.Stop, match="witness was left running"):
+        testbed.down(say=lambda *_: None, cli=True)
+    assert steps == ["agents closed", "reset"]
+
+
+def _argv_world(monkeypatch):
+    calls = []
+    monkeypatch.setattr(testbed.subprocess, "run", lambda argv, **kw: calls.append(list(argv)) or subprocess.CompletedProcess(
+        argv, 0, "", ""))
+    return calls
+
+
+@pytest.mark.parametrize("inside", [None, "/private/tmp/tmux-501/default,123,0"])
+def test_every_tmux_call_names_the_testbeds_own_server_whatever_tmux_says(monkeypatch, tmp_path, inside):
+    """Rerun 3's first `up` landed on the default server when TMUX was blanked: no call may leave the server to tmux."""
+    monkeypatch.delenv("ARD_TESTBED_TMUX", raising=False)
+    monkeypatch.delenv("ARD_TESTBED", raising=False)
+    if inside is None:
+        monkeypatch.delenv("TMUX", raising=False)
+    else:
+        monkeypatch.setenv("TMUX", inside)
+    calls = _argv_world(monkeypatch)
+    monkeypatch.setattr(testbed.shutil, "which", lambda name: "/opt/homebrew/bin/tmux")
+    testbed._tmux("has-session", "-t", "=ard-testbed")
+    testbed.close_screens()
+    testbed.close_agents()
+    testbed.open_screen("rail", {})
+    assert calls and all(c[:3] == ["tmux", "-L", "ard-testbed"] for c in calls)
+
+
+def test_two_testbed_folders_never_share_a_tmux_server(monkeypatch, tmp_path):
+    monkeypatch.delenv("ARD_TESTBED_TMUX", raising=False)
+    monkeypatch.setenv("ARD_TESTBED", str(tmp_path / "a"))
+    a = testbed.tmux_socket()
+    monkeypatch.setenv("ARD_TESTBED", str(tmp_path / "b"))
+    b = testbed.tmux_socket()
+    assert a != b and a.startswith("ard-testbed-") and b != "ard-testbed"
+    monkeypatch.setenv("ARD_TESTBED_TMUX", "mine-1")
+    assert testbed.tmux_socket() == "mine-1" and testbed.attach_command() == "tmux -L mine-1 attach -t ard-testbed"
+
+
+def _fake_windows(monkeypatch, running, died=()):
+    """A tmux session whose windows are ``running`` (names); a new window opens unless its role is in ``died``."""
+    names, made, dead = set(running), [], set()
+
+    def tmux(*args):
+        out = ""
+        if args[0] == "list-windows":
+            out = "".join(f"{1 if n in dead else 0}|{n}\n" for n in sorted(names))
+        elif args[0] == "capture-pane":
+            out = "\n\nError: extension failed to start\n\n" if args[-1].split(":=", 1)[1] in dead else ""
+        elif args[0] == "kill-window":
+            names.discard(args[2].split(":=", 1)[1])
+            dead.discard(args[2].split(":=", 1)[1])
+        return subprocess.CompletedProcess(args, 0, out, "")
+    monkeypatch.setattr(testbed, "_tmux", tmux)
+    monkeypatch.setattr(testbed.shutil, "which", lambda name: "/opt/homebrew/bin/tmux")
+    monkeypatch.setattr(testbed.time, "sleep", lambda s: None)
+
+    def new_window(name, cmd, what, keep_failed=False):
+        made.append((name, cmd))
+        names.add(name)
+        if any(testbed.agent_window(r) == name for r in died):
+            dead.add(name)  # the window stays, dead, as remain-on-exit failed leaves it
+    monkeypatch.setattr(testbed, "_new_window", new_window)
+    return names, made
+
+
+class _Ow:
+    """Stands in for open-windows.py: one command per role."""
+    class ConfigError(Exception):
+        pass
+
+    @staticmethod
+    def cli_commands(rail, env, folder, refresh=False):
+        return {r: f"exec goose run {r}" for r in testbed.AGENTS}
+
+
+def test_cli_agents_start_in_order_with_maya_last_and_say_where_they_are(monkeypatch):
+    names, made = _fake_windows(monkeypatch, running=set())
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
+    said = []
+    assert testbed.open_agents_cli({}, "fake", True, said.append) == 0
+    assert [n for n, _ in made] == ["Alder (agent)", "Kestrel (agent)", "Adjudicator (agent)", "Maya (agent)"]
+    assert testbed.attach_command() in said[-1] and "Ctrl-C twice" in said[-1]
+
+
+def test_reopen_starts_only_the_sessions_that_were_quit_and_a_second_reopen_starts_none(monkeypatch):
+    names, made = _fake_windows(monkeypatch, running={"Alder (agent)", "Kestrel (agent)", "Witness (testbed)"})
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
+    assert testbed.open_agents_cli({}, "fake", False, lambda *_: None) == 0
+    assert [n for n, _ in made] == ["Adjudicator (agent)", "Maya (agent)"]
+    said = []
+    assert testbed.open_agents_cli({}, "fake", False, said.append) == 0
+    assert len(made) == 2 and "already running" in said[0]
+
+
+def test_a_goose_session_that_ends_at_start_fails_the_open_and_says_how_to_read_why(monkeypatch):
+    names, made = _fake_windows(monkeypatch, running=set(), died=("kestrel",))
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
+    said = []
+    assert testbed.open_agents_cli({}, "fake", True, said.append) == 1
+    assert "the kestrel goose session ended at start; it printed:" in said[0] and "Error: extension failed to start" in said[0]
+    assert "goose run kestrel" in said[1]  # and the command to run it by hand
+
+
+def test_a_failed_session_left_from_before_is_not_running_and_is_replaced_on_reopen(monkeypatch):
+    names, made = _fake_windows(monkeypatch, running={"Alder (agent)", "Kestrel (agent)", "Adjudicator (agent)",
+                                                      "Maya (agent)"})
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
+    names.add("Maya (agent)")
+    dead = {"Maya (agent)"}
+    inner = testbed._tmux
+
+    def tmux(*args):
+        if args[0] == "list-windows":  # Maya's session failed earlier: its window is still there, dead
+            return subprocess.CompletedProcess(args, 0, "".join(f"{1 if n in dead else 0}|{n}\n" for n in sorted(names)), "")
+        if args[0] == "kill-window":
+            dead.discard(args[2].split(":=", 1)[1])
+            names.discard(args[2].split(":=", 1)[1])
+        return inner(*args)
+    monkeypatch.setattr(testbed, "_tmux", tmux)
+    assert testbed.agent_windows_open() == {"alder", "kestrel", "adjudicator"}
+    assert testbed.open_agents_cli({}, "fake", False, lambda *_: None) == 0
+    assert [n for n, _ in made] == ["Maya (agent)"]
+
+
+def test_agents_the_cli_cannot_start_are_refused_in_the_testbeds_words(monkeypatch):
+    class Bad(_Ow):
+        @staticmethod
+        def cli_commands(rail, env, folder, refresh=False):
+            raise Bad.ConfigError("the goose command line is not installed")
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: Bad)
+    _fake_windows(monkeypatch, running=set())
+    with pytest.raises(testbed.Stop, match="goose command line is not installed"):
+        testbed.open_agents_cli({}, "fake", True)
+
+
+def test_close_agents_ends_only_the_agent_windows_by_exact_name(monkeypatch):
+    names, _ = _fake_windows(monkeypatch, running={"Alder (agent)", "Maya (agent)", "Rail (testbed)", "Alder"})
+    testbed.close_agents()
+    assert names == {"Rail (testbed)", "Alder"}
+
+
+def test_reopen_with_cli_agents_does_not_open_goose_desktop(monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_TESTBED", str(tmp_path))
+    got = []
+    monkeypatch.setattr(testbed, "open_agents_cli", lambda env, rail, refresh, say=print: got.append(refresh) or 0)
+    monkeypatch.setattr(testbed, "open_windows", lambda env, rail: pytest.fail("Goose Desktop was started"))
+    c = testbed.config()
+    c["agents"] = "cli"
+    assert testbed.reopen(c) == 0 and got == [False]  # same root: settings are not copied again
+
+
+def test_no_tmux_call_leaves_the_testbeds_server_in_the_source():
+    src = (HERE / "testbed.py").read_text()
+    assert src.count('subprocess.run(["tmux"') == 1  # _tmux, which names the server
+
+
+# -- goose/open-windows.py: the command line's own start ------------------------------------------------------------
+
+@pytest.fixture
+def ow(monkeypatch, tmp_path):
+    spec = importlib.util.spec_from_file_location("open_windows_cli_tb", HERE / "goose" / "open-windows.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    demo = tmp_path / "demo-goose"
+    (demo / "config").mkdir(parents=True)
+    (demo / "config" / "config.yaml").write_text("GOOSE_PROVIDER: claude-acp\nextensions: {}\n")
+    (demo / "data" / "sessions").mkdir(parents=True)
+    (demo / "data" / "sessions" / "sessions.db").write_text("desktop's chats")
+    acp = tmp_path / "acp"
+    (acp / "node_modules" / ".bin").mkdir(parents=True)
+    (acp / "node_modules" / ".bin" / "claude-agent-acp").write_text("")
+    goose = tmp_path / "bin" / "goose"
+    goose.parent.mkdir()
+    goose.write_text("#!/bin/sh\n")
+    goose.chmod(0o755)
+    monkeypatch.setenv("ARD_GOOSE_ROOT", str(demo))
+    monkeypatch.setenv("ARD_ACP_PREFIX", str(acp))
+    monkeypatch.setattr(mod, "SYSTEM_CONFIG", tmp_path / "no-system-config.yaml")
+    monkeypatch.setattr(mod, "launchd_env", lambda name: pytest.fail("the command line does not read launchd"))
+    mod.test_env = {"PATH": f"{goose.parent}:/usr/bin", "HOME": str(tmp_path), "CAPSULE_ENGINE": "/e",
+                    "ARD_EVIDENCEBOOK": "/b", "CAPSULECTL_DEAL": "/d", "ARD_WITNESS": "local",
+                    "ARD_WITNESS_URL": "https://localhost:5", "ARD_WITNESS_KEY": "ab" * 32, "SSL_CERT_FILE": "/ca.pem",
+                    "ARD_STAGE_PORT": "50123"}
+    for k, v in mod.test_env.items():
+        if k not in ("PATH", "HOME"):
+            monkeypatch.setenv(k, v)
+    monkeypatch.setattr(mod.envhelp, "message", lambda *a, **k: None)  # the three paths are fake here
+    return mod
+
+
+def test_cli_commands_run_each_agent_on_the_testbeds_own_root_with_the_keychain_closed(ow, tmp_path):
+    folder = tmp_path / "agents"
+    cmds = ow.cli_commands("fake", ow.test_env, folder, refresh=True)
+    assert list(cmds) == ["alder", "kestrel", "adjudicator", "maya"]  # Maya last
+    root = folder / "goose-root"
+    for role, cmd in cmds.items():
+        assert cmd.startswith("exec env -u GOOSE_ADDITIONAL_CONFIG_FILES ")
+        for want in ("GOOSE_DISABLE_KEYRING=true", f"GOOSE_PATH_ROOT={root}", "GOOSE_PROVIDER=claude-acp", "ARD_ACP_PREFIX=",
+                     "ARD_PYTHON=", "GOOSE_SEARCH_PATHS="):
+            assert want in cmd
+        assert f" run --recipe {folder}/recipe-{role}.yaml --interactive" in cmd and "/bin/goose" in cmd
+    # the root is a copy of the demo Goose's settings; Desktop's chats are not copied
+    assert (root / "config" / "config.yaml").is_file() and not (root / "data").exists()
+
+
+def test_the_recipes_read_the_testbeds_environment_and_their_own_chat_record(ow, tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS_URL", "https://stale.example")  # this shell's leftover, not the run's
+    folder = tmp_path / "agents"
+    ow.cli_commands("fake", ow.test_env, folder, refresh=True)
+    for role in ("alder", "kestrel", "adjudicator", "maya"):
+        args = json.loads((folder / f"recipe-{role}.yaml").read_text())["extensions"][0]["args"]
+        assert "ARD_WITNESS_URL=https://localhost:5" in args and "ARD_STAGE_PORT=50123" in args
+        assert "ARD_WITNESS_URL=https://stale.example" not in args
+        assert "ARD_OPEN_PAGES=0" in args
+    maya = json.loads((folder / "recipe-maya.yaml").read_text())
+    db = [a for a in maya["extensions"][0]["args"] if a.startswith("ARD_GOOSE_DB=")]
+    assert db == [f"ARD_GOOSE_DB={folder / 'goose-root' / 'data' / 'sessions' / 'sessions.db'}"]
+    assert "http://127.0.0.1:50123/search" in maya["instructions"]
+
+
+def test_the_provider_check_reads_the_commands_environment_not_launchd(ow, tmp_path):
+    env = {**ow.test_env, "GOOSE_ADDITIONAL_CONFIG_FILES": "/x.yaml"}
+    with pytest.raises(ow.ConfigError, match="this shell hands Goose more config files .*unset GOOSE_ADDITIONAL_CONFIG_FILES"):
+        ow.cli_commands("fake", env, tmp_path / "agents", refresh=True)
+    # the provider is the one this environment names, which the sessions are handed as it was checked
+    env = {**ow.test_env, "GOOSE_PROVIDER": "codex"}
+    with pytest.raises(ow.ConfigError, match="runs its own agent"):
+        ow.cli_commands("fake", env, tmp_path / "agents2", refresh=True)
+
+
+def test_the_provider_check_for_desktop_still_reads_launchd(ow, monkeypatch):
+    seen = []
+    monkeypatch.setattr(ow, "launchd_env", lambda name: seen.append(name) or "")
+    ow.check_provider(Path(os.environ["ARD_GOOSE_ROOT"]))
+    assert seen == ["GOOSE_ADDITIONAL_CONFIG_FILES", "GOOSE_PROVIDER"]
+
+
+def test_a_mac_without_the_goose_command_line_is_refused_plainly(ow, tmp_path, monkeypatch):
+    monkeypatch.setattr(ow, "BUNDLED_GOOSE", str(tmp_path / "none"))
+    env = {**ow.test_env, "PATH": "/usr/bin"}
+    with pytest.raises(ow.ConfigError, match="goose command line is not installed"):
+        ow.cli_commands("fake", env, tmp_path / "agents", refresh=True)
+
+
+def test_goose_on_the_path_is_used_before_the_one_in_the_app(ow, tmp_path, monkeypatch):
+    app = tmp_path / "Goose" / "goose"
+    app.parent.mkdir()
+    app.write_text("")
+    app.chmod(0o755)
+    monkeypatch.setattr(ow, "BUNDLED_GOOSE", str(app))
+    assert ow.goose_cli("/usr/bin") == str(app)
+    assert ow.goose_cli(ow.test_env["PATH"]).endswith("/bin/goose") and ow.goose_cli(ow.test_env["PATH"]) != str(app)
+
+
+def test_the_root_copies_settings_again_on_up_and_not_on_reopen(ow, tmp_path):
+    folder = tmp_path / "root"
+    ow.cli_root(folder, refresh=True)
+    (Path(os.environ["ARD_GOOSE_ROOT"]) / "config" / "config.yaml").write_text("GOOSE_PROVIDER: other\n")
+    ow.cli_root(folder, refresh=False)
+    assert "claude-acp" in (folder / "config" / "config.yaml").read_text()
+    ow.cli_root(folder, refresh=True)
+    assert "other" in (folder / "config" / "config.yaml").read_text()
+
+
+@pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
+def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_tmux_server(monkeypatch):
+    """The window is made and kept by one tmux call, so a command that fails instantly cannot lose its output first."""
+    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}")
+    monkeypatch.delenv("TMUX", raising=False)
+    try:
+        for i in range(5):
+            name = f"Fast {i} (agent)"
+            testbed._new_window(name, "echo boom-" + str(i) + "; exit 3", "a test", keep_failed=True)
+        want = sorted(f"1|Fast {i} (agent)" for i in range(5))
+        end = time.monotonic() + 10
+        while True:  # the panes' shells end on their own time: wait for all five, boundedly
+            run = testbed._tmux("list-windows", "-t", f"={testbed.TMUX_SESSION}", "-F", "#{pane_dead}|#{window_name}")
+            if sorted(run.stdout.splitlines()) == want or time.monotonic() > end:
+                break
+            time.sleep(0.1)
+        assert sorted(run.stdout.splitlines()) == want
+        for i in range(5):
+            shown = testbed._tmux("capture-pane", "-p", "-S", "-", "-t", f"={testbed.TMUX_SESSION}:=Fast {i} (agent)").stdout
+            assert f"boom-{i}" in shown
+    finally:
+        testbed._tmux("kill-server")
