@@ -117,7 +117,7 @@ export interface PageCase {
   html(): Promise<string>;
 }
 
-function modulePage(
+export function modulePage(
   entry: string,
   name: string,
   bundle: Obj,
@@ -151,7 +151,7 @@ function modulePage(
 
 const receipt = (name: string): Obj =>
   json("tests", "testdata", "receipt", name);
-const dealV1 = (...p: string[]): Obj =>
+export const dealV1 = (...p: string[]): Obj =>
   json("tests", "testdata", "deal-v1", ...p);
 
 /** The checks AAC's strict verifier runs on a fully signed bundle in a browser. */

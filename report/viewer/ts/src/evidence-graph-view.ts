@@ -450,7 +450,10 @@ export function renderUnableToVerify(
 export function checkedSummaryLine(
   verified: boolean,
   model: {
-    readonly checks: readonly { readonly status: string }[];
+    readonly checks: readonly {
+      readonly status: string;
+      readonly name?: string;
+    }[];
     readonly records: readonly unknown[];
     readonly checkLists: {
       readonly failed: readonly string[];
@@ -461,7 +464,8 @@ export function checkedSummaryLine(
   const total = model.checks.length;
   const failed = model.checks.filter((c) => c.status === "fail").length;
   const passed = model.checks.filter((c) => c.status === "pass").length;
-  const notRun = total - failed - passed;
+  const unanchored = model.checks.filter((c) => c.status === UNANCHORED);
+  const notRun = total - failed - passed - unanchored.length;
   // A failure can sit outside the numbered checks (a disclosure that does not
   // match its digest, say, or a provenance error outside both counts): a
   // bundle that did not verify never reads as passed.
@@ -473,7 +477,15 @@ export function checkedSummaryLine(
   ).length;
   // Numbered checks that did not run are always said, so none reads as
   // passed or failed.
-  const notRunNote = notRun > 0 ? `, ${notRun} not run` : "";
+  // A check that ran but holds only against a checkpoint the page could not
+  // authenticate is not a pass (#542): counted apart and named.
+  const unanchoredNote =
+    unanchored.length > 0
+      ? `, ${unanchored.length} hold${unanchored.length === 1 ? "s" : ""} only against a checkpoint this page could not authenticate (${unanchored
+          .map((c) => c.name ?? "unnamed check")
+          .join(", ")})`
+      : "";
+  const notRunNote = (notRun > 0 ? `, ${notRun} not run` : "") + unanchoredNote;
   const leads: string[] = [];
   if (failed > 0)
     leads.push(`${failed} of ${total} checks failed${notRunNote}`);
@@ -515,6 +527,48 @@ export function checkedSummaryLine(
       `${others} other ${others === 1 ? "check" : "checks"} not run here`,
     );
   return parts.join(" · ");
+}
+
+/** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
+export const UNANCHORED = "unanchored";
+
+/** The ten-check list's words for an unanchored check. */
+export const UNANCHORED_RESULT =
+  "holds only against a checkpoint this page could not authenticate";
+
+/**
+ * The core's ten checks with the two that rest on the checkpoint moved out
+ * of "pass" when the core itself found them `checkpoint_unverified`: the
+ * core ran them, but they hold only against a checkpoint nobody signed or
+ * this page could not authenticate. A failed or withheld check keeps its
+ * status.
+ */
+export function withUnanchoredChecks<
+  T extends { readonly name: string; readonly status: string },
+>(
+  checks: readonly T[],
+  verified: {
+    readonly intervalCoverage: { readonly findings: readonly string[] };
+    readonly perRecordMembership: { readonly findings: readonly string[] };
+  },
+): (Omit<T, "status" | "result"> & {
+  readonly status: string;
+  readonly result: string;
+})[] {
+  const claimOf = (name: string) =>
+    name === "Interval coverage"
+      ? verified.intervalCoverage
+      : name === "Per-record membership"
+        ? verified.perRecordMembership
+        : undefined;
+  return checks.map((check) => {
+    const claim = claimOf(check.name);
+    const result = (check as { result?: string }).result ?? "";
+    return check.status === "pass" &&
+      claim?.findings.includes("checkpoint_unverified") === true
+      ? { ...check, status: UNANCHORED, result: UNANCHORED_RESULT }
+      : { ...check, result };
+  });
 }
 
 /** The summary's lead for a bundle that failed outside every counted check. */
@@ -1105,7 +1159,11 @@ function renderCompletenessStatement(
 
 function renderChecks(
   host: HTMLElement,
-  checks: readonly CheckSummary[],
+  checks: readonly {
+    readonly name: string;
+    readonly status: string;
+    readonly result: string;
+  }[],
 ): void {
   host.append(element("h4", "The ten checks"));
   const list = element("ol");
@@ -1528,7 +1586,8 @@ async function renderVerificationPage(
   renderStamps(page, stamps, receipt?.countersignedCopy);
   renderCompletenessStatement(page, model.completeness);
   // A receipt page says its checks once, in the check lists below (#489).
-  if (receipt === undefined) renderChecks(page, model.checks);
+  const pageChecks = withUnanchoredChecks(model.checks, verified);
+  if (receipt === undefined) renderChecks(page, pageChecks);
   renderExtensions(page, extensions, presentationRefusalNotices(refused));
   renderCheckLists(
     page,
@@ -1557,6 +1616,7 @@ async function renderVerificationPage(
   if (!inline) (folded as HTMLDetailsElement).open = !passed || depth === "L2";
   const line = checkedSummaryLine(passed, {
     ...model,
+    checks: pageChecks,
     checkLists: {
       ...model.checkLists,
       // capsulectl's reading is not a check on this page: never counted as one.

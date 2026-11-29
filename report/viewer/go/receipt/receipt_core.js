@@ -4558,7 +4558,7 @@
     if (terms.length) line.push(this.p(this.joined(terms, "dot"), { class: "cv-rcpt-lede", "data-hero-terms": "" }));
     if (verdict.line === "ruled_not_met" && verdict.remedy !== null) line.push(this.p(w("deal.row.remedy", { remedy: this.token("deal.remedy", verdict.remedy, at(row.src, "/remedy")) }), { class: "cv-rcpt-lede", "data-remedy": verdict.remedy }));
     // Warnings live in the verdict layer only (#448): each failed trust answer, in the words it has there.
-    (warnings || []).forEach(function (wr) { line.push(self.p(w("deal.trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
+    (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
     if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }), this.note(w("deal.seal.short")));
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
@@ -4606,7 +4606,9 @@
       rewritten: function () {
         var recorded = self.recordedState(model);
         if (recorded.state === "failed") return { state: "not_met", text: w("trust.rewritten.not_met") };
-        if (recorded.state === "not_checked") return { state: "neutral", text: w("trust.rewritten.not_checked") };
+        // A withheld or absent checkpoint answer is "not checked": it says nothing about a checkpoint. "Not yet
+        // checkpointed" is only for a pass that covers fewer records than the log holds (Sherlock2, ops u297).
+        if (recorded.state === "not_checked" || recorded.state === "open") return { state: "neutral", text: w("trust.rewritten.not_checked") };
         var key = recorded.state === "filled" ? "trust.rewritten.met" : "trust.rewritten.not_checkpointed";
         var witness = self.timeStamp(model);
         // The outside time stamp rides on this answer, on the holder's own page only (timeStamp says none elsewhere).
@@ -4655,7 +4657,8 @@
       if (i > 0) spans.push(w("deal.sep.dot"));
       spans.push(d.el("span", { class: "cv-rcpt-trust__answer", "data-trust": q, "data-trust-state": a.state }, [a.text]));
     });
-    return { warnings: warnings, node: d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans) };
+    // One gloss on "Sealed" and "Checkpointed" under the line (Sherlock2, ops a556a39b).
+    return { warnings: warnings, node: d.el("div", { class: "cv-rcpt-trust-block" }, [d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans), this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" })]) };
   };
 
   // The status card: "Settled" under the Done seal, else the terms' one shared status, else the start state.

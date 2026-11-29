@@ -16,6 +16,7 @@ import { renderEvidenceGraph } from "../src/browser.js";
 import {
   CHECKED_SECTION_TITLE,
   checkedSummaryLine,
+  withUnanchoredChecks,
   SUMMARY_NOT_VERIFIED,
 } from "../src/evidence-graph-view.js";
 
@@ -78,10 +79,20 @@ describe("the page shell", () => {
       root.querySelector<HTMLDetailsElement>("details.cv-checked")!;
     expect(
       bar.querySelector<HTMLElement>("[data-verify-summary]")!.textContent,
-    ).toBe("10 of 10 checks passed · 5 top-level records");
-    expect(folded.querySelector(":scope > summary")!.textContent).toContain(
-      "10 of 10 checks passed · 5 top-level records",
+    ).toBe(
+      "8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records",
     );
+    expect(folded.querySelector(":scope > summary")!.textContent).toContain(
+      "8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records",
+    );
+    // The ten-check list agrees: the two checkpoint checks are not "passed" (#542).
+    const unanchored = Array.from(
+      root.querySelectorAll<HTMLElement>("li[data-check-status='unanchored']"),
+    ).map((li) => li.textContent);
+    expect(unanchored).toEqual([
+      "Interval coverage: holds only against a checkpoint this page could not authenticate",
+      "Per-record membership: holds only against a checkpoint this page could not authenticate",
+    ]);
     const link = bar.querySelector<HTMLAnchorElement>("a.cv-shell-link")!;
     expect(link.textContent).toBe(CHECKED_SECTION_TITLE);
     expect(link.getAttribute("href")).toBe(`#${folded.id}`);
@@ -102,7 +113,7 @@ describe("the page shell", () => {
       folded.querySelector(':scope > [data-page="verification"]'),
     ).not.toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toBe(
-      `${CHECKED_SECTION_TITLE} · 10 of 10 checks passed · 5 top-level records`,
+      `${CHECKED_SECTION_TITLE} · 8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records`,
     );
   });
 
@@ -202,6 +213,52 @@ describe("checkedSummaryLine", () => {
     ...Array.from({ length: pass }, () => ({ status: "pass" })),
     ...Array.from({ length: fail }, () => ({ status: "fail" })),
   ];
+
+  it("counts a check that holds only against an unauthenticated checkpoint apart from the passes and names it (#542)", () => {
+    const named = [
+      ...Array.from({ length: 8 }, (_, i) => ({
+        name: `check ${i}`,
+        status: "pass",
+      })),
+      { name: "Interval coverage", status: "unanchored" },
+      { name: "Per-record membership", status: "unanchored" },
+    ];
+    expect(
+      checkedSummaryLine(true, {
+        checks: named,
+        records: [1],
+        checkLists: { failed: [], notChecked: [] },
+      }),
+    ).toBe(
+      "8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 1 top-level record",
+    );
+  });
+
+  it("moves only a passing checkpoint check with the core's finding out of pass; a failure keeps its status (#542)", () => {
+    const ten = (coverage: string) => [
+      { name: "Bundle digest", status: "pass", result: "ok" },
+      { name: "Interval coverage", status: coverage, result: "ok" },
+      { name: "Per-record membership", status: "pass", result: "ok" },
+    ];
+    const found = { findings: ["checkpoint_unverified"] };
+    const none = { findings: [] };
+    const moved = withUnanchoredChecks(ten("pass"), {
+      intervalCoverage: found,
+      perRecordMembership: found,
+    });
+    expect(moved.map((c) => c.status)).toEqual([
+      "pass",
+      "unanchored",
+      "unanchored",
+    ]);
+    expect(moved[1]!.result).not.toMatch(/passed|not signed/);
+    expect(
+      withUnanchoredChecks(ten("fail"), {
+        intervalCoverage: found,
+        perRecordMembership: none,
+      }).map((c) => c.status),
+    ).toEqual(["pass", "fail", "pass"]);
+  });
 
   it("counts the checks and records and names each signature check not run", () => {
     expect(
