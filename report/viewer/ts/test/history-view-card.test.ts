@@ -679,23 +679,18 @@ describe("the two perspectives", () => {
     expect(new Set(states)).toEqual(new Set(["not_checked"]));
   });
 
-  it("a shared card wears the round SHARED stamp; the private copy keeps its tag (#481)", () => {
+  it("a shared card also wears the round SHARED stamp; the private copy has none (#481)", () => {
     const shared = page(cases["card-theirs"]);
     const stamp = shared.querySelector(".cvh-shared-stamp")!;
-    expect(stamp.getAttribute("data-audience")).toBe("shared");
-    expect(stamp.querySelector('[aria-hidden="true"]')!.textContent).toBe(
-      "SHARED",
-    );
-    // Screen readers still hear the tag's words.
-    expect(stamp.querySelector(".cvh-sr")!.textContent).toBe(
-      words["card.tag.shared"],
-    );
-    expect(shared.querySelector('.cvh-tag[data-audience="shared"]')).toBeNull();
-    const own = page(cases["card-yours"]);
-    expect(own.querySelector(".cvh-shared-stamp")).toBeNull();
+    expect(stamp.getAttribute("data-stamp")).toBe("shared");
+    expect(stamp.textContent).toBe("SHARED");
+    // The tag keeps its words beside the stamp.
     expect(
-      own.querySelector('.cvh-tag[data-audience="private"]'),
-    ).not.toBeNull();
+      shared.querySelector('.cvh-tag[data-audience="shared"]')!.textContent,
+    ).toBe(words["card.tag.shared"]);
+    expect(
+      page(cases["card-yours"]).querySelector(".cvh-shared-stamp"),
+    ).toBeNull();
   });
 
   it("an empty History and a failed card say so, with no counts", () => {

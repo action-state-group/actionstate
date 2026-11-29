@@ -1663,19 +1663,18 @@ function drawCardParts(f: CardFrame): CardParts {
         el(
           "p",
           { class: "cvh-tags" },
+          el(
+            "span",
+            { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
+            say(owner ? "card.tag.private" : "card.tag.shared"),
+          ),
+          // A card someone was sent also wears the round SHARED stamp (#481).
           owner
-            ? el(
+            ? null
+            : el(
                 "span",
-                { class: "cvh-tag", "data-audience": "private" },
-                say("card.tag.private"),
-              )
-            : // A card someone was sent wears the round SHARED stamp (#481); the
-              // tag's words stay for a screen reader.
-              el(
-                "span",
-                { class: "cvh-shared-stamp", "data-audience": "shared" },
-                el("span", { "aria-hidden": "true" }, say("card.stamp.shared")),
-                el("span", { class: "cvh-sr" }, say("card.tag.shared")),
+                { class: "cvh-shared-stamp", "data-stamp": "shared" },
+                say("card.stamp.shared"),
               ),
           download,
         ),
