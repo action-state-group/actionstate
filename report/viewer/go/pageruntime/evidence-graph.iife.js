@@ -18880,7 +18880,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("4a0d09e0b6cd60ef4f0b33169d6d7b58462d3fb4");
+    return commitPrefix("003ecd10b96c45d4b0fe1b35ec0d8957e84d5c49");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -31371,8 +31371,6 @@ ${pad.repeat(depth)}`;
       "badge.shared": "SHARED COPY \xB7 for {who}",
       "badge.anyone": "What this node gives anyone who asks",
       "scope.period": "{from} to {to}",
-      "built.owner": "As of {at}. It is a snapshot, not a page that updates itself.",
-      "built.recipient": "As of {at}. It is a snapshot, not a page that updates itself.",
       "hero.checkpoints.one": "1 checkpoint \xB7 {entries} \xB7 last cut {at} \xB7 {verdict}",
       "hero.checkpoints.other": "{n} checkpoints \xB7 {entries} \xB7 last cut {at} \xB7 {verdict}",
       "hero.entries.one": "1 entry",
@@ -31390,16 +31388,6 @@ ${pad.repeat(depth)}`;
       "hero.deals.picked.one": "1 deal {name} picked \xB7 this side's record, not confirmed outcomes",
       "hero.deals.picked.other": "{n} deals {name} picked \xB7 this side's record, not confirmed outcomes",
       "hero.none.deals": "There are no deals in this store yet.",
-      "chip.signatures.pass": "Checkpoint signatures check",
-      "chip.signatures.pass.all": "Every signature checks",
-      "chip.signatures.unchecked": "Signatures not checked here",
-      "chip.timestamped.all": "Time-stamped: all {n}",
-      "chip.timestamped.some": "Time-stamped: {k} of {n}",
-      "chip.timestamped.none": "Time-stamped: none yet",
-      "chip.timestamped.unchecked": "Time stamps not checked here",
-      "chip.timestamped.failed": "Time stamps didn't verify",
-      "chip.started": "Started {date}",
-      "chip.recorded": "Each step recorded as it happened",
       "rows.heading.checkpoints": "Checkpoints",
       "rows.heading.deals": "Deals",
       "row.cut": "Cut {at}",
@@ -31412,7 +31400,7 @@ ${pad.repeat(depth)}`;
       "proof.record": "\u{1F50F} record {id}\u2026",
       "stamp.recorded": "RECORDED",
       "stamp.timestamped": "TIME-STAMPED",
-      "stamp.second": "SECOND SIGNATURE",
+      "stamp.second": "COUNTERSIGNED",
       "stamp.signature.unchecked": "Signature not checked here",
       "slot.timestamped.at": "{at}",
       "slot.timestamped.by": "{at} \xB7 by {by}",
@@ -31466,17 +31454,10 @@ ${pad.repeat(depth)}`;
       "seal.title": "Locked as it happened.",
       "seal.checkpoints": "Each checkpoint is signed and extends the one before, so a change to what it covers shows.",
       "seal.deals": "Each step was saved as it happened. Any change to a saved step shows.",
-      "seal.second.label": "Second signature",
-      "seal.second.rows": "See each row",
-      "seal.second.some_failed": "{k} of {n} didn't verify; see each row",
       "seal.directory": "Signers are looked up at {directory} on every read, so that site can see each time you look.",
-      "checked.heading": "How this was checked",
       "checked.where.page": "These checks ran in this browser when the page opened ({by}).",
       "checked.where.builder": "These checks cover the records as of {at} ({by}).",
       "check.line": "{status}: {name}",
-      "status.pass": "Checked",
-      "status.fail": "Didn't verify",
-      "status.not_run": "Not checked here",
       "check.readable": "The answer can be read",
       "check.refusal": "The refusal is signed by the key that answered",
       "check.artifact_digest": "The answer's file is the bytes its digest names",
@@ -31491,7 +31472,7 @@ ${pad.repeat(depth)}`;
       "check.reply_bound": "The answer is bound to the request it answers",
       "check.witness": "A witness time-stamped these records",
       "check.line.unregistered": "{status}: {name}. Checkpoint {n} (cut {at}) is not registered with the witness yet.",
-      "check.second_signature": "A second party signed this record",
+      "check.second_signature": "Another key also signed this record",
       "check.deal_report": "Each deal was read with its own report, which writes nothing",
       refused: "This page can't show this history: {reasons}",
       "card.title": "History",
@@ -31676,7 +31657,30 @@ ${pad.repeat(depth)}`;
       "card.module.property.counts_recompute": "The counts recount from the deal entries",
       "card.module.not_proven.true.unsigned": "That the deals went as its holder counted them. This page did not confirm who signed these counts.",
       "card.module.rows.unreadable": "The deal entries in the file the card came in can't be read, so they are not listed.",
-      "card.module.not_proven.true.unsigned.none": "That the deals went as its holder counted them. Nobody signed these counts, so this page can't say who wrote them."
+      "card.module.not_proven.true.unsigned.none": "That the deals went as its holder counted them. Nobody signed these counts, so this page can't say who wrote them.",
+      "trust.state.passed": "\u2713 passed",
+      "trust.state.reported": "\u25D0 reported, not checked here",
+      "trust.state.not-checked": "\u25CB not checked here",
+      "trust.state.failed": "\u2717 failed",
+      "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This page holds no agreement, so there is nothing here to check.",
+      "trust.badge.witnessed": "Witnessed: {k} of {n} rows carry the witness's time stamp.",
+      "trust.badge.countersigned": "Countersigned: another key also signed these records. {k} of {n} rows carry it.",
+      "tile.checkpoints": "Checkpoints",
+      "tile.entries": "Entries in the log",
+      "tile.last": "Last checkpoint",
+      "tile.witnessed": "Time-stamped",
+      "tile.deals": "Deals",
+      "tile.countersigned": "Countersigned",
+      "tile.fraction": "{k} of {n}",
+      "closing.checkpoints": "This shows what the node's log held at each checkpoint and that it only grew between them. It does not show what any exchange said or whether it went as agreed.",
+      "closing.deals": "This shows what this side recorded and that no saved step changed since. It does not show that the other side agrees.",
+      "closing.checkpoints.unchecked": "This page could not check that the node's log was recorded in order, so it shows what the checkpoints say, not that they are unchanged. It does not show what any exchange said or whether it went as agreed.",
+      "closing.deals.unchecked": "This page could not check that these steps were saved in order, so it shows what this side recorded, not that it is unchanged. It does not show that the other side agrees.",
+      "trust.pill.passed": "\u2713 {n} passed",
+      "trust.pill.reported": "\u25D0 {n} reported, not checked here",
+      "trust.pill.not-checked": "\u25CB {n} not checked here",
+      "trust.pill.failed": "\u2717 {n} failed",
+      "closing.at": "Checks as of {at}."
     }
   };
 
@@ -34727,7 +34731,6 @@ ${pad.repeat(depth)}`;
     const passed = (id) => checks.some((c) => c.id === id && c.status === "pass");
     const everySignature = allPass && passed("envelope_signature") && passed("key_is_node");
     const verdictKey = everySignature ? "verdict.pass.all" : "verdict.pass";
-    const chipKey = everySignature ? "chip.signatures.pass.all" : "chip.signatures.pass";
     const statusOf2 = (id) => checks.find((c) => c.id === id)?.status;
     const dealRecorded = statusOf2("deal_report") === "pass";
     const witnessFailed = statusOf2("witness") === "fail";
@@ -34740,17 +34743,11 @@ ${pad.repeat(depth)}`;
     else if (reader === "owner") title = say2("header.title.owner");
     else
       title = audienceKind === "shared" ? say2("header.title.shared", { name: name ?? "" }) : say2("header.title.person", { name: name ?? "" });
-    const badge = audienceKind === "private" ? say2("badge.private") : audienceKind === "shared" ? say2("badge.shared", { who: audienceFor ?? "" }) : say2("badge.anyone");
+    const badge = audienceKind === "private" ? say2("card.tag.private") : audienceKind === "shared" ? say2("badge.shared", { who: audienceFor ?? "" }) : say2("badge.anyone");
     const header = el13(
       "header",
       { class: "cvh-header", "data-history": "header" },
       el13("h1", { class: "cvh-title" }, title),
-      node !== void 0 ? el13(
-        "details",
-        { class: "cvh-proof" },
-        el13("summary", null, say2("proof.node", { id: short2(node) })),
-        el13("code", null, node)
-      ) : null,
       period ? el13(
         "p",
         { class: "cvh-scope" },
@@ -34759,14 +34756,16 @@ ${pad.repeat(depth)}`;
           to: dateOf(period.to)
         })
       ) : null,
-      el13("p", { class: "cvh-badge", "data-audience": audienceKind }, badge),
-      el13(
-        "p",
-        { class: "cvh-built" },
-        say2(reader === "owner" ? "built.owner" : "built.recipient", {
-          at: minuteOf(built)
-        })
-      )
+      el13("p", { class: "cvh-badge", "data-audience": audienceKind }, badge)
+    );
+    const asOfBar = el13(
+      "p",
+      { class: "cvh-asof", "data-history": "as-of" },
+      say2(reader === "owner" ? "card.asof.owner" : "card.asof.shared"),
+      " ",
+      minuteOf(built),
+      " \xB7 ",
+      say2("card.asof.newer")
     );
     const heroLines = [];
     let drawRows = false;
@@ -34801,37 +34800,20 @@ ${pad.repeat(depth)}`;
     const hero = el13(
       "section",
       { class: "cvh-hero", "data-history": "hero" },
-      ...heroLines.map(
-        (line, i) => el13("p", { class: i === 0 ? "cvh-hero-line" : "cvh-hero-note" }, line)
+      // The seal's mood is this page's own result (#556): a history that did not verify frowns, any other has no mood.
+      sealSvg(failed3 ? "not_as_agreed" : ""),
+      el13(
+        "div",
+        { class: "cvh-hero-text" },
+        ...heroLines.map(
+          (line, i) => el13(
+            "p",
+            i === 0 ? { class: "cvh-hero-line", "data-headline": "" } : { class: "cvh-hero-note" },
+            line
+          )
+        )
       )
     );
-    let chips = null;
-    if (drawRows) {
-      const stamped = rows.filter((x) => x.witness.state === "passed").length;
-      const stampChip = witnessFailed ? say2("chip.timestamped.failed") : stamped === 0 && rows.some((x) => x.witness.state === "not_checked") ? say2("chip.timestamped.unchecked") : stamped === 0 ? say2("chip.timestamped.none") : stamped === rows.length ? say2("chip.timestamped.all", { n: String(rows.length) }) : say2("chip.timestamped.some", {
-        k: String(stamped),
-        n: String(rows.length)
-      });
-      const items = [];
-      if (kind === "checkpoint") {
-        items.push(
-          say2(allPass ? chipKey : "chip.signatures.unchecked"),
-          stampChip
-        );
-        const first = rows.reduce(
-          (a, b) => b.cut.ms < a.cut.ms ? b : a
-        );
-        items.push(say2("chip.started", { date: dateOf(first.cut) }));
-      } else {
-        if (dealRecorded) items.push(say2("chip.recorded"));
-        items.push(stampChip);
-      }
-      chips = el13(
-        "ul",
-        { class: "cvh-chips", "data-history": "chips" },
-        ...items.map((t) => el13("li", { class: "cvh-chip" }, t))
-      );
-    }
     const slotLine = (s, second) => {
       if (s.state === "passed") {
         const at = s.at ? minuteOf(s.at) : "";
@@ -34878,7 +34860,7 @@ ${pad.repeat(depth)}`;
         if (x.kind === "checkpoint") {
           return el13(
             "li",
-            { class: "cvh-row", "data-history": "row" },
+            { class: "cvh-row", "data-history": "row", "data-row": "" },
             el13(
               "p",
               { class: "cvh-row-title" },
@@ -34889,7 +34871,6 @@ ${pad.repeat(depth)}`;
               { class: "cvh-row-detail" },
               plural2("row.entries", x.logSize)
             ),
-            proof("proof.checkpoint", x.anchor),
             el13(
               "ul",
               { class: "cvh-stamps" },
@@ -34911,10 +34892,9 @@ ${pad.repeat(depth)}`;
         ].join(" \xB7 ");
         return el13(
           "li",
-          { class: "cvh-row", "data-history": "row" },
+          { class: "cvh-row", "data-history": "row", "data-row": "" },
           el13("p", { class: "cvh-row-title" }, x.asked),
           el13("p", { class: "cvh-row-detail" }, detail),
-          proof("proof.record", x.record),
           el13(
             "ul",
             { class: "cvh-stamps" },
@@ -35059,73 +35039,168 @@ ${pad.repeat(depth)}`;
         )
       );
     }
-    let seal = null;
-    {
-      const states = drawRows ? rows.map((x) => x.second.state) : [];
-      const sealState = secondFailed || states.some((s) => s === "failed") ? "failed" : states.length === 0 || states.some((s) => s === "not_checked") ? "not_checked" : states.every((s) => s === "none") ? "none" : "mixed";
-      const failedRows = states.filter((s) => s === "failed").length;
-      const signedRows = states.filter(
-        (s) => s === "failed" || s === "passed"
-      ).length;
-      const sealLine = sealState === "failed" ? failedRows > 0 && failedRows < signedRows ? say2("seal.second.some_failed", {
-        k: String(failedRows),
-        n: String(signedRows)
-      }) : say2("slot.failed") : sealState === "none" ? say2("slot.second.none") : sealState === "not_checked" ? say2("slot.unchecked") : say2("seal.second.rows");
-      seal = el13(
-        "section",
-        { class: "cvh-seal", "data-history": "seal" },
-        drawRows && lockChecked ? el13("p", { class: "cvh-seal-title" }, say2("seal.title")) : null,
-        drawRows && lockChecked ? el13(
-          "p",
-          null,
-          say2(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals")
-        ) : null,
-        el13(
-          "p",
-          {
-            class: "cvh-seal-slot",
-            "data-filled": "no",
-            "data-state": sealState
-          },
-          el13("span", { class: "cvh-stamp-name" }, say2("seal.second.label")),
-          el13("span", { class: "cvh-stamp-line" }, sealLine)
-        ),
-        directory !== void 0 ? el13(
-          "p",
-          { class: "cvh-note", "data-history": "directory" },
-          say2("seal.directory", { directory })
-        ) : null
-      );
-    }
-    const checkedAttrs = {
-      class: "cvh-checked",
-      "data-history": "checked"
+    const stateWord = (st) => st === "fail" ? "failed" : st === "not_run" ? "not-checked" : drawnWhere === "page" ? "passed" : "reported";
+    const ranBy = drawnWhere === "page" ? "page" : checkedBy === "" ? "builder" : checkedBy;
+    const shown2 = drawRows ? rows : [];
+    const nRows = shown2.length;
+    const countOf2 = (pick) => shown2.filter((x) => pick(x) === "passed").length;
+    const stamped = countOf2((x) => x.witness.state);
+    const countersigned = countOf2((x) => x.second.state);
+    const badgeStates = {
+      signed: "not-checked",
+      witnessed: statusOf2("witness") === "fail" || shown2.some((x) => x.witness.state === "failed") ? "failed" : nRows > 0 && stamped === nRows && statusOf2("witness") === "pass" ? stateWord("pass") : "not-checked",
+      countersigned: statusOf2("second_signature") === "fail" || shown2.some((x) => x.second.state === "failed") ? "failed" : nRows > 0 && countersigned === nRows && statusOf2("second_signature") === "pass" ? stateWord("pass") : "not-checked"
     };
-    if (failed3 || outcome !== "answered") checkedAttrs["open"] = "";
-    const panel = el13(
-      "details",
-      checkedAttrs,
-      el13("summary", null, say2("checked.heading")),
+    const kStamped = { k: String(stamped), n: String(nRows) };
+    const kSigned = { k: String(countersigned), n: String(nRows) };
+    const trustRows = [
+      ...drawRows ? [
+        ["signed", say2("trust.badge.signed")],
+        ["witnessed", say2("trust.badge.witnessed", kStamped)],
+        ["countersigned", say2("trust.badge.countersigned", kSigned)]
+      ].map(([id, text3]) => ({
+        id,
+        state: badgeStates[id],
+        by: id === "signed" ? "none" : ranBy,
+        // The state is shown beside the explanation, as it is on the badge (one list, V6).
+        text: `${say2(`trust.state.${badgeStates[id]}`)}: ${text3}`
+      })) : [],
+      ...checks.map((c) => ({
+        id: c.id,
+        status: c.status,
+        state: stateWord(c.status),
+        by: ranBy,
+        text: c.unregistered ? say2("check.line.unregistered", {
+          status: say2(`trust.state.${stateWord(c.status)}`),
+          name: say2(`check.${c.id}`),
+          n: String(c.unregistered.n),
+          at: minuteOf(c.unregistered.at)
+        }) : say2("check.line", {
+          status: say2(`trust.state.${stateWord(c.status)}`),
+          name: say2(`check.${c.id}`)
+        })
+      }))
+    ];
+    const tile2 = (k, n, label) => el13(
+      "li",
+      { class: "cvh-tile", "data-tile": k },
+      el13("span", { class: "cvh-tile-n" }, n),
+      el13("span", { class: "cvh-tile-label" }, label)
+    );
+    let tiles = null;
+    if (drawRows) {
+      const items = kind === "checkpoint" ? (() => {
+        const cps = rows;
+        const last = cps.reduce((a, b) => b.cut.ms > a.cut.ms ? b : a);
+        return [
+          tile2("checkpoints", String(nRows), say2("tile.checkpoints")),
+          tile2(
+            "entries",
+            String(Math.max(...cps.map((c) => c.logSize))),
+            say2("tile.entries")
+          ),
+          tile2("last", minuteOf(last.cut), say2("tile.last")),
+          tile2(
+            "witnessed",
+            say2("tile.fraction", kStamped),
+            say2("tile.witnessed")
+          )
+        ];
+      })() : [
+        tile2("deals", String(nRows), say2("tile.deals")),
+        tile2(
+          "witnessed",
+          say2("tile.fraction", kStamped),
+          say2("tile.witnessed")
+        ),
+        tile2(
+          "countersigned",
+          say2("tile.fraction", kSigned),
+          say2("tile.countersigned")
+        )
+      ];
+      tiles = el13("ul", { class: "cvh-tiles", "data-history": "tiles" }, ...items);
+    }
+    const badges = drawRows ? el13(
+      "ul",
+      { class: "cvh-badges", "data-history": "badges" },
+      ...["signed", "witnessed", "countersigned"].map(
+        (k) => el13(
+          "li",
+          {
+            class: "cvh-badge-item",
+            "data-badge": k,
+            "data-state": badgeStates[k]
+          },
+          say2(`card.badge.${k}`),
+          " ",
+          say2(`trust.state.${badgeStates[k]}`)
+        )
+      )
+    ) : null;
+    const pills = ["passed", "reported", "not-checked", "failed"].flatMap((st) => {
+      const n = trustRows.filter((r2) => r2.state === st).length;
+      return n === 0 ? [] : [
+        el13(
+          "li",
+          { class: "cvh-pill", "data-state": st },
+          say2(`trust.pill.${st}`, { n: String(n) })
+        )
+      ];
+    });
+    const records = [
+      ...node !== void 0 ? [proof("proof.node", node)] : [],
+      ...shown2.map(
+        (x) => x.kind === "checkpoint" ? proof("proof.checkpoint", x.anchor) : proof("proof.record", x.record)
+      )
+    ];
+    const trust = trustRows.length === 0 && records.length === 0 ? null : el13(
+      "section",
+      {
+        class: "cvh-trust-block",
+        "data-section": "trust",
+        "data-history": "checked"
+      },
+      el13("h2", null, say2("card.trust.heading")),
+      drawRows && lockChecked ? el13(
+        "p",
+        null,
+        el13("strong", null, say2("seal.title")),
+        " ",
+        say2(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals")
+      ) : null,
+      pills.length > 0 ? el13("ul", { class: "cvh-pills" }, ...pills) : null,
       el13(
         "ul",
-        null,
-        ...checks.map(
-          (c) => el13(
+        { class: "cvh-trust-rows" },
+        ...trustRows.map(
+          (r2) => el13(
             "li",
-            { class: "cvh-check", "data-status": c.status },
-            c.unregistered ? say2("check.line.unregistered", {
-              status: say2(`status.${c.status}`),
-              name: say2(`check.${c.id}`),
-              n: String(c.unregistered.n),
-              at: minuteOf(c.unregistered.at)
-            }) : say2("check.line", {
-              status: say2(`status.${c.status}`),
-              name: say2(`check.${c.id}`)
-            })
+            {
+              // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
+              // read from the rows' slots and are not checks of the input.
+              class: r2.status === void 0 ? "cvh-badge-row" : "cvh-check",
+              ...r2.status !== void 0 ? { "data-status": r2.status } : {},
+              "data-trust-row": r2.id,
+              "data-state": r2.state,
+              "data-by": r2.by
+            },
+            r2.text
           )
         )
       ),
-      // The "ran" sentence only when a check passed or failed; all not-run says nothing it does not already.
+      // What this page itself ran, for the page checks (V12). Markup only: nothing a reader sees.
+      drawnWhere === "page" ? el13(
+        "ul",
+        { "data-checks": "page", hidden: "" },
+        ...[
+          ...checks.filter((c) => c.status !== "not_run").map((c) => c.id),
+          // A badge this page read from its own checks and rows is something it ran (V12).
+          ...trustRows.filter(
+            (r2) => r2.status === void 0 && r2.id !== "signed" && r2.state === "passed"
+          ).map((r2) => r2.id)
+        ].map((id) => el13("li", { "data-check": id }))
+      ) : null,
       checks.some((c) => c.status === "pass" || c.status === "fail") ? el13(
         "p",
         { class: "cvh-note" },
@@ -35133,8 +35208,23 @@ ${pad.repeat(depth)}`;
           at: minuteOf(built),
           by: checkedBy
         })
-      ) : null
+      ) : null,
+      directory !== void 0 ? el13(
+        "p",
+        { class: "cvh-note", "data-history": "directory" },
+        say2("seal.directory", { directory })
+      ) : null,
+      ...records
     );
+    const closing = outcome === "answered" && !failed3 && drawRows ? el13(
+      "p",
+      { class: "cvh-closing", "data-history": "closing" },
+      say2(
+        `closing.${kind === "checkpoint" ? "checkpoints" : "deals"}${lockChecked ? "" : ".unchecked"}`
+      ),
+      " ",
+      say2("closing.at", { at: minuteOf(built) })
+    ) : null;
     const tree = el13(
       "section",
       {
@@ -35145,8 +35235,20 @@ ${pad.repeat(depth)}`;
         "data-verdict": failed3 ? "failed" : allPass ? "pass" : "unchecked"
       },
       header,
-      el13("div", { class: "cvh-main" }, hero, chips, rowList, periodBlock),
-      el13("div", { class: "cvh-side" }, callout, shares, seal, panel)
+      asOfBar,
+      el13(
+        "div",
+        { class: "cvh-main cvh-wide" },
+        hero,
+        tiles,
+        callout,
+        badges,
+        rowList,
+        periodBlock,
+        shares,
+        trust,
+        closing
+      )
     );
     return { ok: true, tree };
   }
@@ -35226,6 +35328,7 @@ ${pad.repeat(depth)}`;
 .cvh-button{display:inline-block;border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;background:#e7ecfb;color:#1f3c94}
 .cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#fff;border:1px solid var(--cvh-line);border-radius:16px;padding:14px 16px}
 .cvh-card .cvh-hero-line{font-size:24px;line-height:1.25}.cvh-card .cvh-row{border-radius:12px}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:#d97a1e;border-width:2px}
+.cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:13px}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:14px}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:14px}
 .cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
@@ -35275,7 +35378,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "f1c9afbeaaf178d9f4fda07ec8288164f25f1817411e88232bccc80237228b94"
+        "f0c9ae183b2a4c2c56b21f5327dad92b2a7e0d224733fbdbc59584b3f6a6adb9"
       ]
     }
   });

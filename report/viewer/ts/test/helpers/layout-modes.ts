@@ -149,6 +149,7 @@ const HISTORY_STATE_SENTENCE: Record<string, RegExp> = {
   "goose-no-checkpoints": /No checkpoints yet/u,
   "mesh-refused": /declined to answer/u,
   "mesh-chain-fails": /didn't verify/u,
+  "mesh-row-signature-fails": /didn't verify/u,
   "mesh-unreadable": /could not read the answer/u,
 };
 

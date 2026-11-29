@@ -215,29 +215,39 @@ members in `v0`; a change of meaning is `v1`.
 
 ## 4. The anatomy, and its words
 
-| Part | Checkpoint page (mesh, Goose) | Deal page (Muse) |
+| Part | Checkpoint page (mesh, Goose, saved Evidence page) | Deal page (Muse) |
 | --- | --- | --- |
-| Header | "History · <holder>" · scope · audience badge | "Your History" (owner) or "History · Shared by <name>" · audience badge |
-| Hero | one line: "2 checkpoints · 127 entries · last cut 18:07 UTC · every checkpoint signature checks" | "<n> deals" and "newest first" |
-| Chips | signatures (all check / n don't verify / not checked here) · witness (time-stamped / not checked here) · started <date> | recorded · time-stamped count · not checked here |
-| Rows | cut time to the minute, entries, 🔏 anchor; the two slots | asked, outcome and money, opened, last step, 🔏 record; the stamp row |
-| Callout | "What this does not show" | "What this does not show" |
+| Header | "History · <holder>" · scope · "🔒 Your private copy", "Copy made for <who>" or what the node gives anyone | "Your History" (owner) or "History · Shared by <name>" · the same tag |
+| As-of bar | "Your copy as of <time> · A newer copy may show more." ("This copy as of" when it is not the owner's) | the same |
+| Hero | the seal and one headline: "2 checkpoints · 127 entries · last cut 18:07 UTC · every checkpoint signature checks" | the seal, "<n> deals" and "newest first" |
+| Tiles | Checkpoints · Entries in the log · Last checkpoint · Time-stamped (k of n) | Deals · Time-stamped · Countersigned |
+| Callout | "What this does not show" (the one amber callout) | the same |
+| Badges | Both sides signed · Witnessed · Countersigned, each with its state | the same |
+| Rows | cut time to the minute, entries; the three stamps; no proof inside a row | asked, outcome and money, opened, last step; the stamp row |
 | Block | "What this node shares" (section 5) | none |
-| Seal | "Locked as it happened", the second-signature slot | the same |
-| Panel | "How this was checked": every check, checked and not checked | the same |
+| Trust | "How you can trust this history": summary pills, one row per check and per badge (the list the badges read), then the records (node key, checkpoint anchors) | the same, with record ids |
+| Closing | what the page proves and does not; the positive half only when the log checks ran | the same |
+
+A check state reads `✓ passed` only when the page ran the check in the reader's
+browser (the row says `by page` and the page lists it), `◐ reported, not checked
+here` when the builder ran it, `○ not checked here` and `✗ failed`. "Both sides
+signed" is about an agreement's two signatures; a checkpoint or deal-row page
+does not hold the agreement, so the badge is always `○ not checked here` here.
+Witnessed and Countersigned read the rows' slots and their check together.
+Hexadecimal ids, keys and commands appear only in the trust section (#556 V5).
 
 The hero's verdict is one verdict for the page ([203] kill list), from
 every log check and every row: any `fail` of a check other than `witness`
 and `second_signature`, or of a row's `signature`, reads "This history
 didn't verify", and the page then draws none of its rows or counts, as the
-mesh page does today, but keeps "How this was checked", so the reader sees
+mesh page does today, but keeps the trust section, so the reader sees
 which check failed. A failed `witness` or `second_signature` (a check, or a
 row's slot) is drawn in its chip or that row's slot only, so one deal's
 failed stamp never hides the others; "every checkpoint signature checks" needs
 every row `pass` and every check that ran `pass` ("every signature
 checks, including the answer's own, by the node's published key" needs `envelope_signature`
 and `key_is_node` to pass as well), and names the checks that
-did not run under "How this was checked"; otherwise "signatures not checked
+did not run in the trust section; otherwise "signatures not checked
 here". **No rows** has its own hero, never a vacuous pass: "No checkpoints
 yet" (`answered`, no rows), "The node declined to answer" (`refused`, with
 its reason), "This page could
@@ -262,13 +272,16 @@ is "Witnessed" (#481).
 
 **Product overlay.** Product words stay with the product. A `product` caller
 passes an overlay pack, keyed to the view's closed key set: Muse keeps its
-overlay in actionstate-muse ("Countersigned by", "ask Muse to send it for a
-second signature", "Not a rating"). The view checks it like any input: an
+overlay in actionstate-muse ("ask Muse to send it to be countersigned", "Not a
+rating"; the vector's overlay carries these, and #556 retired "second
+signature" from every History page). The view checks it like any input: an
 unknown key or a placeholder the base entry does not have is refused, so an
 overlay changes words, never what fills. The neutral entries are the ones
 the mesh console needs inside its banned terms ([guide] §18,
-`banned-terms.ts`): "Second signature: none yet", no product name, and "this
-is not a judgment of the node". A test draws every vector with `surface:
+`banned-terms.ts`): no product name, and "this is not a judgment of the node".
+The Countersigned badge, tile and stamp are the one exception to the banned
+stem "countersign": they are Steven's words on every History page (#556
+Words), and the test strips exactly that word before it looks for the stem. A test draws every vector with `surface:
 neutral` and fails on any banned term, including inside other words, and
 the T8 History word gate (`docs/design/history-card.md`) runs over every
 vector, as it holds Muse's History text today.

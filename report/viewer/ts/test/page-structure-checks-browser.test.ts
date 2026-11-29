@@ -62,41 +62,11 @@ const H1_CARDS = [
   "small-and-zero-shared",
   "two-currencies-own",
 ];
-// H1 (#556): the History card's pages carry the contract markup, so structure, badge, word, offline and verifier
-// checks have something to look at on every one of them. V9 applies where the page marks a headline count.
-const REQUIRES: Record<string, readonly string[]> = Object.fromEntries(
-  H1_CARDS.map((n) => [
-    `History card / ${n}`,
-    ["V2", "V5", "V6", "V7", "V11", "V12"].concat(
-      ["person-own", "node-own"].includes(n) ? ["V9"] : [],
-    ),
-  ]),
-);
-
-/**
- * Per page that is a shared copy, strings its bytes must not carry, each
- * present in the keep copy of the same deal (asserted below). A template PR
- * adds its shared pages (counterparty, adjudicator, the shareable card).
- */
-const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
-  // H1: the shareable card carries counts only; its holder's deal ids stay in the holder's own copy.
-  "History card / person-shared": {
-    keep: "History card / person-own",
-    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
-  },
-  "History card / node-shared": {
-    keep: "History card / node-own",
-    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
-  },
-};
-
-const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
-/**
- * The History view's wording file labels the seal row "Second signature"
- * (ts/src/wording/history-view.en.json, seal.second.label); #556 words it
- * "Both sides signed". The H1 and H2 template PRs remove these entries.
- */
-const SECOND_SIGNATURE_CASES = [
+// H2 (#556): the node, Goose and saved Evidence pages carry the same contract markup. A page that draws no rows (an
+// empty, refused, unreadable or failed answer) has no badges. V12 is not required: every row these complete pages
+// draw is the builder's, so reads "reported", never "passed" (the unit tests in history-view.test.ts hold that a
+// scripted page that ran its checks says "passed, by the page" and lists what it ran).
+const H2_PAGES = [
   "goose-advertised-policy",
   "goose-no-checkpoints",
   "goose-policy-empty-stranger-safe",
@@ -116,10 +86,57 @@ const SECOND_SIGNATURE_CASES = [
   "mesh-unreadable",
   "mesh-witness-last-unregistered",
   "mesh-witnessed",
-  "muse-empty",
-  "muse-owner",
-  "muse-picked-shared",
 ];
+const H2_NO_ROWS = new Set([
+  "goose-no-checkpoints",
+  "mesh-chain-fails",
+  "mesh-no-checkpoints",
+  "mesh-refused",
+  "mesh-row-signature-fails",
+  "mesh-unreadable",
+]);
+const H2_REQUIRES = (n: string): string[] => [
+  "V2",
+  "V5",
+  "V7",
+  "V11",
+  ...(H2_NO_ROWS.has(n) ? [] : ["V6"]),
+];
+// H1 (#556): the History card's pages carry the contract markup, so structure, badge, word, offline and verifier
+// checks have something to look at on every one of them. V9 applies where the page marks a headline count.
+const REQUIRES: Record<string, readonly string[]> = Object.fromEntries([
+  ...H2_PAGES.flatMap((n) =>
+    ["historyViewDocument", "historyViewHtml"].map((entry) => [
+      `${entry} / ${n}`,
+      H2_REQUIRES(n),
+    ]),
+  ),
+  ...H1_CARDS.map((n) => [
+    `History card / ${n}`,
+    ["V2", "V5", "V6", "V7", "V11", "V12"].concat(
+      ["person-own", "node-own"].includes(n) ? ["V9"] : [],
+    ),
+  ]),
+]);
+
+/**
+ * Per page that is a shared copy, strings its bytes must not carry, each
+ * present in the keep copy of the same deal (asserted below). A template PR
+ * adds its shared pages (counterparty, adjudicator, the shareable card).
+ */
+const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
+  // H1: the shareable card carries counts only; its holder's deal ids stay in the holder's own copy.
+  "History card / person-shared": {
+    keep: "History card / person-own",
+    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
+  },
+  "History card / node-shared": {
+    keep: "History card / node-own",
+    strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
+  },
+};
+
+const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /**
  * The contract report's request rows open each claim inside the row (two
  * levels in a row; V2 allows one). The C step of #556 (contract report)
@@ -144,13 +161,6 @@ const NESTED_CLAIMS: Record<string, readonly string[]> = {
 
 /** What today's pages break, per page and violation id (one entry per occurrence). */
 const KNOWN: { page: string; violation: string; issue: string }[] = [
-  ...SECOND_SIGNATURE_CASES.flatMap((c) =>
-    ["historyViewDocument", "historyViewHtml"].map((entry) => ({
-      page: `${entry} / ${c}`,
-      violation: 'V7:"Second signature"',
-      issue: ISSUE,
-    })),
-  ),
   ...Object.entries(NESTED_CLAIMS).flatMap(([page, claims]) =>
     claims.map((c) => ({
       page,

@@ -157,6 +157,8 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:Oct 20, 2026, 15:48 UTC":
     "#556 step 4 (H1 History)",
+  "H1 muse-owner|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
+    "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:d Oct 20, 2026, 15:40 UTC":
@@ -174,8 +176,6 @@ export const KNOWN: Record<string, string> = {
   "H1 muse-owner|393|V8-private-not-local-named:p Oct 25, 2026, 08:05 UTC":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
-    "#556 step 4 (H1 History)",
-  "H1 muse-owner|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|1440|V8-private-not-local-named:d Oct 20, 2026, 15:40 UTC":
     "#556 step 4 (H1 History)",
@@ -195,11 +195,7 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 muse-empty|393|V1-missing:outcome": "#556 step 4 (H1 History)",
   "H1 muse-empty|393|V1-missing:count": "#556 step 4 (H1 History)",
-  "H1 muse-empty|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
-    "#556 step 4 (H1 History)",
   "H1 muse-empty|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
-    "#556 step 4 (H1 History)",
-  "H1 muse-empty|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H1 History)",
   "H1 muse-empty|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
     "#556 step 4 (H1 History)",
@@ -343,11 +339,6 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 card-yours-v1|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H1 History)",
-  // #556 step 5 (H2 History)
-  "H2 mesh-row-signature-fails|393|V1-missing:last-checkpoint-time":
-    "#556 step 5 (H2 History)",
-  "H2 mesh-row-signature-fails|393|V1-missing:count":
-    "#556 step 5 (H2 History)",
   // #556 step 6 (C report)
   "C result-generic|393|V1-offscreen:headline": "#556 step 6 (C report)",
   "C result-generic-claim-not-carried|393|V1-offscreen:headline":

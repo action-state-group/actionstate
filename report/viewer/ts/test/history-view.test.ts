@@ -39,6 +39,28 @@ function textOf(html: string): string {
   return div.textContent ?? "";
 }
 
+/**
+ * Sherlock2's condition (#556, #608): only the past tense "Countersigned" / "COUNTERSIGNED" is exempt from the
+ * banned stem "countersign" on a neutral page. A noun, a verb form or a product reference stays banned.
+ */
+const COUNTERSIGNED = /countersigned/gu;
+
+describe("the Countersigned exemption", () => {
+  it("strips the past tense and nothing else of the stem", () => {
+    const left = (t: string): string =>
+      t.toLowerCase().replace(COUNTERSIGNED, "");
+    expect(left("Countersigned")).not.toContain("countersign");
+    expect(left("COUNTERSIGNED")).not.toContain("countersign");
+    for (const t of [
+      "the countersign step",
+      "Countersigning",
+      "a countersigner",
+      "ask Muse to countersign",
+    ])
+      expect(left(t), t).toContain("countersign");
+  });
+});
+
 describe("the History view's vectors", () => {
   if (write) mkdirSync(goldens, { recursive: true });
   for (const [name, input] of Object.entries(vectors.cases)) {
@@ -74,8 +96,18 @@ describe("the History view's vectors", () => {
       // Only the "how this was checked" sentence may differ: a static page
       // never says its checks ran in the browser (#530).
       const provenance = /<p class="cvh-note">These checks [^<]*<\/p>/u;
-      expect(container.innerHTML.replace(provenance, "")).toBe(
-        historyViewHtml(input, overlayFor(name)).replace(provenance, ""),
+      // The scripted page's checks ran here, so its rows read "passed, by the page" where the static page's read
+      // "reported", and it lists what it ran (#556 V12). Everything else is the same.
+      const ranHere = (html: string): string =>
+        html
+          .replace(provenance, "")
+          .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
+          .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
+          .replace(/data-by="[^"]*"/gu, 'data-by="who"')
+          .replace(/✓ passed|◐ reported, not checked here/gu, "ran")
+          .replace(/<li class="cvh-pill"[^>]*>[^<]*<\/li>/gu, "");
+      expect(ranHere(container.innerHTML)).toBe(
+        ranHere(historyViewHtml(input, overlayFor(name))),
       );
     });
 
@@ -87,7 +119,11 @@ describe("the History view's vectors", () => {
           /<p class="cvh-row-item">[^<]*<\/p>/gu,
           "",
         ),
-      ).toLowerCase();
+      )
+        .toLowerCase()
+        // The Countersigned badge, tile and stamp are Steven's words on every History page (#556 Words), as on the
+        // card page; any other use of the stem is still banned below.
+        .replace(COUNTERSIGNED, "");
       const card = "machine" in input;
       // T8 (tests/testdata/history/t8-banned.json): no deal status phrase, no similarity claim.
       const t8 = JSON.parse(
@@ -137,6 +173,9 @@ describe("the view's own pack", () => {
         ([k]) =>
           !k.startsWith("card.stamp.countersigned") &&
           k !== "card.badge.countersigned" &&
+          k !== "stamp.second" &&
+          k !== "tile.countersigned" &&
+          k !== "trust.badge.countersigned" &&
           k !== "card.proof.badge.countersigned",
       )
       .map(([, v]) => v)
@@ -177,18 +216,20 @@ describe("the witness check names the unregistered checkpoint (capsule-viewer#36
     clone(vectors.cases["mesh-witness-last-unregistered"] as Json);
   const html = (input: Json): string => historyViewHtml(input);
 
-  it("the chip's missing checkpoint and the list's number are the same one", () => {
+  it("the badge's missing checkpoint and the list's number are the same one", () => {
     const input = witnessed();
     const rows = input["rows"] as { cut_at: string; witness: Json }[];
     const text = textOf(html(input));
-    expect(text).toContain("Time-stamped: 2 of 3");
+    expect(text).toContain(
+      "Witnessed: 2 of 3 rows carry the witness's time stamp.",
+    );
     // The one row whose slot is not filled is row 3, and the list says 3 with that row's own cut time.
     const open = rows.map((r, i) =>
       r.witness["state"] === "passed" ? 0 : i + 1,
     );
     expect(open.filter((n) => n > 0)).toEqual([3]);
     expect(text).toContain(
-      "Not checked here: A witness time-stamped these records. Checkpoint 3 (cut Nov 3, 2026, 18:07 UTC) is not registered with the witness yet.",
+      "○ not checked here: A witness time-stamped these records. Checkpoint 3 (cut Nov 3, 2026, 18:07 UTC) is not registered with the witness yet.",
     );
     expect(rows[2]?.cut_at).toBe("2026-11-03T18:07:12Z");
   });
@@ -207,7 +248,7 @@ describe("the witness check names the unregistered checkpoint (capsule-viewer#36
     if (witness) witness.values = {};
     const text = textOf(html(input));
     expect(text).toContain(
-      "Not checked here: A witness time-stamped these records",
+      "○ not checked here: A witness time-stamped these records",
     );
     expect(text).not.toContain("is not registered with the witness yet");
   });
@@ -423,48 +464,56 @@ describe("the stand-in's round 1 (PR 249)", () => {
     expect(p.textContent).not.toContain("These checks");
   });
 
-  it("a failed witness check shows in its chip", () => {
+  it("a failed witness check shows in its badge and its trust row", () => {
     const m = clone(vectors.cases["mesh-witnessed"]) as Json;
     (m["checks"] as Json[]).push({ id: "witness", status: "fail" });
+    const badge = page(m).querySelector('[data-badge="witnessed"]');
+    expect(badge?.getAttribute("data-state")).toBe("failed");
+    expect(badge?.textContent).toContain("✗ failed");
     expect(
-      page(m).querySelector('[data-history="chips"]')?.textContent,
-    ).toContain("Time stamps didn't verify");
+      page(m)
+        .querySelector('[data-trust-row="witnessed"]')
+        ?.getAttribute("data-state"),
+    ).toBe("failed");
   });
 
-  it("always draws the seal with its second-signature slot", () => {
+  it("a page with no rows draws no badges or tiles, and its trust section is still there", () => {
     for (const name of [
       "muse-empty",
       "mesh-refused",
       "goose-no-checkpoints",
+      "mesh-no-checkpoints",
       "mesh-chain-fails",
-    ])
-      expect(
-        page(vectors.cases[name], overlayFor(name)).querySelector(
-          ".cvh-seal-slot",
-        ),
-        name,
-      ).not.toBeNull();
-    // With no rows drawn, the seal holds only its slot: no locking line.
-    for (const name of [
-      "muse-empty",
-      "mesh-refused",
-      "mesh-chain-fails",
-      "mesh-row-signature-fails",
-    ])
-      expect(
-        page(vectors.cases[name], overlayFor(name)).querySelector(".cvh-seal")
-          ?.textContent,
-        name,
-      ).not.toMatch(/did not check|Locked as it happened/u);
-    expect(
-      page(vectors.cases["mesh-chain-fails"])
-        .querySelector(".cvh-seal-slot")
-        ?.getAttribute("data-state"),
-    ).toBe("not_checked");
+    ]) {
+      const p = page(vectors.cases[name], overlayFor(name));
+      expect(p.querySelector('[data-history="badges"]'), name).toBeNull();
+      expect(p.querySelector('[data-history="tiles"]'), name).toBeNull();
+      expect(p.textContent, name).not.toMatch(/Locked as it happened/u);
+    }
   });
 
-  it("the seal's second-signature slot gives its scope when rows differ", () => {
-    const slotText = (states: string[], checkFails = true): string => {
+  it("Both sides signed is never anything but not checked on a node or exchange page", () => {
+    // A checkpoint list does not hold the agreement, so no check list can fill the badge (#556, plan review).
+    for (const name of [
+      "mesh-every-signature",
+      "mesh-witnessed",
+      "goose-advertised-policy",
+      "muse-owner",
+    ]) {
+      const p = page(vectors.cases[name], overlayFor(name));
+      const badge = p.querySelector('[data-badge="signed"]');
+      expect(badge?.getAttribute("data-state"), name).toBe("not-checked");
+      expect(
+        p
+          .querySelector('[data-trust-row="signed"]')
+          ?.getAttribute("data-state"),
+        name,
+      ).toBe("not-checked");
+    }
+  });
+
+  it("the Countersigned badge reads the rows and the check, and its trust row says the same", () => {
+    const state = (states: string[], checkFails: boolean): string => {
       const m = clone(vectors.cases["muse-owner"]) as Json;
       (m["rows"] as Json[]).forEach((r, i) => {
         r["second_signature"] =
@@ -472,33 +521,31 @@ describe("the stand-in's round 1 (PR 249)", () => {
             ? { state: "passed", by: "Ada", at: "2026-10-23T11:00:00Z" }
             : { state: states[i] };
       });
-      const checks = m["checks"] as Json[];
-      checks[2]!["status"] = checkFails ? "fail" : "pass";
-      return (
-        page(m, overlayFor("muse-owner")).querySelector(".cvh-seal-slot")
-          ?.textContent ?? ""
-      );
+      (m["checks"] as Json[])[2]!["status"] = checkFails ? "fail" : "pass";
+      const p = page(m, overlayFor("muse-owner"));
+      const badge = p
+        .querySelector('[data-badge="countersigned"]')
+        ?.getAttribute("data-state");
+      expect(
+        p
+          .querySelector('[data-trust-row="countersigned"]')
+          ?.getAttribute("data-state"),
+      ).toBe(badge);
+      return badge ?? "";
     };
-    // Rows nobody countersigned are not counted.
-    expect(slotText(["none", "passed", "failed"])).toContain(
-      "1 of 2 didn't verify; see each row",
-    );
-    expect(slotText(["failed", "passed", "failed"])).toContain(
-      "2 of 3 didn't verify; see each row",
-    );
-    expect(slotText(["failed", "failed", "failed"])).toContain("Didn't verify");
-    expect(slotText(["none", "none", "failed"])).toContain("Didn't verify");
-    expect(slotText(["none", "passed", "passed"])).not.toContain(
-      "didn't verify;",
-    );
-    // The check failed, but no row did.
-    expect(slotText(["none", "passed", "passed"])).toContain("Didn't verify");
+    expect(state(["none", "passed", "failed"], false)).toBe("failed");
+    expect(state(["passed", "passed", "passed"], true)).toBe("failed");
+    // Every row countersigned and the check passed: reported by the builder, never "passed" on a static page.
+    expect(state(["passed", "passed", "passed"], false)).toBe("reported");
+    expect(state(["none", "passed", "passed"], false)).toBe("not-checked");
   });
 
-  it("shows the node's full key id behind its chip", () => {
+  it("shows the node's full key id in the trust section", () => {
     const m = mesh();
     const node = (m["holder"] as Json)["node"] as string;
-    expect(page(m).querySelector("header code")?.textContent).toBe(node);
+    expect(
+      page(m).querySelector('[data-section="trust"] code')?.textContent,
+    ).toBe(node);
   });
 
   it("keeps a reason's $ sequences as written", () => {
@@ -568,18 +615,19 @@ describe("the page verdict", () => {
     return container;
   };
 
-  it("a failed log check draws no rows or counts, and keeps the panel open", () => {
+  it("a failed log check draws no rows or counts, and shows the failed check in the trust section", () => {
     const page = drawn(vectors.cases["mesh-chain-fails"]);
     expect(page.querySelector('[data-history="rows"]')).toBeNull();
-    expect(page.querySelector('[data-history="chips"]')).toBeNull();
+    expect(page.querySelector('[data-history="badges"]')).toBeNull();
+    expect(page.querySelector('[data-history="tiles"]')).toBeNull();
     expect(page.querySelector('[data-history="hero"]')?.textContent).toBe(
       "This history didn't verify, so this page shows none of it.",
     );
-    const panel = page.querySelector('[data-history="checked"]');
-    expect(panel?.hasAttribute("open")).toBe(true);
-    expect(panel?.querySelector('[data-status="fail"]')?.textContent).toContain(
-      "Each checkpoint names the one before",
-    );
+    const panel = page.querySelector('[data-section="trust"]');
+    expect(
+      panel?.querySelector('[data-trust-row][data-state="failed"]')
+        ?.textContent,
+    ).toContain("Each checkpoint names the one before");
   });
 
   it("a failed stamp stays in its row, and every deal is still drawn", () => {
@@ -902,5 +950,132 @@ describe("the card page's check box stays on the card page (issue 516)", () => {
     expect(s.paddingTop).toBe("10px");
     expect(s.marginTop).toBe("12px");
     host.remove();
+  });
+});
+
+describe("a scripted page that ran its checks says so, a static one never does (#556 V12)", () => {
+  const input = vectors.cases["mesh-service-history"] as Json;
+  // Every row witnessed and countersigned, and the checks behind both passed: both badges can read "passed".
+  const bothPassed = (): Json => {
+    const m = clone(vectors.cases["mesh-witnessed"]) as Json;
+    m["checked"] = { where: "page", by: "this page" };
+    (m["rows"] as Json[]).forEach((r) => {
+      r["witness"] = {
+        state: "passed",
+        by: "Witness",
+        at: "2026-11-03T18:08:00Z",
+      };
+      r["second_signature"] = {
+        state: "passed",
+        by: "Ada",
+        at: "2026-11-03T18:08:00Z",
+      };
+    });
+    const checks = (m["checks"] as Json[]).filter(
+      (c) => c["id"] !== "witness" && c["id"] !== "second_signature",
+    );
+    checks.push(
+      { id: "witness", status: "pass" },
+      { id: "second_signature", status: "pass" },
+    );
+    m["checks"] = checks;
+    return m;
+  };
+
+  it("passed, by the page, and every passed row is in the list of what the page ran", () => {
+    const container = document.createElement("div");
+    expect(renderHistoryView(bothPassed(), container)).toBe(true);
+    const ran = [
+      ...container.querySelectorAll('ul[data-checks="page"] > li'),
+    ].map((li) => li.getAttribute("data-check"));
+    const passed = [
+      ...container.querySelectorAll('[data-trust-row][data-state="passed"]'),
+    ];
+    expect(passed.length).toBeGreaterThan(0);
+    for (const r of passed) {
+      expect(r.getAttribute("data-by")).toBe("page");
+      expect(ran).toContain(r.getAttribute("data-trust-row"));
+    }
+    for (const id of ["witnessed", "countersigned"]) {
+      expect(
+        container
+          .querySelector(`[data-badge="${id}"]`)
+          ?.getAttribute("data-state"),
+      ).toBe("passed");
+      expect(ran).toContain(id);
+    }
+  });
+
+  it("the static page says reported, never passed", () => {
+    const div = document.createElement("div");
+    div.innerHTML = historyViewHtml(bothPassed());
+    const passedRow =
+      '[data-trust-row][data-state="passed"], [data-badge][data-state="passed"]';
+    expect(div.querySelector(passedRow)).toBeNull();
+    expect(div.querySelector('ul[data-checks="page"]')).toBeNull();
+    expect(
+      div.querySelector('[data-badge="witnessed"]')?.getAttribute("data-state"),
+    ).toBe("reported");
+    // The same input and the mesh vector draw their checks as reported too.
+    div.innerHTML = historyViewHtml(input);
+    expect(div.querySelector(passedRow)).toBeNull();
+    expect(
+      div.querySelector('[data-trust-row][data-state="reported"]'),
+    ).not.toBeNull();
+  });
+});
+
+describe("the trust rows and the closing line say only what ran (#556 H2)", () => {
+  const page = (input: unknown, ov?: unknown): Element => {
+    const d = document.createElement("div");
+    d.innerHTML = historyViewHtml(input, ov);
+    return d;
+  };
+  const closing = (m: Json): string | null =>
+    page(m).querySelector('[data-history="closing"]')?.textContent ?? null;
+
+  it("a badge's trust row shows the state its badge shows, in its text", () => {
+    const p = page(vectors.cases["muse-owner"], overlayFor("muse-owner"));
+    for (const id of ["signed", "witnessed", "countersigned"]) {
+      const row = p.querySelector(`[data-trust-row="${id}"]`);
+      const label: Record<string, string> = {
+        passed: "✓ passed",
+        reported: "◐ reported, not checked here",
+        "not-checked": "○ not checked here",
+        failed: "✗ failed",
+      };
+      const state = row?.getAttribute("data-state") ?? "";
+      expect(row?.textContent, id).toContain(label[state]);
+    }
+  });
+
+  it("the closing line claims the log was kept only when its checks ran", () => {
+    const m = clone(vectors.cases["mesh-witnessed"]) as Json;
+    expect(closing(m)).toContain("only grew");
+    (m["checks"] as Json[]).forEach((c) => {
+      if (c["id"] === "consistency") c["status"] = "not_run";
+    });
+    expect(closing(m)).toContain("could not check");
+    expect(closing(m)).not.toContain("only grew");
+  });
+
+  it("a deal page's closing line needs the deal report check", () => {
+    const m = clone(vectors.cases["muse-owner"]) as Json;
+    expect(
+      page(m, overlayFor("muse-owner")).querySelector(
+        '[data-history="closing"]',
+      )?.textContent,
+    ).toContain("no saved step changed");
+    m["checks"] = [{ id: "deal_report", status: "not_run" }];
+    expect(
+      page(m, overlayFor("muse-owner")).querySelector(
+        '[data-history="closing"]',
+      )?.textContent,
+    ).toContain("could not check");
+  });
+
+  it("a page with no rows has no closing line", () => {
+    for (const name of ["mesh-no-checkpoints", "goose-no-checkpoints"])
+      expect(closing(vectors.cases[name] as Json), name).toBeNull();
   });
 });
