@@ -65,7 +65,7 @@ def test_a_card_read_stamps_at_most_once_in_the_interval(monkeypatch):
     for step in ("_offers", "_agreements", "_payments", "_statements", "_disputes", "_requests", "_rulings", "_named"):
         setattr(agent, step, lambda: None)
     h = object.__new__(server.HostedAgent)
-    h.agent, h.seller, h.last_card, h.card_now, h.last_stamp, h.deadline = agent, "alder", time.monotonic(), True, 0.0, float("inf")
+    h.agent, h.seller, h.last_card, h.card_now, h.last_stamp, h.deadline = agent, "alder", time.monotonic(), True, float("-inf"), float("inf")
     h.round()
     assert stamps == [True]  # the first card read stamps
     h.card_now = True
@@ -175,3 +175,18 @@ def test_a_witness_refusal_while_the_agent_is_built_is_raised_before_anything_is
         server.HostedAgent(tmp_path, "alder")
     assert "witness pending: alder: tick: checkpoint 9: witness_error: the witness refused it (HTTP 409)" in capsys.readouterr().out
     assert party_mod.Party.tick(None) == refusal  # the class is put back as it was
+
+
+def test_the_first_card_read_stamps_on_a_host_that_has_only_just_started(monkeypatch):
+    """time.monotonic() is the host's uptime: on a fresh machine it is under STAMP_EVERY_S, and a start value of 0 would then refuse the first stamp."""
+    from types import SimpleNamespace
+    stamps = []
+    agent = SimpleNamespace(republish=lambda now=False: stamps.append(now), failed=lambda *a: None, party=SimpleNamespace())
+    for step in ("_offers", "_agreements", "_payments", "_statements", "_disputes", "_requests", "_rulings", "_named"):
+        setattr(agent, step, lambda: None)
+    monkeypatch.setattr(server.time, "monotonic", lambda: 5.0)
+    h = object.__new__(server.HostedAgent)
+    h.agent, h.seller, h.card_now, h.deadline = agent, "alder", True, float("inf")
+    h.last_card = h.last_stamp = float("-inf")  # what HostedAgent.__init__ sets
+    h.round()
+    assert stamps == [True]

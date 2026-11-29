@@ -54,7 +54,7 @@ class HostedAgent:
         import flow
         import party as party_mod
 
-        self.seller, self.last_card, self.card_now, self.last_stamp = seller, 0.0, False, 0.0
+        self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
         self.refused = False  # the witness refused a checkpoint as not continuing its chain (409) during this round
         # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
         # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).

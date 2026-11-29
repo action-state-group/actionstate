@@ -451,3 +451,7 @@ against the live services.
   while it is built) and raised before the book is committed; the drain wait is 180 s and a test ties it to the code's own request bound. Codex
   also observed that a timeout does not terminate a container: the argument rests on the code's request deadline and exit (books.py), not on Cloud Run's
   timeout, and a stamp can only happen inside a request.
+- **Correction (run 46318518909):** the redeploy design assumed manual scaling 0 keeps a revision off. It does not: Cloud Run starts an instance at a traffic shift
+  (system log: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT`, alder-00004-pjm at 22:39:58Z, alder-00003-rf9 again at 22:40:36Z, both with the service at
+  manual count 0). The no-overlap argument still holds because the old revision is drained (180 s) before any shift, so the instance that starts is the new
+  revision's; but "scaling 0 means nothing runs" is not a guarantee, and a service left at 0 after a failed run can still answer.

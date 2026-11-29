@@ -118,7 +118,7 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 - Redeploy after a release ships (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
   the image is behind): rebuild (section 2), `gcloud run deploy SELLER --image $NEW ...` (state is in the bucket, so keys and
   base survive; guests' open deals continue because their books are bucket objects).
-- Kill switch if the bill climbs: `gcloud run services update SELLER --region us-central1 --scaling=0` on both services.
+- Kill switch if the bill climbs: `gcloud run services update SELLER --region us-central1 --scaling=0` on both services.  (a request then gets 503, but a revision change can still start one instance, see section 8)
 - Logs show request lines and the names and sizes of objects, never a key or a file's content.
 - Cost: DESIGN.md 6 (about 3.5 USD a month expected; the ceiling if both services were busy all month is about 137 USD, which is
   what the budget alert is for).
@@ -144,7 +144,7 @@ seed is not possible (the witness refuses checkpoints that do not continue its l
 4. Run the seed job again (section 3): a new key, a new chain, a new base.
 5. Run the redeploy workflow. It never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
    the new revision with no traffic, gives it all traffic while nothing runs, and only then restores `--scaling=auto` (so the first instance that
-   starts is the new revision's). The service is therefore OFF for about 3 minutes per seller during a run. If a run fails, the workflow leaves the
+   starts is the new revision's). The service is therefore OFF for about 3 minutes per seller during a run. Manual scaling 0 keeps requests from reaching an instance but does NOT keep a revision from starting one: Cloud Run starts an instance at a traffic shift anyway (seen in run 46318518909: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT` for alder-00004-pjm at 22:39:58Z, and for alder-00003-rf9 again at the rollback). That is why the order matters: the old revision is drained first, so the only instance that starts is the new revision's. A service at scaling 0 can therefore still answer `/health` 200 right after a rollback. If a run fails, the workflow leaves the
    service scaled to 0 on purpose (the old revision must not serve against the new base); rerun it, or switch it on by hand with
    `gcloud run services update SELLER --region us-central1 --scaling=auto` once you know which revision holds the traffic. By hand, follow the same
    order. Then the hand run (section 7).
