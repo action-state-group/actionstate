@@ -38,6 +38,10 @@ export const TAG_ATTRIBUTES = [
   "data-derive",
   "data-case",
   "data-where",
+  "data-witness-mention",
+  "data-witness-name",
+  "data-witness-own",
+  "data-witness-done",
   "data-utc-pair",
 ];
 

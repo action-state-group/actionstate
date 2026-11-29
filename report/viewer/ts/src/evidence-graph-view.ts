@@ -19,6 +19,7 @@ import {
   type BookWitness,
   type VerifierReading,
 } from "./verifier-report.js";
+import { RECEIPT_CORE } from "./receipt-core.generated.js";
 import {
   RECEIPT_PAGE_WORDS,
   RECEIPT_RECORD_PACK,
@@ -4026,42 +4027,58 @@ function localTime(at: string): string {
  */
 function bookWitnessLine(book: BookWitness): HTMLElement {
   const line = element("p");
+  // The witness's name where the line says it, as a mention: nameWitnesses
+  // decides once per page how each is said (#607).
+  const mention = (): HTMLElement => {
+    const name = book.witness as string;
+    const node = element("span", name);
+    node.dataset.witnessMention = "";
+    node.dataset.witnessName = name;
+    node.dataset.witnessOwn = book.own === true ? "true" : "false";
+    return node;
+  };
+  const fillNodes = (
+    key: string,
+    vars: Readonly<Record<string, string | number>>,
+    node: (mark: string) => Node | undefined,
+  ): void => {
+    // Each mark stands where the node it names goes; the rest is the pack's own text.
+    const text = receiptWord(key, vars);
+    for (const part of text.split(/(\u0000|\u0001)/u)) {
+      const made =
+        part === "\u0000" || part === "\u0001" ? node(part) : undefined;
+      line.append(made ?? part);
+    }
+  };
   if (book.status !== "verified") {
     const key =
       book.status === "failed"
         ? "rung.book_witness_failed"
         : "rung.book_witness_withheld";
-    line.textContent =
-      book.witness === undefined
-        ? receiptWord(key)
-        : receiptWord(
-            book.independent === false
-              ? `${key}_named_not_listed`
-              : `${key}_named`,
-            { witness: book.witness },
-          );
+    if (book.witness === undefined) line.textContent = receiptWord(key);
+    else
+      fillNodes(
+        book.independent === false ? `${key}_named_not_listed` : `${key}_named`,
+        { witness: "\u0001" },
+        () => mention(),
+      );
     line.dataset.bookWitness = book.status;
     if (book.witness !== undefined && book.independent === false)
       line.dataset.witnessListed = "not";
     return line;
   }
-  const mark = "\u0000";
-  const [before, ...after] = receiptWord(
+  const time = element("span", localTime(book.at));
+  time.dataset.time = book.at;
+  fillNodes(
     // The x-deal-v1 receipt says one zone (D1, ruled u660): no UTC clock beside the reader's own time.
     `${
       book.independent === false
         ? "rung.book_witnessed_not_listed"
         : "rung.book_witnessed"
     }${book.status === "verified" && book.r1 === true ? ".deal_v1" : ""}`,
-    {
-      witness: book.witness,
-      utc: utcClock(book.at),
-      at: mark,
-    },
-  ).split(mark);
-  const time = element("span", localTime(book.at));
-  time.dataset.time = book.at;
-  line.append(before ?? "", time, after.join(mark));
+    { witness: "\u0001", utc: utcClock(book.at), at: "\u0000" },
+    (mark) => (mark === "\u0000" ? time : mention()),
+  );
   line.dataset.bookWitness = "verified";
   if (book.independent === false) line.dataset.witnessListed = "not";
   return line;
@@ -4986,6 +5003,9 @@ async function renderVerifiedContext(
       : receipt,
   );
   if (coreSlot !== null) coreSlot.append(regions.core);
+  // The page is assembled: the one place that decides how the witness is
+  // named says it, first mention in full, later ones "the witness" (#607).
+  RECEIPT_CORE.nameWitnesses(root);
   // The banner says the same counts as the section it links to.
   const summary = root.querySelector<HTMLElement>("[data-verify-summary]");
   if (summary !== null) summary.textContent = checkedLine;

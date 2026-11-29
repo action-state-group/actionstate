@@ -60,6 +60,8 @@ export interface PageSnapshot {
   readonly headlineCount: number | null;
   /** A headline count element is there but its value is not a whole number. */
   readonly headlineCountInvalid: boolean;
+  /** The distinct witnesses the page names (`data-witness-mention`, #607): two or more are each said in full. */
+  readonly witnessNames: readonly string[];
   /** The file's text with every HTML entity decoded as a browser reads it, for V10. */
   readonly entityDecoded: string;
   /** `[data-row]` elements not marked sample. */
@@ -234,6 +236,13 @@ export function readSnapshot(
           },
     headlineCount: /^\d+$/u.test(countText) ? Number(countText) : null,
     headlineCountInvalid: count !== null && !/^\d+$/u.test(countText),
+    witnessNames: [
+      ...new Set(
+        q("[data-witness-mention]").map(
+          (e) => (e as HTMLElement).dataset.witnessName ?? "",
+        ),
+      ),
+    ],
     entityDecoded,
     countedRows: q("[data-row]:not([data-sample])").length,
     sampleRows: q("[data-row][data-sample]").map((e) => ({
@@ -332,11 +341,25 @@ const NEVER: readonly [string, RegExp][] = [
   ],
 ];
 
-/** V7: the "never" words are absent; "Sold" never heads a ruled deal; "Agreement: started" never heads a page. */
+/** Our own witness, as the pages name it (#556 Words, #607): its name, and the domain its first mention carries. */
+const WITNESS_NAME = /Action State['’]s witness/giu;
+const WITNESS_DOMAIN = /witness\.agentactioncapsule\.org/giu;
+
+/**
+ * V7: the "never" words are absent; "Sold" never heads a ruled deal; "Agreement: started" never heads a page; the
+ * witness is named once, in full, and then "the witness" (#607): its name and its domain each appear at most once.
+ */
 export const v7Words: Check = (s) => {
   const out = NEVER.filter(([, re]) => re.test(s.text)).map(
     ([name]) => `V7:"${name}"`,
   );
+  // A page naming two different witnesses says each in full every time, so only one witness is held to once.
+  if (s.witnessNames.length < 2) {
+    if ((s.text.match(WITNESS_NAME) ?? []).length > 1)
+      out.push('V7:"Action State\'s witness" said more than once');
+    if ((s.text.match(WITNESS_DOMAIN) ?? []).length > 1)
+      out.push("V7:the witness's domain said more than once");
+  }
   if (s.headline !== null) {
     if (/\bagreement:\s*started\b/iu.test(s.headline.text))
       out.push('V7:"Agreement: started" as the headline');

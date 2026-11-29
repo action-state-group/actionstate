@@ -9,6 +9,9 @@ export const RECEIPT_RECORD_PACK = {
 
 /** The receipt pack's lines the core draws on a receipt page, by key. */
 export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
+  "receipt_page.witness.domain": " (witness.agentactioncapsule.org)",
+  "receipt_page.witness.short": "the witness",
+  "receipt_page.witness.short_start": "The witness",
   "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
   "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
   "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",

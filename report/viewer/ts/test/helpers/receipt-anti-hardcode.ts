@@ -424,6 +424,8 @@ export function check<I = Inputs>(
           );
       } else if (!("el" in g) || g.el.getAttribute("data-ph") !== part.ph) {
         fail(`${key}: part ${i} is not the placeholder {${part.ph}}`, el);
+      } else if (g.el.hasAttribute("data-witness-mention")) {
+        checkMention(g.el, first);
       } else if (
         g.el.getAttribute("data-src") === null &&
         !(adapter && g.el.childNodes.length === 0)
@@ -433,6 +435,41 @@ export function check<I = Inputs>(
         // An empty placeholder under an adapter says nothing (a value the copy leaves out).
       } else visit(g.el, first);
     });
+  };
+
+  // The witness's name where the page says it (#607, receipt_core.js nameWitnesses): either the reported name as a
+  // value node, read from its source, with the witness's domain after it only when the directory marks it as ours;
+  // or, for a later mention, the pack's "the witness" ("The witness" opening a line), a pack word like any other.
+  const checkMention = (el: Element, first: boolean): void => {
+    const done = el.getAttribute("data-witness-done");
+    const kids = Array.from(el.childNodes);
+    if (done === "short") {
+      const text = el.textContent ?? "";
+      const short = words["receipt_page.witness.short"]!;
+      const start = words["receipt_page.witness.short_start"]!;
+      if (kids.length !== 1 || kids[0]!.nodeType !== 3)
+        return fail("a shortened witness mention is one text node", el);
+      if (text !== (first ? start : short) && text !== short && text !== start)
+        fail(`a shortened witness is ${JSON.stringify(text)}`, el);
+      return;
+    }
+    const value = kids[0];
+    if (
+      value === undefined ||
+      value.nodeType !== 1 ||
+      (value as Element).getAttribute("data-src") !== "field"
+    )
+      return fail("a witness mention's name is a value node", el);
+    visit(value);
+    const rest = kids.slice(1);
+    if (rest.length === 0) return;
+    if (
+      rest.length !== 1 ||
+      rest[0]!.nodeType !== 3 ||
+      rest[0]!.nodeValue !== words["receipt_page.witness.domain"] ||
+      el.getAttribute("data-witness-own") !== "true"
+    )
+      fail("a witness domain follows only the directory's own witness", el);
   };
 
   // A list: its items, each a marked node, between pack separators (deal.sep.*).

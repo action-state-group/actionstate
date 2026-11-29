@@ -165,8 +165,23 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 };
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
+/** The History cases whose page names the witness's domain more than once. */
+const WITNESS_DOMAIN_PAGES: readonly string[] = [
+  "mesh-witness-last-unregistered",
+];
+
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-const KNOWN: { page: string; violation: string; issue: string }[] = [];
+const KNOWN: { page: string; violation: string; issue: string }[] = [
+  // The History view names the witness's domain on each row; the History step of #556 (#608, and #607's "History follows
+  // in its own step") makes it once per page, and removes these entries.
+  ...WITNESS_DOMAIN_PAGES.flatMap((c) =>
+    ["historyViewDocument", "historyViewHtml"].map((entry) => ({
+      page: `${entry} / ${c}`,
+      violation: "V7:the witness's domain said more than once",
+      issue: "https://github.com/action-state-group/capsule-viewer/issues/607",
+    })),
+  ),
+];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(
@@ -406,6 +421,29 @@ describe.skipIf(executablePath === undefined)(
           synthetic('<h1 data-headline data-outcome="ruled not met">Sold</h1>'),
         );
         expect(ALL_CHECKS.V7!(sold)).toEqual(['V7:"Sold" beside a ruled deal']);
+        // The witness is named once, in full, then "the witness" (#607).
+        const named = await open(
+          synthetic(
+            "<p>Action State's witness (witness.agentactioncapsule.org) stamped it.</p><p>The witness checked it.</p>",
+          ),
+        );
+        expect(ALL_CHECKS.V7!(named)).toEqual([]);
+        const twice = await open(
+          synthetic(
+            "<p>Action State's witness (witness.agentactioncapsule.org) stamped it.</p><p>Action State's witness (witness.agentactioncapsule.org) checked it.</p>",
+          ),
+        );
+        expect(ALL_CHECKS.V7!(twice)).toEqual([
+          'V7:"Action State\'s witness" said more than once',
+          "V7:the witness's domain said more than once",
+        ]);
+        // Two different witnesses are each said in full every time, so neither is held to once.
+        const two = await open(
+          synthetic(
+            `<p><span data-witness-mention data-witness-name="Action State's witness">Action State's witness (witness.agentactioncapsule.org)</span> and <span data-witness-mention data-witness-name="Other">Other</span></p><p><span data-witness-mention data-witness-name="Action State's witness">Action State's witness (witness.agentactioncapsule.org)</span> again.</p>`,
+          ),
+        );
+        expect(ALL_CHECKS.V7!(two)).toEqual([]);
         // "Sold" for a deal that was not ruled is not this check's.
         expect(
           ALL_CHECKS.V7!(

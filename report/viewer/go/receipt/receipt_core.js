@@ -423,8 +423,11 @@
     var named = typeof got.witness === "string" && got.witness !== "" ? got.witness : null;
     if (got.status === "verified" && (named === null || !validUtcTime(got.at))) return null;
     var independent = named !== null && typeof got.independent === "boolean" ? got.independent : null;
-    if (got.status !== "verified") return { status: got.status, witness: named, independent: independent };
-    return { status: got.status, witness: named, at: got.at, independent: independent };
+    // Whether the reader's directory marks the named witness as its own (own_witness, carried from the row capsulectl
+    // selected, verifier-report.ts witnessedOf): the only thing that lets the page say the witness's domain (#607).
+    var ownMark = named !== null && got.own_witness === true;
+    if (got.status !== "verified") return { status: got.status, witness: named, independent: independent, own: ownMark };
+    return { status: got.status, witness: named, at: got.at, independent: independent, own: ownMark };
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -3256,8 +3259,11 @@
   // A placeholder's value: the node it is (marked with the placeholder's name), else a plain span around it, which
   // the anti-hardcode test refuses since nothing says where its text came from.
   function placeholderNode(d, name, value) {
-    var node = value !== null && typeof value === "object" && value.nodeType === 1 && !value.hasAttribute("data-ph")
-      ? value : d.el("span", {}, Array.isArray(value) ? value : [value === null || value === undefined ? "" : value]);
+    // A node a template places twice (a witness named in two sentences) is drawn once per place.
+    var placed = value !== null && typeof value === "object" && value.nodeType === 1 && value.parentNode !== null;
+    var node = placed ? value.cloneNode(true)
+      : value !== null && typeof value === "object" && value.nodeType === 1 && !value.hasAttribute("data-ph")
+        ? value : d.el("span", {}, Array.isArray(value) ? value : [value === null || value === undefined ? "" : value]);
     node.setAttribute("data-ph", name);
     return node;
   }
@@ -3648,6 +3654,66 @@
   // its own (renderReceipt) has none and keeps its own lists.
   var drawCore = null;
 
+  // ---- the witness's name, once per page (#607) ----------------------------------------------------------------
+  //
+  // Every place that says the witness's name marks it (`data-witness-mention`, with `data-witness-name`, the name the
+  // verifier reported, and `data-witness-own`, whether the reader's directory marks that witness as ours). This is the
+  // one place that decides how each is said, over the whole page once it is assembled (the page core's line and the
+  // receipt's rows draw apart, so neither can know which comes first): the first mention of a witness in reading order
+  // keeps the reported name, with the witness's domain when it is ours; each later one is "the witness" ("The witness"
+  // where it opens a line or sentence). The page never shows a domain the report did not support (the key, through the
+  // directory's own-witness mark, decides "ours", never the name), and a page naming two different witnesses shortens
+  // neither, since "the witness" would then not say which. A mention already decided is left as it is, so running this
+  // again over the same page changes nothing.
+  function nameWitnesses(rootEl) {
+    var mentions = Array.prototype.slice.call(rootEl.querySelectorAll("[data-witness-mention]"));
+    var names = new Map();
+    // A witness is first said by its first mention a reader sees without opening anything; one in a closed layer
+    // (a closed details, a hidden node) comes first only when the page has no other.
+    mentions.forEach(function (m) {
+      var n = m.getAttribute("data-witness-name");
+      if (!names.has(n)) names.set(n, { first: m, said: false });
+      else if (hiddenMention(names.get(n).first) && !hiddenMention(m)) names.get(n).first = m;
+    });
+    var doc = rootEl.ownerDocument || rootEl;
+    mentions.forEach(function (m) {
+      var seen = names.get(m.getAttribute("data-witness-name"));
+      var ours = m.getAttribute("data-witness-own") === "true";
+      var first = seen.first === m;
+      if (m.hasAttribute("data-witness-done")) return;
+      var keep = first || names.size > 1;
+      m.setAttribute("data-witness-done", keep ? "full" : "short");
+      if (keep) {
+        if (ours) m.appendChild(doc.createTextNode(WORDS["receipt_page.witness.domain"]));
+        return;
+      }
+      m.replaceChildren(doc.createTextNode(WORDS[opensText(m, doc) ? "receipt_page.witness.short_start" : "receipt_page.witness.short"]));
+    });
+  }
+  // Whether a mention sits in a layer the reader has not opened.
+  function hiddenMention(node) {
+    for (var e = node.parentNode; e && e.nodeType === 1; e = e.parentNode)
+      if (e.hasAttribute("hidden") || (e.nodeName === "DETAILS" && !e.hasAttribute("open"))) return true;
+    return false;
+  }
+  // Whether nothing but white space, or the end of a sentence, comes before the node in its line (the closest list
+  // item, paragraph or cell, or a stamp's text), so the short name is capitalised there.
+  function opensText(node, doc) {
+    var block = node.parentNode;
+    // A stamp's text is a line of its own beside the stamp's name.
+    while (block && block.nodeType === 1 && !/^(LI|P|TD|TH|DD|DT|DIV|H[1-6])$/.test(block.nodeName) && !/(^| )cv-rcpt-stamp__text( |$)/.test(block.getAttribute("class") || "")) block = block.parentNode;
+    if (!block || block.nodeType !== 1) return true;
+    var walker = doc.createTreeWalker(block, 4 /* SHOW_TEXT */);
+    var before = "";
+    for (var t = walker.nextNode(); t !== null; t = walker.nextNode()) {
+      if (node.contains(t)) break;
+      if (node.compareDocumentPosition(t) & 4) break; // after the node
+      before += t.nodeValue;
+    }
+    before = before.replace(/\s+$/, "");
+    return before === "" || /[.!?]$/.test(before);
+  }
+
   function Drawer(doc, depth, seller) {
     this.d = new Drawing(doc);
     this.kit = new Kit(this.d);
@@ -3845,9 +3911,12 @@
       // One line: the reader's local time, with UTC beside it (a short zone
       // name such as CST is ambiguous), and the file's own fact (#424).
       // Its directory entry, where the page read it, says whether it is listed as independent of the parties (#508).
-      if (book.status === "verified") return this.timed(book.independent === false ? "rung.book_witnessed_not_listed" : "rung.book_witnessed", book.at, { witness: book.witness, utc: utcClock(book.at) });
+      // Only the x-deal-v1 drawer (marked) names the witness through a mention; the frozen x-deal-v0 pages keep the
+      // reported name as a plain value, as their Python twin does.
+      var named = tagging !== null && model.sources && model.sources.book_witness && book.witness !== null ? this.witnessMention(book, at(model.sources.book_witness, "/witness")) : book.witness;
+      if (book.status === "verified") return this.timed(book.independent === false ? "rung.book_witnessed_not_listed" : "rung.book_witnessed", book.at, { witness: named, utc: utcClock(book.at) });
       var bookKey = book.status === "failed" ? "rung.book_witness_failed" : "rung.book_witness_withheld";
-      return book.witness !== null ? w(bookKey + (book.independent === false ? "_named_not_listed" : "_named"), { witness: book.witness }) : w(bookKey);
+      return book.witness !== null ? w(bookKey + (book.independent === false ? "_named_not_listed" : "_named"), { witness: named }) : w(bookKey);
     }
     var state = { checked: "assurance", path: "/witnesses" };
     if (model.witnessed === "pass") return WW("rung.witness_verified", {}, state);
@@ -4534,6 +4603,12 @@
   };
   // A value read from the copy, formatted (FORMATS) and marked with its source.
   P.val = function (value, src, fmt, attrs) { return valueNode(this.d, value, src, fmt || "text", attrs); };
+  // The witness's name where a page says it (#607): a marked node, so nameWitnesses can decide once per page whether
+  // this mention is the first (the reported name, with the witness's domain when the directory marks it as ours) or a
+  // later one ("the witness"). The reported name stays a value node inside it, read from its source.
+  P.witnessMention = function (book, src) {
+    return this.d.el("span", { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" }, [this.val(book.witness, src, "text")]);
+  };
   // A source one step further in: a member of the value `src` names.
   function at(src, suffix) {
     var out = Object.assign({}, src);
@@ -5121,12 +5196,12 @@
     if (book.status === "verified") {
       // Unless the witness's directory entry, as the page read it, lists it as independent of both parties, the
       // line says it does not (#508, as the countersigned copy's does under u650); with no entry read, nothing.
-      return { state: "filled", words: book.independent === false ? "filled_checked_not_listed" : "filled_checked", at: book.at, at_src: at(S.book_witness, "/at"), witness: this.val(book.witness, at(S.book_witness, "/witness")) };
+      return { state: "filled", words: book.independent === false ? "filled_checked_not_listed" : "filled_checked", at: book.at, at_src: at(S.book_witness, "/at"), witness: this.witnessMention(book, at(S.book_witness, "/witness")) };
     }
     var state = book.status === "failed" ? "failed" : "open";
     // A failed or withheld time stamp names its witness where capsulectl names it, and says the same of its
     // directory entry.
-    if (book.witness !== null) return { state: state, words: state + (book.independent === false ? "_named_not_listed" : "_named"), witness: this.val(book.witness, at(S.book_witness, "/witness")) };
+    if (book.witness !== null) return { state: state, words: state + (book.independent === false ? "_named_not_listed" : "_named"), witness: this.witnessMention(book, at(S.book_witness, "/witness")) };
     return { state: state };
   };
 
@@ -6468,6 +6543,7 @@
     providerUtc: providerUtc,
     plainTime: plainTime,
     localTimes: localTimes,
+    nameWitnesses: nameWitnesses,
     // How the model reads one report entry or the legs, so the source test (js-tests/receipt_v0_sources.test.js)
     // rebuilds a value from the entry its source names and compares the whole of it.
     entryReaders: {

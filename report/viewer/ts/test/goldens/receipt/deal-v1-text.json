@@ -552,7 +552,7 @@
    },
    {
     "at": "data-cites-core=witness",
-    "text": "Witness time stamp: Action State's witness at , on your own book"
+    "text": "Witness time stamp: the witness at , on your own book"
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",
@@ -1431,7 +1431,7 @@
    },
    {
     "at": "data-check=capsulectl-witnesses data-check-status=pass",
-    "text": "Time-stamped by Action State's witness at , as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself."
+    "text": "Time-stamped by the witness at , as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself."
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",

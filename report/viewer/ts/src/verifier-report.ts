@@ -600,6 +600,8 @@ export type BookWitness =
       readonly independent?: boolean;
       /** Set by the receipt page core for the x-deal-v1 receipt: its witness line says one zone (D1, ruled u660). */
       readonly r1?: boolean;
+      /** The reader's directory marks this witness as its own (`own_witness`): the only thing that lets a page say its domain (#607). */
+      readonly own?: boolean;
     }
   | {
       readonly status: "failed" | "withheld";
@@ -607,6 +609,8 @@ export type BookWitness =
       readonly witness?: string;
       /** For a named witness, the page's reading of its directory row, when it has one. */
       readonly independent?: boolean;
+      /** The reader's directory marks this witness as its own (see above). */
+      readonly own?: boolean;
     };
 
 /**
@@ -630,10 +634,13 @@ export function bookWitnessOf(
     typeof got["independent"] === "boolean"
       ? { independent: got["independent"] }
       : {};
+  // Our own witness is told by the directory's mark, never by its name (#607).
+  const ours =
+    named !== undefined && got["own_witness"] === true ? { own: true } : {};
   if (got["status"] === "failed" || got["status"] === "withheld")
     return named === undefined
       ? { status: got["status"] }
-      : { status: got["status"], witness: named, ...independent };
+      : { status: got["status"], witness: named, ...independent, ...ours };
   if (
     got["status"] !== "verified" ||
     named === undefined ||
@@ -645,6 +652,7 @@ export function bookWitnessOf(
     witness: named,
     at: got["at"] as string,
     ...independent,
+    ...ours,
   };
 }
 

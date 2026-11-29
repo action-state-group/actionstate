@@ -166,7 +166,8 @@ describe("the one witness line is the core's", () => {
       [...section.querySelectorAll("p, li")].filter((n) =>
         n.textContent?.includes(text),
       ).length;
-    expect(said("Time-stamped by W at ")).toBe(1);
+    // The banner names the witness first; its row in the list says "the witness" (#607).
+    expect(said("Time-stamped by the witness at ")).toBe(1);
     expect(
       section
         .querySelector('[data-check="capsulectl-witnesses"]')

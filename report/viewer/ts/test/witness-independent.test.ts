@@ -47,10 +47,12 @@ const v0Report = (witnessed: unknown): Obj => {
 
 // The short stamp and proof-row lines follow the witness's name; the longer
 // lines capsulectl's answer is said in name it again (Sherlock2 on #513).
+/** The witness is named in full once per page and then "the witness" (#607), so a surface says one or the other. */
+const NAMED = /Example Witness|[Tt]he witness/u;
 const NOT_LISTED =
   "Its directory entry does not list it as independent of the parties.";
-const LINE_NOT_LISTED =
-  "The directory entry for Example Witness does not list it as independent of the parties.";
+// The core's line opens "The directory entry for <the witness>", the name or "the witness" after its first mention.
+const LINE_NOT_LISTED = "The directory entry for ";
 const AT = "2026-11-25T14:41:19Z";
 const verified = (extra: Obj = {}): Obj => ({
   status: "verified",
@@ -152,7 +154,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         ["banner", banner(root), LINE_NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
-        expect(text, `${why}: ${where}`).toContain("Example Witness");
+        expect(text, `${why}: ${where}`).toMatch(NAMED);
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);
       }
       expect(
@@ -169,7 +171,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     for (const [why, witnessed, notListed] of cases) {
       const host = await alone(v1Copy(), v1Report(witnessed));
       expect(stampText(host).includes(NOT_LISTED), why).toBe(notListed);
-      expect(proofRow(host), why).toContain("Example Witness");
+      expect(proofRow(host), why).toMatch(NAMED);
       expect(proofRow(host).includes(NOT_LISTED), why).toBe(notListed);
     }
   });
@@ -192,13 +194,13 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         "failed",
         "Witness time stamp from Example Witness: didn't verify",
         "Witness time stamp from Example Witness: didn't verify",
-        "The verifier reported that your own book's witness time-stamp from Example Witness did not verify",
+        "The verifier reported that your own book's witness time-stamp from the witness did not verify",
       ],
       [
         "withheld",
         "Witness time stamp from Example Witness: not in this copy",
         "Witness time stamp from Example Witness: not in this copy",
-        "The verifier found no time-stamp for your own book from Example Witness.",
+        "The verifier found no time-stamp for your own book from the witness.",
       ],
     ];
     for (const [status, stamp, proof, line] of states)
@@ -264,7 +266,7 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
         ["banner", banner(root), LINE_NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
-        expect(text, `${why}: ${where}`).toContain("Example Witness");
+        expect(text, `${why}: ${where}`).toMatch(NAMED);
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);
       }
       root.remove();
@@ -287,7 +289,7 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
       expect(stampText(host), status).toContain("Example Witness");
       expect(host.textContent, status).not.toContain(NOT_LISTED);
       const root = await fullPage(v1Report(witnessed));
-      expect(checkRow(root), status).toContain("from Example Witness");
+      expect(checkRow(root), status).toContain("from the witness");
       expect(root.textContent, status).not.toContain(LINE_NOT_LISTED);
       root.remove();
     }

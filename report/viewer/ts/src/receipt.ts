@@ -105,6 +105,7 @@ type Draw = (model: unknown, host: PresentationHost) => void | Promise<void>;
 interface Core {
   createModule(kind: ReceiptKind, env: object): PresentationModule;
   WORDS: Record<string, string>;
+  nameWitnesses(root: HTMLElement): void;
 }
 const core = RECEIPT_CORE as Core;
 
@@ -337,6 +338,9 @@ export async function renderReceipt(
     depth: options.depth ?? "L0",
     setChromeClass: () => undefined,
   });
+  // A receipt drawn on its own is its own page: the witness's name is decided
+  // over it once, in L0, L1, L2 order (#607).
+  core.nameWitnesses(host);
   return done;
 }
 

@@ -422,7 +422,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
+      `Time-stamped by the witness at ${local("2026-11-25T14:41:19Z")}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
       "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
@@ -484,7 +484,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     }
     const own = document.createElement("div");
     await renderReceipt(bundle(), own, { verifierReport: r, depth: "L2" });
-    expect(own.textContent).toContain("Time-stamped by W at ");
+    // The proof row names the witness first, so the line says "the witness" (#607).
+    expect(own.textContent).toContain("Witness time stamp: W at ");
+    expect(own.textContent).toContain("Time-stamped by the witness at ");
   });
 
   it("one witness line on the holder's own page: the header line is left out there only (#424)", async () => {
