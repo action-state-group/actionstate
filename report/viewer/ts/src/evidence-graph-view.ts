@@ -1562,7 +1562,14 @@ async function renderVerificationPage(
     if (ids.length > 0)
       page.append(
         renderPageLadder(
-          { context, capsuleIds: ids, stamps, result, voice: l3.voice },
+          {
+            context,
+            capsuleIds: ids,
+            stamps,
+            countersignedCopy: receipt.countersignedCopy,
+            result,
+            voice: l3.voice,
+          },
           l3.words,
           {
             lede: (n) => receiptWord("receipt_page.ladder.lede", { n }),

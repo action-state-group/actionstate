@@ -261,3 +261,86 @@ describe("the countersigned copy a v1 receipt page carries (#456)", () => {
     expect(await checkCountersignedCopy(other, given())).toBeNull();
   });
 });
+
+// Rung 11 of the page's evidence ladder reads the same countersignature
+// finding as the COUNTERSIGNED stamp (#559, Sherlock2 ops 743011d0): never
+// NOT_PRESENT beside a stamp that says a countersigner signed.
+describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
+  async function rung11(
+    shown: Obj,
+    verifierReport: Obj,
+    countersignedCopy?: unknown,
+  ): Promise<{ rung: string | null; stamp: string | null; count: string }> {
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(shown, root, undefined, {
+      depth: "L2",
+      registry,
+      verifierReport,
+      ...(countersignedCopy === undefined
+        ? {}
+        : { countersignedCopy: countersignedCopy as never }),
+    });
+    const tr = root.querySelector('tr[data-rung="11"]');
+    expect(tr, "the page draws one ladder with rung 11").not.toBeNull();
+    const out = {
+      rung: tr!.getAttribute("data-rung-status"),
+      stamp:
+        root
+          .querySelector('[data-stamp="countersigned"]')
+          ?.getAttribute("data-stamp-state") ?? null,
+      count: tr!.querySelector("td:nth-child(4)")?.textContent ?? "",
+    };
+    root.remove();
+    return out;
+  }
+  const shown = (): Obj => fixture("same-checkpoint.bundle.json");
+  const report = (): Obj => fixture("same-checkpoint.verify.json");
+
+  it("neither form: the rung and the stamp both say no countersigner", async () => {
+    const got = await rung11(shown(), report());
+    expect(got.rung).toBe("NOT_PRESENT");
+    expect(got.stamp).toBe("open");
+  });
+
+  it("a checked countersigned copy: the rung is PASS over the records it covers", async () => {
+    const got = await rung11(shown(), report(), given());
+    expect(got.stamp).toBe("filled");
+    expect(got.rung).toBe("PASS");
+    expect(got.count).toContain("1 of 1 records");
+  });
+
+  it("a copy through record 1 of 2: PASS for the record it covers, NOT_PRESENT for the other", async () => {
+    const got = await rung11(
+      fixture("later-checkpoint.bundle.json"),
+      fixture("later-checkpoint.verify.json"),
+      given(),
+    );
+    expect(got.stamp).toBe("filled");
+    expect(got.rung).toBe("NOT_PRESENT PASS");
+    expect(got.count).toContain("PASS 1 of 2 records");
+    expect(got.count).toContain("NOT_PRESENT 1 of 2 records");
+  });
+
+  // The stamp reads a copy that fails any check as no copy ("Not
+  // countersigned", #456), so the rung says the same: NOT_PRESENT only
+  // while the stamp says no countersigner signed.
+  it("a copy whose check fails: the stamp is not filled and the rung stays NOT_PRESENT", async () => {
+    const bad = copy();
+    const sig = (bad["countersignatures"] as Obj[])[0]!;
+    sig["signature"] = "AAAA";
+    const got = await rung11(shown(), report(), given(bad));
+    expect(got.stamp).toBe("open");
+    expect(got.rung).toBe("NOT_PRESENT");
+  });
+
+  it("the file's own countersignature failing is not hidden by a good copy", async () => {
+    const onShown = shown();
+    onShown["countersignatures"] = copy()["countersignatures"];
+    const got = await rung11(onShown, report(), given());
+    expect(got.stamp).toBe("filled");
+    expect(got.rung).toBe("FAIL");
+  });
+});

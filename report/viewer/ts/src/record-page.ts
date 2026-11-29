@@ -8,6 +8,7 @@ import {
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
+import type { CountersignedCopyStamp } from "./countersigned-copy.js";
 
 /**
  * The lowest level (Steven's Outcomes frame 8): one record's envelope, its
@@ -42,6 +43,12 @@ export interface RecordPageInput {
   readonly context: VerifiedBundleContext;
   readonly capsuleId: string;
   readonly stamps: readonly CountersignatureStamp[];
+  /**
+   * The countersigned copy the page checked itself (#456): the same finding
+   * the COUNTERSIGNED stamp reads. It covers the shown file's first `k`
+   * records, and rung 11 reads it for those (#559).
+   */
+  readonly countersignedCopy?: CountersignedCopyStamp | undefined;
   readonly result?: ResultRoot | undefined;
   readonly voice: RecordVoice;
   /**
@@ -540,12 +547,14 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
     t("record.rung.10.sub"),
   );
 
-  // 11 Countersign: the stamps the page classified.
+  // 11 Countersign: the stamps the page classified, and the countersigned
+  // copy it checked (#559). The COUNTERSIGNED stamp reads that copy, so the
+  // rung reads it too: a record the copy covers (the shown file's first k)
+  // is PASS unless the file's own countersignature failed, so the rung and
+  // the stamp never answer "did a countersigner sign this?" differently.
   const stamps = input.stamps;
   const kinds = new Set(stamps.map((s) => s.kind));
-  add(
-    11,
-    "countersign",
+  const own: RungStatus =
     stamps.length === 0 || (kinds.size === 1 && kinds.has("hollow"))
       ? "NOT_PRESENT"
       : kinds.has("invalid")
@@ -557,7 +566,16 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
                 s.statement.checks.every((c) => c.result === "established"),
             )
           ? "PASS"
-          : "NOT_CHECKED",
+          : "NOT_CHECKED";
+  const copy = input.countersignedCopy;
+  const position = (input.context.strict?.records ?? []).findIndex(
+    (r) => r.capsuleId === capsuleId,
+  );
+  const covered = copy !== undefined && position >= 0 && position < copy.k;
+  add(
+    11,
+    "countersign",
+    covered && own !== "FAIL" ? "PASS" : own,
     undefined,
     t("record.rung.11.sub"),
   );
@@ -807,6 +825,7 @@ export interface PageLadderInput {
   readonly context: VerifiedBundleContext;
   readonly capsuleIds: readonly string[];
   readonly stamps: readonly CountersignatureStamp[];
+  readonly countersignedCopy?: CountersignedCopyStamp | undefined;
   readonly result?: ResultRoot | undefined;
   readonly voice: RecordVoice;
 }
