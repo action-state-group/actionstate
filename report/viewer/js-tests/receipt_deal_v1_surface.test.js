@@ -672,6 +672,14 @@ const GOLDEN_PAGES = [
     bundle: () => JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8")),
     assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.offer.json"), "utf8")) },
   },
+  // The adjudicator copy the buyer cut of a disputed deal (view-model/adjudicator-copy, capsule-viewer#556): the
+  // rows are withheld, so no term, name or payee is on the page.
+  {
+    name: "adjudicator",
+    widths: [393, 1440],
+    bundle: () => JSON.parse(readFileSync(join(DATA, "view-model", "adjudicator-copy.bundle.json"), "utf8")),
+    assurance: {},
+  },
 ];
 async function goldenPage(page) {
   const { lib, host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
@@ -747,8 +755,8 @@ describe.skipIf(!chromePath)("#461 above the fold, in headless Chromium, with it
     if (dir) rmSync(dir, { recursive: true, force: true });
   }, CLOSE_TIMEOUT_MS);
 
-  for (const width of [390, 1280]) {
-    for (const page of GOLDEN_PAGES) {
+  for (const width of [390, 1280, 393, 1440]) {
+    for (const page of GOLDEN_PAGES.filter((p) => (p.widths || [390, 1280]).includes(width))) {
       it(`the ${page.name} copy at ${width}px`, async () => {
         // The same page the HTML golden holds, so the PNG is a screenshot of the checked-in page.
         const file = join(dir, `${page.name}-${width}.html`);

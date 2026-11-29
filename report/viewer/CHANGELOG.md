@@ -16,6 +16,10 @@ here. The format follows
 - The deal receipt's Status card says the ruling for a deal with a ruled term ("Ruled not met", "Ruled met", or "Ruled" when the ruling is neither), no longer the agreement's start state ("Agreement: started") beside "Ruled: Delivery not met" (#538). The start state stays in the checkers' line.
 - A static History page no longer says its checks ran in the reader's browser (#530). `historyViewHtml` and `historyViewDocument` run no script, so for an input whose `checked.where` is `page` they now draw the existing "These checks cover the records as of {at} ({by})." sentence, naming `checked.by` as who ran them; `renderHistoryView` still draws "These checks ran in this browser when the page opened ({by})." The input is accepted as before and no wording pack line changed. The mesh History goldens and the acceptance test's known-violation list follow.
 
+### Added
+
+- Fixtures for the receipt and History templates (#556, step 1): checked-in HTML and 393/1440 px screenshots of the Mesh provider receipt and the Mesh payer receipt as the scripts draw them today, an x-deal-v1 adjudicator-copy page, and a mesh node "No checkpoints yet." History case. No page changes.
+
 ## ts 0.28.1 (2026-11-28)
 
 Everything below was merged to main after ts 0.28.0. The report-page fixes are the reason for this release; the rest is listed as merged.
