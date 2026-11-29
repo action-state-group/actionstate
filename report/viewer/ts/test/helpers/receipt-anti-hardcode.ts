@@ -141,6 +141,9 @@ export function pairOf(bundle: Obj, id: string): Obj | undefined {
 
 /** The value a source names, or undefined when it names none. */
 export function resolve(ref: string, inputs: Inputs): unknown {
+  return resolveV1(ref, inputs);
+}
+function resolveV1(ref: string, inputs: Inputs): unknown {
   const colon = ref.indexOf(":");
   const scheme = ref.slice(0, colon);
   const rest = ref.slice(colon + 1);
@@ -242,12 +245,47 @@ function where(node: Node): string {
 
 const TEMPLATE = /\{([a-z_]+)\}/g;
 
+/**
+ * What a module other than the x-deal-v1 receipt brings to the traversal
+ * (capsule-viewer#533): where its sources resolve, and the derivations it
+ * names that the x-deal-v1 list (DERIVATIONS) does not hold. `derive` gives the
+ * text a derived node must say, or undefined when the derivation is not its
+ * own; `null` is "its sources give nothing".
+ */
+export type Adapter<I = Inputs> = {
+  resolve(ref: string, inputs: I): unknown;
+  derive?(
+    how: string,
+    refs: string[],
+    values: unknown[],
+    el: Element,
+  ): string | null | undefined;
+  /**
+   * A module whose drawer writes its own punctuation between marked nodes (a colon, a middle dot): text with no
+   * letter or digit in it is not a word and is let pass.
+   */
+  punctuation?: boolean;
+  /** Pack keys a list may use as its separator between items (`data-sepw`), where a drawer puts a pack word there. */
+  separatorKey?: RegExp;
+  /**
+   * Phrases a module picks by a state of the copy or of the page's checks: the pack key's rule over what the state
+   * its `data-when` names resolves to. A phrase with a rule must name its state, one without must not.
+   */
+  when?: Record<string, (state: unknown) => boolean>;
+  /** A token's key ends in the value its source holds, the case of either folded (a fact's `value.<name>.<value>`). */
+  foldCase?: boolean;
+};
+
 /** Every problem in one module region. */
-export function check(
+export function check<I = Inputs>(
   region: Element,
-  inputs: Inputs,
+  inputs: I,
   words = core.WORDS,
+  adapter?: Adapter<I>,
 ): Problem[] {
+  const resolve: (ref: string, inputs: I) => unknown = adapter
+    ? adapter.resolve
+    : (ref, i) => resolveV1(ref, i as unknown as Inputs);
   const problems: Problem[] = [];
   const fail = (what: string, node: Node): void => {
     problems.push({ what, at: where(node) });
@@ -262,7 +300,11 @@ export function check(
   // whose first text it holds).
   const visit = (node: Node, lower = false): void => {
     if (node.nodeType === 3) {
-      if ((node.nodeValue ?? "").trim() !== "")
+      const text = node.nodeValue ?? "";
+      if (
+        text.trim() !== "" &&
+        !(adapter?.punctuation && !/[\p{L}\p{N}]/u.test(text))
+      )
         fail(`unmarked text ${JSON.stringify(node.nodeValue)}`, node);
       return;
     }
@@ -272,6 +314,7 @@ export function check(
     const src = el.getAttribute("data-src");
     const lowered = lower || el.getAttribute("data-case") === "lower-first";
     if (
+      adapter === undefined &&
       el.hasAttribute("data-case") &&
       el.getAttribute("data-case") !== "lower-first"
     )
@@ -328,7 +371,9 @@ export function check(
       const value = resolve(ref, inputs);
       if (
         value === undefined ||
-        (!key.endsWith(`.${String(value)}`) &&
+        (!(adapter?.foldCase ? key.toLowerCase() : key).endsWith(
+          `.${adapter?.foldCase ? String(value).toLowerCase() : String(value)}`,
+        ) &&
           !key.endsWith(`.${String(value)}.report`))
       )
         fail(
@@ -336,6 +381,14 @@ export function check(
           el,
         );
     }
+    const when = el.getAttribute("data-when");
+    const rule = adapter?.when?.[key];
+    if (rule !== undefined) {
+      if (when === null) fail(`${key} is picked by a state and names none`, el);
+      else if (!rule(resolve(when, inputs)))
+        fail(`${key} is not what the state at ${when} says`, el);
+    } else if (when !== null)
+      fail(`${key} names a state it has no rule for`, el);
     // The children are the template, part by part.
     const want: ({ text: string } | { ph: string })[] = [];
     let last = 0;
@@ -371,14 +424,51 @@ export function check(
           );
       } else if (!("el" in g) || g.el.getAttribute("data-ph") !== part.ph) {
         fail(`${key}: part ${i} is not the placeholder {${part.ph}}`, el);
-      } else if (g.el.getAttribute("data-src") === null) {
+      } else if (
+        g.el.getAttribute("data-src") === null &&
+        !(adapter && g.el.childNodes.length === 0)
+      ) {
         fail(`${key}: {${part.ph}} has no source`, g.el);
+      } else if (g.el.getAttribute("data-src") === null) {
+        // An empty placeholder under an adapter says nothing (a value the copy leaves out).
       } else visit(g.el, first);
     });
   };
 
   // A list: its items, each a marked node, between pack separators (deal.sep.*).
   const checkList = (el: Element, lower: boolean): void => {
+    // A list a drawer joins with its own punctuation (`data-sep`): marked items between text that is that separator.
+    const sep = el.getAttribute("data-sep");
+    if (sep !== null) {
+      // Where a module writes its own separators they are punctuation, never a word.
+      if (adapter?.punctuation && /[\p{L}\p{N}]/u.test(sep))
+        fail(`a list's separator ${JSON.stringify(sep)} is a word`, el);
+      el.childNodes.forEach((c, i) => {
+        if (i % 2 === 1) {
+          if (c.nodeType !== 3 || c.nodeValue !== sep)
+            fail(`a list's items are not between ${JSON.stringify(sep)}`, el);
+        } else if (c.nodeType !== 1)
+          fail(`unmarked text ${JSON.stringify(c.nodeValue)} in a list`, el);
+        else visit(c, false);
+      });
+      return;
+    }
+    if (el.hasAttribute("data-sepw")) {
+      el.childNodes.forEach((c, i) => {
+        if (c.nodeType !== 1) return fail("unmarked text in a list", el);
+        const item = c as Element;
+        if (i % 2 === 1) {
+          const key = item.getAttribute("data-key") ?? "";
+          if (
+            item.getAttribute("data-src") !== "pack" ||
+            !adapter?.separatorKey?.test(key)
+          )
+            fail("a list's items are not between separators", item);
+          else checkPack(item, false);
+        } else visit(item, false);
+      });
+      return;
+    }
     const kids = Array.from(el.childNodes).filter(
       (c) => c.nodeType === 1 || (c.nodeValue ?? "") !== "",
     );
@@ -411,50 +501,74 @@ export function check(
     if (missing.length) return fail(`unresolved ${missing.join(" ")}`, el);
     const how = el.getAttribute("data-derive");
     if (how !== null) {
-      if (!core.DERIVATIONS.includes(how))
+      const own = adapter?.derive?.(how, refs, values, el);
+      if (own === undefined && !core.DERIVATIONS.includes(how))
         return fail(`unknown derivation ${how}`, el);
-      let want: string | null = null;
-      if (how === "count") want = String(refs.length);
-      if (how === "length" && Array.isArray(values[0]))
-        want = String(values[0].length);
-      if (how === "count_where" && Array.isArray(values[0])) {
-        const [member, value] = (el.getAttribute("data-where") ?? "").split(
-          "=",
-        );
-        want = String(
-          values[0].filter((v) => isObj(v) && v[member!] === value).length,
-        );
+      let want: string | null = own === undefined ? null : own;
+      if (own === undefined) {
+        if (how === "count") want = String(refs.length);
+        if (how === "length" && Array.isArray(values[0]))
+          want = String(values[0].length);
+        if (how === "count_where" && Array.isArray(values[0])) {
+          const [member, value] = (el.getAttribute("data-where") ?? "").split(
+            "=",
+          );
+          want = String(
+            values[0].filter((v) => isObj(v) && v[member!] === value).length,
+          );
+        }
+        if (how === "key") want = refs[0]!.split("/").pop() ?? null;
+        if (how === "named") {
+          // The named record's payload digest (or, withheld, its header's commitment) is the digest the statement names.
+          const id = values[1];
+          const pair =
+            typeof id === "string"
+              ? pairOf((inputs as unknown as Inputs).bundle, id)
+              : undefined;
+          const header = pair?.["header"];
+          const digest = isObj(pair?.["payload"])
+            ? core.recordDigest(pair!["payload"])
+            : isObj(header)
+              ? (header["payload_commitments"] as unknown[] | undefined)?.[0]
+              : undefined;
+          want =
+            digest !== undefined && digest === values[0]
+              ? core.FORMATS["short"]!(id)
+              : null;
+        }
+        if (how === "ordinal") {
+          const row = el.closest("li, tr");
+          const list = row?.parentElement;
+          want =
+            row && list
+              ? String(Array.from(list.children).indexOf(row) + 1)
+              : null;
+        }
+        if (how === "leaves" && typeof values[0] === "number") {
+          const n = leaves(values[0]);
+          want = n === null ? null : String(n);
+        }
       }
-      if (how === "key") want = refs[0]!.split("/").pop() ?? null;
-      if (how === "named") {
-        // The named record's payload digest (or, withheld, its header's commitment) is the digest the statement names.
-        const id = values[1];
-        const pair =
-          typeof id === "string" ? pairOf(inputs.bundle, id) : undefined;
-        const header = pair?.["header"];
-        const digest = isObj(pair?.["payload"])
-          ? core.recordDigest(pair!["payload"])
-          : isObj(header)
-            ? (header["payload_commitments"] as unknown[] | undefined)?.[0]
-            : undefined;
-        want =
-          digest !== undefined && digest === values[0]
-            ? core.FORMATS["short"]!(id)
-            : null;
+      // A derived time: its sources give the instant, and the text says it in the reader's zone.
+      const derivedTime = el.getAttribute("data-time");
+      if (derivedTime !== null) {
+        if (want !== derivedTime)
+          fail(`derived ${how} data-time ${derivedTime} is not ${want}`, el);
+        else if (
+          text !== local(derivedTime) &&
+          text !== core.plainTime(derivedTime)
+        )
+          fail(
+            `time ${JSON.stringify(text)} is not ${derivedTime} in this zone`,
+            el,
+          );
+        return;
       }
-      if (how === "ordinal") {
-        const row = el.closest("li, tr");
-        const list = row?.parentElement;
-        want =
-          row && list
-            ? String(Array.from(list.children).indexOf(row) + 1)
-            : null;
-      }
-      if (how === "leaves" && typeof values[0] === "number") {
-        const n = leaves(values[0]);
-        want = n === null ? null : String(n);
-      }
-      if (want !== text)
+      // A time a shared page says as the page writes any time (plainTime) is the instant its sources give.
+      if (
+        want !== text &&
+        !(typeof want === "string" && core.plainTime(want) === text)
+      )
         fail(`derived ${how} says ${text}, its sources give ${want}`, el);
       return;
     }

@@ -533,18 +533,10 @@ const KNOWN: {
  */
 const ANTI_HARDCODE: Record<string, { test: string } | { issue: string }> = {
   "receipt deal/v1": { test: "receipt-deal-v1-anti-hardcode.test.ts" },
-  "receipt unilateral/v0": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
-  "receipt seller/v0": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
-  "receipt bilateral/v0": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
-  "receipt provider/v0": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
+  "receipt unilateral/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
+  "receipt seller/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
+  "receipt bilateral/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
+  "receipt provider/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
   "History card": {
     issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
   },

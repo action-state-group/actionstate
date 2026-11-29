@@ -120,13 +120,28 @@ export function levelNodes(host) {
 
 const esc = (s, attr) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, attr ? "&quot;" : '"');
 
-/** A canonical serialisation: attributes sorted by name, text escaped one way. */
+/**
+ * The attributes a draw puts on its nodes to say where their words come from (capsule-viewer#533;
+ * go/receipt/receipt_core.js, "source marks"): they change no text a reader sees, and the frozen Python twin has none.
+ */
+export const SOURCE_MARKS = ["data-src", "data-key", "data-ptr", "data-fmt", "data-ph", "data-derive", "data-sep", "data-sepw", "data-when"];
+
+/**
+ * A canonical serialisation: attributes sorted by name, text escaped one way, the source marks left out: an element
+ * that carries nothing but marks is only a wrapper the marks needed, and is read as its children. Any other
+ * difference from the twin still shows.
+ */
 export function canon(node) {
   if (node.nodeType === 3) return esc(node.data, false);
   if (node.nodeType === 11) return [...node.childNodes].map(canon).join("");
   if (node.nodeType !== 1) return "";
-  const attrs = [...node.attributes].map((a) => [a.name, a.value]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  // Only a node a draw marked (it has data-src or data-ph) loses its marks: data-key is also an attribute of the page's own.
+  const marked = node.hasAttribute("data-src") || node.hasAttribute("data-ph");
+  const own = [...node.attributes].filter((a) => !(marked && SOURCE_MARKS.includes(a.name)));
   const tag = node.tagName.toLowerCase();
+  // A span of marks alone stands for its children.
+  if (tag === "span" && marked && own.length === 0) return [...node.childNodes].map(canon).join("");
+  const attrs = own.map((a) => [a.name, a.value]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return `<${tag}${attrs.map(([k, v]) => ` ${k}="${esc(v, true)}"`).join("")}>${[...node.childNodes].map(canon).join("")}</${tag}>`;
 }
 

@@ -42,7 +42,7 @@ import { CLOSE_TIMEOUT_MS, findChrome, launch } from "./headlessChrome.js";
 import { pixelDifference } from "./pngPixels.js";
 import {
   caseInputs, KINDS, loadScript, manifestOf, PY, PY_ENV, receiptGolden, readBundle, readVerify, RECEIPTS,
-  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, VIEWER_LINES, RECHECK_LINE, withCurrentPack,
+  REVIVE_CONTEXT, ROOT, scriptBytes, scriptJson, serializeContext, SOURCE_MARKS, VIEWER_LINES, RECHECK_LINE, withCurrentPack,
 } from "./receiptScripts.js";
 
 const MAIN = [
@@ -294,7 +294,7 @@ const LAYOUT = `(() => {
 // The first differences between two pages' elements (same order: the script
 // page's host and wrapper are left out), each as path, which part, both values.
 // Boxes are compared to 1/100 px.
-function elementDifferences(script, python, limit = 5) {
+function elementDifferences(script, python, limit = 5, unit = LAYOUT_UNIT) {
   const out = [];
   const round = (v) => Math.round(v * 100) / 100;
   const rounding = [];
@@ -309,7 +309,7 @@ function elementDifferences(script, python, limit = 5) {
       if (round(a.box[k]) === round(b.box[k])) continue;
       // Sub-pixel layout rounding: at most one LayoutUnit (1/64 px) per edge is
       // allowed, and printed. Never for a style property.
-      if (Math.abs(a.box[k] - b.box[k]) <= LAYOUT_UNIT) rounding.push(`#${i} ${b.path}: ${k} ${a.box[k]} vs ${b.box[k]}`);
+      if (Math.abs(a.box[k] - b.box[k]) <= unit) rounding.push(`#${i} ${b.path}: ${k} ${a.box[k]} vs ${b.box[k]}`);
       else parts.push(`${k} ${a.box[k]} vs ${b.box[k]}`);
     }
     for (const k of Object.keys(b.style)) if (a.style[k] !== b.style[k]) parts.push(`${k} ${JSON.stringify(a.style[k])} vs ${JSON.stringify(b.style[k])}`);
@@ -323,11 +323,22 @@ const LAYOUT_UNIT = 1 / 64;
 // The share of pixels two screenshots of equal text, boxes and styles may
 // differ in (rasterisation, never content: see (3) above).
 const PIXEL_TOLERANCE = 0.002;
+// The marks split text into runs: anti-aliasing at a run's edge differs a little (0.4% of pixels measured on CI fonts).
+const MARK_PIXEL_TOLERANCE = 0.01;
+const MARK_BOX_UNIT = 0.5;
 // The lines the viewer draws and the frozen Python twin never does
 // (capsule-viewer#383; VIEWER_LINES in receiptScripts.js): taken off the
 // script's page before it is compared with the Python page, so every other
 // element, box and pixel is still compared. Their own tests test the lines;
 // the parity test lists which fixtures draw each. The count is per selector.
+// The source marks the script's draw puts on its nodes (capsule-viewer#533) change no text, box or pixel; the Python
+// page has none, so the script's page is read without them: the marks off, an element that held only marks as its children.
+const UNWRAP_MARKS = `(() => { const marks = ${JSON.stringify(SOURCE_MARKS)}; for (const s of Array.from(document.querySelectorAll("span"))) { const names = Array.from(s.attributes).map((a) => a.name); if (s.hasAttribute("data-src") || s.hasAttribute("data-ph")) { if (names.every((n) => marks.includes(n))) { while (s.firstChild) s.parentNode.insertBefore(s.firstChild, s); s.remove(); } } } document.querySelectorAll("[data-src], [data-ph]").forEach((e) => marks.forEach((n) => e.removeAttribute(n))); document.body.normalize(); return true; })()`;
+// The same layout, read from the page as drawn with its marks: the wrappers that hold nothing but marks are left out of
+// the list (and of every path), and the marks off the remaining elements' paths, so each original element is compared.
+const LAYOUT_MARKED = LAYOUT
+  .replace('const skip = (e) => ', `const MARKS = ${JSON.stringify(SOURCE_MARKS)}; const marked = (e) => e.hasAttribute("data-src") || e.hasAttribute("data-ph"); const wrapper = (e) => e.tagName === "SPAN" && marked(e) && [...e.attributes].every((a) => MARKS.includes(a.name)); const skip = (e) => wrapper(e) || `)
+  .replace('.filter((a) => a.name.startsWith("data-"))', '.filter((a) => a.name.startsWith("data-") && !(marked(n) && MARKS.includes(a.name)))');
 const DROP_VIEWER_LINES = `(() => { document.querySelectorAll(${JSON.stringify(RECHECK_LINE)}).forEach((e) => e.remove()); const counts = {}; for (const sel of ${JSON.stringify(VIEWER_LINES.split(", "))}) { const lines = document.querySelectorAll(sel); counts[sel] = lines.length; lines.forEach((e) => e.remove()); } return Object.entries(counts).filter(([, n]) => n > 0).map(([s, n]) => s + " " + n).join("; "); })()`;
 const OPEN_ALL = `document.querySelectorAll("details").forEach((d) => { d.open = true; }); document.querySelectorAll("details").length`;
 
@@ -472,12 +483,34 @@ describe.skipIf(!chromePath)("in headless Chromium", () => {
             if (side === "script") {
               expect((await settle()).rendered).toBe("true");
               expect(await tab.evaluate(DROP_VIEWER_LINES), `${label}: the viewer's own lines`).toBe(VIEWER_LINES_ON[g.name]);
+              await tab.evaluate(UNWRAP_MARKS);
             }
             if (state === "open") await tab.evaluate(OPEN_ALL);
             const settled = await tab.call("Runtime.evaluate", { expression: SETTLE_FOR_SHOT, awaitPromise: true, returnByValue: true });
             expect(settled.result.value, `${label} ${side}: the kit stylesheet applied`).toBe(true);
             layout[side] = await tab.evaluate(LAYOUT);
             shots[side] = await tab.screenshot();
+          }
+          // The marks themselves change no layout and no pixel: the script's page drawn as it is, marks and wrappers in,
+          // against the same page with them taken out.
+          await tab.open(pathToFileURL(files.script).href, { width, media: "screen" });
+          expect((await settle()).rendered).toBe("true");
+          await tab.evaluate(DROP_VIEWER_LINES);
+          if (state === "open") await tab.evaluate(OPEN_ALL);
+          const markedSettled = await tab.call("Runtime.evaluate", { expression: SETTLE_FOR_SHOT, awaitPromise: true, returnByValue: true });
+          expect(markedSettled.result.value, `${label} marked: the kit stylesheet applied`).toBe(true);
+          const marked = { layout: await tab.evaluate(LAYOUT_MARKED), shot: await tab.screenshot() };
+          expect(marked.layout.elements.length, `${label}: marked element count`).toBe(layout.script.elements.length);
+          // Text split into several runs (a word's value in its own span) can shape and round to another width and edge in another
+          // font set (CI's differs from a Mac's): less than half a pixel. A shift of a whole pixel, or any style, is a real change.
+          expect(elementDifferences(marked.layout.elements, layout.script.elements, 5, MARK_BOX_UNIT), `${label}: boxes and styles the marks change`).toEqual([]);
+          expect(marked.layout.text, `${label}: marked text`).toBe(layout.script.text);
+          expect(marked.layout.size, `${label}: marked page size`).toEqual(layout.script.size);
+          if (createHash("sha256").update(marked.shot).digest("hex") !== createHash("sha256").update(shots.script).digest("hex")) {
+            const m = pixelDifference(marked.shot, shots.script);
+            expect(m, `${label}: marked screenshot sizes`).not.toBeNull();
+            // Text drawn in several runs may be rasterised differently at a run's edge; the text, page size and boxes are equal.
+            expect(m.differing / m.total, `${label}: share of pixels the marks change`).toBeLessThanOrEqual(MARK_PIXEL_TOLERANCE);
           }
           expect(layout.script.text, `${label}: text`).toBe(layout.python.text);
           expect(layout.script.size, `${label}: page size`).toEqual(layout.python.size);

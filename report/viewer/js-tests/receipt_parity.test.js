@@ -23,7 +23,7 @@
 // Run with RECEIPT_SCRIPT_DIR=<dir holding mutated receipt_*.js> to see it
 // fail on a mutant.
 import { beforeAll, describe, expect, it } from "vitest";
-import { caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutSources, withoutViewerFields, withoutViewerLines } from "./receiptScripts.js";
+import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutSources, withoutViewerFields, withoutViewerLines } from "./receiptScripts.js";
 // The receipt wording pack id, Go and Python alike (evidencebook#956, #439): never one named "example".
 const PACK_ID = "capsuleviewer.receipt.wording.en/v1";
 
@@ -290,7 +290,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
       expect(l2.childNodes.length, c.name).toBe(0);
       const [title, ...page] = [...l0.children];
       // The owner's title: a failed or dispatched exchange was not served (#465).
-      expect(title.outerHTML).toBe(
+      expect(canon(title)).toBe(
         model.effect === "confirmed" ? "<h2>Your receipt for an exchange you served</h2>" : "<h2>Your record of an exchange you were asked to serve</h2>",
       );
       const js = canonNodes(lib.document, page);
