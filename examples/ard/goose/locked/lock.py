@@ -52,35 +52,44 @@ def _subcommand(argv: list[str]) -> bool:
     return False
 
 
-#: The windows whose answers are their tools' output alone (evidencebook-skills#446): the adjudicator's. Its agent restated
-#: the ruling in its own words, giving reasons the ruling does not rest on and saying the adjudicator's lack of
-#: independence did not matter, through two rounds of skill wording. In this window, so that the ruling line and the
-#: not-independent line reach the person only as the tool printed them:
+#: The windows whose answers are their tools' output alone: the adjudicator's (evidencebook-skills#446) and the sellers'
+#: (#456). The adjudicator's agent restated the ruling in its own words, giving reasons the ruling does not rest on and
+#: saying the adjudicator's lack of independence did not matter, through two rounds of skill wording. A seller's agent,
+#: through four rounds of wording, kept speaking about the shop in the third person ("Kestrel Print's records", "its
+#: History card") and calling its one deal "the only real one", where its tools say "you" and "made in this run". In
+#: these windows, so that the tools' lines reach the person only as the tool printed them:
 #: - every tool ends the agent's turn when it returns (a PostToolUse hook answering ``continue: false``; Claude Code
 #:   hooks: "continue: false" stops Claude after the hook runs);
 #: - a turn that called no tool is not ended: a Stop hook tells the agent to call the window's tool (:func:`stop_hook`);
 #: - the agent's own text never reaches the person: :func:`quiet` empties it in what the CLI sends the adapter, so the
 #:   agent keeps its own record of the chat, and the person reads only the tools' output.
-QUIET = {"ard_adjudicator"}
-#: What the Stop hook tells the agent, once per turn (Claude Code sets ``stop_hook_active`` on the turn it continued).
-STOP_REASON = ("In this window every answer is a tool's output, and your own text is not shown to the person: call "
-               "ard_ruling for the ruling, its reason or the adjudicator's independence, ard_case for the case, or "
-               "ard_case_activity for the parties' entries.")
+QUIET = {"ard_adjudicator", "ard_alder", "ard_kestrel"}
+#: What the Stop hook tells the agent, once per turn (Claude Code sets ``stop_hook_active`` on the turn it continued), by
+#: window.
+_NOT_SHOWN = "In this window every answer is a tool's output, and your own text is not shown to the person: "
+_SELLER_REASON = (_NOT_SHOWN + "call ard_seller_activity for what happened and the card now, ard_show_card for the "
+                  "History card, ard_show_receipt for the receipt, ard_open_card_page or ard_open_receipt_page to "
+                  "open either as a page, or, for any question none of these answers, ard_help.")
+STOP_REASONS = {
+    "ard_adjudicator": (_NOT_SHOWN + "call ard_ruling for the ruling, its reason or the adjudicator's independence, "
+                        "ard_case for the case, or ard_case_activity for the parties' entries."),
+    "ard_alder": _SELLER_REASON, "ard_kestrel": _SELLER_REASON,
+}
 
 
 def quiet_settings(server: str) -> str:
     """The ``--settings`` JSON of a quiet window: a tool ends the turn, and a turn with no tool call is sent back once."""
     end = {"type": "command", "command": "echo '{\"continue\": false, \"stopReason\": \"\"}'"}
     stop = {"type": "command", "command": f"{shlex.quote(sys.executable)} -I {shlex.quote(os.path.abspath(__file__))} "
-                                          "--stop-hook"}
+                                          f"--stop-hook {shlex.quote(server)}"}
     return json.dumps({"hooks": {"PostToolUse": [{"matcher": f"mcp__{server}__.*", "hooks": [end]}],
                                  "Stop": [{"hooks": [stop]}]}})
 
 
-def stop_hook(event: dict) -> dict:
-    """The Stop hook's answer: send a turn that called no tool back with :data:`STOP_REASON`, once; a turn the hook
-    already sent back ends, so the agent never loops."""
-    return {} if event.get("stop_hook_active") else {"decision": "block", "reason": STOP_REASON}
+def stop_hook(event: dict, server: str) -> dict:
+    """The Stop hook's answer: send a turn that called no tool back with the window's :data:`STOP_REASONS`, once; a turn
+    the hook already sent back ends, so the agent never loops."""
+    return {} if event.get("stop_hook_active") else {"decision": "block", "reason": STOP_REASONS[server]}
 
 
 #: The streamed deltas that carry the agent's own words, and the field of each block kind that holds them.
@@ -204,8 +213,8 @@ def stop(child: subprocess.Popen, grace_s: float = 5) -> None:
 
 
 def main() -> None:
-    if sys.argv[1:] == ["--stop-hook"]:
-        print(json.dumps(stop_hook(json.load(sys.stdin))))
+    if sys.argv[1:2] == ["--stop-hook"] and len(sys.argv) == 3:
+        print(json.dumps(stop_hook(json.load(sys.stdin), sys.argv[2])))
         return
     prog = cli(os.environ["ARD_ACP_PREFIX"])
     args = locked_args(sys.argv[1:])

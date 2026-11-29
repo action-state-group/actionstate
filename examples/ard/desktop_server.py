@@ -1168,7 +1168,13 @@ def ard_dispute(seller: str, deal: str = "") -> None:
 
 # -- the sellers --------------------------------------------------------------------------------------
 
-@_tool("alder", "kestrel")
+@_tool("alder", "kestrel", plain=True)
+def ard_help() -> None:
+    """The one line for a question none of the other tools answers: what your owner can ask for."""
+    print(screens.SELLER_HELP)
+
+
+@_tool("alder", "kestrel", plain=True)
 def ard_seller_activity() -> None:
     """What your owner's selling process did on its own, in their words: their commitment, the deal asked of them, the
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
@@ -1320,7 +1326,7 @@ def _own() -> tuple[pt.Party, str]:
     return session().maya, "Maya"
 
 
-@_tool("maya", "alder", "kestrel")
+@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_show_card() -> None:
     """Show THIS window's own History card as of a checkpoint taken now (or its last one, if the witness does not take a
     new one): deals counted, held, did not hold, and disputes others raised about it; in the buyer's window also the
@@ -1362,7 +1368,7 @@ def _own_deal() -> tuple[pt.Party, str, str | None]:
     return p, name, (d.deal_id if d else None)
 
 
-@_tool("maya", "alder", "kestrel")
+@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_show_receipt() -> None:
     """Show THIS window's own receipt for its latest deal of this run: capsulectl's report of the deal, each row's
     status, read from its own records."""
@@ -1376,7 +1382,7 @@ def ard_show_receipt() -> None:
     print(receipt.receipt_text(p, name, deal_id, real=_real(), seller=ROLE in SELLERS, counterparty=other))
 
 
-@_tool("maya", "alder", "kestrel")
+@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_receipt_page() -> None:
     """Open THIS window's own receipt for its latest deal as a page in the browser: capsulectl's own
     page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. Its witness
@@ -1410,7 +1416,7 @@ def ard_open_receipt_page() -> None:
                 print(f"deal {deal_id[5:13]}: {line}")
 
 
-@_tool("maya", "alder", "kestrel")
+@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_card_page() -> None:
     """Open THIS window's own History card as a page in the browser."""
     import pages

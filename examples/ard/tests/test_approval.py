@@ -240,7 +240,7 @@ TOOLS = {
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
              "ard_dispute": ["seller", "deal"], "ard_show_card": [], "ard_open_card_page": [],
              "ard_show_receipt": [], "ard_open_receipt_page": [], "ard_confirm": []},
-    "alder": {"ard_seller_activity": [], "ard_show_card": [], "ard_open_card_page": [], "ard_show_receipt": [],
+    "alder": {"ard_help": [], "ard_seller_activity": [], "ard_show_card": [], "ard_open_card_page": [], "ard_show_receipt": [],
               "ard_open_receipt_page": []},
     "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)
 }
@@ -587,11 +587,14 @@ print(json.dumps(anyio.run(run)))
 """
 
 
-@pytest.mark.parametrize("role", ["adjudicator", "maya"])
-def test_the_adjudicators_tools_send_their_lines_as_printed(role):
+SELLER_TOOLS = ["ard_help", "ard_open_card_page", "ard_open_receipt_page", "ard_seller_activity", "ard_show_card", "ard_show_receipt"]
+
+
+@pytest.mark.parametrize("role", ["adjudicator", "alder", "kestrel", "maya"])
+def test_a_quiet_windows_tools_send_their_lines_as_printed(role):
     """#446: goose showed a tool's structured copy, {"result": "..."}, as one line of JSON, so the person read the
-    agent's retelling instead of the adjudicator's lines. The adjudicator's tools send plain text only; the other
-    windows are unchanged here."""
+    agent's retelling instead of the adjudicator's lines. The adjudicator's tools send plain text only, and so do a
+    seller's (#456, their windows are quiet too); Maya's window is unchanged here."""
     env = {**os.environ, "ARD_ROLE": role, "PYTHONPATH": os.pathsep.join([str(HERE), *sys.path])}
     run = subprocess.run([sys.executable, "-c", SCHEMAS], env=env, capture_output=True, text=True, cwd=HERE,
                          stdin=subprocess.DEVNULL, timeout=60)
@@ -600,5 +603,7 @@ def test_the_adjudicators_tools_send_their_lines_as_printed(role):
     schemas = json.loads(run.stdout)
     if role == "adjudicator":
         assert schemas == {"ard_case": None, "ard_case_activity": None, "ard_ruling": None}
+    elif role != "maya":
+        assert schemas == {name: None for name in SELLER_TOOLS}
     else:
         assert all(schemas.values()), schemas

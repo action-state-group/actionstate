@@ -452,12 +452,12 @@ This list is the simulated rail: no money moves. For the real rail, use "Real ra
 
    **Expect:** each window has exactly one extension on, its own. If any other is on, turn it off before you type anything.
 
-   To see what an agent can use, type `List every tool you have by exact name, including deferred ones.` in any window but the adjudicator's. **Expect:** that window's own demo tools and nothing else; any other tool means an extension is still on.
+   To see what an agent can use, type `List every tool you have by exact name, including deferred ones.` in Maya's window (the adjudicator's and the sellers' windows show only their tools' output, so they do not list their tools: there the Extensions check above is the check). **Expect:** that window's own demo tools and nothing else; any other tool means an extension is still on.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** that window's own `ard_…` tools and nothing else (with Claude Code ACP they show as `mcp__ard_…`, beside ToolSearch, which only loads them; with another provider their names may show without the prefix, and any other tool means an extension is still on): Maya's fifteen (`ard_find_sellers`, `ard_set_limit`, `ard_show_listing`, `ard_show_history`, `ard_assess`, `ard_pick`, `ard_pay`, `ard_dispute`, `ard_confirm_received`, `ard_countersign`, `ard_show_card`, `ard_open_card_page`, `ard_show_receipt`, `ard_open_receipt_page`, `ard_confirm`), a seller's five (`ard_seller_activity` and the four card and receipt tools). The adjudicator's window answers only with its tools' output, so with Claude Code ACP it does not list its tools: there the Extensions check above (only `ard_adjudicator` on) is the check, and its three tools are `ard_case`, `ard_ruling` and `ard_case_activity`.
+   **Exact wording:** that window's own `ard_…` tools and nothing else (with Claude Code ACP they show as `mcp__ard_…`, beside ToolSearch, which only loads them; with another provider their names may show without the prefix, and any other tool means an extension is still on): Maya's fifteen (`ard_find_sellers`, `ard_set_limit`, `ard_show_listing`, `ard_show_history`, `ard_assess`, `ard_pick`, `ard_pay`, `ard_dispute`, `ard_confirm_received`, `ard_countersign`, `ard_show_card`, `ard_open_card_page`, `ard_show_receipt`, `ard_open_receipt_page`, `ard_confirm`), a seller's six (`ard_seller_activity`, the four card and receipt tools and `ard_help`, the one line for a question no other tool answers). The adjudicator's and the sellers' windows answer only with their tools' output, so with Claude Code ACP they do not list their tools: there the Extensions check above (only `ard_adjudicator`, `ard_alder` or `ard_kestrel` on) is the check, and the adjudicator's three tools are `ard_case`, `ard_ruling` and `ard_case_activity`.
 
    </details>
 
@@ -588,7 +588,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-8. Cmd+` to Kestrel's window, type `Show my History card.` first: it takes a fresh checkpoint, so this card counts the deals and the disputes as of the same time (otherwise the card's deal counts can lag its dispute count by one stamp, evidencebook#1081). In a seller's window you are that shop's owner: its agent says "I" and "you".
+8. Cmd+` to Kestrel's window, type `Show my History card.` first: it takes a fresh checkpoint, so this card counts the deals and the disputes as of the same time (otherwise the card's deal counts can lag its dispute count by one stamp, evidencebook#1081). In a seller's window you are that shop's owner: with Claude Code ACP the window shows only the tools' own lines, which say "you" (the agent writes nothing of its own there; with another provider only the skill holds it to that).
 
    **Expect:** Kestrel's window shows its own History card, stamped a moment ago: 11 deals, and either "you fell short on 1" (the ruling is already in its records) or "1 still open to dispute" (not yet). If the card's time is earlier than a moment ago, the witness has not taken the stamp yet: ask again in a minute.
 

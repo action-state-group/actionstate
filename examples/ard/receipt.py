@@ -29,6 +29,15 @@ ROWS = screens.ROW_WORDS
 PAGE_WAIT_S = 30
 
 
+YOU = "you"
+
+
+def whose(name: str) -> str:
+    """The possessive a receipt line gives the party whose book it is: "your" for the person reading their own receipt
+    (a seller's owner, ``YOU``; evidencebook-skills#456), else "<name>'s"."""
+    return "your" if name == YOU else f"{name}'s"
+
+
 class ReceiptError(RuntimeError):
     """No receipt page: capsulectl refused to draw it."""
 
@@ -48,8 +57,9 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     lines += ["  " + line for line in row_lines(report, seller=seller)]
     if not seller:
         lines += ["  " + x for x in screens.ruled_for_buyer(report, counterparty or "the seller", flow.delivery_record(p, deal_id))]
-    lines += proof_lines(p, deal_id, name)
-    lines.append("  " + countersign_line(_countersigned(p, deal_id), name, counterparty or "the other side"))
+    who = YOU if seller else name  # whose book the lines below speak of
+    lines += proof_lines(p, deal_id, who)
+    lines.append("  " + countersign_line(_countersigned(p, deal_id), who, counterparty or "the other side"))
     if seller and real:
         owed = next((r.get("owed", {}).get("amount_minor") for r in report.get("rows", []) if r["id"] == pt.PAID), None)
         if owed:
@@ -104,7 +114,7 @@ def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str
         lines = [f"  This copy did not verify (capsulectl deal verify: {checked.get('verdict')})."]
     elif half and half.get("status") == "verified":
         # Sherlock2 on #348 (ops 1c418eb7): the page's scope, so it never reads as both signing the outcome
-        lines = [f"  Signed by both sides: the other side's signed agreement checks out on {name}'s own book. It covers "
+        lines = [f"  Signed by both sides: the other side's signed agreement checks out on {whose(name)} own book. It covers "
                  "their agreement only, not anything after it."]
     else:
         lines = ["  The other side's half is not in this copy."]
@@ -125,15 +135,15 @@ def countersign_line(cs: dict | None, name: str, counterparty: str) -> str:
     ``countersigned`` or ``countersigned_in_part`` with the signer, its time and how far into the party's records it
     reaches; with no rung, ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c)."""
     if cs is None:
-        return f"No countersign line: capsulectl's report of {name}'s records is not ready yet; ask again in a minute."
+        return f"No countersign line: capsulectl's report of {whose(name)} records is not ready yet; ask again in a minute."
     rung = cs.get("rung")
     if rung in ("countersigned", "countersigned_in_part"):
         at = cs.get("recomputed_at", "")
         k, n = cs.get("through_step"), cs.get("steps")
         line = (f"Countersigned by {cs.get('signer') or 'a countersigner'}"
                 + (f" at {screens.local_time(at, date=True)}" if at else "")
-                + f", as capsulectl reports. It signed {name}'s own records of this deal, 1 to {k} of {n}: their "
-                f"digests and seal times, and {name}'s own payments' amounts, fees, references and status. It does not "
+                + f", as capsulectl reports. It signed {whose(name)} own records of this deal, 1 to {k} of {n}: their "
+                f"digests and seal times, and {whose(name)} own payments' amounts, fees, references and status. It does not "
                 f"cover {counterparty}'s records. In this demo the operator runs it and every party, so it "
                 "is not independent of them.")
         if rung == "countersigned_in_part" and isinstance(k, int) and isinstance(n, int) and k < n:
@@ -141,16 +151,16 @@ def countersign_line(cs: dict | None, name: str, counterparty: str) -> str:
         return line
     finding = cs.get("finding", "not_countersigned")
     if finding == "not_countersigned":
-        return f"Not countersigned yet: no countersigner has signed {name}'s records of this deal."
+        return f"Not countersigned yet: no countersigner has signed {whose(name)} records of this deal."
     # a countersignature is held but does not count: the reason in the words capsule-viewer's receipt uses for the same
     # findings (go/receipt/wording-en.json countersign.reported.*); capsulectl deal_grade.go storedCountersignOf maps a
     # signature that fails to verify to unverified; why one is unchecked: dealStoredCountersignature there
-    why = {"self_countersigned": f"it is by {name}'s own key, and a self-countersignature is not a check by anyone else",
+    why = {"self_countersigned": f"it is by {whose(name)} own key, and a self-countersignature is not a check by anyone else",
            "unresolved_signer": "its signer is not listed in the countersigner directory, so who signed is unknown",
            "unverified": "it does not verify, or it is of a type capsulectl does not check",
            }.get(finding, "capsulectl could not check it: it has no usable countersigner directory, could not read the "
                           "one it has, or the countersigned copy it stores does not verify")
-    return (f"Not countersigned: capsulectl holds a countersignature for {name}'s records of this deal, but it does not "
+    return (f"Not countersigned: capsulectl holds a countersignature for {whose(name)} records of this deal, but it does not "
             f"count: {why}.")
 
 
@@ -164,14 +174,14 @@ def witness_line(witnessed: dict | None, name: str) -> str:
     if status == "verified":
         at = witnessed.get("at", "")
         when = f" at {screens.local_time(at, date=True)}" if at else ""
-        return f"  Time-stamped by {pt.WITNESS_NAME}{when}, as checked on {name}'s own book."
+        return f"  Time-stamped by {pt.WITNESS_NAME}{when}, as checked on {whose(name)} own book."
     if status == "failed":
-        return (f"  No witness time: capsulectl verify could not check {pt.WITNESS_NAME}'s receipt for {name}'s own "
+        return (f"  No witness time: capsulectl verify could not check {pt.WITNESS_NAME}'s receipt for {whose(name)} own "
                 "book.")
     if "no witness receipt is held" in (witnessed or {}).get("reason", ""):
-        return f"  Not time-stamped yet: {pt.WITNESS_NAME} has not taken {name}'s latest stamp; ask again in a minute."
+        return f"  Not time-stamped yet: {pt.WITNESS_NAME} has not taken {whose(name)} latest stamp; ask again in a minute."
     # withheld for another reason (a receipt it could not check under the directory): no claim either way
-    return f"  No witness time: capsulectl verify reported none it could check for {name}'s own book."
+    return f"  No witness time: capsulectl verify reported none it could check for {whose(name)} own book."
 
 
 def receipt_page(p: pt.Party, name: str, deal_id: str, *, rail: str, seller: bool) -> Path:

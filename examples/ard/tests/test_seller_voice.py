@@ -24,20 +24,30 @@ HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
 SELLER_ROLES = ("alder", "kestrel")
 
-#: The words the ruling removes from a seller's window.
-BANNED = re.compile(r"\b(the|this) seller\b|\bthe audience\b|\bthe presenter\b|\bpresenter's\b|\breal deal\b", re.I)
+#: The words the ruling removes from a seller's window, and the shape the v0.1.3 rerun found: the shop's name in the
+#: possessive or "its" for the owner's own records ("Kestrel Print's records", "its History card"). The shop's name as a
+#: plain label ("Kestrel Print: your own History card") stays allowed.
+RULING = r"\b(the|this) seller\b|\bthe audience\b|\bthe presenter\b|\bpresenter's\b|\breal deal\b"
+SHAPE = r"|\b(Kestrel Print|Alder Print Co\.)['\u2019]s\b|\bits (own )?(History card|records|book|receipt)\b"
+BANNED = re.compile(RULING + SHAPE, re.I)
+#: What the agent reads (the skill, a tool's description, the recipe) is held to the ruling's words; what reaches the person
+#: (a tool's returned lines, the lines the selling process says) is also held to the shape above.
+BANNED_READ = re.compile(RULING, re.I)
 
 
-def clean(text: str) -> list[str]:
-    """The banned phrases ``text`` holds, with their context, for an assertion message."""
-    return [text[max(0, m.start() - 40):m.end() + 40] for m in BANNED.finditer(text)]
+def clean(text: str, shown: bool = True) -> list[str]:
+    """The banned phrases ``text`` holds, with their context, for an assertion message: ``shown``, text that reaches
+    the person; otherwise text the agent reads."""
+    return [text[max(0, m.start() - 40):m.end() + 40] for m in (BANNED if shown else BANNED_READ).finditer(text)]
 
 
 def test_the_banned_words_are_caught():
     for bad in ("The seller delivered only 150", "for the audience", "on the presenter's screen",
-                "this seller's books", "the only real deal in this run"):
+                "this seller's books", "the only real deal in this run", "Here's Kestrel Print's History card",
+                "Kestrel Print's records say", "Alder Print Co.'s own book", "Its History card shows", "its own records"):
         assert clean(bad), bad
-    assert not clean("your delivery record says so; the buyer says it paid; a seller's card")
+    assert not clean("your delivery record says so; the buyer says it paid; a seller's card; "
+                     "Kestrel Print: your own History card; Alder Print Co.: your receipt")
 
 
 @pytest.fixture
@@ -55,14 +65,14 @@ def ow(monkeypatch):
 @pytest.mark.parametrize("rail", ("fake", "lightning"))
 def test_a_seller_windows_instructions_speak_to_its_owner(ow, role, rail):
     text = ow.instructions(role, rail)
-    assert "sell-with-evidence" in text and not clean(text), clean(text)
+    assert "sell-with-evidence" in text and not clean(text, shown=False), clean(text, shown=False)
     assert "owner: say I for yourself and you for them" in text
 
 
 def test_the_seller_skill_files_say_none_of_the_words():
     for name in ("SKILL.md", "AGENTS.md"):
         text = (ROOT / "skills" / "sell-with-evidence" / name).read_text()
-        assert not clean(text), (name, clean(text))
+        assert not clean(text, shown=False), (name, clean(text, shown=False))
     assert "the only deal made in this run (simulated payment, no money moved)" in " ".join(text.split())
 
 
@@ -83,10 +93,10 @@ def seller_tools() -> list[str]:
 def test_every_seller_tools_description_says_none_of_the_words():
     tools = seller_tools()
     assert {"ard_seller_activity", "ard_show_card", "ard_show_receipt", "ard_open_receipt_page",
-            "ard_open_card_page"} <= set(tools)
+            "ard_open_card_page", "ard_help"} <= set(tools)
     for name in tools:
         doc = getattr(ds, name).__doc__ or ""
-        assert not clean(doc), (name, clean(doc))
+        assert not clean(doc, shown=False), (name, clean(doc, shown=False))
 
 
 def _said_text(node: ast.AST) -> str:
@@ -235,3 +245,31 @@ def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypat
     assert outs["receipt page"].startswith("Kestrel Print: your receipt page")
     for what, out in outs.items():
         assert not clean(out), (what, clean(out))
+
+
+@pytest.mark.parametrize("finding", [None, "not_countersigned", "self_countersigned", "unverified", "other"])
+def test_a_sellers_witness_and_countersign_lines_say_your_book(monkeypatch, finding):
+    # the shop's name in the possessive ("Kestrel Print's own book") read as the agent speaking about someone else
+    # in the v0.1.3 rerun's seller receipt (#456); the buyer's receipt still names her
+    monkeypatch.setattr(receipt.pt, "witnessed", lambda: True)
+    cs = None if finding is None else {"finding": finding}
+    for name, own in ((receipt.YOU, True), ("Kestrel Print", False)):
+        lines = [receipt.countersign_line(cs, name, "the other side"),
+                 receipt.witness_line({"status": "verified", "at": "2026-11-29T09:00:00Z"}, name),
+                 receipt.witness_line({"status": "failed"}, name), receipt.witness_line({"status": "withheld"}, name),
+                 receipt.witness_line({"status": "withheld", "reason": "no witness receipt is held"}, name)]
+        text = "\n".join(lines)
+        assert ("your" in text and "Kestrel Print's" not in text) if own else ("Kestrel Print's" in text), text
+        if own:
+            assert not clean(text), clean(text)
+    assert receipt.whose(receipt.YOU) == "your" and receipt.whose("Maya") == "Maya's"
+
+
+def test_a_sellers_ruling_lines_and_help_line_say_none_of_the_words():
+    # the lines a seller's window shows for a ruled deal (the buyer-side lines that name the seller to Maya,
+    # screens.ruled_for_buyer, are not drawn there) and the one line for a question no tool answers
+    report = {"rows": [{"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
+    lines = [*screens.ruled_for_seller(report, "2026-11-29T09:00:00Z", None), screens.SELLER_HELP]
+    assert any("ruled against you" in x for x in lines) and "your" in screens.SELLER_HELP
+    for line in lines:
+        assert not clean(line), clean(line)

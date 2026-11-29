@@ -469,7 +469,7 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
             if time.time() - float(first.read_text() or 0) < ANSWER_WAIT_S:
                 continue  # stamped again on the next round
             say(f"the adjudicator's request for deal {deal_id[5:13]}: {pt.WITNESS_NAME} took no stamp in "
-                f"{ANSWER_WAIT_S} s; answered without one (its records read untimed)")
+                f"{ANSWER_WAIT_S} s; answered without one (your records read untimed)")
         try:
             got = p.run("respond", "--request", str(f), "--requester", named_key(home), "--output", out)
         except pt.Refused as exc:

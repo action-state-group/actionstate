@@ -29,13 +29,13 @@ def test_another_partys_extension_left_on_refuses_the_session():
 
 
 def test_the_lock_comes_last_so_it_wins_over_the_adapters_tools_and_filters_both_mcp_config_forms():
-    cfg = json.dumps({"mcpServers": {"ard_alder": {}, "developer": {}}})
+    cfg = json.dumps({"mcpServers": {"ard_maya": {}, "developer": {}}})
     out = lock.locked_args(["--output-format", "stream-json", "--tools=default", "--mcp-config", cfg,
                             f"--mcp-config={cfg}"])
     assert out[-5:] == ["--setting-sources", "", "--strict-mcp-config", "--tools", "ToolSearch"]
     assert out[:2] == ["--output-format", "stream-json"] and "--tools=default" not in out
-    assert json.loads(out[3]) == {"mcpServers": {"ard_alder": {}}}
-    assert json.loads(out[4].split("=", 1)[1]) == {"mcpServers": {"ard_alder": {}}}
+    assert json.loads(out[3]) == {"mcpServers": {"ard_maya": {}}}
+    assert json.loads(out[4].split("=", 1)[1]) == {"mcpServers": {"ard_maya": {}}}
 
 
 def test_every_tools_option_the_adapter_passed_is_removed_so_only_the_lock_names_tools():
@@ -92,14 +92,18 @@ def adjudicator_args() -> list[str]:
     return lock.locked_args(["--mcp-config", json.dumps({"mcpServers": {"ard_adjudicator": {}, "developer": {}}})])
 
 
-def test_only_the_adjudicators_window_is_quiet():
-    args = adjudicator_args()
-    assert args[-7:-2] == lock.LOCKED and args[-2] == "--settings" and lock.is_quiet(args)
-    hooks = json.loads(args[-1])["hooks"]
-    assert hooks["PostToolUse"][0]["matcher"] == "mcp__ard_adjudicator__.*"
-    for role in ("maya", "alder", "kestrel"):
-        args = lock.locked_args(["--mcp-config", json.dumps({"mcpServers": {f"ard_{role}": {}}})])
-        assert args[-5:] == lock.LOCKED and not lock.is_quiet(args), role
+def role_args(role: str) -> list[str]:
+    return lock.locked_args(["--mcp-config", json.dumps({"mcpServers": {f"ard_{role}": {}, "developer": {}}})])
+
+
+def test_only_the_adjudicators_and_the_sellers_windows_are_quiet():
+    for role in ("adjudicator", "alder", "kestrel"):
+        args = role_args(role)
+        assert args[-7:-2] == lock.LOCKED and args[-2] == "--settings" and lock.is_quiet(args), role
+        hooks = json.loads(args[-1])["hooks"]
+        assert hooks["PostToolUse"][0]["matcher"] == f"mcp__ard_{role}__.*"
+    args = role_args("maya")  # the buyer's agent speaks for her: her own words are the answer
+    assert args[-5:] == lock.LOCKED and not lock.is_quiet(args)
 
 
 def _hook(cmd: str, event: dict) -> dict:
@@ -112,9 +116,23 @@ def test_each_tool_ends_the_turn_and_a_turn_with_no_tool_is_sent_back_once():
     hooks = json.loads(adjudicator_args()[-1])["hooks"]
     assert _hook(hooks["PostToolUse"][0]["hooks"][0]["command"], {}) == {"continue": False, "stopReason": ""}
     stop = hooks["Stop"][0]["hooks"][0]["command"]
-    assert _hook(stop, {"stop_hook_active": False}) == {"decision": "block", "reason": lock.STOP_REASON}
+    reason = lock.STOP_REASONS["ard_adjudicator"]
+    assert _hook(stop, {"stop_hook_active": False}) == {"decision": "block", "reason": reason}
     assert _hook(stop, {"stop_hook_active": True}) == {}  # never a loop
-    assert "ard_ruling" in lock.STOP_REASON and "independence" in lock.STOP_REASON
+    assert "ard_ruling" in reason and "independence" in reason
+
+
+@pytest.mark.parametrize("role", ["alder", "kestrel"])
+def test_a_sellers_window_sends_a_turn_with_no_tool_back_to_its_own_tools(role):
+    hooks = json.loads(role_args(role)[-1])["hooks"]
+    assert _hook(hooks["PostToolUse"][0]["hooks"][0]["command"], {}) == {"continue": False, "stopReason": ""}
+    got = _hook(hooks["Stop"][0]["hooks"][0]["command"], {"stop_hook_active": False})
+    assert got == {"decision": "block", "reason": lock.STOP_REASONS[f"ard_{role}"]}
+    for tool in ("ard_help", "ard_seller_activity", "ard_show_card", "ard_show_receipt", "ard_open_card_page",
+                 "ard_open_receipt_page"):
+        assert tool in got["reason"], tool
+    assert "ard_ruling" not in got["reason"]
+    assert _hook(hooks["Stop"][0]["hooks"][0]["command"], {"stop_hook_active": True}) == {}
 
 
 def _line(msg: dict) -> bytes:
@@ -144,24 +162,28 @@ def test_the_agents_own_text_never_reaches_the_adapter_and_everything_else_does(
     assert lock.quiet(b"not json\n") == b"not json\n"
 
 
-def test_the_adjudicators_cli_runs_through_the_filter(tmp_path):
-    """claude-locked runs the adjudicator's CLI with its output filtered: the tool's result passes, the agent's text
-    does not, and the CLI's exit status is the lock's."""
+@pytest.mark.parametrize("role,tool_line", [("adjudicator", "Ruled without a person"),
+                                            ("kestrel", "Kestrel Print: your own History card"),
+                                            ("alder", "Alder Print Co.: your own History card")])
+def test_a_quiet_windows_cli_runs_through_the_filter(tmp_path, role, tool_line):
+    """claude-locked runs a quiet window's CLI (the adjudicator's, a seller's) with its output filtered: the tool's
+    result passes, the agent's text does not (a seller's agent said "Kestrel Print's records", #456), and the CLI's exit
+    status is the lock's."""
     lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": "SECRET-REASON"}]}},
              {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
                                                 "delta": {"type": "text_delta", "text": "SECRET-REASON"}}},
-             {"type": "user", "message": {"content": [{"type": "tool_result", "content": "Ruled without a person"}]}}]
+             {"type": "user", "message": {"content": [{"type": "tool_result", "content": tool_line}]}}]
     cli = tmp_path / "node_modules" / "@anthropic-ai" / "claude-agent-sdk-darwin-arm64" / "claude"
     cli.parent.mkdir(parents=True)
     cli.write_text(f"#!{sys.executable}\nimport json, sys\n"
                    + "".join(f"print(json.dumps({m!r}), flush=True)\n" for m in lines) + "sys.exit(3)\n")
     cli.chmod(0o755)
     env = {"PATH": os.environ["PATH"], "ARD_ACP_PREFIX": str(tmp_path), "ARD_PYTHON": sys.executable}
-    cfg = json.dumps({"mcpServers": {"ard_adjudicator": {}}})
+    cfg = json.dumps({"mcpServers": {f"ard_{role}": {}}})
     run = subprocess.run([str(LOCKED / "claude-locked"), "--mcp-config", cfg], env=env, capture_output=True, text=True,
                          timeout=30, stdin=subprocess.DEVNULL)
     assert run.returncode == 3, run.stderr
-    assert "SECRET-REASON" not in run.stdout and "Ruled without a person" in run.stdout
+    assert "SECRET-REASON" not in run.stdout and tool_line in run.stdout
     assert len(run.stdout.splitlines()) == 2
 
 
