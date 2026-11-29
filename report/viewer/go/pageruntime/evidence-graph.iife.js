@@ -25636,7 +25636,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("bf12ad310686e4fc460218b5b23fbc3ffc84aeeb");
+    return commitPrefix("3c0bc61bd447475a5a20576cf77ea6d1909223d8");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -38593,8 +38593,6 @@ ${pad.repeat(depth)}`;
         "hero.deals.other": "plugin.json history.page.count.other",
         "row.opened": "plugin.json history.page.row.opened",
         "row.last": "plugin.json history.page.row.last",
-        "stamp.recorded": "plugin.json history.page.stamp.recorded",
-        "stamp.timestamped": "plugin.json history.page.stamp.timestamped",
         "slot.timestamped.none": "plugin.json history.page.stamp.timestamped.not",
         "slot.part": "plugin.json history.page.stamp.timestamped.part",
         "slot.unchecked": "plugin.json history.page.stamp.timestamped.unchecked",
@@ -38605,7 +38603,6 @@ ${pad.repeat(depth)}`;
     },
     entries: {
       "header.title.node": "History \xB7 node {node}",
-      "header.title.stream": "History \xB7 node {node} \xB7 {stream} log",
       "header.title.owner": "Your History",
       "header.title.shared": "History \xB7 shared by {name}",
       "header.title.person": "History \xB7 {name}",
@@ -38613,15 +38610,7 @@ ${pad.repeat(depth)}`;
       "badge.shared": "SHARED COPY \xB7 for {who}",
       "badge.anyone": "What this node gives anyone who asks",
       "scope.period": "{from} to {to}",
-      "hero.checkpoints.one": "1 checkpoint \xB7 {entries} \xB7 last cut {at} \xB7 {verdict}",
-      "hero.checkpoints.other": "{n} checkpoints \xB7 {entries} \xB7 last cut {at} \xB7 {verdict}",
-      "hero.entries.one": "1 entry",
-      "hero.entries.other": "{n} entries",
-      "verdict.pass": "every checkpoint signature checks",
-      "verdict.pass.all": "every signature checks, including the answer's own, by the node's published key",
-      "verdict.unchecked": "signatures not checked here",
       "hero.failed": "This history didn't verify, so this page shows none of it.",
-      "hero.none.checkpoints": "No checkpoints yet.",
       "hero.refused": "The node declined to answer.",
       "hero.refused.reason": "Its reason, in its own words: \u201C{reason}\u201D",
       "hero.unreadable": "This page could not read the answer, so it shows none of it.",
@@ -38630,22 +38619,16 @@ ${pad.repeat(depth)}`;
       "hero.deals.picked.one": "1 deal {name} picked \xB7 this side's record, not confirmed outcomes",
       "hero.deals.picked.other": "{n} deals {name} picked \xB7 this side's record, not confirmed outcomes",
       "hero.none.deals": "There are no deals in this store yet.",
-      "rows.heading.checkpoints": "Checkpoints",
       "rows.heading.deals": "Deals",
-      "row.cut": "Cut {at}",
-      "row.entries.one": "1 entry in the log",
-      "row.entries.other": "{n} entries in the log",
       "row.opened": "Opened {at}",
       "row.last": "Last step {at}",
       "proof.checkpoint": "\u{1F50F} checkpoint {id}\u2026",
       "proof.node": "\u{1F50F} node key {id}\u2026",
       "proof.record": "\u{1F50F} record {id}\u2026",
-      "stamp.recorded": "RECORDED",
-      "stamp.timestamped": "TIME-STAMPED",
-      "stamp.second": "COUNTERSIGNED",
-      "stamp.signature.unchecked": "Signature not checked here",
       "slot.timestamped.at": "{at}",
       "witness.short": "the witness",
+      "witness.own": "Action State's witness",
+      "witness.domain": " (witness.agentactioncapsule.org)",
       "slot.timestamped.by": "{at} \xB7 by {by}",
       "slot.part": "through step {k} of {n}",
       "slot.timestamped.none": "Not time-stamped yet",
@@ -38657,8 +38640,6 @@ ${pad.repeat(depth)}`;
       "periods.row": "{from} to {to}",
       "periods.cell": "{what}: {value}",
       "periods.cell.withheld": "{what}: fewer than 5",
-      "callout.checkpoints": "These checkpoints show when this node's log was cut and how much it holds. They don't show what any exchange said or how it went, and this is not a judgment of the node.",
-      "callout.checkpoints.time": "The exact time of each exchange. Checkpoint times are rounded to the minute, and each side of an exchange gets its own checkpoint, so two can share a time.",
       "callout.deals": "Each deal's outcome here is what this side recorded, not a confirmed outcome.",
       "callout.deals.named": "Each deal's outcome here is what {name} recorded, not a confirmed outcome.",
       "callout.deals.picked": "{name} picked these; it isn't every deal. Each outcome is what {name}'s side recorded, not a confirmed outcome.",
@@ -38695,7 +38676,6 @@ ${pad.repeat(depth)}`;
       "shares.never": "Never: a record to anyone who doesn't prove who they are.",
       "shares.as_of": "Set by this node as of {at}.",
       "seal.title": "Locked as it happened.",
-      "seal.checkpoints": "Each checkpoint is signed and extends the one before, so a change to what it covers shows.",
       "seal.deals": "Each step was saved as it happened. Any change to a saved step shows.",
       "seal.directory": "Signers are looked up at {directory} on every read, so that site can see each time you look.",
       "checked.where.page": "These checks ran in this browser when the page opened ({by}).",
@@ -38714,7 +38694,6 @@ ${pad.repeat(depth)}`;
       "check.key_is_node": "The signing key is the node's published key",
       "check.reply_bound": "The answer is bound to the request it answers",
       "check.witness": "A witness time-stamped these records",
-      "check.line.unregistered": "{status}: {name}. Checkpoint {n} (cut {at}) is not registered with the witness yet.",
       "check.second_signature": "Another key also signed this record",
       "check.deal_report": "Each deal was read with its own report, which writes nothing",
       refused: "This page can't show this history: {reasons}",
@@ -38914,22 +38893,44 @@ ${pad.repeat(depth)}`;
       "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This page holds no agreement, so there is nothing here to check.",
       "trust.badge.witnessed": "Witnessed: {k} of {n} rows carry the witness's time stamp.",
       "trust.badge.countersigned": "Countersigned: another key also signed these records. {k} of {n} rows carry it.",
-      "tile.checkpoints": "Checkpoints",
-      "tile.entries": "Entries in the log",
-      "tile.last": "Last checkpoint",
       "tile.witnessed": "Witnessed",
       "tile.deals": "Deals",
       "tile.countersigned": "Countersigned",
       "tile.fraction": "{k} of {n}",
-      "closing.checkpoints": "This shows what the node's log held at each checkpoint and that it only grew between them. It does not show what any exchange said or whether it went as agreed.",
       "closing.deals": "This shows what this side recorded and that no saved step changed since. It does not show that the other side agrees.",
-      "closing.checkpoints.unchecked": "This page could not check that the node's log was recorded in order, so it shows what the checkpoints say, not that they are unchanged. It does not show what any exchange said or whether it went as agreed.",
       "closing.deals.unchecked": "This page could not check that these steps were saved in order, so it shows what this side recorded, not that it is unchanged. It does not show that the other side agrees.",
       "trust.pill.passed": "\u2713 {n} passed",
       "trust.pill.reported": "\u25D0 {n} reported, not checked here",
       "trust.pill.not-checked": "\u25CB {n} not checked here",
       "trust.pill.failed": "\u2717 {n} failed",
-      "closing.at": "Checks as of {at}."
+      "closing.at": "Checks as of {at}.",
+      "stamp.signed": "Both sides signed",
+      "stamp.witnessed": "Witnessed",
+      "stamp.countersigned": "Countersigned",
+      "slot.signed.owner": "Their signed agreement is in your records: the agreement, not its outcome.",
+      "slot.signed.none.owner": "No signed agreement from the other side in your records",
+      "slot.signed.other": "Both sides signed this exchange: the agreement, not its outcome.",
+      "slot.signed.none.other": "No signature from the other side on this record",
+      "hero.node.deals.one": "{n} deal this run: {outcomes}{sealed}",
+      "hero.node.deals.other": "{n} deals this run: {outcomes}{sealed}",
+      "hero.node.sealed": " \xB7 last sealed {at}",
+      "hero.none.yet": "No deals yet.",
+      "hero.none.yet.chain.one": "No deals yet \xB7 {n} entry sealed",
+      "hero.none.yet.chain.other": "No deals yet \xB7 {n} entries sealed",
+      "hero.none.shown": "No deals shown.",
+      "hero.none.shown.chain.one": "No deals shown \xB7 {n} entry sealed",
+      "hero.none.shown.chain.other": "No deals shown \xB7 {n} entries sealed",
+      "callout.node.summary": "These entries show when this node's log was sealed and how much it holds. They don't show what any deal said or how it went, and this is not a judgment of the node.",
+      "callout.node.rows": "Each deal's outcome here is what this node recorded, not a confirmed outcome.",
+      "chain.line.one": "{n} entry, last sealed {at}",
+      "chain.line.other": "{n} entries, last sealed {at}",
+      "chain.by": " by {by}",
+      "check.both_sides_signed": "Both sides signed the agreement",
+      "trust.badge.signed.rows": "Both sides signed: this covers an agreement, not its outcome. {k} of {n} rows carry it.",
+      "seal.chain": "Each checkpoint is signed and extends the one before, so a change to what it covers shows.",
+      "closing.node": "This shows what the node's log held and that it only grew. It does not show what any deal said or whether it went as agreed.",
+      "closing.node.unchecked": "This page could not check that the node's log was recorded in order, so it shows what the node reports, not that it is unchanged. It does not show what any deal said or whether it went as agreed.",
+      "chain.witness.failed": " \xB7 the witness's time stamp didn't verify"
     }
   };
 
@@ -39943,11 +39944,13 @@ ${pad.repeat(depth)}`;
     "envelope_signature",
     "key_is_node",
     "reply_bound",
+    "both_sides_signed",
     "witness",
     "second_signature",
     "deal_report"
   ];
   var SLOT_CHECKS = /* @__PURE__ */ new Set([
+    "both_sides_signed",
     "witness",
     "second_signature"
   ]);
@@ -40139,10 +40142,6 @@ ${pad.repeat(depth)}`;
     const d = new Date(t.ms);
     return `${dateOf(t)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
   }
-  function shortMinuteOf(t) {
-    const d = new Date(t.ms);
-    return `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
-  }
   var PLACEHOLDER3 = /\{([a-z_]+)\}/gu;
   function placeholders2(text3) {
     return [...text3.matchAll(PLACEHOLDER3)].map((m) => m[1] ?? "").sort();
@@ -40167,8 +40166,13 @@ ${pad.repeat(depth)}`;
     }
     return out;
   }
-  function readSlot(r, v, path2, needBy) {
-    const o = r.object(v, path2, ["state", "by", "at", "through"], ["state"]);
+  function readSlot(r, v, path2, needBy, allowOwn = false) {
+    const o = r.object(
+      v,
+      path2,
+      allowOwn ? ["state", "by", "at", "through", "own"] : ["state", "by", "at", "through"],
+      ["state"]
+    );
     const state = o ? r.oneOf(o["state"], `${path2}.state`, [
       "passed",
       "failed",
@@ -40188,89 +40192,49 @@ ${pad.repeat(depth)}`;
         else through = { k, n };
       }
     }
+    let own2 = false;
+    if (o && "own" in o) {
+      if (o["own"] !== true) r.refuse(`${path2}.own`, "is not true");
+      else if (state !== "passed" || by === void 0)
+        r.refuse(
+          `${path2}.own`,
+          "is only for a passed witness slot that names its witness"
+        );
+      else own2 = true;
+    }
     if (state === "passed") {
       if (!o || !("at" in o)) r.refuse(path2, "a passed slot needs at");
       if (needBy && !(o && "by" in o))
         r.refuse(path2, "a passed second-signature slot needs by");
     }
-    return { state, by, at, through };
+    return { state, by, at, through, own: own2 };
   }
-  function readUnregistered(r, v, path2, kind, rows) {
-    if (typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 0)
-      return void 0;
-    const o = r.object(v, path2, ["n", "at"], ["n", "at"]);
-    if (!o || !("n" in o) || !("at" in o)) return void 0;
-    const n = r.count(o["n"], `${path2}.n`);
-    const at = r.time(o["at"], `${path2}.at`);
-    if (kind !== "checkpoint") {
-      r.refuse(path2, "names a checkpoint, and only a checkpoint page has them");
-      return void 0;
-    }
-    if (n === void 0 || at === void 0) return void 0;
-    const row2 = rows[n - 1];
-    if (n < 1 || row2 === void 0 || row2.kind !== "checkpoint") {
-      r.refuse(
-        `${path2}.n`,
-        "is not the place of one of this page's rows (1 to the number of rows)"
-      );
-      return void 0;
-    }
-    if (row2.witness.state === "passed") {
-      r.refuse(`${path2}.n`, "names a row whose time-stamp passed");
-      return void 0;
-    }
-    if (row2.cut.ms !== at.ms) {
-      r.refuse(`${path2}.at`, "is not the cut time of row n");
-      return void 0;
-    }
-    return { n, at };
+  function witnessKey(raw) {
+    return raw.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[./]+$/u, "");
   }
   var EPOCH = { ms: 0 };
-  function readRow2(r, v, path2, kind) {
-    if (kind === "checkpoint") {
-      const o2 = r.object(
-        v,
-        path2,
-        [
-          "kind",
-          "cut_at",
-          "log_size",
-          "anchor",
-          "signature",
-          "witness",
-          "second_signature"
-        ],
-        [
-          "kind",
-          "cut_at",
-          "log_size",
-          "anchor",
-          "signature",
-          "witness",
-          "second_signature"
-        ]
+  function readChain(r, v, path2) {
+    const o = r.object(
+      v,
+      path2,
+      ["entries", "last_sealed_at", "anchor", "witness"],
+      ["entries", "last_sealed_at", "anchor", "witness"]
+    );
+    if (!o) return void 0;
+    return {
+      entries: r.count(o["entries"], `${path2}.entries`) ?? 0,
+      sealed: r.time(o["last_sealed_at"], `${path2}.last_sealed_at`) ?? EPOCH,
+      anchor: r.string(o["anchor"], `${path2}.anchor`, 200) ?? "",
+      witness: readSlot(r, o["witness"], `${path2}.witness`, false, true)
+    };
+  }
+  function readRow2(r, v, path2) {
+    if (isObj8(v) && v["kind"] === "checkpoint") {
+      r.refuse(
+        `${path2}.kind`,
+        "a checkpoint is not a row: a History page lists deals, and the checkpoint chain goes in `chain`"
       );
-      if (!o2) return void 0;
-      if (o2["kind"] !== "checkpoint")
-        r.refuse(`${path2}.kind`, "must be the page's kind, checkpoint");
-      return {
-        kind,
-        cut: r.time(o2["cut_at"], `${path2}.cut_at`) ?? EPOCH,
-        logSize: r.count(o2["log_size"], `${path2}.log_size`) ?? 0,
-        anchor: r.string(o2["anchor"], `${path2}.anchor`, 200) ?? "",
-        signature: r.oneOf(o2["signature"], `${path2}.signature`, [
-          "pass",
-          "fail",
-          "not_run"
-        ]) ?? "not_run",
-        witness: readSlot(r, o2["witness"], `${path2}.witness`, false),
-        second: readSlot(
-          r,
-          o2["second_signature"],
-          `${path2}.second_signature`,
-          true
-        )
-      };
+      return void 0;
     }
     const o = r.object(
       v,
@@ -40283,6 +40247,7 @@ ${pad.repeat(depth)}`;
         "opened_at",
         "last_at",
         "record",
+        "both_sides_signed",
         "witness",
         "second_signature"
       ],
@@ -40301,14 +40266,26 @@ ${pad.repeat(depth)}`;
     if (o["kind"] !== "deal")
       r.refuse(`${path2}.kind`, "must be the page's kind, deal");
     return {
-      kind,
+      kind: "deal",
       asked: r.string(o["asked"], `${path2}.asked`) ?? "",
       outcome: r.string(o["outcome"], `${path2}.outcome`, 200) ?? "",
       money: "money" in o ? r.string(o["money"], `${path2}.money`, 200) : void 0,
       opened: r.time(o["opened_at"], `${path2}.opened_at`) ?? EPOCH,
       last: r.time(o["last_at"], `${path2}.last_at`) ?? EPOCH,
       record: r.string(o["record"], `${path2}.record`, 200) ?? "",
-      witness: readSlot(r, o["witness"], `${path2}.witness`, false),
+      signed: "both_sides_signed" in o ? readSlot(
+        r,
+        o["both_sides_signed"],
+        `${path2}.both_sides_signed`,
+        false
+      ) : {
+        state: "not_checked",
+        by: void 0,
+        at: void 0,
+        through: void 0,
+        own: false
+      },
+      witness: readSlot(r, o["witness"], `${path2}.witness`, false, true),
       second: readSlot(
         r,
         o["second_signature"],
@@ -41831,6 +41808,8 @@ ${pad.repeat(depth)}`;
     "outcome",
     "picked",
     "rows",
+    "rows_shared",
+    "chain",
     "checks",
     "periods",
     "sharing",
@@ -41859,7 +41838,12 @@ ${pad.repeat(depth)}`;
     if (!o) return { ok: false, reasons: r.reasons };
     if (o["view"] !== HISTORY_VIEW)
       r.refuse("input.view", `is not ${HISTORY_VIEW}`);
-    const kind = r.oneOf(o["kind"], "input.kind", ["checkpoint", "deal"]) ?? "checkpoint";
+    if (o["kind"] === "checkpoint")
+      r.refuse(
+        "input.kind",
+        "a History page lists deals; send the node's checkpoints as `chain`"
+      );
+    else if (o["kind"] !== "deal") r.refuse("input.kind", "is not deal");
     const surface = r.oneOf(o["surface"], "input.surface", ["neutral", "product"]) ?? "neutral";
     const reader = r.oneOf(o["reader"], "input.reader", ["owner", "recipient"]) ?? "recipient";
     let words = {};
@@ -41868,20 +41852,10 @@ ${pad.repeat(depth)}`;
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = r.object(
-      o["holder"],
-      "input.holder",
-      ["node", "name", "stream"],
-      []
-    );
+    const ho = r.object(o["holder"], "input.holder", ["node", "name"], []);
     const node2 = ho && "node" in ho ? r.string(ho["node"], "input.holder.node", 200) : void 0;
     const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
-    const stream = ho && "stream" in ho ? r.string(ho["stream"], "input.holder.stream", 200) : void 0;
-    if (kind === "checkpoint" && node2 === void 0 && ho)
-      r.refuse(
-        "input.holder.node",
-        "is missing (a checkpoint page names its node)"
-      );
+    const isNode = node2 !== void 0;
     const au = r.object(
       o["audience"],
       "input.audience",
@@ -41912,8 +41886,7 @@ ${pad.repeat(depth)}`;
     let outcome = "answered";
     let refusedReason;
     if ("outcome" in o) {
-      if (kind !== "checkpoint")
-        r.refuse("input.outcome", "is only for a checkpoint page");
+      if (!isNode) r.refuse("input.outcome", "is only for a node page");
       const oc = r.object(
         o["outcome"],
         "input.outcome",
@@ -41933,9 +41906,8 @@ ${pad.repeat(depth)}`;
       }
     }
     const picked = "picked" in o ? r.bool(o["picked"], "input.picked") === true : false;
-    if (picked && kind !== "deal")
-      r.refuse("input.picked", "is only for a deal page");
-    if (kind === "deal" && reader === "recipient" && name === void 0)
+    if (picked && isNode) r.refuse("input.picked", "is not for a node page");
+    if (!isNode && reader === "recipient" && name === void 0)
       r.refuse(
         "input.holder.name",
         "is missing (a deal page shown to someone else names whose it is)"
@@ -41950,12 +41922,27 @@ ${pad.repeat(depth)}`;
       if (o["rows"].length > 1e4)
         r.refuse("input.rows", "has more than 10000 rows");
       o["rows"].forEach((row2, i) => {
-        const read = readRow2(r, row2, `input.rows[${i}]`, kind);
+        const read = readRow2(r, row2, `input.rows[${i}]`);
         if (read) rows.push(read);
       });
       if (outcome !== "answered" && o["rows"].length > 0)
         r.refuse("input.rows", "must be empty unless the node answered");
     } else r.refuse("input.rows", "is not a list");
+    let chain;
+    if ("chain" in o) {
+      if (!isNode) r.refuse("input.chain", "is only for a node page");
+      chain = readChain(r, o["chain"], "input.chain");
+      if (chain && outcome !== "answered")
+        r.refuse("input.chain", "must be absent unless the node answered");
+    }
+    let rowsShared = true;
+    if ("rows_shared" in o) {
+      if (!isNode) r.refuse("input.rows_shared", "is only for a node page");
+      const v = r.bool(o["rows_shared"], "input.rows_shared");
+      if (v === false && rows.length > 0)
+        r.refuse("input.rows_shared", "is false but the page lists rows");
+      if (v !== void 0) rowsShared = v;
+    }
     const checks = [];
     if (Array.isArray(o["checks"])) {
       o["checks"].forEach((c, i) => {
@@ -41973,36 +41960,24 @@ ${pad.repeat(depth)}`;
           "fail",
           "not_run"
         ]);
-        let unregistered;
         if ("values" in co) {
-          if (id === "witness" && status3 === "not_run")
-            unregistered = readUnregistered(
-              r,
-              co["values"],
+          const vo = r.object(co["values"], `${path2}.values`, [], []);
+          if (vo && Object.keys(vo).length > 0)
+            r.refuse(
               `${path2}.values`,
-              kind,
-              rows
+              "names a placeholder the check's words do not have"
             );
-          else {
-            const vo = r.object(co["values"], `${path2}.values`, [], []);
-            if (vo && Object.keys(vo).length > 0)
-              r.refuse(
-                `${path2}.values`,
-                "names a placeholder the check's words do not have"
-              );
-          }
         }
         if (id && checks.some((x) => x.id === id))
           r.refuse(`${path2}.id`, "is listed twice");
-        if (id && status3) checks.push({ id, status: status3, unregistered });
+        if (id && status3) checks.push({ id, status: status3 });
       });
-      if (kind === "deal" && !checks.some((x) => x.id === "deal_report"))
+      if (!isNode && !checks.some((x) => x.id === "deal_report"))
         checks.push({ id: "deal_report", status: "not_run" });
     } else r.refuse("input.checks", "is not a list");
     const periods = [];
     if ("periods" in o) {
-      if (kind !== "checkpoint")
-        r.refuse("input.periods", "is only for a checkpoint page");
+      if (!isNode) r.refuse("input.periods", "is only for a node page");
       if (Array.isArray(o["periods"]))
         o["periods"].forEach((p, i) => {
           const path2 = `input.periods[${i}]`;
@@ -42042,14 +42017,13 @@ ${pad.repeat(depth)}`;
       else r.refuse("input.periods", "is not a list");
     }
     let sharing;
-    if (kind === "checkpoint" && !("sharing" in o))
+    if (isNode && !("sharing" in o))
       r.refuse(
         "input.sharing",
-        "is missing (a checkpoint page says what its node shares)"
+        "is missing (a node page says what its node shares)"
       );
     if ("sharing" in o) {
-      if (kind !== "checkpoint")
-        r.refuse("input.sharing", "is only for a checkpoint page");
+      if (!isNode) r.refuse("input.sharing", "is only for a node page");
       const keys2 = [
         "standard_history",
         "history_segments",
@@ -42058,6 +42032,7 @@ ${pad.repeat(depth)}`;
         "exchange_corroboration",
         "adjudicate_differing_twins",
         "witnesses",
+        "own_witnesses",
         "share_deal_half",
         "stranger_safe"
       ];
@@ -42072,6 +42047,26 @@ ${pad.repeat(depth)}`;
               if (s !== void 0) witnesses.push(s);
             }
           else r.refuse("input.sharing.witnesses", "is not a list");
+        }
+        let ownWitnesses;
+        if ("own_witnesses" in so) {
+          ownWitnesses = [];
+          if (witnesses === void 0)
+            r.refuse(
+              "input.sharing.own_witnesses",
+              "is only for a sharing block that lists witnesses"
+            );
+          else if (Array.isArray(so["own_witnesses"]))
+            for (const [i, w] of so["own_witnesses"].entries()) {
+              const at = `input.sharing.own_witnesses[${i}]`;
+              const place = count2(w);
+              if (place === void 0 || place >= witnesses.length)
+                r.refuse(at, "is not a place in the witnesses list");
+              else if (ownWitnesses.includes(place))
+                r.refuse(at, "is listed twice");
+              else ownWitnesses.push(place);
+            }
+          else r.refuse("input.sharing.own_witnesses", "is not a list");
         }
         let strangerSafe;
         if ("stranger_safe" in so) {
@@ -42104,14 +42099,14 @@ ${pad.repeat(depth)}`;
           sharing = {
             ...stated,
             ...witnesses !== void 0 ? { witnesses } : {},
+            ...ownWitnesses !== void 0 && ownWitnesses.length > 0 ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) } : {},
             ...strangerSafe !== void 0 ? { stranger_safe: strangerSafe } : {}
           };
       }
     }
     let directory;
     if ("signer_directory" in o) {
-      if (kind !== "deal")
-        r.refuse("input.signer_directory", "is only for a deal page");
+      if (isNode) r.refuse("input.signer_directory", "is not for a node page");
       directory = r.string(o["signer_directory"], "input.signer_directory", 300);
       if (directory !== void 0 && !directory.startsWith("https://"))
         r.refuse("input.signer_directory", "is not an https:// address");
@@ -42127,6 +42122,29 @@ ${pad.repeat(depth)}`;
       const from = po ? r.date(po["from"], "input.period.from") : void 0;
       const to = po ? r.date(po["to"], "input.period.to") : void 0;
       if (from && to) period = { from, to };
+    }
+    {
+      const marks = /* @__PURE__ */ new Map();
+      const seen = (raw, own2, path2) => {
+        const key = witnessKey(raw);
+        const before = marks.get(key);
+        if (before !== void 0 && before !== own2)
+          r.refuse(path2, "names a witness the input marks both ways");
+        marks.set(key, own2);
+      };
+      rows.forEach((x, i) => {
+        if (x.witness.state === "passed" && x.witness.by !== void 0)
+          seen(x.witness.by, x.witness.own, `input.rows[${i}].witness`);
+      });
+      if (chain && chain.witness.state === "passed" && chain.witness.by !== void 0)
+        seen(chain.witness.by, chain.witness.own, "input.chain.witness");
+      sharing?.witnesses?.forEach(
+        (w, i) => seen(
+          w,
+          sharing?.own_witnesses?.includes(i) === true,
+          `input.sharing.witnesses[${i}]`
+        )
+      );
     }
     if (r.reasons.length > 0) return { ok: false, reasons: r.reasons };
     const say2 = (key, values = {}) => {
@@ -42144,36 +42162,30 @@ ${pad.repeat(depth)}`;
     const failedCheck = checks.some(
       (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id)
     );
-    const failedRow = rows.some(
-      (x) => x.kind === "checkpoint" && x.signature === "fail"
-    );
-    const failed3 = failedCheck || failedRow;
-    const allPass = rows.length > 0 && rows.every((x) => x.kind !== "checkpoint" || x.signature === "pass") && checks.filter((c) => !SLOT_CHECKS.has(c.id) && c.status !== "not_run").every((c) => c.status === "pass") && (kind === "deal" || checks.some(
+    const failed3 = failedCheck;
+    const allPass = (rows.length > 0 || chain !== void 0) && checks.filter((c) => !SLOT_CHECKS.has(c.id) && c.status !== "not_run").every((c) => c.status === "pass") && (!isNode || checks.some(
       (c) => c.id === "checkpoint_signatures" && c.status === "pass"
     ));
-    const passed = (id) => checks.some((c) => c.id === id && c.status === "pass");
     const ranHere = drawnWhere === "page";
     const claimsPass = allPass && ranHere;
-    const everySignature = claimsPass && passed("envelope_signature") && passed("key_is_node");
-    const verdictKey = everySignature ? "verdict.pass.all" : "verdict.pass";
     const statusOf2 = (id) => checks.find((c) => c.id === id)?.status;
     const dealRecorded = statusOf2("deal_report") === "pass";
     const witnessFailed = statusOf2("witness") === "fail";
     const secondFailed = statusOf2("second_signature") === "fail";
-    const lockChecks = kind === "checkpoint" ? ["checkpoint_signatures", "checkpoint_chain", "consistency"] : ["deal_report"];
+    const lockChecks = isNode ? ["checkpoint_signatures", "checkpoint_chain", "consistency"] : ["deal_report"];
     const lockChecked = ranHere && lockChecks.every((id) => statusOf2(id) === "pass");
-    const witnessKey = (raw) => raw.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[./]+$/u, "");
     const witnessNames = new Set(
       [
         ...rows.flatMap(
           (x) => x.witness.state === "passed" && x.witness.by !== void 0 ? [x.witness.by] : []
         ),
+        ...chain?.witness.state === "passed" && chain.witness.by !== void 0 ? [chain.witness.by] : [],
         ...sharing?.witnesses ?? []
       ].map(witnessKey)
     );
     const witnessSaid = /* @__PURE__ */ new Set();
     const WITNESS_MARK = "\0";
-    const witnessMention = (raw) => {
+    const witnessMention = (raw, own2) => {
       const key = witnessKey(raw);
       const full = !witnessSaid.has(key) || witnessNames.size > 1;
       witnessSaid.add(key);
@@ -42182,10 +42194,13 @@ ${pad.repeat(depth)}`;
         {
           "data-witness-mention": "",
           "data-witness-name": key,
-          "data-witness-own": "false",
+          "data-witness-own": own2 ? "true" : "false",
           "data-witness-done": full ? "full" : "short"
         },
-        full ? raw : say2("witness.short")
+        full ? own2 ? (
+          // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
+          say2("witness.own") + say2("witness.domain")
+        ) : raw : say2("witness.short")
       );
     };
     const withMentions = (text3, mentions) => {
@@ -42196,10 +42211,9 @@ ${pad.repeat(depth)}`;
         (part, i) => i < mentions.length ? [part, mentions[i]] : [part]
       );
     };
-    const personTitle = kind !== "checkpoint" && reader !== "owner" && audienceKind !== "shared";
+    const personTitle = !isNode && reader !== "owner" && audienceKind !== "shared";
     let title;
-    if (kind === "checkpoint")
-      title = stream !== void 0 ? say2("header.title.stream", { node: short2(node2 ?? ""), stream }) : say2("header.title.node", { node: short2(node2 ?? "") });
+    if (isNode) title = say2("header.title.node", { node: short2(node2 ?? "") });
     else if (reader === "owner") title = say2("header.title.owner");
     else
       title = audienceKind === "shared" ? say2("header.title.shared", { name: name ?? "" }) : say2("header.title.person", { name: name ?? "" });
@@ -42234,21 +42248,26 @@ ${pad.repeat(depth)}`;
       heroLines.push(say2("hero.refused"));
     } else if (outcome === "unreadable") heroLines.push(say2("hero.unreadable"));
     else if (failed3) heroLines.push(say2("hero.failed"));
-    else if (rows.length === 0)
-      heroLines.push(
-        say2(kind === "checkpoint" ? "hero.none.checkpoints" : "hero.none.deals")
-      );
-    else {
-      drawRows = true;
-      if (kind === "checkpoint") {
-        const cps = rows;
-        const last = cps.reduce((a, b) => b.cut.ms > a.cut.ms ? b : a);
-        const entries = Math.max(...cps.map((c) => c.logSize));
+    else if (rows.length === 0) {
+      if (!isNode) heroLines.push(say2("hero.none.deals"));
+      else {
+        const stem = rowsShared ? "hero.none.yet" : "hero.none.shown";
         heroLines.push(
-          plural2("hero.checkpoints", cps.length, {
-            entries: plural2("hero.entries", entries),
-            at: shortMinuteOf(last.cut),
-            verdict: say2(claimsPass ? verdictKey : "verdict.unchecked")
+          chain ? plural2(`${stem}.chain`, chain.entries) : say2(stem)
+        );
+      }
+    } else {
+      drawRows = true;
+      if (isNode) {
+        const counts2 = /* @__PURE__ */ new Map();
+        for (const x of rows) {
+          const w = x.outcome.toLowerCase();
+          counts2.set(w, (counts2.get(w) ?? 0) + 1);
+        }
+        heroLines.push(
+          plural2("hero.node.deals", rows.length, {
+            outcomes: [...counts2].map(([w, n]) => `${n} ${w}`).join(", "),
+            sealed: chain ? say2("hero.node.sealed", { at: minuteOf(chain.sealed) }) : ""
           })
         );
       } else
@@ -42270,19 +42289,30 @@ ${pad.repeat(depth)}`;
             i === 0 ? {
               class: "cvh-hero-line",
               "data-headline": "",
-              // The checks this line says hold (V12): each needs a "passed" row.
-              "data-claims": claimsPass && kind === "checkpoint" ? everySignature ? "checkpoint_signatures envelope_signature key_is_node" : "checkpoint_signatures" : ""
+              // The first line claims no check: it counts what the node gave and says when the log was last sealed.
+              "data-claims": ""
             } : { class: "cvh-hero-note" },
             line
           )
         )
       )
     );
-    const slotLine = (s, second) => {
+    const ownerVoice = reader === "owner" && !isNode;
+    const slotLine = (s, second, signed = false) => {
+      if (signed) {
+        if (s.state === "passed")
+          return [say2(ownerVoice ? "slot.signed.owner" : "slot.signed.other")];
+        if (s.state === "failed") return [say2("slot.failed")];
+        if (s.state === "none")
+          return [
+            say2(ownerVoice ? "slot.signed.none.owner" : "slot.signed.none.other")
+          ];
+        return [say2("slot.unchecked")];
+      }
       if (s.state === "passed") {
         const at = s.at ? minuteOf(s.at) : "";
         const line = second ? [say2("slot.second.by", { by: s.by ?? "", at })] : s.by !== void 0 ? withMentions(say2("slot.timestamped.by", { at, by: WITNESS_MARK }), [
-          witnessMention(s.by)
+          witnessMention(s.by, s.own)
         ]) : [say2("slot.timestamped.at", { at })];
         if (s.through && s.through.k < s.through.n)
           line.push(
@@ -42302,15 +42332,35 @@ ${pad.repeat(depth)}`;
       line === null ? [] : typeof line === "string" ? [line] : line
     );
     const slotShape = (s) => s.state === "passed" && s.through && s.through.k < s.through.n ? "partial" : s.state;
+    const signedOf = (row2) => row2.signed.state === "passed" && statusOf2("both_sides_signed") !== "pass" ? statusOf2("both_sides_signed") === "fail" ? { ...row2.signed, state: "failed" } : { ...row2.signed, state: "not_checked" } : row2.signed;
+    const signedStamp = (row2) => {
+      const sg = signedOf(row2);
+      const part = sg.through !== void 0 && sg.through.k < sg.through.n;
+      const shape2 = sg.state === "passed" ? part ? "partial" : drawnWhere === "page" ? "filled" : "reported" : sg.state === "failed" ? "failed" : "open";
+      return roundStamp(
+        say2("stamp.signed"),
+        // The source follows who ran the check; the coverage only shapes the disc and its line.
+        sg.state === "passed" && drawnWhere !== "page" ? "reported" : sg.state,
+        shape2,
+        [
+          ...slotLine(sg, false, true),
+          ...sg.state === "passed" && sg.through !== void 0 && part ? [
+            ` \xB7 ${say2("slot.part", { k: String(sg.through.k), n: String(sg.through.n) })}`
+          ] : []
+        ],
+        sg.state === "passed" && drawnWhere !== "page" ? say2("card.stamp.reported") : void 0
+      );
+    };
     const slotStamps = (row2) => [
+      signedStamp(row2),
       stamp(
-        "stamp.timestamped",
+        "stamp.witnessed",
         slotShape(row2.witness) === "passed",
         slotShape(row2.witness),
         slotLine(row2.witness, false)
       ),
       stamp(
-        "stamp.second",
+        "stamp.countersigned",
         slotShape(row2.second) === "passed",
         slotShape(row2.second),
         slotLine(row2.second, true)
@@ -42325,33 +42375,6 @@ ${pad.repeat(depth)}`;
     let rowList = null;
     if (drawRows) {
       const items = rows.map((x) => {
-        if (x.kind === "checkpoint") {
-          return el15(
-            "li",
-            { class: "cvh-row", "data-history": "row", "data-row": "" },
-            el15(
-              "p",
-              { class: "cvh-row-title" },
-              say2("row.cut", { at: minuteOf(x.cut) })
-            ),
-            el15(
-              "p",
-              { class: "cvh-row-detail" },
-              plural2("row.entries", x.logSize)
-            ),
-            el15(
-              "ul",
-              { class: "cvh-stamps" },
-              stamp(
-                "stamp.recorded",
-                x.signature === "pass",
-                x.signature,
-                x.signature === "pass" ? null : say2("stamp.signature.unchecked")
-              ),
-              ...slotStamps(x)
-            )
-          );
-        }
         const detail = [
           x.outcome,
           ...x.money !== void 0 ? [x.money] : [],
@@ -42373,17 +42396,11 @@ ${pad.repeat(depth)}`;
       rowList = el15(
         "section",
         { class: "cvh-rows-block" },
-        el15(
-          "h2",
-          null,
-          say2(
-            kind === "checkpoint" ? "rows.heading.checkpoints" : "rows.heading.deals"
-          )
-        ),
+        el15("h2", null, say2("rows.heading.deals")),
         el15("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
-    const periodBlock = drawRows && periods.length > 0 ? el15(
+    const periodBlock = outcome === "answered" && !failed3 && periods.length > 0 ? el15(
       "section",
       { class: "cvh-periods", "data-history": "periods" },
       el15("h2", null, say2("periods.heading")),
@@ -42424,9 +42441,8 @@ ${pad.repeat(depth)}`;
       el15(
         "p",
         null,
-        kind === "checkpoint" ? say2("callout.checkpoints") : picked ? say2("callout.deals.picked", { name: name ?? "" }) : personTitle ? say2("callout.deals.named", { name: name ?? "" }) : say2("callout.deals")
-      ),
-      kind === "checkpoint" && rows.length > 0 ? el15("p", null, say2("callout.checkpoints.time")) : null
+        isNode ? say2(rowsShared ? "callout.node.rows" : "callout.node.summary") : picked ? say2("callout.deals.picked", { name: name ?? "" }) : personTitle ? say2("callout.deals.named", { name: name ?? "" }) : say2("callout.deals")
+      )
     ) : null;
     let shares = null;
     if (sharing) {
@@ -42489,7 +42505,9 @@ ${pad.repeat(depth)}`;
             say2("shares.witnesses", {
               witnesses: sharing.witnesses.map(() => WITNESS_MARK).join(", ")
             }),
-            sharing.witnesses.map(witnessMention)
+            sharing.witnesses.map(
+              (w, i) => witnessMention(w, sharing.own_witnesses?.includes(i) === true)
+            )
           ) : say2("shares.witnesses.none")
         );
       if (sharing.history_segments !== void 0) lines.push(say2("shares.never"));
@@ -42525,24 +42543,38 @@ ${pad.repeat(depth)}`;
     const shown2 = drawRows ? rows : [];
     const nRows = shown2.length;
     const countOf2 = (pick) => shown2.filter((x) => pick(x) === "passed").length;
+    const signedBoth = countOf2((x) => signedOf(x).state);
     const stamped = countOf2((x) => x.witness.state);
     const countersigned = countOf2((x) => x.second.state);
+    const badgeState = (check, count3, slotOf) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && count3 === nRows && statusOf2(check) === "pass" ? stateWord("pass") : "not-checked";
     const badgeStates = {
-      signed: "not-checked",
-      witnessed: statusOf2("witness") === "fail" || shown2.some((x) => x.witness.state === "failed") ? "failed" : nRows > 0 && stamped === nRows && statusOf2("witness") === "pass" ? stateWord("pass") : "not-checked",
-      countersigned: statusOf2("second_signature") === "fail" || shown2.some((x) => x.second.state === "failed") ? "failed" : nRows > 0 && countersigned === nRows && statusOf2("second_signature") === "pass" ? stateWord("pass") : "not-checked"
+      signed: badgeState("both_sides_signed", signedBoth, signedOf),
+      witnessed: badgeState("witness", stamped, (x) => x.witness),
+      countersigned: badgeState(
+        "second_signature",
+        countersigned,
+        (x) => x.second
+      )
     };
+    const kSigned = { k: String(signedBoth), n: String(nRows) };
     const kStamped = { k: String(stamped), n: String(nRows) };
-    const kSigned = { k: String(countersigned), n: String(nRows) };
+    const kCounter = { k: String(countersigned), n: String(nRows) };
     const trustRows = [
       ...drawRows ? [
-        ["signed", say2("trust.badge.signed")],
+        [
+          "signed",
+          // Rows that carry no signed agreement leave the badge as the old page had it: nothing here to check.
+          say2(
+            signedBoth > 0 || statusOf2("both_sides_signed") !== void 0 ? "trust.badge.signed.rows" : "trust.badge.signed",
+            kSigned
+          )
+        ],
         ["witnessed", say2("trust.badge.witnessed", kStamped)],
-        ["countersigned", say2("trust.badge.countersigned", kSigned)]
+        ["countersigned", say2("trust.badge.countersigned", kCounter)]
       ].map(([id, text3]) => ({
         id,
         state: badgeStates[id],
-        by: id === "signed" ? "none" : ranBy,
+        by: id === "signed" && statusOf2("both_sides_signed") === void 0 ? "none" : ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
         text: `${say2(`trust.state.${badgeStates[id]}`)}: ${text3}`
       })) : [],
@@ -42551,17 +42583,27 @@ ${pad.repeat(depth)}`;
         status: c.status,
         state: stateWord(c.status),
         by: ranBy,
-        text: c.unregistered ? say2("check.line.unregistered", {
-          status: say2(`trust.state.${stateWord(c.status)}`),
-          name: say2(`check.${c.id}`),
-          n: String(c.unregistered.n),
-          at: minuteOf(c.unregistered.at)
-        }) : say2("check.line", {
+        text: say2("check.line", {
           status: say2(`trust.state.${stateWord(c.status)}`),
           name: say2(`check.${c.id}`)
         })
       }))
     ];
+    if (chain) {
+      const links = ["checkpoint_signatures", "checkpoint_chain", "consistency"];
+      const chainState = links.some((id) => statusOf2(id) === "fail") ? "failed" : links.every((id) => statusOf2(id) === "pass") ? stateWord("pass") : "not-checked";
+      const w = chain.witness;
+      const rowState = w.state === "failed" ? "failed" : chainState;
+      const line = [
+        `${say2(`trust.state.${rowState}`)}: `,
+        plural2("chain.line", chain.entries, { at: minuteOf(chain.sealed) }),
+        ...w.state === "passed" && w.by !== void 0 ? withMentions(say2("chain.by", { by: WITNESS_MARK }), [
+          witnessMention(w.by, w.own)
+        ]) : [],
+        ...w.state === "failed" ? [say2("chain.witness.failed")] : []
+      ];
+      trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
+    }
     const tile2 = (k, n, label) => el15(
       "li",
       { class: "cvh-tile", "data-tile": k },
@@ -42569,39 +42611,18 @@ ${pad.repeat(depth)}`;
       el15("span", { class: "cvh-tile-label" }, label)
     );
     let tiles = null;
-    if (drawRows) {
-      const items = kind === "checkpoint" ? (() => {
-        const cps = rows;
-        const last = cps.reduce((a, b) => b.cut.ms > a.cut.ms ? b : a);
-        return [
-          tile2("checkpoints", String(nRows), say2("tile.checkpoints")),
-          tile2(
-            "entries",
-            String(Math.max(...cps.map((c) => c.logSize))),
-            say2("tile.entries")
-          ),
-          tile2("last", minuteOf(last.cut), say2("tile.last")),
-          tile2(
-            "witnessed",
-            say2("tile.fraction", kStamped),
-            say2("tile.witnessed")
-          )
-        ];
-      })() : [
+    if (drawRows)
+      tiles = el15(
+        "ul",
+        { class: "cvh-tiles", "data-history": "tiles" },
         tile2("deals", String(nRows), say2("tile.deals")),
-        tile2(
-          "witnessed",
-          say2("tile.fraction", kStamped),
-          say2("tile.witnessed")
-        ),
+        tile2("witnessed", say2("tile.fraction", kStamped), say2("tile.witnessed")),
         tile2(
           "countersigned",
-          say2("tile.fraction", kSigned),
+          say2("tile.fraction", kCounter),
           say2("tile.countersigned")
         )
-      ];
-      tiles = el15("ul", { class: "cvh-tiles", "data-history": "tiles" }, ...items);
-    }
+      );
     const badges = drawRows ? el15(
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
@@ -42631,9 +42652,8 @@ ${pad.repeat(depth)}`;
     });
     const records = [
       ...node2 !== void 0 ? [proof("proof.node", node2)] : [],
-      ...shown2.map(
-        (x) => x.kind === "checkpoint" ? proof("proof.checkpoint", x.anchor) : proof("proof.record", x.record)
-      )
+      ...chain ? [proof("proof.checkpoint", chain.anchor)] : [],
+      ...shown2.map((x) => proof("proof.record", x.record))
     ];
     const trust = trustRows.length === 0 && records.length === 0 ? null : el15(
       "section",
@@ -42643,12 +42663,12 @@ ${pad.repeat(depth)}`;
         "data-history": "checked"
       },
       el15("h2", null, say2("card.trust.heading")),
-      drawRows && lockChecked ? el15(
+      (drawRows || chain !== void 0) && lockChecked ? el15(
         "p",
         null,
         el15("strong", null, say2("seal.title")),
         " ",
-        say2(kind === "checkpoint" ? "seal.checkpoints" : "seal.deals")
+        say2(isNode ? "seal.chain" : "seal.deals")
       ) : null,
       pills.length > 0 ? el15("ul", { class: "cvh-pills" }, ...pills) : null,
       el15(
@@ -42666,7 +42686,7 @@ ${pad.repeat(depth)}`;
               "data-state": r2.state,
               "data-by": r2.by
             },
-            r2.text
+            ...typeof r2.text === "string" ? [r2.text] : r2.text
           )
         )
       ),
@@ -42678,7 +42698,7 @@ ${pad.repeat(depth)}`;
           ...checks.filter((c) => c.status !== "not_run").map((c) => c.id),
           // A badge this page read from its own checks and rows is something it ran (V12).
           ...trustRows.filter(
-            (r2) => r2.status === void 0 && r2.id !== "signed" && r2.state === "passed"
+            (r2) => r2.status === void 0 && r2.by !== "none" && r2.state === "passed"
           ).map((r2) => r2.id)
         ].map((id) => el15("li", { "data-check": id }))
       ) : null,
@@ -42702,7 +42722,7 @@ ${pad.repeat(depth)}`;
       ) : null,
       ...records
     );
-    const closing = outcome === "answered" && !failed3 && drawRows ? el15(
+    const closing = outcome === "answered" && !failed3 && (drawRows || chain !== void 0) ? el15(
       "p",
       {
         class: "cvh-closing",
@@ -42710,7 +42730,7 @@ ${pad.repeat(depth)}`;
         "data-claims": lockChecked ? lockChecks.join(" ") : ""
       },
       say2(
-        `closing.${kind === "checkpoint" ? "checkpoints" : "deals"}${lockChecked ? "" : ".unchecked"}`
+        `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : ".unchecked"}`
       ),
       " ",
       say2("closing.at", { at: minuteOf(built) })
@@ -42720,7 +42740,7 @@ ${pad.repeat(depth)}`;
       {
         class: "cv-history",
         "data-history": "view",
-        "data-kind": kind,
+        "data-kind": "deal",
         "data-surface": surface,
         "data-verdict": failed3 ? "failed" : claimsPass ? "pass" : "unchecked"
       },
