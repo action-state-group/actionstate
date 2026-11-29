@@ -144,7 +144,13 @@ caller passes is drawn as text, never parsed as HTML.
   recorded, not outcomes", [guide] §17).
 - `checked.where`: `page` (the caller's script checked it when this page
   opened) or `builder` (the caller checked it when it built the page, at
-  `built_at`). The page says which, but only when at least one check passed or failed; when every check is `not_run` it draws no such line ("As of {at}" wording, Sherlock2's ruling on #261). `checked.by` names the tool, in the
+  `built_at`). A scripted page (`renderHistoryView`) says which. A static page
+  (`historyViewHtml`, `historyViewDocument`) has no script, so nothing on it ran
+  in the reader's browser: for either value it draws the `builder` sentence, whose
+  `{at}` is `built_at`, the time of the records it shows, and whose `{by}` is `checked.by`, the
+  one that ran the checks. Drawing that sentence does not say the checks ran at
+  `built_at`; a caller that sends `page` still runs them before it renders
+  (capsule-viewer#530). The page says so, but only when at least one check passed or failed; when every check is `not_run` it draws no such line ("As of {at}" wording, Sherlock2's ruling on #261). `checked.by` names the tool, in the
   panel only.
 - `outcome` (checkpoint pages): `answered`, `refused` (with the node's own
   `reason` token, drawn as the node's text) or `unreadable`. Only `answered`
@@ -393,7 +399,9 @@ two above, and print; the first screen shows the header and the hero.
   migration makes this pack the source; no banned term on `neutral`; T8 over
   every vector.
 - Scripted: the runtime's `renderHistoryView` builds DOM whose `outerHTML`
-  equals the static HTML for every vector, under the CSP test pages the
+  equals the static HTML for every vector, except the "These checks ..." sentence
+  of a `checked.where: page` input (a static page never says its checks ran in the
+  browser), under the CSP test pages the
   emitter tests already use.
 - Goldens for Steven's gate on [334]: one page per caller, at 390px, 1280px
   and print, rendered from the vectors.
