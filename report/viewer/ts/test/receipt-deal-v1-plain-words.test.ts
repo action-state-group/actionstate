@@ -4,7 +4,8 @@
  * The deal receipt says what every date and word means (capsule-viewer#543):
  * the Status card's time says whose it is and that it is not the steps' time,
  * no pointer names a History card the file cannot link to as if it were
- * there, and each technical word (checkpoint, capsulectl verify, fingerprint,
+ * there (#639: the note says none is attached and what a History card and a
+ * checkpoint are), and each technical word (checkpoint, capsulectl verify, fingerprint,
  * seq, leaf) carries a plain gloss beside its first use.
  */
 import { readFileSync } from "node:fs";
@@ -65,9 +66,11 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       );
       if (/History card/.test(text)) {
         seen += 1;
+        // #639: it says plainly that none is attached and what a History card and its checkpoint are.
         expect(text, fixture.name).toMatch(
-          /does not link to (a|the (holder|buyer|seller)'s) History card/,
+          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy\. A History card is a signed summary that a person or business makes of its own past deals and how they ended\./,
         );
+        expect(text, fixture.name).not.toContain("does not link to");
       }
     }
     expect(seen).toBeGreaterThan(0);
@@ -132,11 +135,29 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
-    for (const k of [
-      "deal.proof.witness.note",
-      "deal.proof.witness.note.report",
-    ]) {
-      expect(e[k], k).toMatch(/does not link to/);
-    }
+    // #639 (Sherlock2's text): each form says none is attached, what a History card is, and whose
+    // card's checkpoint may hold the witness time stamp, with the checkpoint glossed.
+    const gloss =
+      " is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. ";
+    const tail =
+      " its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.";
+    expect(e["deal.proof.witness.note"]).toBe(
+      "No History card of yours" + gloss + "If you have one," + tail,
+    );
+    expect(e["deal.proof.witness.note.report"]).toBe(
+      "No History card from the holder" +
+        gloss +
+        "If the holder has one," +
+        tail,
+    );
+    expect(e["deal.proof.witness.note.adjudicator.buyer"]).toBe(
+      "No History card from the buyer" + gloss + "If the buyer has one," + tail,
+    );
+    expect(e["deal.proof.witness.note.adjudicator.seller"]).toBe(
+      "No History card from the seller" +
+        gloss +
+        "If the seller has one," +
+        tail,
+    );
   });
 });

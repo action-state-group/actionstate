@@ -652,8 +652,8 @@
     "deal.proof.witness.open": "Witness time stamp: not in this copy",
     "deal.proof.witness.not_checked": "Witness time stamp: not checked here",
     "deal.proof.witness.failed": "Witness time stamp: didn't verify",
-    "deal.proof.witness.note": "This file does not link to a History card. If you have one, a witness's time stamp may be in its checkpoint.",
-    "deal.proof.witness.note.report": "This file does not link to the holder's History card. If you have it, a witness's time stamp may be in its checkpoint.",
+    "deal.proof.witness.note": "No History card of yours is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If you have one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
+    "deal.proof.witness.note.report": "No History card from the holder is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the holder has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
     "deal.proof.status.pass": "passed",
     "deal.proof.status.fail": "failed",
     "deal.proof.status.absent": "not in this copy",
@@ -994,7 +994,7 @@
     "deal.book.holder.adjudicator.seller": "the seller's book",
     "deal.book.other.adjudicator.buyer": "the buyer's book",
     "deal.book.other.adjudicator.seller": "the seller's book",
-    "deal.proof.witness.note.adjudicator.buyer": "This file does not link to the buyer's History card. If you have it, a witness's time stamp may be in its checkpoint.",
-    "deal.proof.witness.note.adjudicator.seller": "This file does not link to the seller's History card. If you have it, a witness's time stamp may be in its checkpoint."
+    "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the buyer has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
+    "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the seller has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp."
   }
 }
