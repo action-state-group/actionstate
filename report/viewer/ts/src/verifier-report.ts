@@ -111,7 +111,12 @@ export type VerifierReading =
       /** capsulectl's countersign rung of an x-deal-v0 copy, bound to this copy's countersignatures. */
       readonly countersign?: ReportedCountersign;
     }
-  | { readonly kind: "fail"; readonly why: "report" }
+  | {
+      readonly kind: "fail";
+      readonly why: "report";
+      /** capsulectl's status for the counterparty half, when its failed entry gave one (the page names the side that did not verify). */
+      readonly counterpartyHalf?: string;
+    }
   /** An x-deal-v0 copy: capsulectl's x-deal-v0 entry did not pass. */
   | { readonly kind: "fail"; readonly why: "deal" }
   /** An x-deal-v0 copy: capsulectl reported a countersignature that does not verify. */
@@ -211,8 +216,15 @@ export async function verifierReportReading(
     .map(obj)
     .find((e) => e["kind"] === DEAL_V1 && e["report"] === "standalone");
   if (entry === undefined) return null;
-  if (entry["status"] !== "pass") return { kind: "fail", why: "report" };
   const halfStatus = obj(entry["counterparty_half"])["status"];
+  if (entry["status"] !== "pass")
+    return {
+      kind: "fail",
+      why: "report",
+      ...(typeof halfStatus === "string"
+        ? { counterpartyHalf: halfStatus }
+        : {}),
+    };
   const pass: VerifierReading = {
     kind: "pass",
     ...(typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {}),

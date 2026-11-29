@@ -6,6 +6,7 @@ The PNGs here are review images of the viewer's pages at a phone width (390px) a
 ```sh
 UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_card.test.js \
   js-tests/standard_history_card.test.js js-tests/receipt_deal_v1_surface.test.js
+(cd ts && UPDATE_GOLDENS=1 npx vitest run test/deal-failure-goldens.test.ts)
 ```
 
 `js-tests/goldens.test.js` draws the Rules page, the unilateral and bilateral receipts and the provider's own receipt (`rules-*`, `receipt-keep-*`, `receipt-counterparty-*`, `receipt-bilateral-*`, `receipt-provider-*`); `js-tests/adjudications_card.test.js` and `js-tests/standard_history_card.test.js` draw the `adjudications-page-*` and `standard-history-*` images.
@@ -40,3 +41,14 @@ The adjudicator page of the x-deal-v1 receipt is `receipt-deal-v1-adjudicator.ht
 UPDATE_GOLDENS=1 npx vitest run js-tests/receipt_mesh_surface.test.js js-tests/receipt_deal_v1_surface.test.js
 (cd ts && UPDATE_GOLDENS=1 npx vitest run test/history-view.test.ts)
 ```
+
+### Failed deal receipts (#557)
+
+Four pages show what a buyer gets when a deal receipt does not verify. All four open with "This record can't be trusted", one sentence for the cause and "Ask for the file again and open it here."; none has a seal, a "Settled" or a verified stamp, which the tests assert. Three of them are the refusal page, because the page refuses a copy whose checks or other-side agreement fail (no receipt is drawn); they are drawn by the real runtime from the copies in [`../testdata/deal-v1/failures/`](../testdata/deal-v1/failures/README.md) by `ts/test/deal-failure-goldens.test.ts`, which also draws their PNGs.
+
+| Page | Images | The copy |
+|---|---|---|
+| `receipt-deal-v1-tampered.html` | `receipt-deal-v1-tampered-{390,1280}.png` | One sealed step edited after sealing: "A step was changed after it was sealed." |
+| `receipt-deal-v1-missing-step.html` | `receipt-deal-v1-missing-step-{390,1280}.png` | A step dropped from the log: "A step is missing from the log." |
+| `receipt-deal-v1-failed-countersign.html` | `receipt-deal-v1-failed-countersign-{390,1280}.png` | The other side's signed agreement does not verify: "The seller's signed agreement didn't verify." |
+| `receipt-deal-v1-bad-witness.html` | `receipt-deal-v1-bad-witness-{390,1280}.png` | The buyer-paid receipt with a witness time stamp that does not verify, the one failure that reaches the receipt: "The witness time stamp didn't verify." Drawn with the other deal pages above. |

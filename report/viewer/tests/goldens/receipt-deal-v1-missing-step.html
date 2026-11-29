@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style>
+      /*
+       * Base shell stylesheet. It owns the page frame only: theme tokens,
+       * typography baseline, page width, overflow containment, focus and
+       * motion defaults, native details/summary disclosure, the
+       * verification-banner area and print defaults. Every rule sits inside
+       * :where() so it has zero specificity and any presentation module's
+       * own stylesheet wins. No report layout lives here.
+       */
+      :root {
+        --aac-bg: #ffffff;
+        --aac-fg: #1f2733;
+        --aac-muted: #6b7482;
+        --aac-line: #e3ded3;
+        --aac-accent: #232f42;
+        --aac-focus: #2b5a85;
+        --aac-ok: #2e7d5b;
+        --aac-ok-bg: #e3f1ea;
+        --aac-bad: #b5462f;
+        --aac-bad-bg: #f8e6e1;
+        --aac-warn: #8a6a2f;
+        --aac-warn-bg: #fbefd9;
+        --aac-font: system-ui, sans-serif;
+        --aac-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --aac-line-height: 1.5;
+        --aac-page-width: 60rem;
+        --aac-gutter: 1rem;
+        --aac-page-pad-block: 1.5rem 2.5rem;
+        --aac-radius: 10px;
+        /* A report's frame: the page colour behind its cards, and the one
+           inset every card's content starts at. */
+        --aac-page-bg: #eef0f3;
+        --aac-inset: clamp(20px, 5vw, 56px);
+      }
+      :where(html) {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      :where(body) {
+        margin: 0;
+        font-family: var(--aac-font);
+        line-height: var(--aac-line-height);
+        color: var(--aac-fg);
+        background: var(--aac-bg);
+        overflow-wrap: break-word;
+      }
+      :where(#app) {
+        box-sizing: border-box;
+        max-width: var(--aac-page-width);
+        margin-inline: auto;
+        padding-inline: var(--aac-gutter);
+        padding-block: var(--aac-page-pad-block);
+      }
+      /* A module with its own frame (the outcome and compliance cards) keeps
+         it; a module's own .cv-page drops its width and padding here, so no
+         page is padded twice (capsule-viewer#60). These two rules use #app
+         so they win over a module's own stylesheet; a theme overrides them
+         with an #app selector of its own. */
+      #app.cv-shell-chrome {
+        max-width: none;
+        padding: 0 var(--aac-gutter);
+      }
+      :where(body:has(> #app.cv-shell-chrome)) {
+        background: var(--aac-page-bg);
+      }
+      #app .cv-page {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      :where(.cv-shell-bar) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+      }
+      :where(.cv-pill) {
+        display: inline-block;
+        padding: 0.0625rem 0.625rem;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.6;
+      }
+      :where(.cv-pill[data-verify="verified"]) {
+        color: var(--aac-ok);
+        background: var(--aac-ok-bg);
+      }
+      :where(.cv-pill[data-verify="failed"]) {
+        color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      :where(.cv-pill[data-verify="incomplete"]) {
+        color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      :where(.cv-pill[data-verify="checking"]) {
+        color: var(--aac-muted);
+      }
+      /* The details line under the bar: the findings behind an incomplete
+         or failed verdict, in the core's words. */
+      :where(.cv-banner-detail) {
+        margin: 0 0 0.75rem;
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      /* The witness notice: a bundle that checks only against its holder's
+         own signatures, in the warning colour. */
+      :where(.cv-witness-notice) {
+        color: var(--aac-warn);
+      }
+      :where(.cv-shell-note) {
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      :where(.cv-shell-detail, .cv-shell-link) {
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      :where(.cv-shell-detail:empty) {
+        display: none;
+      }
+      /* A report's frame: the bar becomes one full-width callout at the
+         top of the page, the verdict first, then the counts and the link.
+         It is green for a verified bundle; a report also renders when no
+         check failed but some were not run, or when a check failed and the
+         records are still shown, and the bar then takes that state's
+         colours (below). */
+      #app.cv-shell-chrome :where(.cv-shell-bar) {
+        max-width: 1080px;
+        box-sizing: border-box;
+        margin: 1rem auto 0;
+        /* The 6px left border is part of the inset: the text starts where
+           every card's content starts. */
+        padding: 0.75rem calc(var(--aac-inset) - 1px) 0.75rem
+          calc(var(--aac-inset) - 5px);
+        justify-content: flex-start;
+        gap: 0.375rem 0.75rem;
+        border: 1px solid var(--aac-ok);
+        border-left-width: 6px;
+        border-radius: 10px;
+        background: var(--aac-ok-bg);
+      }
+      #app.cv-shell-chrome :where(.cv-shell-bar.cv-incomplete) {
+        border-color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      #app.cv-shell-chrome :where(.cv-shell-bar.cv-failed) {
+        border-color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      /* The banner and its notices have no toggle: the core draws them, and
+         the square at their left edge says so (Terms Pack, the toggle). */
+      #app.cv-shell-chrome :where(.cv-shell-bar)::before,
+      #app.cv-shell-chrome :where(.cv-banner-detail)::before {
+        content: "\25A0";
+        content: "\25A0" / "";
+        flex: none;
+        width: 1em;
+        margin-right: 0.25rem;
+        font-size: 0.75rem;
+        line-height: 1;
+        color: #8a93a0;
+      }
+      #app.cv-shell-chrome :where(.cv-banner-detail)::before {
+        display: inline-block;
+      }
+      #app.cv-shell-chrome :where(.cv-banner-detail) {
+        max-width: 1080px;
+        box-sizing: border-box;
+        margin: 0.375rem auto 0;
+        padding: 0 var(--aac-inset);
+      }
+      #app.cv-shell-chrome :where(.cv-pill) {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      #app.cv-shell-chrome :where(.cv-shell-detail) {
+        font-size: 0.875rem;
+        color: inherit;
+      }
+      #app.cv-shell-chrome :where(.cv-shell-link) {
+        margin-left: auto;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      /* A bundle with a failed check: on every page the core draws the
+         bar as a red callout, the verdict first, then the check section's
+         counts and the link to it. It does not wait for a report's frame:
+         no report renders on a bundle the page refuses. */
+      :where(.cv-shell-bar.cv-failed) {
+        box-sizing: border-box;
+        padding: 0.75rem 1rem;
+        justify-content: flex-start;
+        gap: 0.375rem 0.75rem;
+        border: 1px solid var(--aac-bad);
+        border-left-width: 6px;
+        border-radius: 10px;
+        background: var(--aac-bad-bg);
+      }
+      :where(.cv-shell-bar.cv-failed .cv-pill) {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      :where(.cv-shell-bar.cv-failed .cv-shell-detail) {
+        font-size: 0.875rem;
+        color: var(--aac-fg);
+      }
+      :where(.cv-shell-bar.cv-failed .cv-shell-link) {
+        margin-left: auto;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      :where(details.cv-checked) {
+        margin: 2rem 0 0;
+        padding: 0.75rem 0 0;
+        border-top: 1px solid var(--aac-line);
+      }
+      /* In a report's frame the check section is a card like the
+         report's own, folded to its one line until opened. */
+      #app.cv-shell-chrome :where(details.cv-checked) {
+        box-sizing: border-box;
+        max-width: 1080px;
+        margin: 0 auto 16px;
+        padding: 18px var(--aac-inset);
+        border: 1px solid var(--aac-line);
+        border-radius: 14px;
+        background: var(--aac-bg);
+      }
+      :where(details.cv-checked > summary) {
+        font-size: 0.875rem;
+        color: var(--aac-muted);
+      }
+      :where(img, svg, video, canvas) {
+        max-width: 100%;
+        height: auto;
+      }
+      :where(pre) {
+        overflow-x: auto;
+      }
+      :where(code, kbd, samp, pre) {
+        font-family: var(--aac-mono);
+      }
+      :where(summary) {
+        cursor: pointer;
+      }
+      :where(:focus-visible) {
+        outline: 2px solid var(--aac-focus);
+        outline-offset: 2px;
+      }
+      :where(.aac-banner) {
+        display: block;
+        margin: 0 0 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--aac-line);
+        border-radius: var(--aac-radius);
+      }
+      :where(.aac-banner[data-state="verified"]) {
+        color: var(--aac-ok);
+        background: var(--aac-ok-bg);
+      }
+      :where(.aac-banner[data-state="failed"]) {
+        color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      :where(.aac-banner[data-state="partial"]) {
+        color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      @media (max-width: 760px) {
+        :where(table) {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :where(*, *::before, *::after) {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      @media print {
+        :where(body) {
+          color: #000;
+          background: #fff;
+        }
+        :where(#app) {
+          max-width: none;
+          padding: 0;
+        }
+        :where(summary, h1, h2, h3, h4) {
+          break-after: avoid;
+        }
+        :where(tr, img, svg, figure) {
+          break-inside: avoid;
+        }
+      }
+    </style></head><body><div id="app"><section data-deal-failure=""><h2 data-deal-failure-headline="">This record can't be trusted</h2><p data-deal-failure-cause="">A step is missing from the log.</p><p data-deal-failure-next="">Ask for the file again and open it here.</p></section><div class="cv-shell-bar cv-failed"><span class="cv-pill" data-verify="failed" data-verdict="invalid" data-checkpoint="verified" data-uncheckpointed="0">✗ This bundle did not verify: do not rely on it</span><span class="cv-shell-detail" data-verify-summary="">3 of 10 checks failed · 1 check on this page failed · 2 top-level records</span><a class="cv-shell-link" href="#cv-checked">How this page was checked</a></div><p data-refusal="unverified-bundle">This bundle did not verify. Its records, rows and payloads are not shown; the verification page below lists which checks failed.</p><div data-region="L2"><div data-region="L2-core"><details class="cv-checked" id="cv-checked" data-checked="" open=""><summary><strong>How this page was checked</strong> · 3 of 10 checks failed · 1 check on this page failed · 2 top-level records</summary><section data-page="verification"><h2>Verification</h2><dl><dt>bundle digest</dt><dd>"d26d67a79c72abec005a2588a12169c51910c4f4ad48a03607274ecae7ebf264"</dd><dt>checkpoint root</dt><dd>"2e192aafa910f6f8b85ffad9d2e408930e659cea21a28fbddee8e21debe35ff6"</dd><dt>checkpoint size</dt><dd>4</dd></dl><h4>Receipts</h4><p>no receipts disclosed</p><p data-witness="self">self-witnessed: no transparency-service receipt</p><style>
+.cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}
+.cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}
+.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}
+.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}
+.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}
+.cv-content .chat li.turn.assistant{justify-self:start}
+.cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}
+.cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
+.cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}
+.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}
+</style><style>
+.cv-l3{display:grid;gap:12px;margin:8px 0}
+.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}
+.cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
+.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}
+.cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.cv-l3 .l3-title{margin:0 0 8px;font-size:20px}
+.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
+.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}
+.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}
+.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}
+.cv-l3 .l3-h{margin:0 0 4px}
+.cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}
+.cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}
+.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}
+.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}
+.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}
+.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}
+.cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}
+.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}
+.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}
+.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px}
+.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}
+.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}
+.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}
+.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}
+.cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
+.cv-l3 .l3-foot p{margin:0}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}}
+/* A receipt page's checked section, as a card (capsule-viewer#489). */
+details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
+details.cv-checked--card>summary{cursor:pointer}
+details.cv-checked--card[open]>summary{margin-bottom:8px}
+</style><h4>Checkpoint coverage</h4><p data-coverage="not-established" data-claim="not_established">coverage not established: range_proof_invalid</p><ul data-records="coverage-summary"><li data-coverage-status="unverified" data-count="2">2 records membership unverified</li></ul><section data-records="coverage-detail"><h5>Records in this bundle: 2 records, by capsule id</h5><p data-records="not-shown">Record content is not shown: this bundle did not verify.</p><ul data-records="coverage"><li data-capsule-id="4dd18dd87e255868135f10fd70b0172d918133f0aa674fa16dfb6ac51d605350">4dd18dd87e255868135f10fd70b0172d918133f0aa674fa16dfb6ac51d605350 · fyi · <span><span data-record-status="unverified" class="seal-unverified">membership unverified</span></span></li><li data-capsule-id="f74f9bbae84a7851fd9c05ddc0a8a78d45b64a626cb72fdd1896bb5666a8e10d">f74f9bbae84a7851fd9c05ddc0a8a78d45b64a626cb72fdd1896bb5666a8e10d · fyi · <span><span data-record-status="unverified" class="seal-unverified">membership unverified</span></span></li></ul></section><h4>Countersignatures</h4><ul><li data-stamp-kind="hollow"><span>Countersigned: none</span></li></ul><h4>Completeness statement</h4><dl><dt>closure depth</dt><dd>2</dd><dt>records mode</dt><dd>"complete"</dd><dt>payloads mode</dt><dd>"all"</dd><dt>suppressed fields</dt><dd>[]</dd></dl><h4>The ten checks</h4><ol><li data-check-status="pass"><strong>Required fields</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Capsule ID matches contents</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Effect consistency</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Verdict conflict</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Chain parent</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Assurance claims</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Bundle digest</strong><span>: passed with no errors found</span></li><li data-check-status="fail"><strong>Graph closure</strong><span>: failed at least one check</span></li><li data-check-status="fail"><strong>Interval coverage</strong><span>: failed at least one check</span></li><li data-check-status="fail"><strong>Per-record membership</strong><span>: failed at least one check</span></li></ol><h4>Extensions</h4><table data-extensions=""><thead><tr><th>extension</th><th>integrity</th><th>semantics</th></tr></thead><tbody><tr data-extension-id="evidencebook/payloads" data-integrity="covered" data-semantics="uninterpreted"><td>evidencebook/payloads</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-report/v0" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-report/v0</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-v1" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-v1</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-v1-counterparty-half" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-v1-counterparty-half</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr></tbody></table><h4>Checked on this page</h4><ul data-checks="page"><li data-check="record-digests">Each record's contents against the capsule ID it was sealed with.</li><li data-check="record-rules">Each record's required fields, effects, verdict, chain parent and assurance claims.</li><li data-check="checkpoint-signature">The signature on the log's checkpoint, and the fields it signs.</li><li data-check="producer-signatures">The producer signature on every record.</li></ul><h4>Failed on this page</h4><ul data-checks="failed"><li data-check="closure">That every record the root cites, to the stated depth, is in this file or listed as missing.</li><li data-check="range">That no record is missing from the stretch of the log this file covers.</li><li data-check="membership">That each record bound to a log position sits at that position.</li><li data-check="disclosures">Each disclosed value against the digest its record committed to.</li></ul><p data-checks="scope">None of these checks says who produced the records, or that this file is the most recent copy.</p><p>verify independently at verify.agentactioncapsule.org or with a full verifier</p></section></details></div><div data-region="L2-module"></div></div></div></body></html>

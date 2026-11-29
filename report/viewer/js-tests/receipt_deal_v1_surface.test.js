@@ -680,6 +680,17 @@ const GOLDEN_PAGES = [
     bundle: () => JSON.parse(readFileSync(join(DATA, "view-model", "adjudicator-copy.bundle.json"), "utf8")),
     assurance: {},
   },
+  // The same copy with the witness time stamp capsulectl could not verify (#557; the answer is stated, as the own page's
+  // is: a standalone keep copy carries no witness receipt for capsulectl to fail). The one failed copy that reaches the
+  // receipt: the page refuses a copy whose checks or agreement fail, and the other three failure goldens are that refusal.
+  {
+    name: "bad-witness",
+    bundle: () => JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8")),
+    assurance: {
+      deal_offer: JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.offer.json"), "utf8")),
+      book_witnessed: { status: "failed", witness: "Action State's witness", independent: null },
+    },
+  },
 ];
 async function goldenPage(page) {
   const { lib, host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
@@ -738,6 +749,83 @@ describe("the paid buyer's own receipt (#512)", () => {
     const other = q(host.L0, '[data-card="other"]');
     expect(other.querySelector(".cv-rcpt-card__label").textContent).toBe("Seller's side");
     expect(other.querySelector(".cv-rcpt-card__value").textContent).toBe("Their signed agreement: checked");
+  });
+});
+
+// capsule-viewer#557: a failed deal receipt says on its first screen that the record can't be trusted and which part
+// failed, in Sherlock2's words; nothing on it reads settled, done or verified. Only the failed witness time stamp reaches
+// the receipt through the page runtime (a copy whose checks or agreement fail is refused: ts/test/deal-failure-goldens.test.ts);
+// the module still holds every other failed answer to the same rule, for the embedders that hand it one.
+describe("a failed deal receipt (#557)", () => {
+  const page = GOLDEN_PAGES.find((p) => p.name === "bad-witness");
+  const failedOf = async (assurance, bundle = page.bundle()) => draw(bundle, { assurance: { deal_offer: page.assurance.deal_offer, ...assurance }, depth: "L0" });
+  const NOT_POSITIVE = /Settled|\bYes\b|\bDone\b|Verified|Sealed and checkpointed|Confirmed by them|As offered|Countersigned by/;
+  const failedFirstScreen = (host, causes) => {
+    expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
+    expect(q(host.L0, "[data-top-line]").textContent).toBe("This record can't be trusted");
+    expect([...host.L0.querySelectorAll("[data-failure-cause]")].map((e) => e.textContent)).toEqual(causes);
+    expect(q(host.L0, "[data-failure-next]").textContent).toBe("Ask for the file again and open it here.");
+    // No seal, no amount as a verdict, no card or trust answer that reads settled or checked-and-fine.
+    expect(host.L0.querySelector("[data-seal],[data-mood],[data-verdict-amount],[data-hero-item]")).toBeNull();
+    expect(host.L0.querySelector('[data-trust-state="met"]')).toBeNull();
+    expect(host.L0.textContent).not.toMatch(NOT_POSITIVE);
+    expect(q(host.L0, '[data-card="status"] [data-card-status]').textContent).toBe("Can't be trusted");
+    expect(q(host.L0, '[data-card="paid"] .cv-rcpt-card__note').textContent).toBe("As recorded, not trusted");
+    // The caveats do not say the record was unchanged (the twin's point on #580).
+    expect(q(host.L0, '[data-surface="not-proven"]').textContent).not.toMatch(/wasn't changed after sealing/);
+    // No date read from the failed record stands as fact: the dispute window is not drawn (Sherlock2, on #580).
+    expect(q(host.L0, '[data-card="window"]')).toBeNull();
+  };
+
+  it("a bad witness time stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing'", async () => {
+    const { host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
+    failedFirstScreen(host, ["The witness time stamp didn't verify."]);
+    expect(host.L0.textContent).not.toMatch(/Changed after sealing/);
+    // The other side's agreement did verify; the card says the time stamp did not (Sherlock2, on #580).
+    expect(q(host.L0, '[data-card="other"] .cv-rcpt-card__value').textContent).toBe("Their signed agreement: checked. The time stamp was not.");
+    // Said once, on the first screen: the trust line has nothing of its own to add for a witness.
+    expect(q(host.L0, '[data-surface="trust"]')).toBeNull();
+    // The same page read as the happy path is untouched: the existing goldens stay as they were.
+    const calm = await draw(page.bundle(), { assurance: { deal_offer: page.assurance.deal_offer }, depth: "L0" });
+    expect(q(calm.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("settled");
+  });
+
+  it("a failed answer of any kind makes the same first screen: a changed step, a missing one, steps that do not line up, the other side's agreement, a verdict with no cause", async () => {
+    const fail = (name) => ({ ...ALL_PASS, [name]: { status: "fail", findings: ["x"] } });
+    const cases = [
+      [{ checks: fail("producer_signatures") }, ["A step was changed after it was sealed."], "Changed after sealing"],
+      [{ checks: fail("checkpoint") }, ["A step was changed after it was sealed."], "Changed after sealing"],
+      [{ checks: fail("interval_coverage") }, ["A step is missing from the log."], "A step is missing"],
+      // A failed closure or membership names no cause, and when interval_coverage failed too the step is "missing" only.
+      [{ checks: fail("graph_closure") }, ["The steps don't line up: one may be missing or changed."], "The steps don't line up: one may be missing or changed."],
+      [{ checks: { ...fail("graph_closure"), interval_coverage: { status: "fail", findings: ["x"] } } }, ["A step is missing from the log."], "A step is missing"],
+      [{ counterparty_half: "failed" }, ["The seller's signed agreement didn't verify."], null],
+      [{ verdict: "INVALID" }, ["The verifier did not pass this file."], null],
+    ];
+    for (const [assurance, causes, trust] of cases) {
+      const { host } = await failedOf(assurance);
+      failedFirstScreen(host, causes);
+      if (trust !== null) expect(q(host.L0, '[data-trust="rewritten"]').textContent).toBe(trust);
+    }
+    // The proof summary under Technical details agrees: an INVALID verdict with every named check passed says no, never "Yes".
+    const invalid = await failedOf({ verdict: "INVALID" });
+    expect(q(invalid.host.L2, "[data-proof]").getAttribute("data-proof")).toBe("failed");
+    expect(invalid.host.L2.textContent).not.toMatch(/\bYes\./);
+    // More than one cause: one sentence each, the record's first.
+    const both = await failedOf({ checks: fail("producer_signatures"), counterparty_half: "failed", book_witnessed: page.assurance.book_witnessed });
+    failedFirstScreen(both.host, ["A step was changed after it was sealed.", "The seller's signed agreement didn't verify.", "The witness time stamp didn't verify."]);
+  });
+
+  it("the other side is named by the holder's side: a seller's copy says the buyer's agreement", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed" }, depth: "L0" });
+    expect([...host.L0.querySelectorAll("[data-failure-cause]")].map((e) => e.textContent)).toEqual(["The buyer's signed agreement didn't verify."]);
+  });
+
+  it("a passed check, a withheld one and no answer at all are not failures", async () => {
+    for (const assurance of [{}, { checks: null }, { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } }, { verdict: "VALID" }]) {
+      const { host } = await failedOf(assurance);
+      expect(host.L0.querySelector("[data-failure-cause]"), JSON.stringify(assurance)).toBeNull();
+    }
   });
 });
 
@@ -935,10 +1023,11 @@ describe("#448: the shared layer order and trust line", () => {
     const calm = await draw(bundleOf(SELLER, asKeep));
     expect(calm.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "fail", findings: ["x"] } } } });
-    const warnings = [...failed.host.L0.querySelectorAll("[data-warning]")];
-    expect(warnings.map((w) => w.getAttribute("data-warning"))).toEqual(["rewritten"]);
-    expect(warnings[0].textContent).toBe("⚠️ " + label("trust.rewritten.not_met"));
-    expect(q(failed.host.L0, ".cv-rcpt-hero").contains(warnings[0])).toBe(true);
+    // A failed copy says it in the verdict layer's own failed first screen (#557: the headline and its cause), not as a
+    // warning line beside a settled one; the trust line holds the failed answer.
+    expect(failed.host.L0.querySelectorAll("[data-warning]")).toHaveLength(0);
+    expect(q(failed.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
+    expect(q(failed.host.L0, '[data-trust="rewritten"]').textContent).toBe(label("trust.rewritten.not_met"));
     expect(failed.host.L2.querySelectorAll("[data-warning]")).toHaveLength(0);
     // A withheld checkpoint answer is not checked: neutral, no warning, never "not yet checkpointed".
     const open = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } } } });
@@ -987,13 +1076,14 @@ describe("#448: the shared layer order and trust line", () => {
     const disagree = (c) => ({ ...asKeep(c), settled: false, rows: c.rows.map((r, i) => (i === 0 ? { ...r, status: "in_disagreement" } : r)) });
     const { host } = await draw(bundleOf(SELLER, disagree), { assurance: { counterparty_half: "failed" } });
     expect(q(host.L0, '[data-trust="same_story"]').textContent).toBe(label("trust.same_story.not_met"));
-    expect(q(host.L0, '[data-warning="same_story"]')).not.toBeNull();
+    // The failed agreement makes the copy a failed one (#557): its cause is on the first screen.
+    expect(q(host.L0, '[data-failure-cause="half"]')).not.toBeNull();
   });
 
   it("a failed signature check warns, in words that name its question (Sherlock2, ops 2cea6e0f)", async () => {
     const half = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed" } });
     expect(q(half.host.L0, '[data-trust="same_story"]').textContent).toBe(label("trust.same_story.failed"));
-    expect(q(half.host.L0, '[data-warning="same_story"]').textContent).toBe("⚠️ " + label("trust.same_story.failed"));
+    expect(q(half.host.L0, '[data-failure-cause="half"]').textContent).toBe("The buyer's signed agreement didn't verify.");
     const sig = await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [{ kind: "invalid", name: null, at: null }] } });
     expect(q(sig.host.L0, '[data-trust="stands_behind"]').textContent).toBe(label("trust.stands_behind.failed"));
     expect(q(sig.host.L0, '[data-warning="stands_behind"]')).not.toBeNull();
