@@ -29,6 +29,7 @@ var HistoryView = (() => {
     amountText: () => amountText,
     buildHistoryView: () => buildHistoryView,
     historyElementToDom: () => historyElementToDom,
+    historyModuleCardParts: () => historyModuleCardParts,
     historyViewDocument: () => historyViewDocument,
     historyViewHtml: () => historyViewHtml,
     historyViewStyles: () => historyViewStyles,
@@ -128,7 +129,6 @@ var HistoryView = (() => {
       "periods.row": "{from} to {to}",
       "periods.cell": "{what}: {value}",
       "periods.cell.withheld": "{what}: fewer than 5",
-      "callout.heading": "What this does not show",
       "callout.checkpoints": "These checkpoints show when this node's log was cut and how much it holds. They don't show what any exchange said or how it went, and this is not a judgment of the node.",
       "callout.checkpoints.time": "The exact time of each exchange. Checkpoint times are rounded to the minute, and each side of an exchange gets its own checkpoint, so two can share a time.",
       "callout.deals": "Each deal's outcome here is what this side recorded, not a confirmed outcome.",
@@ -275,9 +275,9 @@ var HistoryView = (() => {
       "card.signed.by": "Signed by key {key}, the key you know as {name}",
       "card.signed.note": "The signature shows who wrote this card and that it is unchanged since. It does not show that the deals happened.",
       "card.proof.heading": "Is this record intact?",
-      "card.proof.lede.passed": "Yes. capsulectl verify passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
-      "card.proof.lede.partial": "capsulectl verify passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
-      "card.proof.lede.failed": "No. capsulectl verify reported a test that failed.",
+      "card.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
+      "card.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u2013 was not run on this copy. The page shows its answer; it did not re-check by itself.",
+      "card.proof.lede.failed": "No. The verifier reported a test that failed.",
       "card.proof.status.pass": "passed",
       "card.proof.status.fail": "failed",
       "card.proof.status.withheld": "not run on this copy",
@@ -293,13 +293,11 @@ var HistoryView = (() => {
       "card.check.title": "Check it yourself",
       "card.check.download": "On the downloaded card:",
       "card.check.expect": "Expect: {verdict}, fingerprint {fingerprint}.",
-      "card.not_proven.heading": "What this does not prove",
       "card.not_proven.true.owner": "That what the agents said was true. Only that your records weren't changed after sealing.",
       "card.not_proven.true": "That the deals went as {name} counted them. Only that {name} signed these counts and they weren't changed since.",
       "card.not_proven.who.owner": "Who made the records. The signing key is on your agent's machine.",
       "card.not_proven.who": "Who made the records. The signing key is on the machine of whoever holds that key.",
       "card.not_proven.outside": "Anything outside these deals.",
-      "card.technical": "Technical details",
       "card.technical.card": "Card",
       "card.technical.key": "Signing key",
       "card.technical.digest": "Proof fingerprint",
@@ -324,9 +322,112 @@ var HistoryView = (() => {
       "card.signed.by.owner": "Signed by your key {key}",
       "card.signed.claimed.owner": "This card names its signer as your key {key}",
       "card.term.yours.label.n": "Your side, term {n}",
-      "card.term.theirs.label.n": "Their side, term {n}"
+      "card.term.theirs.label.n": "Their side, term {n}",
+      "card.module.unverified": "The file the card came in did not pass this page's checks, so none of its counts is shown.",
+      "card.module.unreadable": "Part of the file the card came in can't be read, so none of its counts is shown.",
+      "card.module.refused": "This card fails a check a standard card must pass, so none of its counts is shown.",
+      "card.module.signature_failed": "The card names the key it is signed with, but its signature does not check under that key, so none of its counts is shown.",
+      "card.module.checks.heading": "Which checks ran",
+      "card.module.checks.lead": "Each check of the card, and whether this page ran it. A check that needs what the page doesn't hold says so.",
+      "card.module.status.PASS": "passed",
+      "card.module.status.FAIL": "failed",
+      "card.module.status.NOT_CHECKED": "not checked here",
+      "card.module.skipped": " (not run: an earlier check failed)",
+      "card.module.not_held": "Not in the file the card came in: {what}.",
+      "card.module.not_held.policy": "the policy",
+      "card.module.not_held.as_of": "the snapshot's time",
+      "card.module.not_held.deals": "the deal entries",
+      "card.module.witness.line": "Snapshot recorded by {witness}, a witness you accept",
+      "card.module.witness.came": "A witness receipt came with the card. This page has not checked it against a witness you accept.",
+      "card.module.registration.line": "Registered with {service} by the key this card is signed with",
+      "card.module.registration.note": "This shows the card existed by then. It does not show that the service checked the counts, the deals or the anchor, or that this is the only card that key registered.",
+      "card.module.registration.came": "A card statement came with the card. This page has not checked it against a service you accept.",
+      "card.module.registration.failed": "A card statement came with the card and failed its check. The card's own checks above are unaffected.",
+      "card.module.signed.none": "The card carries no signature.",
+      "card.module.signed.unchecked": "This page could not check the card's signature, so it does not say who signed it.",
+      "card.reported.unnamed": "As its holder reported.",
+      "card.signed.by.unnamed": "Signed by key {key}",
+      "card.signed.claimed.unnamed": "This card names its signer as key {key}",
+      "card.not_proven.true.unnamed": "That the deals went as its holder counted them. Only that whoever holds the signing key signed these counts and they weren't changed since.",
+      "card.module.property.card_form": "The card has exactly the members a standard card has",
+      "card.module.property.counts_integral": "Every count is a whole number, never a fraction or a share",
+      "card.module.property.denominator": "Every count carries its total, and the totals agree",
+      "card.module.property.window_from_policy": "The window is the one the holder's policy sets",
+      "card.module.property.as_of": "The card is as of the snapshot it names",
+      "card.module.property.counts_recompute": "The counts recount from the deal entries",
+      "card.module.not_proven.true.unsigned": "That the deals went as its holder counted them. This page did not confirm who signed these counts.",
+      "card.module.rows.unreadable": "The deal entries in the file the card came in can't be read, so they are not listed.",
+      "card.module.not_proven.true.unsigned.none": "That the deals went as its holder counted them. Nobody signed these counts, so this page can't say who wrote them."
     }
   };
+
+  // src/wording/dealing.en.json
+  var dealing_en_default = {
+    wording_pack_version: "0",
+    id: "capsuleviewer.dealing.wording/v0",
+    locale: "en",
+    _comment: "The one layer order and the one set of status words for every surface that shows a deal: the receipt, the History view and the Mesh Evidence rows (capsule-viewer#448; docs/design/dealing-order.md). Words and layer ids only: no verdict, tier or grade words. Sherlock2 ruled the words under the wording delegation, 2026-11-28 (the first answer's states and the not-independent form on a follow-up the same day).",
+    layers: ["verdict", "facts", "trust", "technical"],
+    trust: ["rewritten", "same_story", "as_offered", "stands_behind"],
+    technical: ["content", "payment_steps", "checks"],
+    entries: {
+      "noun.deal": "Deal",
+      "noun.deal.lower": "deal",
+      "noun.deals.lower": "deals",
+      "layer.technical": "Technical details",
+      "layer.caveats": "What this does not show",
+      "trust.warning": "\u26A0\uFE0F {answer}",
+      "technical.content": "Content",
+      "technical.payment_steps": "Payment steps",
+      "technical.checks": "Checks",
+      "trust.rewritten.met": "Sealed and checkpointed",
+      "trust.rewritten.met.time_stamped": "Sealed and checkpointed \xB7 Time-stamped {at}",
+      "trust.rewritten.not_checkpointed": "Sealed, not yet checkpointed",
+      "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}",
+      "trust.rewritten.not_met": "Changed after sealing",
+      "trust.rewritten.not_checked": "Checkpoint not checked",
+      "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.",
+      "trust.same_story.met": "Confirmed by them",
+      "trust.same_story.not_met": "They recorded something different",
+      "trust.same_story.failed": "Their agreement didn't verify",
+      "trust.same_story.not_checked": "Their copy not checked",
+      "trust.as_offered.met": "As offered",
+      "trust.as_offered.not_met": "Not as offered",
+      "trust.as_offered.absent": "No offer in this copy",
+      "trust.as_offered.none_due": "No term came due",
+      "trust.as_offered.open": "Terms not settled yet",
+      "trust.stands_behind.met": "Countersigned by {name}",
+      "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent",
+      "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}",
+      "trust.stands_behind.not_met.owner": "Only your own signature",
+      "trust.stands_behind.not_met": "Only the holder's signature",
+      "trust.stands_behind.failed": "Countersignature didn't verify",
+      "trust.stands_behind.not_checked": "Countersignature not checked",
+      "trust.stands_behind.unsigned": "No signature on this card",
+      "trust.stands_behind.signature_not_checked": "Signature not checked here",
+      "word.sealed": "Sealed",
+      "word.in_checkpoint": "In a checkpoint",
+      "word.time_stamped": "Time-stamped",
+      "word.countersigned": "Countersigned"
+    }
+  };
+
+  // src/dealing-wording.ts
+  var DEALING_WORDING = dealing_en_default;
+  var PLACEHOLDER = /\{([a-z_]+)\}/g;
+  function dealingSay(key, values = {}) {
+    const text = Object.hasOwn(DEALING_WORDING.entries, key) ? DEALING_WORDING.entries[key] : void 0;
+    if (text === void 0)
+      throw new Error(`dealing wording: no entry ${JSON.stringify(key)}`);
+    return text.replace(PLACEHOLDER, (_, name) => {
+      const value = Object.hasOwn(values, name) ? values[name] : void 0;
+      if (value === void 0)
+        throw new Error(
+          `dealing wording: ${JSON.stringify(key)} needs a value for {${name}}`
+        );
+      return value;
+    });
+  }
 
   // src/history-view.ts
   var HISTORY_VIEW = "history-view/v0";
@@ -517,9 +618,9 @@ var HistoryView = (() => {
     const d = new Date(t.ms);
     return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
   }
-  var PLACEHOLDER = /\{([a-z_]+)\}/gu;
+  var PLACEHOLDER2 = /\{([a-z_]+)\}/gu;
   function placeholders(text) {
-    return [...text.matchAll(PLACEHOLDER)].map((m) => m[1] ?? "").sort();
+    return [...text.matchAll(PLACEHOLDER2)].map((m) => m[1] ?? "").sort();
   }
   function readOverlay(r, v) {
     const o = r.object(v, "overlay", ["id", "entries"], ["id", "entries"]);
@@ -879,6 +980,9 @@ var HistoryView = (() => {
       r.refuse("input.machine.text", "is not JSON");
       return void 0;
     }
+    return readCardDoc(r, doc);
+  }
+  function readCardDoc(r, doc) {
     const bad = (why) => {
       r.refuse("input.machine.text", why);
       return void 0;
@@ -1153,10 +1257,65 @@ var HistoryView = (() => {
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
       };
+    const parts = drawCardParts({
+      owner: reader === "owner",
+      words,
+      name,
+      obj,
+      extras,
+      sample,
+      failed: verdict !== "VALID",
+      machine: {
+        text: text ?? "",
+        file: file ?? "",
+        verdict: verdict ?? "",
+        digest: digest ?? "",
+        proof,
+        witnessBy,
+        witnessAt,
+        built
+      }
+    });
+    const owner = reader === "owner";
+    const tree = el(
+      "section",
+      {
+        class: "cv-history cvh-card",
+        "data-history": "view",
+        "data-kind": "deal",
+        "data-surface": surface,
+        "data-perspective": owner ? "yours" : "theirs",
+        "data-verdict": parts.failed ? "failed" : "pass"
+      },
+      parts.header,
+      // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
+      // show), then the one Technical details disclosure, and the footer.
+      el(
+        "div",
+        { class: "cvh-main" },
+        parts.hero,
+        parts.rows,
+        parts.trust,
+        parts.notProven
+      ),
+      el("div", { class: "cvh-wide" }, parts.technical, parts.footer)
+    );
+    return { ok: true, tree };
+  }
+  function drawCardParts(f) {
+    const { owner, words, name, obj, extras, sample, failed } = f;
+    const m = f.machine;
+    const mod = f.module;
+    const proof = m?.proof ?? {};
+    const witnessBy = m?.witnessBy;
+    const witnessAt = m?.witnessAt;
+    const digest = m?.digest;
+    const verdict = m?.verdict;
+    const file = m?.file;
     const say = (key, values = {}) => {
       const t = words[key] ?? BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
-      return t.replace(PLACEHOLDER, (_, p) => {
+      return t.replace(PLACEHOLDER2, (_, p) => {
         const v = values[p];
         if (v === void 0) throw new Error(`history-view: ${key} needs {${p}}`);
         return v;
@@ -1172,25 +1331,23 @@ var HistoryView = (() => {
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
       minuteOf(t)
     );
-    const owner = reader === "owner";
-    const failed = verdict !== "VALID";
-    const download = el(
+    const download = m ? el(
       "a",
       {
         class: "cvh-button",
-        href: `data:application/json;charset=utf-8,${encodeURIComponent(text ?? "")}`,
-        download: file ?? "",
+        href: `data:application/json;charset=utf-8,${encodeURIComponent(m.text)}`,
+        download: m.file,
         "data-history": "download"
       },
       say(owner ? "card.download.private" : "card.download")
-    );
-    const header = el(
+    ) : null;
+    const header = !m ? null : el(
       "header",
       { class: "cvh-header", "data-history": "header" },
       el(
         "h1",
         { class: "cvh-title" },
-        owner ? say("card.title.owner") : say("card.title.recipient", { name })
+        owner ? say("card.title.owner") : say("card.title.recipient", { name: name ?? "" })
       ),
       el(
         "p",
@@ -1209,14 +1366,23 @@ var HistoryView = (() => {
       el(
         "p",
         { class: "cvh-hero-line", "data-history": "top-line" },
-        say("card.failed")
-      )
+        say(mod ? `card.module.${mod.state}` : "card.failed")
+      ),
+      ...mod?.state === "refused" ? [
+        el(
+          "ul",
+          { class: "cvh-note", "data-history": "fails" },
+          ...mod.fails.map(
+            (p) => el("li", null, say(`card.module.property.${p}`))
+          )
+        )
+      ] : []
     ] : [
       el("p", { class: "cvh-hero-line", "data-history": "top-line" }, counts),
       el(
         "p",
         { class: "cvh-hero-note" },
-        owner ? say("card.reported.owner") : say("card.reported", { name })
+        owner ? say("card.reported.owner") : name === void 0 ? say("card.reported.unnamed") : say("card.reported", { name })
       ),
       obj.waiting > 0 ? el(
         "p",
@@ -1236,10 +1402,104 @@ var HistoryView = (() => {
         say("card.as_of.after")
       ) : null
     ];
+    const trustAnswers = () => {
+      const oc2 = obj.outcomes;
+      const say2 = dealingSay;
+      const checkpoint = m ? proof["checkpoint"] : void 0;
+      const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
+      const stamped = owner && m !== void 0 && proof["witnesses"] === "pass" && witnessAt !== void 0 && sealedKey === "trust.rewritten.met";
+      const rewritten = stamped ? (() => {
+        const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
+          at: "\0"
+        }).split("\0");
+        return [pre, time(witnessAt), post];
+      })() : [say2(sealedKey)];
+      const deals = obj.deals;
+      const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
+        (c) => proof[c] === "pass"
+      );
+      const disagree = deals !== void 0 && deals.some((d) => d.terms?.some((t) => t.status === "in_disagreement"));
+      const both = verified && deals !== void 0 && deals.length > 0 && deals.every((d) => d.bothHalves);
+      const signaturePass = m ? proof["producer_signatures"] === "pass" : mod?.signature.status === "PASS";
+      const unsigned = !m && mod?.signature.status === "NOT_PRESENT";
+      return {
+        rewritten: {
+          state: sealedKey === "trust.rewritten.not_met" ? "not_met" : sealedKey === "trust.rewritten.met" ? "met" : "neutral",
+          text: rewritten
+        },
+        same_story: disagree ? { state: "not_met", text: [say2("trust.same_story.not_met")] } : {
+          state: both ? "met" : "neutral",
+          text: [
+            say2(
+              both ? "trust.same_story.met" : "trust.same_story.not_checked"
+            )
+          ]
+        },
+        as_offered: oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? (
+          // An empty tally says no term came due only when nothing was left out of it: deals still waiting
+          // for a time-stamp are not counted, and may have had terms fall due.
+          obj.waiting > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : {
+            state: "neutral",
+            text: [say2("trust.as_offered.none_due")]
+          }
+        ) : { state: "met", text: [say2("trust.as_offered.met")] },
+        stands_behind: {
+          state: "neutral",
+          text: [
+            say2(
+              signaturePass ? owner ? "trust.stands_behind.not_met.owner" : "trust.stands_behind.not_met" : unsigned ? "trust.stands_behind.unsigned" : "trust.stands_behind.signature_not_checked"
+            )
+          ]
+        }
+      };
+    };
+    const answers = failed ? void 0 : trustAnswers();
+    const trustLine = answers === void 0 ? null : el(
+      "div",
+      { class: "cvh-trust-block" },
+      el(
+        "p",
+        { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
+        ...DEALING_WORDING.trust.flatMap((q, i) => {
+          const a = answers[q];
+          return [
+            ...i > 0 ? [" \xB7 "] : [],
+            el(
+              "span",
+              { "data-trust": q, "data-trust-state": a.state },
+              ...a.text
+            )
+          ];
+        })
+      ),
+      // The one gloss on "Sealed" and "Checkpointed", under the line (Sherlock2, ops a556a39b).
+      el(
+        "p",
+        { class: "cvh-note", "data-history": "trust-gloss" },
+        dealingSay("trust.rewritten.gloss")
+      )
+    );
+    const trustWarnings = answers === void 0 ? [] : DEALING_WORDING.trust.flatMap((q) => {
+      const a = answers[q];
+      if (a.state !== "not_met") return [];
+      const [pre = "", post = ""] = dealingSay("trust.warning", {
+        answer: "\0"
+      }).split("\0");
+      return [
+        el(
+          "p",
+          { class: "cvh-hero-note", "data-warning": q },
+          pre,
+          ...a.text,
+          post
+        )
+      ];
+    });
     const hero = el(
       "section",
       { class: "cvh-hero", "data-history": "hero" },
-      ...heroLines
+      ...heroLines,
+      ...trustWarnings
     );
     let rowList = null;
     if (owner && !failed && obj.deals !== void 0 && obj.deals.length > 0) {
@@ -1383,7 +1643,9 @@ var HistoryView = (() => {
             { class: "cvh-row-detail", "data-history": "both-halves" },
             say("card.row.both_halves")
           ) : null,
-          el(
+          // A module page has nothing to fill a row's stamps with (the
+          // holder's book is not in the bundle), so it draws none.
+          mod ? null : el(
             "ul",
             { class: "cvh-stamps" },
             stamp("card.stamp.recorded", recState, recLine),
@@ -1412,6 +1674,8 @@ var HistoryView = (() => {
         el("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
+    const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod?.signature.status === "PASS" ? "pass" : mod?.signature.status === "FAIL" ? "fail" : mod?.signature.status === "NOT_PRESENT" ? "none" : "absent";
+    const signerKey = mod?.signature.status === "PASS" && mod.signature.key !== null ? mod.signature.key : obj.keyId;
     const signed = el(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
@@ -1419,25 +1683,24 @@ var HistoryView = (() => {
       el(
         "p",
         null,
-        // "Signed by" only when capsulectl verify reported the signature passed;
-        // otherwise the page names the signer the card claims.
-        // The signature proves the key, not the name: the name stays a label.
+        // "Signed by" only when the signature check passed; otherwise the page
+        // names the signer the card claims. The signature proves the key, not
+        // the name: the name stays a label.
         say(
-          (proof["producer_signatures"] === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : ""),
-          { name, key: short(obj.keyId) }
+          (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
+          name === void 0 ? { key: short(signerKey) } : { name, key: short(signerKey) }
         ),
         ...obj.signedAt !== void 0 ? [" \xB7 ", time(obj.signedAt)] : []
       ),
-      // What the signature shows is said only when capsulectl verify reported
-      // the signature check passed.
+      // What the signature shows is said only when the check passed.
       el(
         "p",
         {
           class: "cvh-note",
-          "data-signature": proof["producer_signatures"] ?? "absent"
+          "data-signature": m ? m.proof["producer_signatures"] ?? "absent" : mod?.signature.status ?? "NOT_CHECKED"
         },
         say(
-          proof["producer_signatures"] === "pass" ? "card.signed.note" : proof["producer_signatures"] === "fail" ? "card.signed.failed" : "card.signed.unchecked"
+          sig === "pass" ? "card.signed.note" : m ? sig === "fail" ? "card.signed.failed" : "card.signed.unchecked" : sig === "none" ? "card.module.signed.none" : "card.module.signed.unchecked"
         )
       )
     );
@@ -1488,7 +1751,7 @@ var HistoryView = (() => {
       )
     ];
     const command = `capsulectl verify --bundle ${file ?? ""}`;
-    const proofPanel = el(
+    const callerProof = el(
       "section",
       { class: "cvh-panel", "data-history": "proof" },
       el("h2", null, say("card.proof.heading")),
@@ -1518,22 +1781,28 @@ var HistoryView = (() => {
         )
       )
     );
+    const proofPanel = mod ? moduleChecks(mod, say, time) : callerProof;
     const notProven = el(
       "section",
       { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
-      el("h2", null, say("card.not_proven.heading")),
+      el("h2", null, dealingSay("layer.caveats")),
       el(
         "ul",
         null,
         el(
           "li",
           null,
-          owner ? say("card.not_proven.true.owner") : say("card.not_proven.true", { name })
+          owner ? say("card.not_proven.true.owner") : name === void 0 ? (
+            // "Only that its holder signed" only when this page checked the signature.
+            say(
+              sig === "pass" ? "card.not_proven.true.unnamed" : sig === "none" ? "card.module.not_proven.true.unsigned.none" : "card.module.not_proven.true.unsigned"
+            )
+          ) : say("card.not_proven.true", { name })
         ),
         el(
           "li",
           null,
-          owner ? say("card.not_proven.who.owner") : say("card.not_proven.who", { name })
+          owner ? say("card.not_proven.who.owner") : say("card.not_proven.who", name === void 0 ? {} : { name })
         ),
         el("li", null, say("card.not_proven.outside"))
       )
@@ -1541,7 +1810,12 @@ var HistoryView = (() => {
     const technical = el(
       "details",
       { class: "cvh-technical", "data-history": "technical" },
-      el("summary", null, say("card.technical")),
+      el("summary", null, dealingSay("layer.technical")),
+      // The shared Technical details parts (#448): a card has no content or payment steps of its own, so its one part is
+      // Checks: who signed it, capsulectl's (or the module page's own) answer per check, then the ids and hashes.
+      el("h3", { class: "cvh-technical-part" }, dealingSay("technical.checks")),
+      signed,
+      proofPanel,
       el(
         "dl",
         null,
@@ -1549,8 +1823,10 @@ var HistoryView = (() => {
         el("dd", null, el("code", null, obj.derivation)),
         el("dt", null, say("card.technical.key")),
         el("dd", null, el("code", null, obj.keyId)),
-        el("dt", null, say("card.technical.digest")),
-        el("dd", null, el("code", null, digest ?? "")),
+        ...m ? [
+          el("dt", null, say("card.technical.digest")),
+          el("dd", null, el("code", null, digest ?? ""))
+        ] : [],
         ...owner && obj.deals !== void 0 ? [
           el("dt", null, say("card.technical.deals")),
           el(
@@ -1561,45 +1837,194 @@ var HistoryView = (() => {
         ] : []
       )
     );
-    const footer = el(
+    const footer = !m ? null : el(
       "footer",
       { class: "cvh-footer", "data-history": "footer" },
       el("p", { "data-history": "times" }, say("card.footer.utc")),
       el(
         "p",
         null,
-        owner ? say("card.footer.private") : say("card.footer.shared", { name })
+        owner ? say("card.footer.private") : say("card.footer.shared", { name: name ?? "" })
       ),
       el(
         "p",
         null,
         say("card.footer.built.before"),
-        time(built),
+        time(m.built),
         say("card.footer.built.after")
       )
     );
-    const tree = el(
+    return {
+      failed,
+      header,
+      hero,
+      rows: rowList,
+      trust: trustLine,
+      notProven,
+      technical,
+      footer
+    };
+  }
+  function moduleChecks(mod, say, time) {
+    const mark = (status) => status === "PASS" ? "\u2713" : status === "FAIL" ? "\u2717" : "\u2013";
+    const rows = Object.entries(mod.properties ?? {}).map(
+      ([p, status]) => el(
+        "li",
+        { class: "cvh-proof-row", "data-check": p, "data-check-status": status },
+        el("span", { class: "cvh-mark", "data-status": status }, mark(status)),
+        el(
+          "span",
+          null,
+          el(
+            "span",
+            { class: "cvh-sr" },
+            `${say(`card.module.status.${status}`)}: `
+          ),
+          el("span", null, say(`card.module.property.${p}`)),
+          mod.skipped.includes(p) ? el("span", { class: "cvh-note" }, say("card.module.skipped")) : null
+        )
+      )
+    );
+    const missing = mod.held ? ["policy", "as_of", "deals"].filter((k) => !mod.held[k]) : [];
+    const at = (seconds) => typeof seconds === "number" && Number.isFinite(seconds) ? [time({ ms: seconds * 1e3 })] : [];
+    const w = mod.witness;
+    const reg = mod.registration;
+    return el(
+      "section",
+      { class: "cvh-panel", "data-history": "card-checks" },
+      el("h2", null, say("card.module.checks.heading")),
+      el("p", { class: "cvh-note" }, say("card.module.checks.lead")),
+      el("ul", { class: "cvh-proof-list" }, ...rows),
+      missing.length > 0 ? el(
+        "p",
+        { class: "cvh-note", "data-history": "not-held" },
+        say("card.module.not_held", {
+          what: missing.map((k) => say(`card.module.not_held.${k}`)).join(", ")
+        })
+      ) : null,
+      w?.shown && w.witness !== void 0 ? el(
+        "p",
+        { "data-history": "witness" },
+        say("card.module.witness.line", { witness: w.witness }),
+        ...at(w.at).length > 0 ? [" \xB7 ", ...at(w.at)] : []
+      ) : w?.status === "NOT_CHECKED" ? el(
+        "p",
+        { class: "cvh-note", "data-history": "witness" },
+        say("card.module.witness.came")
+      ) : null,
+      reg?.shown && reg.service !== void 0 ? el(
+        "p",
+        { "data-history": "registration" },
+        say("card.module.registration.line", { service: reg.service }),
+        ...at(reg.at).length > 0 ? [" \xB7 ", ...at(reg.at)] : [],
+        el(
+          "span",
+          { class: "cvh-note" },
+          ` ${say("card.module.registration.note")}`
+        )
+      ) : reg?.status === "NOT_CHECKED" ? el(
+        "p",
+        { class: "cvh-note", "data-history": "registration" },
+        say("card.module.registration.came")
+      ) : reg?.status === "FAIL" ? el(
+        "p",
+        { class: "cvh-note", "data-history": "registration" },
+        say("card.module.registration.failed")
+      ) : null
+    );
+  }
+  function moduleCardObject(mc) {
+    const card = mc.card ?? {};
+    const byRows = card["derivation"] === "standard_history/3" || card["derivation"] === "standard_history/4";
+    const num = (v) => typeof v === "number" ? v : 0;
+    const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
+    const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
+    const asOf = mc.asOf?.["anchor_time"];
+    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj).map((d) => {
+      const amount = isObj(d["amount"]) ? d["amount"] : void 0;
+      const outcome = byRows ? void 0 : d["outcome"];
+      return {
+        id: typeof d["deal"] === "string" ? d["deal"] : "",
+        // Checked by the card's entry rule (an IP 5.2 time, a role), so neither fallback is reached.
+        agreed: (typeof d["agreed_at"] === "string" ? parseInstant(d["agreed_at"]) : void 0) ?? EPOCH,
+        role: d["role"] === "bought" ? "bought" : "provided",
+        amount: amount === void 0 ? void 0 : {
+          value: String(amount["value"]),
+          code: String(amount["assetCode"]),
+          scale: num(amount["assetScale"])
+        },
+        outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
+        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj).map((row) => ({
+          holder: row["owed_by"] === "holder",
+          status: row["status"],
+          value: row["value"] === "met" || row["value"] === "not_met" ? row["value"] : void 0,
+          remedy: typeof row["remedy"] === "string" ? row["remedy"] : void 0
+        })) : void 0,
+        bothHalves: d["happened"] === "stamped_by_both"
+      };
+    });
+    return {
+      derivation: typeof card["derivation"] === "string" ? card["derivation"] : "",
+      keyId: mc.keyId,
+      signedAt: parseInstant(mc.signedAt),
+      outcomes: {
+        of: num(oc["of"]),
+        held: num(oc["held"]),
+        didNotHold: num(oc["did_not_hold"]),
+        undecided: num(oc["undecided"])
+      },
+      waiting: num(nc["no_witness_time"]),
+      asOf: typeof asOf === "string" ? parseInstant(asOf) : void 0,
+      deals
+    };
+  }
+  function historyModuleCardParts(mc) {
+    const failed = mc.frame.state !== "card" || mc.card === void 0;
+    const obj = moduleCardObject(mc);
+    const say0 = (key) => {
+      const t = BASE[key];
+      if (t === void 0) throw new Error(`history-view: no words for ${key}`);
+      return t;
+    };
+    const parts = drawCardParts({
+      owner: mc.own,
+      words: {},
+      name: void 0,
+      obj,
+      extras: /* @__PURE__ */ new Map(),
+      sample: void 0,
+      failed,
+      module: mc.frame
+    });
+    const region = (depth, ...children) => el(
       "section",
       {
-        class: "cv-history cvh-card",
+        class: "cv-history cvh-card cvh-module",
         "data-history": "view",
+        "data-depth": depth,
         "data-kind": "deal",
-        "data-surface": surface,
-        "data-perspective": owner ? "yours" : "theirs",
-        "data-verdict": failed ? "failed" : "pass"
+        "data-perspective": mc.own ? "yours" : "theirs",
+        "data-verdict": parts.failed ? "failed" : "pass"
       },
-      header,
-      el("div", { class: "cvh-main" }, hero, rowList, owner ? null : signed),
-      el(
-        "div",
-        { class: "cvh-side" },
-        proofPanel,
-        notProven,
-        owner ? signed : null
-      ),
-      el("div", { class: "cvh-wide" }, technical, footer)
+      ...children
     );
-    return { ok: true, tree };
+    return {
+      L0: region(
+        "L0",
+        parts.hero,
+        parts.rows,
+        mc.dealsUnreadable && !failed ? el(
+          "p",
+          { class: "cvh-note", "data-history": "rows-unreadable" },
+          say0("card.module.rows.unreadable")
+        ) : null,
+        parts.trust,
+        parts.notProven
+      ),
+      // The L1 slot stays empty: Technical details is the one disclosure, in the L2 slot (#448).
+      L1: region("L1"),
+      L2: region("L2", parts.technical)
+    };
   }
   var SEAL_SHAPES = {
     body: [
@@ -1985,7 +2410,7 @@ var HistoryView = (() => {
       const text = words[key] ?? BASE[key];
       if (text === void 0)
         throw new Error(`history-view: no words for ${key}`);
-      return text.replace(PLACEHOLDER, (_, p) => {
+      return text.replace(PLACEHOLDER2, (_, p) => {
         const v = values[p];
         if (v === void 0) throw new Error(`history-view: ${key} needs {${p}}`);
         return v;
@@ -2254,7 +2679,7 @@ var HistoryView = (() => {
     const callout = outcome === "answered" && !failed ? el(
       "aside",
       { class: "cvh-callout", "data-history": "does-not-show" },
-      el("h2", null, say("callout.heading")),
+      el("h2", null, dealingSay("layer.caveats")),
       el(
         "p",
         null,
@@ -2510,7 +2935,7 @@ var HistoryView = (() => {
 .cvh-proof-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.cvh-proof-row span span{display:block}.cvh-mark{font-weight:700;text-align:center}
 .cvh-mark[data-status=pass]{color:var(--cvh-ok)}.cvh-mark[data-status=fail]{color:var(--cvh-bad)}.cvh-code{display:block;font-size:12px;color:var(--cvh-slate)}
 .cvh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.cvh-check{background:var(--cvh-cream);border-radius:8px;padding:10px 12px;margin-top:12px}.cvh-check-title{font-weight:700}
+.cvh-card .cvh-check{background:var(--cvh-cream);border-radius:8px;padding:10px 12px;margin-top:12px}.cvh-check-title{font-weight:700}
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
