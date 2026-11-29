@@ -272,7 +272,7 @@ def test_a_recipe_goose_already_trusts_is_named_before_its_window_opens(calls, c
     err = capsys.readouterr().err
     assert err.startswith("Goose already trusts these recipes, so their windows open with no Trust and Execute prompt: "
                           "maya. To be asked again, quit Goose and do the RUNBOOK's \"Before each run\" again from step 1 "
-                          "(reset, seed and its wait, the balances, the windows).")
+                          "(reset, seed and its wait, the windows); on the real rail, do its \"Real rail\" list again from step 2.")
     assert [c[1] for c in calls if c[0] == "open" and c[1].startswith("goose://")][-1].endswith("maya")  # still opens
 
 
