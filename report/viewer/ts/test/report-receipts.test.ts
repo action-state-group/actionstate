@@ -46,6 +46,9 @@ const standIn: PresentationModule<string> = {
     const line = document.createElement("p");
     line.dataset.standInReceipt = model;
     line.textContent = `receipt of ${model}`;
+    // What the host handed the module about whose copy this is.
+    line.dataset.copy =
+      (host as { trust?: { copy?: string } }).trust?.copy ?? "";
     host.L1.append(line);
   },
 };
@@ -93,6 +96,7 @@ async function draw(
   withModule = true,
   receiptDeals?: Record<string, string>,
   subjects?: Record<string, string>,
+  trust?: { copy: "shared" | "private" },
 ): Promise<HTMLElement> {
   const { bundle } = await sealEvidenceBundle(dealsResult(subjects));
   const root = document.createElement("main");
@@ -104,6 +108,7 @@ async function draw(
     registry,
     ...(receipts === undefined ? {} : { receipts }),
     ...(receiptDeals === undefined ? {} : { receiptDeals }),
+    ...(trust === undefined ? {} : { trust }),
   });
   return root;
 }
@@ -178,6 +183,27 @@ describe("a deal line's receipt", () => {
       "deal-P",
     );
     expect(plain.querySelector('[data-receipt="withheld"]')).not.toBeNull();
+  });
+
+  it("opens a carried receipt in a shared report as a shared copy, and in an own report with no copy (#618)", async () => {
+    for (const trust of [{ copy: "shared" as const }, undefined]) {
+      const root = await draw(
+        { d1: await receiptText("d1") },
+        true,
+        undefined,
+        undefined,
+        trust,
+      );
+      const carried = claim(root, "d1::req-1");
+      carried
+        .querySelector<HTMLButtonElement>('button[data-receipt="open"]')!
+        .click();
+      await settle(carried);
+      expect(
+        carried.querySelector<HTMLElement>("[data-stand-in-receipt]")!.dataset
+          .copy,
+      ).toBe(trust?.copy ?? "private");
+    }
   });
 
   it("gives no claim a receipt line when receiptDeals names none, whatever its id", async () => {

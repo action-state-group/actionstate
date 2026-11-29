@@ -3657,6 +3657,9 @@ const root = {};
   // and capsulectl's witness line once; this receipt points at them and does not repeat them. A receipt drawn on
   // its own (renderReceipt) has none and keeps its own lists.
   var drawCore = null;
+  // Whether this draw is of a copy its builder made to send (host.trust.copy "shared", #618): every time is said in
+  // UTC, whatever the page's audience, so its reader sees the times its sender saw (evidencebook#1156).
+  var drawShared = false;
 
   // ---- the witness's name, once per page (#607) ----------------------------------------------------------------
   //
@@ -5828,7 +5831,7 @@ const root = {};
   function drawDealTagged(dr, depth, model) {
     var d = dr.d;
     // D1 (ruled u660): only the holder's own private page says its times in the reader's zone; anything made to send is UTC.
-    dr.utcTimes = !dr.ownPage(model);
+    dr.utcTimes = drawShared || !dr.ownPage(model);
     var verdict = dealVerdict(model);
     var checks = dr.checkList(model);
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
@@ -6503,6 +6506,7 @@ const root = {};
         drawCarrier = mark === "report" || mark === "page" ? mark : null;
         var core = host.L2.previousElementSibling;
         drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
+        drawShared = !!(host.trust && host.trust.copy === "shared");
         var levels;
         try {
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
@@ -6510,6 +6514,9 @@ const root = {};
           drawCarrier = null;
           drawCore = null;
         }
+        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone.
+        var inReadersZone = e.localTime && !drawShared;
+        drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several
         // would lay out a fraction of a pixel differently.
@@ -6520,7 +6527,7 @@ const root = {};
           wrap.setAttribute("data-receipt-module", moduleId(kind));
           wrap.appendChild(levels[i]);
           region.appendChild(wrap);
-          if (e.localTime) localTimes(wrap);
+          if (inReadersZone) localTimes(wrap);
         });
       },
     };
@@ -6651,7 +6658,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0b0704a9c9fe71a8e9d9974972a0632e7d4ca06acae961a911f55e13185e31b6",
+      "script_sha256": "27304d67b530e646973c0ebdff4abed1b768ac4e7b9bf5e0f740b7f9d7a1493e",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6698,7 +6705,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8b4000f44cce042d144c9c52844837e68509fc8e5d16b8beae479eb4c7358e9b",
+      "script_sha256": "adae8d752a44ecfcd8dee11c7022b113730dd0f8355be5d6eb570dad9e51c588",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6744,7 +6751,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "069f286ba965266d8de08506abbfdbe8bf05a236e36ab3e98f028a9121647845",
+      "script_sha256": "5fa8ce049cc3206b648b18d64326921c5cbf15ce52a2cfeb65084d45a8adb5ad",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6792,7 +6799,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0d6953c4bac02bfacdc74c1be8f6bccc6f2a493e96125bb8e0d072cd3b56ba03",
+      "script_sha256": "b944fd6996e48401ebf619ef77ec0a493318fb6b3e73d2cf007a0294b13cd3a6",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6834,7 +6841,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2ff78f896e9fbdf5c3fa353f5fb76092645329825f820a3555ffe8f2496cc888",
+      "script_sha256": "dcff39a3ceee3be8fc495e7ca1932a9de194a83e9bfa32d0a0c261813b71cb9c",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",

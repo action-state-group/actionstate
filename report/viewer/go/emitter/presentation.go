@@ -202,6 +202,12 @@ type OfflineOptions struct {
 	// verifierHint (HTML and embedded pages); like Charts and Receipts, a
 	// fragment permalink does not carry it.
 	VerifierHint string
+	// TrustCopy is whose copy the page is: "shared" for one its builder made to
+	// send, so its times read the same in every reader's zone (UTC); "private"
+	// or "" for the holder's own copy. It reaches the page as renderOptions'
+	// trust.copy, the only member of trust a host sets; the page's check time
+	// stays the page's own. Any other value refuses the build.
+	TrustCopy string
 }
 
 // checkReceipts refuses a receipt that is not JSON, or one named by an empty
@@ -385,6 +391,11 @@ func checkSettings(o OfflineOptions) (string, error) {
 	default:
 		return "", fmt.Errorf("depth is not L0, L1 or L2")
 	}
+	switch o.TrustCopy {
+	case "", "private", "shared":
+	default:
+		return "", fmt.Errorf("trust copy is not private or shared")
+	}
 	for _, module := range o.Modules {
 		if err := checkModuleManifest(module); err != nil {
 			return "", err
@@ -507,6 +518,9 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.VerifierHint != "" {
 		options["verifierHint"] = o.VerifierHint
 	}
+	if o.TrustCopy != "" {
+		options["trust"] = map[string]interface{}{"copy": o.TrustCopy}
+	}
 	encoded, err := canonical.JCS(options)
 	if err != nil {
 		return "", err
@@ -538,7 +552,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.TrustCopy != "" {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err

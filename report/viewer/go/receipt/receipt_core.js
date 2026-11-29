@@ -3653,6 +3653,9 @@
   // and capsulectl's witness line once; this receipt points at them and does not repeat them. A receipt drawn on
   // its own (renderReceipt) has none and keeps its own lists.
   var drawCore = null;
+  // Whether this draw is of a copy its builder made to send (host.trust.copy "shared", #618): every time is said in
+  // UTC, whatever the page's audience, so its reader sees the times its sender saw (evidencebook#1156).
+  var drawShared = false;
 
   // ---- the witness's name, once per page (#607) ----------------------------------------------------------------
   //
@@ -5824,7 +5827,7 @@
   function drawDealTagged(dr, depth, model) {
     var d = dr.d;
     // D1 (ruled u660): only the holder's own private page says its times in the reader's zone; anything made to send is UTC.
-    dr.utcTimes = !dr.ownPage(model);
+    dr.utcTimes = drawShared || !dr.ownPage(model);
     var verdict = dealVerdict(model);
     var checks = dr.checkList(model);
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
@@ -6499,6 +6502,7 @@
         drawCarrier = mark === "report" || mark === "page" ? mark : null;
         var core = host.L2.previousElementSibling;
         drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
+        drawShared = !!(host.trust && host.trust.copy === "shared");
         var levels;
         try {
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
@@ -6506,6 +6510,9 @@
           drawCarrier = null;
           drawCore = null;
         }
+        // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone.
+        var inReadersZone = e.localTime && !drawShared;
+        drawShared = false;
         // One text node per run of text, as the Python twin's HTML parses: the
         // browser shapes each text node on its own, so a run built from several
         // would lay out a fraction of a pixel differently.
@@ -6516,7 +6523,7 @@
           wrap.setAttribute("data-receipt-module", moduleId(kind));
           wrap.appendChild(levels[i]);
           region.appendChild(wrap);
-          if (e.localTime) localTimes(wrap);
+          if (inReadersZone) localTimes(wrap);
         });
       },
     };

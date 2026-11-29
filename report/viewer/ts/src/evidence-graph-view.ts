@@ -329,6 +329,7 @@ function renderVerificationBanner(
   coverage: { uncheckpointed: number; total: number },
   witness: WitnessNotice | undefined,
   bookWitness?: BookWitness,
+  shared = false,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -386,7 +387,7 @@ function renderVerificationBanner(
     bookWitness !== undefined &&
     (model.state === "verified" || model.state === "incomplete")
   ) {
-    const notice = bookWitnessLine(bookWitness);
+    const notice = bookWitnessLine(bookWitness, shared);
     notice.className = "cv-banner-detail cv-witness-notice";
     notice.dataset.witnessNotice = "book-witnessed";
     root.append(notice);
@@ -750,6 +751,7 @@ function renderStamps(
   host: HTMLElement,
   stamps: readonly CountersignatureStamp[],
   copy?: CountersignedCopyStamp,
+  shared = false,
 ): void {
   host.append(element("h4", "Countersignatures"));
   const list = element("ul");
@@ -758,7 +760,8 @@ function renderStamps(
   // receipt view-model note section 2, `countersigned`): the shown file's own
   // "none" is then not said, and any countersignature it does carry is still
   // listed below.
-  const copyLine = copy === undefined ? null : countersignedCopyLine(copy);
+  const copyLine =
+    copy === undefined ? null : countersignedCopyLine(copy, shared);
   if (copyLine !== null) list.append(copyLine);
   stamps.forEach((stamp) => {
     if (copyLine !== null && stamp.kind === "hollow") return;
@@ -782,6 +785,7 @@ function renderStamps(
 // time the module does not read as one).
 function countersignedCopyLine(
   copy: CountersignedCopyStamp,
+  shared = false,
 ): HTMLElement | null {
   const at = copyStampTime(copy.at);
   if (at === null) return null;
@@ -797,7 +801,7 @@ function countersignedCopyLine(
       : `deal.stamp.countersigned.${form}_not_listed`,
     { signer: copy.name, at: mark, k: copy.k, n: copy.n },
   ).split(mark);
-  const time = element("span", localTime(at));
+  const time = element("span", localTime(at, shared));
   time.dataset.time = at;
   const text = element("span");
   text.append(before ?? "", time, after.join(mark));
@@ -1483,6 +1487,7 @@ async function renderVerificationPage(
   reportFailed: readonly PageReportFailure[] = [],
   verdict?: string,
   receipt?: ReceiptCore,
+  shared = false,
 ): Promise<string> {
   const { bundle, verification: verified } = context;
   // The bundle's own checks passed but its standalone report did not: the
@@ -1662,7 +1667,7 @@ async function renderVerificationPage(
         ),
       );
   }
-  renderStamps(page, stamps, receipt?.countersignedCopy);
+  renderStamps(page, stamps, receipt?.countersignedCopy, shared);
   renderCompletenessStatement(page, model.completeness);
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
@@ -1674,7 +1679,9 @@ async function renderVerificationPage(
     verifierHint,
     reportFailed,
     verdict,
-    receipt === undefined ? [] : reportedRows(receipt, model.checkLists),
+    receipt === undefined
+      ? []
+      : reportedRows(receipt, model.checkLists, shared),
     receipt === undefined,
   );
   page.append(element("p", model.verifyIndependentlyLine));
@@ -4003,8 +4010,32 @@ function utcClock(at: string): string {
   return `${at.slice(11, 19)} UTC`;
 }
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
 /** The reader's local time of `at`, as the receipt module's localTimes writes it; `at` itself where Intl cannot. */
-function localTime(at: string): string {
+function localTime(at: string, shared = false): string {
+  // A copy made to send says its times in UTC, as its receipt module does, so
+  // the recipient reads the time the sender saw (evidencebook#1156).
+  if (shared) {
+    const date = new Date(at);
+    if (Number.isNaN(date.getTime())) return at;
+    // Without Intl, so a shared copy reads the same where Intl is missing.
+    const month = MONTHS[date.getUTCMonth()];
+    return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}, ${date.toISOString().slice(11, 16)} UTC`;
+  }
   try {
     return new Intl.DateTimeFormat(undefined, {
       year: "numeric",
@@ -4025,7 +4056,7 @@ function localTime(at: string): string {
  * for a time stamp, that its directory entry does not list it as
  * independent of the parties when the page read that row so (#508).
  */
-function bookWitnessLine(book: BookWitness): HTMLElement {
+function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
   const line = element("p");
   // The witness's name where the line says it, as a mention: nameWitnesses
   // decides once per page how each is said (#607).
@@ -4067,7 +4098,7 @@ function bookWitnessLine(book: BookWitness): HTMLElement {
       line.dataset.witnessListed = "not";
     return line;
   }
-  const time = element("span", localTime(book.at));
+  const time = element("span", localTime(book.at, shared));
   time.dataset.time = book.at;
   fillNodes(
     // The x-deal-v1 receipt says one zone (D1, ruled u660): no UTC clock beside the reader's own time.
@@ -4111,6 +4142,7 @@ const SAME_CHECK: Readonly<Record<string, string>> = {
 function reportedRows(
   receipt: ReceiptCore,
   lists: VerificationCheckLists,
+  shared = false,
 ): ReportedRow[] {
   const reading = receipt.reading;
   if (reading === null) return [];
@@ -4170,7 +4202,7 @@ function reportedRows(
             : "withheld",
       node: () => {
         const item = element("li");
-        item.append(...Array.from(bookWitnessLine(book).childNodes));
+        item.append(...Array.from(bookWitnessLine(book, shared).childNodes));
         return item;
       },
     });
@@ -4262,6 +4294,11 @@ async function openReceipt(
     audience: DEFAULT_AUDIENCE,
     format: DEFAULT_FORMAT,
     ...(options.registry === undefined ? {} : { registry: options.registry }),
+    // A receipt inside a sent copy is part of that copy: it says its times
+    // in UTC like the page around it (evidencebook#1156).
+    ...(options.trust?.copy === undefined
+      ? {}
+      : { trust: { copy: options.trust.copy } }),
   });
   return "opened";
 }
@@ -4502,6 +4539,7 @@ async function renderVerifiedContext(
         bannerBook !== undefined,
       ),
       bannerBook,
+      copyOf(options) === "shared",
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -5001,6 +5039,7 @@ async function renderVerifiedContext(
     receipt !== undefined && coreSlot !== null
       ? { ...receipt, inline: true }
       : receipt,
+    copyOf(options) === "shared",
   );
   if (coreSlot !== null) coreSlot.append(regions.core);
   // The page is assembled: the one place that decides how the witness is
