@@ -243,7 +243,7 @@ const CoreRecordPrefix = "record.rung."
 // receipt page: its own lines there, capsulectl's book-witness lines, the
 // proof panel's check labels and the countersigned copy's stamp line (#518),
 // said the same way the module says them.
-var CorePagePrefixes = []string{"receipt_page.", "rung.book_witness", "deal.proof.", "deal.stamp.countersigned.filled_copy"}
+var CorePagePrefixes = []string{"receipt_page.", "rung.book_witness", "deal.proof.", "deal.stamp.countersigned.filled_copy", "deal.stamp.countersigned.partial_copy"}
 
 // coreWords is the TypeScript copy of the receipt pack's entries the core
 // draws (receipt view-model note section 3, row 3 of section 7): the

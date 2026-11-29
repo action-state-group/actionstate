@@ -753,10 +753,12 @@ function countersignedCopyLine(
   item.dataset.stampKind = "countersigned-copy";
   if (!copy.independent) item.dataset.countersignerListed = "not";
   const mark = "\u0000";
+  // A copy that covers only some records is a partial stamp (#481), worded as such.
+  const form = copy.k < copy.n ? "partial_copy" : "filled_copy";
   const [before, ...after] = receiptWord(
     copy.independent
-      ? "deal.stamp.countersigned.filled_copy"
-      : "deal.stamp.countersigned.filled_copy_not_listed",
+      ? `deal.stamp.countersigned.${form}`
+      : `deal.stamp.countersigned.${form}_not_listed`,
     { signer: copy.name, at: mark, k: copy.k, n: copy.n },
   ).split(mark);
   const time = element("span", localTime(at));

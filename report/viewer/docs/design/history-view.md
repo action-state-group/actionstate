@@ -256,8 +256,9 @@ source, and its provenance says so. New entries (the checkpoint hero and
 rows, the sharing block, the check names, and the words that exist so far
 only in the [207] mock: "What this does not show", "Locked as it happened")
 are new copy for Sherlock2. One
-thing has one name: the witness slot is "time-stamped" everywhere, as
-actionstate-muse#333 shipped it, never "postmarked".
+thing has one name: the witness slot is "time-stamped" on the mesh rows, as
+actionstate-muse#333 shipped it, never "postmarked"; the deal card's stamp for it
+is "Witnessed" (#481).
 
 **Product overlay.** Product words stay with the product. A `product` caller
 passes an overlay pack, keyed to the view's closed key set: Muse keeps its
@@ -537,16 +538,19 @@ shapes, decorative and said in words) shows only on a row with a final not-met
 ruling, as the receipt draws it; the Done seal needs the settle record, which a
 History row does not have, so a History never draws it.
 
-**Stamps.** RECORDED means checkpointed: it fills only from the row's
-`recorded` slot (a checkpoint that covers the deal's last step verified;
-"Checkpointed through step k of n" when it covers part). TIME-STAMPED fills
-from the `time_stamped` slot (the witness and its time). COUNTERSIGNED fills
-only from a countersignature checked on that deal's bundle; the other side's
-half of the deal is said in words, never as COUNTERSIGNED. A slot that covers part
-of the deal's steps (`through`) says "… through step k of n" and is not drawn
-filled. Every slot that is absent reads "Not checked here". On the legacy deal page the `deal_report`
-check no longer fills RECORDED either: it says each deal was read with its own
-report, not that a checkpoint covers it.
+**Stamps (#481).** Each row draws three round stamps, in this order: Both sides
+signed, Witnessed, Countersigned (Steven's three circles; RECORDED is no longer a
+stamp). Both sides signed fills when the row's `happened` is `stamped_by_both`, so
+their signed agreement is among the holder's records; the line says so in words. Witnessed
+fills from the `time_stamped` slot (the witness and its time). Countersigned fills
+only from a countersignature checked on that deal's bundle; the other side's half of
+the deal is never drawn as Countersigned. A slot that covers part of the deal's steps
+(`through`) says "... through step k of n" and is a ring, never drawn filled. An
+stamp that was not checked is a dashed outline reading "Not checked here"; Both
+sides signed, when their agreement is not in the holder's records, reads "No signed
+agreement from the other side in your records". The mesh checkpoint
+rows keep their own stamps (RECORDED, TIME-STAMPED, Second signature) in the same
+round drawing. A shared card wears the round SHARED stamp where its tag was.
 
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says

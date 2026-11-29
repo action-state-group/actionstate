@@ -679,24 +679,30 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=time_stamped data-stamp-state=filled",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
@@ -707,12 +713,15 @@
     "text": "@2026-11-27T14:51:23Z"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -2341,36 +2350,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -3967,36 +3985,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -5186,36 +5213,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -6075,36 +6111,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -6964,36 +7009,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -8144,36 +8198,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -9598,36 +9661,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -11052,36 +11124,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -12235,36 +12316,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -13144,36 +13234,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -14053,36 +14152,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -14982,36 +15090,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -15891,36 +16008,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -16800,36 +16926,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -17721,36 +17856,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -18630,36 +18774,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -19539,36 +19692,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -20530,36 +20692,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -21568,36 +21739,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -22598,36 +22778,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -23832,36 +24021,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -25132,36 +25330,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -26416,36 +26623,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -27555,36 +27771,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -28510,36 +28735,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -29465,36 +29699,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -30471,36 +30714,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -31524,36 +31776,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -32577,36 +32838,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -33776,36 +34046,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -35068,36 +35347,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -36344,36 +36632,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -37672,36 +37969,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -38964,36 +39270,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -40240,36 +40555,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -41568,36 +41892,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -42860,36 +43193,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -44136,36 +44478,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -45494,36 +45845,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -46820,36 +47180,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -48130,36 +48499,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -49488,36 +49866,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -50814,36 +51201,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -52124,36 +52520,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -53456,36 +53861,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -54748,36 +55162,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -56024,36 +56447,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -57244,36 +57676,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -58444,36 +58885,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -59644,36 +60094,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -60840,36 +61299,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -62036,36 +62504,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -63232,36 +63709,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -64556,36 +65042,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -65912,36 +66407,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -67268,36 +67772,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "No signed agreement from the other side in this copy"
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Left out of this copy"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=countersigned data-stamp-state=open",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -68358,36 +68871,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=countersigned data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -69279,36 +69801,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=countersigned data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",
@@ -70200,36 +70731,45 @@
     "text": "Checks"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "RECORDED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=recorded data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Both sides signed"
    },
    {
     "at": ".cv-rcpt-stamp__text",
-    "text": "Checkpointed: the log's signed summary covers every step"
+    "text": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
     "at": ".cv-rcpt-stamp__name",
-    "text": "TIME-STAMPED"
-   },
-   {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--open data-stamp=time_stamped data-stamp-state=not_checked",
-    "text": " "
+    "text": "Witnessed"
    },
    {
     "at": "data-cites-core=witness",
     "text": "Not checked here"
    },
    {
-    "at": ".cv-rcpt-stamp__name",
-    "text": "COUNTERSIGNED"
+    "at": ".cv-rcpt-stamp__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
    },
    {
-    "at": ".cv-rcpt-stamp cv-rcpt-stamp--filled data-stamp=countersigned data-stamp-state=filled",
-    "text": " "
+    "at": ".cv-rcpt-stamp__name",
+    "text": "Countersigned"
    },
    {
     "at": ".cv-rcpt-stamp__text",

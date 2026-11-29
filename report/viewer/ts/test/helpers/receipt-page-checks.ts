@@ -72,7 +72,7 @@ export interface Measured {
     string,
     { found: boolean; text: boolean; inView: boolean }
   >;
-  /** The three stamps and the ladder rows they must agree with. */
+  /** The three round stamps and the rows they must agree with. */
   readonly stamps: Record<string, string | null>;
   readonly rows: Record<string, string | null>;
 }
@@ -120,7 +120,7 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
   }
 
   const stamps: Record<string, string | null> = {};
-  for (const n of ["recorded", "time_stamped", "countersigned"])
+  for (const n of ["both_sides", "time_stamped", "countersigned"])
     stamps[n] =
       document
         .querySelector(`[data-stamp="${n}"]`)
@@ -177,14 +177,20 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
     above = out.join("\n");
   }
 
-  // The row each stamp stands for: the ladder's inclusion and countersign rungs,
-  // and capsulectl's witnesses row for the time stamp (the receipt's own proof row).
+  // The row each stamp stands for: capsulectl's counterparty-half row for Both sides signed (none when the copy
+  // carries no such check), the ladder's countersign rung, and capsulectl's witnesses row for the time stamp (the
+  // receipt's own proof row).
   const rows: Record<string, string | null> = {};
   const rung = (re: RegExp): string | null =>
     Array.from(document.querySelectorAll("tr[data-rung]"))
       .find((r) => re.test((r.textContent ?? "").slice(0, 80)))
       ?.getAttribute("data-rung-status") ?? null;
-  rows["recorded"] = rung(/Inclusion/u);
+  rows["both_sides"] =
+    document
+      .querySelector(
+        'ul[data-checks="capsulectl"] > li[data-check="capsulectl-counterparty_half"]',
+      )
+      ?.getAttribute("data-check-status") ?? "absent";
   rows["countersigned"] = rung(/Countersign/u);
   rows["time_stamped"] =
     document

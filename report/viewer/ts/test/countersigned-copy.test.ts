@@ -76,7 +76,7 @@ async function stamp(
   // shown file's own countersignatures as before.
   const details = technicalCountersignatures(root);
   const copyLines = details.filter((d) => d.kind === "countersigned-copy");
-  if (top.state === "filled") {
+  if (top.state === "filled" || top.state === "partial") {
     expect(copyLines.map((d) => d.text)).toEqual([top.text]);
     expect(details.map((d) => d.text)).not.toContain("Countersigned: none");
   } else {
@@ -130,9 +130,10 @@ describe("the countersigned copy a v1 receipt page carries (#456)", () => {
       state: "filled",
       text: `Countersigned by Example Countersigner at ${local(AT)}, through record 1 of 1.${NOT_LISTED}`,
     });
+    // A copy that covers only some records never fills (#481): a ring, said "through record k of n only".
     expect(await stamp("later-checkpoint", given())).toEqual({
-      state: "filled",
-      text: `Countersigned by Example Countersigner at ${local(AT)}, through record 1 of 2.${NOT_LISTED}`,
+      state: "partial",
+      text: `Countersigned by Example Countersigner at ${local(AT)}, through record 1 of 2 only.${NOT_LISTED}`,
     });
   });
 
@@ -318,7 +319,7 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
       fixture("later-checkpoint.verify.json"),
       given(),
     );
-    expect(got.stamp).toBe("filled");
+    expect(got.stamp).toBe("partial");
     expect(got.rung).toBe("NOT_PRESENT PASS");
     expect(got.count).toContain("PASS 1 of 2 records");
     expect(got.count).toContain("NOT_PRESENT 1 of 2 records");

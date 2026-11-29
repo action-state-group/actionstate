@@ -631,30 +631,71 @@ describe("the two perspectives", () => {
     expect(p.querySelector('[data-seal="done"]')).toBeNull();
   });
 
-  it("stamps: RECORDED only from the row's own slot, COUNTERSIGNED never from the other side's half", () => {
+  it("stamps: Both sides signed only from the row's own record, COUNTERSIGNED never from the other side's half (#481)", () => {
     const p = page(cases["card-yours"], { localTime: false });
     const rows = [...p.querySelectorAll('[data-history="row"]')];
     const stampOf = (r: Element, i: number) =>
       r.querySelectorAll(".cvh-stamp")[i]!;
-    const withHalf = rows.filter((r) =>
-      r.querySelector('[data-history="both-halves"]'),
+    // Three round stamps, in this order; RECORDED is no stamp.
+    for (const r of rows)
+      expect(
+        [...r.querySelectorAll(".cvh-stamp-name")].map((n) => n.textContent),
+      ).toEqual(["Both sides signed", "Witnessed", "Countersigned"]);
+    const withHalf = rows.filter(
+      (r) => stampOf(r, 0).getAttribute("data-state") === "filled",
     );
     expect(withHalf.length).toBeGreaterThan(0);
     for (const r of withHalf) {
-      expect(r.textContent).toContain(
-        "Their signed agreement is in your records.",
+      // The card's own say-so, not a check this page ran: a ring, never filled.
+      expect(stampOf(r, 0).getAttribute("data-shape")).toBe("reported");
+      expect(stampOf(r, 0).getAttribute("data-filled")).toBe("no");
+      expect(stampOf(r, 0).textContent).toBe(
+        "Both sides signedTheir signed agreement is in your records: the agreement, not its outcome.",
       );
       if (!r.textContent?.includes("Ledger Notary"))
         expect(stampOf(r, 2).getAttribute("data-filled")).toBe("no");
     }
     const lines = rows.map((r) => stampOf(r, 0).textContent);
     expect(lines).toContain(
-      "RECORDEDCheckpointed through step 3 of 5 · Nov 27, 2026, 03:12 UTC",
+      "Both sides signedNo signed agreement from the other side in your records",
     );
-    expect(lines).toContain("RECORDEDNot checkpointed yet");
+    expect(p.textContent).not.toContain("RECORDED");
     expect(p.textContent).not.toContain(
       "the other party signed this record too",
     );
+  });
+
+  it("Both sides signed needs the card's checks to have passed, as the trust line's \"Confirmed by them\" does (#481)", () => {
+    const input = clone(cases["card-yours"]) as Json;
+    const verify = (input["machine"] as Json)["verify"] as Json;
+    const bothStamps = (i: Json) =>
+      [...page(i).querySelectorAll('[data-history="row"]')].map((r) =>
+        r.querySelectorAll(".cvh-stamp")[0]!.getAttribute("data-state"),
+      );
+    expect(bothStamps(input)).toContain("filled");
+    (verify["checks"] as Json)["per_record_membership"] = "fail";
+    const states = bothStamps(input);
+    expect(states).not.toContain("filled");
+    expect(new Set(states)).toEqual(new Set(["not_checked"]));
+  });
+
+  it("a shared card wears the round SHARED stamp; the private copy keeps its tag (#481)", () => {
+    const shared = page(cases["card-theirs"]);
+    const stamp = shared.querySelector(".cvh-shared-stamp")!;
+    expect(stamp.getAttribute("data-audience")).toBe("shared");
+    expect(stamp.querySelector('[aria-hidden="true"]')!.textContent).toBe(
+      "SHARED",
+    );
+    // Screen readers still hear the tag's words.
+    expect(stamp.querySelector(".cvh-sr")!.textContent).toBe(
+      words["card.tag.shared"],
+    );
+    expect(shared.querySelector('.cvh-tag[data-audience="shared"]')).toBeNull();
+    const own = page(cases["card-yours"]);
+    expect(own.querySelector(".cvh-shared-stamp")).toBeNull();
+    expect(
+      own.querySelector('.cvh-tag[data-audience="private"]'),
+    ).not.toBeNull();
   });
 
   it("an empty History and a failed card say so, with no counts", () => {
@@ -764,9 +805,7 @@ describe("one source with the receipt", () => {
     const same: [string, string][] = [
       // card.tag.private and card.tag.shared left this list in #556 H1: the History's tags now read as the issue's
       // header says; the receipt's R1 step brings its own to the same words.
-      ["card.stamp.recorded", "deal.stamp.recorded"],
-      ["card.stamp.recorded.not_checked", "deal.stamp.recorded.not_checked"],
-      ["card.stamp.recorded.failed", "deal.stamp.recorded.failed"],
+      ["card.stamp.both_sides", "deal.stamp.both_sides"],
       ["card.stamp.time_stamped", "deal.stamp.time_stamped"],
       ["card.stamp.time_stamped.open", "deal.stamp.time_stamped.open"],
       [
@@ -876,21 +915,23 @@ describe("round 1 of the review", () => {
         '[data-history="row"]',
       ),
     ].find((r) => r.textContent?.includes("Countersigned through"))!;
-    const stamps = [...row.querySelectorAll(".cvh-stamp")];
+    // The two slots that cover only some steps are rings, never filled (#481).
+    const stamps = [...row.querySelectorAll(".cvh-stamp")].slice(1);
     expect(stamps.map((s) => s.getAttribute("data-filled"))).toEqual([
-      "no",
       "no",
       "no",
     ]);
     expect(stamps.map((s) => s.getAttribute("data-state"))).toEqual([
       "partial",
       "partial",
+    ]);
+    expect(stamps.map((s) => s.getAttribute("data-shape"))).toEqual([
+      "partial",
       "partial",
     ]);
     expect(stamps.map((s) => s.textContent)).toEqual([
-      "RECORDEDCheckpointed through step 2 of 4 · Nov 27, 2026, 03:12 UTC",
-      "TIME-STAMPEDW · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
-      "COUNTERSIGNEDC signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
+      "WitnessedW · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
+      "CountersignedC signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
     ]);
   });
 

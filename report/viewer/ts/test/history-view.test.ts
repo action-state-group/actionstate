@@ -637,6 +637,23 @@ describe("the page verdict", () => {
       expect(e.getAttribute("data-filled")).toBe("no");
   });
 
+  it("a mesh slot that covers only some steps is a ring, never filled; k of n fills (#481)", () => {
+    const shapes = (k: number, n: number): string[] => {
+      const input = clone(vectors.cases["mesh-witnessed"]) as Json;
+      const row = (input["rows"] as Json[])[0] as Json;
+      (row["witness"] as Json)["through"] = { k, n };
+      return [...drawn(input).querySelectorAll(".cvh-stamp")]
+        .filter((e) => e.textContent?.startsWith("TIME-STAMPED"))
+        .map(
+          (e) =>
+            `${e.getAttribute("data-shape")}/${e.getAttribute("data-filled")}`,
+        )
+        .slice(0, 1);
+    };
+    expect(shapes(1, 3)).toEqual(["partial/no"]);
+    expect(shapes(3, 3)).toEqual(["filled/yes"]);
+  });
+
   it("two checkpoints cut in one minute stay two rows, shown to the minute", () => {
     const page = drawn(vectors.cases["mesh-same-second"]);
     const titles = [...page.querySelectorAll(".cvh-row-title")].map(
