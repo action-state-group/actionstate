@@ -50,6 +50,8 @@ n=$(( $(cat "$STUB_DIR/opened" 2>/dev/null || echo 0) + 1 )); echo $n >"$STUB_DI
     # a release file under $STUB_DIR/releases/<repository>/<tag>/ is served; anything else is not reached
     "curl": r'''echo "curl $*" >>"$STUB_LOG"
 args=" $* "; url=${!#}; out=""; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done
+# curl -O (or -fsSLO) saves the file under the URL's own name in the current folder
+case "$args" in *" -O "*|*" -fsSLO "*) out=${url##*/} ;; esac
 rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/download\//\/}
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
