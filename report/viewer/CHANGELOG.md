@@ -11,6 +11,15 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.28.1 (2026-11-28)
+
+Everything below was merged to main after ts 0.28.0. The report-page fixes are the reason for this release; the rest is listed as merged.
+
+### Report-page fixes
+
+- A report page no longer reads a check that was not run, or that holds only against a checkpoint the page could not authenticate, as passed (#554, #541, #542). The core's Interval coverage and Per-record membership checks, when the core reports `checkpoint_unverified`, are listed as holding only against a checkpoint this page could not authenticate and are not counted in "N of M checks passed"; the summary names them. The EU AI Act Results page says beside its sealed totals how many counted evaluations are for obligations that apply later, that an unknown result means evidence sufficiency unknown, how many Met are recomputed rule results, and that quality sampling is stated only in the producer's words. Each session card is drawn once and later mentions link to it. Sealed numbers are unchanged.
+- The deal receipt says what its As of time, History pointer and technical words mean (#553, #543).
+
 ### Added
 
 - One layer order and one set of status words for every surface that shows a deal (#448, docs/design/dealing-order.md). The package publishes the wording pack `capsuleviewer.dealing.wording/v0` as `@action-state-group/capsule-viewer/dealing-wording` (`DEALING_WORDING`, `dealingSay`) and as the raw `/wording/dealing.en.json`: the four layers (verdict, facts, trust, Technical details), the four trust questions with their met, not-met and neutral answers, and the shared words (Sealed, Confirmed by them, Time-stamped, Countersigned, Deal, What this does not show). The x-deal-v1 receipt and the History card page and module follow it: the counts or the sentence with the amount first, one trust line, one "What this does not show" panel, and one collapsed "Technical details" disclosure holding the rest (the L1 slot is empty). A failed trust answer warns in the verdict layer only. `go generate` composes the receipt pack and the shared pack and refuses a key in both. The receipt's "What this does not prove" is now "What this does not show"; the Mesh Evidence rows are tracked in Mesh-LLM/capsules-plugin#423.
