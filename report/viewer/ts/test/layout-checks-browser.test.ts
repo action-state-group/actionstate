@@ -133,6 +133,22 @@ export const KNOWN: Record<string, string> = {
   "R2 payer|393|V1-missing:amount": "#556 step 3 (R2 receipt)",
   "R2 provider|393|V1-missing:outcome": "#556 step 3 (R2 receipt)",
   // #556 step 4 (H1 History)
+  "H1 card-yours|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-empty|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-empty|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-final-terms|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-final-terms|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-v1|393|V8-private-not-local-named:f Oct 28, 2026, 12:00 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
+  "H1 card-yours-v1|1440|V8-private-not-local-named:f Oct 28, 2026, 12:00 UTC":
+    "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
   "H1 muse-owner|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H1 History)",
   "H1 muse-owner|393|V8-private-not-local-named:d Oct 20, 2026, 15:40 UTC":
@@ -187,8 +203,6 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 muse-empty|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
     "#556 step 4 (H1 History)",
-  "H1 card-yours|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
-    "#556 step 4 (H1 History)",
   "H1 card-yours|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours|393|V8-private-not-local-named:d Oct 15, 2026, 10:00 UTC":
@@ -228,8 +242,6 @@ export const KNOWN: Record<string, string> = {
   "H1 card-yours|393|V8-private-not-local-named:t Nov 27, 2026, 03:13 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
-    "#556 step 4 (H1 History)",
-  "H1 card-yours|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
     "#556 step 4 (H1 History)",
   "H1 card-yours|1440|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
@@ -271,20 +283,13 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 card-yours|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H1 History)",
-  "H1 card-yours-empty|393|V1-missing:count": "#556 step 4 (H1 History)",
-  "H1 card-yours-empty|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
-    "#556 step 4 (H1 History)",
   "H1 card-yours-empty|393|V8-private-not-local-named:· Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours-empty|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H1 History)",
-  "H1 card-yours-empty|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
-    "#556 step 4 (H1 History)",
   "H1 card-yours-empty|1440|V8-private-not-local-named:· Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours-empty|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
-    "#556 step 4 (H1 History)",
-  "H1 card-yours-final-terms|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
     "#556 step 4 (H1 History)",
   "H1 card-yours-final-terms|393|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
@@ -292,16 +297,11 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H1 History)",
   "H1 card-yours-final-terms|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H1 History)",
-  "H1 card-yours-final-terms|1440|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC.":
-    "#556 step 4 (H1 History)",
   "H1 card-yours-final-terms|1440|V8-private-not-local-named:ed Sep 2, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours-final-terms|1440|V8-private-not-local-named:· Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours-final-terms|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
-    "#556 step 4 (H1 History)",
-  "H1 card-yours-v1|393|V1-offscreen:outcome": "#556 step 4 (H1 History)",
-  "H1 card-yours-v1|393|V8-private-not-local-named:f Oct 28, 2026, 12:00 UTC.":
     "#556 step 4 (H1 History)",
   "H1 card-yours-v1|393|V8-private-not-local-named:d Oct 27, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
@@ -322,8 +322,6 @@ export const KNOWN: Record<string, string> = {
   "H1 card-yours-v1|393|V8-private-not-local-named:· Oct 1, 2026, 09:00 UTC":
     "#556 step 4 (H1 History)",
   "H1 card-yours-v1|393|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
-    "#556 step 4 (H1 History)",
-  "H1 card-yours-v1|1440|V8-private-not-local-named:f Oct 28, 2026, 12:00 UTC.":
     "#556 step 4 (H1 History)",
   "H1 card-yours-v1|1440|V8-private-not-local-named:d Oct 27, 2026, 10:00 UTC":
     "#556 step 4 (H1 History)",
