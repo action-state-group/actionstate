@@ -386,6 +386,10 @@ SWITCH = {
 
 def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
     cli = c.get("agents") == "cli"
+    # testbed.sh's set-up has just resolved and built main (evidencebook-skills#542): only this run's reset is told so, and the
+    # flag leaves this process's environment, so no later process (a tmux server's shells, a hand-run reset) inherits it
+    resolved = os.environ.pop("ARD_MAIN_RESOLVED", None)
+    reset_env = {**os.environ, **({"ARD_MAIN_RESOLVED": resolved} if resolved else {})}
     if not cli:  # a goose command line session needs no Goose Desktop; reset still refuses while one of its windows runs
         _goose_check(ask)
     if c["witness"] == "public" and probe and (outcome := probe_hosted(say)) != "ok":
@@ -396,7 +400,7 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
     if c["witness"] == "local" or "countersigner" in c["roles"]:
         witness_python()  # both run capsule-anchor, which needs 3.11: refused here, before the reset, not after it
     close_agents()  # an earlier run's goose sessions (whichever mode this run is) own the demo's extensions: end them before the reset does
-    if subprocess.run([_python(), str(HERE / "demo.py"), "reset"], env=os.environ).returncode != 0:
+    if subprocess.run([_python(), str(HERE / "demo.py"), "reset"], env=reset_env).returncode != 0:
         raise Stop("reset refused (it says why above); nothing else was done")
     stop_witness(say)  # only once the reset went through: a refused reset leaves the earlier run as it was
     witness: dict[str, str] = {}

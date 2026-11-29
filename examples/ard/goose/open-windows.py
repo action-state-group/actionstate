@@ -503,6 +503,27 @@ def cli_environment(root: Path, provider: str, environ: dict[str, str]) -> dict[
             "ARD_PYTHON": sys.executable, "PATH": environ.get("PATH", os.defpath), "HOME": environ.get("HOME", str(Path.home()))}
 
 
+def create_session_db(binary: str, root: Path, given: dict[str, str]) -> None:
+    """Make the root's session database before the four sessions start. Goose creates ``data/sessions/sessions.db`` at its
+    first start on a root; four sessions starting at once on a root that has none race for it and one ends with
+    "database is locked" (evidencebook-skills#541: 3 of 5 runs of four concurrent goose processes on an empty root, 0 of 8
+    when one ran first). One quick ``goose session list`` makes it, and the sessions then find it. It runs on every start,
+    not only when the file is missing: a file left by an earlier start that was cut short is not a finished database."""
+    again = "Run the same command again; if it fails again, send this output."
+    try:
+        run = subprocess.run([binary, "session", "list"], env=given, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             timeout=60)
+    except subprocess.TimeoutExpired:
+        raise ConfigError(f"Goose could not set up its session folder in {root}. Goose did not answer within 60 seconds. "
+                          f"{again}") from None
+    except OSError as e:
+        raise ConfigError(f"Goose could not set up its session folder in {root}. Goose said: {e}. {again}") from None
+    if run.returncode != 0:
+        said = " ".join((run.stderr or run.stdout).split())
+        said = f"Goose said: {said}." if said else f"Goose printed nothing and exited with status {run.returncode}."
+        raise ConfigError(f"Goose could not set up its session folder in {root}. {said} {again}")
+
+
 def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool = False) -> dict[str, str]:
     """``{role: shell command}``: one goose command line session per agent, Maya last (the order of the Desktop windows),
     or the reason it cannot start as a :class:`ConfigError`. Each recipe is written to ``folder`` (the testbed's own
@@ -520,6 +541,7 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     given = cli_environment(root, provider, environ)
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in given.items())
+    create_session_db(binary, root, given)
     out = {}
     for role in ("alder", "kestrel", "adjudicator", "maya"):
         f = folder / f"recipe-{role}.yaml"  # JSON, which is YAML

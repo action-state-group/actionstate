@@ -450,7 +450,10 @@ def follow_main(say=print, demo: Path | None = None) -> int:
     run ``setup.sh --main --update``, which resolves evidencebook, capsule-cli, capsule-engine and capsule-viewer at their
     origin/main again, rebuilds what moved and records each commit in ``resolved.txt``. A person's release set-up
     (``mode: release``, or none) is left alone. A main that cannot be resolved or built fails the reset naming the step: the
-    set-up's own message, and no fallback to what was built before."""
+    set-up's own message, and no fallback to what was built before. ``ARD_MAIN_RESOLVED=1`` (set by testbed.sh, whose set-up
+    has just done exactly this) skips it, so the terminal shows the set-up once (evidencebook-skills#542)."""
+    if os.environ.get("ARD_MAIN_RESOLVED") == "1":  # testbed.sh's set-up resolved and built main a moment ago (#542)
+        return 0
     demo = demo or demo_dir()
     try:
         recorded = (demo / "resolved.txt").read_text().splitlines()

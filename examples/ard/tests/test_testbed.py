@@ -816,6 +816,84 @@ def test_cli_commands_run_each_agent_on_the_testbeds_own_root_with_the_keychain_
     assert (root / "config" / "config.yaml").is_file() and not (root / "data").exists()
 
 
+def test_the_session_database_is_made_once_before_the_four_sessions_start(ow, tmp_path):
+    """evidencebook-skills#541: four goose sessions starting at once on a root with no database race for it and one ends with
+    "database is locked"; one goose command made first leaves them a database to open."""
+    log = tmp_path / "goose-calls"
+    goose = Path(ow.test_env["PATH"].split(":")[0]) / "goose"
+    goose.write_text(f'#!/bin/sh\necho "$GOOSE_PATH_ROOT $@" >> {log}\n/bin/mkdir -p "$GOOSE_PATH_ROOT/data/sessions"\n'
+                     '/usr/bin/touch "$GOOSE_PATH_ROOT/data/sessions/sessions.db"\n')
+    folder = tmp_path / "agents"
+    ow.cli_commands("fake", ow.test_env, folder, refresh=True)
+    root = folder / "goose-root"
+    assert log.read_text().splitlines() == [f"{root} session list"]
+    assert (root / "data" / "sessions" / "sessions.db").is_file()
+    ow.cli_commands("fake", ow.test_env, folder, refresh=False)  # every start runs it: a file from a start cut short is no database
+    assert len(log.read_text().splitlines()) == 2
+
+
+def test_a_goose_that_cannot_make_its_database_is_reported_before_any_session_starts(ow, tmp_path):
+    goose = Path(ow.test_env["PATH"].split(":")[0]) / "goose"
+    goose.write_text("#!/bin/sh\necho 'disk full' >&2\nexit 3\n")
+    with pytest.raises(ow.ConfigError, match="Goose could not set up its session folder in .*Goose said: disk full. Run the same command again"):
+        ow.cli_commands("fake", ow.test_env, tmp_path / "agents", refresh=True)
+
+
+@pytest.mark.skipif(not os.access("/Applications/Goose.app/Contents/Resources/bin/goose", os.X_OK), reason="Goose.app is needed")
+def test_four_real_goose_processes_start_on_an_empty_root_once_its_database_is_made(ow, tmp_path):
+    """evidencebook-skills#541 with the real goose: made first, the database does not lock for four concurrent starts."""
+    goose = "/Applications/Goose.app/Contents/Resources/bin/goose"
+    for i in range(3):
+        root = tmp_path / f"root{i}"
+        root.mkdir()
+        given = {"GOOSE_DISABLE_KEYRING": "true", "GOOSE_PATH_ROOT": str(root), "HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+        ow.create_session_db(goose, root, given)
+        procs = [subprocess.Popen([goose, "session", "list"], env=given, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                 for _ in range(4)]
+        try:
+            outs = [(p.communicate(timeout=60)[0], p.returncode) for p in procs]
+        finally:  # a goose that hangs is ended, and every process is reaped, whatever the assertion says
+            for p in procs:
+                if p.poll() is None:
+                    p.kill()
+                p.wait()
+        assert all(rc == 0 and "locked" not in out for out, rc in outs), outs
+
+
+def test_up_hands_the_main_flag_to_its_reset_alone_and_takes_it_out_of_the_environment(world, monkeypatch):
+    """The flag testbed.sh sets is read by this run's reset only; nothing started later inherits it (a tmux server's shells,
+    a reset run by hand), or main would no longer be followed."""
+    envs = []
+    real = testbed.subprocess.run
+    monkeypatch.setattr(testbed.subprocess, "run", lambda argv, **kw: (envs.append((list(argv), (kw.get("env") or {}).get("ARD_MAIN_RESOLVED"))), real(argv, **kw))[1])
+    monkeypatch.setenv("ARD_MAIN_RESOLVED", "1")
+    _up(agents="cli")
+    assert "ARD_MAIN_RESOLVED" not in os.environ
+    resets = [flag for argv, flag in envs if argv[1:3] and argv[1].endswith("demo.py") and argv[2] == "reset"]
+    others = [flag for argv, flag in envs if not (argv[1:3] and argv[1].endswith("demo.py") and argv[2] == "reset")]
+    assert resets == ["1"] and set(others) <= {None}
+
+
+def test_a_goose_that_prints_nothing_or_does_not_answer_is_reported_in_plain_words(ow, tmp_path, monkeypatch):
+    goose = Path(ow.test_env["PATH"].split(":")[0]) / "goose"
+    goose.write_text("#!/bin/sh\nexit 4\n")
+    with pytest.raises(ow.ConfigError, match=r"session folder in .*\. Goose printed nothing and exited with status 4\. Run the same command again"):
+        ow.cli_commands("fake", ow.test_env, tmp_path / "agents", refresh=True)
+
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired(a[0], 60)
+    monkeypatch.setattr(ow.subprocess, "run", slow)
+    with pytest.raises(ow.ConfigError, match=r"Goose did not answer within 60 seconds\. Run the same command again") as e:
+        ow.cli_commands("fake", ow.test_env, tmp_path / "agents2", refresh=True)
+    assert "timed out" not in str(e.value)
+
+
+def test_testbed_sh_tells_the_reset_that_its_set_up_just_resolved_main():
+    """evidencebook-skills#542: the flag is exported after the set-up and before testbed.py up (whose reset reads it)."""
+    text = (HERE / "testbed.sh").read_text()
+    assert text.index('/setup.sh"') < text.index("export ARD_MAIN_RESOLVED=1") < text.index('testbed.py" up')
+
+
 def test_the_recipes_read_the_testbeds_environment_and_their_own_chat_record(ow, tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_WITNESS_URL", "https://stale.example")  # this shell's leftover, not the run's
     folder = tmp_path / "agents"

@@ -513,6 +513,16 @@ def test_reset_leaves_a_release_set_up_alone(tmp_path, monkeypatch, record):
     assert calls == []
 
 
+def test_reset_does_not_follow_main_again_when_testbed_sh_just_did(tmp_path, monkeypatch):
+    """evidencebook-skills#542: testbed.sh's set-up resolved and built main; the reset that starts its run prints no second set-up."""
+    (tmp_path / "resolved.txt").write_text("mode: main\n")
+    calls = _fake_setup(monkeypatch)
+    monkeypatch.setenv("ARD_MAIN_RESOLVED", "1")
+    said = []
+    assert reset.follow_main(say=said.append, demo=tmp_path) == 0
+    assert calls == [] and said == []
+
+
 def test_reset_fails_when_main_cannot_be_followed_and_falls_back_to_nothing(tmp_path, monkeypatch):
     (tmp_path / "resolved.txt").write_text("mode: main\n")
     _fake_setup(monkeypatch, returncode=1)

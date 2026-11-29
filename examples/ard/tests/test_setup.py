@@ -609,6 +609,8 @@ def test_the_testbed_takes_the_witness_check_over(mac):
     assert run.returncode == 0, run.stdout + run.stderr
     assert not any(c.startswith("witness-check") for c in mac.calls())
     assert "Action State's witness: the testbed measures it next." in run.stdout
+    # the testbed brings everything up by itself: no line sends the reader to another page (evidencebook-skills#542)
+    assert "Set-up is done" in run.stdout and "Next:" not in run.stdout and "RUNBOOK" not in run.stdout
 
 
 def test_a_witness_that_takes_no_stamp_stops_the_set_up(mac):
@@ -1035,6 +1037,8 @@ def test_the_testbed_passes_main_to_the_set_up(mainmac):
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["mode"] == "main" and _resolved(mac)["capsule-viewer"] == MAIN_SHA["capsule-viewer"]
     assert any(c.endswith("testbed.py up --witness local") for c in mac.calls())
+    # the set-up prints once: the reset that starts the run is told main was just resolved and does not set up again (#542)
+    assert run.stdout.count("Checking what the demo needs") == 1 and "Next:" not in run.stdout
     run = mac.run(None, "--witness", "local", script=HERE / "testbed.sh")  # without it: back to the pins, as before
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["mode"] == "release"

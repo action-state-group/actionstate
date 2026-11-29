@@ -622,7 +622,8 @@ main() {
   witness_step
   say ""
   say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine ${CAPSULE_ENGINE_COMMIT:0:7}$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
-  say "Next: \"Before each run\" in the RUNBOOK."
+  # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
+  [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"Before each run\" in the RUNBOOK."
 }
 
 main ${1+"$@"}

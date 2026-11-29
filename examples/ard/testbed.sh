@@ -20,6 +20,8 @@ main() {
   local setup_args=()
   if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
   ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+  # the set-up above has just resolved and built main: the reset that starts the run need not do it again (#542)
+  export ARD_MAIN_RESOLVED=1
   # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
   export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
