@@ -151,9 +151,22 @@ without a Go pair. If the run failed for another reason, fix the cause and
 re-run it; it finishes a draft release it left, and never changes a published
 one.
 
-The module ships the page runtime as built (`go/pageruntime`). To ship a newer
-one, run `scripts/pageruntime.sh --write` on a clean checkout of the commit
-holding the change to `ts/`, and commit the refreshed files on top of it.
+The module ships the page runtime as built (`go/pageruntime`). Pull requests
+do not commit it: after each push to `main` that changed `ts/`, ci.yml's
+`pageruntime-refresh` job builds the refresh at `main`'s head, commits it to the
+branch `bot/pageruntime-refresh`, dispatches ci.yml on that commit, and pushes it
+to `main` as a fast-forward only once `python`, `js`, `go` and `pageruntime` have
+passed on it (main's protection is not bypassed). So `main` holds a runtime for
+its own `ts/` shortly after each merge (the refresh lands about 5 to 10 minutes
+later). The refresh is a separate commit: a consumer pinned to the merge commit
+itself keeps that commit's previous runtime for good, and gets the new one by
+resolving `main` again and taking the refresh commit's SHA. `scripts/pageruntime.sh --main` is the check that `main`'s runtime is
+the one for its `ts/`; if it fails, a refresh run is pending or failed (its
+`ci-red` issue), and `scripts/pageruntime.sh --write` on a clean checkout of
+`main` makes the refresh by hand. A release refresh (step 5 above) is the by-hand
+form on the tag. To refresh by hand otherwise, run `scripts/pageruntime.sh --write`
+on a clean checkout of the commit holding the change to `ts/`, and commit the
+refreshed files on top of it.
 The build also reads whether the tag `ts/v<version>` points at that commit (a
 page from any other commit says "plus unreleased changes" after the viewer
 version), so the script fetches tags first, and a tag added later to the

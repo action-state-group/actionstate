@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # scripts/pageruntime-refresh.sh dispatches this on its refresh commit, so
+  # the checks main requires run on it before it is pushed to main. A
+  # dispatched run skips the ts job (not required, and a runtime refresh does
+  # not change ts/).
+  workflow_dispatch:
 
 # A newer push cancels a pull request's older run; a run on main is never
 # cancelled or replaced, so each one finishes and reports.
@@ -94,6 +99,7 @@ jobs:
       matrix:
         node: ["22", "24"]
         shard: [1, 2]
+    if: github.event_name != 'workflow_dispatch'
     name: ts (${{ matrix.node }}, shard ${{ matrix.shard }}/2)
     defaults:
       run:
@@ -106,6 +112,10 @@ jobs:
           cache: npm
           cache-dependency-path: ts/package-lock.json
       - run: npm ci
+      # Page-code pull requests do not commit go/pageruntime's runtime
+      # (#623); the tests that read it get one built from this checkout, unless
+      # the committed one is already fresh for ts/.
+      - run: ../scripts/pageruntime.sh --stage
       # The CSP, offline-page and receipt page-check (layout at 393 and 1440
       # px, #546) browser tests skip without a Chrome; the
       # hosted runner ships one, so its absence is a failure here.
@@ -130,20 +140,44 @@ jobs:
         with:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Check formatting and module files
         run: |
           test -z "$(gofmt -l .)"
           go mod tidy
           git -C .. status --porcelain -- go
           test -z "$(git -C .. status --porcelain -- go)"
+      # After the clean-tree check above: a page-code pull request's tests
+      # read a runtime built from this checkout (#623), not a committed one.
+      - run: ../scripts/pageruntime.sh --stage
       - run: go vet ./...
       - run: go test -race ./...
 
-  # The page runtime go/pageruntime ships, rebuilt at the commit it states
-  # (pageruntime.Commit) and compared byte for byte; a squash merge that drops
-  # that commit is accepted by ts/'s tree (pageruntime.TsTree).
-  pageruntime:
+  # The page runtime go/pageruntime ships. Page-code pull requests do not
+  # commit it (#623). After a push to main that changed ts/, this job builds a
+  # refresh commit on the branch bot/pageruntime-refresh, dispatches this
+  # workflow on it, and pushes it to main only once python, js, go and
+  # pageruntime have passed on that commit: main's required checks are not
+  # bypassed and no repository setting is needed. It holds the only write
+  # token and runs only main's own code. Runs are serialized without
+  # cancelling, and each acts on the newest main. Its cost: one runner held
+  # for the build and the wait (about 5 to 10 minutes, set by the dispatched run and a 2-minute poll) plus the dispatched
+  # run's python, js, go and pageruntime jobs; not the ts matrix.
+  pageruntime-refresh:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # push the refresh branch, then main
+      actions: write # dispatch this workflow on the refresh commit
+      checks: read # read the required checks on it
+    concurrency:
+      group: pageruntime-refresh
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -151,12 +185,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: scripts/pageruntime-refresh.sh
+
+  # The runtime go/pageruntime ships, rebuilt at the commit it states
+  # (pageruntime.Commit) and compared byte for byte; a squash merge that drops
+  # that commit is accepted by ts/'s tree (pageruntime.TsTree). The refresh job
+  # ends by checking main's runtime is the one for main's ts/ (--main).
+  pageruntime:
+    needs: [pageruntime-refresh]
+    if: ${{ !cancelled() && needs.pageruntime-refresh.result != 'failure' && needs.pageruntime-refresh.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: scripts/pageruntime.sh
       - run: scripts/pageruntime-squash-test.sh
+      - run: scripts/pageruntime-refresh-test.sh
 
   # A red run on main opens or comments on one ci-red issue.
   report-failure:
-    needs: [python, js, ts, go, pageruntime]
+    needs: [python, js, ts, go, pageruntime-refresh, pageruntime]
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5

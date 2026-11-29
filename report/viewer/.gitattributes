@@ -1,1 +1,5 @@
 ts/src/wording/*.json -text
+# The built page runtime go/pageruntime ships: generated (scripts/pageruntime.sh),
+# and no pull request commits it (#623), so a diff of it is never review material.
+go/pageruntime/evidence-graph.iife.js linguist-generated=true -diff
+go/pageruntime/evidence-graph.iife.js.sha256 linguist-generated=true

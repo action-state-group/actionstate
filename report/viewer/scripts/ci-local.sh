@@ -36,9 +36,16 @@ cleanup() {
     # A failed or interrupted run still shows what the light sections said,
     # a failure of theirs included.
     if [ "$status" -ne 0 ] && [ -s "$tmp/light.log" ]; then
-      echo "== light sections (python, js, go, pageruntime), stopped:" >&2
+      echo "== light sections (python, js, go), stopped:" >&2
       cat "$tmp/light.log" >&2
     fi
+  fi
+  # Put back the runtime and record the staging step below replaced, with
+  # whatever uncommitted edits they carried.
+  if [ -f "$tmp/pageruntime.go" ]; then
+    cp "$tmp/runtime.js" go/pageruntime/evidence-graph.iife.js
+    cp "$tmp/runtime.sha256" go/pageruntime/evidence-graph.iife.js.sha256
+    cp "$tmp/pageruntime.go" go/pageruntime/pageruntime.go
   fi
   rm -rf "$tmp"
 }
@@ -46,10 +53,28 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 aac=https://github.com/action-state-group/agent-action-capsule.git
 
-# The light sections (ci.yml's python, js, go and pageruntime jobs) run one
+# ci.yml: pageruntime. It checks the committed runtime, so it runs before the
+# next step replaces that file.
+scripts/pageruntime.sh
+scripts/pageruntime-squash-test.sh
+scripts/pageruntime-refresh-test.sh
+
+# ci.yml: go's formatting and module-file check, before the staging below
+# changes go/pageruntime.
+(cd go && test -z "$(gofmt -l .)" && go mod tidy && test -z "$(git status --porcelain -- .)")
+
+# Page-code pull requests do not commit go/pageruntime's runtime (#623): the
+# go and ts jobs test one built from this tree, unless the committed one is
+# fresh. cleanup puts the files it changes back.
+cp go/pageruntime/evidence-graph.iife.js "$tmp/runtime.js"
+cp go/pageruntime/evidence-graph.iife.js.sha256 "$tmp/runtime.sha256"
+cp go/pageruntime/pageruntime.go "$tmp/pageruntime.go"
+scripts/pageruntime.sh --stage
+
+# The light sections (ci.yml's python, js and go jobs) run one
 # after another in the background, beside the ts/ legs in the foreground: they
 # share no files with ts/ (python uses .venv, js the root node_modules, go its
-# module, pageruntime a worktree of its own). They run one at a time, and the
+# module). They run one at a time, and the
 # root js suite gets two vitest workers, so the machine carries the ts/ vitest
 # pool (its CPU count less one) plus at most two more workers (#466).
 light() {
@@ -88,12 +113,8 @@ light() {
   AAC_TS_SRC="$tmp/aac-ts/ts/src" npm test -- --minWorkers=1 --maxWorkers=2
 
   # ci.yml: go
-  (cd go && test -z "$(gofmt -l .)" && go mod tidy && test -z "$(git status --porcelain -- .)" \
-    && go vet ./... && go test -race ./...)
+  (cd go && go vet ./... && go test -race ./...)
 
-  # ci.yml: pageruntime
-  scripts/pageruntime.sh
-  scripts/pageruntime-squash-test.sh
 }
 light > "$tmp/light.log" 2>&1 &
 light_pid=$!
@@ -122,7 +143,7 @@ wait "$light_pid" || light_status=$?
 light_pid=
 cat "$tmp/light.log"
 if [ "$light_status" -ne 0 ]; then
-  echo "error: a light section (python, js, go or pageruntime) failed; its output is above" >&2
+  echo "error: a light section (python, js or go) failed; its output is above" >&2
   exit "$light_status"
 fi
 echo "ci-local: every check passed"

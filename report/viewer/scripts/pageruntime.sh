@@ -5,6 +5,16 @@
 #
 #   scripts/pageruntime.sh           # check the shipped file against a rebuild at pageruntime.Commit
 #   scripts/pageruntime.sh --write   # rebuild at HEAD and refresh the file, its .sha256, pageruntime.Commit and pageruntime.TsTree
+#   scripts/pageruntime.sh --main    # the check, and the record must also be for HEAD's ts/ (what main must satisfy)
+#   scripts/pageruntime.sh --stage   # for tests: if the shipped runtime is not fresh for HEAD's ts/, build one
+#                                    # from the working tree into go/pageruntime, uncommitted (never commit it)
+#   scripts/pageruntime.sh --reset   # drop the runtime from a branch's diff: restore the file, its .sha256 and
+#                                    # the Commit and TsTree lines to origin/main's (PAGERUNTIME_BASE overrides)
+#
+# Page-code pull requests do not commit the runtime: CI stages one for their
+# tests, and the push-to-main workflow (scripts/pageruntime-refresh.sh) commits
+# the refresh after each merge, so the runtime never conflicts between pull
+# requests.
 #
 # The build is ts/scripts/build-iife.mjs, run after `npm ci` in a clean
 # worktree of the commit, so the bytes depend only on that commit's tree and
@@ -36,8 +46,94 @@ unset CAPSULE_VIEWER_PIN_COMMIT
 case "${1:-}" in
   "") mode=check ;;
   --write) mode=write ;;
-  *) echo "usage: scripts/pageruntime.sh [--write]" >&2; exit 2 ;;
+  --main) mode=check; need_fresh=1 ;;
+  --stage) mode=stage ;;
+  --reset) mode=reset ;;
+  *) echo "usage: scripts/pageruntime.sh [--write|--main|--stage|--reset]" >&2; exit 2 ;;
 esac
+need_fresh="${need_fresh:-}"
+
+recorded_tree() { sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go"; }
+# The shipped runtime is fresh when its record is for the ts/ HEAD has: a
+# runtime built at an older commit that is still an ancestor passes the plain
+# check but is stale once ts/ has changed since.
+# Uncommitted changes under ts/ are not in HEAD's tree, so they make it stale.
+is_fresh() {
+  [ -z "$(git -C "$root" status --porcelain --untracked-files=no -- ts)" ] \
+    && [ "$(recorded_tree)" = "$(git -C "$root" rev-parse HEAD:ts)" ] && "$0" >/dev/null 2>&1
+}
+
+if [ "$mode" = reset ]; then
+  base="${PAGERUNTIME_BASE:-origin/main}"
+  git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null \
+    || { echo "pageruntime: no $base to restore from; git fetch origin main" >&2; exit 1; }
+  git -C "$root" checkout "$base" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256
+  want_commit="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  want_tree="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  [ -n "$want_commit" ] && [ -n "$want_tree" ] || { echo "pageruntime: $base's pageruntime.go has no Commit and TsTree lines" >&2; exit 1; }
+  # Mid-rebase, pageruntime.go may hold conflict markers around the Commit and
+  # TsTree lines. Keep the upstream side of a hunk only when the two sides
+  # differ in nothing but those two lines; any other conflict is the author's.
+  if grep -q '^<<<<<<< ' "$source_go"; then
+    python3 -I - "$source_go" <<'PY' || { echo "pageruntime: $source_go has a conflict beyond its Commit and TsTree lines; resolve it by hand, keeping $base's two lines, then rerun" >&2; exit 1; }
+import re, sys
+path = sys.argv[1]
+generated = re.compile(r'^const (Commit|TsTree) = "[0-9a-f]*"\n$')
+out, side, ours, theirs = [], None, [], []
+for line in open(path).read().splitlines(keepends=True):
+    if line.startswith("<<<<<<< "):
+        side, ours, theirs = "ours", [], []
+    elif line.startswith("=======") and side == "ours":
+        side = "theirs"
+    elif line.startswith(">>>>>>> ") and side == "theirs":
+        strip = lambda ls: [l for l in ls if not generated.match(l)]
+        if strip(ours) != strip(theirs):
+            sys.exit(1)
+        out += ours
+        side = None
+    elif side == "ours":
+        ours.append(line)
+    elif side == "theirs":
+        theirs.append(line)
+    else:
+        out.append(line)
+if side is not None:
+    sys.exit(1)
+open(path, "w").write("".join(out))
+PY
+  fi
+  sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$want_commit\"/" \
+    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$want_tree\"/" "$source_go"
+  rm -f "$source_go.bak"
+  echo "pageruntime: the runtime, its .sha256, Commit and TsTree are $base's; git add them and continue"
+  exit 0
+fi
+
+if [ "$mode" = stage ]; then
+  if is_fresh; then
+    echo "pageruntime: the shipped runtime is fresh for ts/ at HEAD; nothing to stage"
+    exit 0
+  fi
+  # npm ci unless node_modules was installed from the current lockfile.
+  if [ ! -f "$root/ts/node_modules/.package-lock.json" ] || [ "$root/ts/package-lock.json" -nt "$root/ts/node_modules/.package-lock.json" ]; then
+    (cd "$root/ts" && npm ci --no-audit --no-fund --loglevel=error >/dev/null)
+  fi
+  if [ -n "$(git -C "$root" status --porcelain --untracked-files=no -- ts)" ]; then
+    echo "pageruntime: warning: ts/ has uncommitted changes; the staged runtime states HEAD all the same. It is for local tests only: never commit it." >&2
+  fi
+  # The build names HEAD even when the tree is dirty, so pageruntime.Commit
+  # (which the Go tests look for in the runtime) and TsTree are staged with it.
+  commit="$(git -C "$root" rev-parse HEAD)"
+  (cd "$root/ts" && CAPSULE_VIEWER_PIN_COMMIT="$commit" npm run --silent emitter:iife)
+  cp "$root/ts/dist/evidence-graph.iife.js" "$asset"
+  shasum -a 256 "$asset" | cut -d' ' -f1 > "$asset.sha256"
+  tree="$(git -C "$root" rev-parse HEAD:ts)"
+  sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
+    -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
+  rm -f "$source_go.bak"
+  echo "pageruntime: staged a runtime built from the working tree (sha256 $(cat "$asset.sha256")); do not commit it"
+  exit 0
+fi
 
 if [ "$mode" = write ]; then
   if [ -n "$(git -C "$root" status --porcelain --untracked-files=no)" ]; then
@@ -48,6 +144,10 @@ if [ "$mode" = write ]; then
   commit="$(git -C "$root" rev-parse HEAD)"
   build_ref="$commit"
 else
+  if [ -n "$need_fresh" ] && [ "$(recorded_tree)" != "$(git -C "$root" rev-parse HEAD:ts)" ]; then
+    echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; the push-to-main workflow refreshes it, or run scripts/pageruntime.sh --write on a clean commit" >&2
+    exit 1
+  fi
   commit="$(sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go")"
   if [ -z "$commit" ]; then
     echo "pageruntime: no 'const Commit = \"<40 hex>\"' line in $source_go" >&2

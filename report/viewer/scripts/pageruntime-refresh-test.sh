@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests scripts/pageruntime.sh's --main, --stage and --reset and
+# scripts/pageruntime-refresh.sh against a local bare "origin" and a stub gh,
+# starting from the committed HEAD (run it where scripts/pageruntime.sh
+# passes; uncommitted changes are not tested). Held here:
+#   --main fails once ts/ changed after the record, even though the plain check
+#     passes there (the record's Commit is still an ancestor);
+#   --reset restores the runtime, its .sha256 and the Commit and TsTree lines;
+#   --stage replaces a stale runtime with one built from the tree, and leaves a
+#     fresh one alone;
+#   the refresh does nothing while ts/ is unchanged; after a ts/ change it
+#     pushes the refresh to main only once the four required checks passed on
+#     that commit, leaves main alone when one failed, and rebuilds on the new
+#     main when main moved meanwhile.
+set -euo pipefail
+
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+unset CAPSULE_VIEWER_PIN_COMMIT
+
+root="$(git rev-parse --show-toplevel)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
+
+head="$(git -C "$root" rev-parse HEAD)"
+git clone --quiet --bare "$root" "$work/origin.git"
+git -C "$work/origin.git" update-ref refs/heads/main "$head"
+clone() { git clone --quiet "$work/origin.git" "$1" && git -C "$1" checkout --quiet main; }
+tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p'; }
+
+# A stub gh: required checks answer from $STUB_CHECKS (ok or fail), a dispatch
+# is logged, and $STUB_MOVE (a file) makes the first dispatch land another
+# commit on origin's main, as a merge would while the checks run.
+mkdir "$work/bin"
+cat > "$work/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  api)
+    for n in python js go pageruntime; do
+      if [ "${STUB_CHECKS:-ok}" = fail ] && [ "$n" = go ]; then echo "$n completed failure"; else echo "$n completed success"; fi
+    done ;;
+  workflow)
+    echo "$*" >> "$STUB_LOG"
+    if [ -n "${STUB_MOVE:-}" ] && [ -f "$STUB_MOVE" ]; then
+      rm "$STUB_MOVE"
+      git clone --quiet "$ORIGIN" "$STUB_MOVE.clone" && cd "$STUB_MOVE.clone" && git checkout --quiet main
+      echo "// moved" >> docs/moved.txt && git add docs/moved.txt && git commit --quiet -m "other merge" && git push --quiet origin main
+    fi ;;
+  *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$work/bin/gh"
+refresh() {
+  (cd "$1" && env PATH="$work/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r ORIGIN="$work/origin.git" \
+    STUB_LOG="$work/gh.log" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
+}
+
+# A page-code pull request's HEAD has a stale runtime on purpose, so the
+# fixture's main starts from a fresh one made here, not from the tested HEAD's.
+seed="$work/seed"
+clone "$seed"
+if ! (cd "$seed" && scripts/pageruntime.sh --main) >/dev/null 2>&1; then
+  (cd "$seed" && scripts/pageruntime.sh --write) >/dev/null
+  git -C "$seed" add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 go/pageruntime/pageruntime.go
+  git -C "$seed" commit --quiet -s -m "seed: a fresh runtime"
+  git -C "$seed" push --quiet origin main
+fi
+head="$(git -C "$work/origin.git" rev-parse main)"
+
+# A change to ts/ that main made after the record.
+stale="$work/stale"
+clone "$stale"
+echo "// changed" >> "$stale/ts/src/browser.ts"
+git -C "$stale" commit --quiet -am "change ts"
+
+# --main: stale; the message names the fix.
+if (cd "$stale" && scripts/pageruntime.sh --main) 2>"$work/err"; then fail "--main passed with ts/ changed after the record"; fi
+grep -q "is stale" "$work/err" || { cat "$work/err" >&2; fail "--main failed for another reason"; }
+
+# --stage builds one from the tree when the shipped one is stale.
+before="$(shasum -a 256 "$stale/go/pageruntime/evidence-graph.iife.js" | cut -d' ' -f1)"
+(cd "$stale" && scripts/pageruntime.sh --stage) >/dev/null
+after="$(shasum -a 256 "$stale/go/pageruntime/evidence-graph.iife.js" | cut -d' ' -f1)"
+[ "$before" != "$after" ] || fail "--stage left the stale runtime"
+[ "$(cat "$stale/go/pageruntime/evidence-graph.iife.js.sha256")" = "$after" ] || fail "--stage wrote a wrong .sha256"
+# The staged runtime names HEAD, and pageruntime.go's Commit and TsTree say so too
+# (go/pageruntime's own tests look for Commit in the runtime).
+staged="$(git -C "$stale" rev-parse HEAD)"
+grep -q "\"$staged\"" "$stale/go/pageruntime/evidence-graph.iife.js" || fail "the staged runtime does not name HEAD"
+[ "$(sed -n 's/^const Commit = "\([0-9a-f]*\)"$/\1/p' "$stale/go/pageruntime/pageruntime.go")" = "$staged" ] || fail "--stage left an old Commit"
+# --reset puts the committed runtime and record back.
+(cd "$stale" && PAGERUNTIME_BASE=HEAD scripts/pageruntime.sh --reset) >/dev/null
+[ -z "$(git -C "$stale" status --porcelain -- go/pageruntime)" ] || fail "--reset did not restore go/pageruntime"
+sed -i.bak -e 's/^const Commit = "[0-9a-f]*"$/const Commit = "0000000000000000000000000000000000000000"/' "$stale/go/pageruntime/pageruntime.go"
+rm -f "$stale/go/pageruntime/pageruntime.go.bak"
+(cd "$stale" && PAGERUNTIME_BASE=HEAD scripts/pageruntime.sh --reset) >/dev/null
+[ -z "$(git -C "$stale" status --porcelain -- go/pageruntime)" ] || fail "--reset did not restore the Commit line"
+
+# Fresh: the refresh does nothing.
+fresh="$work/fresh"
+clone "$fresh"
+refresh "$fresh" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed on a fresh runtime"; }
+[ "$(git -C "$work/origin.git" rev-parse main)" = "$head" ] || fail "the refresh changed main with ts/ unchanged"
+[ ! -f "$work/gh.log" ] || fail "the refresh dispatched CI with ts/ unchanged"
+
+# --stage leaves a fresh runtime alone, but rebuilds for an uncommitted ts/ edit.
+sum_of() { shasum -a 256 "$1/go/pageruntime/evidence-graph.iife.js" | cut -d' ' -f1; }
+fresh_sum="$(sum_of "$fresh")"
+(cd "$fresh" && scripts/pageruntime.sh --stage) >/dev/null
+[ "$(sum_of "$fresh")" = "$fresh_sum" ] || fail "--stage replaced a fresh runtime"
+echo "// uncommitted" >> "$fresh/ts/src/browser.ts"
+(cd "$fresh" && scripts/pageruntime.sh --stage) >/dev/null
+[ "$(sum_of "$fresh")" != "$fresh_sum" ] || fail "--stage ignored an uncommitted ts/ edit"
+git -C "$fresh" checkout --quiet -- .
+
+# --reset in a conflicting rebase: a branch that rebuilt the runtime and also
+# edited pageruntime.go, rebased onto a main that refreshed it.
+rebase_fixture() { # dir: a feature branch carrying its own runtime, and a newer main
+  clone "$1"
+  git -C "$1" checkout --quiet -b feature
+  echo "x" >> "$1/go/pageruntime/evidence-graph.iife.js"
+  echo "feature" > "$1/go/pageruntime/evidence-graph.iife.js.sha256"
+  sed -i.bak -e 's/^const Commit = "[0-9a-f]*"$/const Commit = "1111111111111111111111111111111111111111"/' "$1/go/pageruntime/pageruntime.go"
+  rm -f "$1/go/pageruntime/pageruntime.go.bak"
+  git -C "$1" commit --quiet -am "feature runtime"
+  git -C "$1" checkout --quiet main
+  echo "y" >> "$1/go/pageruntime/evidence-graph.iife.js"
+  echo "main" > "$1/go/pageruntime/evidence-graph.iife.js.sha256"
+  sed -i.bak -e 's/^const Commit = "[0-9a-f]*"$/const Commit = "2222222222222222222222222222222222222222"/' "$1/go/pageruntime/pageruntime.go"
+  rm -f "$1/go/pageruntime/pageruntime.go.bak"
+  git -C "$1" commit --quiet -am "main runtime"
+  git -C "$1" checkout --quiet feature
+}
+rb="$work/rebase1"
+rebase_fixture "$rb"
+git -C "$rb" rebase main >/dev/null 2>&1 && fail "the fixture rebase did not conflict"
+(cd "$rb" && PAGERUNTIME_BASE=main scripts/pageruntime.sh --reset) >/dev/null || fail "--reset failed on a conflict in the generated lines"
+grep -q '^<<<<<<<\|^=======\|^>>>>>>>' "$rb/go/pageruntime/pageruntime.go" && fail "--reset left conflict markers"
+git -C "$rb" add go/pageruntime
+GIT_EDITOR=true git -C "$rb" rebase --continue >/dev/null 2>&1 || fail "the rebase did not continue after --reset"
+git -C "$rb" diff --quiet main -- go/pageruntime || fail "the rebased branch still differs from main in go/pageruntime"
+
+# A conflict beyond the generated lines is the author's: --reset refuses it.
+rb="$work/rebase2"
+rebase_fixture "$rb"
+git -C "$rb" reset --quiet --hard HEAD~1
+sed -i.bak -e 's|^// Commit is the capsule-viewer commit the runtime was built from.*|// feature wording|' "$rb/go/pageruntime/pageruntime.go"
+rm -f "$rb/go/pageruntime/pageruntime.go.bak"
+git -C "$rb" commit --quiet -am "feature comment"
+git -C "$rb" checkout --quiet main
+sed -i.bak -e 's|^// Commit is the capsule-viewer commit the runtime was built from.*|// main wording|' "$rb/go/pageruntime/pageruntime.go"
+rm -f "$rb/go/pageruntime/pageruntime.go.bak"
+git -C "$rb" commit --quiet -am "main comment"
+git -C "$rb" checkout --quiet feature
+git -C "$rb" rebase main >/dev/null 2>&1 && fail "the second fixture rebase did not conflict"
+if (cd "$rb" && PAGERUNTIME_BASE=main scripts/pageruntime.sh --reset) >/dev/null 2>"$work/err"; then fail "--reset resolved a conflict beyond the generated lines"; fi
+grep -q "resolve it by hand" "$work/err" || { cat "$work/err" >&2; fail "--reset refused for another reason"; }
+
+# ts/ changed on main: failed checks leave main alone.
+git -C "$stale" push --quiet origin HEAD:main
+moved="$(git -C "$work/origin.git" rev-parse main)"
+run="$work/run1"; clone "$run"
+if STUB_CHECKS=fail refresh "$run" > "$work/out" 2>&1; then fail "the refresh pushed with a required check failed"; fi
+[ "$(git -C "$work/origin.git" rev-parse main)" = "$moved" ] || fail "main moved though a required check failed"
+grep -q "workflow run ci.yml --ref bot/pageruntime-refresh" "$work/gh.log" || fail "CI was not dispatched on the refresh branch"
+
+# Checks passed, and main moves while they run: rebuilt on the new main.
+echo ok > "$work/move"
+run="$work/run2"; clone "$run"
+STUB_MOVE="$work/move" refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when main moved"; }
+grep -q "rebuilding on the new main" "$work/out" || fail "a rejected push did not start another attempt"
+final="$work/final"; clone "$final"
+[ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/"
+(cd "$final" && scripts/pageruntime.sh --main) >/dev/null || fail "--main fails on main after the refresh"
+git -C "$final" log -3 --format=%s > "$work/log3"
+grep -q "build(pageruntime): refresh" "$work/log3" || { cat "$work/log3" >&2; fail "main has no refresh commit"; }
+git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh branch was left behind"
+echo "pageruntime-refresh-test: ok"
