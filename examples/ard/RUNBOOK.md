@@ -907,6 +907,22 @@ host outside the zone is never connected to: every request is signed with Maya's
 The witness, the payment rail (simulated), the catalog and the adjudicator are still stand-ins, and the sellers are not independent of Action State.
 With no network or no such records, the demo says "DNS-AID lookup not used" and goes on with the local stand-ins, as before.
 
+### Hosted sellers: running and checking them (for whoever operates the demo)
+
+The two sellers are Cloud Run services (`alder`, `kestrel`, project `fluxxom`, `us-central1`); `demo/ard/hosted/DEPLOY.md` is the full procedure.
+- Up? `curl https://alder-fbn53me2qq-uc.a.run.app/health` (and `kestrel-...`) answers `ok`; `/build.json` names the demo commit and the capsulectl
+  version it runs. A signed deal_list and ard_get as a buyer sends them: `python3 demo/ard/hosted/signed_check.py <https url>` (needs `cryptography` and `mcp`).
+- Deals as guests make them, with the real hosted witness, from your own computer: `GUESTS=2 ARD_HAND_URL=<https url>/mcp python3 demo/ard/hosted/tests/hand_guests.py <empty dir> <alder|kestrel> <work dir>`
+  (leave `ARD_WITNESS` unset: the docstring's `ARD_WITNESS=off` skips the card-count check; the rest of its environment, the binaries and `ARD_TRANSPORT=mcp`, is
+  in the docstring). Each deal adds to the seller's one shared book (100 guest deals). On a seller that has had deals the script's own card total assumes a
+  fresh book (sample deals plus this run's guests): read the card's total yourself, from a buyer home the script's way: `link.use(home, me, lambda s: url, link.deal_key(maya))`, then
+  `link.links[me].ard_get(seller, "/cards/<seller>.json")` and `flow.read_card` (a module-level `link.ard_get(me, seller, path)` needs that setup first).
+- A redeploy (manual, Ethan's approval, one run of the `hosted sellers deploy` workflow from main) turns each seller off for about three minutes on purpose;
+  after it the service has twice answered 500 for up to about a minute, cause unknown (DEPLOY.md section 8, issue 550). Guests calling then get an error on a page read and try
+  again; queued files are re-sent.
+- A seller at its 100-deal limit, or one whose witness stamps are refused (`witness pending ... HTTP 409` in its log, a 503 to guests), is replaced by a new identity
+  (DEPLOY.md section 8; Ethan's approval each time; the old seller's key and demo deals are lost).
+
 ## Quit and re-entry
 
 1. Quit Goose (Cmd+Q) and reopen on the same home, same rail, without reset.
