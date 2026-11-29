@@ -440,9 +440,37 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     return 0
 
 
+def demo_dir() -> Path:
+    """Where ``setup.sh`` keeps its checkouts, builds and ``resolved.txt``."""
+    return Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()
+
+
+def follow_main(say=print, demo: Path | None = None) -> int:
+    """Our own runs follow main (evidencebook-skills#525, asg-rules standing rule 3): when the set-up recorded ``mode: main``,
+    run ``setup.sh --main --update``, which resolves evidencebook, capsule-cli, capsule-engine and capsule-viewer at their
+    origin/main again, rebuilds what moved and records each commit in ``resolved.txt``. A person's release set-up
+    (``mode: release``, or none) is left alone. A main that cannot be resolved or built fails the reset naming the step: the
+    set-up's own message, and no fallback to what was built before."""
+    demo = demo or demo_dir()
+    try:
+        recorded = (demo / "resolved.txt").read_text().splitlines()
+    except OSError:
+        return 0
+    if "mode: main" not in recorded:
+        return 0
+    say("main mode: resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main again ...")
+    run = subprocess.run(["/bin/bash", str(HERE / "setup.sh"), "--main", "--update"], stdin=subprocess.DEVNULL)
+    if run.returncode != 0:
+        raise SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "
+                         "nothing was built from an older main.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    """``demo.py reset [--home DIR]``; ``ARD_HOME`` wins over ``--home``, as for the demo's other commands."""
+    """``demo.py reset [--home DIR]``; ``ARD_HOME`` wins over ``--home``, as for the demo's other commands. In main mode
+    it ends by following main (:func:`follow_main`)."""
     ap = argparse.ArgumentParser(prog="demo.py reset", description=__doc__.splitlines()[0])
     ap.add_argument("--home", default=DEFAULT_HOME)
     args = ap.parse_args(argv)
-    return reset(Path(os.environ.get("ARD_HOME", args.home)).expanduser())
+    reset(Path(os.environ.get("ARD_HOME", args.home)).expanduser())
+    return follow_main()

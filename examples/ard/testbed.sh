@@ -5,15 +5,16 @@
 #
 #   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh [--main] [--witness public|local|off]
 #
-# --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli and capsule-engine from their main
-# (evidencebook-skills#513); ARD_SETUP_MAIN=1 does the same. Without it the set-up installs the pinned releases.
+# --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli, capsule-engine and capsule-viewer from their
+# main (evidencebook-skills#513, #525), resolved again on every run; ARD_SETUP_MAIN=1 does the same. Without it the set-up
+# installs the latest published releases.
 #
 # All of it is one function, run on the last line: bash reads the whole file first, so the set-up moving this
 # checkout to its pinned commit cannot change the code that is running.
 set -euo pipefail
 
 main() {
-  local demo="$HOME/ard-demo"
+  local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
   local skills="$demo/evidencebook-skills"
   # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
   local setup_args=()

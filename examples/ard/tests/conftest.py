@@ -20,14 +20,15 @@ _paths.setup()
 # taken from its variable when that is set (scripts/check.sh gives every job fresh, empty ones) and is otherwise a fresh,
 # empty one of this test process's own, so a laptop and CI test the same thing. The real folders are those of the user
 # this process runs as, from the password database: a test that changes $HOME (test_reset.py's ``mac``) never moves them.
-DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR")
+DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR")
 _USER = Path(pwd.getpwuid(os.getuid()).pw_dir)
 #: The person's own folders the demo's code reaches by default: the demo home (demo.DEFAULT_HOME), its Goose root
-#: (reset.GOOSE_ROOT_DEFAULT), the testbed, its capsule-anchor checkout and the ACP prefix under ~/ard-demo (not
+#: (reset.GOOSE_ROOT_DEFAULT), the testbed, its capsule-anchor checkout, the ACP prefix and the main-mode record and History script under ~/ard-demo (not
 #: ~/ard-demo itself, which the RUNBOOK's checkouts of this repository and evidencebook live in), and the person's own
 #: Goose settings and recipe trust, which reset.clear_recipe_trust edits.
 REAL_FOLDERS = [_USER / ".config" / "ard-commerce-demo", _USER / ".config" / "ard-commerce-goose",
                 _USER / "ard-demo" / "testbed", _USER / "ard-demo" / "acp", _USER / "ard-demo" / "capsule-anchor",
+                _USER / "ard-demo" / "viewer-main", _USER / "ard-demo" / "resolved.txt",
                 _USER / ".config" / "goose", _USER / "Library" / "Application Support" / "Goose"]
 
 

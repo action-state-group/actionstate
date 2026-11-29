@@ -1167,6 +1167,47 @@ def test_a_seeded_home_is_refused_only_past_each_sellers_own_count(tmp_path, mon
 
 
 
+def _main_script(folder, body=b"/* capsule-viewer main */ var HistoryView={};"):
+    import hashlib
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "history-view.iife.js").write_bytes(body)
+    (folder / "history-view.iife.js.sha256").write_text(hashlib.sha256(body).hexdigest() + "  history-view.iife.js\n")
+
+
+def test_the_history_page_draws_with_capsule_viewer_main_in_main_mode_and_with_the_release_otherwise(monkeypatch, tmp_path):
+    """evidencebook-skills#525: ARD_VIEWER_MAIN (or ~/ard-demo/viewer-main, which setup.sh --main builds) is the switch."""
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)  # CI's main run sets it for the whole job
+    assert pages.viewer_script() == pages.VIEWER_SCRIPT.read_text()  # the tests' own demo folder has none: the release
+    _main_script(tmp_path / "viewer-main")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))  # found beside the set-up's other builds ...
+    assert pages.viewer_script().startswith("/* capsule-viewer main */")
+    assert "capsule-viewer main" in pages.history_page({}, [], "t")
+    monkeypatch.delenv("ARD_DEMO_DIR")
+    monkeypatch.setenv("ARD_VIEWER_MAIN", str(tmp_path / "viewer-main"))  # ... or named, as CI does
+    assert pages.viewer_script().startswith("/* capsule-viewer main */")
+
+
+@pytest.mark.skipif(not os.environ.get("ARD_VIEWER_MAIN"), reason="only the CI main run builds the script (ARD_VIEWER_MAIN)")
+def test_the_ci_main_run_draws_its_pages_with_the_script_it_built(monkeypatch):
+    from pathlib import Path
+    folder = Path(os.environ["ARD_VIEWER_MAIN"])
+    # the vendored script is out of reach, so a page drawn at all was drawn with the built one (the two may be the same bytes)
+    monkeypatch.setattr(pages, "VIEWER_SCRIPT", Path("/nonexistent/vendored-history-view.iife.js"))
+    assert pages.viewer_script().encode() == (folder / "history-view.iife.js").read_bytes()
+
+
+@pytest.mark.parametrize("fault", ["no script", "no checksum", "wrong checksum"])
+def test_main_mode_never_falls_back_to_the_vendored_script(monkeypatch, tmp_path, fault):
+    folder = tmp_path / "viewer-main"
+    _main_script(folder)
+    {"no script": lambda: (folder / "history-view.iife.js").unlink(),
+     "no checksum": lambda: (folder / "history-view.iife.js.sha256").unlink(),
+     "wrong checksum": lambda: (folder / "history-view.iife.js").write_bytes(b"truncated")}[fault]()
+    monkeypatch.setenv("ARD_VIEWER_MAIN", str(folder))
+    with pytest.raises(pages.PageError, match="setup.sh --main --update"):
+        pages.viewer_script()
+
+
 def test_the_viewer_drift_check_fails_only_when_the_vendored_copy_is_behind():
     # evidencebook-skills#316: a vendored History script older than capsule-viewer's newest ts/v* release fails CI
     import viewer_drift

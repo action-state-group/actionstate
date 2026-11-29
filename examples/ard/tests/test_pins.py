@@ -35,26 +35,32 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
 
 
-def test_ci_runs_main_of_the_three_dependencies():
-    """evidencebook-skills#513: our own runs (CI included) build evidencebook, capsule-cli and capsule-engine from
-    their main and record the commits; the header's pins are the release set a person outside Action State installs.
-    The ard-demo job therefore carries no pin of those three, and no binary cache that a pin-shaped key could keep."""
+def test_ci_runs_main_of_the_four_dependencies():
+    """evidencebook-skills#513, #525: our own runs (CI included) build evidencebook, capsule-cli and capsule-engine from
+    their main, with capsule-viewer main under the deal plugin and as the History page's script, and record the commits;
+    the header's pins are the release set a person outside Action State installs. The ard-demo job therefore carries no
+    pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
-    for repo in ("evidencebook", "capsule-cli", "capsule-engine"):
+    for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: main\n", job), f"ard-demo does not check out {repo} at main"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
     assert "actions/cache" not in job.split("steps:", 1)[1], "a binary cache would serve an older main"
     assert "rev-parse HEAD" in job and "GITHUB_STEP_SUMMARY" in job, "the job must record the commits it built"
+    # the plugin is built against the capsule-viewer checkout and the History script comes from it, through setup.sh's own helper
+    assert "demo/ard/main_viewer.sh" in job and "viewer_modfile" in job and "viewer_history_bundle" in job
+    assert 'GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod"' in job and "ARD_VIEWER_MAIN=" in job and "GITHUB_ENV" in job
+    assert "go version -m" in job and "$GITHUB_WORKSPACE/.deps/capsule-viewer/go" in job, "the job must check the replacement took"
 
 
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
     """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the latest published releases."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
     assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; fi" in SETUP
-    for repo in ("evidencebook", "capsule-cli", "capsule-engine"):
+    for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
         assert f"at_commit {repo} origin/main built" in SETUP
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK
     assert "--main" in (HERE / "testbed.sh").read_text()
+    assert 'DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"' in SETUP and "ARD_DEMO_DIR" in (HERE / "testbed.sh").read_text()  # one folder for set-up, reset and pages
 
 
 def test_the_code_pins_are_in_the_header():

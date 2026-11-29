@@ -487,3 +487,49 @@ def test_a_home_another_app_holds_names_the_ways_out(monkeypatch, tmp_path):
     said = str(e.value)
     assert "pid 4242 (/Applications/Claude.app/Contents/MacOS/Claude) holds" in said
     assert "removed from that session or the app quits" in said and "set ARD_HOME to a new folder" in said
+
+
+# ---- main mode: every internal run follows main (evidencebook-skills#525) -------------------------------------------------
+def _fake_setup(monkeypatch, returncode=0):
+    calls = []
+    monkeypatch.setattr(reset.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or types.SimpleNamespace(returncode=returncode))
+    return calls
+
+
+def test_reset_in_main_mode_follows_main_before_it_returns(tmp_path, monkeypatch):
+    (tmp_path / "resolved.txt").write_text("mode: main\nevidencebook: " + "1" * 40 + "\n")
+    calls = _fake_setup(monkeypatch)
+    assert reset.follow_main(say=lambda *_: None, demo=tmp_path) == 0
+    assert calls == [["/bin/bash", str(reset.HERE / "setup.sh"), "--main", "--update"]]
+
+
+@pytest.mark.parametrize("record", [None, "mode: release\ncapsulectl: v0.1.7\n"])
+def test_reset_leaves_a_release_set_up_alone(tmp_path, monkeypatch, record):
+    """A person outside Action State (release, or no record at all) is never moved onto main by a reset."""
+    if record:
+        (tmp_path / "resolved.txt").write_text(record)
+    calls = _fake_setup(monkeypatch)
+    assert reset.follow_main(say=lambda *_: None, demo=tmp_path) == 0
+    assert calls == []
+
+
+def test_reset_fails_when_main_cannot_be_followed_and_falls_back_to_nothing(tmp_path, monkeypatch):
+    (tmp_path / "resolved.txt").write_text("mode: main\n")
+    _fake_setup(monkeypatch, returncode=1)
+    with pytest.raises(SystemExit, match="main could not be followed"):
+        reset.follow_main(say=lambda *_: None, demo=tmp_path)
+
+
+@needs_lsof
+def test_a_refused_reset_does_not_touch_main(mac, monkeypatch, tmp_path):
+    """The refresh is the reset's last step: a reset that refuses (Goose runs) changes and rebuilds nothing."""
+    home, _, _ = mac
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "resolved.txt").write_text("mode: main\n")
+    calls = _fake_setup(monkeypatch)
+    monkeypatch.setattr(reset, "goose_running", lambda: True)
+    monkeypatch.setattr(reset, "GOOSE_WAIT_S", 0.2)
+    with pytest.raises(reset.ResetRefused):
+        reset.main(["--home", str(home)])
+    assert calls == [] and home.exists()

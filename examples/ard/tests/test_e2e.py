@@ -274,7 +274,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # sentence (capsule-viewer#513's two witness sentences; the ladder's static rung text says "independent" too), since
     # the directory marks it as the reader's own. The text above leaves out the page's script, which carries every
     # wording, those sentences included.
-    assert f"Time-stamped by {pt.WITNESS_NAME} at " in text, text
+    # (capsule-viewer main names the witness's host after its name: "Time-stamped by <name> (<host>) at ...")
+    assert re.search(rf"Time-stamped by {re.escape(pt.WITNESS_NAME)}( \([^)]*\))? at ", text), text
     assert f"The directory entry for {pt.WITNESS_NAME} does not list it as independent" not in text, text
     assert not re.search(rf"Witness time stamp: {re.escape(pt.WITNESS_NAME)}[^.]*\. Its directory entry does not list", text), text
 

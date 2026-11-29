@@ -28,7 +28,7 @@
 # never read or written, so the check tests what CI's clean runner tests
 # (evidencebook-skills#357).
 #
-# evidencebook, capsule-cli, capsule-engine and agent-action-capsule are taken at their current main, resolved
+# evidencebook, capsule-cli, capsule-engine, capsule-viewer and agent-action-capsule are taken at their current main, resolved
 # by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513); the pins
 # that stay (the local witness, the judge pin in requirements.txt) are read from the workflow files. ard-demo's end-to-end test stamps on a witness started on
 # this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
@@ -273,20 +273,35 @@ main_sha() {
   printf '%s\n' "$sha"
 }
 
-# ard_setup: evidencebook, capsule-cli and capsule-engine at their current main (evidencebook-skills#513: the
-# commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals eb,
-# ce, deal, core, cpy and py (each is fetched or built once per commit and kept in the cache). A main that does not
-# build fails the job; there is no pin to fall back to.
+# ard_setup: evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current main (evidencebook-skills#513,
+# #525: the commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals
+# eb, ce, deal, core, cpy, py and vm (each is fetched or built once per commit and kept in the cache; vm is the folder
+# of capsule-viewer main's History script, which the demo's tests read as ARD_VIEWER_MAIN). A main that does not build
+# fails the job; there is no pin to fall back to.
 ard_setup() {
-  local eb_sha cli_sha ce_sha anchor_ref
+  local eb_sha cli_sha ce_sha viewer_sha anchor_ref vw mods
   eb_sha=$(main_sha evidencebook)
   cli_sha=$(main_sha capsule-cli)
   ce_sha=$(main_sha capsule-engine)
+  viewer_sha=$(main_sha capsule-viewer)
   eb=$(checkout evidencebook "$eb_sha")
   ce=$(engine "$ce_sha")
+  vw=$(checkout capsule-viewer "$viewer_sha")
   # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383), built from main as
-  # tests.yml's ard-demo job builds them.
-  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  # tests.yml's ard-demo job builds them: the deal plugin with capsule-viewer/go replaced by the capsule-viewer checkout,
+  # and the History script built from it, through the helper setup.sh --main uses too (demo/ard/main_viewer.sh).
+  mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}"
+  deal=$(. demo/ard/main_viewer.sh
+    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/capsulectl" "$vw" "$mods" >&2; deps_unlock; fi
+    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha" ./cmd/capsulectl-deal)
+  vm="$deps/viewer-main/$viewer_sha"
+  if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
+    deps_lock
+    if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
+      (. demo/ard/main_viewer.sh && rm -rf "$vm.partial" && viewer_history_bundle "$vw" "$vm.partial" >&2 && rm -rf "$vm" && mv "$vm.partial" "$vm")
+    fi
+    deps_unlock
+  fi
   core=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
   # The demo's countersigner (demo/ard/countersigner.py) at its own pin, installed here: the end-to-end step below
   # reaches no host but this machine, so it cannot install capsule-anchor itself.
@@ -298,14 +313,14 @@ ard_setup() {
 # ard-demo's tests but the end-to-end one, as tests.yml's ard-demo job runs them first.
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
-  local eb ce deal core cpy py t=demo/ard/tests
+  local eb ce deal core cpy py vm t=demo/ard/tests
   ard_setup
-  ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n 4 --dist loadfile "$t" --ignore "$t/test_e2e.py"
 }
 
 job_ard_demo() {
-  local eb ce deal core cpy py port t=demo/ard/tests wdir outs url key ca log
+  local eb ce deal core cpy py vm port t=demo/ard/tests wdir outs url key ca log
   ard_setup
   # Both deals end to end, on a witness this run starts (local_witness), as CI's local leg does. Every
   # host but this machine goes through a proxy on a closed port, so a call that still reaches for the hosted
@@ -320,7 +335,7 @@ job_ard_demo() {
   ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
   log=$(sed -n 's/^log=//p' <<<"$outs")
   port=$(stage_port)
-  ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     CAPSULECTL="$core" ARD_COUNTERSIGN_PYTHON="$cpy/bin/python" \
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
@@ -458,7 +473,7 @@ job_tau2_live() {
 # seeded one on a laptop, never on CI; ~/ard-demo) are never read or written by a job (evidencebook-skills#357).
 demo_homes() {
   local var d
-  for var in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR; do
+  for var in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR; do
     d=$tmp/homes/$1/$var
     mkdir -p "$d"
     export "$var=$d"
