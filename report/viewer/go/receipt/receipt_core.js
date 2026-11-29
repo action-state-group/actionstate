@@ -3421,10 +3421,19 @@
     cards.push({ label: w("l0.state"), value: state });
     return [dealType, this.kit.metricGrid(cards)];
   };
-  P.copyNotes = function (model) {
+  // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
+  // #556 V1), so copyNotes leaves it out there; the other modules keep it in their notes.
+  P.sharedLine = function (model) {
+    var aud = model.report.audience;
+    if (SHARED_AUDIENCES.indexOf(aud) < 0) return null;
+    // A report that lists nothing as left out says so, not "Left out of this copy: ."
+    if (!model.report.withheld.length) return this.p(w("shared." + aud + ".none"), { "data-shared": aud });
+    return this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud });
+  };
+  P.copyNotes = function (model, skipShared) {
     var parts = [];
     var aud = model.report.audience;
-    if (SHARED_AUDIENCES.indexOf(aud) >= 0) parts.push(this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud }));
+    if (!skipShared && SHARED_AUDIENCES.indexOf(aud) >= 0) parts.push(this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud }));
     if (model.referee) parts.push(this.p(w("referee.named", { referee: model.referee }), { "data-rung": "referee" }));
     if (model.report.scope) parts.push(this.p(tagging !== null ? this.val(model.report.scope, inRecord(model.report.capsule_id, "/agent_input/report/scope")) : model.report.scope, { "data-sealed-text": "scope" }));
     if (model.counterparty_named) parts = parts.concat(this.counterpartyNamed(model.counterparty_named));
@@ -4579,6 +4588,10 @@
       var several = ownLegs(model);
       cards.push({ key: "paid", label: w("deal.card.payment"), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), note: null });
     }
+    // The other side's half, named by side only when the copy's own agreement says which side the holder is. It comes
+    // right after the payment, so the party is on the first phone screen (#551, #556 V1). An audit copy's reader is
+    // neither party, and its panel already says the other side's half is left out.
+    if (model.role !== null && model.audience !== "audit") cards.push({ key: "other", label: w(model.role === "seller" ? "deal.card.other.buyer" : "deal.card.other.seller"), value: w(model.counterparty_half === "verified" ? "deal.card.other.checked" : "deal.card.other.none"), note: null });
     cards.push({ key: "status", label: w("deal.card.status"), value: d.el("span", { "data-card-status": verdict.line }, [this.statusWord(model, verdict)]), note: model.as_of && validUtcTime(model.as_of) ? this.timed("deal.card.as_of", model.as_of, {}, S.as_of) : null });
     // The dispute window: when the last term's window closes, from the terms the copy lists (#448 acceptance 2).
     var closing = null;
@@ -4586,9 +4599,6 @@
       if (validUtcTime(r.window_end) && (closing === null || Date.parse(r.window_end) > Date.parse(closing.end))) closing = { end: r.window_end, src: at(r.src, "/window_end") };
     });
     if (closing !== null) cards.push({ key: "window", label: w("deal.card.window"), value: this.dateText(closing.end, closing.src), note: null });
-    // The other side's half, named by side only when the copy's own agreement says which side the holder is.
-    // An audit copy's reader is neither party, and its panel already says the other side's half is left out.
-    if (model.role !== null && model.audience !== "audit") cards.push({ key: "other", label: w(model.role === "seller" ? "deal.card.other.buyer" : "deal.card.other.seller"), value: w(model.counterparty_half === "verified" ? "deal.card.other.checked" : "deal.card.other.none"), note: null });
     return d.el("div", { class: "cv-rcpt-cards", "data-surface": "cards" }, cards.map(function (c) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [c.label]), d.el("div", { class: "cv-rcpt-card__value" }, [c.value])];
       if (c.note) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [c.note]));
@@ -5158,7 +5168,8 @@
     var trust = dr.trust(model, verdict);
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1" }, [
       dr.surfaceHeader(model),
-      // Verdict and facts: the sentence, the amount, the item, then the cards (payment, status, the other side, the window).
+      dr.sharedLine(model),
+      // Verdict and facts: the sentence, the amount, the item, then the cards (payment, the other side, status, the window).
       d.el("div", { class: "cv-rcpt-panel cv-rcpt-hero" }, [dr.topLine(model, verdict, trust.warnings), dr.surfaceCards(model, verdict)]),
       // An audit copy's own panel is a fact about the copy (#539): it sits with the facts.
       model.audience === "audit" ? dr.auditPanel(model) : null,
@@ -5179,7 +5190,7 @@
         // detail: the core moves its card into this slot, right after "For checkers", so it opens and closes with
         // Technical details (#549).
         dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
-        dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model)),
+        dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model, true), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model)),
     };
     var technical = [];
     ORDER.technical.forEach(function (part) { technical = technical.concat(parts[part]); });

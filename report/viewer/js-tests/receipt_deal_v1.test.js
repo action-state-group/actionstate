@@ -99,7 +99,7 @@ describe("the deal/v1 receipt", () => {
     expect(adj.host.L2.querySelectorAll("[data-row-status]").length).toBe(0);
     expect(adj.host.L2.querySelector('[data-rows-state="withheld"]').textContent).toBe("The holder has not shared each term's status with this reader.");
     expect(adj.host.L2.textContent).not.toMatch(/no rows/i);
-    expect(adj.host.L2.querySelector('[data-shared="adjudicator"]')).not.toBeNull();
+    expect(adj.host.L0.querySelector('[data-shared="adjudicator"]')).not.toBeNull();
   });
 
   it("declines a copy cut for another audience, and rows listed where the state says none", async () => {

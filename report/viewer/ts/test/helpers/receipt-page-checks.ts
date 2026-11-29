@@ -16,16 +16,40 @@ export const VIEWPORTS = [
 ] as const;
 export type Viewport = (typeof VIEWPORTS)[number];
 
-/** The first-screen fields of the receipt, each by the page's own data attribute. */
-export const FIRST_SCREEN = [
-  "title",
-  "headline",
-  "status",
-  "trust:rewritten",
-  "trust:same_story",
-  "trust:as_offered",
-  "trust:stands_behind",
-] as const;
+/**
+ * The first-screen fields each kind must show on the first phone screen
+ * (#556 V1, Steven's first-screen rule; Sherlock2 on #551): the mode's
+ * must-see fields, each by the page's own data attribute. A keep copy shows
+ * the other party, the amount and the outcome; a counterparty copy the item,
+ * the amount, the outcome and its "leaves out" line; an audit copy its own
+ * "personal details removed" line. A field a fixture does not carry is not
+ * listed for it (a listed field that matches nothing is its own violation).
+ * The four-question trust line is not a first-screen field: it need not fit
+ * (Sherlock2, #551).
+ */
+const COMMON = {
+  title: "[data-receipt-title]",
+  outcome: "[data-top-line]",
+} as const;
+export const V1_FIELDS: Record<string, Record<string, string>> = {
+  "keep copy": { ...COMMON, "other-party": '[data-card="other"]' },
+  "counterparty copy": {
+    ...COMMON,
+    amount: "[data-verdict-amount]",
+    "leaves-out": "[data-shared]",
+  },
+  "ruled dispute": {
+    ...COMMON,
+    amount: "[data-verdict-amount]",
+    "other-party": '[data-card="other"]',
+  },
+  "audit copy": {
+    ...COMMON,
+    item: "[data-hero-item]",
+    "leaves-out": "[data-audit]",
+  },
+  "countersigned copy": { ...COMMON, "other-party": '[data-card="other"]' },
+};
 
 export interface Measured {
   /** The page's width against the window's, before and after opening every toggle. */
@@ -54,7 +78,7 @@ export interface Measured {
 }
 
 /** Runs in the page. `wideSelector` is only for naming culprits. */
-export function measure(): Measured {
+export function measure(fieldSpecs: Record<string, string>): Measured {
   const doc = document.documentElement;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -80,15 +104,6 @@ export function measure(): Measured {
   const closedWidth = widthNow();
   const closedHeight = doc.scrollHeight;
 
-  const fieldSpecs: Record<string, string> = {
-    title: "[data-receipt-title]",
-    headline: "[data-top-line]",
-    status: '[data-card="status"]',
-    "trust:rewritten": '[data-trust="rewritten"]',
-    "trust:same_story": '[data-trust="same_story"]',
-    "trust:as_offered": '[data-trust="as_offered"]',
-    "trust:stands_behind": '[data-trust="stands_behind"]',
-  };
   const fields: Measured["fields"] = {};
   for (const [name, selector] of Object.entries(fieldSpecs)) {
     const e = document.querySelector<HTMLElement>(selector);

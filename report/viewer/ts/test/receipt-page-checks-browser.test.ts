@@ -6,8 +6,9 @@
  * and 1440 px, every toggle is opened, and a layout regression fails here, on
  * the push, not in a person's manual run the next day:
  *
- * - the first-screen fields (title, headline, status, the trust line's four
- *   answers) are present, have text and sit in the first viewport;
+ * - the first-screen fields (title, outcome and each mode's must-see
+ *   fields, #556 V1: the other party, amount, item, "leaves out" line) are
+ *   present, have text and sit in the first viewport;
  * - toggles nest at most 2 deep;
  * - `scrollWidth == innerWidth`, with the toggles closed and open;
  * - the page is at most a stated number of screens long, per viewport;
@@ -28,6 +29,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dealV1, modulePage, type Obj } from "./helpers/one-viewer-pages.js";
 import {
   measure,
+  V1_FIELDS,
   VIEWPORTS,
   violations,
   type Limit,
@@ -107,17 +109,7 @@ const KNOWN_ENTRIES: readonly {
   readonly widths: readonly string[];
   readonly violation: string;
   readonly issue: string;
-}[] = [
-  ...(["counterparty copy", "ruled dispute", "audit copy"] as const).flatMap(
-    (k) =>
-      ["rewritten", "same_story", "as_offered", "stands_behind"].map((t) => ({
-        kinds: [k],
-        widths: ["393"],
-        violation: `first-screen-offscreen:trust:${t}`,
-        issue: "#551",
-      })),
-  ),
-];
+}[] = [];
 /** `<kind>|<width>|<violation>` to its issue. */
 export const KNOWN: Record<string, string> = Object.fromEntries(
   KNOWN_ENTRIES.flatMap((e) =>
@@ -198,7 +190,7 @@ describe.skipIf(executablePath === undefined)(
       const page = await open(await htmlOf(kind), v);
       try {
         if (mutate !== undefined) await page.evaluate(mutate);
-        return await page.evaluate(measure);
+        return await page.evaluate(measure, V1_FIELDS[kind.name]!);
       } finally {
         await page.context().close();
       }
@@ -340,18 +332,17 @@ describe.skipIf(executablePath === undefined)(
       });
       it("a first-screen field gone, empty or pushed below the fold", async () => {
         await fails(() => {
-          document.querySelector("[data-top-line]")!.remove();
-        }, "first-screen-missing:headline");
+          document.querySelector("[data-receipt-title]")!.remove();
+        }, "first-screen-missing:title");
         await fails(() => {
-          (
-            document.querySelector('[data-card="status"]') as HTMLElement
-          ).innerHTML = "";
-        }, "first-screen-empty:status");
+          (document.querySelector("[data-top-line]") as HTMLElement).innerHTML =
+            "";
+        }, "first-screen-empty:outcome");
         await fails(() => {
           const pad = document.createElement("div");
           pad.style.height = "3000px";
           document.querySelector("[data-surface=header]")!.after(pad);
-        }, "first-screen-offscreen:trust:rewritten");
+        }, "first-screen-offscreen:other-party");
       });
       it("a missing boundary or stamp target is its own violation", async () => {
         await fails(
