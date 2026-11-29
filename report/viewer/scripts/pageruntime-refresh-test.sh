@@ -28,6 +28,15 @@ fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
 head="$(git -C "$root" rev-parse HEAD)"
 git clone --quiet --bare "$root" "$work/origin.git"
 git -C "$work/origin.git" update-ref refs/heads/main "$head"
+# The clone copies this repository's branches; when the test runs on the refresh
+# branch itself (the dispatched run) that includes bot/pageruntime-refresh, which
+# the fixture must start without.
+# The bare clone's HEAD names the branch that was checked out; git refuses to delete
+# the branch HEAD names, so the refresh's cleanup would fail on it.
+git -C "$work/origin.git" symbolic-ref HEAD refs/heads/main
+for ref in $(git -C "$work/origin.git" for-each-ref --format='%(refname)' refs/heads | grep -vx refs/heads/main); do
+  git -C "$work/origin.git" update-ref -d "$ref"
+done
 clone() { git clone --quiet "$work/origin.git" "$1" && git -C "$1" checkout --quiet main; }
 tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p'; }
 
