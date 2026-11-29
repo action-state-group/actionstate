@@ -17830,7 +17830,7 @@ body.cv-kit { margin: 0; }
       });
       return d.el("div", { class: "cv-verification", "data-cv": "verification-details" }, [headline, d.el("ul", { class: "cv-checks" }, checks)]);
     };
-    var PLACEHOLDER4 = /\{([a-z_]+)\}/g;
+    var PLACEHOLDER3 = /\{([a-z_]+)\}/g;
     function word(key) {
       if (sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report")) return WORDS2[key + ".report"];
       return own2(WORDS2, key) ? WORDS2[key] : null;
@@ -17839,7 +17839,7 @@ body.cv-kit { margin: 0; }
       var template = word(key);
       if (template === null) return "[" + key + "]";
       if (marking) return markedWord2(key, template, values);
-      return template.replace(PLACEHOLDER4, function(_, name) {
+      return template.replace(PLACEHOLDER3, function(_, name) {
         if (!values || !own2(values, name)) throw new Error("no value for {" + name + "} in " + key);
         return values[name];
       });
@@ -17854,7 +17854,7 @@ body.cv-kit { margin: 0; }
       var chosen = sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report") ? key + ".report" : key;
       var template = WORDS2[chosen];
       var node2 = d.el("span", { "data-src": "pack", "data-key": chosen });
-      var re = new RegExp(PLACEHOLDER4.source, "g"), last = 0, m;
+      var re = new RegExp(PLACEHOLDER3.source, "g"), last = 0, m;
       while ((m = re.exec(template)) !== null) {
         if (m.index > last) node2.appendChild(d.doc.createTextNode(template.slice(last, m.index)));
         if (!values || !own2(values, m[1])) throw new Error("no value for {" + m[1] + "} in " + key);
@@ -17991,7 +17991,7 @@ body.cv-kit { margin: 0; }
     }
     function markedWord2(key, template, values, ptr, when2) {
       var chosen = sharedCarrier(drawCarrier) && own2(WORDS2, key + ".report") ? key + ".report" : key;
-      var re = new RegExp(PLACEHOLDER4.source, "g"), last = 0, m, body = "";
+      var re = new RegExp(PLACEHOLDER3.source, "g"), last = 0, m, body = "";
       while ((m = re.exec(template)) !== null) {
         body += template.slice(last, m.index);
         if (!values || !own2(values, m[1])) throw new Error("no value for {" + m[1] + "} in " + key);
@@ -18710,12 +18710,12 @@ body.cv-kit { margin: 0; }
         values.classes = named.length < 2 ? named.join("") : named.slice(0, -1).join(", ") + " and " + named[named.length - 1];
       }
       var missing = false;
-      template.replace(PLACEHOLDER4, function(_, name) {
+      template.replace(PLACEHOLDER3, function(_, name) {
         if (!own2(values, name)) missing = true;
         return "";
       });
       if (missing) return "";
-      return template.replace(PLACEHOLDER4, function(_, name) {
+      return template.replace(PLACEHOLDER3, function(_, name) {
         return values[name];
       }).replace(/\s*\(\s*\)/g, "").replace(/\s+\)/g, ")");
     };
@@ -25639,7 +25639,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("e4a02d2c35b1ade818a2746c3c0e5ffc6c091eab");
+    return commitPrefix("baef2a89986d800770717d1c30ad18c55e219f2d");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -38999,7 +38999,7 @@ ${pad.repeat(depth)}`;
     }
     return out;
   }
-  function markedWord(key, template, values, placeholder, when2) {
+  function markedWord(key, template, values, placeholder, when2, ptr) {
     const re = new RegExp(placeholder.source, "gu");
     let last = 0;
     let body = "";
@@ -39013,7 +39013,16 @@ ${pad.repeat(depth)}`;
       last = re.lastIndex;
     }
     body += template.slice(last);
-    return MK.word + key + (when2 !== void 0 ? MK.when + when2 : "") + MK.sep + body + MK.wordEnd;
+    return MK.word + key + (ptr !== void 0 ? MK.ptr + ptr : "") + (when2 !== void 0 ? MK.when + when2 : "") + MK.sep + body + MK.wordEnd;
+  }
+  function markedValue(src, fmt6, text3, time2 = "") {
+    return MK.val + src + MK.sep + fmt6 + MK.sep + time2 + MK.sep + stripMarks(text3) + MK.valEnd;
+  }
+  function markedDerived(how, srcs, text3, time2 = "") {
+    return markedValue(srcs.join(" "), `d:${how}`, text3, time2);
+  }
+  function markedList(items, sep) {
+    return MK.list + sep + MK.sep + items.join(sep) + MK.listEnd;
   }
   var MARK_TAG = "data";
   var node = (tag, attrs, children) => ({ tag, attrs, children });
@@ -39045,13 +39054,15 @@ ${pad.repeat(depth)}`;
         pos += MK[role].length;
         if (role === "word") {
           const head2 = readTo(MK.sep).split(MK.when);
+          const [key = "", ...ptrs] = head2[0].split(MK.ptr);
           const kids = seq("wordEnd");
           pos += MK.wordEnd.length;
           flush();
           const attrs = [
             ["data-src", "pack"],
-            ["data-key", head2[0]]
+            ["data-key", key]
           ];
+          if (ptrs.length > 0) attrs.push(["data-ptr", ptrs.join(MK.ptr)]);
           if (head2.length > 1)
             attrs.push(["data-when", head2.slice(1).join(MK.when)]);
           out.push(node(MARK_TAG, attrs, kids));
@@ -39087,7 +39098,7 @@ ${pad.repeat(depth)}`;
           flush();
           out.push(
             node(
-              "span",
+              MARK_TAG,
               [
                 ["data-src", "list"],
                 ["data-sep", sep]
@@ -39156,20 +39167,6 @@ ${pad.repeat(depth)}`;
 
   // src/dealing-wording.ts
   var DEALING_WORDING = dealing_en_default;
-  var PLACEHOLDER2 = /\{([a-z_]+)\}/g;
-  function dealingSay(key, values = {}) {
-    const text3 = Object.hasOwn(DEALING_WORDING.entries, key) ? DEALING_WORDING.entries[key] : void 0;
-    if (text3 === void 0)
-      throw new Error(`dealing wording: no entry ${JSON.stringify(key)}`);
-    return text3.replace(PLACEHOLDER2, (_, name) => {
-      const value = Object.hasOwn(values, name) ? values[name] : void 0;
-      if (value === void 0)
-        throw new Error(
-          `dealing wording: ${JSON.stringify(key)} needs a value for {${name}}`
-        );
-      return value;
-    });
-  }
 
   // src/standard-history-card.ts
   var STANDARD_HISTORY_EXTENSION = "x-standard-history/v0";
@@ -40092,22 +40089,25 @@ ${pad.repeat(depth)}`;
       }
       return v;
     }
-    time(v, path2) {
+    time(v, path2, ref) {
       const s = this.string(v, path2, 64);
       if (s === void 0) return void 0;
       const t = parseInstant(s);
       if (t === void 0) this.refuse(path2, "is not an RFC 3339 time");
-      return t;
+      return t === void 0 ? t : { ...t, at: ref ?? `input:${pointerOf2(path2)}` };
     }
-    date(v, path2) {
+    date(v, path2, ref) {
       const s = this.string(v, path2, 64);
       if (s === void 0) return void 0;
       const t = /^\d{4}-\d{2}-\d{2}$/u.test(s) ? parseInstant(`${s}T00:00:00Z`) : parseInstant(s);
       if (t === void 0)
         this.refuse(path2, "is not a date (YYYY-MM-DD) or an RFC 3339 time");
-      return t;
+      return t === void 0 ? t : { ...t, at: ref ?? `input:${pointerOf2(path2)}` };
     }
   };
+  function pointerOf2(path2) {
+    return "/" + path2.replace(/^input\.?/u, "").replace(/\[(\d+)\]/gu, ".$1").split(".").filter((x) => x !== "").join("/");
+  }
   function parseInstant(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?([Zz]|[+-]\d{2}:\d{2})$/u.exec(
       s
@@ -40148,17 +40148,42 @@ ${pad.repeat(depth)}`;
     "Dec"
   ];
   var two = (n) => String(n).padStart(2, "0");
+  var timeText = (t, how, text3) => t.at === void 0 ? text3 : markedDerived(how, [t.at], text3);
   function dateOf(t) {
     const d = new Date(t.ms);
-    return `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    return timeText(
+      t,
+      "date",
+      `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
+    );
   }
   function minuteOf(t) {
     const d = new Date(t.ms);
-    return `${dateOf(t)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+    const date = `${MONTHS2[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    return timeText(
+      t,
+      "minute",
+      `${date}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`
+    );
   }
-  var PLACEHOLDER3 = /\{([a-z_]+)\}/gu;
+  var PLACEHOLDER2 = /\{([a-z_]+)\}/gu;
+  var inputText = (ptr, text3) => markedDerived("text", [`input:${ptr}`], text3);
+  var inputDerived = (how, ptrs, text3) => markedDerived(
+    how,
+    ptrs.map((p) => `input:${p}`),
+    text3
+  );
+  function dealing(key, values = {}) {
+    const t = Object.hasOwn(DEALING_WORDING.entries, key) ? DEALING_WORDING.entries[key] : void 0;
+    if (t === void 0) throw new Error(`history-view: no words for ${key}`);
+    return markedWord(key, t, values, PLACEHOLDER2);
+  }
+  function withNode(marked, stand, node2) {
+    const put = (c) => typeof c === "string" ? c === stand ? node2 : c : { ...c, children: c.children.map(put) };
+    return expandMarked(marked).map(put);
+  }
   function placeholders2(text3) {
-    return [...text3.matchAll(PLACEHOLDER3)].map((m) => m[1] ?? "").sort();
+    return [...text3.matchAll(PLACEHOLDER2)].map((m) => m[1] ?? "").sort();
   }
   function readOverlay(r, v) {
     const o = r.object(v, "overlay", ["id", "entries"], ["id", "entries"]);
@@ -40180,7 +40205,8 @@ ${pad.repeat(depth)}`;
     }
     return out;
   }
-  function readSlot(r, v, path2, needBy, allowOwn = false) {
+  function readSlot(r, v, path2, needBy, allowOwn = false, pointer3) {
+    const bp = pointer3 ?? pointerOf2(path2);
     const o = r.object(
       v,
       path2,
@@ -40194,7 +40220,7 @@ ${pad.repeat(depth)}`;
       "not_checked"
     ]) ?? "not_checked" : "not_checked";
     const by = o && "by" in o ? r.string(o["by"], `${path2}.by`, 200) : void 0;
-    const at = o && "at" in o ? r.time(o["at"], `${path2}.at`) : void 0;
+    const at = o && "at" in o ? r.time(o["at"], `${path2}.at`, `input:${bp}/at`) : void 0;
     let through;
     if (o && "through" in o) {
       const t = r.object(o["through"], `${path2}.through`, ["k", "n"], ["k", "n"]);
@@ -40221,7 +40247,7 @@ ${pad.repeat(depth)}`;
       if (needBy && !(o && "by" in o))
         r.refuse(path2, "a passed second-signature slot needs by");
     }
-    return { state, by, at, through, own: own2 };
+    return { state, by, at, through, own: own2, src: `input:${bp}` };
   }
   function witnessKey(raw) {
     return raw.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[./]+$/u, "");
@@ -40281,6 +40307,7 @@ ${pad.repeat(depth)}`;
       r.refuse(`${path2}.kind`, "must be the page's kind, deal");
     return {
       kind: "deal",
+      at: pointerOf2(path2),
       asked: r.string(o["asked"], `${path2}.asked`) ?? "",
       outcome: r.string(o["outcome"], `${path2}.outcome`, 200) ?? "",
       money: "money" in o ? r.string(o["money"], `${path2}.money`, 200) : void 0,
@@ -40466,7 +40493,7 @@ ${pad.repeat(depth)}`;
   function count2(v) {
     return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : void 0;
   }
-  function readAmount(r, v, path2) {
+  function readAmount(r, v, path2, at) {
     const o = r.object(
       v,
       path2,
@@ -40484,7 +40511,7 @@ ${pad.repeat(depth)}`;
       );
       return void 0;
     }
-    return { value, code: code2, scale };
+    return { value, code: code2, scale, ...at !== void 0 ? { at } : {} };
   }
   function grouped(digits) {
     return digits.replace(/\B(?=(\d{3})+(?!\d))/gu, ",");
@@ -40502,6 +40529,8 @@ ${pad.repeat(depth)}`;
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
   }
+  var atCard = (t, ptr) => t === void 0 ? t : { ...t, at: `card:${ptr}` };
+  var seg = (k) => String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
   function readCardObject(r, text3) {
     let doc;
     try {
@@ -40543,9 +40572,14 @@ ${pad.repeat(depth)}`;
     const nc = card2["not_counted"];
     const waiting = isObj8(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
     const keyId = typeof root2["key_id"] === "string" ? root2["key_id"] : "";
-    const signedAt = typeof root2["timestamp"] === "string" ? parseInstant(root2["timestamp"]) : void 0;
+    const signedAt = typeof root2["timestamp"] === "string" ? atCard(parseInstant(root2["timestamp"]), "/records/0/timestamp") : void 0;
+    const cardP = `/disclosures/${seg(cid)}/agent_input`;
+    const extP = "/extensions/x-standard-history~1v0";
     const ext = isObj8(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
-    const asOf = isObj8(ext) && isObj8(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? parseInstant(ext["as_of"]["anchor_time"]) : void 0;
+    const asOf = isObj8(ext) && isObj8(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? atCard(
+      parseInstant(ext["as_of"]["anchor_time"]),
+      `${extP}/as_of/anchor_time`
+    ) : void 0;
     const policyWindow2 = isObj8(ext) && isObj8(ext["policy"]) ? ext["policy"]["window"] : void 0;
     const windowFrom = derivation === "standard_history/1" ? policyWindow2 : card2["window"];
     const anchorTime = isObj8(ext) && isObj8(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
@@ -40575,13 +40609,18 @@ ${pad.repeat(depth)}`;
           continue;
         }
         const id = typeof d["deal"] === "string" ? d["deal"] : "";
-        const agreed = typeof d["agreed_at"] === "string" ? parseInstant(d["agreed_at"]) : void 0;
+        const agreed = typeof d["agreed_at"] === "string" ? atCard(parseInstant(d["agreed_at"]), `${extP}/deals/${i}/agreed_at`) : void 0;
         const role = d["role"];
         if (id === "" || id.length > 200 || agreed === void 0 || role !== "provided" && role !== "bought") {
           r.refuse(path2, "has no deal id, agreed time or role");
           continue;
         }
-        const amount = "amount" in d ? readAmount(r, d["amount"], `${path2}.amount`) : void 0;
+        const amount = "amount" in d ? readAmount(
+          r,
+          d["amount"],
+          `${path2}.amount`,
+          `card:${extP}/deals/${i}/amount`
+        ) : void 0;
         const outcome = d["outcome"];
         let terms;
         if (Array.isArray(d["rows"])) {
@@ -40603,6 +40642,7 @@ ${pad.repeat(depth)}`;
           }
         }
         deals.push({
+          at: `card:${extP}/deals/${i}`,
           id,
           agreed,
           role,
@@ -40615,6 +40655,16 @@ ${pad.repeat(depth)}`;
       }
     }
     return {
+      refs: {
+        keyId: "card:/records/0/key_id",
+        derivation: `card:${cardP}/derivation`,
+        deals: `card:${extP}/deals`,
+        of: `card:${cardP}/outcomes/of`,
+        held: `card:${cardP}/outcomes/held`,
+        didNotHold: `card:${cardP}/outcomes/did_not_hold`,
+        undecided: `card:${cardP}/outcomes/undecided`,
+        waiting: `card:${cardP}/not_counted/no_witness_time`
+      },
       derivation,
       keyId,
       signedAt,
@@ -40811,11 +40861,38 @@ ${pad.repeat(depth)}`;
           if (receipt !== void 0 && !FILE_HTML.test(receipt))
             r.refuse(`${path2}.receipt`, "is not a plain .html file name");
           extras.set(id, {
+            at: `input:/deals/${seg(id)}`,
             item: "item" in e ? r.string(e["item"], `${path2}.item`, 300) : void 0,
-            amount: "amount" in e ? readAmount(r, e["amount"], `${path2}.amount`) : void 0,
-            recorded: "recorded" in e ? readSlot(r, e["recorded"], `${path2}.recorded`, false) : void 0,
-            witness: "time_stamped" in e ? readSlot(r, e["time_stamped"], `${path2}.time_stamped`, true) : void 0,
-            countersigned: "countersigned" in e ? readSlot(r, e["countersigned"], `${path2}.countersigned`, true) : void 0,
+            amount: "amount" in e ? readAmount(
+              r,
+              e["amount"],
+              `${path2}.amount`,
+              `input:/deals/${seg(id)}/amount`
+            ) : void 0,
+            recorded: "recorded" in e ? readSlot(
+              r,
+              e["recorded"],
+              `${path2}.recorded`,
+              false,
+              false,
+              `/deals/${seg(id)}/recorded`
+            ) : void 0,
+            witness: "time_stamped" in e ? readSlot(
+              r,
+              e["time_stamped"],
+              `${path2}.time_stamped`,
+              true,
+              false,
+              `/deals/${seg(id)}/time_stamped`
+            ) : void 0,
+            countersigned: "countersigned" in e ? readSlot(
+              r,
+              e["countersigned"],
+              `${path2}.countersigned`,
+              true,
+              false,
+              `/deals/${seg(id)}/countersigned`
+            ) : void 0,
             receipt
           });
         }
@@ -40895,13 +40972,30 @@ ${pad.repeat(depth)}`;
     const digest2 = m?.digest;
     const verdict2 = m?.verdict;
     const file = m?.file;
-    const say2 = (key, values = {}) => {
+    const nameV = name === void 0 ? "" : inputText("/holder/name", name);
+    const cnt = (k, n) => {
+      const text3 = grouped(String(n));
+      const ref = obj5.refs?.[k];
+      if (ref === void 0) return text3;
+      if (f.sampleSplit === void 0)
+        return markedDerived("grouped", [ref], text3);
+      const sub = k === "of" ? "input:/sample" : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
+      return markedDerived("grouped_minus", [ref, sub], text3);
+    };
+    const slotNum = (s, which) => s.src === void 0 || s.through === void 0 ? String(s.through?.[which]) : inputText(
+      `${s.src.slice("input:".length)}/through/${which}`,
+      String(s.through[which])
+    );
+    const slotBy = (s) => s?.by === void 0 ? "" : s.src === void 0 ? s.by : inputText(`${s.src.slice("input:".length)}/by`, s.by);
+    const keyV = (key) => mod3 === void 0 && obj5.refs?.["keyId"] !== void 0 && key === obj5.keyId ? markedDerived("short8_4", [obj5.refs["keyId"]], short2(key)) : short2(key);
+    const amountV = (a) => a.at === void 0 ? amountText(a) : markedDerived("amount", [a.at], amountText(a));
+    const say2 = (key, values = {}, ptr, when2) => {
       const t = words[key] ?? BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
-      return markedWord(key, t, values, PLACEHOLDER3);
+      return markedWord(key, t, values, PLACEHOLDER2, when2, ptr);
     };
-    const plural2 = (key, n, values = {}) => say2(`${key}.${n === 1 ? "one" : "other"}`, {
-      n: grouped(String(n)),
+    const plural2 = (key, n, values = {}, nText = grouped(String(n))) => say2(`${key}.${n === 1 ? "one" : "other"}`, {
+      n: nText,
       ...values
     });
     const short2 = (id) => id.length > 16 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id;
@@ -40926,7 +41020,7 @@ ${pad.repeat(depth)}`;
       el15(
         "h1",
         { class: "cvh-title" },
-        name === void 0 ? say2("card.title") : say2("card.title.named", { name })
+        name === void 0 ? say2("card.title") : say2("card.title.named", { name: nameV })
       ),
       el15(
         "p",
@@ -40946,7 +41040,7 @@ ${pad.repeat(depth)}`;
       )
     );
     const oc = real;
-    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: grouped(String(oc.undecided)) }) : ""));
+    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: cnt("didNotHold", oc.didNotHold) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
     const heroLines = failed3 ? [
       el15(
         "p",
@@ -40981,12 +41075,21 @@ ${pad.repeat(depth)}`;
       el15(
         "p",
         { class: "cvh-hero-note" },
-        owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name })
+        owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name: nameV })
       ),
       obj5.waiting > 0 ? el15(
         "p",
         { class: "cvh-hero-note" },
-        plural2("card.waiting", obj5.waiting)
+        plural2(
+          "card.waiting",
+          obj5.waiting,
+          {},
+          obj5.refs?.["waiting"] === void 0 ? void 0 : markedDerived(
+            "grouped",
+            [obj5.refs["waiting"]],
+            grouped(String(obj5.waiting))
+          )
+        )
       ) : null,
       mod3 !== void 0 && obj5.asOf !== void 0 ? el15(
         "p",
@@ -41007,15 +41110,16 @@ ${pad.repeat(depth)}`;
     );
     const trustAnswers = () => {
       const oc2 = real;
-      const say22 = dealingSay;
+      const say22 = dealing;
       const checkpoint = m ? proof["checkpoint"] : void 0;
       const sealedKey = checkpoint === "pass" ? "trust.rewritten.met" : checkpoint === "fail" ? "trust.rewritten.not_met" : "trust.rewritten.not_checked";
       const stamped = owner && m !== void 0 && proof["witnesses"] === "pass" && witnessAt !== void 0 && sealedKey === "trust.rewritten.met";
       const rewritten = stamped ? (() => {
-        const [pre = "", post = ""] = say22(`${sealedKey}.time_stamped`, {
-          at: "\0"
-        }).split("\0");
-        return [pre, time2(witnessAt), post];
+        return withNode(
+          say22(`${sealedKey}.time_stamped`, { at: "\0" }),
+          "\0",
+          time2(witnessAt)
+        );
       })() : [say22(sealedKey)];
       const deals = obj5.deals;
       const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
@@ -41080,22 +41184,19 @@ ${pad.repeat(depth)}`;
       el15(
         "p",
         { class: "cvh-note", "data-history": "trust-gloss" },
-        dealingSay("trust.rewritten.gloss")
+        dealing("trust.rewritten.gloss")
       )
     );
     const trustWarnings = answers === void 0 ? [] : DEALING_WORDING.trust.flatMap((q) => {
       const a = answers[q];
       if (a.state !== "not_met") return [];
-      const [pre = "", post = ""] = dealingSay("trust.warning", {
-        answer: "\0"
-      }).split("\0");
+      if (!a.text.every((t) => typeof t === "string"))
+        throw new Error(`history-view: ${q} not_met holds a node`);
       return [
         el15(
           "p",
           { class: "cvh-hero-note", "data-warning": q },
-          pre,
-          ...a.text,
-          post
+          dealing("trust.warning", { answer: a.text.join("") })
         )
       ];
     });
@@ -41109,17 +41210,24 @@ ${pad.repeat(depth)}`;
       "ul",
       { class: "cvh-tiles", "data-history": "tiles" },
       ...unsplit ? [] : [
-        ["counted", real.of],
-        ["held", real.held],
-        ["did_not_hold", real.didNotHold],
-        ["undecided", real.undecided]
-      ].map(
-        ([k, n]) => tile2(k, grouped(String(n)), say2(`card.tile.${k}`))
-      ),
+        ["counted", "of", real.of],
+        ["held", "held", real.held],
+        ["did_not_hold", "didNotHold", real.didNotHold],
+        ["undecided", "undecided", real.undecided]
+      ].map(([k, c, n]) => tile2(k, cnt(c, n), say2(`card.tile.${k}`))),
       sampleN > 0 ? tile2(
         "sample",
-        grouped(String(sampleN)),
-        plural2("card.tile.sample", sampleN)
+        inputDerived("grouped", ["/sample"], grouped(String(sampleN))),
+        plural2(
+          "card.tile.sample",
+          sampleN,
+          {},
+          inputDerived(
+            "grouped",
+            ["/sample"],
+            grouped(String(sampleN))
+          )
+        )
       ) : null
     );
     const badgeChecks = (() => {
@@ -41182,7 +41290,10 @@ ${pad.repeat(depth)}`;
       const items = sorted.map((d) => {
         const x = extras.get(d.id);
         const title = say2(
-          d.role === "bought" ? "card.row.bought" : "card.row.sold"
+          d.role === "bought" ? "card.row.bought" : "card.row.sold",
+          {},
+          void 0,
+          d.at === void 0 ? void 0 : `${d.at}/role`
         );
         let line;
         let seal = false;
@@ -41199,9 +41310,19 @@ ${pad.repeat(depth)}`;
             if (ruled.remedy === "made" || ruled.remedy === "due" || ruled.remedy === "not_honoured")
               line += say2(`card.row.remedy.${ruled.remedy}`);
           } else if (t.some((x2) => x2.status === "in_dispute"))
-            line = say2("card.row.in_dispute");
+            line = say2(
+              "card.row.in_dispute",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else if (t.some((x2) => x2.status === "in_disagreement"))
-            line = say2("card.row.in_disagreement");
+            line = say2(
+              "card.row.in_disagreement",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else if (t.some(
             (x2) => x2.value === "not_met" && (x2.status === "agreed" || x2.status === "agreed_so_far" || x2.status === "uncontested")
           )) {
@@ -41213,15 +41334,35 @@ ${pad.repeat(depth)}`;
             });
             if (stated?.remedy === "made") line += say2("card.row.remedy.made");
           } else if (t.every((x2) => x2.status === "agreed" && x2.value === "met"))
-            line = say2("card.row.went");
+            line = say2(
+              "card.row.went",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else if (t.every(
             (x2) => (x2.status === "agreed" || x2.status === "uncontested" || x2.status === "ruled") && x2.value === "met"
           ))
-            line = say2("card.row.went.final");
+            line = say2(
+              "card.row.went.final",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else if (t.every((x2) => x2.status === "not_due"))
-            line = say2("card.row.not_due");
+            line = say2(
+              "card.row.not_due",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else if (t.every((x2) => x2.status === "not_reached"))
-            line = say2("card.row.not_reached");
+            line = say2(
+              "card.row.not_reached",
+              {},
+              void 0,
+              d.at === void 0 ? void 0 : `${d.at}/rows`
+            );
           else {
             const has3 = (st) => t.some((x2) => x2.status === st);
             line = say2(
@@ -41230,14 +41371,16 @@ ${pad.repeat(depth)}`;
           }
         } else
           line = say2(
-            d.outcome === "held" ? "card.row.outcome.held" : d.outcome === "did_not_hold" ? "card.row.outcome.did_not_hold" : "card.row.outcome.undecided"
+            d.outcome === "held" ? "card.row.outcome.held" : d.outcome === "did_not_hold" ? "card.row.outcome.did_not_hold" : "card.row.outcome.undecided",
+            {},
+            d.outcome !== void 0 && d.at !== void 0 ? `${d.at}/outcome` : void 0
           );
         const amount = x?.amount ?? d.amount;
         const facts = [];
         const exact = x?.amount !== void 0 || d.terms === void 0;
         if (amount !== void 0 && (exact || amount.value !== "0"))
           facts.push(
-            exact ? amountText(amount) : say2("card.row.amount.band", { amount: amountText(amount) }),
+            exact ? amountV(amount) : say2("card.row.amount.band", { amount: amountV(amount) }),
             " \xB7 "
           );
         facts.push(say2("card.row.agreed"), " ", time2(d.agreed));
@@ -41246,7 +41389,9 @@ ${pad.repeat(depth)}`;
         const label = (holder) => {
           const side = holder ? "yours" : "theirs";
           sides[side] += 1;
-          return many(holder) ? say2(`card.term.${side}.label.n`, { n: String(sides[side]) }) : say2(`card.term.${side}.label`);
+          return many(holder) ? say2(`card.term.${side}.label.n`, {
+            n: d.at === void 0 ? String(sides[side]) : markedDerived("nth", [`${d.at}/rows`], String(sides[side]))
+          }) : say2(`card.term.${side}.label`);
         };
         const termLine = t !== void 0 && t.length > 0 ? [...t].sort((a, b) => a.holder === b.holder ? 0 : a.holder ? -1 : 1).map((x2) => {
           const side = label(x2.holder);
@@ -41257,7 +41402,12 @@ ${pad.repeat(depth)}`;
           )}${x2.status === "ruled" && x2.value !== void 0 ? say2(`card.status.ruled.${x2.value}`) : ""}`;
         }).join("; ") : null;
         const part = (key, s) => s?.through !== void 0 && s.at !== void 0 ? [
-          say2(key, { k: String(s.through.k), n: String(s.through.n) }),
+          say2(
+            key,
+            { k: slotNum(s, "k"), n: slotNum(s, "n") },
+            void 0,
+            s.src
+          ),
           " \xB7 ",
           time2(s.at)
         ] : [];
@@ -41268,22 +41418,37 @@ ${pad.repeat(depth)}`;
         const bothLine = [say2(`card.stamp.both_sides.${bothState}`)];
         const ts = x?.witness;
         const tsState = slotState(ts);
-        const tsLine = tsState === "partial" ? [
-          `${ts?.by ?? ""} \xB7 `,
-          ...part("card.stamp.time_stamped.partial", ts)
-        ] : tsState === "filled" && ts?.at ? [`${ts.by ?? ""} \xB7 `, time2(ts.at)] : [say2(`card.stamp.time_stamped.${tsState}`)];
+        const tsLine = tsState === "partial" ? [slotBy(ts), " \xB7 ", ...part("card.stamp.time_stamped.partial", ts)] : tsState === "filled" && ts?.at ? [slotBy(ts), " \xB7 ", time2(ts.at)] : [
+          say2(
+            `card.stamp.time_stamped.${tsState}`,
+            {},
+            void 0,
+            `input:/deals/${seg(d.id)}/time_stamped`
+          )
+        ];
         const cs = x?.countersigned;
         const csState = slotState(cs);
         const csLine = csState === "partial" ? [
-          say2("card.stamp.countersigned.by", { signer: cs?.by ?? "" }),
+          say2("card.stamp.countersigned.by", {
+            signer: slotBy(cs)
+          }),
           " \xB7 ",
           ...part("card.stamp.countersigned.partial", cs)
         ] : csState === "filled" && cs?.at ? [
-          say2("card.stamp.countersigned.by", { signer: cs.by ?? "" }),
+          say2("card.stamp.countersigned.by", {
+            signer: slotBy(cs)
+          }),
           " \xB7 ",
           time2(cs.at),
           say2("card.stamp.countersigned.clock")
-        ] : [say2(`card.stamp.countersigned.${csState}`)];
+        ] : [
+          say2(
+            `card.stamp.countersigned.${csState}`,
+            {},
+            void 0,
+            `input:/deals/${seg(d.id)}/countersigned`
+          )
+        ];
         return el15(
           "li",
           {
@@ -41307,7 +41472,11 @@ ${pad.repeat(depth)}`;
               "div",
               null,
               el15("p", { class: "cvh-row-title" }, title),
-              x?.item !== void 0 ? el15("p", { class: "cvh-row-item" }, x.item) : null,
+              x?.item !== void 0 ? el15(
+                "p",
+                { class: "cvh-row-item" },
+                x.at === void 0 ? x.item : markedDerived("text", [`${x.at}/item`], x.item)
+              ) : null,
               el15(
                 "p",
                 { class: "cvh-row-line", "data-history": "row-line" },
@@ -41369,7 +41538,7 @@ ${pad.repeat(depth)}`;
         // the name: the name stays a label.
         say2(
           (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
-          name === void 0 ? { key: short2(signerKey) } : { name, key: short2(signerKey) }
+          name === void 0 ? { key: keyV(signerKey) } : { name: nameV, key: keyV(signerKey) }
         ),
         ...obj5.signedAt !== void 0 ? [" \xB7 ", time2(obj5.signedAt)] : []
       ),
@@ -41418,7 +41587,15 @@ ${pad.repeat(depth)}`;
         el15("span", null, ...label),
         row2.reason === void 0 ? null : el15("span", null, row2.reason),
         " ",
-        el15("code", { class: "cvh-code" }, code2.replace(/_/gu, " "))
+        el15(
+          "code",
+          { class: "cvh-code" },
+          m === void 0 ? code2.replace(/_/gu, " ") : markedDerived(
+            "checkcode",
+            ["input:/machine/verify/checks"],
+            code2.replace(/_/gu, " ")
+          )
+        )
       )
     );
     const reasonOf = (k, verifierRan) => {
@@ -41427,9 +41604,22 @@ ${pad.repeat(depth)}`;
       if (k === "signed") {
         const deals = obj5.deals ?? [];
         const without2 = deals.filter((d) => !d.bothHalves).length;
-        return without2 === deals.length ? say2("card.proof.reason.signed") : plural2("card.proof.reason.signed_some", without2, {
-          total: String(deals.length)
-        });
+        return without2 === deals.length ? say2("card.proof.reason.signed") : plural2(
+          "card.proof.reason.signed_some",
+          without2,
+          {
+            total: markedDerived(
+              "len",
+              [obj5.refs?.["deals"] ?? ""],
+              String(deals.length)
+            )
+          },
+          markedDerived(
+            "bothhalves_without",
+            [obj5.refs?.["deals"] ?? ""],
+            grouped(String(without2))
+          )
+        );
       }
       return [...extras.values()].every(
         (e) => e.countersigned === void 0 || e.countersigned.state === "none"
@@ -41465,7 +41655,9 @@ ${pad.repeat(depth)}`;
         // The row reads as the badge does (V6): capsulectl's pass is "reported", never "passed", on this page.
         badgeChecks.witnessed === "reported" ? "reported" : witnessStatus2,
         witnessStatus2 === "pass" && witnessAt !== void 0 ? [
-          say2("card.proof.witness.filled", { witness: witnessBy ?? "" }),
+          say2("card.proof.witness.filled", {
+            witness: inputText("/machine/verify/witness/by", witnessBy ?? "")
+          }),
           " ",
           time2(witnessAt)
         ] : [
@@ -41518,14 +41710,22 @@ ${pad.repeat(depth)}`;
         el15(
           "pre",
           { class: "cvh-command" },
-          el15("code", { "data-verify-command": "download" }, command)
+          el15(
+            "code",
+            { "data-verify-command": "download" },
+            m === void 0 ? command : markedDerived("verifycmd", ["input:/machine/file"], command)
+          )
         ),
         el15(
           "p",
           { class: "cvh-note", "data-expect": digest2 ?? "" },
           say2("card.check.expect", {
-            verdict: verdict2 ?? "",
-            fingerprint: short2(digest2 ?? "")
+            verdict: inputText("/machine/verify/verdict", verdict2 ?? ""),
+            fingerprint: inputDerived(
+              "short8_4",
+              ["/machine/verify/bundle_digest"],
+              short2(digest2 ?? "")
+            )
           })
         )
       )
@@ -41534,7 +41734,7 @@ ${pad.repeat(depth)}`;
     const notProven = el15(
       "section",
       { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
-      el15("h2", null, dealingSay("layer.caveats")),
+      el15("h2", null, dealing("layer.caveats")),
       el15(
         "ul",
         null,
@@ -41546,12 +41746,15 @@ ${pad.repeat(depth)}`;
             say2(
               sig === "pass" ? "card.not_proven.true.unnamed" : sig === "none" ? "card.module.not_proven.true.unsigned.none" : "card.module.not_proven.true.unsigned"
             )
-          ) : say2("card.not_proven.true", { name })
+          ) : say2("card.not_proven.true", { name: nameV })
         ),
         el15(
           "li",
           null,
-          owner ? say2("card.not_proven.who.owner") : say2("card.not_proven.who", name === void 0 ? {} : { name })
+          owner ? say2("card.not_proven.who.owner") : say2(
+            "card.not_proven.who",
+            name === void 0 ? {} : { name: nameV }
+          )
         ),
         el15("li", null, say2("card.not_proven.outside"))
       )
@@ -41559,29 +41762,59 @@ ${pad.repeat(depth)}`;
     const technical = el15(
       "details",
       { class: "cvh-technical", "data-history": "technical" },
-      el15("summary", null, dealingSay("layer.technical")),
+      el15("summary", null, dealing("layer.technical")),
       // The shared Technical details parts (#448): a card has no content or payment steps of its own, so its one part is
       // Checks: who signed it, capsulectl's (or the module page's own) answer per check, then the ids and hashes.
-      el15("h3", { class: "cvh-technical-part" }, dealingSay("technical.checks")),
+      el15("h3", { class: "cvh-technical-part" }, dealing("technical.checks")),
       signed,
       proofPanel,
       el15(
         "dl",
         null,
         el15("dt", null, say2("card.technical.card")),
-        el15("dd", null, el15("code", null, obj5.derivation)),
+        el15(
+          "dd",
+          null,
+          el15(
+            "code",
+            null,
+            obj5.refs?.["derivation"] === void 0 ? obj5.derivation : markedDerived("text", [obj5.refs["derivation"]], obj5.derivation)
+          )
+        ),
         el15("dt", null, say2("card.technical.key")),
-        el15("dd", null, el15("code", null, obj5.keyId)),
+        el15(
+          "dd",
+          null,
+          el15(
+            "code",
+            null,
+            obj5.refs?.["keyId"] === void 0 ? obj5.keyId : markedDerived("text", [obj5.refs["keyId"]], obj5.keyId)
+          )
+        ),
         ...m ? [
           el15("dt", null, say2("card.technical.digest")),
-          el15("dd", null, el15("code", null, digest2 ?? ""))
+          el15(
+            "dd",
+            null,
+            el15(
+              "code",
+              null,
+              inputText("/machine/verify/bundle_digest", digest2 ?? "")
+            )
+          )
         ] : [],
         ...owner && obj5.deals !== void 0 ? [
           el15("dt", null, say2("card.technical.deals")),
           el15(
             "dd",
             null,
-            ...obj5.deals.map((d) => el15("code", { class: "cvh-id" }, d.id))
+            ...obj5.deals.map(
+              (d) => el15(
+                "code",
+                { class: "cvh-id" },
+                d.at === void 0 ? d.id : markedDerived("text", [`${d.at}/deal`], d.id)
+              )
+            )
           )
         ] : []
       )
@@ -41593,7 +41826,7 @@ ${pad.repeat(depth)}`;
       el15(
         "p",
         null,
-        owner ? say2("card.footer.private") : say2("card.footer.shared", { name: name ?? "" })
+        owner ? say2("card.footer.private") : say2("card.footer.shared", { name: nameV })
       ),
       el15(
         "p",
@@ -41738,7 +41971,7 @@ ${pad.repeat(depth)}`;
     const say0 = (key) => {
       const t = BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
-      return t;
+      return markedWord(key, t, {}, PLACEHOLDER2);
     };
     const parts2 = drawCardParts({
       owner: mc.own,
@@ -42064,7 +42297,8 @@ ${pad.repeat(depth)}`;
                   "carries either a value or withheld: true"
                 );
               const value = co && "value" in co ? r.string(co["value"], `${path2}.cells[${j}].value`, 40) : void 0;
-              if (what !== void 0) cells.push({ what, value });
+              if (what !== void 0)
+                cells.push({ what, value, at: pointerOf2(`${path2}.cells[${j}]`) });
             });
           else r.refuse(`${path2}.cells`, "is not a list");
           if (from && to) periods.push({ from, to, cells });
@@ -42202,18 +42436,16 @@ ${pad.repeat(depth)}`;
       );
     }
     if (r.reasons.length > 0) return { ok: false, reasons: r.reasons };
-    const say2 = (key, values = {}) => {
+    const say2 = (key, values = {}, ptr) => {
       const text3 = words[key] ?? BASE[key];
       if (text3 === void 0)
         throw new Error(`history-view: no words for ${key}`);
-      return text3.replace(PLACEHOLDER3, (_, p) => {
-        const v = values[p];
-        if (v === void 0) throw new Error(`history-view: ${key} needs {${p}}`);
-        return v;
-      });
+      return markedWord(key, text3, values, PLACEHOLDER2, void 0, ptr);
     };
-    const plural2 = (key, n, values = {}) => say2(`${key}.${n === 1 ? "one" : "other"}`, { n: String(n), ...values });
+    const plural2 = (key, n, values = {}, nText = String(n)) => say2(`${key}.${n === 1 ? "one" : "other"}`, { n: nText, ...values });
     const short2 = (id) => id.length > 12 ? id.slice(0, 12) : id;
+    const nameV = inputText("/holder/name", name ?? "");
+    const rowsN = inputDerived("len", ["/rows"], String(rows.length));
     const failedCheck = checks.some(
       (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id)
     );
@@ -42240,7 +42472,7 @@ ${pad.repeat(depth)}`;
     );
     const witnessSaid = /* @__PURE__ */ new Set();
     const WITNESS_MARK = "\0";
-    const witnessMention = (raw, own2) => {
+    const witnessMention = (raw, own2, ptr) => {
       const key = witnessKey(raw);
       const full = !witnessSaid.has(key) || witnessNames.size > 1;
       witnessSaid.add(key);
@@ -42255,24 +42487,36 @@ ${pad.repeat(depth)}`;
         full ? own2 ? (
           // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
           say2("witness.own") + say2("witness.domain")
-        ) : raw : say2("witness.short")
+        ) : ptr === void 0 ? raw : inputText(ptr, raw) : say2("witness.short")
       );
     };
     const withMentions = (text3, mentions) => {
-      const parts2 = text3.split(WITNESS_MARK);
-      if (parts2.length !== mentions.length + 1)
+      let used = 0;
+      const put = (c) => {
+        if (typeof c !== "string")
+          return [{ ...c, children: c.children.flatMap(put) }];
+        const parts2 = c.split(WITNESS_MARK);
+        return parts2.flatMap(
+          (part, i) => i < parts2.length - 1 ? [part, mentions[used++]] : [part]
+        );
+      };
+      const out = expandMarked(text3).flatMap(put);
+      if (used !== mentions.length)
         throw new Error("history-view: a witness line lost its placeholder");
-      return parts2.flatMap(
-        (part, i) => i < mentions.length ? [part, mentions[i]] : [part]
-      );
+      return out;
     };
     const personTitle = !isNode && reader !== "owner" && audienceKind !== "shared";
     let title;
-    if (isNode) title = say2("header.title.node", { node: short2(node2 ?? "") });
+    if (isNode)
+      title = say2("header.title.node", {
+        node: inputDerived("short12", ["/holder/node"], short2(node2 ?? ""))
+      });
     else if (reader === "owner") title = say2("header.title.owner");
     else
-      title = audienceKind === "shared" ? say2("header.title.shared", { name: name ?? "" }) : say2("header.title.person", { name: name ?? "" });
-    const badge = audienceKind === "private" ? say2("card.tag.private") : audienceKind === "shared" ? say2("badge.shared", { who: audienceFor ?? "" }) : say2("card.tag.anyone");
+      title = audienceKind === "shared" ? say2("header.title.shared", { name: nameV }) : say2("header.title.person", { name: nameV });
+    const badge = audienceKind === "private" ? say2("card.tag.private") : audienceKind === "shared" ? say2("badge.shared", {
+      who: inputText("/audience/for", audienceFor ?? "")
+    }) : say2("card.tag.anyone");
     const header = el15(
       "header",
       { class: "cvh-header", "data-history": "header" },
@@ -42308,7 +42552,12 @@ ${pad.repeat(depth)}`;
       else {
         const stem = rowsShared ? "hero.none.yet" : "hero.none.shown";
         heroLines.push(
-          chain ? plural2(`${stem}.chain`, chain.entries) : say2(stem)
+          chain ? plural2(
+            `${stem}.chain`,
+            chain.entries,
+            {},
+            inputText("/chain/entries", String(chain.entries))
+          ) : say2(stem)
         );
       }
     } else {
@@ -42320,14 +42569,23 @@ ${pad.repeat(depth)}`;
           counts2.set(w, (counts2.get(w) ?? 0) + 1);
         }
         heroLines.push(
-          plural2("hero.node.deals", rows.length, {
-            outcomes: [...counts2].map(([w, n]) => `${n} ${w}`).join(", "),
-            sealed: chain ? say2("hero.node.sealed", { at: minuteOf(chain.sealed) }) : ""
-          })
+          plural2(
+            "hero.node.deals",
+            rows.length,
+            {
+              outcomes: inputDerived(
+                "outcomes",
+                ["/rows"],
+                [...counts2].map(([w, n]) => `${n} ${w}`).join(", ")
+              ),
+              sealed: chain ? say2("hero.node.sealed", { at: minuteOf(chain.sealed) }) : ""
+            },
+            rowsN
+          )
         );
       } else
         heroLines.push(
-          picked ? plural2("hero.deals.picked", rows.length, { name: name ?? "" }) : plural2("hero.deals", rows.length)
+          picked ? plural2("hero.deals.picked", rows.length, { name: nameV }, rowsN) : plural2("hero.deals", rows.length, {}, rowsN)
         );
     }
     const hero = el15(
@@ -42353,6 +42611,10 @@ ${pad.repeat(depth)}`;
       )
     );
     const ownerVoice = reader === "owner" && !isNode;
+    const slotThrough = (s, which) => s.src === void 0 || s.through === void 0 ? String(s.through?.[which]) : inputText(
+      `${s.src.slice("input:".length)}/through/${which}`,
+      String(s.through[which])
+    );
     const slotLine = (s, second, signed = false) => {
       if (signed) {
         if (s.state === "passed")
@@ -42366,12 +42628,25 @@ ${pad.repeat(depth)}`;
       }
       if (s.state === "passed") {
         const at = s.at ? minuteOf(s.at) : "";
-        const line = second ? [say2("slot.second.by", { by: s.by ?? "", at })] : s.by !== void 0 ? withMentions(say2("slot.timestamped.by", { at, by: WITNESS_MARK }), [
-          witnessMention(s.by, s.own)
+        const line = second ? [
+          say2("slot.second.by", {
+            by: s.src === void 0 ? s.by ?? "" : inputText(`${s.src.slice("input:".length)}/by`, s.by ?? ""),
+            at
+          })
+        ] : s.by !== void 0 ? withMentions(say2("slot.timestamped.by", { at, by: WITNESS_MARK }), [
+          witnessMention(
+            s.by,
+            s.own,
+            s.src === void 0 ? void 0 : `${s.src.slice("input:".length)}/by`
+          )
         ]) : [say2("slot.timestamped.at", { at })];
         if (s.through && s.through.k < s.through.n)
           line.push(
-            ` \xB7 ${say2("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`
+            " \xB7 ",
+            say2("slot.part", {
+              k: slotThrough(s, "k"),
+              n: slotThrough(s, "n")
+            })
           );
         return line;
       }
@@ -42400,7 +42675,11 @@ ${pad.repeat(depth)}`;
         [
           ...slotLine(sg, false, true),
           ...sg.state === "passed" && sg.through !== void 0 && part ? [
-            ` \xB7 ${say2("slot.part", { k: String(sg.through.k), n: String(sg.through.n) })}`
+            " \xB7 ",
+            say2("slot.part", {
+              k: slotThrough(sg, "k"),
+              n: slotThrough(sg, "n")
+            })
           ] : []
         ],
         sg.state === "passed" && drawnWhere !== "page" ? say2("card.stamp.reported") : void 0
@@ -42421,25 +42700,33 @@ ${pad.repeat(depth)}`;
         slotLine(row2.second, true)
       )
     ];
-    const proof = (key, id) => el15(
+    const proof = (key, id, ptr) => el15(
       "details",
       { class: "cvh-proof" },
-      el15("summary", null, say2(key, { id: short2(id) })),
-      el15("code", null, id)
+      el15(
+        "summary",
+        null,
+        say2(key, { id: inputDerived("short12", [ptr], short2(id)) })
+      ),
+      el15("code", null, inputText(ptr, id))
     );
     let rowList = null;
     if (drawRows) {
       const items = rows.map((x) => {
         const detail = [
-          x.outcome,
-          ...x.money !== void 0 ? [x.money] : [],
+          inputText(`${x.at}/outcome`, x.outcome),
+          ...x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [],
           say2("row.opened", { at: minuteOf(x.opened) }),
           say2("row.last", { at: minuteOf(x.last) })
         ].join(" \xB7 ");
         return el15(
           "li",
           { class: "cvh-row", "data-history": "row", "data-row": "" },
-          el15("p", { class: "cvh-row-title" }, x.asked),
+          el15(
+            "p",
+            { class: "cvh-row-title" },
+            inputText(`${x.at}/asked`, x.asked)
+          ),
           el15("p", { class: "cvh-row-detail" }, detail),
           el15(
             "ul",
@@ -42481,7 +42768,12 @@ ${pad.repeat(depth)}`;
                 (c) => el15(
                   "li",
                   null,
-                  c.value === void 0 ? say2("periods.cell.withheld", { what: c.what }) : say2("periods.cell", { what: c.what, value: c.value })
+                  c.value === void 0 ? say2("periods.cell.withheld", {
+                    what: inputText(`${c.at}/what`, c.what)
+                  }) : say2("periods.cell", {
+                    what: inputText(`${c.at}/what`, c.what),
+                    value: inputText(`${c.at}/value`, c.value)
+                  })
                 )
               )
             )
@@ -42492,11 +42784,11 @@ ${pad.repeat(depth)}`;
     const callout = outcome === "answered" && !failed3 ? el15(
       "aside",
       { class: "cvh-callout", "data-history": "does-not-show" },
-      el15("h2", null, dealingSay("layer.caveats")),
+      el15("h2", null, dealing("layer.caveats")),
       el15(
         "p",
         null,
-        isNode ? say2(rowsShared ? "callout.node.rows" : "callout.node.summary") : picked ? say2("callout.deals.picked", { name: name ?? "" }) : personTitle ? say2("callout.deals.named", { name: name ?? "" }) : say2("callout.deals")
+        isNode ? say2(rowsShared ? "callout.node.rows" : "callout.node.summary") : picked ? say2("callout.deals.picked", { name: nameV }) : personTitle ? say2("callout.deals.named", { name: nameV }) : say2("callout.deals")
       )
     ) : null;
     let shares = null;
@@ -42509,9 +42801,16 @@ ${pad.repeat(depth)}`;
       if (sharing.stranger_safe !== void 0)
         lines.push(
           sharing.stranger_safe.length > 0 ? say2("shares.stranger", {
-            items: sharing.stranger_safe.map(
-              (t) => (words[`shares.stranger.token.${t}`] ?? BASE[`shares.stranger.token.${t}`]) !== void 0 ? say2(`shares.stranger.token.${t}`) : t
-            ).join(", ")
+            items: markedList(
+              sharing.stranger_safe.map(
+                (t, i) => (words[`shares.stranger.token.${t}`] ?? BASE[`shares.stranger.token.${t}`]) !== void 0 ? say2(
+                  `shares.stranger.token.${t}`,
+                  {},
+                  `input:/sharing/stranger_safe/${i}`
+                ) : inputText(`/sharing/stranger_safe/${i}`, t)
+              ),
+              ", "
+            )
           }) : say2("shares.stranger.none")
         );
       const unstated = [];
@@ -42558,10 +42857,17 @@ ${pad.repeat(depth)}`;
         lines.push(
           sharing.witnesses.length > 0 ? withMentions(
             say2("shares.witnesses", {
-              witnesses: sharing.witnesses.map(() => WITNESS_MARK).join(", ")
+              witnesses: markedList(
+                sharing.witnesses.map(() => WITNESS_MARK),
+                ", "
+              )
             }),
             sharing.witnesses.map(
-              (w, i) => witnessMention(w, sharing.own_witnesses?.includes(i) === true)
+              (w, i) => witnessMention(
+                w,
+                sharing.own_witnesses?.includes(i) === true,
+                `/sharing/witnesses/${i}`
+              )
             )
           ) : say2("shares.witnesses.none")
         );
@@ -42572,7 +42878,10 @@ ${pad.repeat(depth)}`;
           unstated.length === 1 ? say2("shares.unstated.one", {
             item: say2(`shares.unstated.${unstated[0]}`)
           }) : say2("shares.unstated", {
-            items: unstated.map((k) => say2(`shares.unstated.${k}`)).join("; ")
+            items: markedList(
+              unstated.map((k) => say2(`shares.unstated.${k}`)),
+              "; "
+            )
           })
         );
       shares = el15(
@@ -42611,9 +42920,31 @@ ${pad.repeat(depth)}`;
         (x) => x.second
       )
     };
-    const kSigned = { k: String(signedBoth), n: String(nRows) };
-    const kStamped = { k: String(stamped), n: String(nRows) };
-    const kCounter = { k: String(countersigned), n: String(nRows) };
+    const nShown = inputDerived(
+      drawRows ? "len" : "none",
+      ["/rows"],
+      String(nRows)
+    );
+    const kSigned = {
+      k: inputDerived(
+        "slotpass:both_sides_signed",
+        ["/rows", "/checks"],
+        String(signedBoth)
+      ),
+      n: nShown
+    };
+    const kStamped = {
+      k: inputDerived("slotpass:witness", ["/rows"], String(stamped)),
+      n: nShown
+    };
+    const kCounter = {
+      k: inputDerived(
+        "slotpass:second_signature",
+        ["/rows"],
+        String(countersigned)
+      ),
+      n: nShown
+    };
     const trustRows = [
       ...drawRows ? [
         [
@@ -42651,9 +42982,14 @@ ${pad.repeat(depth)}`;
       const rowState = w.state === "failed" ? "failed" : chainState;
       const line = [
         `${say2(`trust.state.${rowState}`)}: `,
-        plural2("chain.line", chain.entries, { at: minuteOf(chain.sealed) }),
+        plural2(
+          "chain.line",
+          chain.entries,
+          { at: minuteOf(chain.sealed) },
+          inputText("/chain/entries", String(chain.entries))
+        ),
         ...w.state === "passed" && w.by !== void 0 ? withMentions(say2("chain.by", { by: WITNESS_MARK }), [
-          witnessMention(w.by, w.own)
+          witnessMention(w.by, w.own, "/chain/witness/by")
         ]) : [],
         ...w.state === "failed" ? [say2("chain.witness.failed")] : []
       ];
@@ -42670,7 +43006,7 @@ ${pad.repeat(depth)}`;
       tiles = el15(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
-        tile2("deals", String(nRows), say2("tile.deals")),
+        tile2("deals", nShown, say2("tile.deals")),
         tile2("witnessed", say2("tile.fraction", kStamped), say2("tile.witnessed")),
         tile2(
           "countersigned",
@@ -42701,14 +43037,16 @@ ${pad.repeat(depth)}`;
         el15(
           "li",
           { class: "cvh-pill", "data-state": st },
-          say2(`trust.pill.${st}`, { n: String(n) })
+          say2(`trust.pill.${st}`, {
+            n: inputDerived("pillrows", [""], String(n))
+          })
         )
       ];
     });
     const records = [
-      ...node2 !== void 0 ? [proof("proof.node", node2)] : [],
-      ...chain ? [proof("proof.checkpoint", chain.anchor)] : [],
-      ...shown2.map((x) => proof("proof.record", x.record))
+      ...node2 !== void 0 ? [proof("proof.node", node2, "/holder/node")] : [],
+      ...chain ? [proof("proof.checkpoint", chain.anchor, "/chain/anchor")] : [],
+      ...shown2.map((x) => proof("proof.record", x.record, `${x.at}/record`))
     ];
     const trust = trustRows.length === 0 && records.length === 0 ? null : el15(
       "section",
@@ -42760,20 +43098,26 @@ ${pad.repeat(depth)}`;
       checks.some((c) => c.status === "pass" || c.status === "fail") ? el15(
         "p",
         { class: "cvh-note" },
-        drawnWhere === "page" ? say2("checked.where.page", { by: checkedBy }) : say2("checked.where.builder", {
+        drawnWhere === "page" ? say2("checked.where.page", {
+          by: inputText("/checked/by", checkedBy)
+        }) : say2("checked.where.builder", {
           at: minuteOf(built),
-          by: checkedBy
+          by: inputText("/checked/by", checkedBy)
         })
       ) : null,
       outcome === "refused" && refusedReason !== void 0 ? el15(
         "p",
         { class: "cvh-note", "data-history": "refused-reason" },
-        say2("hero.refused.reason", { reason: refusedReason })
+        say2("hero.refused.reason", {
+          reason: inputText("/outcome/reason", refusedReason)
+        })
       ) : null,
       directory !== void 0 ? el15(
         "p",
         { class: "cvh-note", "data-history": "directory" },
-        say2("seal.directory", { directory })
+        say2("seal.directory", {
+          directory: inputText("/signer_directory", directory)
+        })
       ) : null,
       ...records
     );
@@ -42856,7 +43200,10 @@ ${pad.repeat(depth)}`;
     });
     for (const t of times) {
       const at = Date.parse(t.getAttribute("datetime") ?? "");
-      if (!Number.isNaN(at)) t.textContent = fmt6.format(new Date(at));
+      if (Number.isNaN(at)) continue;
+      (t.querySelector("data[data-src]") ?? t).textContent = fmt6.format(
+        new Date(at)
+      );
     }
     const note = container.querySelector('[data-history="times"]');
     const words = isObj8(overlay) && isObj8(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
