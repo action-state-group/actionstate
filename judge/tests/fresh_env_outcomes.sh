@@ -26,7 +26,9 @@
 #   SKILLS_REPO  this repository to clone (default: its GitHub URL); a local path works
 #   SKILLS_REF   branch or commit of it to test (default: main)
 #   CAPSULECTL_VERSION  the capsule-cli release and the evidencebook release capsulectl/<version>
-#                (capsulectl and its capsulectl-book plugin; default: v0.1.0-rc52). Needs gh signed in.
+#                (capsulectl and its capsulectl-book plugin). Default: the latest release that both repositories have
+#                published, asked of GitHub when the run starts (scripts/latest_release.sh). Set it only to hold an
+#                older release on purpose; the run then says so. Needs gh signed in.
 #   CASES        how many tau2 airline tasks to put in the book (default: 50, the
 #                full trial-0 set of the claude-3-7-sonnet results file)
 #   AIRLINE_CASES how many of them the airline-support-outcomes phase judges
@@ -40,7 +42,7 @@ set -euo pipefail
 
 SKILLS_REPO=${SKILLS_REPO:-https://github.com/action-state-group/evidencebook-skills.git}
 SKILLS_REF=${SKILLS_REF:-main}
-CAPSULECTL_VERSION=${CAPSULECTL_VERSION:-v0.1.0-rc52}
+CAPSULECTL_VERSION=${CAPSULECTL_VERSION:-}
 CASES=${CASES:-50}
 AIRLINE_CASES=${AIRLINE_CASES:-12}
 CRITERIA=9
@@ -64,6 +66,19 @@ step "fresh clones"
 git clone --quiet "$SKILLS_REPO" "$work/skills"
 git -C "$work/skills" checkout --quiet "$SKILLS_REF"
 printf 'skills  %s @ %s\n' "$SKILLS_REPO" "$(git -C "$work/skills" rev-parse HEAD)"
+
+step "which capsulectl release"
+if [[ -n "$CAPSULECTL_VERSION" ]]; then
+  printf 'capsulectl %s: held by CAPSULECTL_VERSION, not resolved (the latest is not asked)\n' "$CAPSULECTL_VERSION" | tee "$work/resolved.txt"
+else
+  # The rule is scripts/latest_release.sh's: the newest release both repositories have published; a lookup that fails
+  # stops the run, and no older release is picked (evidencebook-skills#515).
+  latest_fail() { fail "$*"; }
+  . "$work/skills/scripts/latest_release.sh"
+  resolve_latest_capsulectl
+  printf 'capsulectl %s (latest published; capsule-cli %s, evidencebook %s)\n' "$CAPSULECTL_VERSION" "$CAPSULE_CLI_COMMIT" "$EVIDENCEBOOK_COMMIT" \
+    | tee "$work/resolved.txt"
+fi
 
 step "fetch capsulectl and the capsulectl-book plugin $CAPSULECTL_VERSION (released binaries, checked against SHA256SUMS)"
 case "$(uname -s)-$(uname -m)" in
@@ -115,7 +130,7 @@ for request in $(ls "$work/requests"/task-*.json | sort | head -n "$CASES"); do
 done
 "$work/bin/bookfixture" seed --store "$work/store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
   --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" "$work/cases"/*.json
-# capsulectl-book rc52: store init makes a new store a windowed shelf, so the seeded book log comes first.
+# store init makes a new store a windowed shelf, so the seeded book log comes first.
 "$ctl" store init --profile tau2
 listed=$("$ctl" cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length')
 [[ "$listed" -eq "$CASES" ]] || fail "capsulectl lists $listed cases, not $CASES: the seeded records do not match what capsulectl writes"

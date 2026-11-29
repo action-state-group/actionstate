@@ -9,7 +9,8 @@
 //     published capsule; if the two ever drift, `capsulectl cll list` stops
 //     showing the seeded cases and the test fails. The book is a single JSONL
 //     book (book/log.jsonl) on the library versions of capsulectl-book
-//     v0.1.0-rc52 (go.mod). It must be seeded before `capsulectl store init`,
+//     that go.mod names (a library manifest, so a release of capsulectl does not
+//     move it). It must be seeded before `capsulectl store init`,
 //     which makes a new store a windowed shelf (book/shelf.db) that this
 //     fixture does not write.
 //   - aac-verify: check an Evidence Bundle with the neutral

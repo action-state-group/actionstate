@@ -30,7 +30,7 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
     for name in ("CAPSULECTL_VERSION", "CAPSULE_ENGINE_TAG", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
         assert re.search(rf'^{name}=""$', SETUP, re.M), f"setup.sh fixes {name}"
     assert not re.search(r"\b[0-9a-f]{40}\b", SETUP), "setup.sh holds a commit"
-    assert "resolve_latest_release" in SETUP and "semver_tags" in SETUP
+    assert "resolve_latest_release" in SETUP and "scripts/latest_release.sh" in SETUP
     assert "not pinned here" in HEADER and "latest published capsulectl release" in HEADER
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
 

@@ -18,9 +18,13 @@ obligations a single conversation can show).
 4. [A report with no judge](#4-a-report-with-no-judge)
 
 Dates in the sample outputs come from the run that produced them; yours will differ.
-Every command on this page was run top to bottom on macOS (arm64) against
-capsulectl and its book plugin `v0.1.0-rc31` (GitHub releases, checksums
-verified) and the `main` of this repository at the commit this page landed on.
+Nothing on this page is pinned to a version. The first command asks GitHub for
+the latest capsulectl release (the newest one that both capsule-cli and
+evidencebook have published), and the page uses `main` of this repository,
+which has no release of its own. Every command was last run top to bottom
+on macOS (arm64) against the release named in the status line below.
+
+Status (last run by hand, evidencebook-skills#515): 2026-11-29, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Install
 
@@ -36,12 +40,31 @@ lose your login:
 
 ```sh
 umask 022 && mkdir quickstart && cd quickstart && mkdir bin book-dl
-V=v0.1.0-rc31; P=darwin-arm64
-gh release download $V --repo action-state-group/capsule-cli -p "capsulectl-$V-$P" -p SHA256SUMS
-grep "capsulectl-$V-$P" SHA256SUMS | shasum -a 256 -c
-gh release download capsulectl/$V --repo action-state-group/evidencebook -p "capsulectl-book-$V-$P" -p SHA256SUMS -D book-dl
-(cd book-dl && grep "capsulectl-book-$V-$P" SHA256SUMS | shasum -a 256 -c)
+V=$(
+  tags=$(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*') \
+    || { echo "could not list evidencebook's capsulectl tags" >&2; exit 1; }
+  for t in $(printf '%s\n' "$tags" | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
+    a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS") \
+      || { echo "could not ask GitHub about evidencebook capsulectl/$t" >&2; exit 1; }
+    [ "$a" = 404 ] && continue
+    [ "$a" = 200 ] || { echo "GitHub answered $a about evidencebook capsulectl/$t" >&2; exit 1; }
+    b=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS") \
+      || { echo "could not ask GitHub about capsule-cli $t" >&2; exit 1; }
+    [ "$b" = 404 ] && continue
+    [ "$b" = 200 ] || { echo "GitHub answered $b about capsule-cli $t" >&2; exit 1; }
+    echo "$t"; exit 0
+  done
+  echo "no release that both capsule-cli and evidencebook have published was found" >&2
+)
+[ -n "$V" ] || echo "Stop: could not find a capsulectl release that both capsule-cli and evidencebook have published (any line above says why)." >&2
+[ -n "$V" ] && P=darwin-arm64 && echo "capsulectl $V" \
+  && gh release download "$V" --repo action-state-group/capsule-cli -p "capsulectl-$V-$P" -p SHA256SUMS \
+  && grep "capsulectl-$V-$P" SHA256SUMS | shasum -a 256 -c \
+  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p "capsulectl-book-$V-$P" -p SHA256SUMS -D book-dl \
+  && (cd book-dl && grep "capsulectl-book-$V-$P" SHA256SUMS | shasum -a 256 -c)
 ```
+
+If GitHub cannot be asked, or has no release that both repositories published, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 
 capsulectl keeps its profiles under `$XDG_CONFIG_HOME/capsule` (by default
 `~/.config/capsule`) and its plugins under `$HOME/.local/lib/capsulectl`,
@@ -68,8 +91,8 @@ capsulectl plugin install bin/capsulectl-book | jq -r .version_check
 ```
 
 ```
-capsulectl v0.1.0-rc31 (commit e736e45db4e035b31f6b449307baf88a82b869c9)
-matches capsulectl v0.1.0-rc31
+capsulectl <the version V printed> (commit <its commit>)
+matches capsulectl <the version V printed>
 ```
 
 Get the packs and scripts, and a Python environment with the packages they use:
@@ -98,6 +121,9 @@ capsulectl store init --profile airline
 ```
 {"log_id":"airline-support","spec_version":"capsule-cli-result/v1","status":"initialized","voice":"silent"}
 ```
+
+Before that line, on stderr, capsulectl says the book's window
+(`window: month (calendar months, UTC), closes 7 days after it ends, fixed for this store`).
 
 ## 2. Logs into a book
 

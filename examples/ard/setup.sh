@@ -138,48 +138,18 @@ prerequisites() {
 }
 
 # ---- Step 1b: which releases (everyone but --main) -------------------------------------------------------------------
-# release_status <repository> <tag>: 0 when that release is published (its SHA256SUMS answers 200), 1 when GitHub says it is
-# not (404), 2 for anything else (no network, a server error): a failed probe never reads as "not published".
-release_status() {
-  local code
-  code=$(curl -sSIL -o /dev/null -w '%{http_code}' "$ORG/$1/releases/download/$2/SHA256SUMS" 2>/dev/null) || return 2
-  case $code in 200) return 0 ;; 404) return 1 ;; *) return 2 ;; esac
-}
-tag_commit() {  # tag_commit <repository> <tag>: the commit the tag names (the peeled one for an annotated tag)
-  local c
-  c=$(git ls-remote "$ORG/$1" "refs/tags/$2" "refs/tags/$2^{}" | awk 'END { print $1 }')
-  [ -n "$c" ] || return 1
-  printf '%s\n' "$c"
-}
-semver_tags() {  # semver_tags <repository> <tag prefix>: its vX.Y.Z tags under the prefix, newest first (no pre-releases)
-  git ls-remote --tags "$ORG/$1" "refs/tags/$2v*" | awk '{ print $2 }' | sed -n "s#^refs/tags/$2\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r
-}
-# The newest version that both capsule-cli and evidencebook have published (one release gives both the same number; a probe
-# that fails for any reason but 404 stops the set-up, it never selects an older one),
-# and capsule-engine's newest go/ tag; their commits are what the checkouts and the binaries are checked against. A
-# repository that has nothing to give stops the set-up naming it. The version is the newest both have published, which can be
-# older than a tag only one of them has so far; nothing else falls back to an older release.
+# The rule (newest capsulectl that both capsule-cli and evidencebook have published, a failed lookup stops, nothing falls
+# back to an older release) is scripts/latest_release.sh's, shared with tests/fresh_env*.sh (evidencebook-skills#515). It
+# is sourced here, from the checkout this copy of the script runs in (step 2 moved it already), so a copy fetched by curl
+# never reads it before the hand-over.
+latest_fail() { stop "$@"; }
 resolve_latest_release() {
-  local v t st
-  DOING="finding the latest capsulectl release"
-  for v in $(semver_tags evidencebook capsulectl/); do
-    st=0; release_status evidencebook "capsulectl/$v" || st=$?
-    [ "$st" != 2 ] || stop "could not ask GitHub whether evidencebook capsulectl/$v is published. Check the network, then run this again."
-    [ "$st" = 0 ] || continue
-    st=0; release_status capsule-cli "$v" || st=$?
-    [ "$st" != 2 ] || stop "could not ask GitHub whether capsule-cli $v is published. Check the network, then run this again."
-    if [ "$st" = 0 ]; then CAPSULECTL_VERSION=$v; break; fi
-  done
-  [ -n "$CAPSULECTL_VERSION" ] \
-    || stop "found no capsulectl release that both capsule-cli and evidencebook have published. Check the network, then run this again."
-  t=$(semver_tags capsule-engine go/ | head -1) || t=""
-  [ -n "$t" ] || stop "capsule-engine has no go/vX.Y.Z tag to build."
-  CAPSULE_ENGINE_TAG=go/$t
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/scripts/latest_release.sh"
+  resolve_latest_capsulectl
+  resolve_latest_engine
   CORE_V=$CAPSULECTL_VERSION
   PLUGIN_V=$CORE_V
-  CAPSULE_CLI_COMMIT=$(tag_commit capsule-cli "$CORE_V") || stop "capsule-cli has no tag $CORE_V."
-  EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CORE_V") || stop "evidencebook has no tag capsulectl/$CORE_V."
-  CAPSULE_ENGINE_COMMIT=$(tag_commit capsule-engine "$CAPSULE_ENGINE_TAG") || stop "capsule-engine has no tag $CAPSULE_ENGINE_TAG."
   say "  Latest published: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine $CAPSULE_ENGINE_TAG (${CAPSULE_ENGINE_COMMIT:0:7})."
 }
 
