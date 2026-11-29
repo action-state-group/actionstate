@@ -8,7 +8,6 @@ import {
 import type { ClaimReason } from "./claim-reasons.js";
 import type { Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
-import { leadWithProvenance, renderCheckYourself } from "./report-front.js";
 import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
 import {
   assuranceRow,
@@ -20,7 +19,13 @@ import {
   type Tone,
 } from "./report-levels.js";
 import { tagSource } from "./report-legend.js";
-import { provenanceLines, renderProvenance } from "./report-provenance.js";
+import { provenanceLines } from "./report-provenance.js";
+import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
+import {
+  renderTrustSection,
+  trustChecks,
+  type TrustOptions,
+} from "./report-trust.js";
 
 /**
  * The `generic` grouping of the contract-report module (contract-report.ts):
@@ -455,8 +460,13 @@ function claimItem(
   const head = el("span", "");
   const id = tagSource(el("code", "cid", claim.id), "producer");
   head.append(id, " ", verdictPill(shownVerdict(claim), w));
+  // The claim's proofs sit in the row's own body, not behind a second toggle
+  // of their own: a row opens one level (#556, V2).
+  const claimBox = el("div", "claim");
+  claimBox.append(el("div", "claim-head", ""), claimProofs(claim, w));
+  claimBox.firstElementChild!.append(head);
   item.append(
-    levelToggle(2, head, () => claimProofs(claim, w), { className: "claim" }),
+    claimBox,
     ...reasonLines(claim, w, reasons),
     ...(receipts === undefined ? [] : receiptLine(claim, w, receipts)),
   );
@@ -624,6 +634,7 @@ export async function drawGeneric(
   tierOf?: TierOf,
   reasons?: ReasonsOf,
   given?: ReceiptsInput,
+  trust?: TrustOptions,
 ): Promise<void> {
   const receipts: DrawnReceipts | undefined =
     given === undefined
@@ -705,14 +716,24 @@ export async function drawGeneric(
     tagSource(el("p", "rnote", w.t("generic.producer.note")), "core"),
   );
   levels.L1.append(section);
-  leadWithProvenance(
-    levels.L1,
-    section,
-    renderProvenance(
-      await provenanceLines(result.records, result.claims, bundle, verified, w),
+  renderHumanChecks(levels.L1, calibrationOf(result), w);
+  levels.L1.append(
+    renderTrustSection(
+      trustChecks(
+        await provenanceLines(
+          result.records,
+          result.claims,
+          bundle,
+          verified,
+          w,
+        ),
+        verified,
+        w,
+      ),
+      bundle,
+      w,
+      trust,
+      result.claims,
     ),
   );
-
-  // L2, module detail after the core's verification section.
-  levels.L2.append(renderCheckYourself(bundle, w));
 }

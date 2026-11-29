@@ -118,6 +118,13 @@ const REQUIRES: Record<string, readonly string[]> = Object.fromEntries([
     ),
   ]),
 ]);
+// The contract report (#556, step C): a trust section, rows that open one level.
+for (const name of [
+  "contract report / result-generic",
+  "contract report / result-generic, unsigned",
+  "contract report / result-generic-claim-not-carried",
+])
+  REQUIRES[name] = ["V2", "V5"];
 
 /**
  * Per page that is a shared copy, strings its bytes must not carry, each
@@ -137,37 +144,17 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 };
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
-/**
- * The contract report's request rows open each claim inside the row (two
- * levels in a row; V2 allows one). The C step of #556 (contract report)
- * removes these entries.
- */
-const NESTED_CLAIMS: Record<string, readonly string[]> = {
-  "contract report / result-generic": [
-    "claim-1 met",
-    "claim-2 not met",
-    "claim-3 could not be decided",
-  ],
-  "contract report / result-generic, unsigned": [
-    "claim-1 met",
-    "claim-2 not met",
-    "claim-3 could not be decided",
-  ],
-  "contract report / result-generic-claim-not-carried": [
-    "claim-1 met",
-    "claim-2 not met",
-  ],
-};
-
 /** What today's pages break, per page and violation id (one entry per occurrence). */
 const KNOWN: { page: string; violation: string; issue: string }[] = [
-  ...Object.entries(NESTED_CLAIMS).flatMap(([page, claims]) =>
-    claims.map((c) => ({
-      page,
-      violation: `V2:row details at level 2 (${c})`,
-      issue: ISSUE,
-    })),
-  ),
+  // The EU AI Act report's rows print each session's and test's record digest
+  // (ids in monospace) above the trust section; #556 says hashes only in the
+  // trust section (V5). Moving the rows' identity display below it is the EU
+  // rows' own change, filed as #594.
+  {
+    page: "contract report / eu-groups",
+    violation: 'V5:hex run "e3703a0738af25d08b66" above the trust section',
+    issue: ISSUE,
+  },
 ];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */

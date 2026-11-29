@@ -11,6 +11,12 @@ here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- The contract report (Outcomes, EU AI Act, generic and My Rules, one template with the mode as its wording pack) closes with one section, "How you can trust this report" (#556, step C): summary pills, then one row per check (records and signatures, the witness, the judge, check it yourself), each in exactly one of `✓ passed`, `◐ reported, not checked here`, `○ not checked here` and `✗ failed`, the pills and the rows read from one list, and a closing line that says what the report proves and what it does not. The records row is passed only when this page's strict verifier ran and passed it. The closing line claims a check only when the host gives `trust.checkedAt` (a page drawn without a script claims none); a private copy prints the reader's zone, a shared copy UTC (`trust.copy`). Replaces the folded "Judged by / Witnessed by / Verified by" block that opened L1 and the L2 "Check this report yourself" card. The core strip stays first and untouched. The closing line and the "Records and signatures" row words are for Sherlock2's review.
+- The contract report follows the structure checks of #556 (V2, V5): a withheld claim's row says only "Withheld by the holder" and the digests it cites move to the trust section's "Check it yourself" row, the one place a hash is printed; the generic report's claims no longer open a second toggle inside their row (a row opens one level). The trust rows carry the markup the checks read (`data-trust-row`, `data-state`, `data-by`). The EU AI Act report still prints record digests in its rows above the trust section (V5, listed as known in `page-structure-checks-browser.test.ts`).
+- Judge calibration is a section of the report under every mode, above the trust section (it was the Outcomes report's L2 "Human spot checks"). Its words move from `lines.hc.*` to the shared `front.cal.*`. The three default wording packs' digests change.
+
 ### Added
 
 - Go: `go/historyselection` carries the sent-History page (`capsuleviewer.history-selection/v0`) with `Module()` and `Styles()`, as `go/receipt` does for receipts, so a Go program draws the page for an `x-history-selection/v0` bundle with no second copy of its script or words. `go/pageruntime` is rebuilt to include the module. (#576; `docs/design/one-viewer.md` section 3, row 9b)

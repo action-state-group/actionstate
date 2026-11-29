@@ -84,49 +84,50 @@ const CARDS = [
 
 function block(root: HTMLElement, page: string): HTMLElement {
   const found = root.querySelector<HTMLElement>(
-    `${page} [data-section="provenance"]`,
+    `${page} [data-section="trust"]`,
   );
   expect(found).not.toBeNull();
   return found!;
 }
 const line = (b: HTMLElement, key: string): HTMLElement =>
-  b.querySelector<HTMLElement>(`dd[data-prov="${key}"]`)!;
+  b.querySelector<HTMLElement>(`[data-prov="${key}"]`)!;
 
 // ---------------------------------------------------------------------------
 // On the front of both cards, at summary level
 // ---------------------------------------------------------------------------
 
 for (const { card, file, page } of CARDS) {
-  it(`${card} card: the block opens L1 as one folded line, with the three lines in order inside`, async () => {
+  it(`${card} card: the trust section closes L1 with one row per check, the three provenance lines inside`, async () => {
     const { bundle } = await sealEvidenceBundle(fixture(file));
     const root = await render(bundle);
     const b = block(root, page);
-    // One level-1 toggle: a few words per line, the whole lines inside.
-    expect(b.tagName).toBe("DETAILS");
-    expect(b.dataset.level).toBe("1");
-    expect(b.parentElement!.closest("details")).toBeNull();
-    expect(b.querySelectorAll("details")).toHaveLength(0);
-    expect(b.querySelector(":scope > summary")!.textContent).toMatch(
-      /^[^·]+ · [^·]+ · [^·]+$/u,
-    );
-    expect([...b.querySelectorAll("dt")].map((d) => d.textContent)).toEqual([
-      "Judged by",
-      "Witnessed by",
-      "Verified by",
-    ]);
-    // It opens L1, above the rows, never in L0: nothing above the fold
+    // A section of one-level toggles, one per check: records, witness, judge.
+    expect(b.tagName).toBe("SECTION");
+    expect(
+      [...b.querySelectorAll(":scope .trust-rows > details")].map(
+        (d) =>
+          (d as HTMLElement).dataset.trustRow ??
+          (d as HTMLElement).dataset.trustExtra,
+      ),
+    ).toEqual(["producer-signatures", "witness-receipts", "judge", "yourself"]);
+    expect(b.querySelectorAll("details details")).toHaveLength(0);
+    // The three provenance lines are inside their rows, in the module's words.
+    expect(
+      [...b.querySelectorAll("[data-prov]")].map(
+        (d) => (d as HTMLElement).dataset.prov,
+      ),
+    ).toEqual(["verifier", "witness", "judge"]);
+    // It closes L1, below the rows, never in L0: nothing above the fold
     // summarizes assurance (evidence-result-v0 section 3).
     const level = b.closest<HTMLElement>("[data-page]")!;
     expect(level.dataset.level).toBe("L1");
-    const first = [...level.children].find((c) => c.tagName !== "STYLE")!;
-    expect(first.contains(b)).toBe(true);
     expect(
-      root.querySelector('[data-level="L0"] [data-section="provenance"]'),
+      root.querySelector('[data-level="L0"] [data-section="trust"]'),
     ).toBeNull();
     expect(b.textContent).not.toMatch(/customer/iu);
   });
 
-  it(`${card} card: a mock judge is a mark first in the core strip, said once; the provenance row opens the rows' card`, async () => {
+  it(`${card} card: a mock judge is a mark first in the core strip, said once; the judge row says it again`, async () => {
     const source = fixture(file);
     const mockPin = { ...PIN, model_id: "jev-1.13.0 (mock backend)" };
     const digest = await pinDigest(mockPin);
@@ -152,21 +153,12 @@ for (const { card, file, page } of CARDS) {
     expect(strip.parentElement!.dataset.region).toBe("L0");
     expect(strip.parentElement!.firstElementChild).toBe(strip);
     expect(mark.previousElementSibling!.tagName).toBe("STYLE");
-    // The folded line does not say it again; the opened line still does.
+    // The row's state never says "mock"; the opened line still does.
     const b = block(root, page);
-    const brief = b.querySelector(":scope > summary")!.textContent!;
-    expect(brief).not.toMatch(/mock/iu);
-    expect(brief).toMatch(/^[^·]+ · [^·]+$/u);
+    expect(
+      b.querySelector('[data-trust-row="judge"] summary')!.textContent,
+    ).not.toMatch(/mock/iu);
     expect(line(b, "judge").textContent).toContain("mock backend");
-    // The provenance row is the first row of the section that holds the
-    // report's rows, not a card of its own.
-    const row = b.closest<HTMLElement>(".prov-row")!;
-    expect(row).not.toBeNull();
-    const section = row.parentElement!;
-    expect(section.tagName).toBe("SECTION");
-    expect(section.firstElementChild).toBe(row);
-    expect(section.querySelector("table")).not.toBeNull();
-    expect(root.querySelector(".front-card > .prov-row")).toBeNull();
   });
 
   it(`${card} card: judge present: the model the reports state, pinned, with its short pin and count`, async () => {

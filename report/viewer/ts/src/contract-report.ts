@@ -25,6 +25,7 @@ import {
   type TierOf,
 } from "./evidence-contract.js";
 import { applyDepth, type ReportLevels } from "./report-front.js";
+import type { TrustOptions } from "./report-trust.js";
 
 /**
  * The contract-report module: one view for every report that is an Evidence
@@ -284,6 +285,7 @@ export async function renderContractReport(
   wording?: WordingPackInput,
   contract?: CheckedContract,
   receipts?: ReceiptsInput,
+  trust?: TrustOptions,
 ): Promise<void> {
   const tierOf = tierReader(result, contract);
   const w = await contractReportWords(input.grouping, wording, {
@@ -414,7 +416,16 @@ export async function renderContractReport(
     levels.L0.append(note);
   }
   if (input.grouping === "lines")
-    await drawLines(levels, result, input.options, bundle, verified, w, tierOf);
+    await drawLines(
+      levels,
+      result,
+      input.options,
+      bundle,
+      verified,
+      w,
+      tierOf,
+      trust,
+    );
   else if (input.grouping === "groups")
     await drawGroups(
       levels,
@@ -424,6 +435,7 @@ export async function renderContractReport(
       verified,
       w,
       tierOf,
+      trust,
     );
   else
     await drawGeneric(
@@ -437,6 +449,7 @@ export async function renderContractReport(
       // citing one contract (the Words gate); the reason itself shows always.
       input.reasons,
       receipts,
+      trust,
     );
   regions.L0.append(levels.L0);
   regions.L1.append(levels.L1);

@@ -340,13 +340,10 @@ export const KNOWN: Record<string, string> = {
   "H1 card-yours-v1|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H1 History)",
   // #556 step 6 (C report)
-  "C result-generic|393|V1-offscreen:headline": "#556 step 6 (C report)",
-  "C result-generic-claim-not-carried|393|V1-offscreen:headline":
-    "#556 step 6 (C report)",
-  "C eu-groups|393|V1-offscreen:headline": "#556 step 6 (C report)",
+  // The 50-conversation report lists every conversation under its rules:
+  // opening every toggle is more than 15 phone screens however the report
+  // is laid out; the cut is the report's own paging, not the trust section.
   "C outcome report (50 conversations)|393|V4-screens:open":
-    "#556 step 6 (C report)",
-  "C outcome report (50 conversations)|393|V1-offscreen:headline":
     "#556 step 6 (C report)",
   "H1 card-yours-sample|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H1 History)",

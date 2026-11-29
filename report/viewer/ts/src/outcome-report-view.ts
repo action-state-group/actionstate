@@ -40,12 +40,14 @@ import {
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
-import { provenanceLines, renderProvenance } from "./report-provenance.js";
+import { provenanceLines } from "./report-provenance.js";
+import { expandableRow } from "./report-front.js";
+import { renderHumanChecks } from "./report-calibration.js";
 import {
-  expandableRow,
-  leadWithProvenance,
-  renderCheckYourself,
-} from "./report-front.js";
+  renderTrustSection,
+  trustChecks,
+  type TrustOptions,
+} from "./report-trust.js";
 import { spotCheckToggle } from "./spot-check.js";
 import {
   readSubjectHistory,
@@ -2111,91 +2113,6 @@ function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
 }
 
 // ---------------------------------------------------------------------------
-// Human spot checks
-// ---------------------------------------------------------------------------
-
-function renderHumanChecks(
-  host: HTMLElement,
-  calibration: readonly CalibrationReading[],
-  w: Words,
-): void {
-  const section = el("section", "sec");
-  section.dataset.section = "human-checks";
-  section.append(el("h2", "", w.t("lines.hc.h")));
-  section.append(el("p", "lede", w.t("lines.hc.lede")));
-  if (calibration.length === 0) {
-    section.append(el("p", "", w.t("lines.hc.none")));
-    host.append(section);
-    return;
-  }
-  // One table per calibration claim, one row per clause the summary tallies.
-  // Every figure is k of n as the record states it; no rate is computed. A
-  // summary the reader did not read draws no counts and says why.
-  for (const reading of calibration) {
-    if (reading.state !== "read") {
-      const note = el(
-        "p",
-        "",
-        w.t(
-          reading.state === "ambiguous"
-            ? "lines.hc.ambiguous"
-            : "lines.hc.not-matching",
-        ),
-      );
-      note.dataset.calibration = reading.state;
-      section.append(note);
-      continue;
-    }
-    const table = document.createElement("table");
-    table.className = "hct";
-    table.dataset.calibration = "read";
-    table.dataset.clauses = String(reading.clauses.length);
-    const thead = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    headRow.append(
-      element("th", w.t("lines.hc.col.clause")),
-      el("th", "n", w.t("lines.hc.col.agreed")),
-      el("th", "n", w.t("lines.hc.col.drift")),
-      element("th", w.t("lines.hc.col.recount")),
-    );
-    thead.append(headRow);
-    table.append(thead);
-    const tbody = document.createElement("tbody");
-    for (const clause of reading.clauses) {
-      const tr = document.createElement("tr");
-      tr.dataset.clause = clause.clauseRef;
-      tr.dataset.k = String(clause.agreement.k);
-      tr.dataset.n = String(clause.agreement.n);
-      tr.dataset.agreementCheck = clause.agreementCheck;
-      tr.append(
-        el("td", "", clause.clauseRef),
-        el(
-          "td",
-          "n",
-          w.t("lines.hc.agreed", {
-            k: String(clause.agreement.k),
-            n: String(clause.agreement.n),
-          }),
-        ),
-        el(
-          "td",
-          "n",
-          w.t("lines.hc.drift", {
-            k: String(clause.drift.k),
-            n: String(clause.drift.n),
-          }),
-        ),
-        el("td", "", w.t(`lines.hc.recount.${clause.agreementCheck}`)),
-      );
-      tbody.append(tr);
-    }
-    table.append(tbody);
-    section.append(table);
-  }
-  host.append(section);
-}
-
-// ---------------------------------------------------------------------------
 // The terms
 // ---------------------------------------------------------------------------
 
@@ -2654,6 +2571,7 @@ export async function drawLines(
   verified: BundleVerificationResult,
   w: Words,
   tierOf?: TierOf,
+  trust?: TrustOptions,
 ): Promise<void> {
   const built = buildOutcomeReportModel(result, options);
   const model: LinesModel =
@@ -2698,18 +2616,23 @@ export async function drawLines(
   // L1, why: rule by rule, led by who judged, who witnessed, what verified.
   renderRules(levels.L1, model, runInfo, result, w);
   renderNotYetInForce(levels.L1, model, w);
-  leadWithProvenance(
-    levels.L1,
-    levels.L1.querySelector('[data-section="rules"]'),
-    renderProvenance(
-      await provenanceLines(result.records, claims, bundle, verified, w),
+  renderHumanChecks(levels.L1, model.calibration, w);
+  levels.L1.append(
+    renderTrustSection(
+      trustChecks(
+        await provenanceLines(result.records, claims, bundle, verified, w),
+        verified,
+        w,
+      ),
+      bundle,
+      w,
+      trust,
+      claims,
     ),
   );
 
   // L2, module detail after the core's verification section.
-  levels.L2.append(renderCheckYourself(bundle, w));
   renderCalendar(levels.L2, model, w);
-  renderHumanChecks(levels.L2, model.calibration, w);
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
 }

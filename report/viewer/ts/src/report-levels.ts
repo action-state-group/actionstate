@@ -1129,32 +1129,66 @@ export function assuranceRow(
 /**
  * The red mark on a claim sealed WITHHELD (the Terms Pack toggle frame's red
  * tier mark): the holder declined to disclose what the claim rests on. It
- * says only that, with the digests the claim cites. It never states a level
- * or a tier that would open it (nothing in the Result carries one, and a
- * holder's uniform refusal exists so as not to characterize what it
- * withholds), and it is drawn for no other status: an absent or mismatched
- * carrier is a different finding. A claim that failed verification is not
- * marked: its sealed status no longer stands once verification failed.
+ * says only that. The digests the claim cites are not printed in the row:
+ * hashes are drawn only in the trust section (#556, "Commands, keys, hashes,
+ * issue numbers: only in the trust section"), where `withheldCitations`
+ * lists them. It never states a level or a tier that would open it (nothing
+ * in the Result carries one, and a holder's uniform refusal exists so as not
+ * to characterize what it withholds), and it is drawn for no other status: an
+ * absent or mismatched carrier is a different finding. A claim that failed
+ * verification is not marked: its sealed status no longer stands once
+ * verification failed.
  */
 export function withheldMark(
   claim: ResultClaim,
   w: Words,
 ): HTMLElement | undefined {
-  if (claim.presentation.status !== "WITHHELD" || claim.failed)
-    return undefined;
-  const digests = claim.evidence.map((e) => e.digest);
-  const mark = tagSource(
-    el(
-      "span",
-      "wh",
-      digests.length === 0
-        ? w.t("card.mark.withheld")
-        : w.t("card.mark.withheld.cited", { digests: digests.join(", ") }),
-    ),
-    "core",
-  );
+  if (!isWithheld(claim)) return undefined;
+  const mark = tagSource(el("span", "wh", w.t("card.mark.withheld")), "core");
   mark.dataset.mark = "withheld";
   return mark;
+}
+
+function isWithheld(claim: ResultClaim): boolean {
+  return claim.presentation.status === "WITHHELD" && !claim.failed;
+}
+
+/**
+ * The digests each WITHHELD claim cites, one line per claim in the page's
+ * words ("Withheld by the holder · cites ..."), for the trust section: the
+ * row carries the mark, this is where a reader finds what it cites. Undefined
+ * when no claim is withheld.
+ */
+export function withheldCitations(
+  claims: readonly ResultClaim[],
+  w: Words,
+): HTMLElement | undefined {
+  const cited = claims.filter(
+    (claim) => isWithheld(claim) && claim.evidence.length > 0,
+  );
+  if (cited.length === 0) return undefined;
+  const list = el("ul", "wh-cites");
+  for (const claim of cited) {
+    // The claim it belongs to, as the page names it, before its citation.
+    const item = el("li", "");
+    item.dataset.cites = claim.id;
+    item.append(
+      tagSource(el("code", "cid", claim.id), "producer"),
+      " ",
+      tagSource(
+        el(
+          "span",
+          "",
+          w.t("card.mark.withheld.cited", {
+            digests: claim.evidence.map((e) => e.digest).join(", "),
+          }),
+        ),
+        "core",
+      ),
+    );
+    list.append(item);
+  }
+  return list;
 }
 
 /**

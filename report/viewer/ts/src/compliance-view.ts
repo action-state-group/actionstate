@@ -49,12 +49,14 @@ import type {
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { renderLegend } from "./report-legend.js";
-import { provenanceLines, renderProvenance } from "./report-provenance.js";
+import { provenanceLines } from "./report-provenance.js";
+import { expandableRow } from "./report-front.js";
+import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
 import {
-  renderCheckYourself,
-  expandableRow,
-  leadWithProvenance,
-} from "./report-front.js";
+  renderTrustSection,
+  trustChecks,
+  type TrustOptions,
+} from "./report-trust.js";
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 
 /**
@@ -1616,6 +1618,7 @@ export async function drawGroups(
   verified: BundleVerificationResult,
   w: Words,
   tierOf?: TierOf,
+  trust?: TrustOptions,
 ): Promise<void> {
   const model = buildComplianceModel(result, presentation);
   const claims = model.sessions.flatMap((s) =>
@@ -1631,18 +1634,24 @@ export async function drawGroups(
 
   // L1, why: the tests, led by who judged, who witnessed, what verified.
   renderSummary(levels.L1, model, presentation, result, w, tierOf);
-  leadWithProvenance(
-    levels.L1,
-    levels.L1.querySelector('[data-section="summary"]'),
-    renderProvenance(
-      await provenanceLines(result.records, claims, bundle, verified, w),
-    ),
-  );
   renderFindings(levels.L1, model, w);
   renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
+  renderHumanChecks(levels.L1, calibrationOf(result), w);
+  levels.L1.append(
+    renderTrustSection(
+      trustChecks(
+        await provenanceLines(result.records, claims, bundle, verified, w),
+        verified,
+        w,
+      ),
+      bundle,
+      w,
+      trust,
+      claims,
+    ),
+  );
 
   // L2, module detail after the core's verification section.
-  levels.L2.append(renderCheckYourself(bundle, w));
   renderReportProofs(levels.L2, model, bundle, verified, w);
 }
 

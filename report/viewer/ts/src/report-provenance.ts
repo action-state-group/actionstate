@@ -14,7 +14,6 @@ import {
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import { VIEWER_BUILD, type ViewerBuild } from "./viewer-build.js";
 import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
-import { levelToggle } from "./report-levels.js";
 
 /**
  * Who judged, who witnessed, and what verified: one folded line at the top
@@ -819,41 +818,4 @@ export async function provenanceLines(
     witnessLine(bundle, verified, w),
     verifierLine(bundle, VIEWER_BUILD, w),
   ];
-}
-
-/**
- * The block itself: one folded line of a few words per entry, and the full
- * list (pins, versions, checkpoint) inside, at level 1.
- */
-export function renderProvenance(
-  lines: readonly ProvenanceLine[],
-): HTMLElement {
-  const brief = document.createElement("span");
-  brief.className = "prov-brief";
-  brief.textContent = lines
-    .map((line) => line.brief)
-    .filter((text) => text !== "")
-    .join(" · ");
-  const toggle = levelToggle(
-    1,
-    brief,
-    () => {
-      const block = document.createElement("dl");
-      block.className = "prov";
-      for (const line of lines) {
-        const dt = document.createElement("dt");
-        dt.textContent = line.label;
-        const dd = document.createElement("dd");
-        dd.textContent = line.text;
-        dd.dataset.prov = line.key;
-        dd.dataset.state = line.state;
-        if (line.witness !== undefined) dd.dataset.witness = line.witness;
-        block.append(dt, dd);
-      }
-      return block;
-    },
-    { className: "prov-fold", eager: true },
-  );
-  toggle.dataset.section = "provenance";
-  return toggle;
 }

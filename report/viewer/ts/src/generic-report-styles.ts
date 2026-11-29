@@ -24,6 +24,8 @@ export const GENERIC_REPORT_CSS =
 .gr .rname{font-weight:600;color:var(--navy)}
 .gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
 .gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
+.gr .claim{margin:4px 0}
+.gr .claim .pf-b{margin:4px 0 0 22px}
 .gr .rreason,.gr .rflag{font-size:12.5px;border-radius:6px;padding:2px 8px;background:#EEF0F3;color:var(--slate)}
 .gr .rreason{margin:4px 0 6px 22px}
 .gr .rreason[data-tone="warn"],.gr .rflag[data-tone="warn"]{background:var(--bad-l);color:var(--bad);font-weight:700}

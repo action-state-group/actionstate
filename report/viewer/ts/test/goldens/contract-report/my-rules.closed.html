@@ -1,0 +1,180 @@
+<section class="cv-strip" data-core-strip="" data-section="aggregate"><style>
+.cv-strip{--navy:#232F42;--gold:#E8A33D;--gold-l:#FBEFD9;--cream:#F6F2EA;--line:#E3DED3;--slate:#6B7482;--ink:#1F2733;--ok:#2E7D5B;--ok-l:#E3F1EA;--bad:#B5462F;--bad-l:#F8E6E1;--person:#5B4BA0;--person-l:#ECE8F7;--r:14px;position:relative;max-width:1080px;margin:0 auto 16px;padding:14px 16px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cv-strip:before{content:"\25A0";content:"\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
+.cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
+.cv-strip .mockmark{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #F0D7A8;background:var(--gold-l);color:#8A5A0B;border-radius:8px;font-weight:600;font-size:13px;line-height:1.45}
+.cv-strip .agg-line{font-size:14px;margin:0 0 12px}
+.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cv-strip .agg-bucket{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
+.cv-strip .agg-bucket b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
+.cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
+.cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
+.cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+.cv-strip .agg-bucket.met b{color:var(--ok)}
+.cv-strip .agg-bucket.not_met b{color:var(--bad)}
+.cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
+@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
+@media print{.cv-strip{break-inside:avoid}}
+</style><div class="core-id" data-section="core-identity"><p class="agg-note core-kicker" data-src="core" data-core-kicker="">CORE · ec:airline-week:2026-09-14 v1 · generated 2026-09-16T00:00:00Z</p><p class="agg-note core-facts" data-src="core" data-core-facts="">Result 563b…f71a</p></div><p class="agg-line" data-evaluated="3" data-requirements="3" data-excluded="1" data-unknown="0">3 evaluations of 3 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)</p><div class="agg-buckets"><div class="agg-bucket met" data-bucket="met" data-count="1" data-of="3"><b>1</b><div class="agg-cap"><span data-src="pack">Met</span> · <span class="agg-of">of 3 evaluations</span></div></div><div class="agg-bucket not_met" data-bucket="not_met" data-count="1" data-of="3"><b>1</b><div class="agg-cap"><span data-src="pack">Not met</span> · <span class="agg-of">of 3 evaluations</span></div></div><div class="agg-bucket not_evaluable" data-bucket="not_evaluable" data-count="1" data-of="3"><b>1</b><div class="agg-cap"><span data-src="pack">Could not decide</span> · <span class="agg-of">of 3 evaluations</span></div></div></div></section>
+<div class="gr" data-page="contract-report" data-level="L0" data-levels="2"><style>
+.gr{--navy:#232F42;--gold-l:#FBEFD9;--cream:#F6F2EA;--line:#E3DED3;--slate:#6B7482;--ink:#1F2733;--ok:#2E7D5B;--ok-l:#E3F1EA;--bad:#B5462F;--bad-l:#F8E6E1;--person:#5B4BA0;--person-l:#ECE8F7;--r:14px;
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:block;max-width:1080px;margin:26px auto;padding:0 28px}
+.gr *{box-sizing:border-box}
+.gr h1,.gr h2,.gr h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
+.gr h1{font-size:28px;margin:6px 0 4px}
+.gr h2{font-size:21px;margin:0 0 6px}
+.gr h3{font-size:17px;margin:18px 0 6px}
+.gr .rsum,.gr .counts{color:var(--slate);margin:0 0 8px}
+.gr .rnote{font-size:12.5px;color:var(--slate);margin:2px 0 8px}
+.gr .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:4px 0}
+.gr .rname{font-weight:600;color:var(--navy)}
+.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
+.gr .claim{margin:4px 0}
+.gr .claim .pf-b{margin:4px 0 0 22px}
+.gr .rreason,.gr .rflag{font-size:12.5px;border-radius:6px;padding:2px 8px;background:#EEF0F3;color:var(--slate)}
+.gr .rreason{margin:4px 0 6px 22px}
+.gr .rreason[data-tone="warn"],.gr .rflag[data-tone="warn"]{background:var(--bad-l);color:var(--bad);font-weight:700}
+.gr .tier-note{font-size:12.5px;color:var(--slate)}
+.gr .rcpt{margin:6px 0 6px 22px;font-size:13px}
+.gr .rcpt button{font:inherit;color:var(--navy);background:#fff;border:1px solid var(--navy);border-radius:6px;padding:2px 10px;cursor:pointer}
+.gr .rcpt-note{color:var(--slate);margin:0}
+.gr .rcpt-panel{margin-top:8px;border-top:1px solid #D9DDE3;padding-top:8px}
+
+.gr details.lv{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;padding:0}
+.gr details.lv > summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--navy)}
+.gr details.lv > summary::-webkit-details-marker{display:none}
+.gr details.lv > summary .tg{display:inline-block;width:1em;margin-right:6px;color:var(--reader,#9A5311);font-size:12px;line-height:1}
+.gr details.lv > summary .tg:before{content:"\25B8"}
+.gr details.lv[open] > summary .tg:before{content:"\25BE"}
+.gr details.lv[data-opened-by="view"] > summary .tg{color:var(--navy)}
+.gr .wh{display:inline-block;color:var(--bad,#B3261E);font-weight:600;font-size:12.5px}
+.gr .wh:before{content:"\25B8";content:"\25B8" / "";display:inline-block;width:1em;margin-right:6px;font-size:12px}
+.gr .wref:before{content:"\25A0";content:"\25A0" / "";display:inline-block;width:1em;margin-right:6px;font-size:12px;color:#8A93A0}
+.gr details.lv1.line{border:0;background:transparent;margin-top:4px}
+.gr details.lv1.line > summary{padding:2px 0;font-size:13px}
+.gr details.lv1.line > .convs,.gr details.lv1.line > .why-missed{margin-top:8px}
+.gr tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
+.gr details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
+.gr details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+.gr details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed #BFC4CC;border-radius:8px;background:#FAF8F4;font-size:12px;min-width:16em}
+.gr .cv-ev-k{margin:0 0 4px;color:var(--slate)}
+.gr ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
+.gr ul.cv-ev-list code{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all}
+.gr .cv-ev-label{white-space:normal;display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--slate);text-align:left}
+.gr .cv-ev-sides{display:grid;gap:10px;margin-top:8px}
+.gr .cv-side-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px}
+.gr .cv-side-producer i{color:var(--slate)}
+.gr .cv-side-payload{margin:4px 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-word}
+.gr details.lv2{background:#FAF8F4;border-style:dashed}
+.gr details.lv2 > summary{color:var(--slate);font-weight:600}
+.gr details.lv2 > .pf-b{padding:4px 14px 14px;font-size:12.5px}
+.gr details.lv2 > .sc-body{padding:6px 14px 14px;display:grid;gap:14px}
+.gr .sc-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px}
+.gr .sc-t{margin:0 0 8px;font-size:14px;color:var(--navy)}
+.gr .sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.gr .sc-happened{grid-column:1;grid-row:1 / span var(--span)}
+.gr .sc-criterion{grid-column:2;grid-row:var(--row)}
+.gr .sc-verdict{grid-column:3;grid-row:var(--row)}
+.gr .sc-name{font-weight:700;color:var(--navy);margin-bottom:4px}
+@media (max-width:820px){.gr .sc-grid{grid-template-columns:minmax(0,1fr)}.gr .sc-col{grid-column:1;grid-row:auto}}
+.gr .sc-h{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+.gr .sc-box{border:1px solid var(--line);border-radius:8px;background:#FAF8F4;padding:8px 10px;margin-bottom:8px}
+.gr .sc-v.ok{background:var(--ok-l)}
+.gr .sc-v.bad{background:var(--bad-l)}
+.gr .sc-v.ne{background:var(--gold-l)}
+.gr .sc-k{font-size:11.5px;font-weight:600;color:var(--slate);margin:4px 0 2px}
+.gr .sc-q{margin:0;font-style:italic;white-space:pre-wrap}
+.gr .sc-gap{margin:6px 0;font-size:12px;color:var(--slate)}
+.gr .sc-facts{margin:6px 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--slate)}
+.gr .convs{display:grid;gap:12px}
+.gr .conv{border:1px solid var(--line);border-radius:10px;background:#fff}
+.gr .conv-h{display:grid;grid-template-columns:110px auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;font-size:13.5px;background:#FAF8F4;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.gr .conv-h .cid{font-weight:700;color:var(--navy)}
+.gr .conv-h .cwhy{color:var(--slate)}
+.gr .conv-h .cmodel{color:var(--slate);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;white-space:nowrap}
+.gr .conv > [data-body="pending"]{min-height:160px}
+.gr .conv-b{padding:4px 16px 16px;font-size:13.5px;font-weight:400;color:var(--ink)}
+.gr .conv-b h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:16px 0 6px}
+.gr .conv-b .small{font-size:12.5px;color:var(--slate);margin:6px 0}
+.gr .conv-b .muted{color:var(--slate)}
+.gr .why-missed h5{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:14px 0 6px}
+.gr .why-missed table{border-collapse:collapse;font-size:13px;margin:0 0 8px}
+.gr .why-missed td{padding:3px 12px 3px 0;border-bottom:1px solid var(--line)}
+.gr .why-missed td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--bad)}
+.gr .why-missed .rsn-h{margin:16px 0 6px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.gr .chat .absent{margin:0;padding:10px 12px;border:1px dashed #BFC4CC;border-radius:10px;background:#FAF8F4;color:var(--slate);word-break:break-word;font-size:13px}
+.gr .chat .chat-k{font-size:12.5px;color:var(--slate);margin:4px 0 6px}
+.gr .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#FAF8F4}
+.gr .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid var(--line);font-size:13.5px}
+.gr .chat li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
+.gr .chat li.turn.assistant{justify-self:start}
+.gr .chat li.turn.tool,.gr .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed;background:#fff}
+.gr .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:2px}
+.gr .chat-body{padding:4px 12px 12px}
+.gr .chat-bar{display:flex;align-items:center;gap:12px;margin:6px 0;font-size:13px}
+.gr .chat-bar .chat-close{font-weight:600}
+.gr .chat-bar .chat-records{margin-left:auto}
+.gr a.chat-static:not([hidden]){display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600}
+.gr .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
+.gr .chat li.turn pre.say{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;max-height:180px;overflow:auto;color:var(--slate)}
+.gr .chat li.turn.system .say{max-height:120px;overflow:auto;font-size:12px;color:var(--slate)}
+.gr .chat .call{margin-top:4px;font-size:12.5px;background:var(--gold-l);border-radius:6px;padding:3px 8px;word-break:break-word}
+.gr .chat .call .call-k{color:var(--slate)}
+.gr .chat .call b{font-family:ui-monospace,Menlo,monospace;color:var(--navy);font-size:12px}
+.gr .chat .call .call-a{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--ink);white-space:pre-wrap;word-break:break-all}
+.gr dl.pf{display:grid;grid-template-columns:200px 1fr;gap:4px 12px;margin:6px 0;font-size:12px}
+.gr dl.pf dt{color:var(--slate)}
+.gr dl.pf dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.gr .pf-b p{margin:8px 0;color:var(--slate)}
+.gr .pf-b h5{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:14px 0 4px}
+.gr .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
+.gr .pill.ok{background:var(--ok-l);color:var(--ok)}
+.gr .pill.bad{background:var(--bad-l);color:var(--bad)}
+.gr .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
+.gr .pill.ne{background:var(--gold-l);color:#8A5A12}
+.gr dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px}
+.gr dl.prov dt{color:var(--slate);font-weight:600}
+.gr dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
+@media (max-width:760px){.gr dl.pf,.gr dl.prov{grid-template-columns:1fr}.gr .chat li.turn{max-width:100%}.gr .conv-h{grid-template-columns:1fr auto}.gr .conv-h .cmodel{display:none}}
+
+.gr{--inset:clamp(20px,5vw,56px)}
+.gr .front-card{background:#fff;max-width:1080px;margin:0 auto 16px;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset)}
+.gr .findings{border:1px solid var(--line);border-left:4px solid var(--gold,#E8A33D);background:#FFFBF2;border-radius:var(--r);padding:32px calc(var(--inset) - 3px);margin:0 0 16px}
+.gr .findings h2{font-size:19px;margin:4px 0 10px}
+.gr .plabel{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A5A0B}
+.gr .footnotes{margin:22px 0 0;font-size:12.5px;color:var(--slate);display:grid;gap:4px}
+.gr .trust h2{font-size:19px;margin:0 0 10px}
+.gr .trust-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.gr .trust-pill{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:#fff}
+.gr .trust-pill.passed,.gr .trust-state.passed{color:#1B6B3A}
+.gr .trust-pill.failed,.gr .trust-state.failed{color:#A32020}
+.gr .trust-pill.reported,.gr .trust-state.reported,.gr .trust-pill.not-checked,.gr .trust-state.not-checked{color:#6B5A1B}
+.gr .trust-rows details.trust-row{border:0;border-top:1px solid var(--line);margin:0;background:transparent}
+.gr .trust-rows details.trust-row > summary{padding:8px 0;font-weight:500;color:var(--ink)}
+.gr .trust-state{font-weight:600;margin-left:6px}
+.gr .trust-text{margin:0 0 10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.gr .trust-close{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--slate)}
+.gr tr.x{cursor:pointer}
+.gr tr.x:hover > td{background:#FAF8F4}
+.gr tr.x-detail{display:none}
+.gr tr.x:has(details.rx[open]) + tr.x-detail{display:table-row}
+body:has(.aac-static-notice) .gr tr.x-detail:has(:target){display:table-row}
+.gr tr.x-detail > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
+.gr details.rx{display:inline;border:0;margin:0;padding:0;background:transparent}
+.gr details.rx > summary{display:inline;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
+.gr table tr.x td details.rx > summary > *{display:inline}
+.gr table tr.x td details.rx > summary > .tg{display:inline-block}
+.gr details.rx > summary:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:3px}
+.gr .rule-na{font-size:12.5px;color:var(--slate);margin:4px 0 8px}
+.gr .check h2{font-size:19px;margin:0 0 10px}
+.gr .anchors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.gr .anchor{background:var(--cream);border-radius:8px;padding:8px 10px;font-size:12px;min-width:0}
+.gr .anchor .k{display:block;color:var(--slate);margin-bottom:2px}
+.gr .anchor code{font-size:11px;word-break:break-all}
+.gr .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
+@media (max-width:640px){.gr .front-card{padding:24px var(--inset)}}
+</style><p class="tier-note" data-sealed-counts="all-terms">These totals count every requirement in force: no contract was given to separate the must-have ones.</p><div class="l0-card front-card"><h1>My Rules</h1><p class="rsum" data-report-summary="">What your agent's rules do, and where they stand.</p><p class="counts" data-counts="">3 claims · 3 requirements</p></div></div>
+<div class="gr" data-page="contract-report" data-level="L1" data-levels="2"><section class="front-card" data-section="rows"><div class="groups"><div class="group"><details class="lv lv1 row" data-level="1" data-body="pending" data-row="req-1" data-contract="ec:airline-week:2026-09-14@1"><summary><span class="tg" aria-hidden="true"></span><span><span class="rname"><code data-src="producer">req-1</code></span><div class="tally"><span data-tally="met"><span class="pill ok" data-pill="met" data-verdict="met">met</span> 1 of 1 claims</span></div></span></summary></details><details class="lv lv1 row" data-level="1" data-body="pending" data-row="req-2" data-contract="ec:airline-week:2026-09-14@1"><summary><span class="tg" aria-hidden="true"></span><span><span class="rname"><code data-src="producer">req-2</code></span><div class="tally"><span data-tally="not_met"><span class="pill bad" data-pill="not_met" data-verdict="not_met">not met</span> 1 of 1 claims</span></div></span></summary></details><details class="lv lv1 row" data-level="1" data-body="pending" data-row="req-3" data-contract="ec:airline-week:2026-09-14@1"><summary><span class="tg" aria-hidden="true"></span><span><span class="rname"><code data-src="producer">req-3</code></span><div class="tally"><span data-tally="not_evaluable"><span class="pill ne" data-pill="not_evaluable" data-verdict="not_evaluable">could not be decided</span> 1 of 1 claims</span></div></span></summary></details></div></div><p class="rnote" data-src="core">Requirement names, groups and claim ids are the producer's identifiers, shown as written unless a wording pack names them; they are not sealed evidence.</p></section><section class="sec" data-section="human-checks"><h2>Human spot checks</h2><p class="lede">Re-grades by a person, as this bundle's calibration summary states them, clause by clause.</p><p>No human re-grade records in this bundle.</p></section><section class="trust front-card" data-section="trust"><h2>How you can trust this report</h2><div class="trust-pills"><span class="trust-pill not-checked" data-state="not-checked">○ 3 not checked here</span></div><div class="trust-rows"><details class="lv lv1 trust-row" data-level="1" data-body="built" data-trust-row="producer-signatures" data-state="not-checked"><summary><span class="tg" aria-hidden="true"></span><span class="trust-head"><span class="trust-label">Records and signatures</span> <span class="trust-state not-checked" data-state="not-checked">○ not checked here</span></span></summary><p class="trust-text">This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so none is shown as passed. How this page was checked lists each one.</p><p class="trust-text" data-prov="verifier" data-state="stated">this page's code: @action-state-group/capsule-viewer 0.28.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.17.0 with cll 0.4.0. The tool that built this bundle is not stated in it.</p></details><details class="lv lv1 trust-row" data-level="1" data-body="built" data-trust-row="witness-receipts" data-state="not-checked"><summary><span class="tg" aria-hidden="true"></span><span class="trust-head"><span class="trust-label">Witnessed by</span> <span class="trust-state not-checked" data-state="not-checked">○ not checked here</span></span></summary><p class="trust-text" data-prov="witness" data-state="not-stated" data-witness="absent">not stated in this bundle: it carries no witness receipt for its checkpoint. The checkpoint: size 8, root 4e7995d97423…; the bundle carries no signature for it.</p></details><details class="lv lv1 trust-row" data-level="1" data-body="built" data-trust-row="judge" data-state="not-checked"><summary><span class="tg" aria-hidden="true"></span><span class="trust-head"><span class="trust-label">Judged by</span> <span class="trust-state not-checked" data-state="not-checked">○ not checked here</span></span></summary><p class="trust-text" data-prov="judge" data-state="not-stated">judge not stated for 3 of 3 results</p></details><details class="lv lv1 trust-row" data-level="1" data-body="built" data-trust-extra="yourself"><summary><span class="tg" aria-hidden="true"></span>Check it yourself</summary><section class="check front-card" data-section="check-yourself"><h2>Check this report yourself</h2><div class="anchors"><div class="anchor" data-anchor="checkpoint"><span class="k">Checkpoint root · size</span><code>4e7995d97423cc4cfaa8cd9ba10b977e78d5f50c7c28978e483b62ddaced2690 · 8</code></div><div class="anchor" data-anchor="records"><span class="k">Records in this bundle</span><code>5</code></div></div><ol class="steps"><li>Keep a copy of the bundle this page shows.</li><li>Run the open-source verifier on it, offline.</li><li data-receipt="absent">This bundle carries no witness receipt. If you can get the log's checkpoint for this size on your own, compare its root with the one above.</li><li>Open any row above to see the sealed records it cites.</li></ol><ul class="wh-cites"><li class="" data-cites="claim-3"><code class="cid" data-src="producer">claim-3</code> <span class="" data-src="core">Withheld by the holder · cites 403757ad689566b30511ee25361b13efe42e78a7c5164ea19381ee5ca9a56e4f</span></li></ul></section></details></div><p class="trust-close" data-close="partial">This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.</p></section></div>
+<div class="gr" data-page="contract-report" data-level="L2" data-levels="2"></div>

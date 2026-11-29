@@ -94,6 +94,7 @@ import {
   renderContractReport,
   type ContractReportInput,
 } from "./contract-report.js";
+import type { TrustOptions } from "./report-trust.js";
 import type {
   PresentationDepth,
   WordingPackInput,
@@ -2678,6 +2679,8 @@ type WordedHost = PresentationHost & {
   readonly contract?: CheckedContract;
   /** The deal receipts the page carries (`RenderEvidenceGraphOptions.receipts`), with the way to draw one. */
   readonly receipts?: ReceiptsInput;
+  /** When this page ran its check, and whose copy it is (`RenderEvidenceGraphOptions.trust`). */
+  readonly trust?: TrustOptions;
 };
 
 /**
@@ -2729,6 +2732,8 @@ const resultOutcomeReportModule: PresentationModule<
       { L0: host.L0, L1: host.L1, L2: host.L2, depth: host.depth },
       (host as WordedHost).wording,
       (host as WordedHost).contract,
+      undefined,
+      (host as WordedHost).trust,
     );
   },
 };
@@ -2763,6 +2768,8 @@ const resultComplianceModule: PresentationModule<
       { L0: host.L0, L1: host.L1, L2: host.L2, depth: host.depth },
       (host as WordedHost).wording,
       (host as WordedHost).contract,
+      undefined,
+      (host as WordedHost).trust,
     );
   },
 };
@@ -2925,6 +2932,7 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       (host as WordedHost).wording,
       (host as WordedHost).contract,
       (host as WordedHost).receipts,
+      (host as WordedHost).trust,
     );
   },
 };
@@ -3112,6 +3120,13 @@ export interface RenderEvidenceGraphOptions {
    * use the core's own labels and do not read it.
    */
   readonly wording?: WordingPackInput;
+  /**
+   * The contract-report module's closing line: when this page ran its
+   * check (`checkedAt`; left out by a page drawn without a script, which
+   * then claims no check) and whose copy it is (`copy`: a private copy
+   * prints the reader's zone, a shared one UTC; default private).
+   */
+  readonly trust?: TrustOptions;
   /**
    * The compiled Evidence Contract the page was built with (its exact text
    * and `contract_sha256`). The contract-report module reads each row's
@@ -4690,6 +4705,7 @@ async function renderVerifiedContext(
       L2: regions.L2,
       depth,
       ...(options.wording === undefined ? {} : { wording: options.wording }),
+      ...(options.trust === undefined ? {} : { trust: options.trust }),
       ...(contract.checked === undefined ? {} : { contract: contract.checked }),
       ...(options.receipts === undefined
         ? {}

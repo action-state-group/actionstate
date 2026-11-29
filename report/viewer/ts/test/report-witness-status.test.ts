@@ -69,11 +69,12 @@ async function page(
   (bundle.checkpoint as Obj).witnesses = witnesses;
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
-  const block = root.querySelector<HTMLElement>('[data-section="provenance"]')!;
+  const block = root.querySelector<HTMLElement>('[data-section="trust"]')!;
   return {
     banner: root.querySelector<HTMLElement>(".cv-pill")!,
-    witness: block.querySelector<HTMLElement>('dd[data-prov="witness"]')!,
-    brief: block.querySelector(":scope > summary")!.textContent!,
+    witness: block.querySelector<HTMLElement>('[data-prov="witness"]')!,
+    brief: block.querySelector('[data-trust-row="witness-receipts"] summary')!
+      .textContent!,
     notices: [...root.querySelectorAll<HTMLElement>("[data-witness-notice]")],
   };
 }
@@ -117,7 +118,7 @@ for (const { card, file } of CARDS) {
       /^"https:\/\/witness\.example\/log" \(tree size 1,234\): stated by the bundle, not checked here\./u,
     );
     expect(witness.textContent).not.toContain("verifies");
-    expect(brief).toContain("witness receipt in this bundle");
+    expect(brief).toContain("◐ reported, not checked here");
   });
 
   it(`${card} card: INVALID: an entry AAC fails never reads as witnessed, and the banner fails`, async () => {
@@ -133,7 +134,7 @@ for (const { card, file } of CARDS) {
     );
     expect(witness.textContent).not.toContain("stated by the bundle");
     expect(witness.textContent).not.toContain("witness.example");
-    expect(brief).toContain("witness check failed");
+    expect(brief).toContain("✗ failed");
   });
 }
 

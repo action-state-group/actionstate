@@ -204,8 +204,10 @@ function reportModes(): Mode[] {
     name: `C ${c.name}`,
     template: "C" as const,
     audience: "either" as const,
-    // The report's headline: its first heading names the outcome.
-    mustSee: { headline: { selector: "h1, h2, [data-top-line]" } },
+    // #556 builds C from the trust section down: no headline, tiles or other
+    // first-screen field is ruled for the report, so V1 has nothing to require
+    // (the core's banner may fill the first phone screen).
+    mustSee: {},
     html: () =>
       modulePage("contract report", c.name, c.bundle, null, {
         depth: "L0",
@@ -220,7 +222,7 @@ function outcomeModes(): Mode[] {
       name: "C outcome report (50 conversations)",
       template: "C",
       audience: "either",
-      mustSee: { headline: { selector: "h1, h2, [data-top-line]" } },
+      mustSee: {},
       html: async () => {
         const source = JSON.parse(
           readFileSync(

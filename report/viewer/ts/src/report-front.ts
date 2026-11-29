@@ -7,8 +7,8 @@
  *   the imported line (a Result on backfill alone) and the sealed aggregate
  *   are the core's, never a grouping's.
  * - Rows that open in place (expandableRow).
- * - L2, after the core's verification section: "Check this report
- *   yourself", the bundle's anchors and the steps to re-check them.
+ * - "Check this report yourself", the bundle's anchors and the steps to
+ *   re-check them, a row of the trust section (report-trust.ts).
  * - The host's depth applied to the module's own toggles (presentation
  *   contract section 9.1). The core's section is never touched here.
  */
@@ -29,22 +29,6 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   if (className !== "") node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-/**
- * The folded provenance line opens L1: it becomes the first row of the
- * section card that holds the report's rows, ruled off from them. Without
- * that section it keeps a card of its own.
- */
-export function leadWithProvenance(
-  host: HTMLElement,
-  section: Element | null,
-  provenance: HTMLElement,
-): void {
-  const row = el("div", "prov-row");
-  row.append(provenance);
-  if (section === null) host.prepend(frontCard(row));
-  else section.prepend(row);
 }
 
 const fmt = (n: number): string => n.toLocaleString("en-US");

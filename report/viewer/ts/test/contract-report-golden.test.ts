@@ -13,6 +13,7 @@
 // rewrites the goldens for an intended change; review the diff before
 // committing it.
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
@@ -168,6 +169,29 @@ interface Case {
   readonly witnesses?: boolean;
   /** An audience wording pack (wording/audience-packs.lock.json) the page is drawn with. */
   readonly audience?: string;
+  /** A host wording layer given inline, as a plugin's pack is: entries over the default pack. */
+  readonly layer?: Readonly<Record<string, string>>;
+}
+
+/** A Result that opts into contract-report/v1 with the empty block and nothing else: the generic grouping. */
+function optIn(source: Obj): void {
+  source.extensions = {
+    ...((source.extensions as Obj | undefined) ?? {}),
+    "contract-report/v1": {},
+  };
+}
+
+function inlinePack(entries: Readonly<Record<string, string>>): {
+  pack: string;
+  sha256: string;
+} {
+  const pack = JSON.stringify({
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "test/my-rules@1",
+    locale: "en",
+    entries,
+  });
+  return { pack, sha256: createHash("sha256").update(pack).digest("hex") };
 }
 
 const CASES: readonly Case[] = [
@@ -200,6 +224,27 @@ const CASES: readonly Case[] = [
   // The generic Result page: the contract-report module's fallback for a
   // Result that opts into no card.
   { name: "result", file: "result-root-bundle.json", page: "result" },
+  // The generic mode (ad-hoc reports): a Result that opts into
+  // contract-report/v1 and carries neither Outcomes nor EU data.
+  {
+    name: "generic",
+    file: "result-root-bundle.json",
+    page: "contract-report",
+    mutate: optIn,
+  },
+  // My Rules: the generic grouping under a host's own wording layer (the
+  // plugin's rules report words, handed in as a pack); the module holds none
+  // of them, and the trust section and the calibration section are the same.
+  {
+    name: "my-rules",
+    file: "result-root-bundle.json",
+    page: "contract-report",
+    mutate: optIn,
+    layer: {
+      "report.title": "My Rules",
+      "report.summary": "What your agent's rules do, and where they stand.",
+    },
+  },
   // The audience wording packs, over the same fixtures: the buyer's page
   // (consumer/en) and ours (operator/en) on the outcome fixture, the EU
   // deployer's on the compliance one. The words differ from the default
@@ -278,7 +323,11 @@ for (const c of CASES)
       await sealed(c),
       root,
       undefined,
-      c.audience === undefined ? {} : { wording: audiencePack(c.audience) },
+      c.audience !== undefined
+        ? { wording: audiencePack(c.audience) }
+        : c.layer !== undefined
+          ? { wording: inlinePack(c.layer) }
+          : {},
     );
     expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
     // an audience pack the page refused would leave the default words in the golden

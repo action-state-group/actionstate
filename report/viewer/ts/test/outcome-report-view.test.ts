@@ -2530,7 +2530,12 @@ it("draws the red withheld mark once, in the assurance cell of the one claim sea
   const marks = root.querySelectorAll<HTMLElement>('[data-mark="withheld"]');
   expect(marks).toHaveLength(1);
   expect(marks[0]!.closest("td")?.dataset.status).toBe("WITHHELD");
-  expect(marks[0]!.textContent).toMatch(/^Withheld by the holder · cites /u);
+  // The mark says only that; the digests it cites are listed in the trust
+  // section, the one place a hash is printed.
+  expect(marks[0]!.textContent).toBe("Withheld by the holder");
+  expect(
+    root.querySelector('[data-section="trust"] .wh-cites li')!.textContent,
+  ).toContain("Withheld by the holder · cites ");
   expect(root.textContent).not.toMatch(/tier-gated/iu);
 });
 
