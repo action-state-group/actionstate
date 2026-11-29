@@ -68,14 +68,19 @@ rerun the job, scale up.
 gcloud run deploy SELLER --image $IMAGE --region us-central1 --args serve,SELLER \
   --min-instances 0 --max-instances 1 --concurrency 20 --timeout 120 --cpu 1 --memory 2Gi \
   --service-account ard-seller-runtime@fluxxom.iam.gserviceaccount.com --labels app=ard-demo \
-  --set-env-vars "^|^ARD_HOSTED_BUCKET=fluxxom-ard-demo-state|ARD_HOSTED_ORIGIN=https://SELLER-svc.yzhang.io|ARD_HOSTED_HOSTS=SELLER-svc.yzhang.io,SELLER-1020437450833.us-central1.run.app|ARD_HOSTED_BOOK=fork" \
+  --set-env-vars "^|^ARD_HOSTED_BUCKET=fluxxom-ard-demo-state|ARD_HOSTED_ORIGIN=https://SELLER-svc.yzhang.io|ARD_HOSTED_HOSTS=SELLER-svc.yzhang.io,SELLER-1020437450833.us-central1.run.app,SELLER-<hash>-uc.a.run.app|ARD_HOSTED_BOOK=fork" \
   --no-invoker-iam-check
 ```
 
-Every service and job carries `--labels app=ard-demo`: the 20 USD budget `ard-demo-sellers` filters on that label, so without it the alert never fires. They run as `ard-seller-runtime@fluxxom.iam.gserviceaccount.com`, an account with object admin on the state bucket only, not the project's default compute account (which has Editor). Request-based billing (the default): no CPU outside a request, which is why all work happens inside the request. If
+Every service and job carries `--labels app=ard-demo`: the 20 USD budget `ard-demo-sellers` filters on that label, so without it the alert never fires. They run as `ard-seller-runtime@fluxxom.iam.gserviceaccount.com`, an account with object admin on the state bucket only, not the project's default compute account (which has Editor). The hash-form `run.app` name exists only once the service does: a first deploy ships the two names you know (`SELLER-svc.yzhang.io` and
+`SELLER-1020437450833.us-central1.run.app`), then run the redeploy workflow (it reads the service's own URLs and sets all of them) or redeploy by hand
+with the hash name read from `gcloud run services describe SELLER --format 'value(status.url)'`; `signed_check.py` against `status.url` fails until that is done.
+Request-based billing (the default): no CPU outside a request, which is why all work happens inside the request. If
 `--no-invoker-iam-check` is refused, deploy without it and ask Steven for `allUsers` `roles/run.invoker` on the service.
-The service answers to both its `*.run.app` name and `SELLER-svc.yzhang.io` (`ARD_HOSTED_HOSTS`): a signed request is judged against the
-`https://` target of the Host it arrived with, and the MCP transport accepts both Hosts.
+The service answers only to the exact Host names in `ARD_HOSTED_HOSTS`: `SELLER-svc.yzhang.io` and both of its `run.app` names (Cloud Run gives
+a service two: the project-number form and a hash form; `gcloud run services describe SELLER --format 'value(metadata.annotations."run.googleapis.com/urls")'`
+lists them; the redeploy workflow reads them and sets the variable). A signed request is judged against the `https://` target of the Host it
+arrived with, so one signed for the other seller's host fails, and the endpoint refuses any other Host with 421.
 Check: `curl https://<the *.run.app URL>/health` answers `ok`, `/build.json` names the release, and
 `python3 demo/ard/hosted/signed_check.py https://<the *.run.app URL>` (needs `mcp` and `cryptography`) answers `SIGNED CHECK OK`: a
 signed `deal_list` and `ard_get`, as a buyer sends them. The unsigned checks alone passed on the first deploy while every signed

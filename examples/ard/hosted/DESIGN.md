@@ -253,8 +253,9 @@ record, no shortened window, no demo-only setting. This needs the witness, so it
 3. DONE in this PR (`seller_mcp.SellerEndpoint(public_hosts=...)`, `_Signed(app, public_hosts)`): found live on the first deploy, where every
    signed request was refused (401: the signed target was rebuilt as `http://<Host>` while the buyer signs `https://<Host>/mcp`; and,
    signed for `http://`, 421 from the MCP transport's host check, which allowed only 127.0.0.1). A Host in `public_hosts`
-   (`ARD_HOSTED_HOSTS` plus the origin's host: the `*.run.app` name and `SELLER-svc.yzhang.io`) is signed and checked as `https://<Host>`,
-   and the transport allows it; every other request is judged as on this computer, so #528's local path is unchanged. Tests:
+   (`ARD_HOSTED_HOSTS` plus the origin's host: the exact names `SELLER-svc.yzhang.io` and both `run.app` names of the service; the first redeploy run
+   failed its signed check at the hash `run.app` URL, a service's second name, which the project-number host list did not have) is signed and
+   checked as `https://<Host>`, and the endpoint itself refuses any other Host with 421 (the transport keeps its own Host and Origin checks, with these exact names added to this computer's); every other request is judged as on this computer, so #528's local path is unchanged. Tests:
    `hosted/tests/test_signed_https.py` (both public hosts accepted; the old behaviour reproduced as 401/421 without the hosts; an
    unlisted host not trusted as https; the local case unchanged; a signature for another path refused) and `signed_check.py` (a signed
    `deal_list` and `ard_get` with a throwaway key), run by `smoke.sh` against the container served as a public https host and by the
@@ -308,3 +309,15 @@ only), the repository `ard-demo`, the bucket (private, public access prevented, 
 Coordinator decision (company-internal-all#162): every service and job carries `--labels app=ard-demo` (the budget counts only labeled
 resources) and runs as `ard-seller-runtime`, so it does not run as the compute default account, which has Editor and secret access
 across fluxxom. The compute-account `serviceAccountUser` binding on the deploy account can be dropped once a deploy has used the runtime account.
+
+**Why exact names, not `*.run.app` (the coordinator's question, answered from the code):** the signature does bind the authority. `httpsig`
+signs `@target-uri`, and `_Signed` rebuilds that URI from the Host it received, so a request signed for kestrel's host does not verify under
+alder's Host (tested: `test_a_request_for_the_other_sellers_host_is_refused`). A pattern would therefore not enable a cross-seller replay by
+itself, and Cloud Run's front end routes by Host so such a request does not reach the other service anyway; but a pattern also admits every
+other Cloud Run service's name and gives no defence in depth, so the endpoint takes exact names only. The deploy reads each service's own
+URLs after the fact (the `run.googleapis.com/urls` annotation lists both) and sets `ARD_HOSTED_HOSTS` in the same deploy, from the existing
+service; no second revision is needed because the URLs of an existing service are stable. A failed check puts every service this run
+deployed back on the revision it served (`update-traffic --to-revisions`), so alder and kestrel never end on different images; the next
+deploy restores the traffic (`--to-latest`). The revision rolled back to is the one traffic is allocated to (`status.traffic`), read before the
+deploy, not the latest ready one, so a second failed run goes back to the good revision, and a service is registered for rollback before its
+deploy runs, so a deploy that applied its change and then errored is put back too.

@@ -74,8 +74,9 @@ class SellerEndpoint:
                  origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = ()):
         """``origin_get(path)`` is the seller's own ARD origin (:meth:`discovery.SellerOrigin.get`): what ``ard_get``
         serves. ``public_hosts`` are the host names this endpoint is reached at over HTTPS behind a TLS-terminating front
-        end (the hosted sellers: Cloud Run). For a request whose Host is one of them the signed target is ``https://<Host>``
-        and the transport accepts that Host; every other request is judged as on this computer, ``http://<Host>``."""
+        end (the hosted sellers: Cloud Run; exact names, a service has more than one ``run.app`` name and the deploy lists them
+        all). When any is given this endpoint judges the Host itself (this computer's names and these names; any other Host is
+        refused 421 before the transport), and for a public Host the signed target is ``https://<Host>``; with none, every request is judged as on this computer, ``http://<Host>``, by the transport."""
         wire.check_names("deal-00000000", name=seller)
         self.home, self.seller, self.require = Path(home).expanduser(), seller, require_signature
         self.public_hosts = tuple(h.lower() for h in public_hosts)
@@ -254,7 +255,9 @@ class SellerEndpoint:
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)
         security = None
-        if self.public_hosts:  # the MCP transport's DNS-rebinding check: this computer's names and the public ones
+        if self.public_hosts:
+            # The transport keeps its Host and Origin checks, now with the exact public names added to this computer's (a request
+            # with another Host or an Origin that is not ours is refused); :class:`_Signed` refuses an unlisted Host first
             from mcp.server.transport_security import TransportSecuritySettings
             security = TransportSecuritySettings(
                 enable_dns_rebinding_protection=True,
@@ -299,6 +302,16 @@ class _Signed:
     def __init__(self, app, public_hosts: tuple[str, ...] = ()):
         self.app, self.public_hosts = app, tuple(public_hosts)
 
+    def public(self, host: str) -> bool:
+        """Whether ``host`` is one of the configured public names (exact: no pattern, no port)."""
+        return host.lower() in self.public_hosts
+
+    @staticmethod
+    def local(host: str) -> bool:
+        """This computer's names, with any port (what the transport's check allowed)."""
+        h = host.lower()
+        return h in ("127.0.0.1", "localhost", "[::1]") or h.startswith(("127.0.0.1:", "localhost:", "[::1]:"))
+
     @staticmethod
     async def _refuse(send, status: int, why: str) -> None:
         payload = why.encode()
@@ -325,7 +338,10 @@ class _Signed:
         body = b"".join(parts)
         query = scope.get("query_string", b"").decode()
         host = headers.get("host", "")
-        scheme = "https" if host.lower() in self.public_hosts else "http"  # a public host is reached over TLS, ended in front
+        public = self.public(host)
+        if self.public_hosts and not (public or self.local(host)):
+            return await self._refuse(send, 421, "Invalid Host header")
+        scheme = "https" if public else "http"  # a public host is reached over TLS, ended in front
         target = f"{scheme}://{host}{scope['path']}" + (f"?{query}" if query else "")
         try:
             key = httpsig.verify(scope["method"], target, body, headers)
