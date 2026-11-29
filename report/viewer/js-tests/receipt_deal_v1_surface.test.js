@@ -129,6 +129,55 @@ describe("the header and the top line", () => {
     expect(q(host.L0, "[data-remedy]").getAttribute("data-remedy")).toBe("none");
   });
 
+  // #538: the Status card says the ruling for a deal with a ruled term, never the agreement's start state.
+  describe("the Status card of a ruled deal", () => {
+    const ruledWith = (ruling, extra = {}) => (c) => ({
+      ...asKeep(c), settled: false,
+      rows: [c.rows[0], { ...c.rows[1], status: "ruled", remedy: "none", ruling, ...extra }],
+    });
+    const card = async (edit) => {
+      const { host } = await draw(bundleOf(SELLER, edit));
+      return q(host.L0, "[data-card-status]").textContent;
+    };
+
+    it("a ruling of not met: 'Ruled not met'", async () => {
+      expect(await card(ruledWith({ final: true, value: "not_met", against: "seller" }))).toBe("Ruled not met");
+    });
+    it("every ruled term's ruling met: 'Ruled met'", async () => {
+      expect(await card(ruledWith({ final: true, value: "met", against: null }))).toBe("Ruled met");
+    });
+    it("a ruling that is neither met nor not met: plain 'Ruled', never 'Agreement: started'", async () => {
+      expect(await card(ruledWith({ final: true, value: "", against: null }))).toBe("Ruled");
+    });
+    it("one ruled term not met beside another still disputed: 'Ruled not met'", async () => {
+      const edit = (c) => {
+        const out = ruledWith({ final: true, value: "not_met", against: "seller" })(c);
+        out.rows = [{ ...c.rows[0], status: "in_dispute" }, out.rows[1]];
+        return out;
+      };
+      expect(await card(edit)).toBe("Ruled not met");
+    });
+    // Two ruled terms: the card reads every ruled term, not the first, and an unreadable ruling is never "met".
+    const twoRuled = (a, b) => (c) => ({
+      ...asKeep(c), settled: false,
+      rows: [{ ...c.rows[0], status: "ruled", remedy: "none", ruling: a }, { ...c.rows[1], status: "ruled", remedy: "none", ruling: b }],
+    });
+    const MET = { final: true, value: "met", against: null };
+    const NOT_MET = { final: true, value: "not_met", against: "seller" };
+    it("two ruled terms, met then not met: 'Ruled not met'", async () => {
+      expect(await card(twoRuled(MET, NOT_MET))).toBe("Ruled not met");
+    });
+    it("two ruled terms, both met: 'Ruled met'", async () => {
+      expect(await card(twoRuled(MET, MET))).toBe("Ruled met");
+    });
+    it("two ruled terms, met and a ruling of no known value: 'Ruled', not 'Ruled met'", async () => {
+      expect(await card(twoRuled(MET, { final: true, value: "", against: null }))).toBe("Ruled");
+    });
+    it("a deal with no ruled term keeps its terms' shared status", async () => {
+      expect(await card((c) => ({ ...c, rows: c.rows.map((r) => ({ ...r, status: "waiting" })) }))).toBe("Waiting for the other side");
+    });
+  });
+
   it("paid but the terms still waiting for the other side: says so, no seal (the demo's case)", async () => {
     const { host } = await draw(bundleOf(SELLER, (c) => ({ ...rows({ status: "waiting" })(asKeep(c)), settled: false })));
     expect(q(host.L0, "svg[data-seal]")).toBeNull();

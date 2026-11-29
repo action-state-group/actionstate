@@ -11,6 +11,10 @@ here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- The deal receipt's Status card says the ruling for a deal with a ruled term ("Ruled not met", "Ruled met", or "Ruled" when the ruling is neither), no longer the agreement's start state ("Agreement: started") beside "Ruled: Delivery not met" (#538). The start state stays in the checkers' line.
+
 ## ts 0.28.1 (2026-11-28)
 
 Everything below was merged to main after ts 0.28.0. The report-page fixes are the reason for this release; the rest is listed as merged.

@@ -106,10 +106,13 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
     expect(problemsOf(p).join("\n")).toMatch(/amount of record:.* gives/);
   });
   it("a pack line replaced by its own text, unmarked, beside lines that still resolve", async () => {
-    // The top line drawn as a fixed string while the status card beside it
-    // still reads the agreement's state from the report.
+    // The top line drawn as a fixed string while the checkers' line (the
+    // status card says the ruling, #538) still reads the agreement's state
+    // from the report.
     const p = await ruledPage();
-    const state = p.regions[0]!.querySelector("[data-card-status] [data-ptr]")!;
+    const state = p.regions
+      .map((r) => r.querySelector("[data-deal-state] [data-ptr]"))
+      .find((n) => n !== null)!;
     expect(state.getAttribute("data-ptr")).toMatch(
       /\/agent_input\/start\/state$/,
     );
@@ -153,9 +156,13 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
   });
   it("a token whose source holds another value", async () => {
     const p = await ruledPage();
-    const token =
-      p.regions[0]!.querySelector('[data-key^="deal.status."][data-ptr]') ??
-      p.regions[0]!.querySelector('[data-key^="deal.state."][data-ptr]')!;
+    const token = p.regions
+      .map(
+        (r) =>
+          r.querySelector('[data-key^="deal.status."][data-ptr]') ??
+          r.querySelector('[data-key^="deal.state."][data-ptr]'),
+      )
+      .find((n) => n !== null)!;
     token.setAttribute(
       "data-key",
       token.getAttribute("data-key")!.replace(/\.[a-z_]+$/, ".settled"),

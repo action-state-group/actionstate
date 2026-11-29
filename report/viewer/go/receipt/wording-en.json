@@ -593,6 +593,8 @@
     "deal.seal.short": "Intact, not true: the seal says the records are unchanged, not that what they say is true.",
     "deal.card.status": "Status",
     "deal.card.status.done": "Settled",
+    "deal.card.status.ruled_not_met": "Ruled not met",
+    "deal.card.status.ruled_met": "Ruled met",
     "deal.card.as_of": "Status worked out at {at}. This is not when the steps happened.",
     "deal.card.other.seller": "Seller's side",
     "deal.card.other.buyer": "Buyer's side",

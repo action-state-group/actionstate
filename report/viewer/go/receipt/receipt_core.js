@@ -4671,10 +4671,18 @@
     return { warnings: warnings, node: d.el("div", { class: "cv-rcpt-trust-block" }, [d.el("p", { class: "cv-rcpt-trust", "data-surface": "trust" }, spans), this.note(w("trust.rewritten.gloss"), { "data-trust-gloss": "" })]) };
   };
 
-  // The status card: "Settled" under the Done seal, else the terms' one shared status, else the start state.
+  // The status card: "Settled" under the Done seal, else the ruling when a term is ruled, else the terms' one shared status, else the start state.
   P.statusWord = function (model, verdict) {
     if (verdict.mood === "done") return w("deal.card.status.done");
     var rows = model.rows_state === "listed" ? model.rows : [];
+    // A deal with a ruled term says the ruling, never the agreement's start state (#538; Words: "ruled not met"). Any
+    // ruling of not met says so; "met" only when every ruled term's ruling is met; otherwise just "Ruled".
+    var ruled = rows.filter(function (r) { return r.status === "ruled"; });
+    if (ruled.length) {
+      if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met");
+      if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met");
+      return this.token("deal.status", "ruled", at(ruled[0].src, "/status"));
+    }
     var first = rows.length ? rows[0].status : null;
     if (first !== null && vof(model.agreement).state === "started" && rows.every(function (r) { return r.status === first; })) return this.token("deal.status", first, at(rows[0].src, "/status"));
     // Else the agreement's own state, labelled as that, never "Started" as the deal's status beside a ruled term.
