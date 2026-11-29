@@ -105,8 +105,9 @@ describe("the History view's vectors", () => {
       const provenance = /<p class="cvh-note">These checks [^<]*<\/p>/u;
       // The scripted page's checks ran here, so its rows read "passed, by the page" where the static page's read
       // "reported", and it lists what it ran (#556 V12). Everything else is the same.
+      // The marks (#533) are annotations only: the comparison is of the page without them.
       const ranHere = (html: string): string =>
-        html
+        unmarkHtml(html)
           .replace(provenance, "")
           .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
           .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
@@ -134,7 +135,7 @@ describe("the History view's vectors", () => {
       // quoted, not the view's words, so the gates read the page without it.
       const text = textOf(
         historyViewHtml(input, overlayFor(name)).replace(
-          /<p class="cvh-row-item">[^<]*<\/p>/gu,
+          /<p class="cvh-row-item">.*?<\/p>/gu,
           "",
         ),
       )

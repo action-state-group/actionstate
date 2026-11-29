@@ -49,9 +49,9 @@ export function unmarkHtml(html: string): string {
       out += whole;
       continue;
     }
-    const names = [...attrs.matchAll(/\s+([^\s=>]+)/gu)].map(
-      (a) => a[1] as string,
-    );
+    const names = [
+      ...attrs.replace(/="[^"]*"/gu, "").matchAll(/\s+([^\s=>]+)/gu),
+    ].map((a) => a[1] as string);
     const markOnly =
       name === "data" &&
       names.length > 0 &&

@@ -539,15 +539,9 @@ const ANTI_HARDCODE: Record<string, { test: string } | { issue: string }> = {
   "receipt seller/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
   "receipt bilateral/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
   "receipt provider/v0": { test: "receipt-v0-anti-hardcode.test.ts" },
-  "History card": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
-  historyViewDocument: {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
-  historyViewHtml: {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
+  "History card": { test: "history-view-anti-hardcode.test.ts" },
+  historyViewDocument: { test: "history-view-anti-hardcode.test.ts" },
+  historyViewHtml: { test: "history-view-anti-hardcode.test.ts" },
   "contract report": {
     issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
   },

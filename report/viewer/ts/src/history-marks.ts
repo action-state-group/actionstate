@@ -99,6 +99,8 @@ export function markedWord(
   values: Readonly<Record<string, string>>,
   placeholder: RegExp,
   when?: string,
+  /** A token: the source whose value the key ends in. */
+  ptr?: string,
 ): string {
   const re = new RegExp(placeholder.source, "gu");
   let last = 0;
@@ -116,6 +118,7 @@ export function markedWord(
   return (
     MK.word +
     key +
+    (ptr !== undefined ? MK.ptr + ptr : "") +
     (when !== undefined ? MK.when + when : "") +
     MK.sep +
     body +
@@ -201,13 +204,15 @@ export function expandMarked(str: string): (HistoryElement | string)[] {
       pos += MK[role].length;
       if (role === "word") {
         const head = readTo(MK.sep).split(MK.when);
+        const [key = "", ...ptrs] = (head[0] as string).split(MK.ptr);
         const kids = seq("wordEnd");
         pos += MK.wordEnd.length;
         flush();
         const attrs: [string, string][] = [
           ["data-src", "pack"],
-          ["data-key", head[0] as string],
+          ["data-key", key],
         ];
+        if (ptrs.length > 0) attrs.push(["data-ptr", ptrs.join(MK.ptr)]);
         if (head.length > 1)
           attrs.push(["data-when", head.slice(1).join(MK.when)]);
         out.push(node(MARK_TAG, attrs, kids));
@@ -251,7 +256,7 @@ export function expandMarked(str: string): (HistoryElement | string)[] {
         flush();
         out.push(
           node(
-            "span",
+            MARK_TAG,
             [
               ["data-src", "list"],
               ["data-sep", sep],

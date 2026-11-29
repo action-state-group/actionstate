@@ -274,6 +274,20 @@ export type Adapter<I = Inputs> = {
   when?: Record<string, (state: unknown) => boolean>;
   /** A token's key ends in the value its source holds, the case of either folded (a fact's `value.<name>.<value>`). */
   foldCase?: boolean;
+  /**
+   * A module whose placeholder may be a plain element that holds one marked node (the History view's time element,
+   * which the page rewrites into the reader's zone around its value): the node inside is what is checked.
+   */
+  /**
+   * A module whose drawer writes a witness mention in its own words (the History view, #533): the check of a
+   * `data-witness-mention` element, which the x-deal-v1 rule (a name value node and the receipt pack's keys) does not fit.
+   * `visit` runs the traversal on a child; `fail` records a problem.
+   */
+  wrapPh?: boolean;
+  mention?(
+    el: Element,
+    tools: { visit(node: Node): void; fail(what: string, node: Node): void },
+  ): void;
 };
 
 /** Every problem in one module region. */
@@ -425,7 +439,15 @@ export function check<I = Inputs>(
       } else if (!("el" in g) || g.el.getAttribute("data-ph") !== part.ph) {
         fail(`${key}: part ${i} is not the placeholder {${part.ph}}`, el);
       } else if (g.el.hasAttribute("data-witness-mention")) {
-        checkMention(g.el, first);
+        if (adapter?.mention) adapter.mention(g.el, { visit, fail });
+        else checkMention(g.el, first);
+      } else if (
+        adapter?.wrapPh &&
+        g.el.getAttribute("data-src") === null &&
+        g.el.children.length === 1 &&
+        (g.el.textContent ?? "") === (g.el.children[0]!.textContent ?? "")
+      ) {
+        visit(g.el.children[0]!, first);
       } else if (
         g.el.getAttribute("data-src") === null &&
         !(adapter && g.el.childNodes.length === 0)

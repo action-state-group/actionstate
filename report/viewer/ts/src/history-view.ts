@@ -19,10 +19,12 @@ import PACK from "./wording/history-view.en.json" with { type: "json" };
 import {
   expandMarked,
   hasMarks,
+  markedDerived,
+  markedList,
   markedWord,
   stripMarks,
 } from "./history-marks.js";
-import { DEALING_WORDING, dealingSay } from "./dealing-wording.js";
+import { DEALING_WORDING } from "./dealing-wording.js";
 import {
   dealCounted,
   StandardHistoryInputError,
@@ -453,14 +455,16 @@ class Reader {
     }
     return v;
   }
-  time(v: Json, path: string): Instant | undefined {
+  time(v: Json, path: string, ref?: string): Instant | undefined {
     const s = this.string(v, path, 64);
     if (s === undefined) return undefined;
     const t = parseInstant(s);
     if (t === undefined) this.refuse(path, "is not an RFC 3339 time");
-    return t;
+    return t === undefined
+      ? t
+      : { ...t, at: ref ?? `input:${pointerOf(path)}` };
   }
-  date(v: Json, path: string): Instant | undefined {
+  date(v: Json, path: string, ref?: string): Instant | undefined {
     const s = this.string(v, path, 64);
     if (s === undefined) return undefined;
     const t = /^\d{4}-\d{2}-\d{2}$/u.test(s)
@@ -468,12 +472,29 @@ class Reader {
       : parseInstant(s);
     if (t === undefined)
       this.refuse(path, "is not a date (YYYY-MM-DD) or an RFC 3339 time");
-    return t;
+    return t === undefined
+      ? t
+      : { ...t, at: ref ?? `input:${pointerOf(path)}` };
   }
 }
 
 interface Instant {
   readonly ms: number;
+  /** Where it was read from, a source reference (`input:/pointer` or `card:/pointer`): what its drawn text carries. */
+  readonly at?: string;
+}
+
+/** `input.rows[2].opened` as the JSON pointer `/rows/2/opened`. */
+function pointerOf(path: string): string {
+  return (
+    "/" +
+    path
+      .replace(/^input\.?/u, "")
+      .replace(/\[(\d+)\]/gu, ".$1")
+      .split(".")
+      .filter((x) => x !== "")
+      .join("/")
+  );
 }
 
 function parseInstant(s: string): Instant | undefined {
@@ -530,19 +551,77 @@ const MONTHS = [
 ];
 const two = (n: number): string => String(n).padStart(2, "0");
 
+/** A time's text, marked with the input pointer it was read from and how it is written. */
+const timeText = (t: Instant, how: string, text: string): string =>
+  t.at === undefined ? text : markedDerived(how, [t.at], text);
 function dateOf(t: Instant): string {
   const d = new Date(t.ms);
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return timeText(
+    t,
+    "date",
+    `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`,
+  );
 }
 function minuteOf(t: Instant): string {
   const d = new Date(t.ms);
-  return `${dateOf(t)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+  const date = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return timeText(
+    t,
+    "minute",
+    `${date}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`,
+  );
 }
 function shortMinuteOf(t: Instant): string {
   const d = new Date(t.ms);
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+  return timeText(
+    t,
+    "shortminute",
+    `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`,
+  );
 }
 const PLACEHOLDER = /\{([a-z_]+)\}/gu;
+
+/** A value the view draws as the input holds it, marked with its input pointer. */
+const inputText = (ptr: string, text: string): string =>
+  markedDerived("text", [`input:${ptr}`], text);
+/** A value the view works out from input values, marked with them. */
+const inputDerived = (
+  how: string,
+  ptrs: readonly string[],
+  text: string,
+): string =>
+  markedDerived(
+    how,
+    ptrs.map((p) => `input:${p}`),
+    text,
+  );
+
+/** A word of the dealing pack (shared with the receipt), marked as its key. */
+function dealing(
+  key: string,
+  values: Readonly<Record<string, string>> = {},
+): string {
+  const t = Object.hasOwn(DEALING_WORDING.entries, key)
+    ? DEALING_WORDING.entries[key]
+    : undefined;
+  if (t === undefined) throw new Error(`history-view: no words for ${key}`);
+  return markedWord(key, t, values, PLACEHOLDER);
+}
+
+/** The nodes of a marked word whose placeholder `ph` was drawn as a stand-in, with `node` put where the stand-in stood. */
+function withNode(
+  marked: string,
+  stand: string,
+  node: HistoryElement,
+): (HistoryElement | string)[] {
+  const put = (c: HistoryElement | string): HistoryElement | string =>
+    typeof c === "string"
+      ? c === stand
+        ? node
+        : c
+      : { ...c, children: c.children.map(put) };
+  return expandMarked(marked).map(put);
+}
 function placeholders(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map((m) => m[1] ?? "").sort();
 }
@@ -575,6 +654,8 @@ interface Slot {
   readonly through: { readonly k: number; readonly n: number } | undefined;
   /** The directory's key mark (#638); only a row's passed witness slot reads it. */
   readonly own: boolean;
+  /** The source reference of the slot's object. */
+  readonly src?: string;
 }
 
 function readSlot(
@@ -583,7 +664,10 @@ function readSlot(
   path: string,
   needBy: boolean,
   allowOwn = false,
+  /** The slot's JSON pointer in the input, where the path is not one (a deal id may hold dots, / or ~). */
+  pointer?: string,
 ): Slot {
+  const bp = pointer ?? pointerOf(path);
   const o = r.object(
     v,
     path,
@@ -601,7 +685,10 @@ function readSlot(
       ] as const) ?? "not_checked")
     : "not_checked";
   const by = o && "by" in o ? r.string(o["by"], `${path}.by`, 200) : undefined;
-  const at = o && "at" in o ? r.time(o["at"], `${path}.at`) : undefined;
+  const at =
+    o && "at" in o
+      ? r.time(o["at"], `${path}.at`, `input:${bp}/at`)
+      : undefined;
   let through: Slot["through"];
   if (o && "through" in o) {
     const t = r.object(o["through"], `${path}.through`, ["k", "n"], ["k", "n"]);
@@ -628,7 +715,7 @@ function readSlot(
     if (needBy && !(o && "by" in o))
       r.refuse(path, "a passed second-signature slot needs by");
   }
-  return { state, by, at, through, own };
+  return { state, by, at, through, own, src: `input:${bp}` };
 }
 
 /** How the page tells two spellings of a witness's name as one witness (#607). */
@@ -642,6 +729,8 @@ function witnessKey(raw: string): string {
 
 interface ReadDeal {
   readonly kind: "deal";
+  /** Where the input holds this row, a JSON pointer. */
+  readonly at: string;
   readonly asked: string;
   readonly outcome: string;
   readonly money: string | undefined;
@@ -719,6 +808,7 @@ function readRow(r: Reader, v: Json, path: string): ReadDeal | undefined {
     r.refuse(`${path}.kind`, "must be the page's kind, deal");
   return {
     kind: "deal",
+    at: pointerOf(path),
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
     money:
@@ -862,9 +952,13 @@ interface Amount {
   readonly value: string;
   readonly code: string;
   readonly scale: number;
+  /** The source reference of the amount object. */
+  readonly at?: string;
 }
 
 interface CardDeal {
+  /** The source reference of this deal entry. */
+  readonly at?: string;
   readonly id: string;
   readonly agreed: Instant;
   readonly role: "provided" | "bought";
@@ -877,6 +971,8 @@ interface CardDeal {
 }
 
 interface DealExtra {
+  /** The source reference of this deal's extras. */
+  readonly at?: string;
   readonly item: string | undefined;
   readonly amount: Amount | undefined;
   readonly recorded: Slot | undefined;
@@ -934,7 +1030,12 @@ function count(v: Json): number | undefined {
     : undefined;
 }
 
-function readAmount(r: Reader, v: Json, path: string): Amount | undefined {
+function readAmount(
+  r: Reader,
+  v: Json,
+  path: string,
+  at?: string,
+): Amount | undefined {
   const o = r.object(
     v,
     path,
@@ -959,7 +1060,7 @@ function readAmount(r: Reader, v: Json, path: string): Amount | undefined {
     );
     return undefined;
   }
-  return { value, code, scale };
+  return { value, code, scale, ...(at !== undefined ? { at } : {}) };
 }
 
 /** "1,000" for "1000": thousands with commas. */
@@ -998,6 +1099,8 @@ interface SampleSplit {
 
 /** What the card page reads from the signed object; refusals go to `r`. */
 interface CardObject {
+  /** Source references into the card, by what they are (absent on a module page's card). */
+  readonly refs?: Readonly<Record<string, string>>;
   readonly derivation: string;
   readonly keyId: string;
   readonly signedAt: Instant | undefined;
@@ -1011,6 +1114,13 @@ interface CardObject {
   readonly asOf: Instant | undefined;
   readonly deals: readonly CardDeal[] | undefined;
 }
+
+/** An instant with the card pointer it was read from. */
+const atCard = (t: Instant | undefined, ptr: string): Instant | undefined =>
+  t === undefined ? t : { ...t, at: `card:${ptr}` };
+/** A JSON pointer segment. */
+const seg = (k: string | number): string =>
+  String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
 
 function readCardObject(r: Reader, text: string): CardObject | undefined {
   let doc: Json;
@@ -1072,8 +1182,10 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
   const signedAt =
     typeof root["timestamp"] === "string"
-      ? parseInstant(root["timestamp"])
+      ? atCard(parseInstant(root["timestamp"]), "/records/0/timestamp")
       : undefined;
+  const cardP = `/disclosures/${seg(cid as string)}/agent_input`;
+  const extP = "/extensions/x-standard-history~1v0";
   const ext = isObj(doc["extensions"])
     ? doc["extensions"]["x-standard-history/v0"]
     : undefined;
@@ -1081,7 +1193,10 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     isObj(ext) &&
     isObj(ext["as_of"]) &&
     typeof ext["as_of"]["anchor_time"] === "string"
-      ? parseInstant(ext["as_of"]["anchor_time"])
+      ? atCard(
+          parseInstant(ext["as_of"]["anchor_time"]),
+          `${extP}/as_of/anchor_time`,
+        )
       : undefined;
   // The card's own counting rule, for each row (V9). A card whose window or anchor this page cannot read counts every
   // row listed: the card's check, not this page, refuses such a card.
@@ -1123,7 +1238,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       const id = typeof d["deal"] === "string" ? d["deal"] : "";
       const agreed =
         typeof d["agreed_at"] === "string"
-          ? parseInstant(d["agreed_at"])
+          ? atCard(parseInstant(d["agreed_at"]), `${extP}/deals/${i}/agreed_at`)
           : undefined;
       const role = d["role"];
       if (
@@ -1137,7 +1252,12 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       }
       const amount =
         "amount" in d
-          ? readAmount(r, d["amount"], `${path}.amount`)
+          ? readAmount(
+              r,
+              d["amount"],
+              `${path}.amount`,
+              `card:${extP}/deals/${i}/amount`,
+            )
           : undefined;
       const outcome = d["outcome"];
       let terms: TermResult[] | undefined;
@@ -1168,6 +1288,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         }
       }
       deals.push({
+        at: `card:${extP}/deals/${i}`,
         id,
         agreed,
         role,
@@ -1185,6 +1306,16 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     }
   }
   return {
+    refs: {
+      keyId: "card:/records/0/key_id",
+      derivation: `card:${cardP}/derivation`,
+      deals: `card:${extP}/deals`,
+      of: `card:${cardP}/outcomes/of`,
+      held: `card:${cardP}/outcomes/held`,
+      didNotHold: `card:${cardP}/outcomes/did_not_hold`,
+      undecided: `card:${cardP}/outcomes/undecided`,
+      waiting: `card:${cardP}/not_counted/no_witness_time`,
+    },
     derivation,
     keyId,
     signedAt,
@@ -1429,23 +1560,50 @@ function buildCardPage(
         if (receipt !== undefined && !FILE_HTML.test(receipt))
           r.refuse(`${path}.receipt`, "is not a plain .html file name");
         extras.set(id, {
+          at: `input:/deals/${seg(id)}`,
           item:
             "item" in e ? r.string(e["item"], `${path}.item`, 300) : undefined,
           amount:
             "amount" in e
-              ? readAmount(r, e["amount"], `${path}.amount`)
+              ? readAmount(
+                  r,
+                  e["amount"],
+                  `${path}.amount`,
+                  `input:/deals/${seg(id)}/amount`,
+                )
               : undefined,
           recorded:
             "recorded" in e
-              ? readSlot(r, e["recorded"], `${path}.recorded`, false)
+              ? readSlot(
+                  r,
+                  e["recorded"],
+                  `${path}.recorded`,
+                  false,
+                  false,
+                  `/deals/${seg(id)}/recorded`,
+                )
               : undefined,
           witness:
             "time_stamped" in e
-              ? readSlot(r, e["time_stamped"], `${path}.time_stamped`, true)
+              ? readSlot(
+                  r,
+                  e["time_stamped"],
+                  `${path}.time_stamped`,
+                  true,
+                  false,
+                  `/deals/${seg(id)}/time_stamped`,
+                )
               : undefined,
           countersigned:
             "countersigned" in e
-              ? readSlot(r, e["countersigned"], `${path}.countersigned`, true)
+              ? readSlot(
+                  r,
+                  e["countersigned"],
+                  `${path}.countersigned`,
+                  true,
+                  false,
+                  `/deals/${seg(id)}/countersigned`,
+                )
               : undefined,
           receipt,
         });
@@ -1630,22 +1788,66 @@ function drawCardParts(f: CardFrame): CardParts {
   const digest = m?.digest;
   const verdict = m?.verdict;
   const file = m?.file;
+  const nameV = name === undefined ? "" : inputText("/holder/name", name);
+  // A count read from the card (less the caller's sample split, where the page states one), with its source.
+  const cnt = (
+    k: "of" | "held" | "didNotHold" | "undecided",
+    n: number,
+  ): string => {
+    const text = grouped(String(n));
+    const ref = obj.refs?.[k];
+    if (ref === undefined) return text;
+    if (f.sampleSplit === undefined)
+      return markedDerived("grouped", [ref], text);
+    const sub =
+      k === "of"
+        ? "input:/sample"
+        : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
+    return markedDerived("grouped_minus", [ref, sub], text);
+  };
+  const slotNum = (s: Slot, which: "k" | "n"): string =>
+    s.src === undefined || s.through === undefined
+      ? String(s.through?.[which])
+      : inputText(
+          `${s.src.slice("input:".length)}/through/${which}`,
+          String(s.through[which]),
+        );
+  const slotBy = (s: Slot | undefined): string =>
+    s?.by === undefined
+      ? ""
+      : s.src === undefined
+        ? s.by
+        : inputText(`${s.src.slice("input:".length)}/by`, s.by);
+  // The card's signer key, shortened; a module page's key has no pointer here.
+  const keyV = (key: string): string =>
+    mod === undefined && obj.refs?.["keyId"] !== undefined && key === obj.keyId
+      ? markedDerived("short8_4", [obj.refs["keyId"]], short(key))
+      : short(key);
+  const amountV = (a: Amount): string =>
+    a.at === undefined
+      ? amountText(a)
+      : markedDerived("amount", [a.at], amountText(a));
 
   const say = (
     key: string,
     values: Readonly<Record<string, string>> = {},
+    /** A token word: the source whose value the key ends in. */
+    ptr?: string,
+    /** The state a picked phrase is chosen by: the source it is read from. */
+    when?: string,
   ): string => {
     const t = words[key] ?? BASE[key];
     if (t === undefined) throw new Error(`history-view: no words for ${key}`);
-    return markedWord(key, t, values, PLACEHOLDER);
+    return markedWord(key, t, values, PLACEHOLDER, when, ptr);
   };
   const plural = (
     key: string,
     n: number,
     values: Record<string, string> = {},
+    nText: string = grouped(String(n)),
   ): string =>
     say(`${key}.${n === 1 ? "one" : "other"}`, {
-      n: grouped(String(n)),
+      n: nText,
       ...values,
     });
   const short = (id: string): string =>
@@ -1681,7 +1883,7 @@ function drawCardParts(f: CardFrame): CardParts {
           { class: "cvh-title" },
           name === undefined
             ? say("card.title")
-            : say("card.title.named", { name }),
+            : say("card.title.named", { name: nameV }),
         ),
         el(
           "p",
@@ -1709,12 +1911,12 @@ function drawCardParts(f: CardFrame): CardParts {
     ? say("card.counts.sample_unsplit")
     : oc.of === 0
       ? say("card.counts.none")
-      : plural("card.counts", oc.of) +
+      : plural("card.counts", oc.of, {}, cnt("of", oc.of)) +
         (oc.didNotHold === 0 && oc.undecided === 0
           ? say(oc.of === 1 ? "card.counts.all.one" : "card.counts.all")
-          : say("card.counts.didnt", { k: grouped(String(oc.didNotHold)) }) +
+          : say("card.counts.didnt", { k: cnt("didNotHold", oc.didNotHold) }) +
             (oc.undecided > 0
-              ? say("card.counts.open", { u: grouped(String(oc.undecided)) })
+              ? say("card.counts.open", { u: cnt("undecided", oc.undecided) })
               : ""));
   const heroLines: (HistoryElement | null)[] = failed
     ? [
@@ -1770,13 +1972,24 @@ function drawCardParts(f: CardFrame): CardParts {
             ? say("card.reported.owner")
             : name === undefined
               ? say("card.reported.unnamed")
-              : say("card.reported", { name }),
+              : say("card.reported", { name: nameV }),
         ),
         obj.waiting > 0
           ? el(
               "p",
               { class: "cvh-hero-note" },
-              plural("card.waiting", obj.waiting),
+              plural(
+                "card.waiting",
+                obj.waiting,
+                {},
+                obj.refs?.["waiting"] === undefined
+                  ? undefined
+                  : markedDerived(
+                      "grouped",
+                      [obj.refs["waiting"]],
+                      grouped(String(obj.waiting)),
+                    ),
+              ),
             )
           : null,
         mod !== undefined && obj.asOf !== undefined
@@ -1812,7 +2025,7 @@ function drawCardParts(f: CardFrame): CardParts {
   const trustAnswers = (): Record<string, TrustAnswer> => {
     // The real deals alone (V9): the trust line must not warn about sample deals the headline leaves out.
     const oc2 = real;
-    const say2 = dealingSay;
+    const say2 = dealing;
     // Only a pass or a fail of capsulectl verify's checkpoint check says anything about the checkpoint: a withheld or
     // absent answer (and a module page, which has none) is "not checked", never "not yet checkpointed".
     const checkpoint = m ? proof["checkpoint"] : undefined;
@@ -1831,10 +2044,11 @@ function drawCardParts(f: CardFrame): CardParts {
       sealedKey === "trust.rewritten.met";
     const rewritten: (HistoryElement | string)[] = stamped
       ? (() => {
-          const [pre = "", post = ""] = say2(`${sealedKey}.time_stamped`, {
-            at: "\u0000",
-          }).split("\u0000");
-          return [pre, time(witnessAt), post];
+          return withNode(
+            say2(`${sealedKey}.time_stamped`, { at: "\u0000" }),
+            "\u0000",
+            time(witnessAt),
+          );
         })()
       : [say2(sealedKey)];
     const deals = obj.deals;
@@ -1938,7 +2152,7 @@ function drawCardParts(f: CardFrame): CardParts {
           el(
             "p",
             { class: "cvh-note", "data-history": "trust-gloss" },
-            dealingSay("trust.rewritten.gloss"),
+            dealing("trust.rewritten.gloss"),
           ),
         );
   // Warnings live in the verdict layer only: each failed trust answer, in the shared wrapper.
@@ -1948,16 +2162,14 @@ function drawCardParts(f: CardFrame): CardParts {
       : DEALING_WORDING.trust.flatMap((q) => {
           const a = answers[q] as TrustAnswer;
           if (a.state !== "not_met") return [];
-          const [pre = "", post = ""] = dealingSay("trust.warning", {
-            answer: "\u0000",
-          }).split("\u0000");
+          // A not-met answer is words alone (only the met answer carries a time).
+          if (!a.text.every((t) => typeof t === "string"))
+            throw new Error(`history-view: ${q} not_met holds a node`);
           return [
             el(
               "p",
               { class: "cvh-hero-note", "data-warning": q },
-              pre,
-              ...a.text,
-              post,
+              dealing("trust.warning", { answer: a.text.join("") }),
             ),
           ];
         });
@@ -1981,19 +2193,26 @@ function drawCardParts(f: CardFrame): CardParts {
             ? []
             : (
                 [
-                  ["counted", real.of],
-                  ["held", real.held],
-                  ["did_not_hold", real.didNotHold],
-                  ["undecided", real.undecided],
+                  ["counted", "of", real.of],
+                  ["held", "held", real.held],
+                  ["did_not_hold", "didNotHold", real.didNotHold],
+                  ["undecided", "undecided", real.undecided],
                 ] as const
-              ).map(([k, n]) =>
-                tile(k, grouped(String(n)), say(`card.tile.${k}`)),
-              )),
+              ).map(([k, c, n]) => tile(k, cnt(c, n), say(`card.tile.${k}`)))),
           sampleN > 0
             ? tile(
                 "sample",
-                grouped(String(sampleN)),
-                plural("card.tile.sample", sampleN),
+                inputDerived("grouped", ["/sample"], grouped(String(sampleN))),
+                plural(
+                  "card.tile.sample",
+                  sampleN,
+                  {},
+                  inputDerived(
+                    "grouped",
+                    ["/sample"],
+                    grouped(String(sampleN)),
+                  ),
+                ),
               )
             : null,
         );
@@ -2117,6 +2336,9 @@ function drawCardParts(f: CardFrame): CardParts {
       // row never names them (Sherlock2, #384 point 1).
       const title = say(
         d.role === "bought" ? "card.row.bought" : "card.row.sold",
+        {},
+        undefined,
+        d.at === undefined ? undefined : `${d.at}/role`,
       );
       // The row's top line, from its term results (SH §11.2) or, on a /1 or /2
       // card, its outcome. A History row has no settlement facts, so it never
@@ -2140,9 +2362,19 @@ function drawCardParts(f: CardFrame): CardParts {
           )
             line += say(`card.row.remedy.${ruled.remedy}`);
         } else if (t.some((x) => x.status === "in_dispute"))
-          line = say("card.row.in_dispute");
+          line = say(
+            "card.row.in_dispute",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else if (t.some((x) => x.status === "in_disagreement"))
-          line = say("card.row.in_disagreement");
+          line = say(
+            "card.row.in_disagreement",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else if (
           t.some(
             (x) =>
@@ -2164,7 +2396,12 @@ function drawCardParts(f: CardFrame): CardParts {
           });
           if (stated?.remedy === "made") line += say("card.row.remedy.made");
         } else if (t.every((x) => x.status === "agreed" && x.value === "met"))
-          line = say("card.row.went");
+          line = say(
+            "card.row.went",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else if (
           t.every(
             (x) =>
@@ -2174,11 +2411,26 @@ function drawCardParts(f: CardFrame): CardParts {
               x.value === "met",
           )
         )
-          line = say("card.row.went.final");
+          line = say(
+            "card.row.went.final",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else if (t.every((x) => x.status === "not_due"))
-          line = say("card.row.not_due");
+          line = say(
+            "card.row.not_due",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else if (t.every((x) => x.status === "not_reached"))
-          line = say("card.row.not_reached");
+          line = say(
+            "card.row.not_reached",
+            {},
+            undefined,
+            d.at === undefined ? undefined : `${d.at}/rows`,
+          );
         else {
           // "Not final yet" is a count label only (#556 Words, #597): a deal's own line names why it is open.
           const has = (st: string): boolean => t.some((x) => x.status === st);
@@ -2203,6 +2455,10 @@ function drawCardParts(f: CardFrame): CardParts {
             : d.outcome === "did_not_hold"
               ? "card.row.outcome.did_not_hold"
               : "card.row.outcome.undecided",
+          {},
+          d.outcome !== undefined && d.at !== undefined
+            ? `${d.at}/outcome`
+            : undefined,
         );
       const amount = x?.amount ?? d.amount;
       const facts: (HistoryElement | string)[] = [];
@@ -2211,8 +2467,8 @@ function drawCardParts(f: CardFrame): CardParts {
       if (amount !== undefined && (exact || amount.value !== "0"))
         facts.push(
           exact
-            ? amountText(amount)
-            : say("card.row.amount.band", { amount: amountText(amount) }),
+            ? amountV(amount)
+            : say("card.row.amount.band", { amount: amountV(amount) }),
           " · ",
         );
       facts.push(say("card.row.agreed"), " ", time(d.agreed));
@@ -2225,7 +2481,12 @@ function drawCardParts(f: CardFrame): CardParts {
         const side = holder ? "yours" : "theirs";
         sides[side] += 1;
         return many(holder)
-          ? say(`card.term.${side}.label.n`, { n: String(sides[side]) })
+          ? say(`card.term.${side}.label.n`, {
+              n:
+                d.at === undefined
+                  ? String(sides[side])
+                  : markedDerived("nth", [`${d.at}/rows`], String(sides[side])),
+            })
           : say(`card.term.${side}.label`);
       };
       const termLine =
@@ -2258,7 +2519,12 @@ function drawCardParts(f: CardFrame): CardParts {
       ): (HistoryElement | string)[] =>
         s?.through !== undefined && s.at !== undefined
           ? [
-              say(key, { k: String(s.through.k), n: String(s.through.n) }),
+              say(
+                key,
+                { k: slotNum(s, "k"), n: slotNum(s, "n") },
+                undefined,
+                s.src,
+              ),
               " · ",
               time(s.at),
             ]
@@ -2282,30 +2548,45 @@ function drawCardParts(f: CardFrame): CardParts {
       const tsState = slotState(ts);
       const tsLine =
         tsState === "partial"
-          ? [
-              `${ts?.by ?? ""} · `,
-              ...part("card.stamp.time_stamped.partial", ts),
-            ]
+          ? [slotBy(ts), " · ", ...part("card.stamp.time_stamped.partial", ts)]
           : tsState === "filled" && ts?.at
-            ? [`${ts.by ?? ""} · `, time(ts.at)]
-            : [say(`card.stamp.time_stamped.${tsState}`)];
+            ? [slotBy(ts), " · ", time(ts.at)]
+            : [
+                say(
+                  `card.stamp.time_stamped.${tsState}`,
+                  {},
+                  undefined,
+                  `input:/deals/${seg(d.id)}/time_stamped`,
+                ),
+              ];
       const cs = x?.countersigned;
       const csState = slotState(cs);
       const csLine =
         csState === "partial"
           ? [
-              say("card.stamp.countersigned.by", { signer: cs?.by ?? "" }),
+              say("card.stamp.countersigned.by", {
+                signer: slotBy(cs),
+              }),
               " · ",
               ...part("card.stamp.countersigned.partial", cs),
             ]
           : csState === "filled" && cs?.at
             ? [
-                say("card.stamp.countersigned.by", { signer: cs.by ?? "" }),
+                say("card.stamp.countersigned.by", {
+                  signer: slotBy(cs),
+                }),
                 " · ",
                 time(cs.at),
                 say("card.stamp.countersigned.clock"),
               ]
-            : [say(`card.stamp.countersigned.${csState}`)];
+            : [
+                say(
+                  `card.stamp.countersigned.${csState}`,
+                  {},
+                  undefined,
+                  `input:/deals/${seg(d.id)}/countersigned`,
+                ),
+              ];
       return el(
         "li",
         {
@@ -2332,7 +2613,13 @@ function drawCardParts(f: CardFrame): CardParts {
             null,
             el("p", { class: "cvh-row-title" }, title),
             x?.item !== undefined
-              ? el("p", { class: "cvh-row-item" }, x.item)
+              ? el(
+                  "p",
+                  { class: "cvh-row-item" },
+                  x.at === undefined
+                    ? x.item
+                    : markedDerived("text", [`${x.at}/item`], x.item),
+                )
               : null,
             el(
               "p",
@@ -2426,8 +2713,8 @@ function drawCardParts(f: CardFrame): CardParts {
         (sig === "pass" ? "card.signed.by" : "card.signed.claimed") +
           (owner ? ".owner" : name === undefined ? ".unnamed" : ""),
         name === undefined
-          ? { key: short(signerKey) }
-          : { name, key: short(signerKey) },
+          ? { key: keyV(signerKey) }
+          : { name: nameV, key: keyV(signerKey) },
       ),
       ...(obj.signedAt !== undefined ? [" · ", time(obj.signedAt)] : []),
     ),
@@ -2509,7 +2796,17 @@ function drawCardParts(f: CardFrame): CardParts {
         el("span", null, ...label),
         row.reason === undefined ? null : el("span", null, row.reason),
         " ",
-        el("code", { class: "cvh-code" }, code.replace(/_/gu, " ")),
+        el(
+          "code",
+          { class: "cvh-code" },
+          m === undefined
+            ? code.replace(/_/gu, " ")
+            : markedDerived(
+                "checkcode",
+                ["input:/machine/verify/checks"],
+                code.replace(/_/gu, " "),
+              ),
+        ),
       ),
     );
   // The trust rows of the badges "Both sides signed" and "Countersigned" (V6): the same list the badges read.
@@ -2525,9 +2822,22 @@ function drawCardParts(f: CardFrame): CardParts {
       const without = deals.filter((d) => !d.bothHalves).length;
       return without === deals.length
         ? say("card.proof.reason.signed")
-        : plural("card.proof.reason.signed_some", without, {
-            total: String(deals.length),
-          });
+        : plural(
+            "card.proof.reason.signed_some",
+            without,
+            {
+              total: markedDerived(
+                "len",
+                [obj.refs?.["deals"] ?? ""],
+                String(deals.length),
+              ),
+            },
+            markedDerived(
+              "bothhalves_without",
+              [obj.refs?.["deals"] ?? ""],
+              grouped(String(without)),
+            ),
+          );
     }
     return [...extras.values()].every(
       (e) => e.countersigned === undefined || e.countersigned.state === "none",
@@ -2573,7 +2883,9 @@ function drawCardParts(f: CardFrame): CardParts {
       badgeChecks.witnessed === "reported" ? "reported" : witnessStatus,
       witnessStatus === "pass" && witnessAt !== undefined
         ? [
-            say("card.proof.witness.filled", { witness: witnessBy ?? "" }),
+            say("card.proof.witness.filled", {
+              witness: inputText("/machine/verify/witness/by", witnessBy ?? ""),
+            }),
             " ",
             time(witnessAt),
           ]
@@ -2635,14 +2947,24 @@ function drawCardParts(f: CardFrame): CardParts {
       el(
         "pre",
         { class: "cvh-command" },
-        el("code", { "data-verify-command": "download" }, command),
+        el(
+          "code",
+          { "data-verify-command": "download" },
+          m === undefined
+            ? command
+            : markedDerived("verifycmd", ["input:/machine/file"], command),
+        ),
       ),
       el(
         "p",
         { class: "cvh-note", "data-expect": digest ?? "" },
         say("card.check.expect", {
-          verdict: verdict ?? "",
-          fingerprint: short(digest ?? ""),
+          verdict: inputText("/machine/verify/verdict", verdict ?? ""),
+          fingerprint: inputDerived(
+            "short8_4",
+            ["/machine/verify/bundle_digest"],
+            short(digest ?? ""),
+          ),
         }),
       ),
     ),
@@ -2653,7 +2975,7 @@ function drawCardParts(f: CardFrame): CardParts {
   const notProven = el(
     "section",
     { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
-    el("h2", null, dealingSay("layer.caveats")),
+    el("h2", null, dealing("layer.caveats")),
     el(
       "ul",
       null,
@@ -2671,14 +2993,17 @@ function drawCardParts(f: CardFrame): CardParts {
                     ? "card.module.not_proven.true.unsigned.none"
                     : "card.module.not_proven.true.unsigned",
               )
-            : say("card.not_proven.true", { name }),
+            : say("card.not_proven.true", { name: nameV }),
       ),
       el(
         "li",
         null,
         owner
           ? say("card.not_proven.who.owner")
-          : say("card.not_proven.who", name === undefined ? {} : { name }),
+          : say(
+              "card.not_proven.who",
+              name === undefined ? {} : { name: nameV },
+            ),
       ),
       el("li", null, say("card.not_proven.outside")),
     ),
@@ -2687,24 +3012,52 @@ function drawCardParts(f: CardFrame): CardParts {
   const technical = el(
     "details",
     { class: "cvh-technical", "data-history": "technical" },
-    el("summary", null, dealingSay("layer.technical")),
+    el("summary", null, dealing("layer.technical")),
     // The shared Technical details parts (#448): a card has no content or payment steps of its own, so its one part is
     // Checks: who signed it, capsulectl's (or the module page's own) answer per check, then the ids and hashes.
-    el("h3", { class: "cvh-technical-part" }, dealingSay("technical.checks")),
+    el("h3", { class: "cvh-technical-part" }, dealing("technical.checks")),
     signed,
     proofPanel,
     el(
       "dl",
       null,
       el("dt", null, say("card.technical.card")),
-      el("dd", null, el("code", null, obj.derivation)),
+      el(
+        "dd",
+        null,
+        el(
+          "code",
+          null,
+          obj.refs?.["derivation"] === undefined
+            ? obj.derivation
+            : markedDerived("text", [obj.refs["derivation"]], obj.derivation),
+        ),
+      ),
       el("dt", null, say("card.technical.key")),
-      el("dd", null, el("code", null, obj.keyId)),
+      el(
+        "dd",
+        null,
+        el(
+          "code",
+          null,
+          obj.refs?.["keyId"] === undefined
+            ? obj.keyId
+            : markedDerived("text", [obj.refs["keyId"]], obj.keyId),
+        ),
+      ),
       // The proof fingerprint is capsulectl verify's (the caller's page only).
       ...(m
         ? [
             el("dt", null, say("card.technical.digest")),
-            el("dd", null, el("code", null, digest ?? "")),
+            el(
+              "dd",
+              null,
+              el(
+                "code",
+                null,
+                inputText("/machine/verify/bundle_digest", digest ?? ""),
+              ),
+            ),
           ]
         : []),
       ...(owner && obj.deals !== undefined
@@ -2713,7 +3066,15 @@ function drawCardParts(f: CardFrame): CardParts {
             el(
               "dd",
               null,
-              ...obj.deals.map((d) => el("code", { class: "cvh-id" }, d.id)),
+              ...obj.deals.map((d) =>
+                el(
+                  "code",
+                  { class: "cvh-id" },
+                  d.at === undefined
+                    ? d.id
+                    : markedDerived("text", [`${d.at}/deal`], d.id),
+                ),
+              ),
             ),
           ]
         : []),
@@ -2731,7 +3092,7 @@ function drawCardParts(f: CardFrame): CardParts {
           null,
           owner
             ? say("card.footer.private")
-            : say("card.footer.shared", { name: name ?? "" }),
+            : say("card.footer.shared", { name: nameV }),
         ),
         el(
           "p",
@@ -2974,7 +3335,7 @@ export function historyModuleCardParts(mc: ModuleCard): {
   const say0 = (key: string): string => {
     const t = BASE[key];
     if (t === undefined) throw new Error(`history-view: no words for ${key}`);
-    return t;
+    return markedWord(key, t, {}, PLACEHOLDER);
   };
   const parts = drawCardParts({
     owner: mc.own,
@@ -3347,7 +3708,7 @@ export function buildHistoryView(
   const periods: {
     from: Instant;
     to: Instant;
-    cells: { what: string; value: string | undefined }[];
+    cells: { what: string; value: string | undefined; at: string }[];
   }[] = [];
   if ("periods" in o) {
     if (!isNode) r.refuse("input.periods", "is only for a node page");
@@ -3363,7 +3724,8 @@ export function buildHistoryView(
         if (!po) return;
         const from = r.date(po["from"], `${path}.from`);
         const to = r.date(po["to"], `${path}.to`);
-        const cells: { what: string; value: string | undefined }[] = [];
+        const cells: { what: string; value: string | undefined; at: string }[] =
+          [];
         if (Array.isArray(po["cells"]))
           po["cells"].forEach((c, j) => {
             const co = r.object(
@@ -3387,7 +3749,8 @@ export function buildHistoryView(
               co && "value" in co
                 ? r.string(co["value"], `${path}.cells[${j}].value`, 40)
                 : undefined;
-            if (what !== undefined) cells.push({ what, value });
+            if (what !== undefined)
+              cells.push({ what, value, at: pointerOf(`${path}.cells[${j}]`) });
           });
         else r.refuse(`${path}.cells`, "is not a list");
         if (from && to) periods.push({ from, to, cells });
@@ -3548,23 +3911,24 @@ export function buildHistoryView(
   const say = (
     key: string,
     values: Readonly<Record<string, string>> = {},
+    /** A token word: the source whose value the key ends in. */
+    ptr?: string,
   ): string => {
     const text = words[key] ?? BASE[key];
     if (text === undefined)
       throw new Error(`history-view: no words for ${key}`);
-    return text.replace(PLACEHOLDER, (_, p: string) => {
-      const v = values[p];
-      if (v === undefined) throw new Error(`history-view: ${key} needs {${p}}`);
-      return v;
-    });
+    return markedWord(key, text, values, PLACEHOLDER, undefined, ptr);
   };
   const plural = (
     key: string,
     n: number,
     values: Record<string, string> = {},
+    nText: string = String(n),
   ): string =>
-    say(`${key}.${n === 1 ? "one" : "other"}`, { n: String(n), ...values });
+    say(`${key}.${n === 1 ? "one" : "other"}`, { n: nText, ...values });
   const short = (id: string): string => (id.length > 12 ? id.slice(0, 12) : id);
+  const nameV = inputText("/holder/name", name ?? "");
+  const rowsN = inputDerived("len", ["/rows"], String(rows.length));
 
   // One verdict for the page (design note §4).
   const failedCheck = checks.some(
@@ -3625,7 +3989,11 @@ export function buildHistoryView(
   );
   const witnessSaid = new Set<string>();
   const WITNESS_MARK = "\u0000";
-  const witnessMention = (raw: string, own: boolean): HistoryElement => {
+  const witnessMention = (
+    raw: string,
+    own: boolean,
+    ptr?: string,
+  ): HistoryElement => {
     const key = witnessKey(raw);
     const full = !witnessSaid.has(key) || witnessNames.size > 1;
     witnessSaid.add(key);
@@ -3641,7 +4009,9 @@ export function buildHistoryView(
         ? own
           ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
             say("witness.own") + say("witness.domain")
-          : raw
+          : ptr === undefined
+            ? raw
+            : inputText(ptr, raw)
         : say("witness.short"),
     );
   };
@@ -3650,13 +4020,21 @@ export function buildHistoryView(
     text: string,
     mentions: readonly HistoryElement[],
   ): (string | HistoryElement)[] => {
-    const parts = text.split(WITNESS_MARK);
+    // The line is a marked word: the stand-ins are replaced inside its nodes, so the marks stay whole.
+    let used = 0;
+    const put = (c: string | HistoryElement): (string | HistoryElement)[] => {
+      if (typeof c !== "string")
+        return [{ ...c, children: c.children.flatMap(put) }];
+      const parts = c.split(WITNESS_MARK);
+      return parts.flatMap((part, i) =>
+        i < parts.length - 1 ? [part, mentions[used++]!] : [part],
+      );
+    };
+    const out = expandMarked(text).flatMap(put);
     // A pack line that drops its placeholder would lose the name: fail loudly, as `say` does.
-    if (parts.length !== mentions.length + 1)
+    if (used !== mentions.length)
       throw new Error("history-view: a witness line lost its placeholder");
-    return parts.flatMap((part, i) =>
-      i < mentions.length ? [part, mentions[i]!] : [part],
-    );
+    return out;
   };
 
   // Header. A card titled with its holder's name (header.title.person) names
@@ -3664,19 +4042,24 @@ export function buildHistoryView(
   const personTitle =
     !isNode && reader !== "owner" && audienceKind !== "shared";
   let title: string;
-  if (isNode) title = say("header.title.node", { node: short(node ?? "") });
+  if (isNode)
+    title = say("header.title.node", {
+      node: inputDerived("short12", ["/holder/node"], short(node ?? "")),
+    });
   else if (reader === "owner") title = say("header.title.owner");
   else
     title =
       audienceKind === "shared"
-        ? say("header.title.shared", { name: name ?? "" })
-        : say("header.title.person", { name: name ?? "" });
+        ? say("header.title.shared", { name: nameV })
+        : say("header.title.person", { name: nameV });
   // A page for anyone who asks wears the copy tag (#556 header), and keeps what the node gives as its subtitle.
   const badge =
     audienceKind === "private"
       ? say("card.tag.private")
       : audienceKind === "shared"
-        ? say("badge.shared", { who: audienceFor ?? "" })
+        ? say("badge.shared", {
+            who: inputText("/audience/for", audienceFor ?? ""),
+          })
         : say("card.tag.anyone");
   const header = el(
     "header",
@@ -3722,7 +4105,14 @@ export function buildHistoryView(
       // A node shows no exchange to anyone who asks, so an empty list there is not "no deals yet" (Sherlock2, #657).
       const stem = rowsShared ? "hero.none.yet" : "hero.none.shown";
       heroLines.push(
-        chain ? plural(`${stem}.chain`, chain.entries) : say(stem),
+        chain
+          ? plural(
+              `${stem}.chain`,
+              chain.entries,
+              {},
+              inputText("/chain/entries", String(chain.entries)),
+            )
+          : say(stem),
       );
     }
   } else {
@@ -3735,18 +4125,27 @@ export function buildHistoryView(
         counts.set(w, (counts.get(w) ?? 0) + 1);
       }
       heroLines.push(
-        plural("hero.node.deals", rows.length, {
-          outcomes: [...counts].map(([w, n]) => `${n} ${w}`).join(", "),
-          sealed: chain
-            ? say("hero.node.sealed", { at: minuteOf(chain.sealed) })
-            : "",
-        }),
+        plural(
+          "hero.node.deals",
+          rows.length,
+          {
+            outcomes: inputDerived(
+              "outcomes",
+              ["/rows"],
+              [...counts].map(([w, n]) => `${n} ${w}`).join(", "),
+            ),
+            sealed: chain
+              ? say("hero.node.sealed", { at: minuteOf(chain.sealed) })
+              : "",
+          },
+          rowsN,
+        ),
       );
     } else
       heroLines.push(
         picked
-          ? plural("hero.deals.picked", rows.length, { name: name ?? "" })
-          : plural("hero.deals", rows.length),
+          ? plural("hero.deals.picked", rows.length, { name: nameV }, rowsN)
+          : plural("hero.deals", rows.length, {}, rowsN),
       );
   }
   const hero = el(
@@ -3777,6 +4176,13 @@ export function buildHistoryView(
   // Rows.
   // The owner's own page speaks of "your records"; a node's page and a copy made to send do not (Sherlock2, #657).
   const ownerVoice = reader === "owner" && !isNode;
+  const slotThrough = (s: Slot, which: "k" | "n"): string =>
+    s.src === undefined || s.through === undefined
+      ? String(s.through?.[which])
+      : inputText(
+          `${s.src.slice("input:".length)}/through/${which}`,
+          String(s.through[which]),
+        );
   const slotLine = (
     s: Slot,
     second: boolean,
@@ -3795,15 +4201,33 @@ export function buildHistoryView(
     if (s.state === "passed") {
       const at = s.at ? minuteOf(s.at) : "";
       const line: (string | HistoryElement)[] = second
-        ? [say("slot.second.by", { by: s.by ?? "", at })]
+        ? [
+            say("slot.second.by", {
+              by:
+                s.src === undefined
+                  ? (s.by ?? "")
+                  : inputText(`${s.src.slice("input:".length)}/by`, s.by ?? ""),
+              at,
+            }),
+          ]
         : s.by !== undefined
           ? withMentions(say("slot.timestamped.by", { at, by: WITNESS_MARK }), [
-              witnessMention(s.by, s.own),
+              witnessMention(
+                s.by,
+                s.own,
+                s.src === undefined
+                  ? undefined
+                  : `${s.src.slice("input:".length)}/by`,
+              ),
             ])
           : [say("slot.timestamped.at", { at })];
       if (s.through && s.through.k < s.through.n)
         line.push(
-          ` · ${say("slot.part", { k: String(s.through.k), n: String(s.through.n) })}`,
+          " · ",
+          say("slot.part", {
+            k: slotThrough(s, "k"),
+            n: slotThrough(s, "n"),
+          }),
         );
       return line;
     }
@@ -3869,7 +4293,11 @@ export function buildHistoryView(
         ...slotLine(sg, false, true),
         ...(sg.state === "passed" && sg.through !== undefined && part
           ? [
-              ` · ${say("slot.part", { k: String(sg.through.k), n: String(sg.through.n) })}`,
+              " · ",
+              say("slot.part", {
+                k: slotThrough(sg, "k"),
+                n: slotThrough(sg, "n"),
+              }),
             ]
           : []),
       ],
@@ -3893,27 +4321,35 @@ export function buildHistoryView(
       slotLine(row.second, true),
     ),
   ];
-  const proof = (key: string, id: string): HistoryElement =>
+  const proof = (key: string, id: string, ptr: string): HistoryElement =>
     el(
       "details",
       { class: "cvh-proof" },
-      el("summary", null, say(key, { id: short(id) })),
-      el("code", null, id),
+      el(
+        "summary",
+        null,
+        say(key, { id: inputDerived("short12", [ptr], short(id)) }),
+      ),
+      el("code", null, inputText(ptr, id)),
     );
 
   let rowList: HistoryElement | null = null;
   if (drawRows) {
     const items = rows.map((x) => {
       const detail = [
-        x.outcome,
-        ...(x.money !== undefined ? [x.money] : []),
+        inputText(`${x.at}/outcome`, x.outcome),
+        ...(x.money !== undefined ? [inputText(`${x.at}/money`, x.money)] : []),
         say("row.opened", { at: minuteOf(x.opened) }),
         say("row.last", { at: minuteOf(x.last) }),
       ].join(" · ");
       return el(
         "li",
         { class: "cvh-row", "data-history": "row", "data-row": "" },
-        el("p", { class: "cvh-row-title" }, x.asked),
+        el(
+          "p",
+          { class: "cvh-row-title" },
+          inputText(`${x.at}/asked`, x.asked),
+        ),
         el("p", { class: "cvh-row-detail" }, detail),
         el(
           "ul",
@@ -3962,8 +4398,13 @@ export function buildHistoryView(
                       "li",
                       null,
                       c.value === undefined
-                        ? say("periods.cell.withheld", { what: c.what })
-                        : say("periods.cell", { what: c.what, value: c.value }),
+                        ? say("periods.cell.withheld", {
+                            what: inputText(`${c.at}/what`, c.what),
+                          })
+                        : say("periods.cell", {
+                            what: inputText(`${c.at}/what`, c.what),
+                            value: inputText(`${c.at}/value`, c.value),
+                          }),
                     ),
                   ),
                 ),
@@ -3978,16 +4419,16 @@ export function buildHistoryView(
       ? el(
           "aside",
           { class: "cvh-callout", "data-history": "does-not-show" },
-          el("h2", null, dealingSay("layer.caveats")),
+          el("h2", null, dealing("layer.caveats")),
           el(
             "p",
             null,
             isNode
               ? say(rowsShared ? "callout.node.rows" : "callout.node.summary")
               : picked
-                ? say("callout.deals.picked", { name: name ?? "" })
+                ? say("callout.deals.picked", { name: nameV })
                 : personTitle
-                  ? say("callout.deals.named", { name: name ?? "" })
+                  ? say("callout.deals.named", { name: nameV })
                   : say("callout.deals"),
           ),
         )
@@ -4007,14 +4448,19 @@ export function buildHistoryView(
       lines.push(
         sharing.stranger_safe.length > 0
           ? say("shares.stranger", {
-              items: sharing.stranger_safe
-                .map((t) =>
+              items: markedList(
+                sharing.stranger_safe.map((t, i) =>
                   (words[`shares.stranger.token.${t}`] ??
                     BASE[`shares.stranger.token.${t}`]) !== undefined
-                    ? say(`shares.stranger.token.${t}`)
-                    : t,
-                )
-                .join(", "),
+                    ? say(
+                        `shares.stranger.token.${t}`,
+                        {},
+                        `input:/sharing/stranger_safe/${i}`,
+                      )
+                    : inputText(`/sharing/stranger_safe/${i}`, t),
+                ),
+                ", ",
+              ),
             })
           : say("shares.stranger.none"),
       );
@@ -4071,10 +4517,17 @@ export function buildHistoryView(
         sharing.witnesses.length > 0
           ? withMentions(
               say("shares.witnesses", {
-                witnesses: sharing.witnesses.map(() => WITNESS_MARK).join(", "),
+                witnesses: markedList(
+                  sharing.witnesses.map(() => WITNESS_MARK),
+                  ", ",
+                ),
               }),
               sharing.witnesses.map((w, i) =>
-                witnessMention(w, sharing.own_witnesses?.includes(i) === true),
+                witnessMention(
+                  w,
+                  sharing.own_witnesses?.includes(i) === true,
+                  `/sharing/witnesses/${i}`,
+                ),
               ),
             )
           : say("shares.witnesses.none"),
@@ -4093,9 +4546,10 @@ export function buildHistoryView(
               item: say(`shares.unstated.${unstated[0]}`),
             })
           : say("shares.unstated", {
-              items: unstated
-                .map((k) => say(`shares.unstated.${k}`))
-                .join("; "),
+              items: markedList(
+                unstated.map((k) => say(`shares.unstated.${k}`)),
+                "; ",
+              ),
             }),
       );
     shares = el(
@@ -4159,9 +4613,31 @@ export function buildHistoryView(
         (x) => x.second,
       ),
     };
-  const kSigned = { k: String(signedBoth), n: String(nRows) };
-  const kStamped = { k: String(stamped), n: String(nRows) };
-  const kCounter = { k: String(countersigned), n: String(nRows) };
+  const nShown = inputDerived(
+    drawRows ? "len" : "none",
+    ["/rows"],
+    String(nRows),
+  );
+  const kSigned = {
+    k: inputDerived(
+      "slotpass:both_sides_signed",
+      ["/rows", "/checks"],
+      String(signedBoth),
+    ),
+    n: nShown,
+  };
+  const kStamped = {
+    k: inputDerived("slotpass:witness", ["/rows"], String(stamped)),
+    n: nShown,
+  };
+  const kCounter = {
+    k: inputDerived(
+      "slotpass:second_signature",
+      ["/rows"],
+      String(countersigned),
+    ),
+    n: nShown,
+  };
   type TrustText = string | readonly (string | HistoryElement)[];
   const trustRows: {
     id: string;
@@ -4223,10 +4699,15 @@ export function buildHistoryView(
     const rowState = w.state === "failed" ? "failed" : chainState;
     const line: (string | HistoryElement)[] = [
       `${say(`trust.state.${rowState}`)}: `,
-      plural("chain.line", chain.entries, { at: minuteOf(chain.sealed) }),
+      plural(
+        "chain.line",
+        chain.entries,
+        { at: minuteOf(chain.sealed) },
+        inputText("/chain/entries", String(chain.entries)),
+      ),
       ...(w.state === "passed" && w.by !== undefined
         ? withMentions(say("chain.by", { by: WITNESS_MARK }), [
-            witnessMention(w.by, w.own),
+            witnessMention(w.by, w.own, "/chain/witness/by"),
           ])
         : []),
       ...(w.state === "failed" ? [say("chain.witness.failed")] : []),
@@ -4246,7 +4727,7 @@ export function buildHistoryView(
     tiles = el(
       "ul",
       { class: "cvh-tiles", "data-history": "tiles" },
-      tile("deals", String(nRows), say("tile.deals")),
+      tile("deals", nShown, say("tile.deals")),
       tile("witnessed", say("tile.fraction", kStamped), say("tile.witnessed")),
       tile(
         "countersigned",
@@ -4286,14 +4767,18 @@ export function buildHistoryView(
           el(
             "li",
             { class: "cvh-pill", "data-state": st },
-            say(`trust.pill.${st}`, { n: String(n) }),
+            say(`trust.pill.${st}`, {
+              n: inputDerived("pillrows", [""], String(n)),
+            }),
           ),
         ];
   });
   const records: HistoryElement[] = [
-    ...(node !== undefined ? [proof("proof.node", node)] : []),
-    ...(chain ? [proof("proof.checkpoint", chain.anchor)] : []),
-    ...shown.map((x) => proof("proof.record", x.record)),
+    ...(node !== undefined ? [proof("proof.node", node, "/holder/node")] : []),
+    ...(chain
+      ? [proof("proof.checkpoint", chain.anchor, "/chain/anchor")]
+      : []),
+    ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`)),
   ];
   const trust =
     trustRows.length === 0 && records.length === 0
@@ -4363,10 +4848,12 @@ export function buildHistoryView(
                 "p",
                 { class: "cvh-note" },
                 drawnWhere === "page"
-                  ? say("checked.where.page", { by: checkedBy })
+                  ? say("checked.where.page", {
+                      by: inputText("/checked/by", checkedBy),
+                    })
                   : say("checked.where.builder", {
                       at: minuteOf(built),
-                      by: checkedBy,
+                      by: inputText("/checked/by", checkedBy),
                     }),
               )
             : null,
@@ -4374,14 +4861,18 @@ export function buildHistoryView(
             ? el(
                 "p",
                 { class: "cvh-note", "data-history": "refused-reason" },
-                say("hero.refused.reason", { reason: refusedReason }),
+                say("hero.refused.reason", {
+                  reason: inputText("/outcome/reason", refusedReason),
+                }),
               )
             : null,
           directory !== undefined
             ? el(
                 "p",
                 { class: "cvh-note", "data-history": "directory" },
-                say("seal.directory", { directory }),
+                say("seal.directory", {
+                  directory: inputText("/signer_directory", directory),
+                }),
               )
             : null,
           ...records,
@@ -4493,7 +4984,11 @@ function localTimes(container: Element, overlay: unknown): void {
   });
   for (const t of times) {
     const at = Date.parse(t.getAttribute("datetime") ?? "");
-    if (!Number.isNaN(at)) t.textContent = fmt.format(new Date(at));
+    if (Number.isNaN(at)) continue;
+    // The time's words stay a marked value: the zone changes its text, not its source.
+    (t.querySelector("data[data-src]") ?? t).textContent = fmt.format(
+      new Date(at),
+    );
   }
   const note = container.querySelector('[data-history="times"]');
   const words =

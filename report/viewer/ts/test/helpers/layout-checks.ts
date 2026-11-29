@@ -95,20 +95,35 @@ export function measureLayout([specs, timeSource, margin]: readonly [
   const closedWidth = widthNow();
 
   // The text of the first screen: every text node whose box starts inside it.
+  // The text nodes of one block (a sentence the page draws in marked parts,
+  // capsule-viewer#533) are one line: a field is asked of the sentence a
+  // reader reads, not of the pieces the markup cuts it into.
+  const blockOf = (e: Element | null): Element | null => {
+    let x = e;
+    while (x !== null && getComputedStyle(x).display.startsWith("inline"))
+      x = x.parentElement;
+    return x;
+  };
   const firstScreen: string[] = [];
+  let lastBlock: Element | null = null;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
     const p = n.parentElement;
     if (p === null || p.closest("style,script,noscript") !== null) continue;
-    const t = (n.textContent ?? "").trim();
-    if (t === "") continue;
+    const raw = n.textContent ?? "";
+    if (raw.trim() === "") continue;
     const range = document.createRange();
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= vh)
-      firstScreen.push(t);
+    if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= vh) {
+      const block = blockOf(p);
+      if (block !== null && block === lastBlock && firstScreen.length > 0)
+        firstScreen[firstScreen.length - 1] += raw;
+      else firstScreen.push(raw);
+      lastBlock = block;
+    } else lastBlock = null;
   }
-  const screenText = firstScreen.join("\n");
+  const screenText = firstScreen.map((t) => t.trim()).join("\n");
   const fields: LayoutMeasure["fields"] = {};
   for (const [name, spec] of Object.entries(specs)) {
     if ("selector" in spec) {
