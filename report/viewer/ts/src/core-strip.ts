@@ -15,6 +15,7 @@
  * one that puts anything before it, or changes it, is discarded for the
  * refusal like one that alters the banner (evidence-graph-view.ts).
  */
+import { copyTime } from "./report-trust.js";
 import {
   utcDateOf,
   type CountMismatch,
@@ -358,12 +359,15 @@ function renderCoreIdentity(model: CoreStripModel): HTMLElement {
     );
   } else if (refs.length > 1)
     kicker.push(w.t("front.core.packs", { n: fmt(refs.length) }));
-  const generated =
-    utcDateOf(result.generatedAt) === undefined
-      ? undefined
-      : result.generatedAt;
-  if (generated !== undefined)
-    kicker.push(w.t("front.core.generated", { time: generated }));
+  // Never the bundle's bare ISO text (D1): a time prints in the copy's zone, named.
+  const at = new Date(result.generatedAt);
+  if (
+    utcDateOf(result.generatedAt) !== undefined &&
+    !Number.isNaN(at.getTime())
+  )
+    kicker.push(
+      w.t("front.core.generated", { time: copyTime(at, model.copy) }),
+    );
   const facts: string[] = [
     w.t("front.core.result", { digest: shortDigest(result.capsuleId) }),
   ];
@@ -437,12 +441,18 @@ export interface CoreStripModel {
   readonly mock: boolean;
   /** The distinct judge pins the cited reports name, in `tallyJudges` order. */
   readonly pins: readonly string[];
+  /**
+   * Whose copy this is, for the one time the strip prints (D1, #593): a
+   * private copy prints the reader's zone, named; a shared one UTC. Default private.
+   */
+  readonly copy: "private" | "shared";
 }
 
 export async function coreStripModel(
   result: ResultRoot,
   words: Words,
   document?: unknown,
+  copy: "private" | "shared" = "private",
 ): Promise<CoreStripModel> {
   const tally = await tallyJudges(result.records, result.claims);
   return {
@@ -451,6 +461,7 @@ export async function coreStripModel(
     words,
     mock: judgedByMock(tally),
     pins: tally.pins.map((pin) => pin.digest),
+    copy,
   };
 }
 

@@ -381,7 +381,26 @@ describe("the host's verifier hint", () => {
     expect(shown.tagName).toBe("PRE");
     expect(shown.textContent).toBe(hint);
     expect(shown.querySelector("b")).toBeNull();
-    expect(pointer.nextElementSibling).toBe(shown);
+    // Under its own heading (#600): the heading, then the one line that names
+    // the tool, then the command; the pointer's next element is that section.
+    const section = shown.parentElement!;
+    expect(section.dataset.section).toBe("for-checkers");
+    expect(pointer.nextElementSibling).toBe(section);
+    expect(
+      [...section.children].map((child) => [child.tagName, child.textContent]),
+    ).toEqual([
+      ["H4", "For checkers"],
+      [
+        "P",
+        "The verifier is example-verifier, the command that checks this file.",
+      ],
+      ["PRE", hint],
+    ]);
+  });
+
+  it("names no section when the host gives no hint", async () => {
+    const { root } = await show(await sealed("result-root-close-bundle.json"));
+    expect(root.querySelector('[data-section="for-checkers"]')).toBeNull();
   });
 
   it("changes no list", async () => {

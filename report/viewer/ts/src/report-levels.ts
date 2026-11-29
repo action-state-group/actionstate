@@ -562,9 +562,9 @@ export function renderChat(
         "p",
         "absent",
         transcript.state === "absent"
-          ? w.t("chat.absent", {
-              record: caseRecord ?? w.t("chat.record.not-stated"),
-            })
+          ? caseRecord === undefined
+            ? w.t("chat.absent.unstated")
+            : w.t("chat.absent", { record: caseRecord })
           : w.t("chat.not-shown", {
               reason: transcript.reason ?? w.t("chat.not-shown.default-reason"),
             }),
@@ -677,6 +677,40 @@ function showEvidenceComponent(): ShowEvidenceComponent | undefined {
 }
 
 /**
+ * The readable name of each cited record: the session its claim belongs to
+ * (`caseParts` of the claim id's session part), else "record n" in the order
+ * cited. Two records of one session read "task 1, trial 0" and "task 1, trial 0 (2)".
+ */
+function citedNames(
+  claims: readonly ResultClaim[],
+  digests: readonly string[],
+  w: Words,
+): Map<string, string> {
+  const base = new Map<string, string>();
+  for (const claim of claims) {
+    const sep = claim.id.indexOf("::");
+    if (sep <= 0) continue;
+    const session = claim.id.slice(0, sep);
+    const label = caseParts(session, w).label;
+    // `caseParts` shows an id it cannot read whole: that is no name for a
+    // reader (it can be a digest), so the record reads "record n" instead.
+    if (label === session) continue;
+    for (const ref of claim.evidence)
+      if (!base.has(ref.digest)) base.set(ref.digest, label);
+  }
+  const seen = new Map<string, number>();
+  const names = new Map<string, string>();
+  digests.forEach((digest, i) => {
+    const label =
+      base.get(digest) ?? w.t("evidence.record", { n: String(i + 1) });
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    names.set(digest, n === 1 ? label : `${label} (${n})`);
+  });
+  return names;
+}
+
+/**
  * Show evidence for one number: what a count counts, as records.
  * `counted` holds one entry per thing the number counts: the claim behind
  * it, or undefined where the page counted it with no claim (a conversation
@@ -749,19 +783,22 @@ export function evidenceAction(
   const body = el("div", "cv-ev-body");
   body.append(el("p", "cv-ev-k", w.t("evidence.records")));
   const list = el("ul", "cv-ev-list");
+  // A record is named as the reader knows it, the session it belongs to
+  // ("task 1, trial 0"), never by its digest: a digest is printed only in the
+  // trust section and the core's records section the link lands on (#594, V5).
+  const names = citedNames(claims, [...cited, ...missing], w);
   for (const digest of cited) {
     const item = element("li");
     item.dataset.cited = digest;
-    const link = element("a");
+    const link = element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);
-    link.append(element("code", digest));
     item.append(link);
     list.append(item);
   }
   for (const digest of missing) {
     const item = element("li");
     item.dataset.missing = digest;
-    item.append(element("code", digest), ` ${w.t("evidence.not-in-bundle")}`);
+    item.append(`${names.get(digest)} ${w.t("evidence.not-in-bundle")}`);
     list.append(item);
   }
   if (citeNothing > 0) {

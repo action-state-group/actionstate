@@ -67,6 +67,12 @@ export interface PageSnapshot {
   readonly sampleRows: readonly { text: string }[];
   /** The page's whole visible text, for the "never" words. */
   readonly text: string;
+  /**
+   * The closing line (`[data-close]`, the trust section's last words: what
+   * the report proves and what it does not) and whether it is the last text
+   * on the page; null when the page has none.
+   */
+  readonly closing: { text: string; last: boolean } | null;
   /** The core's page-run list and capsulectl's list (ul[data-checks]). */
   readonly pageRan: readonly string[];
   readonly verifierRan: readonly { id: string; status: string }[];
@@ -126,6 +132,29 @@ export function readSnapshot(
         out.push(n.textContent ?? "");
     }
     return clean(out.join(" "));
+  })();
+  const closing = ((): { text: string; last: boolean } | null => {
+    const node = document.querySelector("[data-close]");
+    if (node === null) return null;
+    const texts: Text[] = [];
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (
+        el !== null &&
+        el.closest("script, style, template") === null &&
+        clean(n.textContent) !== ""
+      )
+        texts.push(n as Text);
+    }
+    const lastText = texts[texts.length - 1];
+    return {
+      text: clean(node.textContent),
+      last: lastText !== undefined && node.contains(lastText),
+    };
   })();
   const names = (which: string): string[] =>
     q<HTMLElement>(`ul[data-checks="${which}"] > li`).map(
@@ -211,6 +240,7 @@ export function readSnapshot(
       text: clean(e.textContent),
     })),
     text: visible,
+    closing,
     pageRan: names("page"),
     verifierRan: q<HTMLElement>('ul[data-checks="capsulectl"] > li').map(
       (li) => ({
@@ -243,7 +273,11 @@ const TOOL_NAMES =
 const RECORD_KINDS =
   /\b(?:x-(?:deal|history|exchange|mesh)[a-z0-9-]*(?:\/v\d+)?|deal_step|producer_claim|agent_input|record_type|capsule_id|epistemic_type|bundle_kind)\b/u;
 
-/** V5: above the trust section, no tool name, 16+ hex run, `#<number>`, or record-kind token. */
+/** The verifier's finding tokens ("producer_signature_unclaimed", "checkpoint_signature_absent"). */
+const FINDING_TOKENS =
+  /\b(?:producer_signature|checkpoint|per_record|record_digest)_[a-z_]+\b/u;
+
+/** V5: above the trust section, no tool name, 16+ hex run, `#<number>`, record-kind or finding token, or bare ISO time (D1). */
 export const v5AboveTrust: Check = (s) => {
   if (s.aboveTrust === null) return [];
   const out: string[] = [];
@@ -260,8 +294,23 @@ export const v5AboveTrust: Check = (s) => {
   const kind = RECORD_KINDS.exec(text);
   if (kind !== null)
     out.push(`V5:record-kind token "${kind[0]}" above the trust section`);
+  const finding = FINDING_TOKENS.exec(text);
+  if (finding !== null)
+    out.push(`V5:finding token "${finding[0]}" above the trust section`);
+  // D1: a time prints in the copy's zone, named; never the bundle's bare ISO text.
+  const time = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(text);
+  if (time !== null)
+    out.push(`V5:bare time "${time[0]}" above the trust section`);
   return out;
 };
+
+/** V13: the closing line is the last text on the page (presentation contract 9.1; #593). */
+export const v13ClosingLast: Check = (s) =>
+  s.closing === null || s.closing.last
+    ? []
+    : [
+        `V13:closing line "${s.closing.text.slice(0, 40)}" is not the last text`,
+      ];
 
 /** V6: each badge's state is its trust row's, both read from the one list. */
 export const v6Badges: Check = (s) =>
@@ -404,6 +453,7 @@ export const ALL_CHECKS: Record<string, Check> = {
   V9: v9Counts,
   V11: v11Offline,
   V12: v12Verifier,
+  V13: v13ClosingLast,
 };
 
 /** Whether a check had anything to look at on this page (so "passed" is not vacuous). */
@@ -429,6 +479,8 @@ export function applies(id: string, s: PageSnapshot): boolean {
       return true;
     case "V12":
       return s.trustRows.some((r) => r.state === "passed");
+    case "V13":
+      return s.closing !== null;
     default:
       return false;
   }

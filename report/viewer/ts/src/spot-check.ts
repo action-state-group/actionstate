@@ -5,7 +5,7 @@ import {
   type ReportState,
 } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
-import { fieldText, tagSource } from "./report-legend.js";
+import { tagSource } from "./report-legend.js";
 import {
   judgeNote,
   levelToggle,
@@ -150,11 +150,9 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   col.append(head);
   const parsed =
     r.rationale === undefined ? {} : parseJudgeProbabilities(r.rationale);
-  // The judge pin digest is a field of the sealed report: drawn as a field,
-  // with its path.
+  // The judge pin's digest is not drawn here: a digest is printed only in the
+  // trust section's "Judged by" row and the proofs below it (#594, V5).
   const facts: HTMLElement[] = [];
-  if (r.judgePinDigest !== undefined)
-    facts.push(fieldText("judge_pin_digest", r.judgePinDigest));
   if (parsed.confidence !== undefined)
     // Parsed out of the judge's words, not a stored field: pack words.
     facts.push(

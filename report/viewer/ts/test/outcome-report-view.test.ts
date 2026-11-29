@@ -960,11 +960,21 @@ function expand(root: HTMLElement): HTMLElement {
   return root;
 }
 
-/** Toggle 2 inside an opened conversation: builds its proofs. */
+/**
+ * A conversation's proofs: record ids and digests are not in its card (#594,
+ * V5) but in the report's Proofs in L2, which this opens, under its case.
+ */
 function proofs(conv: HTMLElement): HTMLElement {
-  return open(
-    conv.querySelector<HTMLElement>('details[data-level="2"].proofs')!,
+  let top: HTMLElement = conv;
+  while (top.parentElement !== null) top = top.parentElement;
+  open(
+    top.querySelector<HTMLElement>(
+      '[data-section="report-proofs"] details[data-level="2"]',
+    )!,
   );
+  return top.querySelector<HTMLElement>(
+    `[data-proofs-for="${conv.dataset.conversation}"]`,
+  )!;
 }
 
 /** The fixture's sealed report payloads, keyed by the claim id that cites them. */
@@ -1019,11 +1029,11 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
       .map((r) => Number(r.dataset.count))
       .reduce((a, b) => a + b, 0),
   ).toBe(48);
-  // no third level: the conversation holds three level-2 toggles, side by
-  // side, and nothing deeper: the spot check, the conversation itself and
-  // the proofs
+  // no third level: the conversation holds two level-2 toggles, side by
+  // side, and nothing deeper: the spot check and the conversation itself
+  // (its proofs are in the report's Proofs, #594)
   const nested = conv.querySelectorAll<HTMLElement>("details");
-  expect([...nested].map((d) => d.dataset.level)).toEqual(["2", "2", "2"]);
+  expect([...nested].map((d) => d.dataset.level)).toEqual(["2", "2"]);
   expect(nested[0]!.dataset.section).toBe("spot-check");
   expect(nested[1]!.dataset.section).toBe("conversation");
   const proofBox = proofs(conv);
@@ -1059,7 +1069,7 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
     expect(row.dataset.critVerdict).toBe(report.verdict);
   }
   expect(
-    conv.querySelector<HTMLElement>('[data-rationale-label="derived"]')!
+    proofs(conv).querySelector<HTMLElement>('[data-rationale-label="derived"]')!
       .textContent,
   ).toContain(
     "The judge's note is derived from its probabilities; the judge returns no free-text reasoning",
@@ -1085,8 +1095,10 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   );
   const absent = conv.querySelector<HTMLElement>('[data-transcript="absent"]')!;
   expect(absent.textContent).toContain("not in this bundle");
-  expect(absent.textContent).toContain(anyReport.source_capsule_id as string);
-  const check = conv.querySelector<HTMLElement>("[data-check-it]")!;
+  expect(absent.textContent).not.toContain(
+    anyReport.source_capsule_id as string,
+  );
+  const check = proofs(conv).querySelector<HTMLElement>("[data-check-it]")!;
   expect(check.textContent).toContain(ids["result"]);
   expect(check.textContent).toContain(anyReport.source_capsule_id as string);
   expect(check.textContent).toContain(
@@ -1096,7 +1108,9 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   expect(check.querySelectorAll("dt")).toHaveLength(5);
   const why = conv.querySelector<HTMLElement>('[data-why="missed"]')!;
   expect(why.textContent).toMatch(/^Missed: \d+ of \d+ rules that applied/u);
-  expect(conv.textContent).toContain("cites no turn of the conversation");
+  expect(proofs(conv).textContent).toContain(
+    "cites no turn of the conversation",
+  );
   // still a static page: no button, no script
   expect(root.querySelectorAll("button, script")).toHaveLength(0);
 });
@@ -1484,9 +1498,9 @@ it("a resolved conversation counts the criteria its pack judged, not a fixed nin
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
     "Resolved: all 4 rules that applied were met.",
   );
-  proofs(conv);
-  expect(conv.textContent).toContain("take the AND of the four verdicts");
-  expect(conv.textContent).not.toContain("nine");
+  const box = proofs(conv);
+  expect(box.textContent).toContain("take the AND of the four verdicts");
+  expect(box.textContent).not.toContain("nine");
 });
 
 it("a resolved conversation with an out_of_scope criterion splits the header count, and never says that criterion was met", async () => {
@@ -1558,9 +1572,9 @@ it("a conversation judged on one criterion says so in the singular", async () =>
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
     "Resolved: the 1 rule that applied was met.",
   );
-  proofs(conv);
-  expect(conv.textContent).toContain("take the AND of the one verdict");
-  expect(conv.textContent).not.toContain("rules that applied");
+  const box = proofs(conv);
+  expect(box.textContent).toContain("take the AND of the one verdict");
+  expect(box.textContent).not.toContain("rules that applied");
 });
 
 it("drill-down: a tampered bundle draws no conversation at all (verify-first holds)", async () => {
@@ -1911,14 +1925,13 @@ it("dating: backfilled case records put the calendar and period on the source's 
   // the drill-down says which date it used, verbatim, and the sealed day
   expand(root);
   const conv = open(root.querySelector<HTMLElement>("article.conv")!);
-  proofs(conv);
-  const dated = conv.querySelector<HTMLElement>("[data-dated]")!;
+  const dated = proofs(conv).querySelector<HTMLElement>("[data-dated]")!;
   expect(dated.dataset.dated).toBe("source");
   expect(dated.textContent).toBe(
     "2025-06-05T16:06:37.787845 (timezone not stated): source says (backfilled record; the source's own timestamp, self-attested)",
   );
-  expect(conv.textContent).toContain("Imported2026-09-22T10:00:00Z");
-  expect(conv.textContent).toContain("Judged and sealed2026-09-23");
+  expect(proofs(conv).textContent).toContain("Imported2026-09-22T10:00:00Z");
+  expect(proofs(conv).textContent).toContain("Judged and sealed2026-09-23");
 });
 
 it("dating: case records with no backfill are dated by their own timestamp, as given, one tile per record day", async () => {
@@ -1962,10 +1975,10 @@ it("dating: with no case record cited, the calendar keeps the judged day and the
   expect(root.querySelector("[data-sealed]")).toBeNull();
   expand(root);
   const conv = open(root.querySelector<HTMLElement>("article.conv")!);
-  proofs(conv);
-  expect(conv.querySelector("[data-check-it]")).not.toBeNull();
-  expect(conv.querySelector("[data-dated]")).toBeNull();
-  expect(conv.textContent).not.toContain("Judged and sealed");
+  const box = proofs(conv);
+  expect(box.querySelector("[data-check-it]")).not.toBeNull();
+  expect(box.querySelector("[data-dated]")).toBeNull();
+  expect(box.textContent).not.toContain("Judged and sealed");
 });
 
 // ---------------------------------------------------------------------------
@@ -2299,7 +2312,7 @@ it("the proofs say the judge's note is derived from its probabilities only when 
   );
   expect(labels).toContain("sealed");
   for (const conv of root.querySelectorAll<HTMLElement>("article.conv")) {
-    const box = conv.querySelector<HTMLElement>(".pf-b")!;
+    const box = proofs(conv);
     const free = [
       ...box.querySelectorAll<HTMLElement>('[data-rationale="sealed"]'),
     ].some((r) => !(r.textContent ?? "").startsWith("jev choice:"));

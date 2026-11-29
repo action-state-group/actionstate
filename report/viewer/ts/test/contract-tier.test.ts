@@ -297,7 +297,7 @@ describe("the EU AI Act Results (groups)", () => {
     const withContract = totals(await render(bundle, contract));
     expect(withContract).not.toBeNull();
     expect(withContract!.textContent).toMatch(
-      /^Must-have only, under contract \S+ \(sha256 [0-9a-f]{64}\): \d+ Met · \d+ Not met · \d+ Could not decide(?: · \d+ Out of scope)?, of \d+ must-have evaluations\. \d+ informational evaluations are reported apart\./u,
+      /^Must-have only, under contract \S+: \d+ Met · \d+ Not met · \d+ Could not decide(?: · \d+ Out of scope)?, of \d+ must-have evaluations\. \d+ informational evaluations are reported apart\./u,
     );
     // The figures add up: the decided counts sum to the must-have total, and
     // must-have + informational + unstated is the core strip's own population.

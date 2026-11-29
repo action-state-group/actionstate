@@ -188,8 +188,10 @@ describe("Show evidence in the contract report, from committed VALID bundles", (
 
 describe("Show evidence, a number with no evidence to show", () => {
   const w = DEFAULT_WORDS.lines;
-  const claim = (evidence: { digest: string; resolved: boolean }[]) =>
-    ({ evidence }) as unknown as ResultClaim;
+  const claim = (
+    evidence: { digest: string; resolved: boolean }[],
+    id = "tau2:airline:task-3:trial-0::a.b",
+  ) => ({ evidence, id }) as unknown as ResultClaim;
   const result = {} as never;
 
   it("draws nothing for a number that counts nothing", () => {
@@ -260,12 +262,61 @@ describe("Show evidence, a number with no evidence to show", () => {
     expect(node.querySelector(`li[data-cited] a`)!.getAttribute("href")).toBe(
       `#record-${"a".repeat(64)}`,
     );
+    // A record is named by its session, never by its digest (#594, V5).
+    expect(node.querySelector(`li[data-cited] a`)!.textContent).toBe(
+      "task 3, trial 0",
+    );
+    expect(node.querySelector("li[data-missing]")!.textContent).toBe(
+      `task 3, trial 0 (2) ${w.t("evidence.not-in-bundle")}`,
+    );
+    expect(node.textContent).not.toMatch(/[0-9a-f]{16}/u);
     expect(node.querySelector("li[data-missing]")!.textContent).toContain(
       w.t("evidence.not-in-bundle"),
     );
     expect(node.querySelector("li[data-uncited]")!.textContent).toBe(
       w.p("evidence.uncited", 1),
     );
+  });
+});
+
+describe("Show evidence names a record without a digest", () => {
+  const claim = (digest: string, id: string) =>
+    ({
+      evidence: [{ digest, resolved: true }],
+      id,
+    }) as unknown as ResultClaim;
+  const result = {} as never;
+
+  it("a session part that reads as no task (a digest, say) is never shown: the record reads 'record n'", () => {
+    const hex = "0123456789abcdef".repeat(2);
+    const node = evidenceAction(
+      "k",
+      "n",
+      [claim("a".repeat(64), `${hex}::rule`)],
+      result,
+      DEFAULT_WORDS.lines,
+    )!;
+    expect(node.querySelector("li[data-cited] a")!.textContent).toBe(
+      "record 1",
+    );
+    expect(node.textContent).not.toContain(hex);
+  });
+
+  it("a claim id with no session part reads 'record n'; two records of one session are told apart", () => {
+    const node = evidenceAction(
+      "k",
+      "n",
+      [
+        claim("a".repeat(64), "no-session-part"),
+        claim("b".repeat(64), "tau2:airline:task-1:trial-0::x"),
+        claim("c".repeat(64), "tau2:airline:task-1:trial-0::y"),
+      ],
+      result,
+      DEFAULT_WORDS.lines,
+    )!;
+    expect(
+      [...node.querySelectorAll("li[data-cited] a")].map((a) => a.textContent),
+    ).toEqual(["record 1", "task 1, trial 0", "task 1, trial 0 (2)"]);
   });
 });
 

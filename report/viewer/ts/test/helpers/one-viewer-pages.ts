@@ -28,6 +28,7 @@ import { jcs, jsonDigest } from "@action-state-group/agent-action-capsule";
 import { readdirSync } from "node:fs";
 import { TEST_KEYS, sealEvidenceBundle } from "./sealed-bundle.js";
 import { HISTORY_SELECTION_MANIFEST } from "../../src/history-selection-module.js";
+import { scopeDisclosures } from "../../src/presentation-fragment.js";
 import {
   DEAL_A,
   DEAL_B,
@@ -581,6 +582,24 @@ function contractReportPages(): PageCase[] {
         { core, region },
       ),
     ),
+    // Shared copies (D1, #595): the bundle scoped for its audience to the
+    // root's disclosures, as a builder's `disclose` does, and the page told it
+    // is a shared copy, as the builder tells it (`trust.copy`). The sealed
+    // reports' own words are left out of these copies.
+    ...cases
+      .filter((c) => c.name === "eu-groups" || c.name === "result-generic")
+      .map((c) =>
+        modulePage(
+          "contract report",
+          `${c.name}, shared copy`,
+          scopeDisclosures(c.bundle, {
+            [c.bundle["root"] as string]: ["agent_input", "agent_output"],
+          }) as Obj,
+          null,
+          { trust: { copy: "shared" } },
+          { core, region },
+        ),
+      ),
     // Negative: no signature check ran, so the page may not read verified.
     modulePage(
       "contract report",

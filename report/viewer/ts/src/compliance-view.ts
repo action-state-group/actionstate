@@ -54,6 +54,7 @@ import { expandableRow } from "./report-front.js";
 import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
 import {
   renderTrustSection,
+  renderClosingLine,
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
@@ -1282,14 +1283,8 @@ function sessionBody(
   );
   if (spot !== undefined) body.append(spot);
   body.append(conversationFold(session.transcript, session.sourceCapsuleId, w));
-  body.append(
-    levelToggle(
-      2,
-      w.t("card.proofs.toggle"),
-      () => sessionProofs(session, model, w),
-      { className: "proofs" },
-    ),
-  );
+  // The session's record ids and digests are not in the card: they are in the
+  // report's Proofs in L2, under the trust section (#594, V5).
   return body;
 }
 
@@ -1413,6 +1408,7 @@ function renderReportProofs(
       w.t("groups.rp.toggle"),
       () => {
         const box = el("div", "pf-b");
+        renderSessionProofs(box, model, w);
         renderObligationDetails(box, model, w);
         renderQuality(box, model, w);
         renderWhatRan(box, model, w);
@@ -1423,6 +1419,27 @@ function renderReportProofs(
     ),
   );
   host.append(section);
+}
+
+/** Each session's record ids and digests, named by the session, once, where hashes belong (#594). */
+function renderSessionProofs(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
+  const part = el("div", "rp-s");
+  part.dataset.section = "session-proofs";
+  part.append(el("h3", "", w.t("card.proofs.toggle")));
+  for (const session of model.sessions) {
+    const box = el("div", "sp");
+    box.dataset.sessionProofs = session.conversationId;
+    box.append(
+      el("h5", "", caseParts(session.conversationId, w).label),
+      sessionProofs(session, model, w),
+    );
+    part.append(box);
+  }
+  host.append(part);
 }
 
 function renderObligationDetails(
@@ -1637,22 +1654,17 @@ export async function drawGroups(
   renderFindings(levels.L1, model, w);
   renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
   renderHumanChecks(levels.L1, calibrationOf(result), w);
-  levels.L1.append(
-    renderTrustSection(
-      trustChecks(
-        await provenanceLines(result.records, claims, bundle, verified, w),
-        verified,
-        w,
-      ),
-      bundle,
-      w,
-      trust,
-      claims,
-    ),
+  const checks = trustChecks(
+    await provenanceLines(result.records, claims, bundle, verified, w),
+    verified,
+    w,
   );
+  levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
 
   // L2, module detail after the core's verification section.
   renderReportProofs(levels.L2, model, bundle, verified, w);
+  // The page's last text (#593): after the core's section and the detail.
+  levels.L2.append(renderClosingLine(checks, w, trust));
 }
 
 export type {

@@ -20,6 +20,7 @@ import { expect, it } from "vitest";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { FIXED_TRUST } from "./helpers/contract-report-page-vectors.js";
 
 type Obj = Record<string, unknown>;
 
@@ -319,16 +320,15 @@ function check(name: string, html: string): void {
 for (const c of CASES)
   it(`golden: ${c.name}, closed and fully open`, async () => {
     const root = document.createElement("main");
-    await renderEvidenceGraph(
-      await sealed(c),
-      root,
-      undefined,
-      c.audience !== undefined
+    await renderEvidenceGraph(await sealed(c), root, undefined, {
+      // A fixed copy and check time: the goldens are the same on every machine (D1).
+      trust: FIXED_TRUST,
+      ...(c.audience !== undefined
         ? { wording: audiencePack(c.audience) }
         : c.layer !== undefined
           ? { wording: inlinePack(c.layer) }
-          : {},
-    );
+          : {}),
+    });
     expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
     // an audience pack the page refused would leave the default words in the golden
     expect(root.querySelector('[data-wording="refused"]')).toBeNull();

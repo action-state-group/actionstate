@@ -21,6 +21,11 @@ import type {
   ResultClaim,
 } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
+import {
+  FOR_CHECKERS_HEADING,
+  forCheckersToolLine,
+  toolOfHint,
+} from "./for-checkers.js";
 import { renderCheckYourself } from "./report-front.js";
 import { levelToggle, withheldCitations } from "./report-levels.js";
 import type { ProvenanceLine } from "./report-provenance.js";
@@ -50,7 +55,7 @@ export interface TrustCheck {
   readonly text: string;
   /** The provenance line behind the row's text, when it has one (the records row has none of its own). */
   readonly prov?: ProvenanceLine;
-  /** The line that names who ran the check, shown beneath the row's text (the verifier line). */
+  /** The line that names who ran the check (the verifier line): drawn under "For checkers" in the "Check it yourself" row, never in the row (#600). */
   readonly ran?: ProvenanceLine;
   /** The records row only: the strict verifier ran but could not finish a claim (so "no check" would be untrue). */
   readonly partial?: boolean;
@@ -65,6 +70,11 @@ export interface TrustCheck {
 export interface TrustOptions {
   readonly checkedAt?: Date;
   readonly copy?: "private" | "shared";
+  /**
+   * The host's command that re-checks the page (`RenderEvidenceGraphOptions.verifierHint`):
+   * drawn under "For checkers" in the "Check it yourself" row (#600).
+   */
+  readonly verifierHint?: string;
 }
 
 /**
@@ -108,9 +118,9 @@ function witnessCheckState(line: ProvenanceLine): CheckState {
 }
 
 /**
- * The report's checks, one list for the pills and the rows. The records row's
- * text names the code that ran the check (the verifier line), so a row
- * shown passed always says who ran it.
+ * The report's checks, one list for the pills and the rows. The records row
+ * carries the line that names the code that ran the check (`ran`); it is drawn
+ * under "For checkers", so a row shown passed still says who ran it, there.
  */
 export function trustChecks(
   lines: readonly ProvenanceLine[],
@@ -172,16 +182,22 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   return node;
 }
 
-/** A time as a copy prints it: UTC for anything made to send, else the reader's own zone, named. */
+/**
+ * A time as a copy prints it (R6, docs/design/receipt-presentation.md): a
+ * shared copy says it month-first in named UTC ("Nov 28, 2026, 02:21 UTC"),
+ * a private copy in the reader's own zone, named; never seconds. The one
+ * owner of the format for the strip, the closing line and the trust section.
+ */
 export function copyTime(at: Date, copy: "private" | "shared"): string {
   try {
     return copy === "shared"
-      ? `${new Intl.DateTimeFormat("en-GB", {
+      ? `${new Intl.DateTimeFormat("en-US", {
           year: "numeric",
           month: "short",
           day: "numeric",
           hour: "2-digit",
           minute: "2-digit",
+          hourCycle: "h23",
           timeZone: "UTC",
         }).format(at)} UTC`
       : new Intl.DateTimeFormat(undefined, {
@@ -230,9 +246,10 @@ export function closingLine(
 }
 
 /**
- * The section: heading, pills, one row per check, "Check it yourself" (the
+ * The section: heading, pills, one row per check and "Check it yourself" (the
  * bundle's anchors and the steps to re-check them, the only place a key or a
- * hash is printed), and the closing line.
+ * hash is printed). The closing line is not part of it: it is the last text
+ * of the page (`renderClosingLine`, placed by each view at the end of L2).
  */
 export function renderTrustSection(
   checks: readonly TrustCheck[],
@@ -291,12 +308,7 @@ export function renderTrustSection(
             text.dataset.witness = check.prov.witness;
         }
         body.append(text);
-        if (check.ran !== undefined) {
-          const ran = el("p", "trust-text", check.ran.text);
-          ran.dataset.prov = check.ran.key;
-          ran.dataset.state = check.ran.state;
-          body.append(ran);
-        }
+        // The line that names who ran the check names the tool, so it is drawn under "For checkers", not here.
         return body;
       },
       { className: "trust-row", eager: true },
@@ -318,6 +330,8 @@ export function renderTrustSection(
           // The digests a withheld claim cites: a hash is printed here only.
           const cites = withheldCitations(claims, w);
           if (cites !== undefined) body.append(cites);
+          const checkers = forCheckers(checks, options, w);
+          if (checkers !== undefined) body.append(checkers);
           return body;
         },
         { className: "trust-row", eager: true },
@@ -327,6 +341,57 @@ export function renderTrustSection(
     })(),
   );
   section.append(list);
+  return section;
+}
+
+/**
+ * "For checkers", the one place a contract report names a tool (#600; one-viewer.md
+ * 2.2 point 1): the heading, the line that names the tool, the host's command, then
+ * who ran each check (the code and verifier versions).
+ */
+function forCheckers(
+  checks: readonly TrustCheck[],
+  options: TrustOptions,
+  w: Words,
+): HTMLElement | undefined {
+  const hint = options.verifierHint;
+  const tool = hint === undefined ? undefined : toolOfHint(hint);
+  const ran = checks.flatMap((check) =>
+    check.ran === undefined ? [] : [check.ran],
+  );
+  if ((hint === undefined || hint.trim() === "") && ran.length === 0)
+    return undefined;
+  const block = el("section", "for-checkers");
+  block.dataset.section = "for-checkers";
+  block.append(el("h4", "", FOR_CHECKERS_HEADING));
+  if (tool !== undefined)
+    block.append(el("p", "trust-text", forCheckersToolLine(tool)));
+  if (hint !== undefined && hint.trim() !== "") {
+    const pre = el("pre", "", hint);
+    pre.dataset.verifierHint = "";
+    block.append(pre);
+  }
+  for (const line of ran) {
+    const p = el("p", "trust-text", line.text);
+    p.dataset.prov = line.key;
+    p.dataset.state = line.state;
+    block.append(p);
+  }
+  return block;
+}
+
+/**
+ * The closing line as its own node, for the end of the page: after the
+ * core's verification section and the module's detail, so it is the last
+ * text a reader meets (presentation contract section 9.1 lets a module
+ * append after the core's part of L2). It reads the records row's state
+ * from the same checks list as the trust section's pills and rows.
+ */
+export function renderClosingLine(
+  checks: readonly TrustCheck[],
+  w: Words,
+  options: TrustOptions = {},
+): HTMLElement {
   const records = checks.find((check) => check.key === "records");
   const recordsCheck = records?.state ?? "not-checked";
   const closing = el(
@@ -337,6 +402,5 @@ export function renderTrustSection(
   // What the line rests on: the records row's state, and whether a time names the check.
   closing.dataset.close = records?.partial === true ? "partial" : recordsCheck;
   if (options.checkedAt !== undefined) closing.dataset.timed = "";
-  section.append(closing);
-  return section;
+  return closing;
 }

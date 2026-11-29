@@ -201,16 +201,25 @@ it("two levels: a test opens (toggle 1) into its sessions, each naming every tes
     '[data-crit="art50.disclosure_before_first_turn"]',
   )!;
   expect(recomputedBlock.textContent).toContain("recomputed");
-  // three level-2 toggles, side by side: the spot check, the conversation and the proofs
+  // two level-2 toggles, side by side: the spot check and the conversation. The
+  // session's proofs are not in the card: record ids and digests are in the
+  // report's Proofs, under the trust section (#594, V5).
   const inner = session.querySelectorAll<HTMLElement>("details");
-  expect([...inner].map((d) => d.dataset.level)).toEqual(["2", "2", "2"]);
+  expect([...inner].map((d) => d.dataset.level)).toEqual(["2", "2"]);
   expect(inner[0]!.dataset.section).toBe("spot-check");
   expect(inner[1]!.dataset.section).toBe("conversation");
-  const proofsToggle = session.querySelector<HTMLElement>("details.proofs")!;
-  open(proofsToggle);
-  expect(proofsToggle.querySelector("[data-check-it]")!.textContent).toContain(
-    "tau2:airline:task-0:trial-0",
+  expect(session.querySelector("details.proofs")).toBeNull();
+  expect(session.textContent).not.toMatch(/[0-9a-f]{16}/u);
+  const reportProofs = open(
+    root.querySelector(
+      '[data-section="report-proofs"] details[data-level="2"]',
+    )!,
   );
+  expect(
+    reportProofs.querySelector(
+      '[data-session-proofs="tau2:airline:task-0:trial-0"] [data-check-it]',
+    )!.textContent,
+  ).toContain("tau2:airline:task-0:trial-0");
 });
 
 it("findings render beside their test row for a not-met row with a finding template, never for disclosure_before_first_turn", async () => {
@@ -751,7 +760,7 @@ const BACKFILLED = (sourceAssertedAt: string): Obj => ({
   },
 });
 
-/** The first session's level-2 proofs, opened, and the report's proofs, opened. */
+/** The first session's proofs, in the report's opened level-2 Proofs, and that Proofs' methodology part. */
 function datingParts(root: HTMLElement): {
   header: string;
   sessionProofs: HTMLElement;
@@ -759,12 +768,14 @@ function datingParts(root: HTMLElement): {
 } {
   expand(root);
   const session = root.querySelector<HTMLElement>("article[data-session]")!;
-  const sessionProofs = open(session.querySelector("details.proofs")!);
   const reportProofs = open(
     root.querySelector(
       '[data-section="report-proofs"] details[data-level="2"]',
     )!,
   );
+  const sessionProofs = reportProofs.querySelector<HTMLElement>(
+    `[data-session-proofs="${session.dataset.session}"]`,
+  )!;
   return {
     header: root.querySelector(".sub")!.textContent!,
     sessionProofs,

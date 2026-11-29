@@ -479,7 +479,7 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated 2026-09-16T00:00:00Z",
+          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated Sep 16, 2026, 00:00 UTC",
           "facts": "Result 563b…f71a",
           "mock_mark": null,
           "coverage": {
@@ -997,7 +997,7 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated 2026-09-16T00:00:00Z",
+          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated Sep 16, 2026, 00:00 UTC",
           "facts": "Result a650…87d5",
           "mock_mark": null,
           "coverage": {
@@ -2045,7 +2045,7 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · eu-ai-act-obligations v0.1.0 · generated 2026-09-23T23:59:59Z",
+          "kicker": "CORE · eu-ai-act-obligations v0.1.0 · generated Sep 23, 2026, 23:59 UTC",
           "facts": "Result 1be3…fd2f · judge pin pin-1",
           "mock_mark": null,
           "coverage": {

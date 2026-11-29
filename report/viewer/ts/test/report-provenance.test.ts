@@ -111,12 +111,13 @@ for (const { card, file, page } of CARDS) {
       ),
     ).toEqual(["producer-signatures", "witness-receipts", "judge", "yourself"]);
     expect(b.querySelectorAll("details details")).toHaveLength(0);
-    // The three provenance lines are inside their rows, in the module's words.
+    // The three provenance lines are inside the trust section, in the module's words: the witness and
+    // judge lines in their rows, the verifier line (it names the tool) under "For checkers" (#600).
     expect(
       [...b.querySelectorAll("[data-prov]")].map(
         (d) => (d as HTMLElement).dataset.prov,
       ),
-    ).toEqual(["verifier", "witness", "judge"]);
+    ).toEqual(["witness", "judge", "verifier"]);
     // It closes L1, below the rows, never in L0: nothing above the fold
     // summarizes assurance (evidence-result-v0 section 3).
     const level = b.closest<HTMLElement>("[data-page]")!;

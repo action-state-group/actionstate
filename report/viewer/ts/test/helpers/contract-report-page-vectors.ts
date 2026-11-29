@@ -252,6 +252,12 @@ export function openAll(root: Element): void {
   }
 }
 
+/** The trust options every golden and vector page is drawn with: a shared copy (UTC) checked at a fixed time. */
+export const FIXED_TRUST = {
+  copy: "shared" as const,
+  checkedAt: new Date("2026-09-24T00:00:00Z"),
+};
+
 /** Draw a case's page as a reader gets it with every toggle open, and read its sections. */
 export async function drawCase(
   bundle: Obj,
@@ -267,7 +273,8 @@ export async function drawCase(
     bundle,
     root,
     undefined,
-    wording === undefined ? {} : { wording },
+    // A fixed copy and check time: the corpus is the same on every machine (D1).
+    { trust: FIXED_TRUST, ...(wording === undefined ? {} : { wording }) },
   );
   openAll(root);
   return {

@@ -353,4 +353,138 @@ describe.each([
       root.querySelectorAll('[data-section="check-yourself"]').length,
     ).toBe(1);
   });
+
+  it("ends on the closing line: it is the last text on the page, after the core's verification section, outside the trust section (#593)", async () => {
+    const root = await page(file);
+    const close = root.querySelector(".trust-close")!;
+    expect(close.closest('[data-section="trust"]')).toBeNull();
+    const texts: Text[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode())
+      if (
+        n.parentElement!.closest("style, script") === null &&
+        n.textContent!.trim() !== ""
+      )
+        texts.push(n as Text);
+    expect(close.contains(texts[texts.length - 1]!)).toBe(true);
+    const checked = root.querySelector("[data-checked]")!;
+    expect(
+      checked.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("the runtime stamps the time it ran its checks when the host gives none, and keeps a Date the host gives (#595)", async () => {
+    expect(
+      (await page(file))
+        .querySelector(".trust-close")!
+        .hasAttribute("data-timed"),
+    ).toBe(true);
+    const at = new Date("2026-11-28T18:30:00Z");
+    expect(
+      (await page(file, { checkedAt: at }))
+        .querySelector(".trust-close")!
+        .hasAttribute("data-timed"),
+    ).toBe(true);
+  });
+
+  it("the strip prints its time in the copy's zone, named, never the bundle's bare ISO text (D1, #593)", async () => {
+    const sharedKicker = (await page(file, { copy: "shared" })).querySelector(
+      "[data-core-kicker]",
+    )!.textContent!;
+    expect(sharedKicker).toMatch(
+      /generated [A-Z][a-z]{2} \d{1,2}, \d{4}, \d\d:\d\d UTC/u,
+    );
+    const privateKicker = (await page(file)).querySelector(
+      "[data-core-kicker]",
+    )!.textContent!;
+    expect(privateKicker).toMatch(/generated .* [A-Z]{2,5}|GMT[+-]\d+/u);
+    for (const text of [sharedKicker, privateKicker])
+      expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u);
+  });
+
+  it("draws no hash above the trust section, every toggle open (#594, V5)", async () => {
+    const root = await page(file);
+    for (let i = 0; i < 4; i++)
+      for (const d of root.querySelectorAll("details")) {
+        d.open = true;
+        d.dispatchEvent(new Event("toggle"));
+      }
+    const trust = root.querySelector('[data-section="trust"]')!;
+    const above: string[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      if (n.parentElement!.closest("style, script") !== null) continue;
+      if (
+        trust.contains(n) ||
+        trust.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+        break;
+      above.push(n.textContent ?? "");
+    }
+    const m = /(?=[0-9]*[a-f])[0-9a-f]{16,}/u.exec(above.join(" "));
+    expect(
+      m === null
+        ? ""
+        : above.join(" ").slice(Math.max(0, m.index - 120), m.index + 30),
+    ).toBe("");
+  });
+
+  it("with a host verifier hint, 'For checkers' sits in the 'Check it yourself' row: tool line, then the command, then who ran the checks; the core draws no second copy (#600)", async () => {
+    const { bundle } = await sealEvidenceBundle(fixture(file));
+    const root = document.createElement("main");
+    const hint = "capsulectl verify --bundle <file>";
+    await renderEvidenceGraph(bundle, root, undefined, { verifierHint: hint });
+    const blocks = root.querySelectorAll('[data-section="for-checkers"]');
+    expect(blocks).toHaveLength(1);
+    const block = blocks[0]!;
+    expect(block.closest('[data-trust-extra="yourself"]')).not.toBeNull();
+    expect(
+      [...block.children].slice(0, 3).map((c) => [c.tagName, c.textContent]),
+    ).toEqual([
+      ["H4", "For checkers"],
+      ["P", "The verifier is capsulectl, the command that checks this file."],
+      ["PRE", hint],
+    ]);
+    expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
+    // Nothing in the trust section before "For checkers" names a tool.
+    const trust = root.querySelector('[data-section="trust"]')!;
+    const before: string[] = [];
+    const walker = document.createTreeWalker(trust, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      if (block.contains(n)) break;
+      before.push(n.textContent ?? "");
+    }
+    expect(before.join(" ")).not.toMatch(
+      /capsulectl|agent-action-capsule|capsule-viewer/u,
+    );
+  });
+
+  it("with no host hint, 'Check it yourself' still says who ran the checks under 'For checkers', with no tool line or command, and the core adds none (#600)", async () => {
+    const root = await page(file);
+    const blocks = root.querySelectorAll('[data-section="for-checkers"]');
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]!.closest('[data-trust-extra="yourself"]')).not.toBeNull();
+    expect(blocks[0]!.querySelector("pre")).toBeNull();
+    expect(blocks[0]!.querySelector('[data-prov="verifier"]')).not.toBeNull();
+    expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(0);
+  });
+
+  it("two pages in one document each keep their own hint (the core's copy is decided per page)", async () => {
+    const { bundle } = await sealEvidenceBundle(fixture(file));
+    const host = document.createElement("div");
+    document.body.append(host);
+    try {
+      const a = document.createElement("main");
+      const b = document.createElement("main");
+      host.append(a, b);
+      for (const root of [a, b])
+        await renderEvidenceGraph(bundle, root, undefined, {
+          verifierHint: "capsulectl verify --bundle <file>",
+        });
+      for (const root of [a, b])
+        expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
+    } finally {
+      host.remove();
+    }
+  });
 });

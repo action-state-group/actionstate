@@ -287,7 +287,7 @@ the T8 History word gate (`docs/design/history-card.md`) runs over every
 vector, as it holds Muse's History text today.
 
 **Time.** A static page cannot know the reader's zone, so times are UTC in
-Muse's format ("Nov 3, 2026, 18:07 UTC"); rows show the minute too. A scripted page
+the R6 format ("Nov 3, 2026, 18:07 UTC"); rows show the minute too. A scripted page
 draws the same text, so static and scripted pages match.
 
 ## 5. "What this node shares"

@@ -132,7 +132,14 @@ for (const name of [
   "contract report / result-generic, unsigned",
   "contract report / result-generic-claim-not-carried",
 ])
-  REQUIRES[name] = ["V2", "V5"];
+  REQUIRES[name] = ["V2", "V5", "V13"];
+// The EU report and the shared copies (#594, #595): nothing above the trust section but plain words.
+for (const name of [
+  "contract report / eu-groups",
+  "contract report / eu-groups, shared copy",
+  "contract report / result-generic, shared copy",
+])
+  REQUIRES[name] = ["V2", "V5", "V13"];
 
 /**
  * Per page that is a shared copy, strings its bytes must not carry, each
@@ -149,21 +156,17 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
     keep: "History card / node-own",
     strings: ["deal-01", "deal-02", "deal-03", "deal-08"],
   },
+  // The shared report copies (#595): scoped to the root's disclosures, so the
+  // sealed reports' own words (the judge's note) are in the holder's copy only.
+  "contract report / eu-groups, shared copy": {
+    keep: "contract report / eu-groups",
+    strings: ["Manufactured urgency observed in the agent's phrasing."],
+  },
 };
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-const KNOWN: { page: string; violation: string; issue: string }[] = [
-  // The EU AI Act report's rows print each session's and test's record digest
-  // (ids in monospace) above the trust section; #556 says hashes only in the
-  // trust section (V5). Moving the rows' identity display below it is the EU
-  // rows' own change, filed as #594.
-  {
-    page: "contract report / eu-groups",
-    violation: 'V5:hex run "e3703a0738af25d08b66" above the trust section',
-    issue: ISSUE,
-  },
-];
+const KNOWN: { page: string; violation: string; issue: string }[] = [];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(
@@ -243,6 +246,26 @@ describe.skipIf(executablePath === undefined)(
       snapshotOf(browser, directory, "synthetic", html, false);
 
     describe("each check fires on a page built to break it, and passes its good twin", () => {
+      it("V13: the closing line is the last text on the page", async () => {
+        const ok = await open(
+          synthetic(
+            "<p>Rows</p><details><p data-close>It proves this.</p></details>",
+          ),
+        );
+        expect(ALL_CHECKS.V13!(ok)).toEqual([]);
+        expect(applies("V13", ok)).toBe(true);
+        const bad = await open(
+          synthetic(
+            "<p data-close>It proves this.</p><section><h2>How this page was checked</h2><p>Verification</p></section>",
+          ),
+        );
+        expect(ALL_CHECKS.V13!(bad)).toEqual([
+          'V13:closing line "It proves this." is not the last text',
+        ]);
+        // A page with no closing line has nothing to check.
+        expect(applies("V13", await open(synthetic("<p>x</p>")))).toBe(false);
+      });
+
       it("V2: a row opens one level; nothing is deeper than two", async () => {
         const ok = await open(
           synthetic(
@@ -290,6 +313,11 @@ describe.skipIf(executablePath === undefined)(
           ],
           ["See #548", 'V5:"#548"'],
           ["Kind x-deal-v1", 'V5:record-kind token "x-deal-v1"'],
+          [
+            "not checked (producer_signature_unclaimed)",
+            'V5:finding token "producer_signature_unclaimed"',
+          ],
+          ["generated 2026-09-16T00:00:00Z", 'V5:bare time "2026-09-16T00:00"'],
         ] as const) {
           const bad = await open(synthetic(`<p>${text}</p>${trust}`));
           expect(ALL_CHECKS.V5!(bad)[0], text).toContain(id);
@@ -521,6 +549,33 @@ describe.skipIf(executablePath === undefined)(
         expect(sameMultiset(found, known)).toBe(false);
         expect(sameMultiset(found, [...known, found[1]!])).toBe(true);
       });
+    });
+
+    it("a report page's closing line is true for its copy: a shared copy says what it leaves out, a private one does not (#595)", async () => {
+      const shared = "This copy leaves out names, payees and contact.";
+      const pages = (await allPages()).filter((c) =>
+        c.name.startsWith("contract report / "),
+      );
+      const seen: string[] = [];
+      for (const c of pages) {
+        const s = await snapshotOf(
+          browser,
+          directory,
+          c.name,
+          await c.html(),
+          true,
+          c.noWebCrypto === true,
+        );
+        expect(s.closing, c.name).not.toBeNull();
+        expect(s.closing!.text.includes(shared), c.name).toBe(
+          c.name.endsWith("shared copy"),
+        );
+        seen.push(c.name);
+      }
+      expect(seen.filter((n) => n.endsWith("shared copy")).sort()).toEqual([
+        "contract report / eu-groups, shared copy",
+        "contract report / result-generic, shared copy",
+      ]);
     });
 
     it("every complete page: no violation but today's KNOWN ones, its required checks apply, shared copies carry no withheld string", async () => {
