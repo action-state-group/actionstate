@@ -156,6 +156,12 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - The assessment takes some inputs from the operator without checking them (which marketplace the seller is on,
   the list of sellers this pack accepts, who time-stamps a seller's card whose receipt is not checked, which key
   belongs to the witness, and who controls the seller's key); the screen says so. Do not present those as checked.
+- Say only what a tool line or the person's own words give. Restate a figure a line gives; never add, subtract or
+  compare figures from different lines or the person's words (how many badges they hold in all, whether that is more than
+  they needed): that is a total no tool gave; when one is needed and no tool gives it, say you cannot see one. Give a
+  figure the person said back as theirs ("you said 200"). Say nothing about an earlier turn ("as before", "unchanged from a minute
+  ago") unless a tool line says it or that turn is in this conversation (after a reopen, earlier turns are not). After a short
+  delivery, ask only whether to dispute it; never offer to confirm a count you cannot see.
 - Say the card's counts exactly as the card gives them, in the words above; never guess a higher or lower number,
   and never call them failures.
 - Recommend a seller only after you have assessed every seller that passed its checks; before that, say what you

@@ -53,12 +53,16 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
         p.log(f"receipt of {deal_id}: {exc!r}")
         return f"{name}: {its} receipt for deal {deal_id[5:13]} is not ready yet; ask again in a minute."
     report = rep.get("report", rep)
-    lines = [f"{name}: {its} receipt for deal {deal_id[5:13]}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
+    proof, named = _proof(p, deal_id, YOU if seller else name)
+    # the seller's name only as the buyer's own verified copy carries it; a seller's receipt is its owner's, and a copy
+    # without the opening leaves the name out, never filled from ``counterparty`` (evidencebook-skills#560)
+    with_seller = f" with the seller it recorded as {named}" if named and not seller else ""
+    lines = [f"{name}: {its} receipt for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
     lines += ["  " + line for line in row_lines(report, seller=seller)]
     if not seller:
         lines += ["  " + x for x in screens.ruled_for_buyer(report, counterparty or "the seller", flow.delivery_record(p, deal_id))]
     who = YOU if seller else name  # whose book the lines below speak of
-    lines += proof_lines(p, deal_id, who)
+    lines += proof
     lines.append("  " + countersign_line(_countersigned(p, deal_id), who, counterparty or "the other side"))
     if seller and real:
         owed = next((r.get("owed", {}).get("amount_minor") for r in report.get("rows", []) if r["id"] == pt.PAID), None)
@@ -94,7 +98,32 @@ def row_lines(report: dict, seller: bool = False) -> list[str]:
 
 
 def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str]:
-    """What the party's own copy proves, in the receipt's words (Sherlock2's what-confirmation on #242):
+    """:func:`_proof`'s lines: what the party's own copy proves, in the receipt's words."""
+    return _proof(p, deal_id, name)[0]
+
+
+def sealed_seller(copy: dict) -> str:
+    """The seller's name (and domain) the buyer sealed, as the buyer's own keep copy carries them in its x-deal-v1
+    extension's ``book.opening`` (evidencebook#1174), or "" when the copy carries no usable name. Read only from a copy
+    ``capsulectl verify`` found VALID, whose check of the opening (evidencebook ``VerifyReportBundle``) is the one that
+    makes the name the buyer's sealed one (the chat line relies on that result and does not repeat the check); a blank or
+    non-text name is no name."""
+    ext = copy.get("extensions")
+    book = ext.get("x-deal-v1", {}).get("book") if isinstance(ext, dict) and isinstance(ext.get("x-deal-v1"), dict) else None
+    seller = book.get("opening", {}).get("seller") if isinstance(book, dict) and isinstance(book.get("opening"), dict) else None
+    if not isinstance(seller, dict):
+        return ""
+
+    def text(member: str) -> str:
+        opened = seller.get(member)
+        value = opened.get("text") if isinstance(opened, dict) else None
+        return value.strip() if isinstance(value, str) else ""
+    name, domain = text("name"), text("domain")
+    return f"{name} ({domain})" if name and domain else name
+
+
+def _proof(p: pt.Party, deal_id: str, name: str = "this party") -> tuple[list[str], str]:
+    """What the party's own copy proves, and the seller's name that copy carries ("" when none or not verified), in the receipt's words (Sherlock2's what-confirmation on #242):
 
     - "Signed by both sides" only when ``capsulectl deal verify --bundle`` passes on the whole copy and its
       ``counterparty_half`` verifies (evidencebook #885-#887); never "countersigned".
@@ -112,7 +141,7 @@ def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str
         checked = p.verify(copy, p.proof(deal_id, copy) if pt.witnessed() else None)
     except pt.Refused as exc:
         p.log(f"receipt of {deal_id}: {exc!r}")
-        return ["  This copy is not ready to check yet; ask again in a minute."]
+        return ["  This copy is not ready to check yet; ask again in a minute."], ""
     entries = checked.get("extensions", [])
     half = next((e.get("counterparty_half") for e in entries if e.get("counterparty_half")), None)
     if checked.get("verdict") != "VALID":
@@ -123,7 +152,13 @@ def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str
                  "their agreement only, not anything after it."]
     else:
         lines = ["  The other side's half is not in this copy."]
-    return lines + [witness_line(next((e.get("witnessed") for e in entries if e.get("witnessed")), None), name)]
+    named = ""
+    if checked.get("verdict") == "VALID":
+        try:
+            named = sealed_seller(json.loads(Path(copy).read_text()))
+        except (OSError, ValueError):  # a copy that cannot be read again names no one; the lines above stand
+            pass
+    return lines + [witness_line(next((e.get("witnessed") for e in entries if e.get("witnessed")), None), name)], named
 
 
 def _countersigned(p: pt.Party, deal_id: str) -> dict | None:

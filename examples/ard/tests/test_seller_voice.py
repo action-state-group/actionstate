@@ -196,7 +196,7 @@ class _Party:
 
 @pytest.mark.parametrize("real", [False, True])
 def test_a_sellers_receipt_says_you(monkeypatch, real):
-    monkeypatch.setattr(receipt, "proof_lines", lambda p, deal_id, name="": [])
+    monkeypatch.setattr(receipt, "_proof", lambda p, deal_id, name="": ([], ""))
     monkeypatch.setattr(receipt, "_countersigned", lambda p, deal_id: None)
     monkeypatch.setattr(flow, "delivery_record", lambda p, deal_id: None)
     out = receipt.receipt_text(_Party(), "Kestrel Print", "deal-fedcba9876543210", real=real, seller=True)
