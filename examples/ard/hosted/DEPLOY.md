@@ -125,7 +125,7 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 
 ## 7. Hand run of the hosted flow (before guests are told)
 
-As a guest does it, on a Mac with only the buyer side installed by the README: install, start the demo, confirm the first screen
+As a guest does it, on a Mac with only the buyer side installed by the README (the hosted path is chosen with `.venv/bin/python demo/ard/goose/open-windows.py --rail fake --hosted`, Maya's window only, after the reset and `demo.py seed`; the terminal equivalent is `demo.py run --hosted`; both are in `demo/ard/RUNBOOK-DNS.md`): install, start the demo, confirm the first screen
 says it found the sellers through DNS-AID and that they are demo sellers run by Action State; run one deal to the end on the
 simulated rail; open Maya's view of the seller's card and check that after the witness stamps the deal (about a minute) the card shows N+1 deals, 1 still open (a guest's deal is counted on the card as still open to dispute for 7 days; the guest screen says so, and that the seller's history is shared by every guest); try a dispute and read the plain refusal; then repeat from a second Mac or
 a second home folder at the same time; stop in the middle of a deal, wait for the instance to scale to zero, and continue.

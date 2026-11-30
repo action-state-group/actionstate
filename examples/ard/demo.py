@@ -36,6 +36,8 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
     ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
+    ap.add_argument("--hosted", action="store_true", help="run: the hosted-sellers path (RUNBOOK-DNS.md) in this terminal: Maya finds "
+                    "the sellers through DNS-AID, buys one deal on the simulated rail and the run ends there (no dispute, no second deal)")
     return ap
 
 
@@ -78,10 +80,12 @@ def rule(title: str) -> None:
 class Script:
     """The whole story in one process: the stage, both sellers' agents, Maya's steps and the adjudicator's."""
 
-    def __init__(self, home: Path, rail: pay.Rail, auto: bool, real: bool):
-        self.home, self.rail, self.auto, self.real = home, rail, auto, real
+    def __init__(self, home: Path, rail: pay.Rail, auto: bool, real: bool, hosted: bool = False):
+        self.home, self.rail, self.auto, self.real, self.hosted = home, rail, auto, real, hosted
+        # on the hosted path the sellers run elsewhere (Cloud Run): no seller agent is started on this Mac. The stage stays: it serves the
+        # catalog stand-in that discovery checks each listing against, and the demo's adjudicator files.
         self.stage = stage.Stage(home)
-        self.agents = {n: flow.SellerAgent(home, n) for n in SELLERS}
+        self.agents = {} if hosted else {n: flow.SellerAgent(home, n) for n in SELLERS}
         self.maya = pt.Party(home, BUYER)
         finder.attach(home, self.maya)
         self.adjudicator = adj.Adjudicator(home)
@@ -177,7 +181,7 @@ class Script:
             if ev.card is None:
                 continue
             print(f"  History card: {screens.card_line(ev.card)}")
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass')}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')))}")
             a = buyer.assess(self.maya, ev, self.keys[e["id"]], e["offer"]["price_msat"], self.pack)
             made[e["id"]] = a
             ceiling = self.pack.ceiling_msat(a.tier) if a.tier else None
@@ -275,7 +279,12 @@ def cmd_run(args) -> int:
         print("--auto answers every question yes, so it is refused on a rail that moves real money")
         return 2
     interrupted = False
-    s = Script(home, pay.from_env(args.rail), args.auto, real)
+    if args.hosted and args.rail != "fake":
+        print("--hosted is the guest run: the hosted sellers take the simulated rail only (simulated rail only: no --rail other than fake)")
+        return 2
+    if args.hosted:
+        os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
+    s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted)
     try:
         s.discover()
         s.pause("Enter: read each seller's History card and assess both")
@@ -283,6 +292,12 @@ def cmd_run(args) -> int:
         s.pause("Enter: Maya picks the cheaper seller")
         cheaper = min(made, key=lambda k: made[k].price_msat)
         deal = s.buy(made, cheaper)
+        if args.hosted:  # the guest run ends at the completed deal (hosted sellers refuse disputes, and deal 2 follows from the dispute)
+            if deal is not None:
+                print(buyer.after_delivery(deal.seller, "200 of 200 badges", hosted=True))
+                buyer.confirm_by_question(home, s.maya, deal, SELLERS[deal.seller]["label"], s.ask, print)
+            print(screens.HOSTED_NO_DISPUTE + " This run ends here.")
+            return 0
         if deal is not None:
             s.pause("Enter: Maya disputes the short delivery")
             s.dispute(deal)

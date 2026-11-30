@@ -804,7 +804,7 @@ def ard_show_history() -> None:
         print("\n".join("  " + line for line in screens.check_lines(ev)))
         if ev.card:
             print(f"  History card: {screens.card_line(ev.card)}")
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass')}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')))}")
     if limits.sealed(s.maya) is not None:  # her agent said both prices fit her limit at this step (#457 F13)
         print(f"\n{CARDS_NO_LIMIT}")
 

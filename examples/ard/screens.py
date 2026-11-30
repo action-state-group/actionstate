@@ -368,11 +368,19 @@ def listing_lines(item: dict) -> list[str]:
     return out
 
 
-def signed_line(name: str, seller: str, witness_checked: bool = False) -> str:
-    """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``)."""
+#: A hosted seller's card counts every guest's deal: the sample note alone would leave the others unexplained, and a first-time guest meets
+#: "not final yet" before any deal of their own (the twin's wording, 2026-11-30; the real Sherlock2's review is owed after the end-to-end run).
+HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
+                    "\"Not final yet\" deals are still inside their 7-day dispute window.")
+
+
+def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False) -> str:
+    """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``); a hosted seller's line also says
+    whose the other counted deals are (``hosted``)."""
+    note = f"{sample_note(seller)} {HOSTED_CARD_NOTE}" if hosted else sample_note(seller)
     if witness_checked:
-        return f"Signed by {name} and {WITNESS_LINE} These are the seller's own counts. {sample_note(seller)}"
-    return f"Signed by {stop(name)} These are the seller's own counts. {sample_note(seller)}"
+        return f"Signed by {name} and {WITNESS_LINE} These are the seller's own counts. {note}"
+    return f"Signed by {stop(name)} These are the seller's own counts. {note}"
 
 
 def own_ruling(a: Assessment) -> dict | None:
