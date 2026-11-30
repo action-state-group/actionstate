@@ -211,6 +211,7 @@ def run_env(witness: dict[str, str]) -> dict[str, str]:
     this shell carries from an earlier run is dropped, so it cannot name a witness that is gone)."""
     env = {k: v for k, v in os.environ.items() if k not in ("ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY")}
     env.update(witness or {"ARD_WITNESS": "public"})
+    env["ARD_SELLERS"] = "local"  # the testbed is the on-your-Mac path, whatever this shell or DNS says (evidencebook-skills#552)
     return env
 
 

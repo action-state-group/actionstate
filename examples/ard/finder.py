@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Maya's discovery step: one call that finds the sellers the way this run can and says which way it went.
 
-First a DNS-AID lookup (:mod:`dnsaid`). When DNS returns every seller of the demo as an MCP endpoint this stage serves,
+On your own Mac (the default) no lookup is made; with ``ARD_SELLERS=hosted`` a DNS-AID lookup (:mod:`dnsaid`) runs. When DNS returns every seller of the demo as an MCP endpoint this stage serves,
 the sellers are those endpoints, each checked through its own endpoint (:func:`ard.lookup_dns`) and Maya's deal files go
 to them over MCP. Otherwise today's path: the stand-in registry (``POST /search``, :func:`ard.lookup`), with the reason
 the lookup was not used. Either way Maya's link to the sellers (:mod:`link`) is set up here, on the endpoints DNS returned
@@ -34,6 +34,9 @@ def find(home: Path, maya, text: str = stage.QUERY) -> Found:
     """Discover the sellers for ``text`` and set up Maya's link to them."""
     d = dnsaid.discover(stage.MCP_PORTS) if wire.transport() == "mcp" else dnsaid.Decision(
         "registry", reasons=["deal files go by the shared folder (ARD_TRANSPORT=wire)"])
+    if d.path == "registry" and dnsaid.sellers() == "hosted":  # the person chose the hosted path: never the local sellers instead
+        raise RuntimeError(f"--hosted, but no hosted sellers were found: {'; '.join(d.reasons)}. Nothing was searched on this "
+                           "computer; open the windows without --hosted for the run on your own Mac.")
     endpoints = d.endpoints if d.path == "dns-aid" else stage.MCP_URLS
     me = getattr(maya, "name", BUYER)
     link.use(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
@@ -75,5 +78,5 @@ def _remembered(maya) -> dict[str, str]:
 def attach(home: Path, maya) -> None:
     """Set up Maya's link to the sellers, as soon as she has a window: on the endpoints her last discovery verified, else on the
     stage's own. A window opened again picks up what a seller sent while it was closed without a new search."""
-    endpoints = {**stage.MCP_URLS, **_remembered(maya)}
+    endpoints = {**stage.MCP_URLS, **(_remembered(maya) if dnsaid.sellers() == "hosted" else {})}
     link.use(home, maya.name, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)

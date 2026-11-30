@@ -304,3 +304,23 @@ def test_the_desktop_windows_open_their_pages_unless_the_shell_says_0(calls, mon
                         made.append(open_pages) or {"title": role})
     assert ow.main(["--rail", "fake"]) == 0
     assert made == [opens] * 4
+
+
+def test_hosted_flag_opens_only_maya_and_hands_the_choice_to_her_recipe(calls, monkeypatch):
+    """--hosted (RUNBOOK-DNS.md) is the person's choice of the hosted-sellers path (evidencebook-skills#552); no variable is typed."""
+    import os
+    monkeypatch.setenv("ARD_SELLERS", "local")  # registers the restore: main() sets the variable in this process
+    monkeypatch.delenv("ARD_SELLERS")
+    assert ow.main(["--rail", "fake", "--hosted"]) == 0
+    assert os.environ["ARD_SELLERS"] == "hosted"
+    real = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location(
+        "open_windows_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py"))
+    spec.loader.exec_module(real)
+    env = {"CAPSULE_ENGINE": "x", "ARD_EVIDENCEBOOK": "y", "CAPSULECTL_DEAL": "z", "ARD_SELLERS": "hosted"}
+    assert "ARD_SELLERS=hosted" in repr(real.recipe("maya", "fake", environ=env))
+    assert sum(1 for c in calls if c[0] == "note") == 1  # one window: Maya's
+    monkeypatch.setenv("ARD_SELLERS", "hosted")  # one left in the shell never decides: without the flag the run is local
+    ow.main(["--rail", "fake", "--print"])
+    assert os.environ["ARD_SELLERS"] == "local"
+    with pytest.raises(SystemExit):
+        ow.main(["--rail", "fake", "--hosted", "--only", "alder"])

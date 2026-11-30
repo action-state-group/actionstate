@@ -131,7 +131,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     env = [f"ARD_ROLE={role}", f"ARD_RAIL={rail}", f"CAPSULE_ENGINE={src['CAPSULE_ENGINE']}",
            f"ARD_EVIDENCEBOOK={src['ARD_EVIDENCEBOOK']}", f"CAPSULECTL_DEAL={src['CAPSULECTL_DEAL']}"]
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
-    for var in ("ARD_HOME", "ARD_STAGE_PORT", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
+    for var in ("ARD_HOME", "ARD_SELLERS", "ARD_STAGE_PORT", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
         if src.get(var):
             env.append(f"{var}={src[var]}")
     # the page tools open their pages in the browser in a person's run only (opens_pages, #465); 0 is written too, so a
@@ -576,9 +576,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
     ap.add_argument("--print", action="store_true", dest="show")
     ap.add_argument("--only", choices=["alder", "kestrel", "adjudicator", "maya"], help="open one window only")
+    ap.add_argument("--hosted", action="store_true",
+                    help="the hosted-sellers path (RUNBOOK-DNS.md): open Maya's window only; she finds the sellers through DNS-AID")
     ap.add_argument("--goose-only", action="store_true",
                     help="start the demo's own Goose and open no window (for the one-time provider setup)")
     args = ap.parse_args(argv)
+    # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
+    # left in the shell by an earlier run never decides: the flag does
+    os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
+    if args.hosted:
+        if args.only not in (None, "maya"):
+            ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")
+        args.only = "maya"
     root = goose_root()
     home = Path(os.environ.get("ARD_HOME", reset.DEFAULT_HOME)).expanduser()
     if root.resolve() == home.resolve() or home.resolve() in root.resolve().parents:

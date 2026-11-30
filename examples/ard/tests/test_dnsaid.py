@@ -104,6 +104,7 @@ def test_a_child_that_cannot_start_or_prints_nothing_falls_back(monkeypatch):
 
 
 def test_off_skips_the_lookup(monkeypatch):
+    monkeypatch.setenv("ARD_SELLERS", "hosted")  # the lookup runs only on the hosted path; off then skips it
     monkeypatch.setenv("ARD_DNSAID", "off")
     monkeypatch.setattr(dnsaid, "probe", lambda *a, **k: pytest.fail("the lookup must not run"))
     d = dnsaid.discover(PORTS)
@@ -273,3 +274,92 @@ def test_a_hosted_record_with_a_stray_ipv4_hint_is_still_judged_by_its_name(tmp_
 def test_the_loopback_records_still_take_the_local_path(tmp_path, monkeypatch):
     _found, d = run(tmp_path, ZONE, monkeypatch)
     assert d.path == "dns-aid" and d.hosted == set()
+
+
+# -- the person's choice of path, never DNS's (evidencebook-skills#552) ------------------------------------------------
+
+LIVE_HOSTED = {n: {"name": n, "protocol": "mcp", "target": f"{n}-svc.yzhang.io", "port": 443, "ipv4_hint": None}
+               for n in ("alder", "kestrel")}
+LOCAL_RECORDS = {n: {"name": n, "protocol": "mcp", "target": f"{n}.yzhang.io", "port": p, "ipv4_hint": "127.0.0.1"}
+                 for n, p in PORTS.items()}
+
+
+@pytest.mark.parametrize("records", [LIVE_HOSTED, LOCAL_RECORDS, {}], ids=["live-hosted", "local", "none"])
+@pytest.mark.parametrize("value", [None, "local"])
+def test_on_your_mac_is_the_default_whatever_dns_publishes(monkeypatch, records, value):
+    monkeypatch.delenv("ARD_DNSAID", raising=False)
+    monkeypatch.delenv("ARD_SELLERS", raising=False)
+    if value:
+        monkeypatch.setenv("ARD_SELLERS", value)
+    monkeypatch.setattr(dnsaid, "probe", lambda *a, **k: dnsaid.Finding("yzhang.io", dict(records)))
+    d = dnsaid.discover(PORTS)
+    assert d.path == "registry" and not d.endpoints and not d.hosted
+    assert d.reasons[0].startswith("on your own Mac, the default")
+
+
+def test_hosted_is_chosen_not_found(monkeypatch):
+    monkeypatch.delenv("ARD_DNSAID", raising=False)
+    monkeypatch.setenv("ARD_SELLERS", "hosted")
+    monkeypatch.setattr(dnsaid, "probe", lambda *a, **k: dnsaid.Finding("yzhang.io", dict(LIVE_HOSTED)))
+    d = dnsaid.discover(PORTS)
+    assert d.path == "dns-aid" and d.hosted == {"alder", "kestrel"}
+    assert d.endpoints["alder"] == "https://alder-svc.yzhang.io/mcp"
+
+
+def test_an_unknown_choice_is_refused(monkeypatch):
+    monkeypatch.setenv("ARD_SELLERS", "cloud")
+    with pytest.raises(ValueError, match="local"):
+        dnsaid.sellers()
+
+
+def test_hosted_chosen_with_no_hosted_sellers_stops_instead_of_using_local_ones(tmp_path, monkeypatch):
+    import finder
+    monkeypatch.setenv("ARD_TRANSPORT", "mcp")
+    monkeypatch.setenv("ARD_SELLERS", "hosted")
+    monkeypatch.setattr(finder.dnsaid, "discover", lambda ports: dnsaid.Decision("registry", reasons=["no records"]))
+    monkeypatch.setattr(finder.ard, "lookup", lambda *a: pytest.fail("the local registry must not be searched"))
+
+    class Maya:
+        name = "maya"
+    with pytest.raises(RuntimeError, match="--hosted, but no hosted sellers were found: no records"):
+        finder.find(tmp_path, Maya())
+
+
+def test_the_screen_says_on_your_mac_and_why(tmp_path, monkeypatch):
+    import finder
+    monkeypatch.setenv("ARD_TRANSPORT", "mcp")
+    monkeypatch.delenv("ARD_SELLERS", raising=False)
+    monkeypatch.delenv("ARD_DNSAID", raising=False)
+    monkeypatch.setattr(dnsaid, "probe", lambda *a, **k: pytest.fail("no lookup on your own Mac"))
+    monkeypatch.setattr(finder.ard, "lookup", lambda *a: ["registry-entries"])
+    monkeypatch.setattr(finder.link, "deal_key", lambda party: None)
+
+    class Maya:
+        name = "maya"
+    f = finder.find(tmp_path, Maya())
+    assert f.path == "registry" and f.entries == ["registry-entries"]
+    assert f.lines == []  # the original path says nothing about DNS, as before #528
+
+
+def test_the_testbed_runs_the_on_your_mac_path_whatever_the_shell_says(monkeypatch):
+    import testbed
+    monkeypatch.setenv("ARD_SELLERS", "hosted")
+    assert testbed.run_env({"ARD_WITNESS": "local"})["ARD_SELLERS"] == "local"
+
+
+@pytest.mark.parametrize("records", [LOCAL_RECORDS, {**LIVE_HOSTED, "alder": LOCAL_RECORDS["alder"]}], ids=["all-local", "mixed"])
+def test_hosted_means_both_sellers_hosted(monkeypatch, records):
+    monkeypatch.delenv("ARD_DNSAID", raising=False)
+    monkeypatch.setenv("ARD_SELLERS", "hosted")
+    monkeypatch.setattr(dnsaid, "probe", lambda *a, **k: dnsaid.Finding("yzhang.io", dict(records)))
+    d = dnsaid.discover(PORTS)
+    assert d.path == "registry" and "needs every seller at a hosted endpoint" in d.reasons[0]
+
+
+def test_neither_runbook_tells_a_person_to_switch_dns_off():
+    here = Path(__file__).resolve().parents[1]
+    for name in ("RUNBOOK.md", "RUNBOOK-DNS.md"):
+        assert "ARD_DNSAID=" not in (here / name).read_text(), name
+    for name in ("RUNBOOK.md", "RUNBOOK-DNS.md"):
+        assert "ARD_SELLERS" not in (here / name).read_text(), name
+    assert "open-windows.py --rail fake --hosted" in (here / "RUNBOOK-DNS.md").read_text()

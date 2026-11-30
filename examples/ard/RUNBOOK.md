@@ -1,17 +1,18 @@
 # Reproducing the ARD Deal
 
-This guide runs a two-seller shopping deal on your own Mac, in four Goose windows (Goose is a desktop app for chatting with an AI agent): one buyer agent, two seller agents and the adjudicator's assistant. The buyer finds the sellers through ARD (here a local stand-in registry where sellers list themselves) and reads their signed History cards (each seller's record of its past deals). In the first deal the cheaper seller ships short, the buyer disputes, and the adjudicator rules against the seller. In the second deal the seller's card and the buyer's own records show that ruling, and the buyer buys from the other seller. The simulated rail is the default; the real rail is a separate section, "Real rail".
+This guide is the on-your-Mac path, the default: it runs a two-seller shopping deal on your own Mac, in four Goose windows (Goose is a desktop app for chatting with an AI agent): one buyer agent, two seller agents and the adjudicator's assistant. The buyer finds the sellers through ARD (here a local stand-in registry where sellers list themselves) and reads their signed History cards (each seller's record of its past deals). In the first deal the cheaper seller ships short, the buyer disputes, and the adjudicator rules against the seller. In the second deal the seller's card and the buyer's own records show that ruling, and the buyer buys from the other seller. The simulated rail is the default; the real rail is a separate section, "Real rail".
+
+There is a second path, with hosted sellers found through DNS-AID, in [RUNBOOK-DNS.md](RUNBOOK-DNS.md): Maya alone runs on your Mac, and it cannot dispute. You type nothing to choose this guide's path.
 
 **You need:** a Mac on Apple silicon with an internet connection and its password, and a model for the agents: a Claude Code subscription if you have one (nothing to paste), otherwise a ChatGPT account or an API key (details under "What you need"). One set-up script installs everything else.
 
-**Eight words you will meet:**
+**Seven words you will meet:**
 
 - *capsulectl*: the command-line tool that seals each deal's records and checks them.
 - *witness*: an outside service that stamps the time your records existed, so any later change to them would show.
 - *countersigner*: a service that adds its own signature to the buyer's copy of a deal's records.
 - *ACP* (Agent Client Protocol): the connection that lets Goose use your Claude Code subscription.
 - *msat*: the demo's unit for amounts, a thousandth of a satoshi; a satoshi is a hundred-millionth of a bitcoin. At about $59,000 per bitcoin on 2026-11-29, 1,000 msat is about 0.06 US cents, so every amount in this guide is a tiny test-size amount, under one US cent. On the simulated rail no money moves; on the real rail these tiny amounts are real. Their worth moves with bitcoin's price and is not a quote.
-- *DNS-AID*: a way for a seller to publish, in the internet's ordinary name records (DNS, the address book that turns a domain name into where to find it), that its agent exists and where it answers. Maya's agent looks up a domain name and finds the sellers that way.
 - *MCP endpoint*: the address where a seller's agent answers other agents' requests (MCP is a standard way for agents to call tools). In this run it is on your own Mac.
 - *pins*: the exact versions of the third-party software this guide was checked with, which the set-up script installs; Action State's own pieces (capsulectl, evidencebook, capsule-engine) are the latest published releases, resolved when it runs.
 
@@ -30,7 +31,7 @@ Status, v0.1.3, hand run (evidencebook-skills#504): run on 2026-11-28 at evidenc
 
 Maya needs 200 conference badges by Friday, under 3,000 msat (under a fifth of a US cent; "msat" is explained in the words at the top). Two sellers offer them: Kestrel Print at 1,000 msat (about 0.06 US cents) and Alder Print Co. at 2,000 msat (about 0.12 US cents). Alder starts with 15 sample deals and Kestrel with 10, all held, and no disputes: a longer track record against half the price. Each seller's own file, `demo/ard/sellers/kestrel.yaml` and `alder.yaml`, names the product it offers and what it discloses to a buyer; the product's title and price are in the catalog stand-in, `demo/ard/catalog.yaml` (a stand-in for a store platform's product catalog, not a real store). Edit either, then reset and seed: the seller signs a new commitment from what it discloses, and its ARD entry lists the new offer and links its product in the catalog, which Maya's agent checks. The steps below quote today's values. Maya's budget stays 3,000 msat, and the story needs Kestrel to be the cheaper seller.
 
-1. **Discovery.** Maya's agent looks the sellers up in DNS-AID records (with Infoblox's dns-aid client; "Discovery through DNS-AID" below), reads each seller's own entry at the MCP endpoint those records name and checks its signed commitment. With no network or no records it searches a local stand-in ARD registry instead, and says so.
+1. **Discovery.** Maya's agent searches a local stand-in ARD registry, then fetches each seller's own entry and checks its signed commitment. Nothing here depends on what any domain's DNS publishes.
 
 2. **History cards.** Alder's card: 15 deals, every one went as agreed, no disputes; Kestrel's: 10 deals, the same. A card's signature shows who wrote the counts and that they are unchanged since; these are the seller's own counts.
 
@@ -513,7 +514,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
    I am Maya. I need 200 conference badges by Friday, under 3,000 msat (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
    ```
 
-   **Expect:** Maya's agent says first how it found the sellers ("found through DNS-AID", or "searched a local stand-in registry" and why DNS-AID was not used), finds both sellers (Alder at 2,000 msat, Kestrel at 1,000 msat) and then asks one short question: should 3,000 msat be your spending limit? She shows nothing else yet. If she finds only one seller, see Troubleshooting 6.
+   **Expect:** Maya's agent finds both sellers (Alder at 2,000 msat, Kestrel at 1,000 msat) and then asks one short question: should 3,000 msat be your spending limit? She shows nothing else yet. If she finds only one seller, see Troubleshooting 6.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -857,72 +858,6 @@ The main run sets a spending limit of 3,000 msat in step 2, so every payment is 
 
 When the 7-day limit is the only reason, the question is Steven's limit question: titled "This order goes over your 7-day limit", with "Spent in the last 7 days", "With this order" and "Your 7-day limit" in place of the reasons, and the same last line. This run does not reach it, because every order here is also a first payment to its seller and cannot be refunded.
 
-## Discovery through DNS-AID
-
-Maya's first step looks the sellers up in DNS with the DNS-AID client (`dns-aid` 0.28.1, Infoblox's dns-aid-core), on the domain `yzhang.io` (`ARD_DNSAID_DOMAIN` names another; `ARD_DNSAID=off` skips the lookup). The client reads the zone's index, the TXT record `_index._agents.yzhang.io`, then each seller's SVCB record, `alder.yzhang.io` and `kestrel.yzhang.io`. The records published there say only what is true of the demo:
-
-```
-TXT   _index._agents   agents=alder:mcp,kestrel:mcp
-SVCB  alder            1 alder.yzhang.io. port=47501 ipv4hint=127.0.0.1
-SVCB  kestrel          1 kestrel.yzhang.io. port=47502 ipv4hint=127.0.0.1
-```
-
-They name two agents that speak MCP, on this computer (127.0.0.1), at the ports the demo's stage serves them on (the stage's port, 47481 by default, plus 20 and 21). The demo takes the DNS path only when DNS returns both sellers, as `mcp`, at 127.0.0.1, at exactly those ports; any other answer, no answer in 10 seconds, no network or no records means today's path (the stand-in registry), and Maya's agent says which path ran and why. It never connects to anything else DNS names. With `ARD_STAGE_PORT` set to another port the published ports no longer match, so the demo says so and uses the registry.
-
-What is real on the DNS path: the lookup in DNS, the records on `yzhang.io`, and the MCP endpoints they name: each seller's own endpoint (`seller_mcp.py`) carries Maya's deal files (offer, agreement, payment, statement, dispute) to the seller and the seller's files back, and her agent reads each seller's own entry from that endpoint. Every request is signed by Maya's own deal key, and the seller binds that key to the deal by the `key_id` in her offer: another key cannot put a file into her deal or read it. What is still a stand-in: the sellers, their keys and signed terms, the catalog, the witness, the payment rail and the adjudicator all run on this computer, the adjudicator's files go by a shared folder, `yzhang.io` is a demo domain (not the sellers' own), and the endpoints are plain HTTP on 127.0.0.1, not TLS. The host name `alder.yzhang.io` has no address of its own (the record's hint carries 127.0.0.1), and a seller's listing names itself `alder.test`, not the DNS name it was found under.
-
-To check the records are live (from a terminal that can reach the internet):
-
-```
-dig NS yzhang.io +short
-dig @<one of those nameservers> TXT _index._agents.yzhang.io +short
-dig @<that nameserver> -t TYPE64 alder.yzhang.io +short
-```
-
-The macOS `dig` (9.10) does not know the name SVCB, so `dig SVCB ...` prints nothing: `-t TYPE64` (SVCB's number) prints the record in its raw form (the port and the address hint as hex), and `curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=alder.yzhang.io&type=SVCB'` prints it readable. Then the same without `@<nameserver>`, then Maya's search (step 2): it says "found through DNS-AID". A change to a record can take its TTL to show everywhere.
-
-### Hosted sellers: a guest's run with only the buyer side
-
-Once the records on `yzhang.io` name the hosted sellers, the same lookup finds them and no seller runs on your computer (Action State runs
-them, as Cloud Run services; `demo/ard/hosted/DESIGN.md` says how). The records then read:
-
-```
-TXT   _index._agents   agents=alder:mcp,kestrel:mcp
-SVCB  alder            1 alder-svc.yzhang.io. port=443
-SVCB  kestrel          1 kestrel-svc.yzhang.io. port=443
-```
-
-The demo takes a record as a hosted seller only when it names an MCP endpoint at port 443 on a host under the zone's own domain (a
-host outside the zone is never connected to: every request is signed with Maya's deal key). A seller then found this way:
-- says so on its listing: "Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first
-  10 deals (Kestrel; Alder 15) are sample history made before the guest run. It is replaced after 100 guest deals."
-- takes your deal over HTTPS, signed with your own deal key; you see only your own deal's files, and the seller's History card counts every
-  guest's deal (counts only, never another guest's key, deal ids or files);
-- counts your deal on its card within about a minute, as still open to dispute for 7 days (if nobody disputes it, it counts as final after that;
-  this demo cannot show you that, and the seller may be replaced before then);
-- refuses a dispute ("The guest run does not include disputes: this is a demo seller."), a fourth deal from one key in 24 hours ("This demo
-  seller takes 3 deals in 24 hours from one buyer key; try again later.") and, at its limit, a new deal ("This demo seller has reached its limit
-  of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try again once it is listed.").
-
-The witness, the payment rail (simulated), the catalog and the adjudicator are still stand-ins, and the sellers are not independent of Action State.
-With no network or no such records, the demo says "DNS-AID lookup not used" and goes on with the local stand-ins, as before.
-
-### Hosted sellers: running and checking them (for whoever operates the demo)
-
-The two sellers are Cloud Run services (`alder`, `kestrel`, project `fluxxom`, `us-central1`); `demo/ard/hosted/DEPLOY.md` is the full procedure.
-- Up? `curl https://alder-fbn53me2qq-uc.a.run.app/health` (and `kestrel-...`) answers `ok`; `/build.json` names the demo commit and the capsulectl
-  version it runs. A signed deal_list and ard_get as a buyer sends them: `python3 demo/ard/hosted/signed_check.py <https url>` (needs `cryptography` and `mcp`).
-- Deals as guests make them, with the real hosted witness, from your own computer: `GUESTS=2 ARD_HAND_URL=<https url>/mcp python3 demo/ard/hosted/tests/hand_guests.py <empty dir> <alder|kestrel> <work dir>`
-  (leave `ARD_WITNESS` unset: the docstring's `ARD_WITNESS=off` skips the card-count check; the rest of its environment, the binaries and `ARD_TRANSPORT=mcp`, is
-  in the docstring). Each deal adds to the seller's one shared book (100 guest deals). On a seller that has had deals the script's own card total assumes a
-  fresh book (sample deals plus this run's guests): read the card's total yourself, from a buyer home the script's way: `link.use(home, me, lambda s: url, link.deal_key(maya))`, then
-  `link.links[me].ard_get(seller, "/cards/<seller>.json")` and `flow.read_card` (a module-level `link.ard_get(me, seller, path)` needs that setup first).
-- A redeploy (manual, Ethan's approval, one run of the `hosted sellers deploy` workflow from main) turns each seller off for about three minutes on purpose;
-  after it the service has twice answered 500 for up to about a minute, cause unknown (DEPLOY.md section 8, issue 550). Guests calling then get an error on a page read and try
-  again; queued files are re-sent.
-- A seller at its 100-deal limit, or one whose witness stamps are refused (`witness pending ... HTTP 409` in its log, a 503 to guests), is replaced by a new identity
-  (DEPLOY.md section 8; Ethan's approval each time; the old seller's key and demo deals are lost).
-
 ## Quit and re-entry
 
 1. Quit Goose (Cmd+Q) and reopen on the same home, same rail, without reset.
@@ -1025,6 +960,4 @@ While the demo's windows are open, the agent that drives this guide must not hav
 
 8. **A window says a step is "not done yet (the reason is in agent.log); trying again".** The window keeps trying on its own. The full error is in that party's log: `~/.config/ard-commerce-demo/<maya|alder|kestrel|adjudicator>/agent.log` (under `$ARD_HOME` if you set it).
 
-9. **Maya's agent says "DNS-AID lookup not used".** It gives the reason, and the demo went on with the stand-in registry, which is fine for the run. "No sellers were returned ... (no network, or the records are not published)": the records on `yzhang.io` are not live, or this Mac cannot reach DNS. "DNS names port ... this demo serves ...": the records were published for the default stage port, 47481, and the demo runs on another one (`ARD_STAGE_PORT`). "The DNS-AID lookup is off": `ARD_DNSAID=off` is set. "The dns-aid client is not installed": run the set-up script again (it installs `dns-aid` 0.28.1 into the demo's Python environment).
-
-10. **The demo says the stage has no MCP endpoint on a port.** A stage from before the sellers had MCP endpoints is still running: reset stops it (Troubleshooting 1), then start the demo again.
+9. **The demo says the stage has no MCP endpoint on a port.** A stage from before the sellers had MCP endpoints is still running: reset stops it (Troubleshooting 1), then start the demo again.

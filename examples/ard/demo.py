@@ -58,6 +58,7 @@ _paths.setup()
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import buyer  # noqa: E402
+import dnsaid  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
 import hf_search  # noqa: E402
@@ -152,10 +153,12 @@ class Script:
         rule("Maya asks her agent")
         print(f"Maya: {ASK}")
         rule("ARD discovery")
-        print("looking up the sellers in DNS-AID...")
+        if dnsaid.sellers() == "hosted":
+            print("looking up the sellers in DNS-AID...")
         seen = finder.find(self.home, self.maya)
         self.entries = seen.entries
-        print("\n".join("  " + line for line in seen.lines))
+        if seen.lines:
+            print("\n".join("  " + line for line in seen.lines))
         buyer.record_search(self.maya, seen.registry, stage.QUERY, self.entries)
         self.keys = {e["id"]: e["commitment"]["key_id"] for e in self.entries if "commitment" in e}
         for e in self.entries:

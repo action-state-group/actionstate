@@ -15,7 +15,10 @@ URL from a record and would fetch it, so the child replaces that fetch with one 
 the parent kills it at :data:`TIMEOUT_S`. Nothing is shared with this process, so overlapping lookups cannot affect each
 other and a slow one leaves nothing running.
 
-``ARD_DNSAID=off`` skips the lookup (the tests set it); ``ARD_DNSAID_DOMAIN`` names the zone (default :data:`DOMAIN`)."""
+The person's choice of path (evidencebook-skills#552), never DNS's, is ``open-windows.py --hosted``, which passes it on as ``ARD_SELLERS=hosted`` (an internal variable no guide shows): unset or ``local`` is the on-your-Mac
+path (every role on this computer, the stand-in registry, no lookup acts on the run, so what the zone publishes cannot change
+it); ``hosted`` runs the lookup and takes the sellers it returns. ``ARD_DNSAID=off`` skips the lookup (the tests set it);
+``ARD_DNSAID_DOMAIN`` names the zone (default :data:`DOMAIN`)."""
 from __future__ import annotations
 
 import json
@@ -26,7 +29,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ENV_OFF, ENV_DOMAIN = "ARD_DNSAID", "ARD_DNSAID_DOMAIN"
+ENV_OFF, ENV_DOMAIN, ENV_SELLERS = "ARD_DNSAID", "ARD_DNSAID_DOMAIN", "ARD_SELLERS"
 DOMAIN = "yzhang.io"
 TIMEOUT_S = 10
 CLIENT = "dns-aid 0.28.1 (dns-aid-core)"
@@ -38,6 +41,14 @@ INDEX_NAME = "_index._agents"
 
 def domain() -> str:
     return os.environ.get(ENV_DOMAIN) or DOMAIN
+
+
+def sellers() -> str:
+    """The path the person chose: ``local`` (the default) or ``hosted``. Anything else is refused, never guessed."""
+    v = (os.environ.get(ENV_SELLERS) or "local").strip().lower()
+    if v not in ("local", "hosted"):
+        raise ValueError(f"{ENV_SELLERS}={v!r}: use local (every role on this Mac, the default) or hosted")
+    return v
 
 
 def enabled() -> bool:
@@ -170,10 +181,18 @@ def decide(found: Finding, ports: dict[str, int]) -> Decision:
 
 
 def discover(ports: dict[str, int], command: list[str] | None = None) -> Decision:
-    """The step: look the zone up and decide. ``ARD_DNSAID=off`` is the registry path with that said."""
+    """The step. On your Mac (the default, ``ARD_SELLERS`` unset or ``local``) nothing is looked up: the registry path, with the
+    choice and the records' state said. ``hosted``: look the zone up and decide. ``ARD_DNSAID=off`` is the registry path with that said."""
+    if sellers() == "local":
+        return Decision("registry", reasons=[f"on your own Mac, the default ({ENV_SELLERS} unset or local): every role runs on this "
+                                              f"computer and no DNS lookup is made; open-windows.py --hosted looks the sellers up in DNS-AID instead"])
     if not enabled():
         return Decision("registry", reasons=[f"the DNS-AID lookup is off ({ENV_OFF}=off)"])
-    return decide(probe(command=command), ports)
+    d = decide(probe(command=command), ports)
+    if d.path == "dns-aid" and d.hosted != set(ports):  # the hosted path is the hosted sellers, both: never a mix with sellers on this Mac
+        return Decision("registry", finding=d.finding, reasons=[
+            f"--hosted needs every seller at a hosted endpoint, and DNS did not name {', '.join(sorted(set(ports) - d.hosted))} as one"])
+    return d
 
 
 if __name__ == "__main__":

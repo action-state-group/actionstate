@@ -155,6 +155,7 @@ def test_a_reopened_window_keeps_the_hosted_endpoints_discovery_verified(tmp_pat
         def notes(self, kind):
             return [n for n in notes if n["kind"] == kind]
     monkeypatch.setenv("ARD_TRANSPORT", "mcp")
+    monkeypatch.setenv("ARD_SELLERS", "hosted")  # a window opened again keeps the hosted endpoints only on the hosted path
     monkeypatch.setattr(link, "deal_key", lambda party: None)
     finder._remember(Mayas(), _decision())
     finder.attach(tmp_path, Mayas())  # a window opened again, with no new search

@@ -741,7 +741,8 @@ def ard_find_sellers(ask: str) -> None:
     # her ask and the sellers found replace the last search's only once this one is kept; a pick belongs to the search
     # it came from, so a new search clears it (Codex on #361: a pick never pays under another search's ask)
     s.entries, s.ask, s.picked = found, ask, {}
-    print("\n".join(seen.lines))
+    if seen.lines:
+        print("\n".join(seen.lines))
     for e in s.entries:
         price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
