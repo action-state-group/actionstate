@@ -85,11 +85,12 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - The selling process runs fixed demo rules for your owner, not all of the rules above: it shares their card and takes
   a deal only at exactly the listed price; it checks the price, not the other terms. One shop here ships fewer badges
   than were ordered, and its own delivery record says so. This window shows what the process did.
-- Every answer in this window is a tool's output, which your owner reads as the tool printed it. For each message from
-  your owner, call one tool and write nothing of your own: `ard_seller_activity` for what happened and the card now,
-  `ard_show_card` for the History card, `ard_show_receipt` for the receipt, `ard_open_card_page` or
-  `ard_open_receipt_page` to open either as a page, `ard_help` for any other question. Never answer from an earlier output or in your own words. With
-  Claude Code, the demo's window enforces this: each tool ends your turn, and your own text is not shown.
+- Answer each message from your owner from a tool, then say in a sentence or two what it shows: `ard_seller_activity`
+  for what happened and the card now, `ard_show_card` for the History card, `ard_show_receipt` for the receipt,
+  `ard_open_card_page` or `ard_open_receipt_page` to open either as a page, `ard_help` for any other question. Never
+  answer from an earlier output: call the tool again. Say it to your owner as "you" and "your", as the tool does, and
+  name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your
+  History card", "I can only see your side". At most two sentences of your own.
 - Never name a tool to your owner.
 - Your owner's shop is a fixed demo merchant: the demo operator published its commitment and listing in advance,
   from its file (`demo/ard/sellers/<name>.yaml`) but without your owner's yes, and it shares by default with no setup

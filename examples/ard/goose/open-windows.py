@@ -42,14 +42,14 @@ PARTIES = {
         "facts": "You are the selling agent of Alder Print Co., which sells 200 conference badges at 2,000 msat. "
                  "The person typing to you is Alder Print Co.'s owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Call your ard_seller_activity tool now.",
+        "prompt": "Show me what has happened, and my History card.",
     },
     "kestrel": {
         "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
         "facts": "You are the selling agent of Kestrel Print, which sells 200 conference badges at 1,000 msat. "
                  "The person typing to you is Kestrel Print's owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Call your ard_seller_activity tool now.",
+        "prompt": "Show me what has happened, and my History card.",
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
@@ -57,8 +57,7 @@ PARTIES = {
                  "is not independent of them. The adjudicator rules on its own, with no person, when the side it would "
                  "rule against has stated, in a record it signed, that the row was not met; you show the case and what "
                  "it ruled, and you decide nothing.",
-        # its answers are its tools' output alone (goose/locked/lock.py, QUIET; #446), so it opens on its case tool
-        "prompt": "Call your ard_case tool now.",
+        "prompt": "Show me the case.",
     },
     "maya": {
         "title": "Maya buys conference badges (buyer)", "skill": "buy-with-evidence",

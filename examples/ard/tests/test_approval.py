@@ -591,10 +591,10 @@ SELLER_TOOLS = ["ard_help", "ard_open_card_page", "ard_open_receipt_page", "ard_
 
 
 @pytest.mark.parametrize("role", ["adjudicator", "alder", "kestrel", "maya"])
-def test_a_quiet_windows_tools_send_their_lines_as_printed(role):
-    """#446: goose showed a tool's structured copy, {"result": "..."}, as one line of JSON, so the person read the
-    agent's retelling instead of the adjudicator's lines. The adjudicator's tools send plain text only, and so do a
-    seller's (#456, their windows are quiet too); Maya's window is unchanged here."""
+def test_the_adjudicators_and_the_sellers_tools_send_their_lines_as_printed(role):
+    """#446: goose showed a tool's structured copy, {"result": "..."}, as one line of JSON, so the person read one
+    escaped line instead of the adjudicator's lines. The adjudicator's tools send plain text only, and so do a
+    seller's (#456); Maya's window is unchanged here."""
     env = {**os.environ, "ARD_ROLE": role, "PYTHONPATH": os.pathsep.join([str(HERE), *sys.path])}
     run = subprocess.run([sys.executable, "-c", SCHEMAS], env=env, capture_output=True, text=True, cwd=HERE,
                          stdin=subprocess.DEVNULL, timeout=60)

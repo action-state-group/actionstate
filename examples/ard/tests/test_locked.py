@@ -86,93 +86,47 @@ def test_without_the_demos_environment_the_adapter_refuses_to_start():
     assert run.returncode != 0 and "open-windows.py" in run.stderr
 
 
-# -- the adjudicator's window: its answers are its tools' output alone (#446) ------------------------------------------
+# -- no window is quiet (#567): every agent's own words reach the person ----------------------------------------------
 
-def adjudicator_args() -> list[str]:
-    return lock.locked_args(["--mcp-config", json.dumps({"mcpServers": {"ard_adjudicator": {}, "developer": {}}})])
+ROLES = ("adjudicator", "alder", "kestrel", "maya")
 
 
 def role_args(role: str) -> list[str]:
     return lock.locked_args(["--mcp-config", json.dumps({"mcpServers": {f"ard_{role}": {}, "developer": {}}})])
 
 
-def test_only_the_adjudicators_and_the_sellers_windows_are_quiet():
-    for role in ("adjudicator", "alder", "kestrel"):
-        args = role_args(role)
-        assert args[-7:-2] == lock.LOCKED and args[-2] == "--settings" and lock.is_quiet(args), role
-        hooks = json.loads(args[-1])["hooks"]
-        assert hooks["PostToolUse"][0]["matcher"] == f"mcp__ard_{role}__.*"
-    args = role_args("maya")  # the buyer's agent speaks for her: her own words are the answer
-    assert args[-5:] == lock.LOCKED and not lock.is_quiet(args)
+@pytest.mark.parametrize("role", ROLES)
+def test_no_window_adds_a_hook_or_a_setting_of_its_own(role):
+    """#446/#452 and #456/#521 silenced three windows with a PostToolUse hook that ended every turn, a Stop hook and
+    an output filter; #567 removes them: every window's arguments are the adapter's own plus the lock, and nothing
+    else."""
+    args = role_args(role)
+    assert args[-5:] == lock.LOCKED and "--settings" not in args, role
+    assert not [a for a in args if "hook" in a.lower()], role
 
 
-def _hook(cmd: str, event: dict) -> dict:
-    run = subprocess.run(cmd, shell=True, input=json.dumps(event), capture_output=True, text=True, timeout=30)
-    assert run.returncode == 0, run.stderr
-    return json.loads(run.stdout)
+def test_an_adapters_own_settings_still_pass_through():
+    args = lock.locked_args(["--settings", '{"a": 1}', "--mcp-config", json.dumps({"mcpServers": {"ard_alder": {}}})])
+    assert args[:2] == ["--settings", '{"a": 1}'] and args[-5:] == lock.LOCKED
 
 
-def test_each_tool_ends_the_turn_and_a_turn_with_no_tool_is_sent_back_once():
-    hooks = json.loads(adjudicator_args()[-1])["hooks"]
-    assert _hook(hooks["PostToolUse"][0]["hooks"][0]["command"], {}) == {"continue": False, "stopReason": ""}
-    stop = hooks["Stop"][0]["hooks"][0]["command"]
-    reason = lock.STOP_REASONS["ard_adjudicator"]
-    assert _hook(stop, {"stop_hook_active": False}) == {"decision": "block", "reason": reason}
-    assert _hook(stop, {"stop_hook_active": True}) == {}  # never a loop
-    assert "ard_ruling" in reason and "independence" in reason
-
-
-@pytest.mark.parametrize("role", ["alder", "kestrel"])
-def test_a_sellers_window_sends_a_turn_with_no_tool_back_to_its_own_tools(role):
-    hooks = json.loads(role_args(role)[-1])["hooks"]
-    assert _hook(hooks["PostToolUse"][0]["hooks"][0]["command"], {}) == {"continue": False, "stopReason": ""}
-    got = _hook(hooks["Stop"][0]["hooks"][0]["command"], {"stop_hook_active": False})
-    assert got == {"decision": "block", "reason": lock.STOP_REASONS[f"ard_{role}"]}
-    for tool in ("ard_help", "ard_seller_activity", "ard_show_card", "ard_show_receipt", "ard_open_card_page",
-                 "ard_open_receipt_page"):
-        assert tool in got["reason"], tool
-    assert "ard_ruling" not in got["reason"]
-    assert _hook(hooks["Stop"][0]["hooks"][0]["command"], {"stop_hook_active": True}) == {}
-
-
-def _line(msg: dict) -> bytes:
-    return (json.dumps(msg) + "\n").encode()
-
-
-def test_the_agents_own_text_never_reaches_the_adapter_and_everything_else_does():
-    delta = {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
-                                               "delta": {"type": "text_delta", "text": "Both sides agree"}}}
-    assert lock.quiet(_line(delta)) is None
-    start = {"type": "stream_event", "event": {"type": "content_block_start", "index": 0,
-                                               "content_block": {"type": "text", "text": "It doesn't matter"}}}
-    assert json.loads(lock.quiet(_line(start)))["event"]["content_block"] == {"type": "text", "text": ""}
-    whole = {"type": "assistant", "message": {"content": [
-        {"type": "text", "text": "That doesn't change the outcome"},
-        {"type": "tool_use", "id": "t1", "name": "mcp__ard_adjudicator__ard_ruling", "input": {}}]}}
-    content = json.loads(lock.quiet(_line(whole)))["message"]["content"]
-    assert content[0] == {"type": "text", "text": ""} and content[1] == whole["message"]["content"][1]  # indexes kept
-    result = {"type": "result", "subtype": "success", "result": "Both sides agree"}
-    assert json.loads(lock.quiet(_line(result))) == {**result, "result": ""}
-    for same in ({"type": "stream_event", "event": {"type": "content_block_delta", "index": 1,
-                                                    "delta": {"type": "input_json_delta", "partial_json": "{}"}}},
-                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
-                                                           "content": "This adjudicator is run by the operator"}]}},
-                 {"type": "system", "subtype": "init"}):
-        assert lock.quiet(_line(same)) == _line(same)
-    assert lock.quiet(b"not json\n") == b"not json\n"
+def test_the_lock_has_no_quiet_mechanism_left():
+    for name in ("QUIET", "STOP_REASONS", "quiet", "quiet_settings", "stop_hook", "is_quiet", "run_quiet"):
+        assert not hasattr(lock, name), name
 
 
 @pytest.mark.parametrize("role,tool_line", [("adjudicator", "Ruled without a person"),
                                             ("kestrel", "Kestrel Print: your own History card"),
-                                            ("alder", "Alder Print Co.: your own History card")])
-def test_a_quiet_windows_cli_runs_through_the_filter(tmp_path, role, tool_line):
-    """claude-locked runs a quiet window's CLI (the adjudicator's, a seller's) with its output filtered: the tool's
-    result passes, the agent's text does not (a seller's agent said "Kestrel Print's records", #456), and the CLI's exit
-    status is the lock's."""
-    lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": "SECRET-REASON"}]}},
+                                            ("alder", "Alder Print Co.: your own History card"),
+                                            ("maya", "Your History card")])
+def test_every_windows_cli_output_reaches_the_adapter_untouched(tmp_path, role, tool_line):
+    """claude-locked replaces itself with the CLI, so the agent's own text, its thinking and the tool's result all
+    reach the adapter as the CLI sent them, and the CLI's exit status is the lock's."""
+    lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": "The agent's own words"}]}},
              {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
-                                                "delta": {"type": "text_delta", "text": "SECRET-REASON"}}},
-             {"type": "user", "message": {"content": [{"type": "tool_result", "content": tool_line}]}}]
+                                                "delta": {"type": "text_delta", "text": "The agent's own words"}}},
+             {"type": "user", "message": {"content": [{"type": "tool_result", "content": tool_line}]}},
+             {"type": "result", "subtype": "success", "result": "The agent's own words"}]
     cli = tmp_path / "node_modules" / "@anthropic-ai" / "claude-agent-sdk-darwin-arm64" / "claude"
     cli.parent.mkdir(parents=True)
     cli.write_text(f"#!{sys.executable}\nimport json, sys\n"
@@ -183,62 +137,4 @@ def test_a_quiet_windows_cli_runs_through_the_filter(tmp_path, role, tool_line):
     run = subprocess.run([str(LOCKED / "claude-locked"), "--mcp-config", cfg], env=env, capture_output=True, text=True,
                          timeout=30, stdin=subprocess.DEVNULL)
     assert run.returncode == 3, run.stderr
-    assert "SECRET-REASON" not in run.stdout and tool_line in run.stdout
-    assert len(run.stdout.splitlines()) == 2
-
-
-def test_an_adapters_own_settings_do_not_make_a_window_quiet():
-    args = lock.locked_args(["--settings", "{}", "--mcp-config", json.dumps({"mcpServers": {"ard_maya": {}}})])
-    assert not lock.is_quiet(args)
-
-
-def test_the_agents_thinking_never_reaches_the_adapter_either():
-    """Codex's round 1: the adapter sends thinking as thought chunks, which Goose can show."""
-    delta = {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
-                                               "delta": {"type": "thinking_delta", "thinking": "Maya agrees, so"}}}
-    assert lock.quiet(_line(delta)) is None
-    start = {"type": "stream_event", "event": {"type": "content_block_start", "index": 0,
-                                               "content_block": {"type": "thinking", "thinking": "it hardly matters"}}}
-    assert json.loads(lock.quiet(_line(start)))["event"]["content_block"]["thinking"] == ""
-    whole = {"type": "assistant", "message": {"content": [
-        {"type": "thinking", "thinking": "it hardly matters", "signature": "sig"}]}}
-    assert json.loads(lock.quiet(_line(whole)))["message"]["content"] == [
-        {"type": "thinking", "thinking": "", "signature": "sig"}]
-    sig = {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
-                                             "delta": {"type": "signature_delta", "signature": "sig"}}}
-    assert lock.quiet(_line(sig)) == _line(sig)
-
-
-def test_when_the_adapter_stops_reading_the_cli_is_ended(tmp_path):
-    """Codex's round 1: a closed output pipe ends the CLI too, so no session runs on with no one to answer."""
-    pid = tmp_path / "pid"
-    cli = tmp_path / "node_modules" / "@anthropic-ai" / "claude-agent-sdk-darwin-arm64" / "claude"
-    cli.parent.mkdir(parents=True)
-    cli.write_text(f"#!{sys.executable}\nimport json, os, signal, sys, time\n"
-                   f"open({str(pid)!r}, 'w').write(str(os.getpid()))\n"
-                   "signal.signal(signal.SIGPIPE, signal.SIG_IGN)\n"
-                   "while True:\n"
-                   "    try:\n"
-                   "        print(json.dumps({'type': 'system', 'subtype': 'tick'}), flush=True)\n"
-                   "    except BrokenPipeError:\n"
-                   "        pass\n"
-                   "    time.sleep(0.05)\n")
-    cli.chmod(0o755)
-    env = {"PATH": os.environ["PATH"], "ARD_ACP_PREFIX": str(tmp_path), "ARD_PYTHON": sys.executable}
-    cfg = json.dumps({"mcpServers": {"ard_adjudicator": {}}})
-    proc = subprocess.Popen([str(LOCKED / "claude-locked"), "--mcp-config", cfg], env=env, stdout=subprocess.PIPE,
-                            stdin=subprocess.DEVNULL)
-    assert proc.stdout.readline()
-    proc.stdout.close()
-    assert proc.wait(timeout=30) != 0
-    child = int(pid.read_text())
-    import time
-    for _ in range(100):
-        try:
-            os.kill(child, 0)
-        except ProcessLookupError:
-            break
-        time.sleep(0.1)
-    else:
-        os.kill(child, 9)
-        pytest.fail("the CLI was left running")
+    assert [json.loads(x) for x in run.stdout.splitlines()] == lines

@@ -1208,7 +1208,7 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
-    print(f"{sel.label}: your own profile, keys and records (this window only)")
+    print("Your own profile, keys and records (this window only)")  # no shop name: the agent echoes a name it is handed (#456, u263)
     for line in list(sel.log):
         print("  " + line)
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
@@ -1377,8 +1377,10 @@ def ard_show_card() -> None:
     except pt.Refused as exc:  # the card as of its last checkpoint still shows, and the time says which (#331)
         p.log(f"stamp for the card: {exc!r}")
     card, as_of, _ = flow.read_card(p.card_bundle(shared=True))
-    its = "your" if ROLE in SELLERS else "its"  # a seller's owner types in its window (Sherlock2 on #456)
-    print(f"{name}: {its} own History card, as of {its} checkpoint at {screens.local_time(as_of['anchor_time'], date=True)}")
+    when = screens.local_time(as_of["anchor_time"], date=True)
+    # a seller's owner types in its window (Sherlock2 on #456), so its lines say "your" and name no shop (u263)
+    print(f"Your own History card, as of your checkpoint at {when}" if ROLE in SELLERS
+          else f"{name}: its own History card, as of its checkpoint at {when}")
     print("  " + screens.card_line(card, own=True))
     if ROLE in SELLERS:
         print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real()))
@@ -1463,9 +1465,9 @@ def ard_open_card_page() -> None:
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
-    its = "your" if ROLE in SELLERS else "its"
-    print(f"{name}: {its} History card page " + ("opened in the browser; nothing else is needed (do not copy or link "
-                                                 "the file)" if opened else "written (not opened)") + f": {path}")
+    head = "Your" if ROLE in SELLERS else f"{name}: its"
+    print(f"{head} History card page " + ("opened in the browser; nothing else is needed (do not copy or link "
+                                          "the file)" if opened else "written (not opened)") + f": {path}")
 
 
 def _start_seller() -> None:

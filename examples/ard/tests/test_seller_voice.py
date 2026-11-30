@@ -26,7 +26,7 @@ SELLER_ROLES = ("alder", "kestrel")
 
 #: The words the ruling removes from a seller's window, and the shape the v0.1.3 rerun found: the shop's name in the
 #: possessive or "its" for the owner's own records ("Kestrel Print's records", "its History card"). The shop's name as a
-#: plain label ("Kestrel Print: your own History card") stays allowed.
+#: plain label ("Alder Print Co.: your receipt") stays allowed; a seller's profile, card and card-page headers name no shop.
 RULING = r"\b(the|this) seller\b|\bthe audience\b|\bthe presenter\b|\bpresenter's\b|\breal deal\b"
 SHAPE = r"|\b(Kestrel Print|Alder Print Co\.)['\u2019]s\b|\bits (own )?(History card|records|book|receipt)\b"
 BANNED = re.compile(RULING + SHAPE, re.I)
@@ -236,12 +236,13 @@ def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypat
     monkeypatch.setattr(pages, "open_page", lambda path: opened)
     outs = {"activity": ds.ard_seller_activity(), "card page": ds.ard_open_card_page(),
             "receipt page": ds.ard_open_receipt_page()}
-    assert outs["activity"].startswith("Kestrel Print: your own profile, keys and records")
+    assert outs["activity"].startswith("Your own profile, keys and records")
+    assert "Kestrel Print" not in outs["activity"].splitlines()[0]  # a name the agent is handed is a name it echoes (#456, u263)
     # the card line says which checkpoint it is as of, since it can lag the deal lines above it
     assert f"your History card, as of your checkpoint at {screens.local_time('2026-11-27T21:15:00Z', date=True)}: " in (
         outs["activity"])
     assert "the only deal made in this run (simulated payment, no money moved)" in outs["activity"]
-    assert outs["card page"].startswith("Kestrel Print: your History card page")
+    assert outs["card page"].startswith("Your History card page")
     assert outs["receipt page"].startswith("Kestrel Print: your receipt page")
     for what, out in outs.items():
         assert not clean(out), (what, clean(out))

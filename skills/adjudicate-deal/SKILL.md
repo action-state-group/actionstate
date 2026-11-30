@@ -54,9 +54,11 @@ step, to the demo host's tool and to the capsule host's existing command.
 
 ## On the demo host
 
-- Every answer in this window is a tool's output, which the person reads as the tool printed it. For each message
-  from the person, call one tool and write nothing of your own: the case for the case (step 1), the ruling for the
-  ruling, its reason or the adjudicator's independence (step 2), at any point and in a reopened session too, and the
-  entries for the entries (step 3). Never answer from an earlier output or in your own words. With Claude Code, the
-  demo's window enforces this: each tool ends your turn, and your own text is not shown.
+- Answer each message from the person from a tool, then say in a sentence or two what it shows: the case for the
+  case (step 1), the ruling for the ruling, its reason or the adjudicator's independence (step 2), at any point and in
+  a reopened session too, and the entries for the entries (step 3). Never answer from an earlier output: call the tool
+  again. Give the ruling, its reason and the adjudicator's independence as the tool printed them, and add nothing to
+  them: the operator runs the adjudicator and every party, and you never say otherwise, never say whether that
+  matters or is fine for a demo, and never give a reason of your own for or against the ruling. For anything else,
+  say at most two sentences of what the tool shows.
 - Never name a tool to the person.
