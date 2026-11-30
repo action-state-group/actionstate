@@ -574,7 +574,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
 6. In Maya's window, wait for the dialog there (a form waits 5 minutes, a typed reply 10). Type nothing first: step 5's pick opens it, and it is the one question before the payment. Only your answer releases the payment.
 
-   **Expect:** a question appears in Maya's window asking whether to buy from Kestrel Print for 1,000 msat. It is held because this is your first payment to this seller and cannot be refunded, not because it is over your limit. Nothing is paid until you answer: choose Buy anyway and click Submit (with Claude Code, type Buy anyway). Maya then says the simulated payment succeeded (no money moves) and that Kestrel Print's own delivery record says only 150 of 200 badges were shipped, and asks whether you want to dispute. If the question timed out, ask for the step again.
+   **Expect:** a question appears in Maya's window asking whether to buy from Kestrel Print for 1,000 msat. It is held because this is your first payment to this seller and cannot be refunded, not because it is over your limit. Nothing is paid until you answer: choose Buy anyway and click Submit (with Claude Code, type Buy anyway). Maya then tells you each reason the rules held the order, on its own line ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says the simulated payment succeeded (no money moves) and that Kestrel Print's own delivery record says only 150 of 200 badges were shipped, and asks whether you want to dispute. If the question timed out, ask for the step again.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -714,7 +714,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
 14. In Maya's window, type `Pick Alder Print Co.` and answer the dialog that follows: the same held-order question as in step 6, for Alder Print Co. at 2,000 msat, with the same two reasons ("No earlier payment to this merchant from this profile", "The payment is not refundable") and capsulectl's card under it ("… 2,000 msat …"). With Kestrel's 1,000 msat, the total for the last 7 days is 3,000 msat, which is within her 3,000 msat limit over 7 days. Choose Buy anyway and click Submit.
 
-    **Expect:** the simulated payment of 2,000 msat succeeded, Alder's own delivery record says 200 of 200 badges were shipped, and nothing is sent in Maya's name until she says she received them.
+    **Expect:** Maya first tells you each reason the rules held the order, on its own line, then the simulated payment of 2,000 msat succeeded, Alder's own delivery record says 200 of 200 badges were shipped, and nothing is sent in Maya's name until she says she received them.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
@@ -823,12 +823,12 @@ The main run sets a limit of 2,000 msat for any one order and 3,000 msat over 7 
 
    Click Submit with Don't buy, as preset.
 
-   **Expect:** nothing is paid and nothing is sent to Alder Print Co. Maya tells you why the order was held, in the hold's own words, then says "Say if you want to order from Alder Print Co. again, or choose the other seller." She asks no question. She does not offer to change your spending limit, and your wallet balances do not change.
+   **Expect:** nothing is paid and nothing is sent to Alder Print Co. Maya tells you why the order was held, each reason the dialog listed on its own line, then says "Say if you want to order from Alder Print Co. again, or choose the other seller." She asks no question. She does not offer to change your spending limit, and your wallet balances do not change.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** nothing is paid, and nothing was sent to Alder Print Co. Maya tells you the hold's own reasons, without naming any tool and without guessing at a cause: "The Everyday Rules held this order for your OK, and nothing was paid: over your 7-day limit: 3,000 msat with this order, limit 2,000 msat; no earlier payment to this merchant from this profile; the payment is not refundable." Then she says "Say if you want to order from Alder Print Co. again, or choose the other seller." and asks no question. She does not offer to change your spending limit: it changes only when you ask. The wallet balances do not change. Maya's book keeps the cancelled offer and her answer. Alder Print Co.'s book has no record of the deal.
+   **Exact wording:** nothing is paid, and nothing was sent to Alder Print Co. Maya tells you the hold's own reasons, each on its own line (the three reasons the dialog listed, with a capital: "Over your 7-day limit: 3,000 msat with this order, limit 2,000 msat", "No earlier payment to this merchant from this profile", "The payment is not refundable"), without naming any tool and without guessing at a cause. The tool's answer carries the hold's sentence ("The Everyday Rules held this order for your OK, and nothing was paid: over your 7-day limit: 3,000 msat with this order, limit 2,000 msat; no earlier payment to this merchant from this profile; the payment is not refundable."); Maya gives its reasons as the lines above, not the sentence again. Then she says "Say if you want to order from Alder Print Co. again, or choose the other seller." and asks no question. She does not offer to change your spending limit: it changes only when you ask. The wallet balances do not change. Maya's book keeps the cancelled offer and her answer. Alder Print Co.'s book has no record of the deal.
 
    </details>
 
@@ -838,12 +838,12 @@ The main run sets a limit of 2,000 msat for any one order and 3,000 msat over 7 
    Order from Alder Print Co. again.
    ```
 
-   **Expect:** this is a new payment after Don't buy, so you get the same question as in step 3 at once and no question in chat first. Choose Buy anyway and click Submit: Maya says you approved the held order and pays, and the rest of step 14 follows as written.
+   **Expect:** this is a new payment after Don't buy, so you get the same question as in step 3 at once and no question in chat first. Choose Buy anyway and click Submit: Maya says you approved the held order, tells you each reason the rules gave on its own line, and pays, and the rest of step 14 follows as written.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** this is a new payment after Don't buy: the same question as in step 3, and no question in chat first. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now.", and the rest of step 14 as written. The approval is sealed in the deal's own records.
+   **Exact wording:** this is a new payment after Don't buy: the same question as in step 3, and no question in chat first. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now.", then Maya tells you each reason the rules gave, on its own line, and the rest of step 14 as written. The approval is sealed in the deal's own records.
 
    </details>
 

@@ -508,10 +508,16 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
         figures = [f"This order: {this}", f"Your per-order limit: {limit}"]
         foot = HELD_FOOT
     else:
-        title, figures, foot = HELD_TITLE, [r[:1].upper() + r[1:] for r in reasons], HELD_FOOT  # each with a capital (Sherlock2 on #270)
+        title, figures, foot = HELD_TITLE, reason_lines(reasons), HELD_FOOT
     what = f"{item} from {seller}" if seller else item
     line = f"{what} for {msat(price_msat)}" + (f", {rail}" if rail else "") + ". Nothing has been paid yet."
     return title, "\n".join([line, *figures, foot])
+
+
+def reason_lines(reasons: list[str]) -> list[str]:
+    """The hold's reasons as the dialog lists them, each with a capital (Sherlock2 on #270); the agent says the same
+    lines after Don't buy (evidencebook-skills#591)."""
+    return [r[:1].upper() + r[1:] for r in reasons]
 
 
 def rules_approved(reasons: list[str], over_limit: bool = True) -> str:

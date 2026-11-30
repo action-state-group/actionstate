@@ -48,7 +48,7 @@ def test_dont_buy_quotes_the_holds_sentence_and_the_order_again_statement(monkey
                "no earlier payment to this merchant from this profile", "the payment is not refundable"]
     step = _step(3, "## The spending limit: an order over it")
     assert f'"{screens.rules_held(reasons)}"' in step
-    statement = re.search(r'"(Say if you want to order from [^"]*)"', ds.declined_next("Alder Print Co.", held=True)).group(1)
+    statement = re.search(r'"(Say if you want to order from [^"]*)"', ds.declined_next("Alder Print Co.", reasons)).group(1)
     assert f'"{statement}"' in step
     assert "does not offer to change your spending limit" in step
     assert "Yes, pay it." not in step

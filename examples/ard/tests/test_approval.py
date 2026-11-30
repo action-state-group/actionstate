@@ -497,6 +497,9 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     done = ds.ard_confirm()
     assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
+    if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
+        assert ("in these words:\nNo earlier payment to this merchant from this profile\nthen, on its own line, this "
+                'sentence word for word: "Say if you want to order from Alder Print Co. again') in done, done
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again

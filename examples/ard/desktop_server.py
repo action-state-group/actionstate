@@ -1040,15 +1040,21 @@ HELD_NOT_YES = {NO: "Maya chose Don't buy", NO_ANSWER: "Maya did not answer in t
                 NOT_SHOWN: "the question could not be shown"}
 
 
-def declined_next(name: str, held: bool = False) -> str:
-    """What Maya's agent does after a payment dialog ended in Cancel or Don't buy: one statement, never a question (the
+def declined_next(name: str, reasons: list[str] | None = None) -> str:
+    """What Maya's agent does after a payment dialog ended in Cancel, Don't buy or no answer: never a question (the
     dialog of the next ard_pay call is the one confirmation: evidencebook-skills#584, Sherlock2's what answer (buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e), which narrow
     Steven's "Want me to order again?" of #414 to an offer that still lets her order again or choose another seller);
-    never a higher limit. After a held order's answer the hold's own sentence already says nothing was paid, so the
-    statement starts at "Say if you want" (``held``)."""
-    start = "" if held else "Nothing was paid. "
-    return (f'Do not retry on your own. Tell Maya, in one statement and no question: "{start}Say if you want to '
-            f'order from {name} again, or choose the other seller." If she asks for it, call ard_pay again: its dialog asks '
+    never a higher limit. After a held order (``reasons``, the hold's own) the hold's own sentence already says nothing
+    was paid, so the statement starts at "Say if you want"; the agent first says each reason on its own line, in the
+    hold's own words with a capital (the dialog's reasons layout lists the same lines), and the skill asks the same
+    (evidencebook-skills#591: one statement alone left the reasons out)."""
+    start = "" if reasons else "Nothing was paid. "
+    statement = (f'"{start}Say if you want to order from {name} again, or choose the other seller."')
+    tell = ("Do not retry on your own. Tell Maya, "
+            + (("with no question, first every reason the Everyday Rules gave, each on its own line, in these words:\n"
+                + "\n".join(screens.reason_lines(reasons)) + "\nthen, on its own line, this sentence word for word: ")
+               if reasons else "in one statement and no question: "))
+    return (tell + statement + " If she asks for it, call ard_pay again: its dialog asks "
             "her. Never offer to change her spending limit: change it only when she asks for that in her own words.")
 
 
@@ -1061,7 +1067,8 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "the order to the seller (the agreement names the deal's adjudicator and "
         "Action State's witness) and pay it. Refused "
         "unless ard_pick sealed this seller. It then waits for the seller's delivery and says what the seller's delivery "
-        "record says it shipped. If this call instead ends in an error that the dialog timed out, nothing was paid and "
+        "record says it shipped. If this call instead ends in an error that the dialog timed out (an error that lists no reasons, unlike "
+        "a held order's answer, which lists them and says what to tell the person), nothing was paid and "
         "nothing was sent: say \"The approval timed out, so nothing was paid. Say if you want to order from <the seller> "
         "again, or choose the other seller.\", no question; if she asks for it, call ard_pay again: its dialog asks her.")
 
@@ -1094,11 +1101,14 @@ def ard_pay(seller: str) -> None:
             how = answer.get("how", NOT_SHOWN)
             if held is not None:  # the hold's own sentence first, whole, for Maya to read (#412)
                 raise Said(screens.rules_held(held.reasons) + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
-                           + declined_next(name, held=True) + ("" if how == NO else " Never say she declined it."))
+                           + declined_next(name, held.reasons) + ("" if how == NO else " Never say she declined it."))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
                                "was paid. " + declined_next(name) + ("" if how == NO else " Never say she declined it."))
         if held is not None:
             print(screens.rules_approved(held.reasons, held.over_limit))
+            # the skill asks for the reasons after an approval too, and without this line the agent left them out (#591)
+            print("Tell Maya, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
+                  + "\n".join(screens.reason_lines(held.reasons)))
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "the buyer's wallet paid it")
