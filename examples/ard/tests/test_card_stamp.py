@@ -164,7 +164,8 @@ def test_a_partys_own_card_page_is_time_stamped_only_when_its_receipt_passed(mon
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
     text = pages.card_page(OwnCard(tmp_path, report(stamp)), "Alder Print Co.", rail="simulated", seller=True).read_text()
     assert "Time-stamped by" not in text  # nothing is written above the view (capsule-viewer#681)
-    assert ('{"id": "witness", "status": "pass"}' in text) is witnessed
+    checks = json.loads(text.split('id="history-input">')[1].split("</script>")[0])["checks"]
+    assert any(c["id"] == "witness" and c["status"] == "pass" for c in checks) is witnessed  # a main run names who ran it too
 
 
 def test_a_partys_own_card_page_never_draws_a_failed_receipt_as_not_run(monkeypatch, tmp_path):

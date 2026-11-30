@@ -3,7 +3,10 @@ facts the party's own records give: no Countersigned without a countersigner, no
 real first and last record times, plain amounts and outcomes, and which deals are sample history."""
 from __future__ import annotations
 
+import html
 import json
+import os
+import shutil
 
 import pytest
 
@@ -114,6 +117,12 @@ def rows_of(status, value=None):
 def test_a_rows_outcome_and_result_are_this_partys_own_row_only(status, value, outcome, result):
     row = view([deal(1, rows=rows_of(status, value))])["rows"][0]
     assert (row["outcome"], row["result"]) == (outcome, result)
+
+
+@pytest.mark.parametrize("status", sorted(pages._OPEN) + ["no_statement", "not_reached", "not_due"])
+def test_met_means_closed_as_agreed_never_a_deal_still_open_to_dispute(status):
+    # Sherlock2 on #627: the History's Done rests on result "met", so a deal whose window is still open must arrive as open
+    assert view([deal(1, rows=rows_of(status, "met"))])["rows"][0]["result"] != "met"
 
 
 def test_a_deal_with_no_row_of_this_party_is_not_evaluable():
@@ -243,3 +252,213 @@ def test_a_buyers_deal_joins_the_buyer_side_listing_and_a_listing_with_no_role_j
     bare = {"deal_id": "deal-1", "kind": "deal", "opened_at": "2026-11-29T10:00:04Z", "last_record_at": "2026-11-29T10:09:00Z"}
     got = view([entry], listing=[bare])["rows"][0]
     assert got["opened_at"] == got["last_at"] == "2026-11-29T10:00:05Z"
+
+
+# --- the countersign (#641) and the members capsule-viewer main draws (#627) ---------------------------------------------
+
+STAMP = {"rung": "countersigned", "signer": "the demo's countersigner", "recomputed_at": "2026-11-29T10:30:00.731966Z",
+         "through_step": 3, "steps": 3}
+
+
+@pytest.mark.parametrize("stamp", [{**STAMP, "signer": ""}, {**STAMP, "recomputed_at": None}, {"rung": "countersigned"}])
+def test_a_stamp_that_names_no_signer_or_time_is_not_a_pass(stamp):
+    assert pages.countersign_slot(stamp) == {"state": "none"}
+
+
+@pytest.mark.parametrize("sats, decade", [("1", -8), ("10", -7), ("100", -6)])
+def test_the_value_band_of_a_sat_floor_is_its_own_power_of_ten(sats, decade):
+    # a /3 entry's amount is the book's band floor (_money), so the demo's 1,000 msat prices (1 sat) are {BTC, -8}
+    assert pages.value_band({"value": sats, "assetCode": "BTC", "assetScale": 8}) == {"currency": "BTC", "decade": decade}
+
+
+def test_a_countersigned_deal_is_a_passed_second_signature_with_who_when_and_how_far():
+    assert pages.countersign_slot(STAMP) == {"state": "passed", "by": "the demo's countersigner",
+                                             "at": "2026-11-29T10:30:00.731966Z", "through": {"k": 3, "n": 3}}
+    part = pages.countersign_slot({**STAMP, "rung": "countersigned_in_part", "through_step": 2})
+    assert part["state"] == "passed" and part["through"] == {"k": 2, "n": 3}
+
+
+@pytest.mark.parametrize("stamp", [
+    None, {}, {"finding": "not_countersigned"}, {"finding": "self_countersigned"}, {"finding": "unresolved_signer"},
+    {"finding": "unverified"}, {"finding": "unchecked"}])
+def test_a_deal_whose_countersignature_does_not_count_is_none_never_failed(stamp):
+    # "unverified" also says "of a type capsulectl does not check" (receipt.countersign_line), so it is not drawn as failed
+    assert pages.countersign_slot(stamp) == {"state": "none"}
+
+
+def test_the_history_row_and_check_say_the_countersign_the_receipt_says():
+    got = view([deal(1), deal(2)], countersigns={deal(2)["deal"]: STAMP})
+    assert [r["second_signature"]["state"] for r in got["rows"]] == ["passed", "none"]  # newest first
+    assert {"id": "second_signature", "status": "pass"} in got["checks"]
+    none = view([deal(1), deal(2)], countersigns={deal(1)["deal"]: {"finding": "not_countersigned"}})
+    assert not any(c["id"] == "second_signature" for c in none["checks"])
+
+
+class Maya:
+    """A party whose card lists two deals, the newest countersigned (capsulectl's report stamps the listed deal)."""
+    name = "maya"
+
+    def __init__(self, tmp_path, stamps):
+        self.tmp_path, self.stamps, self.logged = tmp_path, stamps, []
+        self.dir = tmp_path / "maya"
+
+    def wait_checkpoint(self, seconds=0, say=None):
+        pass
+
+    def log(self, text):
+        self.logged.append(text)
+
+    def deals(self):
+        return [listed(1, "2026-11-29T10:00:00Z", "2026-11-29T10:00:03Z", role="buyer"),
+                listed(2, "2026-11-29T10:01:00Z", "2026-11-29T10:01:04Z", role="buyer")]
+
+    def countersigned(self, deal_id):
+        stamp = self.stamps[deal_id]
+        if isinstance(stamp, Exception):
+            raise stamp
+        return stamp
+
+    def card_bundle(self, shared):
+        card = {"outcomes": {"of": 2}, "disputes": {"received": {"by_outcome": {"open": 1, "against": 2, "for": 1}},
+                                                    "raised": {"by_outcome": {"open": 1, "split": 1}}}}
+        deals = [deal(1, role="bought", at="2026-11-29T10:00:02Z"), deal(2, role="bought", at="2026-11-29T10:01:03Z")]
+        doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": card}},
+               "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-29T10:05:00Z"}, "deals": deals}}}
+        path = self.tmp_path / "card.json"
+        path.write_text(json.dumps(doc))
+        return path
+
+    def verify(self, bundle, report_on_fail=False):
+        return {"verdict": "VALID", "witness": "pass"}
+
+
+@pytest.fixture
+def maya_page(monkeypatch, tmp_path):
+    import test_card_stamp as t
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages.pt, "anchor_witness", lambda out: "pass")
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+
+    def make(stamps, main=False):
+        monkeypatch.setattr(pages, "main_viewer_dir", lambda: tmp_path if main else None)
+        monkeypatch.setattr(pages, "viewer_script", lambda: "")  # the members are read from the model, not drawn here
+        p = Maya(tmp_path, stamps)
+        page = pages.card_page(p, "Maya", rail="simulated", seller=False).read_text()
+        return p, json.loads(page.split('id="history-input">')[1].split("</script>")[0])
+    return make
+
+
+def test_the_card_page_reads_each_joined_deals_stamp_from_capsulectl_and_the_row_says_it(maya_page):
+    p, got = maya_page({"deal-0000000000000001": {"finding": "not_countersigned"}, "deal-0000000000000002": STAMP})
+    assert [r["second_signature"]["state"] for r in got["rows"]] == ["passed", "none"]
+
+
+def test_a_deal_whose_report_cannot_be_read_stays_none_and_is_logged(maya_page):
+    p, got = maya_page({"deal-0000000000000001": STAMP, "deal-0000000000000002": pages.pt.Refused("no report")})
+    assert [r["second_signature"]["state"] for r in got["rows"]] == ["none", "passed"]
+    assert any("deal-0000000000000002" in line and "countersign" in line for line in p.logged)
+
+
+def test_a_page_for_the_released_viewer_sends_none_of_the_members_it_refuses(maya_page):
+    _, got = maya_page({"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP})
+    assert "disputes" not in got and set(got["holder"]) == {"name"}
+    assert all("value_band" not in r and "other_side" not in r and "money" in r for r in got["rows"])
+    assert all("by" not in c and "at" not in c for c in got["checks"])
+
+
+def test_a_page_for_the_main_viewer_sends_the_raw_members_and_no_words(maya_page):
+    _, got = maya_page({"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP}, main=True)
+    assert got["disputes"] == {"open": 2, "decided": 4}  # received and raised: no ruling yet / a ruling of any outcome
+    assert got["holder"] == {"name": "Maya"}  # a buyer has no site
+    for r in got["rows"]:
+        assert r["value_band"] == {"currency": "BTC", "decade": -6} and "money" not in r  # 100 sat, one of them, never both
+        assert r["other_side"] == {"side": "seller", "result": "met", "record": r["record"]}
+    for c in got["checks"]:
+        assert ("by", "at") == tuple(k for k in c if k in ("by", "at")) if c["status"] == "pass" else "by" not in c
+    assert {c["id"] for c in got["checks"] if "by" in c} == {"both_sides_signed", "witness", "second_signature"}
+    assert next(c for c in got["checks"] if c["id"] == "second_signature")["at"] == STAMP["recomputed_at"]  # the stamp's own time
+    assert next(c for c in got["checks"] if c["id"] == "witness")["at"] == got["built_at"]
+
+
+def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_without_band_or_side():
+    entries = [deal(1), deal(2)]
+    got = pages.history_input(entries, name="Kestrel Print", built_at="2026-11-29T11:00:00Z", witnessed=None,
+                              sample_before=pages._when(AT.format(2)).timestamp(),
+                              v5={"site": "kestrel.test", "disputes": {"open": 0, "decided": 0}})
+    assert got["holder"] == {"name": "Kestrel Print", "site": "kestrel.test", "demo": True}
+    real, sample = got["rows"]
+    assert "value_band" in real and "other_side" in real
+    assert sample["sample"] is True and "value_band" not in sample and "other_side" not in sample and "money" in sample
+
+
+def test_an_empty_card_sends_no_member_the_viewer_refuses_without_a_row():
+    got = pages.history_input([], name="Maya", built_at="2026-11-29T11:00:00Z", witnessed=None,
+                              v5={"site": None, "disputes": {"open": 0, "decided": 0}})
+    assert got["rows"] == [] and "disputes" not in got and set(got["holder"]) == {"name"}
+    assert all("by" not in c for c in got["checks"])
+
+
+@pytest.mark.parametrize("amount, band", [
+    ({"value": "1", "assetCode": "BTC", "assetScale": 8}, {"currency": "BTC", "decade": -8}),  # 1 sat
+    ({"value": "1000", "assetCode": "BTC", "assetScale": 8}, {"currency": "BTC", "decade": -5}),  # 1,000 sat
+    ({"value": "1000", "assetCode": "USD", "assetScale": 2}, {"currency": "USD", "decade": 1}),  # $10
+    ({"value": "0", "assetCode": "BTC", "assetScale": 8}, None),
+    ({"value": "x", "assetCode": "BTC", "assetScale": 8}, None),
+    ({}, None),
+])
+def test_the_value_band_is_the_power_of_ten_of_the_floor_in_the_assets_own_unit(amount, band):
+    assert pages.value_band(amount) == band
+
+
+@pytest.mark.parametrize("rows, said", [
+    ([{"owed_by": "counterparty", "status": "agreed", "value": "not_met"}], {"side": "buyer", "result": "not_met", "record": "r"}),
+    ([{"owed_by": "counterparty", "status": "uncontested", "value": "met"}], None),  # nobody said anything
+    ([{"owed_by": "counterparty", "status": "ruled", "value": "not_met"}], None),  # a ruling is not a statement
+    ([{"owed_by": "holder", "status": "agreed", "value": "met"}], None),
+])
+def test_the_other_side_is_said_only_from_its_own_agreed_statement(rows, said):
+    assert pages._other_side(rows, "provided", "r") == said
+
+
+def _drawn_text(rows, tmp_path) -> str:
+    """The page's text after its script has drawn it, in headless Chrome with a throwaway profile (no Chrome fails as NOT RUN)."""
+    import re
+    import subprocess
+    page = tmp_path / "h.html"
+    page.write_text(pages.history_page(rows, "History"), encoding="utf-8")
+    chrome = next((c for c in (os.environ.get("CHROME", ""), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                               *(shutil.which(n) or "" for n in ("google-chrome", "google-chrome-stable", "chromium")))
+                   if c and os.path.exists(c)), None)
+    if chrome is None:
+        pytest.fail("NOT RUN: no Chrome to draw the History page (set CHROME)")
+    dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+                          f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
+                         capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", dom, flags=re.S))))
+
+
+def test_the_released_script_draws_a_countersigned_slot_with_its_coverage_and_refuses_nothing(monkeypatch, tmp_path):
+    """The slot's by, at and through are 0.29.0's own members, so a release set-up draws the page (it refuses unknown ones)."""
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    part = {**STAMP, "rung": "countersigned_in_part", "through_step": 2}
+    rows = view([deal(1), deal(2)], countersigns={deal(1)["deal"]: part, deal(2)["deal"]: STAMP})
+    text = _drawn_text(rows, tmp_path)
+    assert "Another key also signed these records" in text and "2 of 2" in text and "refused" not in text.lower()
+
+
+@pytest.mark.skipif(not os.environ.get("ARD_VIEWER_MAIN"), reason="only a main run builds the script (ARD_VIEWER_MAIN)")
+@pytest.mark.parametrize("stamps, count", [([STAMP, {}], "1 of 2"), ([STAMP, STAMP], "2 of 2")])
+def test_the_main_viewer_draws_the_countersign_the_history_row_says(tmp_path, stamps, count):
+    """The real script in headless Chrome: Maya's History after the countersign counts it (#641), never 0 of 2. The words around
+    the count are the viewer's and change with it (a partly countersigned book read "not checked here" before capsule-viewer
+    #690), so only the countersign line and its count are pinned."""
+    import re
+    rows = view([deal(1, role="bought"), deal(2, role="bought")],
+                countersigns={deal(2, role="bought")["deal"]: stamps[0], deal(1, role="bought")["deal"]: stamps[1]},
+                v5={"site": None, "disputes": {"open": 0, "decided": 0}})
+    text = _drawn_text(rows, tmp_path)
+    line = text[text.index("Another key also signed"):]
+    assert count in line.split("Each deal's own report")[0] and "0 of 2" not in line.split("Each deal's own report")[0]
+    assert "or more" not in text  # a 100 sat deal reads as its tier, never as "or more"

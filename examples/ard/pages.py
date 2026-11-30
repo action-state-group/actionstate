@@ -19,7 +19,12 @@ times come from the party's ``deal list --json``.
 
 The view's row input is used, not its card-page input (drawn from a signed card bundle), by agreement with the
 capsule-viewer lane on #681: the rows members ``sample``, ``result`` and ``both_sides_signed`` need the viewer commit that
-adds them (capsule-viewer main, picked up through ``setup.sh --main``)."""
+adds them (capsule-viewer main, picked up through ``setup.sh --main``).
+
+A deal's ``second_signature`` is capsulectl's own countersign stamp for it (the one the receipt says; #641), and a page
+made for capsule-viewer main also carries the owner page's raw members the released 0.29.0 script refuses (#627, capsule-viewer
+#692): the seller's site, the dispute counts, each row's value band and the other side's statement, and a named, timed
+check. They go only to a main viewer, so a release set-up keeps drawing as before; deleting that gate is part of the vendor bump."""
 from __future__ import annotations
 
 import hashlib
@@ -135,7 +140,12 @@ def _outcome(rows: list[dict], role: str = "") -> str:
 
 
 def _result(rows: list[dict]) -> str:
-    """The view's ``result`` (capsule-viewer#681): this party's own row, and a ruling that went this party's way."""
+    """The view's ``result`` (capsule-viewer#681): this party's own row, and a ruling that went this party's way.
+
+    ``met`` means closed as agreed with the challenge window over (Sherlock2 on #627, buzz 0d760ea3 d8acf113): only the row
+    statuses ``agreed`` (both sides said so), ``uncontested`` (no problem raised in time) and a final ruling give it. A deal
+    still open to dispute (``agreed_so_far``, ``waiting``, ``in_dispute`` and the rest of :data:`_OPEN`) is ``open``, so the
+    page's mood rests on results that are settled."""
     row = _own_row(rows)
     if row is None:
         return "not_evaluable"
@@ -171,12 +181,12 @@ def _when(stamp: str) -> datetime:
 _JOIN_SKEW = timedelta(seconds=2)
 
 
-def _deal_times(entries: list[dict], listing: list[dict]) -> dict[str, tuple[str, str]]:
-    """Each card entry's real ``(opened_at, last_record_at)`` from ``deal list --json``. The card's deal entry carries
+def _joined(entries: list[dict], listing: list[dict]) -> dict[str, dict]:
+    """Each card entry's one sure listed deal from ``deal list --json``, keyed by the entry's deal. The card's deal entry carries
     only ``agreed_at`` and its book id, which no listing or report field repeats, so an entry is joined to a listed deal
     only when the two pick each other alone: the listed deals of its role whose log's first and last record times hold its
     ``agreed_at`` are that one deal, and that deal fits no other entry. Anything less (deals made seconds apart, as a
-    seed makes them) has no times here and the caller falls back to ``agreed_at``: never a guess."""
+    seed makes them) has no join and the caller falls back to ``agreed_at`` and to nothing said about the book: never a guess."""
     side = {"provided": "seller", "bought": "buyer"}
     listed = [x for x in listing if x.get("kind") == "deal" and x.get("opened_at") and x.get("last_record_at")]
     fits = {e["deal"]: [x["deal_id"] for x in listed if x.get("role") == side.get(e.get("role", ""))
@@ -184,12 +194,60 @@ def _deal_times(entries: list[dict], listing: list[dict]) -> dict[str, tuple[str
             for e in entries}
     taken = [d for ids in fits.values() for d in ids]
     by_id = {x["deal_id"]: x for x in listed}
-    return {deal: (by_id[ids[0]]["opened_at"], by_id[ids[0]]["last_record_at"])
+    return {deal: by_id[ids[0]]
             for deal, ids in fits.items() if len(ids) == 1 and taken.count(ids[0]) == 1}
 
 
+def _deal_times(entries: list[dict], listing: list[dict]) -> dict[str, tuple[str, str]]:
+    """Each card entry's real ``(opened_at, last_record_at)`` from ``deal list --json`` (see :func:`_joined`)."""
+    return {deal: (x["opened_at"], x["last_record_at"]) for deal, x in _joined(entries, listing).items()}
+
+
+def countersign_slot(stamp: dict | None) -> dict:
+    """The row's ``second_signature`` slot from capsulectl's countersign stamp for the deal (``deal report --read-only``,
+    ``countersign``), the same stamp the receipt line says: passed only for the rung ``countersigned`` or
+    ``countersigned_in_part``, with its signer, time and how far into the party's records it reaches. Any other finding
+    (not countersigned, self-countersigned, unresolved signer, unchecked, unverified) is ``none``: the finding ``unverified``
+    also covers a type capsulectl does not check, so it is never drawn as failed from here."""
+    if not isinstance(stamp, dict) or stamp.get("rung") not in ("countersigned", "countersigned_in_part"):
+        return {"state": "none"}
+    if not (stamp.get("signer") and stamp.get("recomputed_at")):  # a countersigned slot names who and when, never a bare pass
+        return {"state": "none"}
+    slot = {"state": "passed", "by": stamp["signer"], "at": stamp["recomputed_at"]}
+    k, n = stamp.get("through_step"), stamp.get("steps")
+    if type(k) is int and type(n) is int and 0 <= k <= n and n > 0:
+        slot["through"] = {"k": k, "n": n}
+    return slot
+
+
+def value_band(amount: dict) -> dict | None:
+    """A /3 entry's amount as the viewer's raw ``value_band`` (``currency``, ``decade``): the power of ten of the band's floor
+    in the asset's own unit (a BTC amount of 1,000 sats is ``{"BTC", -5}``). A /3 entry's ``amount`` is already the book's band
+    floor (:func:`_money`), so this is the book's own band, not a second derivation; the card entry carries no separate band
+    member. None when the amount is not a positive number."""
+    code, scale = amount.get("assetCode", ""), amount.get("assetScale")
+    try:
+        value = Decimal(amount.get("value", "")).scaleb(-int(scale))
+    except (ArithmeticError, TypeError, ValueError):
+        return None
+    if not code or value <= 0:
+        return None
+    return {"currency": code, "decade": value.adjusted()}
+
+
+def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
+    """The other side's own statement held in this book as the viewer's raw ``other_side``: its row is ``agreed`` (both sides
+    said so; ``uncontested`` means nobody said anything and a ruling is not a statement); None when the book holds none."""
+    other = next((r for r in rows if r.get("owed_by") != "holder"), None)
+    if not other or other.get("status") != "agreed" or other.get("value") not in ("met", "not_met"):
+        return None
+    side = {"provided": "buyer", "bought": "seller"}.get(role)
+    return {"side": side, "result": other["value"], "record": record} if side else None
+
+
 def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None,
-                  listing: list[dict] | None = None, sample_before: float | None = None) -> dict:
+                  listing: list[dict] | None = None, sample_before: float | None = None,
+                  countersigns: dict[str, dict] | None = None, v5: dict | None = None) -> dict:
     """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
     ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
     party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
@@ -198,8 +256,15 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
 
     The other party's signature (``happened == "stamped_by_both"``) goes in the row's ``both_sides_signed`` slot and
     its ``checks`` entry, which the view reads "reported, not checked here" (this builder ran it). ``second_signature`` is
-    a countersigner's signature and nothing else: no countersigner runs in this History, so it is always ``none``
-    (capsule-viewer#681, Sherlock2: Countersigned only from a record naming who countersigned)."""
+    a countersigner's signature and nothing else: ``countersigns`` is capsulectl's countersign stamp per card entry's deal
+    (:func:`countersign_slot`, the stamp the receipt says), and a deal with none stays ``none`` (capsule-viewer#681,
+    Sherlock2: Countersigned only from a record naming who countersigned; evidencebook-skills#641).
+
+    ``v5`` is the optional members of the owner page that only a capsule-viewer built from main knows (#627, capsule-viewer
+    #692); the released 0.29.0 script refuses them, so a caller passes it only for a main viewer, and the model is then the
+    0.29.0 one. It carries ``site`` (a seller's own address; the page never infers a demo) and ``disputes``
+    (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696)."""
+    countersigns = countersigns or {}
     times = _deal_times(deals, listing or [])
     oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
     sampled = {d["deal"] for d in oldest_first
@@ -214,19 +279,43 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
                "result": _result(d.get("rows", [])),
                "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
                "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
-               "both_sides_signed": both, "second_signature": {"state": "none"}}
+               "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
         if d["deal"] in sampled:
             row["sample"] = True
+        elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
+            band = value_band(d["amount"])
+            if band:
+                del row["money"]
+                row["value_band"] = band
+            side = _other_side(d.get("rows", []), d.get("role", ""), row["record"])
+            if side:
+                row["other_side"] = side
         rows.append(row)
     stamped = bool(rows) and all(r["both_sides_signed"]["state"] == "passed" for r in rows)
-    return {
+    counted = any(r["second_signature"]["state"] == "passed" for r in rows)
+    checks = [{"id": "both_sides_signed", "status": "pass" if stamped else "not_run"},
+              {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}]
+    if counted:  # a check that ran: capsulectl's own stamp, read for each deal the card joins to one book deal
+        checks.append({"id": "second_signature", "status": "pass"})
+    holder = {"name": name}
+    out = {
         "view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "owner",
-        "holder": {"name": name}, "audience": {"kind": "private"}, "built_at": built_at,
+        "holder": holder, "audience": {"kind": "private"}, "built_at": built_at,
         "checked": {"where": "builder", "by": "this party's own profile, from its sealed records (capsulectl)"},
-        "rows": rows,
-        "checks": [{"id": "both_sides_signed", "status": "pass" if stamped else "not_run"},
-                   {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}],
+        "rows": rows, "checks": checks,
     }
+    if v5 is not None and rows:  # the viewer refuses these on a page with no row that names a result or a sample
+        if v5.get("site"):
+            holder.update(site=v5["site"], demo=True)
+        if v5.get("disputes") is not None:
+            out["disputes"] = v5["disputes"]
+        for c in checks:  # who ran a check and when is said only for a check that passed
+            if c["status"] == "pass":
+                # card_page verifies the card it has just cut and reads each deal's report in this build, so built_at is when
+                # those ran; the countersign check says the stamp's own time (the latest of the rows')
+                at = max((r["second_signature"].get("at", "") for r in rows), default="") if c["id"] == "second_signature" else ""
+                c.update(by="capsulectl", at=at or built_at)
+    return out
 
 
 def _script_json(value: dict) -> str:
@@ -286,6 +375,34 @@ def _sample_boundary(name: str) -> float:
     return at
 
 
+def _countersigns(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, dict]:
+    """capsulectl's countersign stamp for each card entry that joins one book deal (:func:`_joined`), read the way the receipt
+    reads it (``Party.countersigned``). A sample deal is skipped (its row is drawn collapsed and the operator made it), and a
+    deal whose report cannot be read has no stamp here: its row stays ``none``, never a guess."""
+    out = {}
+    for deal, listed in _joined(entries, listing).items():
+        entry = next(e for e in entries if e["deal"] == deal)
+        if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
+            continue
+        try:
+            out[deal] = p.countersigned(listed["deal_id"])
+        except pt.Refused as exc:
+            p.log(f"countersign of {listed['deal_id']} for the History page: {exc!r}")
+    return out
+
+
+def _v5(p: pt.Party, doc: dict, seller: bool) -> dict:
+    """The owner page's members only capsule-viewer main draws (see :func:`history_input`): a seller's demo site, which is
+    its ``.test`` publisher domain (discovery.py), and the dispute counts of the party's own card (``disputes`` received and
+    raised: open is no ruling yet, decided is a ruling of any outcome)."""
+    rec = doc["records"][0]
+    card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
+    by = [r.get("by_outcome", {}) for r in (card.get("disputes", {}).get(k, {}) for k in ("received", "raised"))]
+    return {"site": f"{p.name}.test" if seller else None,
+            "disputes": {"open": sum(b.get("open", 0) for b in by),
+                         "decided": sum(b.get(k, 0) for b in by for k in ("for", "against", "split", "no_finding"))}}
+
+
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
 
@@ -307,9 +424,12 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     # capsulectl writes `deals: null` in the own copy of a card that counts no deal (#449): that is no deal, not an error
     entries = ext.get("deals") or []
     before = _sample_boundary(p.name) if seller else None
+    listing = p.deals()
     view = history_input(entries, name=label, witnessed=witnessed,
                          built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                         listing=p.deals(), sample_before=before)
+                         listing=listing, sample_before=before,
+                         countersigns=_countersigns(p, entries, listing, before),
+                         v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
