@@ -184,5 +184,5 @@ def test_a_receipt_not_ready_after_her_statement_says_so(session, monkeypatch, s
     monkeypatch.setattr(session.maya, "report", refused)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_confirm_received("alder")
-    assert ("Her receipt for deal 01234567 is not ready yet, so its state is not shown here; ask for the receipt in a "
-            "minute.") in out, out
+    assert ("Her receipt for deal 01234567 could not be read, so its state is not shown here: it has records newer than "
+            "its last stamp, and a new stamp could not be made.") in out, out

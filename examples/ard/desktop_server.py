@@ -1051,8 +1051,8 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
 def _deal_state(p: pt.Party, deal_id: str) -> None:
     """The deal's rows as her receipt says them now, so the deal's state is the receipt's, never the agent's own word
     ("complete" for a deal still open to dispute, evidencebook-skills#457). A report rests on a checkpoint and her
-    statement was sealed after the last one, so a checkpoint is taken first (as ard_show_card does); a report still not
-    ready says so."""
+    statement was sealed after the last one, so a checkpoint is taken first (as ard_show_card does); a report still
+    unread says why."""
     import receipt
 
     try:
@@ -1063,8 +1063,8 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
         rep = p.report(deal_id)
     except pt.Refused as exc:
         p.log(f"report of {deal_id} after her statement: {exc!r}")
-        print(f"Her receipt for deal {deal_id[5:13]} is not ready yet, so its state is not shown here; ask for the "
-              "receipt in a minute.")
+        print(f"Her receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
+              f"{receipt.unreadable(exc, receipt.whose('Maya'))}.")
         return
     print(f"Her receipt for deal {deal_id[5:13]} now says: " + "; ".join(receipt.row_lines(rep.get("report", rep))) + ".")
 
@@ -1214,12 +1214,14 @@ def ard_seller_activity() -> None:
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
     # the note's own commit time, not the witness's stamp of the ruling, which can come later than the entry (Codex on #474)
     entered_at = {n["statement"]["deal_id"]: n.get("committed_at", "") for n in sel.party.notes(flow.RULING_ENTERED)}
+    import receipt
+
     for deal_id, stamped_at in flow.rulings_entered(sel.party).items():  # read now, so a stamp that came late shows
         try:
-            rep = sel.party.report(deal_id)
+            rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)
         except pt.Refused as exc:  # one deal's report never hides the others or the card
             sel.party.log(f"report of {deal_id} for the ruling line: {exc!r}")
-            print(f"  ruling on deal {deal_id[5:13]}: its report is not ready yet; ask again in a minute.")
+            print(f"  ruling on deal {deal_id[5:13]}: its report could not be read: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
             continue
         for line in screens.ruled_for_seller(rep.get("report", rep), stamped_at,
                                              flow.delivery_record(sel.party, deal_id)):
@@ -1435,7 +1437,7 @@ def ard_open_receipt_page() -> None:
         path = receipt.receipt_page(p, name, deal_id, rail=_rail_name(), seller=ROLE in SELLERS)
     except receipt.ReceiptError as exc:
         p.log(f"receipt page of {deal_id}: {exc!r}")
-        print(f"{name}: no receipt page yet; ask again in a minute.")
+        print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU if ROLE in SELLERS else name))}.")
         return
     opened = pages.open_page(path)
     its = "your" if ROLE in SELLERS else "its"

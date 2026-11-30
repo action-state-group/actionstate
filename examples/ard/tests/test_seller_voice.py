@@ -326,5 +326,5 @@ def test_the_lag_line_is_not_printed_when_no_ruling_line_was_shown(tmp_path, mon
                                                                     "undecided": 0}}, {"anchor_time": "2026-11-27T21:15:00Z"},
                                                       None))
     out = ds.ard_seller_activity()
-    assert "its report is not ready yet" in out and LAG not in out, out
+    assert "its report could not be read" in out and LAG not in out, out
     assert not ds._later("2026-11-27T21:16:00", "2026-11-27T21:15:00Z")  # a time with no zone is never compared

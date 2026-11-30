@@ -38,6 +38,39 @@ def whose(name: str) -> str:
     return "your" if name == YOU else f"{name}'s"
 
 
+#: The words of capsulectl's refusal to report a book that has records after its last checkpoint (evidencebook
+#: ``deal_v1_report.go``); a report rests on a checkpoint.
+NEEDS_CHECKPOINT = "after its last checkpoint"
+
+
+def read_report(p: pt.Party, deal_id: str) -> dict:
+    """The deal's report as capsulectl gives it now. A report rests on a checkpoint, and only a seller's agent cuts them
+    on its own, so a book with records after its last checkpoint (a buyer's, any time after her step) is refused:
+    take the checkpoint then and read again, as the receipt page does before it draws (evidencebook-skills#565). A
+    checkpoint that cannot be taken leaves the refusal to the caller, which says why with :func:`unreadable`. Only the
+    checkpoint is needed, not the witness's receipt of it, so this does not wait for the witness."""
+    try:
+        return p.report(deal_id)
+    except pt.Refused as exc:
+        if NEEDS_CHECKPOINT not in str(exc):
+            raise
+    try:
+        p.stamp()
+    except pt.Refused as exc:
+        p.log(f"checkpoint before the report of {deal_id}: {exc!r}")
+    return p.report(deal_id)
+
+
+def unreadable(exc: Exception, whose_log: str) -> str:
+    """Why a refusal left something unread, in plain words and with no promise of a time (Sherlock2 on #565, Buzz
+    3721c0b3): the stamp case, else where the full reason is. The person is told no tool's name and sees no raw refusal,
+    which can carry paths, hex or flags (the party's own log, :meth:`Party.log`, holds it); ``whose_log`` is the possessive
+    of the party whose log that is ("Maya's", "your")."""
+    if NEEDS_CHECKPOINT in str(exc):
+        return "it has records newer than its last stamp, and a new stamp could not be made"
+    return f"the full reason is in {whose_log} agent log"
+
+
 class ReceiptError(RuntimeError):
     """No receipt page: capsulectl refused to draw it."""
 
@@ -48,10 +81,10 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     read by its owner, so it says "your" and "you" (Sherlock2 on evidencebook-skills#456)."""
     its = "your" if seller else "its"
     try:
-        rep = p.report(deal_id)
+        rep = read_report(p, deal_id)
     except pt.Refused as exc:
         p.log(f"receipt of {deal_id}: {exc!r}")
-        return f"{name}: {its} receipt for deal {deal_id[5:13]} is not ready yet; ask again in a minute."
+        return f"{name}: {its} receipt for deal {deal_id[5:13]} could not be read: {unreadable(exc, whose(YOU if seller else name))}."
     report = rep.get("report", rep)
     proof, named = _proof(p, deal_id, YOU if seller else name)
     # the seller's name only as the buyer's own verified copy carries it; a seller's receipt is its owner's, and a copy
@@ -141,7 +174,7 @@ def _proof(p: pt.Party, deal_id: str, name: str = "this party") -> tuple[list[st
         checked = p.verify(copy, p.proof(deal_id, copy) if pt.witnessed() else None)
     except pt.Refused as exc:
         p.log(f"receipt of {deal_id}: {exc!r}")
-        return ["  This copy is not ready to check yet; ask again in a minute."], ""
+        return [f"  This copy could not be checked: {unreadable(exc, whose(name))}."], ""
     entries = checked.get("extensions", [])
     half = next((e.get("counterparty_half") for e in entries if e.get("counterparty_half")), None)
     if checked.get("verdict") != "VALID":
@@ -161,21 +194,24 @@ def _proof(p: pt.Party, deal_id: str, name: str = "this party") -> tuple[list[st
     return lines + [witness_line(next((e.get("witnessed") for e in entries if e.get("witnessed")), None), name)], named
 
 
-def _countersigned(p: pt.Party, deal_id: str) -> dict | None:
+def _countersigned(p: pt.Party, deal_id: str) -> dict | pt.Refused:
+    """The countersign stamp, or the refusal that left it unread (:func:`countersign_line` says why)."""
     try:
         return p.countersigned(deal_id)
     except pt.Refused as exc:
         p.log(f"countersign of {deal_id}: {exc!r}")
-        return None
+        return exc
 
 
-def countersign_line(cs: dict | None, name: str, counterparty: str) -> str:
+def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) -> str:
     """The receipt's countersign line from capsulectl's report of the deal (``countersign``, the stamp evidencebook
     states from its stored countersignatures, ``deal_grade.go`` ``storedCountersignOf``), never computed here: the rung
     ``countersigned`` or ``countersigned_in_part`` with the signer, its time and how far into the party's records it
     reaches; with no rung, ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c)."""
+    if isinstance(cs, Exception):
+        return f"No countersign line: the report of {whose(name)} records could not be read: {unreadable(cs, whose(name))}."
     if cs is None:
-        return f"No countersign line: capsulectl's report of {whose(name)} records is not ready yet; ask again in a minute."
+        return f"No countersign line: no report of {whose(name)} records was given."
     rung = cs.get("rung")
     if rung in ("countersigned", "countersigned_in_part"):
         at = cs.get("recomputed_at", "")

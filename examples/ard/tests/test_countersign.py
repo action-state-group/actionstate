@@ -96,7 +96,13 @@ def test_a_countersignature_that_does_not_count_is_never_a_rung_nor_nothing(find
 
 
 def test_no_report_yet():
-    assert "not ready yet" in receipt.countersign_line(None, "Maya", "Alder Print Co.")
+    assert "no report of Maya's records was given" in receipt.countersign_line(None, "Maya", "Alder Print Co.")
+
+
+def test_a_refused_report_says_why_and_promises_no_time():
+    import party as pt
+    line = receipt.countersign_line(pt.Refused("your deal book has records after its last checkpoint"), "Maya", "Alder")
+    assert "could not be read: it has records newer than its last stamp" in line and "minute" not in line
 
 
 @pytest.fixture
