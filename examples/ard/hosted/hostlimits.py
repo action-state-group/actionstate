@@ -104,12 +104,16 @@ class IpLimits:
         if not self.limiter.allow(address):
             return await _plain(send, 429, b"too many requests; retry later", [(b"retry-after", b"30")])
         token = ADDRESS.set(address)
-        started, total = time.monotonic(), 0
+        started, total, complete = time.monotonic(), 0, False
 
         async def bounded_receive():
             """Count what is actually read (a chunked body declares no length) and stop a slow one: both before the signature
-            check buffers it."""
-            nonlocal total
+            check buffers it. Once the whole body is in, the limit has done its work: the MCP transport then keeps calling
+            receive() to wait for the client to disconnect for as long as the answer takes, and that wait is not a slow body
+            (a card read that makes the seller stamp outlived the limit and failed with an ExceptionGroup)."""
+            nonlocal total, complete
+            if complete:
+                return await receive()
             try:
                 msg = await asyncio.wait_for(receive(), max(0.1, READ_S - (time.monotonic() - started)))
             except asyncio.TimeoutError:
@@ -117,6 +121,7 @@ class IpLimits:
             total += len(msg.get("body", b""))
             if total > MAX_BODY or time.monotonic() - started > READ_S:
                 raise BodyRefused()
+            complete = msg.get("type") != "http.request" or not msg.get("more_body")
             return msg
         try:
             await self.app(scope, bounded_receive, send)

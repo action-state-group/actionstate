@@ -198,7 +198,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     monkeypatch.setattr(demo.pt, "Party", lambda home, name: SimpleNamespace(exists=True))
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: None)
     monkeypatch.setattr(buyer, "confirm_by_question", lambda *a, **k: calls.append("confirm"))
-    monkeypatch.delenv("ARD_SELLERS", raising=False)
+    monkeypatch.setenv("ARD_SELLERS", "local")  # cmd_run sets it itself: setenv first so the test restores it (an unset variable would leak "hosted" into later tests)
     args = demo.parser().parse_args(["run", "--hosted", "--auto", "--home", str(tmp_path)])
     assert demo.cmd_run(args) == 0
     out = capsys.readouterr().out

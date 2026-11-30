@@ -103,3 +103,28 @@ def test_new_books_refund_returns_both_allowances():
     assert n.allow("a") and not n.allow("a")
     n.refund("a")
     assert n.allow("a")
+
+
+def test_waiting_for_the_client_to_disconnect_after_the_body_is_not_a_slow_body(monkeypatch):
+    """The MCP transport calls receive() again after the body to see the client leave: a slow answer must not trip the body limit."""
+    monkeypatch.setattr(limits, "READ_S", 0.2)
+    sent = []
+    msgs = iter([{"type": "http.request", "body": b"{}", "more_body": False}])
+
+    async def receive():
+        try:
+            return next(msgs)
+        except StopIteration:
+            await asyncio.sleep(0.6)  # longer than READ_S: the client has not left yet
+            return {"type": "http.disconnect"}
+
+    async def app(scope, receive, send):
+        await receive()  # the body
+        assert (await receive())["type"] == "http.disconnect"  # the transport's disconnect watch, after READ_S has passed
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+
+    async def send(m):
+        sent.append(m)
+    scope = {"type": "http", "path": "/mcp", "client": ("1.1.1.1", 1), "method": "POST", "headers": []}
+    asyncio.run(limits.IpLimits(app)(scope, receive, send))
+    assert sent[0]["status"] == 200

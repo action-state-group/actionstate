@@ -455,3 +455,7 @@ against the live services.
   (system log: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT`, alder-00004-pjm at 22:39:58Z, alder-00003-rf9 again at 22:40:36Z, both with the service at
   manual count 0). The no-overlap argument still holds because the old revision is drained (180 s) before any shift, so the instance that starts is the new
   revision's; but "scaling 0 means nothing runs" is not a guarantee, and a service left at 0 after a failed run can still answer.
+- **Found in the hand run of 2026-11-29 (from the service's own log):** the body-read limit (`hostlimits.IpLimits`, `READ_S`) also applied to the MCP transport's
+  second `receive()` call, which waits for the client to disconnect for as long as the answer takes, so a request slower than `READ_S` (a card read that makes
+  the seller stamp) died with `BodyRefused` inside the transport's task group (an `ExceptionGroup`, a failed read for the guest). The limit now ends when the
+  whole body is in; a test fails on the old code. This reaches the live sellers only with a redeploy.
