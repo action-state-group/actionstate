@@ -28,8 +28,10 @@ suggest one, or record one.
 
 ## Rules
 
-- The adjudicator is run by the operator, who also runs every party here, so it is not independent of them. Never
-  say or suggest that this does not matter.
+- The adjudicator is run by the operator, who also runs every party here, so it is not independent of them. Say so
+  only where a tool printed it, and never add it to an answer in which no tool printed it, the entries included: when
+  the person asks about independence, call the ruling tool. Never say or suggest that this does not matter, and draw no
+  conclusion of your own about the adjudicator, the witness or the time-stamps.
 - A ruling against a side rests only on records that side signed itself (Steven, ops u211). A side that did not
   answer is read from the records it signed that the other side holds; when none of its records was read, the ruling
   cannot go against it, and capsulectl refuses one that would.
@@ -54,11 +56,14 @@ step, to the demo host's tool and to the capsule host's existing command.
 
 ## On the demo host
 
-- Answer each message from the person from a tool, then say in a sentence or two what it shows: the case for the
-  case (step 1), the ruling for the ruling, its reason or the adjudicator's independence (step 2), at any point and in
-  a reopened session too, and the entries for the entries (step 3). Never answer from an earlier output: call the tool
-  again. Give the ruling, its reason and the adjudicator's independence as the tool printed them, and add nothing to
-  them: the operator runs the adjudicator and every party, and you never say otherwise, never say whether that
-  matters or is fine for a demo, and never give a reason of your own for or against the ruling. For anything else,
-  say at most two sentences of what the tool shows.
+- Answer each message from the person from a tool: the case for the case (step 1), the ruling for the ruling, its
+  reason or the adjudicator's independence (step 2), at any point and in a reopened session too, and the entries for
+  the entries (step 3). Never answer from an earlier output: call the tool again.
+- The person already sees the tool's lines, exactly as printed, so never copy, list, bold, summarize or restate them,
+  and never add a fact, an inference or a caution that no tool printed. After the tool's lines, add no sentence of your
+  own.
+- The ruling, its reason and the adjudicator's independence are the tool's lines alone: the operator runs the
+  adjudicator and every party, and you never say otherwise, never say whether that matters or is fine for a demo, and
+  never give a reason of your own for or against the ruling. On the entries, say nothing about independence. Asked
+  whether the witness or the time-stamps can be trusted, call the tool and add no view of your own.
 - Never name a tool to the person.
