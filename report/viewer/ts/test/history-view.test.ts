@@ -857,7 +857,9 @@ describe("the stand-in's round 1 (PR 249)", () => {
     expect(state(["passed", "passed", "passed"], true)).toBe("failed");
     // Every row countersigned and the check passed: reported by the builder, never "passed" on a static page.
     expect(state(["passed", "passed", "passed"], false)).toBe("reported");
-    expect(state(["none", "passed", "passed"], false)).toBe("not-checked");
+    // Some rows countersigned and the check passed (#641): the same state, the line beside it counting the rows.
+    expect(state(["none", "passed", "passed"], false)).toBe("reported");
+    expect(state(["none", "none", "none"], false)).toBe("not-checked");
   });
 
   it("shows the node's full key id in the trust section", () => {

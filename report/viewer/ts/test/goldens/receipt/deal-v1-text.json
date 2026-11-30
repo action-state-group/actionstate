@@ -42,7 +42,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -412,7 +412,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -1295,7 +1295,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -2365,7 +2365,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -2695,7 +2695,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -3480,7 +3480,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -4518,7 +4518,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -4848,7 +4848,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -5633,7 +5633,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -6651,8 +6651,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -8079,8 +8090,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -9417,8 +9439,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -10775,7 +10808,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -11067,7 +11100,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -11745,7 +11778,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -12735,7 +12768,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -13027,7 +13060,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -13705,7 +13738,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -14695,7 +14728,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -14987,7 +15020,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -15665,7 +15698,7 @@
    },
    {
     "at": "data-label=What",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -16635,8 +16668,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -18121,8 +18165,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -19517,8 +19572,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -20913,8 +20979,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -22419,8 +22496,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -23815,8 +23903,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -25211,8 +25310,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -26697,8 +26807,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -28093,8 +28214,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -29489,8 +29621,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=holder_said",
     "text": "You've said how it went. Waiting for the seller to say."
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -31107,8 +31250,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=holder_said",
     "text": "The holder has said how it went. Waiting for the other side to say."
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -32631,8 +32785,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=holder_said",
     "text": "The holder has said how it went. Waiting for the other side to say."
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -97598,8 +97763,19 @@
     "text": "Seller: not named in this copy"
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -99100,8 +99276,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -100512,8 +100699,19 @@
     "text": "Names are left out of this copy."
    },
    {
+    "at": ".cv-rcpt-seal data-seal=waiting",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=all.not_due",
     "text": "Nothing is due yet"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=waiting",
+    "text": "Waiting: this deal isn't settled yet"
    },
    {
     "at": ".cv-rcpt-card__label",

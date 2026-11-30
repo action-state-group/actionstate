@@ -608,9 +608,9 @@ the holder's settle record by its capsule id and the SHA-256 of that record (`{"
 additive, supplied by Muse; a sent card carries none, so a card someone was sent never draws Done). The page checks only
 the shape of `settle` (a non-empty record id, a lower-case SHA-256 digest), never the digest against the record, so the seal
 says what the row carries, not a checked fact. The receipt's words for the same mood begin "Done:"; History's read "Recorded
-as settled, and both sides say the same" only because the T8 word ban covers History's strings. "Waiting for you" is
-in the list as the design draws it but neither page draws it (the rule gives two seals only). A page with no mood draws no
-seal, as the receipt does.
+as settled, and both sides say the same" only because the T8 word ban covers History's strings. The owner page's hero seal and the receipt also draw
+"Waiting" (#690, Steven; Sherlock2's rule): see the owner page below. A History row draws only the two moods above. A page
+with no mood to read (no real deal, a deal with no stated result) draws no seal.
 
 **Stamps (#481).** Each row draws three round stamps, in this order: Both sides
 signed, Witnessed, Countersigned (Steven's three circles; RECORDED is no longer a
@@ -728,8 +728,11 @@ history"; the closing line; the zone line.
   sample rows: "Plus 10 sample deals the operator made, all met". A group says
   an outcome only when every row in it names its `result`; otherwise the page
   gives the count alone ("1 deal this run", "Plus 1 sample deal the operator
-  made"), never "all met". The seal frowns when any real row is `ruled_not_met`
-  or `not_met`. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
+  made"), never "all met". The hero's seal reads only the real rows (#690): it frowns ("Didn't go as agreed")
+  when any is `ruled_not_met`; else it is Waiting ("Still open: not every deal is settled yet") when any is `open` or `not_met`
+  with no ruling; else no seal when any is `not_evaluable`; else Done ("Every deal went as agreed") when every one is `met` or
+  `ruled_for_holder`. `met` means closed as agreed, the dispute window over; a deal still open to dispute arrives as `open`.
+  The hero's Done rests on `result`, not on a per-row `settle`. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
   word, so each carries raw data only; each is refused on any other page, and without it nothing is drawn):
   `holder.site` (the site's address) with `holder.demo` (true only when the producer says it is a demo; the page
   never infers it) draws the seller card, "<name> (you)" over "<site> · demo site, nothing proves who runs it" (without
@@ -753,7 +756,10 @@ history"; the closing line; the zone line.
 - **Badges** read the slots as before: `both_sides_signed` is the other party's
   signature on the agreement; `second_signature` is a real countersigner
   (`by`, `at`), and where none signed the badge reads "○ not checked here",
-  never a count of rows. A check the builder ran is "◐ reported, not checked
+  never a count of rows. A book countersigned for some deals only (evidencebook-skills#641) keeps the state "✓ passed" when the
+  check passes and says the count: the badge reads "Countersigned ✓ 1 of 2" and its checklist line "✓ passed · Another key
+  also signed 1 of 2 deals: checked by your verifier at <time>. The other deal wasn't signed by another key." (Sherlock2's sentence, with "has no countersignature" reworded because the neutral word gate bans that stem); a book
+  where none is countersigned stays "○ none · 0 of 2". A check the builder ran is "◐ reported, not checked
   here", never a tick.
 - **Coverage**: the layout draws no per-row stamps, so a slot that covers only
   part of a deal's steps ("Witnessed through step 2 of 4") or failed is said

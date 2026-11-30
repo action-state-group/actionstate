@@ -4914,11 +4914,16 @@ export function buildHistoryView(
     check: string,
     count: number,
     slotOf: (x: ReadDeal) => Slot,
+    // A check that covers only some deals (a book partly countersigned, evidencebook-skills#641) reads passed for the
+    // deals that carry it, the line beside it saying how many ("1 of 2 rows carry it").
+    partial = false,
   ): string =>
     statusOf(check) === "fail" ||
     shown.some((x) => slotOf(x).state === "failed")
       ? "failed"
-      : nRows > 0 && count === nRows && statusOf(check) === "pass"
+      : nRows > 0 &&
+          (count === nRows || (partial && count > 0)) &&
+          statusOf(check) === "pass"
         ? stateWord("pass", check)
         : "not-checked";
   const badgeStates: Record<"signed" | "witnessed" | "countersigned", string> =
@@ -4929,6 +4934,7 @@ export function buildHistoryView(
         "second_signature",
         countersigned,
         (x) => x.second,
+        true,
       ),
     };
   const nShown = inputDerived(
@@ -5070,7 +5076,12 @@ export function buildHistoryView(
             },
             say(`card.badge.${k}`),
             " ",
-            say(`trust.state.${badgeStates[k]}`),
+            // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
+            k === "countersigned" &&
+              badgeStates[k] === "passed" &&
+              countersigned < nRows
+              ? say("badge.partial", kCounter)
+              : say(`trust.state.${badgeStates[k]}`),
           ),
         ),
       )
@@ -5257,6 +5268,52 @@ export function buildHistoryView(
         ...verifiedAt(),
       ];
     const fraction = TRUST_FRACTION[r.id];
+    // A book countersigned for some deals only (evidencebook-skills#641, Sherlock2): the state stays "passed" and the
+    // count and the deals without one are said in her sentence.
+    const partialCounter =
+      r.id === "countersigned" &&
+      r.state === "passed" &&
+      countersigned > 0 &&
+      countersigned < nRows;
+    const ranAtOf = (): Instant | undefined =>
+      r.state === "passed" && drawnWhere !== "page"
+        ? checks.find((c) => c.id === (CHECK_OF_BADGE[r.id] ?? r.id))?.ranAt
+        : undefined;
+    if (partialCounter) {
+      const ranAt = ranAtOf();
+      // Only a deal the verifier found with no second signature is said to have none; one it did not check stays unsaid.
+      const noneN = shown.filter((x) => x.second.state === "none").length;
+      return [
+        el("span", { class: "cvh-trust-title" }, words),
+        el(
+          "span",
+          { class: "cvh-trust-sub" },
+          say("trust.state.passed"),
+          " · ",
+          ranAt === undefined
+            ? say("deals.trust.sub.partial.signed", kCounter)
+            : say("deals.trust.sub.partial.verified", {
+                ...kCounter,
+                at: minuteV(ranAt),
+              }),
+          ...(noneN > 0
+            ? [
+                " ",
+                plural(
+                  "deals.trust.sub.partial.rest",
+                  noneN,
+                  {},
+                  inputDerived(
+                    "slotpass:second_signature_other",
+                    ["/rows"],
+                    String(noneN),
+                  ),
+                ),
+              ]
+            : []),
+        ),
+      ];
+    }
     return [
       el("span", { class: "cvh-trust-title" }, words),
       el(
@@ -5271,19 +5328,12 @@ export function buildHistoryView(
           ? [" · ", say("tile.fraction", fraction)]
           : []),
         ...(r.id === "signed" ? [" · ", say("deals.trust.sub.signed")] : []),
-        ...(r.state === "passed" && drawnWhere !== "page"
-          ? (() => {
-              const ranAt = checks.find(
-                (c) => c.id === (CHECK_OF_BADGE[r.id] ?? r.id),
-              )?.ranAt;
-              return ranAt === undefined
-                ? []
-                : [
-                    " · ",
-                    say("deals.trust.sub.verifier", { at: minuteV(ranAt) }),
-                  ];
-            })()
-          : []),
+        ...(() => {
+          const ranAt = ranAtOf();
+          return ranAt === undefined
+            ? []
+            : [" · ", say("deals.trust.sub.verifier", { at: minuteV(ranAt) })];
+        })(),
       ),
     ];
   };
@@ -5734,7 +5784,20 @@ export function buildHistoryView(
             ),
           )
         : null;
-    const mood = against ? "not_as_agreed" : "";
+    // The hero seal's mood is the page's own results for the real deals (#690; Sherlock2's rule): a deal ruled not met
+    // frowns; else a deal still open or stated not met with no ruling is Waiting (nobody has decided it); else one the
+    // caller cannot evaluate draws no seal; else every deal met or ruled for the holder is Done. `met` means closed as
+    // agreed. No real deals, or a deal whose result is not stated, draws no seal: there is nothing to read a mood from.
+    const mood =
+      !realKnown || real.length === 0
+        ? ""
+        : ruledN > 0
+          ? "not_as_agreed"
+          : real.some((x) => x.result === "open" || x.result === "not_met")
+            ? "waiting"
+            : real.some((x) => x.result === "not_evaluable")
+              ? ""
+              : "done";
     dealsLayout = [
       el(
         "section",
@@ -5765,6 +5828,9 @@ export function buildHistoryView(
           "div",
           { class: "cvh-hero" },
           mood !== "" ? sealSvg(mood) : null,
+          mood !== ""
+            ? el("p", { class: "cvh-sr" }, say(`deals.seal.${mood}`))
+            : null,
           el(
             "div",
             { class: "cvh-hero-text" },

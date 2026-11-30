@@ -4964,8 +4964,8 @@
   // item, the seller's name, a simulated rail) is left out, never filled in.
 
   // The harbour seal (Steven's design: three moods, shape for shape). The shapes are go/receipt/seal-shapes.json,
-  // the one list the History page draws too (ts/src/seal-shapes.ts, generated from it). A v1 receipt never
-  // shows "Waiting for you". Decorative: the mood is always also said in words beside it.
+  // the one list the History page draws too (ts/src/seal-shapes.ts, generated from it). A receipt draws "Waiting"
+  // while a started deal is open. Decorative: the mood is always also said in words beside it.
   var SVG_NS = "http://www.w3.org/2000/svg";
   var SEAL = {}; // @generated SEAL
   P.seal = function (mood) {
@@ -5086,7 +5086,8 @@
   // 368bf508 and 12969602; the seal's meaning awaits Steven's ruling):
   // * done: settled, every term "both say the same" with value met, and the holder's settle record held;
   // * not_as_agreed: a term has a final ruling of not met;
-  // * no seal otherwise, and a top line in words. "Waiting for you" is never a receipt's.
+  // * waiting: started, not failed, not ruled and not yet settled (#690);
+  // * no seal otherwise, and a top line in words.
   // The verifier reported the copy failed (#557), in the causes Sherlock2 worded (buzz 0ddfb166 in the #557 thread): the
   // record's own checks first (a changed step, a missing one, or steps that do not line up, never both of the last two),
   // then the other side's agreement and the holder's witness time stamp. Empty when nothing failed. The page runtime
@@ -5104,7 +5105,7 @@
     if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
     return causes;
   }
-  function dealVerdict(model) {
+  function dealVerdictBase(model) {
     var failure = dealFailure(model);
     if (failure.length > 0) return { mood: null, line: "failed", causes: failure };
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -5153,6 +5154,16 @@
     if (only !== null && own(WORDS, "deal.top.all." + only)) return { mood: null, line: "all." + only };
     // Terms at different stages: one plain sentence, never a tally of statuses (#680).
     return { mood: null, line: "open" };
+  }
+  // The top lines of a started deal that is not failed, ruled or settled: something is still to come. The seal draws
+  // "Waiting" for each (capsule-viewer#690), so no receipt of a started deal is left with no face. Failed copies, deals that
+  // have not started, settled deals without every term met and paid, and an adjudicator's withheld copy say so in words only.
+  var WAITING_LINES = ["going", "other_said", "holder_said", "paid_other_said", "paid_holder_said", "paid_none_said", "paid_only",
+    "other_not_met", "in_dispute", "in_disagreement", "open"];
+  function dealVerdict(model) {
+    var v = dealVerdictBase(model);
+    if (v.mood === null && (WAITING_LINES.indexOf(v.line) >= 0 || v.line.indexOf("all.") === 0)) v.mood = "waiting";
+    return v;
   }
   // A key's form for this copy: the seller's when the copy is a seller's, and the third person's
   // (".report") when the reader is not the holder on their own page (a counterparty's or adjudicator's
@@ -5212,7 +5223,9 @@
     var recorded = this.val(money, src, "amount");
     if (otherUnitOf(money) === "") return recorded;
     var grey = this.val(money, src, "other_unit", { class: "cv-muted cv-rcpt-unit" });
-    return this.joined([recorded, grey], "dot");
+    // Its own separator ("deal.sep.unit"): a dot then a no-break space, so a narrow tile breaks before the dot and never
+    // leaves it at the end of a line (#705).
+    return this.joined([recorded, grey], "unit");
   };
   P.surfaceHeader = function (model) {
     var d = this.d;

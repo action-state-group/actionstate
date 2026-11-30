@@ -149,7 +149,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     expect(steps).toEqual([
       ["agree", "Deal agreed"],
       // One timeline across the books, the payment step among the others in causal order (#682; it was its own part, #448).
-      ["settle", "Payment recorded as settled: 1,000 msat · 1 sat"],
+      ["settle", "Payment recorded as settled: 1,000 msat ·\u00a01 sat"],
       [
         "statement",
         "You said delivery was not met and payment as agreed was met",
@@ -274,7 +274,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     expect(
       root.querySelector('[data-tile="amount"] .cv-rcpt-card__value')
         ?.textContent,
-    ).toBe("1,000 msat · 1 sat");
+    ).toBe("1,000 msat ·\u00a01 sat");
     expect(
       root.querySelector('[data-tile="amount"] .cv-rcpt-unit')?.textContent,
     ).toBe("1 sat");

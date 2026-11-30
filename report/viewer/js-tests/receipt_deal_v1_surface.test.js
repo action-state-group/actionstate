@@ -7,7 +7,8 @@
 //   * the header names the receipt by the holder's role, as its own sealed agreement states it;
 //   * the seal and the top line follow Sherlock2's table (buzz 368bf508, 12969602): Done only when
 //     settled, every term "both say the same" with value met, and the holder's settle record held;
-//     "Didn't go as agreed" only on a final ruling of not met; otherwise no seal, a line in words;
+//     "Didn't go as agreed" only on a final ruling of not met; Waiting while a started deal is open (#690); otherwise
+//     no seal, a line in words;
 //   * the steps are the records the copy carries, each once, each opening to what it records;
 //   * the proof panel is capsulectl's answer per check; the stamps each from their own evidence;
 //   * a shared copy, or a page shown to others, never says "your" or shows the holder's time.
@@ -184,18 +185,18 @@ describe("the header and the top line", () => {
     });
   });
 
-  it("paid but the terms still waiting for the other side: says so, no seal (the demo's case)", async () => {
+  it("paid but the terms still waiting for the other side: says so, with the Waiting seal (the demo's case)", async () => {
     // The fixture's records hold both sides' statements while the report says "waiting": the page no longer says either side is
     // the one to speak (#680); "waiting for the buyer" needs the holder to have said and the buyer not (ts/test/receipt-deal-v1-headline.test.ts).
     const { host } = await draw(bundleOf(SELLER, (c) => ({ ...rows({ status: "waiting" })(asKeep(c)), settled: false })));
-    expect(q(host.L0, "svg[data-seal]")).toBeNull();
+    expect(q(host.L0, "svg[data-seal]").getAttribute("data-seal")).toBe("waiting");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Still open: each step is below");
     expect(host.L0.textContent).not.toMatch(/Agreement: started/);
   });
 
-  it("in dispute: says so, no seal; never a Waiting-for-you seal on a receipt", async () => {
+  it("in dispute: says so, with the Waiting seal; never the words 'Waiting for you' on a receipt", async () => {
     const { host, text } = await draw(bundleOf(SELLER, (c) => ({ ...rows({ status: "in_dispute" })(asKeep(c)), settled: false })));
-    expect(q(host.L0, "svg[data-seal]")).toBeNull();
+    expect(q(host.L0, "svg[data-seal]").getAttribute("data-seal")).toBe("waiting");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("In dispute before the adjudicator");
     expect(text).not.toMatch(/Waiting for you/);
   });
@@ -212,7 +213,7 @@ describe("the header and the top line", () => {
 
   it("no top line claims the deal closed or done unless the Done seal is earned", async () => {
     const { host } = await draw(bundleOf(BUYER));
-    expect(q(host.L0, "svg[data-seal]")).toBeNull();
+    expect(q(host.L0, "svg[data-seal]").getAttribute("data-seal")).toBe("waiting");
     expect(host.L0.textContent).not.toMatch(/closed|\bdone\b/i);
   });
 });
@@ -227,7 +228,7 @@ describe("the tiles and the badges", () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     const received = tile(host, "amount");
     expect(q(received, ".cv-rcpt-card__label").textContent).toBe("Received");
-    expect(q(received, ".cv-rcpt-card__value").textContent).toBe("2,000 msat · 2 sats");
+    expect(q(received, ".cv-rcpt-card__value").textContent).toBe("2,000 msat ·\u00a02 sats");
     expect(q(received, ".cv-rcpt-card__value .cv-rcpt-unit").textContent).toBe("2 sats");
     expect(q(received, ".cv-rcpt-card__note").textContent).toBe("Recorded as received");
     expect(host.L0.textContent).not.toMatch(/Seller's side|Buyer's side/);
@@ -345,7 +346,7 @@ describe("what happened, step by step", () => {
     // One timeline across both books, the payment among the other steps in the copy's causal order (#682).
     expect(steps.map((s) => s.getAttribute("data-step-kind"))).toEqual(["agree", "settle", "perform", "statement", "statement"]);
     expect(steps.map((s) => q(s, ".cv-rcpt-step__title").textContent)).toEqual([
-      "Deal agreed", "Payment recorded as received: 2,000 msat · 2 sats", "Recorded as done: delivered",
+      "Deal agreed", "Payment recorded as received: 2,000 msat ·\u00a02 sats", "Recorded as done: delivered",
       "You said delivery and payment as agreed were met", "Said delivery and payment as agreed were met",
     ]);
     // Each step names who did it, under its book's colour.
@@ -491,7 +492,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
   it("a payment record not settled is never 'received': its title, tile and the top line say its status", async () => {
     for (const status of ["pending", "failed", "reversed"]) {
       const { host } = await draw(bundleOf(SELLER, (c) => ({ ...rows({ status: "waiting" })(asKeep(c)), settled: false }), withStatus(status)));
-      expect(q(host.L0, '[data-step-kind="settle"] .cv-rcpt-step__title').textContent).toBe(`Payment recorded as ${status}: 2,000 msat · 2 sats`);
+      expect(q(host.L0, '[data-step-kind="settle"] .cv-rcpt-step__title').textContent).toBe(`Payment recorded as ${status}: 2,000 msat ·\u00a02 sats`);
       expect(q(host.L0, '[data-tile="amount"] .cv-rcpt-card__label').textContent).toBe("Received");
       expect(q(host.L0, '[data-tile="amount"]').textContent).toContain(`Recorded as ${status}`);
       expect(q(host.L0, "[data-top-line]").textContent).toBe("Still open: each step is below");
@@ -1280,7 +1281,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
   it("D2: the recorded unit first, the other unit beside it in grey; a fiat amount has none, and no leg is summed", async () => {
     const msat = await draw(bundleOf(SELLER, asKeep));
     const value = q(msat.host.L0, '[data-tile="amount"] .cv-rcpt-card__value');
-    expect(value.textContent).toBe("2,000 msat · 2 sats");
+    expect(value.textContent).toBe("2,000 msat ·\u00a02 sats");
     expect(value.querySelector(".cv-rcpt-unit").classList.contains("cv-muted")).toBe(true);
     expect(value.querySelector("[data-fmt=amount]").textContent).toBe("2,000 msat");
     const fiat = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
