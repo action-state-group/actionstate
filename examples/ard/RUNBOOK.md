@@ -430,7 +430,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
    (cd demo/ard && ../../.venv/bin/python demo.py seed)
    ```
 
-   **Expect:** after about a minute it says the sample history was made, and from what time each seller's card counts it. If it says a seller's sample deals were not stamped in time, see Troubleshooting 2.
+   **Expect:** after about a minute it says the sample history was made, and from what time each seller's card counts it (the next whole minute after the sample deals' contest windows end, seed.py's `_floor_minute(window_end) + 60`: a card published sooner would not count the sample history as held yet). If it says a seller's sample deals were not stamped in time, see Troubleshooting 2.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -585,7 +585,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
    - "The payment is not refundable"
    - "Your answer is saved on the receipt."
 
-   Under them, "Saved with your answer:" and capsulectl's card, which your answer is sealed with: "PAUSED FOR YOU", "Pay 1,000 msat to Kestrel Print (kestrel.test) for the 200 conference badges, delivered by Friday?", "1,000 msat · by simulated · not refundable · within your 2,000 msat limit" and "Why I'm asking: your rules ask for your OK on this; first time dealing with this seller." It never says "I picked …, not you": you picked Kestrel yourself, and the pick is sealed as yours (#454). Nothing is sent to Kestrel until you answer it. The 1,000 msat is within her limit: the order is held because it is her first payment to Kestrel and cannot be refunded. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now." Then "invoice 1,000 msat; the simulated rail paid it (no money moved): succeeded" and "Kestrel Print's delivery record says 150 of 200 badges were shipped." Maya asks whether you want to dispute the delivery.
+   Under them, "Saved with your answer:" and capsulectl's card, which your answer is sealed with: "PAUSED FOR YOU", "Pay 1,000 msat to Kestrel Print (kestrel.test) for the 200 conference badges, delivered by Friday?", "1,000 msat · by simulated · not refundable · within your 2,000 msat per-order limit" and "Why I'm asking: your rules ask for your OK on this; first time dealing with this seller." It never says "I picked …, not you": you picked Kestrel yourself, and the pick is sealed as yours (#454). Nothing is sent to Kestrel until you answer it. The 1,000 msat is within her limit: the order is held because it is her first payment to Kestrel and cannot be refunded. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now." Then "invoice 1,000 msat; the simulated rail paid it (no money moved): succeeded" and "Kestrel Print's delivery record says 150 of 200 badges were shipped." Maya asks whether you want to dispute the delivery.
 
    </details>
 
@@ -817,7 +817,7 @@ The main run sets a limit of 2,000 msat for any one order and 3,000 msat over 7 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** the same held-order question for Alder Print Co. at 2,000 msat. Its reasons: "Over your 7-day limit: 3,000 msat with this order, limit 2,000 msat", "No earlier payment to this merchant from this profile" and "The payment is not refundable", then capsulectl's card ("… over your 2,000 msat limit").
+   **Exact wording:** the same held-order question for Alder Print Co. at 2,000 msat. Its reasons: "Over your 7-day limit: 3,000 msat with this order, limit 2,000 msat", "No earlier payment to this merchant from this profile" and "The payment is not refundable", then capsulectl's card ("… over your 2,000 msat 7-day limit").
 
    </details>
 
