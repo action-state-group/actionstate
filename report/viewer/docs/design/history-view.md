@@ -591,10 +591,17 @@ say was not met, "Went as agreed: both sides say every term was met", "Nothing
 is due yet", "No term has come due", else a line that names why it is open ("Waiting for the other side",
 "Still open to dispute", "Waiting for a statement", "Some terms are not due
 yet", "Some terms never came due"; "Not final yet" is a count label only, #597); a /1 or /2 entry's
-outcome otherwise ("Not final, and this card does not say why" when it is undecided). The harbour seal ("Didn't go as agreed", the receipt's own
-shapes, decorative and said in words) shows only on a row with a final not-met
-ruling, as the receipt draws it; the Done seal needs the settle record, which a
-History row does not have, so a History never draws it.
+outcome otherwise ("Not final, and this card does not say why" when it is undecided). The harbour seal (the design's shapes, `go/receipt/seal-shapes.json`, the one list the
+receipt draws too; decorative and said in words) is drawn in two moods (#677, Sherlock2): "Didn't go as agreed" on a row
+with a final not-met ruling, as the receipt draws it, and Done ("Recorded as settled, and both sides say the same") on a
+row of the owner's own page whose terms are all agreed and met and whose deal entry in `input.deals` carries `settle`,
+the holder's settle record by its capsule id and the SHA-256 of that record (`{"record": …, "digest": …}`, optional,
+additive, supplied by Muse; a sent card carries none, so a card someone was sent never draws Done). The page checks only
+the shape of `settle` (a non-empty record id, a lower-case SHA-256 digest), never the digest against the record, so the seal
+says what the row carries, not a checked fact. The receipt's words for the same mood begin "Done:"; History's read "Recorded
+as settled, and both sides say the same" only because the T8 word ban covers History's strings. "Waiting for you" is
+in the list as the design draws it but neither page draws it (the rule gives two seals only). A page with no mood draws no
+seal, as the receipt does.
 
 **Stamps (#481).** Each row draws three round stamps, in this order: Both sides
 signed, Witnessed, Countersigned (Steven's three circles; RECORDED is no longer a

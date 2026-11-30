@@ -201,6 +201,7 @@
     "card.status.ruled": "ruled",
     "card.status.ruled.met": ", met",
     "card.status.ruled.not_met": ", not met",
+    "card.seal.done": "Recorded as settled, and both sides say the same",
     "card.seal.not_as_agreed": "Didn't go as agreed",
     "card.stamp.reported": "Reported, not checked here",
     "card.stamp.both_sides": "Both sides signed",

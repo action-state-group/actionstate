@@ -4907,43 +4907,18 @@
   // line says only what the copy holds or capsulectl reported: a field the copy does not carry (the
   // item, the seller's name, a simulated rail) is left out, never filled in.
 
-  // The harbour seal (Steven's design, two of its three moods: a v1 receipt never shows "Waiting for
-  // you"). Decorative: the mood is always also said in words beside it.
+  // The harbour seal (Steven's design: three moods, shape for shape). The shapes are go/receipt/seal-shapes.json,
+  // the one list the History page draws too (ts/src/seal-shapes.ts, generated from it). A v1 receipt never
+  // shows "Waiting for you". Decorative: the mood is always also said in words beside it.
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var SEAL_BODY = [
-    ["path", { d: "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", fill: "#7F96A8" }],
-    ["ellipse", { cx: "60", cy: "88", rx: "24", ry: "19", fill: "#C9D5DE" }],
-    ["circle", { cx: "60", cy: "40", r: "26", fill: "#8FA5B6" }],
-  ];
-  var SEAL_MOODS = {
-    done: [
-      ["circle", { cx: "50", cy: "37", r: "3.6", fill: "#13202B" }], ["circle", { cx: "70", cy: "37", r: "3.6", fill: "#13202B" }],
-      ["circle", { cx: "43", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }], ["circle", { cx: "77", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }],
-      ["ellipse", { cx: "60", cy: "48", rx: "9", ry: "6", fill: "#C9D5DE" }],
-      ["ellipse", { cx: "60", cy: "45.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
-      ["path", { d: "M57 50 Q60 53 63 50", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
-      ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
-      ["circle", { cx: "96", cy: "78", r: "14", fill: "#C2412D" }],
-      ["path", { d: "M90.5 78.5 L94.5 82.5 L101.5 74.5", stroke: "#FFFFFF", "stroke-width": "2.6", fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }],
-    ],
-    not_as_agreed: [
-      ["path", { d: "M45 31 L54 34 M75 31 L66 34", stroke: "#13202B", "stroke-width": "1.8", "stroke-linecap": "round" }],
-      ["circle", { cx: "50", cy: "39", r: "3.4", fill: "#13202B" }], ["circle", { cx: "70", cy: "39", r: "3.4", fill: "#13202B" }],
-      ["ellipse", { cx: "60", cy: "49", rx: "9", ry: "6", fill: "#C9D5DE" }],
-      ["ellipse", { cx: "60", cy: "46.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
-      ["path", { d: "M56.5 53 Q60 50.5 63.5 53", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
-      ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
-      ["circle", { cx: "96", cy: "78", r: "14", fill: "#D97A1E" }],
-      ["path", { d: "M96 71 L96 79", stroke: "#FFFFFF", "stroke-width": "2.8", "stroke-linecap": "round" }],
-      ["circle", { cx: "96", cy: "84.5", r: "1.7", fill: "#FFFFFF" }],
-    ],
-  };
+  var SEAL = {"back": [["path", {"d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#7F96A8"}], ["ellipse", {"cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#C9D5DE"}]], "head": [["circle", {"cx": "60", "cy": "40", "r": "26", "fill": "#8FA5B6"}]], "moods": {"done": {"behind": [], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "43", "cy": "46", "r": "3.4", "fill": "#E8A3A3", "opacity": "0.7"}], ["circle", {"cx": "77", "cy": "46", "r": "3.4", "fill": "#E8A3A3", "opacity": "0.7"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M57 50 Q60 53 63 50", "stroke": "#13202B", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#C2412D"}], ["path", {"d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#FFFFFF", "stroke-width": "2.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "waiting": {"behind": [["path", {"d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#6E8597"}]], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M57 51 L63 51", "stroke": "#13202B", "stroke-width": "1.6", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#D97A1E"}], ["path", {"d": "M92 72 L92 84 M100 72 L100 84", "stroke": "#FFFFFF", "stroke-width": "3", "stroke-linecap": "round"}]]}, "not_as_agreed": {"behind": [], "front": [["path", {"d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#13202B", "stroke-width": "1.8", "stroke-linecap": "round"}], ["circle", {"cx": "50", "cy": "39", "r": "3.4", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "39", "r": "3.4", "fill": "#13202B"}], ["ellipse", {"cx": "60", "cy": "49", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "46.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#13202B", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#D97A1E"}], ["path", {"d": "M96 71 L96 79", "stroke": "#FFFFFF", "stroke-width": "2.8", "stroke-linecap": "round"}], ["circle", {"cx": "96", "cy": "84.5", "r": "1.7", "fill": "#FFFFFF"}]]}}}; // @generated SEAL
   P.seal = function (mood) {
     var doc = this.d.doc;
     var svg = doc.createElementNS(SVG_NS, "svg");
     [["viewBox", "0 0 120 120"], ["width", "72"], ["height", "72"], ["aria-hidden", "true"], ["focusable", "false"], ["class", "cv-rcpt-seal"], ["data-seal", mood]]
       .forEach(function (a) { svg.setAttribute(a[0], a[1]); });
-    SEAL_BODY.concat(SEAL_MOODS[mood]).forEach(function (shape) {
+    var m = SEAL.moods[mood] || { behind: [], front: [] };
+    SEAL.back.concat(m.behind, SEAL.head, m.front).forEach(function (shape) {
       var node = doc.createElementNS(SVG_NS, shape[0]);
       Object.keys(shape[1]).forEach(function (k) { node.setAttribute(k, shape[1][k]); });
       svg.appendChild(node);
@@ -6602,6 +6577,8 @@
     Unavailable: Unavailable,
     checkOpening: checkOpening,
     sellerOf: sellerOf,
+    // The seal a receipt draws for a mood, so the seal test draws every mood, "Waiting for you" too.
+    drawSeal: function (doc, mood) { return P.seal.call({ d: { doc: doc } }, mood); },
     recordDigest: recordDigest,
     sha256Hex: sha256Hex,
     utf8: utf8,

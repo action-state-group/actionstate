@@ -25,7 +25,7 @@ const text = (e: Element | null): string => e?.textContent ?? "";
 describe("H2 goldens: a headline or closing line claims only what its row says (#619)", () => {
   it("every golden has the pages it is checked over", () => {
     expect(pages.length).toBeGreaterThan(10);
-    expect(cards.length).toBe(11);
+    expect(cards.length).toBe(12);
   });
   for (const n of pages) {
     it(`${n}: each check a line says holds has a passed row`, () => {

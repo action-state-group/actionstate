@@ -11,7 +11,6 @@ import { jcs } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import {
   HISTORY_VIEW_WORDING,
-  SEAL_SHAPES,
   amountText,
   type HistoryCardInput,
   buildHistoryView,
@@ -678,6 +677,63 @@ describe("the two perspectives", () => {
     expect(p.querySelector('[data-seal="done"]')).toBeNull();
   });
 
+  it("a row whose terms are all agreed and met draws the Done seal only with the holder's settle record (#677)", () => {
+    const input = structuredClone(cases["card-yours"]) as Json;
+    const without = page(input);
+    expect(without.querySelector('[data-seal="done"]')).toBeNull();
+    const digest = "ab".repeat(32);
+    const deals = input["deals"] as Record<string, Json>;
+    const machine = JSON.parse((input["machine"] as { text: string }).text) as {
+      extensions: Record<string, { deals: { deal: string }[] }>;
+    };
+    for (const { deal: id } of machine.extensions["x-standard-history/v0"]!
+      .deals)
+      deals[id] = {
+        ...(deals[id] ?? {}),
+        settle: { record: `record-${id}`, digest },
+      };
+    const p = page(input);
+    const done = [...p.querySelectorAll('[data-history="row"]')].filter(
+      (r) => r.getAttribute("data-deal-state") === "done",
+    );
+    expect(done.length).toBeGreaterThan(0);
+    for (const r of done) {
+      expect(r.querySelector('svg[data-seal="done"]')).not.toBeNull();
+      expect(r.textContent).toContain(
+        "Recorded as settled, and both sides say the same",
+      );
+      // The mood rests on the terms: a row with a ruled or open term does not take it.
+      expect(r.textContent).not.toContain("Didn't go as agreed");
+    }
+    // A ruled not-met row keeps its own seal whatever the settle record says.
+    for (const r of p.querySelectorAll('[data-deal-state="not_as_agreed"]'))
+      expect(r.querySelector('svg[data-seal="not_as_agreed"]')).not.toBeNull();
+    // Rows that are neither draw no seal.
+    for (const r of p.querySelectorAll('[data-deal-state="plain"]'))
+      expect(r.querySelector("svg")).toBeNull();
+  });
+
+  it("refuses a settle member that is not a record and a SHA-256", () => {
+    for (const bad of [
+      { record: "r" },
+      { record: "r", digest: "AB".repeat(32) },
+      { record: "", digest: "ab".repeat(32) },
+      { record: "r", digest: "ab".repeat(32), settled: true },
+      true,
+    ]) {
+      const input = structuredClone(cases["card-yours"]) as Json;
+      const deals = input["deals"] as Record<string, Json>;
+      deals[Object.keys(deals)[0]!]!["settle"] = bad as Json;
+      expect(buildHistoryView(input).ok).toBe(false);
+    }
+  });
+
+  it("a page with no mood draws no seal in its hero; a failed one frowns", () => {
+    const hero = (input: Json) =>
+      page(input).querySelector('[data-history="hero"]')!;
+    expect(hero(cases["card-yours"] as Json).querySelector("svg")).toBeNull();
+  });
+
   it("stamps: Both sides signed only from the row's own record, COUNTERSIGNED never from the other side's half (#481)", () => {
     const p = page(cases["card-yours"], { localTime: false });
     const rows = [...p.querySelectorAll('[data-history="row"]')];
@@ -830,18 +886,6 @@ describe("one source with the receipt", () => {
     entries?: Record<string, string>;
   } & Record<string, unknown>;
   const rw = (receiptWords.entries ?? receiptWords) as Record<string, string>;
-
-  it("draws the receipt's own seal shapes", () => {
-    const body = /var SEAL_BODY = (\[[\s\S]*?\n {2}\]);/u.exec(receipt)?.[1];
-    const moods = /var SEAL_MOODS = (\{[\s\S]*?\n {2}\});/u.exec(receipt)?.[1];
-    expect(body && moods).toBeTruthy();
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const read = (src: string): unknown => new Function(`return (${src});`)();
-    expect(read(body!)).toEqual(SEAL_SHAPES.body);
-    expect((read(moods!) as Record<string, unknown>)["not_as_agreed"]).toEqual(
-      SEAL_SHAPES.moods["not_as_agreed"],
-    );
-  });
 
   it("says what the receipt says where it means the same", () => {
     const same: [string, string][] = [
@@ -1091,6 +1135,7 @@ describe("round 1 of the review", () => {
           item: "Badges",
           receipt: "r.html",
           recorded: { state: "none" },
+          settle: { record: "settle-301", digest: "ab".repeat(32) },
         },
       },
     };

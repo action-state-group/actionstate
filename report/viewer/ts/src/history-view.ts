@@ -25,6 +25,7 @@ import {
   stripMarks,
 } from "./history-marks.js";
 import { DEALING_WORDING } from "./dealing-wording.js";
+import { sealShapes } from "./seal-shapes.js";
 import {
   dealCounted,
   StandardHistoryInputError,
@@ -209,6 +210,11 @@ export interface HistoryCardInput {
         readonly countersigned?: HistorySlot;
         /** A plain `.html` file name: that deal's receipt page beside this one. */
         readonly receipt?: string;
+        /**
+         * The holder's settle record for this deal, by its capsule id and the SHA-256 of that record (lower-case
+         * hex): with every term agreed and met, the Done seal rests on it (#677).
+         */
+        readonly settle?: { readonly record: string; readonly digest: string };
       }
     >
   >;
@@ -999,6 +1005,13 @@ interface DealExtra {
   readonly witness: Slot | undefined;
   readonly countersigned: Slot | undefined;
   readonly receipt: string | undefined;
+  /**
+   * The holder's settle record this deal carries, by its capsule id and the SHA-256 of that record (#677): the fact the
+   * Done seal rests on. Muse supplies it on the owner's own page; no sent card carries one.
+   */
+  readonly settle:
+    | { readonly record: string; readonly digest: string }
+    | undefined;
 }
 
 /** The page checks' words for a check's state (#556 markup contract), by this view's own. */
@@ -1569,10 +1582,31 @@ function buildCardPage(
             "time_stamped",
             "countersigned",
             "receipt",
+            "settle",
           ],
           [],
         );
         if (!e) continue;
+        const settleObj =
+          "settle" in e
+            ? r.object(
+                e["settle"],
+                `${path}.settle`,
+                ["record", "digest"],
+                ["record", "digest"],
+              )
+            : undefined;
+        const settleRecord = settleObj
+          ? r.string(settleObj["record"], `${path}.settle.record`, 200)
+          : undefined;
+        const settleDigest = settleObj
+          ? r.string(settleObj["digest"], `${path}.settle.digest`, 64)
+          : undefined;
+        if (settleDigest !== undefined && !HEX64.test(settleDigest))
+          r.refuse(
+            `${path}.settle.digest`,
+            "is not a SHA-256 in lower-case hex",
+          );
         const receipt =
           "receipt" in e
             ? r.string(e["receipt"], `${path}.receipt`, 160)
@@ -1626,6 +1660,10 @@ function buildCardPage(
                 )
               : undefined,
           receipt,
+          settle:
+            settleRecord !== undefined && settleDigest !== undefined
+              ? { record: settleRecord, digest: settleDigest }
+              : undefined,
         });
       }
   }
@@ -2362,16 +2400,19 @@ function drawCardParts(f: CardFrame): CardParts {
       );
       // The row's top line, from its term results (SH §11.2) or, on a /1 or /2
       // card, its outcome. A History row has no settlement facts, so it never
-      // says "settled" and never draws the Done seal.
+      // says "settled". Its seal is the design's mood for what the row carries (#677): Didn't hold up for a term
+      // ruled not met (the rule u559 gives; wider cases wait for Sherlock2's round); Done for
+      // every term agreed and met with the holder's settle record present; none otherwise. "Waiting for you" needs
+      // the owner's-rules fact no row carries yet, so it is not drawn here.
       let line: string;
-      let seal = false;
+      let mood = "";
       const t = d.terms;
       if (t !== undefined && t.length > 0) {
         const ruled = t.find(
           (x) => x.status === "ruled" && x.value === "not_met",
         );
         if (ruled) {
-          seal = true;
+          mood = "not_as_agreed";
           line = say("card.row.ruled", {
             term: say(ruled.holder ? "card.term.yours" : "card.term.theirs"),
           });
@@ -2415,14 +2456,15 @@ function drawCardParts(f: CardFrame): CardParts {
             term: say(stated?.holder ? "card.term.yours" : "card.term.theirs"),
           });
           if (stated?.remedy === "made") line += say("card.row.remedy.made");
-        } else if (t.every((x) => x.status === "agreed" && x.value === "met"))
+        } else if (t.every((x) => x.status === "agreed" && x.value === "met")) {
+          if (x?.settle !== undefined) mood = "done";
           line = say(
             "card.row.went",
             {},
             undefined,
             d.at === undefined ? undefined : `${d.at}/rows`,
           );
-        else if (
+        } else if (
           t.every(
             (x) =>
               (x.status === "agreed" ||
@@ -2468,7 +2510,7 @@ function drawCardParts(f: CardFrame): CardParts {
                       : "card.row.outcome.undecided",
           );
         }
-      } else
+      } else {
         line = say(
           d.outcome === "held"
             ? "card.row.outcome.held"
@@ -2480,6 +2522,7 @@ function drawCardParts(f: CardFrame): CardParts {
             ? `${d.at}/outcome`
             : undefined,
         );
+      }
       const amount = x?.amount ?? d.amount;
       const facts: (HistoryElement | string)[] = [];
       const exact = x?.amount !== undefined || d.terms === undefined;
@@ -2612,7 +2655,7 @@ function drawCardParts(f: CardFrame): CardParts {
         {
           class: "cvh-row",
           "data-history": "row",
-          "data-deal-state": seal ? "not_as_agreed" : "plain",
+          "data-deal-state": mood === "" ? "plain" : mood,
           "data-row": "",
           // A deal the card does not count (outside its window, left out) is marked and says so (V9).
           ...(d.counted ? {} : { "data-sample": "" }),
@@ -2627,7 +2670,7 @@ function drawCardParts(f: CardFrame): CardParts {
         el(
           "div",
           { class: "cvh-row-head" },
-          seal ? sealSvg("not_as_agreed") : null,
+          mood !== "" ? sealSvg(mood) : null,
           el(
             "div",
             null,
@@ -2646,8 +2689,8 @@ function drawCardParts(f: CardFrame): CardParts {
               { class: "cvh-row-line", "data-history": "row-line" },
               line,
             ),
-            seal
-              ? el("p", { class: "cvh-sr" }, say("card.seal.not_as_agreed"))
+            mood !== ""
+              ? el("p", { class: "cvh-sr" }, say(`card.seal.${mood}`))
               : null,
           ),
         ),
@@ -3401,76 +3444,9 @@ export function historyModuleCardParts(mc: ModuleCard): {
   };
 }
 
-/** The harbour seal, as the receipt draws it (receipt_core.js SEAL_BODY and SEAL_MOODS; a test holds the two equal). */
-export const SEAL_SHAPES: {
-  readonly body: readonly (readonly [
-    string,
-    Readonly<Record<string, string>>,
-  ])[];
-  readonly moods: Readonly<
-    Record<
-      string,
-      readonly (readonly [string, Readonly<Record<string, string>>])[]
-    >
-  >;
-} = {
-  body: [
-    [
-      "path",
-      {
-        d: "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z",
-        fill: "#7F96A8",
-      },
-    ],
-    ["ellipse", { cx: "60", cy: "88", rx: "24", ry: "19", fill: "#C9D5DE" }],
-    ["circle", { cx: "60", cy: "40", r: "26", fill: "#8FA5B6" }],
-  ],
-  moods: {
-    not_as_agreed: [
-      [
-        "path",
-        {
-          d: "M45 31 L54 34 M75 31 L66 34",
-          stroke: "#13202B",
-          "stroke-width": "1.8",
-          "stroke-linecap": "round",
-        },
-      ],
-      ["circle", { cx: "50", cy: "39", r: "3.4", fill: "#13202B" }],
-      ["circle", { cx: "70", cy: "39", r: "3.4", fill: "#13202B" }],
-      ["ellipse", { cx: "60", cy: "49", rx: "9", ry: "6", fill: "#C9D5DE" }],
-      [
-        "ellipse",
-        { cx: "60", cy: "46.5", rx: "3.2", ry: "2.2", fill: "#13202B" },
-      ],
-      [
-        "path",
-        {
-          d: "M56.5 53 Q60 50.5 63.5 53",
-          stroke: "#13202B",
-          "stroke-width": "1.6",
-          fill: "none",
-          "stroke-linecap": "round",
-        },
-      ],
-      ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
-      ["circle", { cx: "96", cy: "78", r: "14", fill: "#D97A1E" }],
-      [
-        "path",
-        {
-          d: "M96 71 L96 79",
-          stroke: "#FFFFFF",
-          "stroke-width": "2.8",
-          "stroke-linecap": "round",
-        },
-      ],
-      ["circle", { cx: "96", cy: "84.5", r: "1.7", fill: "#FFFFFF" }],
-    ],
-  },
-};
-
-function sealSvg(mood: string): HistoryElement {
-  const shapes = [...SEAL_SHAPES.body, ...(SEAL_SHAPES.moods[mood] ?? [])];
+/** The seal drawn at a History row or hero: the shared shapes for `mood`, none of the mood's for an empty one. */
+export function sealSvg(mood: string): HistoryElement {
+  const shapes = sealShapes(mood);
   return el(
     "svg",
     {
@@ -4177,8 +4153,9 @@ export function buildHistoryView(
   const hero = el(
     "section",
     { class: "cvh-hero", "data-history": "hero" },
-    // The seal's mood is this page's own result (#556): a history that did not verify frowns, any other has no mood.
-    sealSvg(failed ? "not_as_agreed" : ""),
+    // The seal's mood is this page's own result (#556): a history that did not verify frowns; any other has no mood,
+    // and a page with no mood draws no seal, as the receipt does (Sherlock2, #677).
+    failed ? sealSvg("not_as_agreed") : null,
     el(
       "div",
       { class: "cvh-hero-text" },

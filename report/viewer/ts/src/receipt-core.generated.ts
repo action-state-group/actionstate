@@ -4911,43 +4911,18 @@ const root = {};
   // line says only what the copy holds or capsulectl reported: a field the copy does not carry (the
   // item, the seller's name, a simulated rail) is left out, never filled in.
 
-  // The harbour seal (Steven's design, two of its three moods: a v1 receipt never shows "Waiting for
-  // you"). Decorative: the mood is always also said in words beside it.
+  // The harbour seal (Steven's design: three moods, shape for shape). The shapes are go/receipt/seal-shapes.json,
+  // the one list the History page draws too (ts/src/seal-shapes.ts, generated from it). A v1 receipt never
+  // shows "Waiting for you". Decorative: the mood is always also said in words beside it.
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var SEAL_BODY = [
-    ["path", { d: "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", fill: "#7F96A8" }],
-    ["ellipse", { cx: "60", cy: "88", rx: "24", ry: "19", fill: "#C9D5DE" }],
-    ["circle", { cx: "60", cy: "40", r: "26", fill: "#8FA5B6" }],
-  ];
-  var SEAL_MOODS = {
-    done: [
-      ["circle", { cx: "50", cy: "37", r: "3.6", fill: "#13202B" }], ["circle", { cx: "70", cy: "37", r: "3.6", fill: "#13202B" }],
-      ["circle", { cx: "43", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }], ["circle", { cx: "77", cy: "46", r: "3.4", fill: "#E8A3A3", opacity: "0.7" }],
-      ["ellipse", { cx: "60", cy: "48", rx: "9", ry: "6", fill: "#C9D5DE" }],
-      ["ellipse", { cx: "60", cy: "45.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
-      ["path", { d: "M57 50 Q60 53 63 50", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
-      ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
-      ["circle", { cx: "96", cy: "78", r: "14", fill: "#C2412D" }],
-      ["path", { d: "M90.5 78.5 L94.5 82.5 L101.5 74.5", stroke: "#FFFFFF", "stroke-width": "2.6", fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }],
-    ],
-    not_as_agreed: [
-      ["path", { d: "M45 31 L54 34 M75 31 L66 34", stroke: "#13202B", "stroke-width": "1.8", "stroke-linecap": "round" }],
-      ["circle", { cx: "50", cy: "39", r: "3.4", fill: "#13202B" }], ["circle", { cx: "70", cy: "39", r: "3.4", fill: "#13202B" }],
-      ["ellipse", { cx: "60", cy: "49", rx: "9", ry: "6", fill: "#C9D5DE" }],
-      ["ellipse", { cx: "60", cy: "46.5", rx: "3.2", ry: "2.2", fill: "#13202B" }],
-      ["path", { d: "M56.5 53 Q60 50.5 63.5 53", stroke: "#13202B", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round" }],
-      ["path", { d: "M76 76 Q92 70 95 82 Q88 86 79 82 Z", fill: "#6E8597" }],
-      ["circle", { cx: "96", cy: "78", r: "14", fill: "#D97A1E" }],
-      ["path", { d: "M96 71 L96 79", stroke: "#FFFFFF", "stroke-width": "2.8", "stroke-linecap": "round" }],
-      ["circle", { cx: "96", cy: "84.5", r: "1.7", fill: "#FFFFFF" }],
-    ],
-  };
+  var SEAL = {"back": [["path", {"d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#7F96A8"}], ["ellipse", {"cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#C9D5DE"}]], "head": [["circle", {"cx": "60", "cy": "40", "r": "26", "fill": "#8FA5B6"}]], "moods": {"done": {"behind": [], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "43", "cy": "46", "r": "3.4", "fill": "#E8A3A3", "opacity": "0.7"}], ["circle", {"cx": "77", "cy": "46", "r": "3.4", "fill": "#E8A3A3", "opacity": "0.7"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M57 50 Q60 53 63 50", "stroke": "#13202B", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#C2412D"}], ["path", {"d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#FFFFFF", "stroke-width": "2.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "waiting": {"behind": [["path", {"d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#6E8597"}]], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#13202B"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M57 51 L63 51", "stroke": "#13202B", "stroke-width": "1.6", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#D97A1E"}], ["path", {"d": "M92 72 L92 84 M100 72 L100 84", "stroke": "#FFFFFF", "stroke-width": "3", "stroke-linecap": "round"}]]}, "not_as_agreed": {"behind": [], "front": [["path", {"d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#13202B", "stroke-width": "1.8", "stroke-linecap": "round"}], ["circle", {"cx": "50", "cy": "39", "r": "3.4", "fill": "#13202B"}], ["circle", {"cx": "70", "cy": "39", "r": "3.4", "fill": "#13202B"}], ["ellipse", {"cx": "60", "cy": "49", "rx": "9", "ry": "6", "fill": "#C9D5DE"}], ["ellipse", {"cx": "60", "cy": "46.5", "rx": "3.2", "ry": "2.2", "fill": "#13202B"}], ["path", {"d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#13202B", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#6E8597"}], ["circle", {"cx": "96", "cy": "78", "r": "14", "fill": "#D97A1E"}], ["path", {"d": "M96 71 L96 79", "stroke": "#FFFFFF", "stroke-width": "2.8", "stroke-linecap": "round"}], ["circle", {"cx": "96", "cy": "84.5", "r": "1.7", "fill": "#FFFFFF"}]]}}}; // @generated SEAL
   P.seal = function (mood) {
     var doc = this.d.doc;
     var svg = doc.createElementNS(SVG_NS, "svg");
     [["viewBox", "0 0 120 120"], ["width", "72"], ["height", "72"], ["aria-hidden", "true"], ["focusable", "false"], ["class", "cv-rcpt-seal"], ["data-seal", mood]]
       .forEach(function (a) { svg.setAttribute(a[0], a[1]); });
-    SEAL_BODY.concat(SEAL_MOODS[mood]).forEach(function (shape) {
+    var m = SEAL.moods[mood] || { behind: [], front: [] };
+    SEAL.back.concat(m.behind, SEAL.head, m.front).forEach(function (shape) {
       var node = doc.createElementNS(SVG_NS, shape[0]);
       Object.keys(shape[1]).forEach(function (k) { node.setAttribute(k, shape[1][k]); });
       svg.appendChild(node);
@@ -6606,6 +6581,8 @@ const root = {};
     Unavailable: Unavailable,
     checkOpening: checkOpening,
     sellerOf: sellerOf,
+    // The seal a receipt draws for a mood, so the seal test draws every mood, "Waiting for you" too.
+    drawSeal: function (doc, mood) { return P.seal.call({ d: { doc: doc } }, mood); },
     recordDigest: recordDigest,
     sha256Hex: sha256Hex,
     utf8: utf8,
@@ -6719,7 +6696,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "265d54965f87e7ac9ee7f7463dd9c241580e3deee71aa76075bc881a0b02265c",
+      "script_sha256": "c899ef0ebc6b25c815f7904ea3a5e9e956ab5a7c33f581a7e356ebba16fae996",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6766,7 +6743,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "188e8927b1db1842ac83272d8f710c611f23fef92bcccc4a51fd65ee7f454609",
+      "script_sha256": "dcdbeb07c3f260c3ea51e0f87c5a95e9b244cded157a167cac698161622beef5",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6812,7 +6789,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5de2142d1c276c11d982e0cc3c7249459dee1e2121aaf8203965b002ea989946",
+      "script_sha256": "3846761c01047a3521c21b327d424e36e736c45cf434ca66644ad9b3c3862d87",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6860,7 +6837,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f39c8dba041aed138935af7b44a960f1f5d769375cd5b1963612a645920a3add",
+      "script_sha256": "cbd727515b844a6e8edeac896ac61abc07d283c783fbd581fe93006679378ea2",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
@@ -6902,7 +6879,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e5f876bda5647b66f6bf9ff053e5a1751feb66c26cc3702403ca1443a7ab05af",
+      "script_sha256": "fae0249fedcf4c7ccefc3309d202f9d0f1484c0b0b21586a3b8590bd80afeeb8",
       "style_sha256": [
         "1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c",
         "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b",
