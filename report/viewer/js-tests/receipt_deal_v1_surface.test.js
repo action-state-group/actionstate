@@ -673,9 +673,9 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
           .map((e) => e.tagName + '.' + e.getAttribute('class') + ' ' + e.textContent.slice(0, 60));
       })()`);
       expect(overflow).toEqual([]);
-      // Tiles: two by two on a phone, four in a row on a laptop (the tiles' own count at most).
+      // Tiles: two columns on every width, one hairline card (the v3 target, #713 step 1; the Item tile spans its row).
       const tiles = await tab.evaluate(`(() => { const t = document.querySelector('[data-surface="tiles"]'); return [getComputedStyle(t).gridTemplateColumns.split(' ').length, t.children.length]; })()`);
-      expect(tiles[0]).toBe(width >= 721 ? 4 : 2);
+      expect(tiles[0]).toBe(2);
       // The seal is 48px on a phone beside the headline (u659 rec 2); the main action is full width in the main column.
       const seal = await tab.evaluate(`document.querySelector('.cv-rcpt-seal') ? document.querySelector('.cv-rcpt-seal').getBoundingClientRect().width : null`);
       expect(seal === null || seal === 48).toBe(true);

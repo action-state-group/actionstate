@@ -10,7 +10,8 @@ Sites: the TOKENS and KIT_DARK tables in src/capsule_viewer/kit/tokens.py, the
 --cv-* block in src/capsule_viewer/static/kit.css, the whole of
 src/capsule_viewer/static/kit-dark.css (from "kit-dark"), the :root block of both emitter shells
 (go/emitter/shell.html, ts/src/emitter-shell.html) and the report-frame
-variables in ts/src/frame-tokens.generated.ts. Only the token blocks are
+variables in ts/src/frame-tokens.generated.ts and the kit tokens the standalone History page declares
+on itself (ts/src/history-view-tokens.generated.ts). Only the token blocks are
 rewritten; everything around them is hand-written.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ KIT_CSS = ROOT / "src/capsule_viewer/static/kit.css"
 KIT_DARK_CSS = ROOT / "src/capsule_viewer/static/kit-dark.css"
 SHELLS = (ROOT / "go/emitter/shell.html", ROOT / "ts/src/emitter-shell.html")
 FRAME_TS = ROOT / "ts/src/frame-tokens.generated.ts"
+HISTORY_TS = ROOT / "ts/src/history-view-tokens.generated.ts"
 
 PY_BEGIN = "# BEGIN GENERATED TOKENS (tokens/tokens.json) -- do not edit by hand\n"
 PY_END = "# END GENERATED TOKENS\n"
@@ -95,6 +97,21 @@ def frame_ts(data: dict) -> str:
     return "\n".join(lines)
 
 
+def history_ts(data: dict) -> str:
+    """The kit's colour tokens for the History page, which embeds only its own stylesheet: light on `.cv-history`, and the dark
+    values on a dark screen (the page declares no other way to ask for them)."""
+    light = "".join(f"--cv-{k}:{v};" for k, v in data["kit"].items() if k.startswith("color-") or k.startswith("radius") or k in ("shadow-card", "focus-ring"))
+    dark = "".join(f"--cv-{k}:{v};" for k, v in data["kit-dark"].items())
+    css = f".cv-history{{{light}}}\n@media screen and (prefers-color-scheme:dark){{.cv-history{{{dark}}}}}\n"
+    return "\n".join([
+        "// GENERATED from tokens/tokens.json by scripts/gen-tokens.py. Do not edit by hand.",
+        "",
+        "/** The kit tokens the standalone History page declares on itself (its styles read var(--cv-*), never a hex). */",
+        f"export const HISTORY_TOKENS_CSS =\n  {json.dumps(css)};",
+        "",
+    ])
+
+
 def main() -> int:
     check = "--check" in sys.argv[1:]
     args = sys.argv[1:]
@@ -106,6 +123,7 @@ def main() -> int:
         KIT_CSS: kit_tokens.regenerate(KIT_CSS.read_text(encoding="utf-8")),
         KIT_DARK_CSS: kit_tokens.dark_stylesheet(data["kit"], data["kit-dark"]),
         FRAME_TS: frame_ts(data),
+        HISTORY_TS: history_ts(data),
     }
     for shell in SHELLS:
         wanted[shell] = shell_html(shell.read_text(encoding="utf-8"), data)

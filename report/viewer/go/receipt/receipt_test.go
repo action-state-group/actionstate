@@ -232,14 +232,14 @@ func TestResolutionPicksTheReceiptModule(t *testing.T) {
 func TestFrozenPythonCopiesStayFrozen(t *testing.T) {
 	pins := map[string]string{
 		"static/receipt_core.js":                "1e0f98f27a36f8dbf4dfcc4f1dbbc6f98396704add1cba33634bd349baa455d8",
-		"static/receipt_unilateral.js":          "70dd992ae345de7c2f44d8ae1e72e126d8c9695f9ae4d352d62212b20e2a8169",
-		"static/receipt_seller.js":              "e28e262719b3d1c202828c469e7f41122902080b935ceaf58dc1186233f9a290",
-		"static/receipt_bilateral.js":           "b05afa9fd19c98c9db3f0d4682969a379c2cdce07f3ea6bb18ada98210d999c5",
-		"static/receipt_deal.js":                "59f3005f7eee5c81d15a0c9824bc6a9d460268fa6b933a3d64fd9b1381be03bc",
-		"receipt_slot/manifest-unilateral.json": "5111bf2f60a9cab24eb295439641ad64260c1994cc3431d028644e4ea6ac9d7a",
-		"receipt_slot/manifest-seller.json":     "a8ad65785c839fdcc15274aab6a55e8845c25f30bae2313757739be0a672f360",
-		"receipt_slot/manifest-bilateral.json":  "3252cd8af2fe30c41f3772f25bb6834860becc389d2535e00486f9e17deb51c1",
-		"receipt_slot/manifest-deal.json":       "69e42baf84da5ae6dfcb2ffc58a82f8cd5a7bd4b0239031cccc10314f7a270f4",
+		"static/receipt_unilateral.js":          "001ef76f23902a2936a52d5e8d97ec351f48db655ac0c683ba4a97cca59b9287",
+		"static/receipt_seller.js":              "e838aa77933bb0db8c451c6f30c0f5925da1e388823a61b913f252026b79cdce",
+		"static/receipt_bilateral.js":           "fffcb74f0c028672a7350c3a267e52439c4549258f9289546f02631f47733e7d",
+		"static/receipt_deal.js":                "7a25b03d6a759354a09994fbdd9c8a9a85f5edb82fb9da86ceed5eb51238ceb5",
+		"receipt_slot/manifest-unilateral.json": "542b2187ab35cf187b5607ec6b4e6563909898454e5af83405f0eccac9b6ba77",
+		"receipt_slot/manifest-seller.json":     "fb192b05028598de6ee554b89f2a68f395202af87c45b3417ae349c928434e76",
+		"receipt_slot/manifest-bilateral.json":  "179f5df182d9e8cede90a4212d740d87013ba8e87c9a2c19a065b9a70c28f014",
+		"receipt_slot/manifest-deal.json":       "16767f02cba9636f795ac4ae80fd7249a454d35ea2898000dc6b5b4ddc81186c",
 		"receipt_slot/wording-en.json":          "30c6e0d4afb71d3caebe0154a1682e84c4738bdb95fe251be83b60e55d5459cb",
 	}
 	for name, pin := range pins {

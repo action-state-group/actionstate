@@ -14,21 +14,25 @@
  */
 @supports (color: light-dark(#000, #fff)) {
   [data-receipt-module] {
-    --cv-color-text: light-dark(#1b1f27, #e6e9ef);
-    --cv-color-text-muted: light-dark(#4d5564, #aab1bd);
-    --cv-color-surface: light-dark(#ffffff, #16191f);
-    --cv-color-surface-sunken: light-dark(#f4f5f7, #1e222a);
-    --cv-color-border: light-dark(#d3d7de, #3a414d);
-    --cv-color-accent: light-dark(#2445a8, #9db4ff);
-    --cv-color-positive-fg: light-dark(#17603a, #7fd8a2);
-    --cv-color-positive-bg: light-dark(#e6f3eb, #12301f);
-    --cv-color-negative-fg: light-dark(#a31d1d, #ff9a92);
-    --cv-color-negative-bg: light-dark(#fbe9e9, #3b1a18);
-    --cv-color-caution-fg: light-dark(#6f4700, #f0c674);
-    --cv-color-caution-bg: light-dark(#fcf1dc, #33270d);
-    --cv-color-neutral-fg: light-dark(#3d4452, #c7ccd6);
-    --cv-color-neutral-bg: light-dark(#eceef2, #262b34);
-    --cv-color-info-fg: light-dark(#1f3c94, #a9bdff);
-    --cv-color-info-bg: light-dark(#e7ecfb, #1b2546);
+    --cv-color-text: light-dark(#20272e, #eef1f3);
+    --cv-color-text-muted: light-dark(#5a6873, #c2cad1);
+    --cv-color-surface: light-dark(#ffffff, #20272e);
+    --cv-color-surface-sunken: light-dark(#f6f8f9, #2c353e);
+    --cv-color-border: light-dark(#dee3e7, #3d4954);
+    --cv-color-accent: light-dark(#3d4954, #dee3e7);
+    --cv-color-positive-fg: light-dark(#2f6b44, #7fd8a2);
+    --cv-color-positive-bg: light-dark(#e3efe7, #243b2d);
+    --cv-color-negative-fg: light-dark(#b23b26, #ff9a92);
+    --cv-color-negative-bg: light-dark(#f7e3de, #46271f);
+    --cv-color-caution-fg: light-dark(#8a5e12, #e8a33d);
+    --cv-color-caution-bg: light-dark(#f8eacc, #3a3122);
+    --cv-color-neutral-fg: light-dark(#3d4954, #dee3e7);
+    --cv-color-neutral-bg: light-dark(#eef1f3, #2c353e);
+    --cv-color-info-fg: light-dark(#3b5162, #c2cad1);
+    --cv-color-info-bg: light-dark(#edf1f4, #2c353e);
+    --cv-color-judged-fg: light-dark(#5a4589, #c9b8ee);
+    --cv-color-judged-bg: light-dark(#ece7f5, #332a47);
+    --cv-color-action-fg: light-dark(#20272e, #20272e);
+    --cv-color-action-bg: light-dark(#e8a33d, #e8a33d);
   }
 }

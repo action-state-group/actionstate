@@ -29,22 +29,30 @@
   --cv-space-5: 1.5rem;
   --cv-radius: 0.5rem;
   --cv-radius-pill: 999px;
-  --cv-color-text: #1b1f27;
-  --cv-color-text-muted: #4d5564;
+  --cv-color-text: #20272e;
+  --cv-color-text-muted: #5a6873;
   --cv-color-surface: #ffffff;
-  --cv-color-surface-sunken: #f4f5f7;
-  --cv-color-border: #d3d7de;
-  --cv-color-accent: #2445a8;
-  --cv-color-positive-fg: #17603a;
-  --cv-color-positive-bg: #e6f3eb;
-  --cv-color-negative-fg: #a31d1d;
-  --cv-color-negative-bg: #fbe9e9;
-  --cv-color-caution-fg: #6f4700;
-  --cv-color-caution-bg: #fcf1dc;
-  --cv-color-neutral-fg: #3d4452;
-  --cv-color-neutral-bg: #eceef2;
-  --cv-color-info-fg: #1f3c94;
-  --cv-color-info-bg: #e7ecfb;
+  --cv-color-surface-sunken: #f6f8f9;
+  --cv-color-border: #dee3e7;
+  --cv-color-accent: #3d4954;
+  --cv-color-positive-fg: #2f6b44;
+  --cv-color-positive-bg: #e3efe7;
+  --cv-color-negative-fg: #b23b26;
+  --cv-color-negative-bg: #f7e3de;
+  --cv-color-caution-fg: #8a5e12;
+  --cv-color-caution-bg: #f8eacc;
+  --cv-color-neutral-fg: #3d4954;
+  --cv-color-neutral-bg: #eef1f3;
+  --cv-color-info-fg: #3b5162;
+  --cv-color-info-bg: #edf1f4;
+  --cv-color-judged-fg: #5a4589;
+  --cv-color-judged-bg: #ece7f5;
+  --cv-color-action-fg: #20272e;
+  --cv-color-action-bg: #e8a33d;
+  --cv-radius-card: 10px;
+  --cv-radius-chip: 6px;
+  --cv-shadow-card: 0 1px 2px rgba(32, 39, 46, 0.06);
+  --cv-focus-ring: 0 0 0 3px rgba(232, 163, 61, 0.35);
 }
 /* END GENERATED TOKENS */
 
@@ -185,22 +193,26 @@ body.cv-kit { margin: 0; }
  */
 @supports (color: light-dark(#000, #fff)) {
   [data-receipt-module] {
-    --cv-color-text: light-dark(#1b1f27, #e6e9ef);
-    --cv-color-text-muted: light-dark(#4d5564, #aab1bd);
-    --cv-color-surface: light-dark(#ffffff, #16191f);
-    --cv-color-surface-sunken: light-dark(#f4f5f7, #1e222a);
-    --cv-color-border: light-dark(#d3d7de, #3a414d);
-    --cv-color-accent: light-dark(#2445a8, #9db4ff);
-    --cv-color-positive-fg: light-dark(#17603a, #7fd8a2);
-    --cv-color-positive-bg: light-dark(#e6f3eb, #12301f);
-    --cv-color-negative-fg: light-dark(#a31d1d, #ff9a92);
-    --cv-color-negative-bg: light-dark(#fbe9e9, #3b1a18);
-    --cv-color-caution-fg: light-dark(#6f4700, #f0c674);
-    --cv-color-caution-bg: light-dark(#fcf1dc, #33270d);
-    --cv-color-neutral-fg: light-dark(#3d4452, #c7ccd6);
-    --cv-color-neutral-bg: light-dark(#eceef2, #262b34);
-    --cv-color-info-fg: light-dark(#1f3c94, #a9bdff);
-    --cv-color-info-bg: light-dark(#e7ecfb, #1b2546);
+    --cv-color-text: light-dark(#20272e, #eef1f3);
+    --cv-color-text-muted: light-dark(#5a6873, #c2cad1);
+    --cv-color-surface: light-dark(#ffffff, #20272e);
+    --cv-color-surface-sunken: light-dark(#f6f8f9, #2c353e);
+    --cv-color-border: light-dark(#dee3e7, #3d4954);
+    --cv-color-accent: light-dark(#3d4954, #dee3e7);
+    --cv-color-positive-fg: light-dark(#2f6b44, #7fd8a2);
+    --cv-color-positive-bg: light-dark(#e3efe7, #243b2d);
+    --cv-color-negative-fg: light-dark(#b23b26, #ff9a92);
+    --cv-color-negative-bg: light-dark(#f7e3de, #46271f);
+    --cv-color-caution-fg: light-dark(#8a5e12, #e8a33d);
+    --cv-color-caution-bg: light-dark(#f8eacc, #3a3122);
+    --cv-color-neutral-fg: light-dark(#3d4954, #dee3e7);
+    --cv-color-neutral-bg: light-dark(#eef1f3, #2c353e);
+    --cv-color-info-fg: light-dark(#3b5162, #c2cad1);
+    --cv-color-info-bg: light-dark(#edf1f4, #2c353e);
+    --cv-color-judged-fg: light-dark(#5a4589, #c9b8ee);
+    --cv-color-judged-bg: light-dark(#ece7f5, #332a47);
+    --cv-color-action-fg: light-dark(#20272e, #20272e);
+    --cv-color-action-bg: light-dark(#e8a33d, #e8a33d);
   }
 }
 </style><style id="cv-receipt-css">/* SPDX-License-Identifier: Apache-2.0 */
@@ -227,9 +239,9 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-tag { border-radius: var(--cv-radius-pill); padding: 0.125rem 0.625rem; font-size: var(--cv-font-size-sm); background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); }
 [data-receipt-module] .cv-rcpt-tag--private { background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); }
-[data-receipt-module] .cv-rcpt-button { display: inline-block; border-radius: var(--cv-radius); padding: 0.5rem 0.875rem; font-weight: 600; text-decoration: none; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
-[data-receipt-module] .cv-rcpt-button--primary { background: var(--cv-color-accent); color: #ffffff; }
-[data-receipt-module] .cv-rcpt-panel { background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: calc(var(--cv-radius) * 2); padding: 0.75rem 1rem; min-width: 0; }
+[data-receipt-module] .cv-rcpt-button { display: inline-block; border-radius: var(--cv-radius-pill); border: 1px solid var(--cv-color-border); padding: 0.5rem 1rem; font-weight: 600; text-decoration: none; background: transparent; color: var(--cv-color-text); }
+[data-receipt-module] .cv-rcpt-button--primary { background: var(--cv-color-action-bg); border-color: var(--cv-color-action-bg); color: var(--cv-color-action-fg); }
+[data-receipt-module] .cv-rcpt-panel { background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius-card); box-shadow: var(--cv-shadow-card); padding: 0.75rem 1rem; min-width: 0; }
 [data-receipt-module] .cv-rcpt-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: center; }
 [data-receipt-module] .cv-rcpt-top { display: flex; gap: 0.875rem; align-items: center; min-width: 0; }
 [data-receipt-module] .cv-rcpt-seal { flex: none; }
@@ -304,9 +316,6 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-checked { max-height: 40rem; overflow: auto; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-raw { max-height: 12rem; overflow: auto; margin: 0; }
 [data-receipt-module] .cv-rcpt-closing { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
-@media (min-width: 721px) {
-  [data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (max-width: 720px) {
   [data-receipt-module] .cv-rcpt-hero, [data-receipt-module] .cv-rcpt-grid { grid-template-columns: minmax(0, 1fr); }
   [data-receipt-module] .cv-rcpt-step__drawer { padding-left: 0; }
@@ -353,7 +362,7 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-step { border-left: 3px solid var(--cv-color-border); padding-left: 0.625rem; }
 [data-receipt-module] .cv-rcpt-step--holder { border-left-color: var(--cv-color-info-fg); }
 [data-receipt-module] .cv-rcpt-step--other { border-left-color: var(--cv-color-caution-fg); }
-[data-receipt-module] .cv-rcpt-step--adjudicator { border-left-color: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-step--adjudicator { border-left-color: var(--cv-color-judged-fg); }
 [data-receipt-module] .cv-rcpt-step__text { display: grid; gap: 0; min-width: 0; }
 [data-receipt-module] .cv-rcpt-step__who { font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-proof__details { display: block; }
@@ -397,12 +406,19 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-proof__summary::after, [data-receipt-module] .cv-rcpt-more-row__summary::after, [data-receipt-module] .cv-rcpt-step > details > summary::after { content: "\203A"; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; transition: transform 0.15s; }
 [data-receipt-module] details[open] > summary::after { transform: rotate(90deg); }
 [data-receipt-module] .cv-rcpt-step__icon { font-size: 1.125rem; line-height: 1; }
-[data-receipt-module] .cv-rcpt-step--ruling { background: var(--cv-color-negative-bg); border-radius: var(--cv-radius); }
+[data-receipt-module] .cv-rcpt-step--ruling { background: var(--cv-color-judged-bg); border-radius: var(--cv-radius); }
 [data-receipt-module] .cv-rcpt-legend { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--cv-font-size-sm); }
 [data-receipt-module] .cv-rcpt-legend__item { display: inline-flex; gap: 0.375rem; align-items: center; }
 [data-receipt-module] .cv-rcpt-legend__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--cv-color-border); }
 [data-receipt-module] .cv-rcpt-legend__item--holder .cv-rcpt-legend__dot { background: var(--cv-color-info-fg); }
 [data-receipt-module] .cv-rcpt-legend__item--other .cv-rcpt-legend__dot { background: var(--cv-color-caution-fg); }
-[data-receipt-module] .cv-rcpt-legend__item--adjudicator .cv-rcpt-legend__dot { background: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-legend__item--adjudicator .cv-rcpt-legend__dot { background: var(--cv-color-judged-fg); }
 [data-receipt-module] .cv-rcpt-pill__also { font-weight: 600; }
+
+/* v3 look (#713 step 1): tokens only. The tile grid is two columns inside one hairline card, the Item tile spans its row, buttons are pills,
+   and the keyboard focus ring is the library's. No markup changes. */
+[data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] { gap: 0; border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius-card); overflow: hidden; background: var(--cv-color-surface); }
+[data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { background: transparent; border-radius: 0; box-shadow: inset -1px -1px 0 var(--cv-color-border); }
+[data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card[data-tile="item"] { grid-column: 1 / -1; }
+[data-receipt-module] a:focus-visible, [data-receipt-module] button:focus-visible, [data-receipt-module] summary:focus-visible { outline: none; box-shadow: var(--cv-focus-ring); border-radius: var(--cv-radius-chip); }
 </style></head><body class="cv-kit"><main class="cv-page"><div class="cv-kit" data-receipt-module="capsuleviewer.receipt.unilateral/v0"><div data-level="L0"><h2><span data-src="pack" data-key="page.title">Deal report</span></h2><p data-checked="true"><span class="cv-verification__outcome cv-pill cv-tone--caution" data-outcome="incomplete"><span data-src="field" data-ptr="checked:verification#/outcome" data-fmt="outcome">Incomplete</span></span> <span data-src="pack" data-key="verify.tested" data-when="checked:verification#">Checked by <span data-src="field" data-ptr="checked:verification#/verifier" data-fmt="text" data-ph="verifier">capsulectl verify --bundle</span>: <span data-src="list" data-sep=", " data-ph="checks"><span data-src="pack" data-key="verify.check_one" data-when="checked:verification#"><span data-src="field" data-ptr="checked:verification#/checks/0/name" data-fmt="text" data-ph="name">graph closure</span> (<span data-src="field" data-ptr="checked:verification#/checks/0/outcome" data-fmt="outcome_lower" data-ph="outcome">verified</span>)</span>, <span data-src="pack" data-key="verify.check_one" data-when="checked:verification#"><span data-src="field" data-ptr="checked:verification#/checks/1/name" data-fmt="text" data-ph="name">interval coverage</span> (<span data-src="field" data-ptr="checked:verification#/checks/1/outcome" data-fmt="outcome_lower" data-ph="outcome">not checked</span>)</span>, <span data-src="pack" data-key="verify.check_one" data-when="checked:verification#"><span data-src="field" data-ptr="checked:verification#/checks/2/name" data-fmt="text" data-ph="name">per record membership</span> (<span data-src="field" data-ptr="checked:verification#/checks/2/outcome" data-fmt="outcome_lower" data-ph="outcome">verified</span>)</span>, <span data-src="pack" data-key="verify.check_one" data-when="checked:verification#"><span data-src="field" data-ptr="checked:verification#/checks/3/name" data-fmt="text" data-ph="name">checkpoint</span> (<span data-src="field" data-ptr="checked:verification#/checks/3/outcome" data-fmt="outcome_lower" data-ph="outcome">verified</span>)</span>, <span data-src="pack" data-key="verify.check_one" data-when="checked:verification#"><span data-src="field" data-ptr="checked:verification#/checks/4/name" data-fmt="text" data-ph="name">producer signatures</span> (<span data-src="field" data-ptr="checked:verification#/checks/4/outcome" data-fmt="outcome_lower" data-ph="outcome">verified</span>)</span></span>. This page shows its answer; it did not re-check anything itself.</span></p><p class="cv-tone--caution" data-banner="private"><span class="cv-badge"><span data-src="pack" data-key="banner.private.label">PRIVATE</span></span> <span data-src="pack" data-key="banner.private.text">This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.</span></p><div data-headline="true"><p data-deal-type="true"><span data-src="pack" data-key="l0.deal_type">Deal</span>: <span data-src="pack" data-key="deal_type.service" data-ptr="record:b5effa6e1a7b77c93fa1d5082b0dcbf41a1e8fec441a0edaa2e569d435ff070b#/agent_input/body/deal_type">Service</span></p><div class="cv-metrics-wrap" data-cv="metric-grid"><dl class="cv-metrics"><div class="cv-metric"><dt class="cv-metric__label"><span data-src="pack" data-key="l0.item">Item</span></dt><dd class="cv-metric__value"><span data-src="field" data-ptr="record:b5effa6e1a7b77c93fa1d5082b0dcbf41a1e8fec441a0edaa2e569d435ff070b#/agent_input/body/terms/item" data-fmt="token">model-x</span></dd></div><div class="cv-metric"><dt class="cv-metric__label"><span data-src="pack" data-key="l0.state">Where it stands</span></dt><dd class="cv-metric__value"><span data-src="pack" data-key="state.closed" data-ptr="record:fcc5694755411afdc307e2d638e93cb2f84b59a358330fc71e7e5ef9d0c3f1b8#/agent_input/report/lifecycle/state">Closed</span></dd></div></dl></div></div><p data-sealed-text="scope"><span data-src="field" data-ptr="record:fcc5694755411afdc307e2d638e93cb2f84b59a358330fc71e7e5ef9d0c3f1b8#/agent_input/report/scope" data-fmt="token">This node's own record of the exchange.</span></p><p data-rung="witness"><span data-src="pack" data-key="rung.unwitnessed" data-when="checked:assurance#/witnesses">No outside time stamp: this copy carries no witness receipt.</span></p><p data-rung="countersign"><span data-src="pack" data-key="countersign.none">Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.</span></p><p data-rung="after-yes" data-after-yes="unplaced"><span data-src="pack" data-key="after_yes.unplaced">Each act came after <span data-src="pack" data-key="after_yes.who.own" data-ph="who">your</span> yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.</span></p><div class="cv-sides" data-receipt-case="none"><div class="cv-half cv-half--missing" data-half="missing" data-outcome="none"><p class="cv-half__label"><span data-src="pack" data-key="sides.missing.heading">Their side</span></p><p><span data-src="pack" data-key="sides.missing.none">No record. Nothing from their side is in this receipt.</span></p></div></div></div></div></main></body></html>

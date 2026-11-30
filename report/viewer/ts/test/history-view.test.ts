@@ -18,6 +18,7 @@ import {
   historyViewStyles,
   renderHistoryView,
 } from "../src/history-view.js";
+import { HISTORY_TOKENS_CSS } from "../src/history-view-tokens.generated.js";
 
 type Json = Record<string, unknown>;
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1208,14 +1209,22 @@ describe("the History view's refusal vectors", () => {
     });
 });
 
-describe("the stylesheet's dark palette (issue 310)", () => {
-  const dark =
-    /@media screen and \(prefers-color-scheme:dark\)\{(.*?)\}\.cvh-badge/su.exec(
-      historyViewStyles,
+describe("the stylesheet's dark palette (issue 310, tokens from #713)", () => {
+  // The palette is the generated kit token block (tokens/tokens.json): light on `.cv-history`, the dark values in one
+  // media block of their own; the hand-written rules only name tokens and set the page's own dark background once.
+  const tokens = (css: string): Record<string, string> =>
+    Object.fromEntries(
+      [...css.matchAll(/--cv-([a-z-]+):(#[0-9a-f]{6})/gu)].map((m) => [
+        m[1]!,
+        m[2]!,
+      ]),
+    );
+  const darkBlock =
+    /@media screen and \(prefers-color-scheme:dark\)\{\.cv-history\{([^}]*)\}\}/u.exec(
+      HISTORY_TOKENS_CSS,
     )?.[1];
-  const light = /\.cv-history\{([^}]*)\}/u.exec(historyViewStyles)?.[1] ?? "";
-  const hex = (css: string, name: string): string =>
-    new RegExp(`--cvh-${name}:(#[0-9a-f]{6})`, "u").exec(css)?.[1] ?? "";
+  const lightBlock =
+    /^\.cv-history\{([^}]*)\}/u.exec(HISTORY_TOKENS_CSS)?.[1] ?? "";
   const lum = (h: string): number => {
     const c = [1, 3, 5].map((i) => {
       const v = parseInt(h.slice(i, i + 2), 16) / 255;
@@ -1228,27 +1237,31 @@ describe("the stylesheet's dark palette (issue 310)", () => {
     return (hi! + 0.05) / (lo! + 0.05);
   };
 
-  it("has one dark block that sets its own background", () => {
-    expect(dark).toBeDefined();
-    const bg = /background:(#[0-9a-f]{6})/u.exec(dark ?? "")?.[1] ?? "";
-    expect(bg).not.toBe("");
-    for (const name of ["ink", "slate", "navy", "ok", "bad"]) {
-      expect(ratio(hex(dark ?? "", name), bg), name).toBeGreaterThanOrEqual(
-        4.5,
-      );
+  it("has one dark token block and one dark rule that sets the page's own background", () => {
+    expect(darkBlock).toBeDefined();
+    const dark = tokens(darkBlock ?? "");
+    const bg = dark["color-surface"]!;
+    for (const name of [
+      "color-text",
+      "color-text-muted",
+      "color-accent",
+      "color-positive-fg",
+      "color-negative-fg",
+    ]) {
+      expect(ratio(dark[name]!, bg), name).toBeGreaterThanOrEqual(4.5);
+      expect(
+        ratio(dark[name]!, dark["color-surface-sunken"]!),
+        `${name} on sunken`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
-    // the same text on the cream cards and callouts
-    const cream = hex(dark ?? "", "cream");
-    for (const name of ["ink", "slate", "navy"]) {
-      expect(ratio(hex(dark ?? "", name), cream), name).toBeGreaterThanOrEqual(
-        4.5,
-      );
-    }
+    const rule =
+      /@media screen and \(prefers-color-scheme:dark\)\{\.cv-history\{background:var\(--cv-color-surface\);color-scheme:dark\}\}/gu;
+    expect(historyViewStyles.match(rule)).toHaveLength(1);
   });
 
-  it("leaves the light palette as it was", () => {
-    expect(light).toContain("--cvh-ink:#1f2733");
-    expect(light).not.toContain("background");
+  it("leaves the light palette a token block with no background of its own", () => {
+    expect(lightBlock).toContain("--cv-color-text:#20272e");
+    expect(lightBlock).not.toContain("background");
   });
 });
 

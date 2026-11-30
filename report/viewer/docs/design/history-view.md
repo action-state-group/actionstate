@@ -753,7 +753,7 @@ history"; the closing line; the zone line.
   tier", "1,000 sat tier", "$10 tier", "100 msat tier") with the band in its tip, and is sent instead of the row's
   `money` string, never beside it.
 - **Deals**: rows that are `ruled_not_met` first and marked red, then those that
-  are `ruled_for_holder` (amber, not green: the deal still did not go as
+  are `ruled_for_holder` (the adjudicator violet, not green: the deal still did not go as
   agreed), then the rest, sample rows included, in the caller's order; a sample row is a row of the same list, marked "sample"
   and never counted. A row's own line is its `result` in the page's words (the row's
   `outcome` stays beneath it as the caller's plain words). `result` is this

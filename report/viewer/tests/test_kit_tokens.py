@@ -38,9 +38,9 @@ def test_shipped_stylesheet_is_exactly_what_the_source_regenerates():
     ("edit", "expected"),
     [
         # A token hex in the stylesheet disagrees with the source.
-        (lambda css: css.replace("--cv-color-text: #1b1f27;", "--cv-color-text: #1b1f28;"), "--cv-color-text: stylesheet '#1b1f28'"),
+        (lambda css: css.replace("--cv-color-text: #20272e;", "--cv-color-text: #20272f;"), "--cv-color-text: stylesheet '#20272f'"),
         # A token is missing from the stylesheet.
-        (lambda css: css.replace("  --cv-color-accent: #2445a8;\n", ""), "--cv-color-accent: missing from stylesheet"),
+        (lambda css: css.replace("  --cv-color-accent: #3d4954;\n", ""), "--cv-color-accent: missing from stylesheet"),
         # The stylesheet declares a token the source does not.
         (lambda css: css.replace(":root {\n", ":root {\n  --cv-color-extra: #000000;\n", 1), "--cv-color-extra: not in TOKENS"),
         # The generated block is gone altogether.
@@ -57,7 +57,7 @@ def test_drift_guard_fails_on_a_drifted_stylesheet(edit, expected):
 
 def test_drift_guard_fails_when_the_source_changes_and_the_css_is_not_regenerated(monkeypatch):
     css = kit_css()
-    monkeypatch.setitem(TOKENS, "color-negative-fg", "#a31d1e")
+    monkeypatch.setitem(TOKENS, "color-negative-fg", "#b23b27")
     with pytest.raises(TokenDriftError, match="--cv-color-negative-fg"):
         check_token_sync(css)
 
