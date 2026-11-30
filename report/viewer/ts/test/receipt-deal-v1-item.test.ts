@@ -94,6 +94,12 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     ).toBe("Quantity: 200 · Total: 60.00 USD");
     expect(without.querySelector("[data-tile='item']")).toBeNull();
     withOffer.querySelector("[data-tile='item']")?.remove();
+    // The agreement's opened step states the item and the price from the same offer (#691 item 5).
+    withOffer
+      .querySelectorAll("[data-sealed-words] .cv-rcpt-field")
+      .forEach((f) => {
+        if (/^(Item|Price)/u.test(f.textContent ?? "")) f.remove();
+      });
     expect(withOffer.innerHTML).toBe(without.innerHTML);
   });
 

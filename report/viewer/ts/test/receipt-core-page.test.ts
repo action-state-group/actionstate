@@ -161,7 +161,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       verifierReport: json("keep-copy.verify.json"),
       depth: "L2",
     });
-    expect(host.querySelectorAll(".cv-rcpt-proof li")).toHaveLength(8);
+    expect(host.querySelectorAll(".cv-rcpt-proof li")).toHaveLength(11);
     expect(host.querySelector("[data-cites-core]")).toBeNull();
     expect(host.querySelector('[data-rung="witness"]')).not.toBeNull();
   });

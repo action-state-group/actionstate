@@ -1,0 +1,474 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+/**
+ * The deal receipt follows Steven's v14 (ruled) and v11 (clean) mocks in content (capsule-viewer#689, #691): each trust row
+ * says its own line, the rows the mocks have are there, the adjudicator and the money are disclosed only from a sealed
+ * marker (never from a forum, a domain or a payment reference), and the third circle's label is one whole word.
+ */
+import { describe, expect, it } from "vitest";
+import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
+import {
+  ARD_RUN,
+  FIXTURES,
+  drawPage,
+} from "./helpers/receipt-deal-v1-pages.js";
+
+type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const core = RECEIPT_CORE as {
+  createModule(
+    kind: string,
+    env: object,
+  ): {
+    buildModel(context: unknown): Promise<Obj>;
+    render(model: unknown, host: object): void;
+  };
+};
+const run = (name: string) => {
+  const f = ARD_RUN.find((x) => x.name === `ard-run/${name}`);
+  if (f === undefined) throw new Error(`no fixture ${name}`);
+  return f;
+};
+const text = (e: Element | null): string =>
+  (e?.textContent ?? "").replace(/\s+/gu, " ").trim();
+
+/** A run fixture's model, edited by *edit*, drawn on the holder's own page. */
+async function edited(name: string, edit: (m: Obj) => void): Promise<Element> {
+  const bundle = run(name).bundle() as Obj;
+  const mod = core.createModule("deal", {
+    verification: () => ({
+      verifier: "test",
+      outcome: "verified",
+      checks: [],
+    }),
+    assurance: () => ({
+      bundle_digest: "ab".repeat(32),
+      witnesses: "withheld",
+      countersignatures: [],
+      report_checked: "pass",
+    }),
+  });
+  const m = await mod.buildModel({
+    bundle,
+    records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+    resolvedDisclosures: new Map(),
+    root: null,
+    completeness: { memberships: {} },
+  });
+  edit(m);
+  const host = {
+    L0: document.createElement("div"),
+    L1: document.createElement("div"),
+    L2: document.createElement("div"),
+    depth: "L2",
+  };
+  mod.render(m, host);
+  const both = document.createElement("div");
+  both.append(host.L0, host.L2);
+  return both;
+}
+const rowOf = (root: ParentNode, key: string) =>
+  root.querySelector(`[data-trust-row="${key}"]`);
+
+describe("the ruled receipt follows v14 in content", () => {
+  it("every trust row that passed or was reported says its own line, not its state again", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const rows = [...root.querySelectorAll("[data-trust-row]")];
+    const withLine = rows.filter((r) => r.querySelector("[data-row-detail]"));
+    expect(withLine.map((r) => r.getAttribute("data-trust-row"))).toEqual([
+      "checkpoint",
+      "words_sealed",
+      "producer_signatures",
+      "interval_coverage",
+      "graph_closure",
+      "per_record_membership",
+    ]);
+    expect(text(rowOf(root, "checkpoint"))).toContain(
+      "All 5 of your records match their seals",
+    );
+    expect(text(rowOf(root, "interval_coverage"))).toContain(
+      "5 records, none missing between the first and the last",
+    );
+    expect(text(rowOf(root, "producer_signatures"))).toContain(
+      "Doesn't prove: who owns a key",
+    );
+    // A row opens to more than its own state word.
+    const more = text(
+      rowOf(root, "checkpoint")!.querySelector(".cv-rcpt-proof__more"),
+    );
+    expect(more).toContain("Each record's fingerprint was recomputed");
+    expect(more).toContain("agent-action-capsule verify capsule.json");
+  });
+
+  it("has the rows the mocks have: words sealed, History, who owns each key, Challenge, Show this deal, Every sealed record", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    expect(text(rowOf(root, "words_sealed"))).toContain(
+      "The words you see are the words sealed",
+    );
+    expect(text(rowOf(root, "graph_closure"))).toContain(
+      "Records it points to are here",
+    );
+    expect(text(rowOf(root, "history"))).toContain("History");
+    expect(rowOf(root, "history")!.getAttribute("data-check-state")).toBe(
+      "not_checked",
+    );
+    expect(text(rowOf(root, "key_owner"))).toContain("Who owns each key");
+    const challenge = root.querySelector('[data-surface="challenge"]');
+    expect(text(challenge)).toContain("Challenge the ruling");
+    expect(text(challenge)).toMatch(
+      /capsulectl deal dispute --deal deal-dde508ffeb3774bf --challenge 78cfc3d1b660d07648979282768abf5a19525d6fc45558792754822d03faca75 --grounds grounds\.txt/u,
+    );
+    expect(text(challenge)).toContain(
+      "Send the grounds to the adjudicator yourself",
+    );
+    expect(text(root.querySelector('[data-surface="share"]'))).toContain(
+      "Send Kestrel Print a copy",
+    );
+    const every = root.querySelector('[data-surface="every-record"]')!;
+    expect(text(every)).toContain("Every sealed record");
+    expect(text(every)).toContain("7 records · 3 books · fingerprints");
+    // One inventory: the technical section no longer repeats the table.
+    expect(root.querySelectorAll("[data-inventory-record]").length).toBe(7);
+  });
+
+  it("the headline of a ruling against a side is its own class (red in the page's styles)", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    expect(root.querySelector("h2.cv-rcpt-headline--against")).not.toBeNull();
+  });
+
+  it("the third circle's label is one whole word", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const labels = [...root.querySelectorAll(".cv-rcpt-circle__label")].map(
+      (e) => e.textContent,
+    );
+    expect(labels).toContain("Countersigned");
+    expect(
+      root.querySelectorAll(".cv-rcpt-circle__name .cv-rcpt-circle__i").length,
+    ).toBe(3);
+  });
+});
+
+describe("the adjudicator and the money are disclosed only from a sealed marker (#691)", () => {
+  it("the run's own copy carries no marker: no test money, no adjudicator line, no About row", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    expect(text(root)).not.toMatch(
+      /test money|isn't independent|simulated payment rail/iu,
+    );
+    expect(root.querySelector('[data-surface="about"]')).toBeNull();
+    // The forum names the demo, and that is not a marker.
+    expect(root.querySelector('[data-disclosure="adjudicator"]')).toBeNull();
+  });
+
+  const mark = (m: Obj) => {
+    for (const s of m.sealed_steps) if (s.leg !== null) s.rail = "simulated";
+    for (const r of m.rows)
+      if (r.ruling !== null) r.ruling.independence = "shared_operator";
+  };
+
+  it("with the rail on the settle record and the verifier's finding on the ruling, both lines show", async () => {
+    const root = await edited("kestrel-ruled", mark);
+    expect(text(root.querySelector('[data-tile="amount"]'))).toContain(
+      "test money",
+    );
+    expect(text(root.querySelector('[data-disclosure="adjudicator"]'))).toBe(
+      "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.",
+    );
+    const about = text(root.querySelector('[data-surface="about"]'));
+    expect(about).toContain("About the adjudicator and the money");
+    expect(about).toContain("Run by the operator");
+    expect(about).toContain("simulated payment rail");
+    // The word "independent" is only ever said negatively (Sherlock2's condition on evidencebook#1186).
+    expect(text(root)).not.toMatch(
+      /\bis independent\b|\bindependent adjudicator\b/u,
+    );
+  });
+
+  it("each marker draws only its own line", async () => {
+    const rail = await edited("kestrel-ruled", (m) => {
+      for (const s of m.sealed_steps) if (s.leg !== null) s.rail = "simulated";
+    });
+    expect(text(rail.querySelector('[data-tile="amount"]'))).toContain(
+      "test money",
+    );
+    expect(rail.querySelector('[data-disclosure="adjudicator"]')).toBeNull();
+    expect(text(rail.querySelector('[data-surface="about"]'))).not.toContain(
+      "Run by the operator",
+    );
+    const finding = await edited("kestrel-ruled", (m) => {
+      for (const r of m.rows)
+        if (r.ruling !== null) r.ruling.independence = "shared_operator";
+    });
+    expect(text(finding.querySelector('[data-tile="amount"]'))).not.toContain(
+      "test money",
+    );
+    expect(
+      finding.querySelector('[data-disclosure="adjudicator"]'),
+    ).not.toBeNull();
+  });
+
+  it("another rail is not test money, and a leg with no rail says nothing", async () => {
+    const other = await edited("kestrel-ruled", (m) => {
+      for (const s of m.sealed_steps) if (s.leg !== null) s.rail = "lightning";
+    });
+    expect(text(other)).not.toMatch(/test money/u);
+  });
+
+  it("a copy that failed draws neither line", async () => {
+    const root = await edited("kestrel-ruled", (m) => {
+      mark(m);
+      m.counterparty_half = "failed";
+    });
+    expect(root.querySelector('[data-disclosure="adjudicator"]')).toBeNull();
+    expect(root.querySelector('[data-surface="about"]')).toBeNull();
+    expect(text(root)).not.toMatch(/test money/u);
+  });
+});
+
+describe("the commands the rows give are safe to paste, and the challenge is for a ruling still open", () => {
+  it("an id from the copy is one shell argument: a command substitution in it does not run", async () => {
+    const root = await edited("kestrel-ruled", (m) => {
+      m.deal_id = "deal-x$(touch pwned)";
+    });
+    const cmd = text(
+      root.querySelector('[data-surface="share"] [data-command]'),
+    );
+    expect(cmd).toContain("--deal 'deal-x$(touch pwned)'");
+    expect(
+      text(root.querySelector('[data-surface="challenge"] [data-command]')),
+    ).toContain("--deal 'deal-x$(touch pwned)'");
+  });
+
+  it("an ended first ruling does not hide a later one whose window is open", async () => {
+    const root = await edited("kestrel-ruled", (m) => {
+      const ended = { ...m.rows.find((r: Obj) => r.status === "ruled") };
+      ended.id = "earlier";
+      ended.window_end = "2026-11-01T00:00:00Z";
+      ended.ruling = { ...ended.ruling, record: "ee".repeat(32) };
+      m.rows = [ended, ...m.rows];
+    });
+    const cmd = text(
+      root.querySelector('[data-surface="challenge"] [data-command]'),
+    );
+    expect(cmd).toContain("--challenge 78cfc3d1");
+    expect(cmd).not.toContain("eeeeeeee");
+  });
+
+  it("no ruling still open: no Challenge row", async () => {
+    const root = await edited("kestrel-ruled", (m) => {
+      for (const r of m.rows) r.window_end = "2026-11-01T00:00:00Z";
+    });
+    expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
+  });
+});
+
+describe("an opened step shows what v14 and v11 show (#691 item 5)", () => {
+  it("every step of the ruled copy has its sealed-words box and its record line, the agreement both halves", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const steps = [...root.querySelectorAll("li.cv-rcpt-step")];
+    expect(steps).toHaveLength(7);
+    for (const s of steps) {
+      expect(
+        s.querySelector("[data-sealed-words]"),
+        `step ${s.getAttribute("data-step")}`,
+      ).not.toBeNull();
+      expect(text(s.querySelector("[data-step-record-line]"))).toMatch(
+        /^Record ?[0-9a-f]{8}…[0-9a-f]{4} · .+, entry \d+ · full words in this copy$/u,
+      );
+      expect(s.querySelector("[data-step-explain]")).not.toBeNull();
+    }
+    expect(root.querySelectorAll("[data-sealed-words]")).toHaveLength(7);
+    const agree = text(steps[0]!);
+    expect(agree).toContain("Each side sealed the agreement in its own book.");
+    expect(agree).toContain("Same offer and same terms");
+    expect(agree).toContain("Each names the other's key");
+    const shipped = text(steps[2]!.querySelector("[data-sealed-words]"));
+    expect(shipped).toContain("Observed");
+    expect(shipped).toContain("150 of 200");
+    expect(shipped).toContain("not met");
+  });
+
+  it("one side's agreement does not say both sealed it, and the half checks say their state to a screen reader", async () => {
+    const without = await edited("kestrel-ruled", (m) => {
+      m.counterparty_half = "not_checked";
+    });
+    const one = text(without.querySelector('li.cv-rcpt-step[data-step="1"]'));
+    expect(one).toContain(
+      "A sealed agreement, in the book of the side that made it.",
+    );
+    expect(one).not.toContain("Each side sealed");
+    expect(one).not.toContain("Same offer and same terms");
+    const failed = await edited("kestrel-ruled", (m) => {
+      m.counterparty_half = "failed";
+    });
+    const check = failed.querySelector(
+      'li.cv-rcpt-step[data-step="1"] .cv-rcpt-halfcheck',
+    );
+    expect(check?.getAttribute("data-check-state")).toBe("failed");
+    expect(text(check)).toContain("✗ failed");
+    const reported = await edited("kestrel-ruled", (m) => {
+      m.counterparty_half = "verified";
+    });
+    expect(
+      text(
+        reported.querySelector(
+          'li.cv-rcpt-step[data-step="1"] .cv-rcpt-halfcheck',
+        ),
+      ),
+    ).toContain("reported, not checked here");
+  });
+});
+
+describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", () => {
+  it("every row opens to words of its own, the not-checked ones included", async () => {
+    for (const name of ["kestrel-ruled", "alder-clean", "kestrel-paid-short"]) {
+      const root = await drawPage(run(name), null);
+      for (const row of root.querySelectorAll("[data-trust-row]")) {
+        const more = text(row.querySelector(".cv-rcpt-proof__more"));
+        const state = text(row.querySelector(".cv-rcpt-sr"));
+        expect(
+          more.length,
+          `${name} ${row.getAttribute("data-trust-row")}`,
+        ).toBeGreaterThan(0);
+        // More than its own state word again.
+        expect(more).not.toBe(text(row.querySelector(".cv-rcpt-proof__note")));
+        expect(
+          more,
+          `${name} ${row.getAttribute("data-trust-row")}`,
+        ).not.toMatch(
+          /^(✓ passed|◐ reported, not checked here|○ not checked here)$/u,
+        );
+        expect(state.length).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("the rows that held come first and the not-checked ones last, all inside the trust card", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const states = [...root.querySelectorAll("[data-trust-row]")].map((r) =>
+      r.getAttribute("data-check-state"),
+    );
+    const firstNot = states.indexOf("not_checked");
+    expect(firstNot).toBeGreaterThan(0);
+    expect(states.slice(firstNot).every((s) => s === "not_checked")).toBe(true);
+    const card = root.querySelector('[data-surface="trust"]')!;
+    for (const surface of ["challenge", "share", "every-record"]) {
+      expect(
+        card.querySelector(`[data-surface="${surface}"]`),
+        surface,
+      ).not.toBeNull();
+    }
+  });
+
+  it("one chip for what held and what was reported, one line under the chips", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(3);
+    expect(text(root.querySelector(".cv-rcpt-pill--passed"))).toMatch(
+      /^✓ \d+ passed ◐ \d+ reported, not checked here$/u,
+    );
+    const lede = root.querySelector(".cv-rcpt-lede");
+    expect(lede?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("the clean copy says Problems until and has Raise a problem with a real command", async () => {
+    const root = await drawPage(run("alder-clean"), null);
+    expect(
+      text(root.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
+    ).toBe("Problems until");
+    const row = root.querySelector('[data-surface="problem"]');
+    expect(text(row)).toContain("Raise a problem");
+    expect(text(row?.querySelector("[data-command]") ?? null)).toMatch(
+      /^capsulectl deal dispute --deal deal-[0-9a-f]{16} --row \S+$/u,
+    );
+    expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
+    // A ruled copy keeps Challenge the ruling and the tile's word.
+    const ruled = await drawPage(run("kestrel-ruled"), null);
+    expect(
+      text(ruled.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
+    ).toBe("Challenge until");
+    expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
+  });
+
+  it("steps carry an icon, the legend names each book, and the ruling's step is tinted", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const icons = [...root.querySelectorAll(".cv-rcpt-step__icon")].map(
+      (e) => e.textContent,
+    );
+    expect(icons).toHaveLength(7);
+    expect(new Set(icons).size).toBeGreaterThan(3);
+    expect(root.querySelectorAll("[data-legend]")).toHaveLength(3);
+    expect(root.querySelectorAll(".cv-rcpt-step--ruling")).toHaveLength(1);
+  });
+
+  it("the opened steps say no raw token: no forum, no lowercase amount, each Due names its term", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const boxes = text(root.querySelector(".cv-rcpt-steps"));
+    expect(boxes).not.toContain("external:ard-demo");
+    expect(boxes).not.toMatch(/\bamount\b/u);
+    const dues = [...root.querySelectorAll("[data-sealed-words] dt")]
+      .map((e) => text(e))
+      .filter((t) => t.startsWith("Due"));
+    expect(dues.length).toBe(2);
+    expect(new Set(dues).size).toBe(2);
+  });
+
+  it("the share row names who gets the copy, and the statement lines say whose they are", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    expect(
+      text(root.querySelector('[data-surface="share"] summary')),
+    ).toContain("Send Kestrel Print a copy");
+    const lines = [...root.querySelectorAll("[data-step-explain]")].map((e) =>
+      text(e),
+    );
+    expect(lines).toContain("Your own sealed statement.");
+    expect(lines).toContain("The other side's own sealed statement.");
+  });
+});
+
+describe("round 5: countersignature wording by state, rows with no verifier answer, circle order", () => {
+  const fixture = (name: string) => {
+    const f = FIXTURES.find((x) => x.name === name);
+    if (f === undefined) throw new Error(`no fixture ${name}`);
+    return f;
+  };
+  it("a copy with no countersignature says it has none", async () => {
+    const none = await drawPage(run("kestrel-ruled"), null);
+    expect(
+      text(
+        none.querySelector(
+          '[data-trust-row="countersigned"] .cv-rcpt-proof__more',
+        ),
+      ),
+    ).toContain("This copy has none");
+  });
+  it("the three circles keep their order whatever their states", async () => {
+    for (const name of [
+      "countersigned/same-checkpoint",
+      "countersigned/later-checkpoint",
+    ]) {
+      const root = await drawPage(fixture(name), null);
+      expect(
+        [...root.querySelectorAll("[data-badge-name]")].map((e) =>
+          e.getAttribute("data-badge-name"),
+        ),
+      ).toEqual(["signed", "witnessed", "countersigned"]);
+    }
+  });
+  it("a check the verifier gave no answer for opens to why, not to its state", async () => {
+    const root = await edited("kestrel-ruled", (m) => {
+      m.checks = null;
+    });
+    for (const key of [
+      "checkpoint",
+      "producer_signatures",
+      "interval_coverage",
+      "graph_closure",
+      "per_record_membership",
+    ]) {
+      const more = text(
+        root.querySelector(`[data-trust-row="${key}"] .cv-rcpt-proof__more`),
+      );
+      expect(more, key).toContain(
+        "The verifier gave this page no answer for this check",
+      );
+    }
+  });
+});

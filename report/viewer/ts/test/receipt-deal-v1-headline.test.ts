@@ -421,7 +421,10 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     const pills = [...root.querySelectorAll(".cv-rcpt-pill")].map((p) =>
       text(p),
     );
-    expect(pills[0]).toMatch(/^✓ \d+ passed$/u);
+    // What held and what was only reported share one chip (v14 has three chips; #691).
+    expect(pills[0]).toMatch(
+      /^✓ \d+ passed( ◐ \d+ reported, not checked here)?$/u,
+    );
     expect(pills).toContain("✗ 0 failed");
     expect(root.querySelector(".cv-rcpt-pill--zero")).not.toBeNull();
     // The line says which is which and does not say the page re-checked nothing.

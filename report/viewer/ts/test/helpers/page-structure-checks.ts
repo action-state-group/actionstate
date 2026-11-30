@@ -259,7 +259,13 @@ export function readSnapshot(
     })),
     text: visible,
     closing,
-    pageRan: names("page"),
+    // The core's list, and a row that declares the page ran it itself (the words sealed: the page opens every shown value).
+    pageRan: [
+      ...names("page"),
+      ...q<HTMLElement>("[data-trust-row][data-page-ran]").map(
+        (e) => e.dataset.trustRow ?? "",
+      ),
+    ],
     verifierRan: q<HTMLElement>('ul[data-checks="capsulectl"] > li').map(
       (li) => ({
         id: (li.dataset.check ?? "").replace(/^capsulectl-/u, ""),

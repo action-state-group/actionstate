@@ -187,6 +187,9 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
       const parent = n.parentElement;
       if (parent === null || parent.closest("style,script,noscript") !== null)
         continue;
+      // A command a row of the trust list or of the rows after it gives (v14/v11 mocks, #691) is that row's own, drawn
+      // closed: it is not first-screen text.
+      if (parent.closest("[data-command]") !== null) continue;
       if (b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING) {
         const t = (n.textContent ?? "").trim();
         if (t !== "") out.push(t);

@@ -177,21 +177,20 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
       ).map((f) => f.textContent ?? "");
     expect(fields(RULING)).toEqual(
       expect.arrayContaining([
-        "Recorded inthe adjudicator's book",
         "TermDelivery",
         "Rulednot met",
         "Againstseller",
         "Finalyes",
-        "Forumexternal:ard-demo",
       ]),
     );
-    expect(fields(DISPUTE)).toEqual(
-      expect.arrayContaining([
-        "Recorded inyour book",
-        "TermDelivery",
-        "Forumexternal:ard-demo",
-      ]),
-    );
+    expect(fields(DISPUTE)).toEqual(expect.arrayContaining(["TermDelivery"]));
+    // Where each record sits is the record line under the box (#691).
+    const line = (record: string): string =>
+      root.querySelector(
+        `[data-step-record="${record}"] [data-step-record-line]`,
+      )?.textContent ?? "";
+    expect(line(RULING)).toContain("the adjudicator's book");
+    expect(line(DISPUTE)).toContain("your book");
   });
 
   // #491 (PRD C16, no bare "-"): a dispute's `statements` are references to
@@ -684,9 +683,15 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       const m = await mod.buildModel(context(b));
       const out = ["L0", "L1", "L2"].map(() => document.createElement("div"));
       mod.render(m, { L0: out[0]!, L1: out[1]!, L2: out[2]!, depth: "L2" });
-      out.forEach((el) =>
-        el.querySelectorAll("[data-tile='item']").forEach((n) => n.remove()),
-      );
+      out.forEach((el) => {
+        el.querySelectorAll("[data-tile='item']").forEach((n) => n.remove());
+        // The agreement's opened step states the item and the price from the same offer (#691).
+        el.querySelectorAll("[data-sealed-words] .cv-rcpt-field").forEach(
+          (f) => {
+            if (/^(Item|Price)/u.test(f.textContent ?? "")) f.remove();
+          },
+        );
+      });
       return out.map((el) => el.innerHTML).join("\n");
     };
     for (const audience of ["keep", "counterparty"]) {

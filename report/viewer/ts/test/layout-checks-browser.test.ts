@@ -390,6 +390,9 @@ export const KNOWN: Record<string, string> = {
   // is laid out; the cut is the report's own paging, not the trust section.
   "C outcome report (50 conversations)|393|V4-screens:open":
     "#556 step 6 (C report)",
+  // #691 item 5: opening every step of the ruled deal shows each step's sealed-words box and record line, as v14 does; the ruled
+  // dispute's open page runs a little over 15 phone screens (15.3 measured).
+  "R1 ruled dispute|393|V4-screens:open": "#691 item 5",
   "H card-yours-sample|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H History)",
   "H card-yours-sample|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":

@@ -35,8 +35,8 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.witness.open": "Witness time stamp: not checked here: this copy carries no witness time-stamp",
   "deal.proof.witness.not_checked": "Witness time stamp: not checked here",
   "deal.proof.witness.failed": "Witness time stamp: didn't verify",
-  "deal.proof.witness.note": "No History card of yours is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If you have one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
-  "deal.proof.witness.note.report": "No History card from the holder is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the holder has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
+  "deal.proof.witness.note": "No History card of yours is attached to this copy, so no witness time stamp from one is shown.",
+  "deal.proof.witness.note.report": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown.",
   "deal.proof.status.pass": "passed",
   "deal.proof.status.fail": "failed",
   "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy",
@@ -73,6 +73,6 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”.",
   "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
   "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
-  "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the buyer has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.",
-  "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. If the seller has one, its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp."
+  "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown.",
+  "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy, so no witness time stamp from one is shown."
 };

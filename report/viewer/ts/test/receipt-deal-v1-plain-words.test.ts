@@ -67,9 +67,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       );
       if (/History card/.test(text)) {
         seen += 1;
-        // #639: it says plainly that none is attached and what a History card and its checkpoint are.
+        // It says plainly that none is attached (one sentence, #699).
         expect(text, fixture.name).toMatch(
-          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy\. A History card is a signed summary that a person or business makes of its own past deals and how they ended\./,
+          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy, so no witness time stamp from one is shown\./,
         );
         expect(text, fixture.name).not.toContain("does not link to");
       }
@@ -138,29 +138,17 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
-    // #639 (Sherlock's text): each form says none is attached, what a History card is, and whose
-    // card's checkpoint may hold the witness time stamp, with the checkpoint glossed.
-    const gloss =
-      " is attached to this copy. A History card is a signed summary that a person or business makes of its own past deals and how they ended. ";
-    const tail =
-      " its checkpoint (a signed summary of the log its deals are kept in) may hold a witness's time stamp.";
-    expect(e["deal.proof.witness.note"]).toBe(
-      "No History card of yours" + gloss + "If you have one," + tail,
-    );
-    expect(e["deal.proof.witness.note.report"]).toBe(
-      "No History card from the holder" +
-        gloss +
-        "If the holder has one," +
-        tail,
-    );
+    // #639 gave the long gloss of a History card; Sherlock2 cut it to one sentence (#699, 2026-11-30): each form says only that none is attached,
+    // so no witness time stamp from one is shown.
+    const cut = (who: string): string =>
+      `No History card ${who} is attached to this copy, so no witness time stamp from one is shown.`;
+    expect(e["deal.proof.witness.note"]).toBe(cut("of yours"));
+    expect(e["deal.proof.witness.note.report"]).toBe(cut("from the holder"));
     expect(e["deal.proof.witness.note.adjudicator.buyer"]).toBe(
-      "No History card from the buyer" + gloss + "If the buyer has one," + tail,
+      cut("from the buyer"),
     );
     expect(e["deal.proof.witness.note.adjudicator.seller"]).toBe(
-      "No History card from the seller" +
-        gloss +
-        "If the seller has one," +
-        tail,
+      cut("from the seller"),
     );
   });
 });
