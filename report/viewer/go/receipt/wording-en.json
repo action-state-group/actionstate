@@ -928,6 +928,8 @@
     "deal.asof.shared": "This copy as of {at}",
     "deal.asof.newer": "A newer copy may show more.",
     "deal.party.line.keep.buyer": "Seller: not named in this copy",
+    "deal.party.line.keep.buyer.named": "Seller: {name} (as you recorded it)",
+    "deal.party.line.keep.buyer.named_domain": "Seller: {name} ({domain}), as you recorded them",
     "deal.party.line.keep.seller": "Buyer: not named in this copy",
     "deal.party.line.keep.other": "The other side: not named in this copy",
     "deal.party.line.shared": "Names are left out of this copy.",

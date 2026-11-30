@@ -967,6 +967,128 @@ describe("#461: the item from the holder's sealed offer, in the module", () => {
   });
 });
 
+// #461 item 1, the seller's name (evidencebook#1031, #1174): a buyer's own keep copy carries book.opening, the opening
+// intent record and the seller's openings {nonce, text}. The page names the seller only once it has checked the intent
+// against the digest the sealed agreement cites and each opening against the commitment the intent seals. The copy is
+// the offer fixture with the agreement re-sealed to cite the intent (its hash chain redone, as for the offer above);
+// the commitments are computed here, the shape is the one evidencebook's vectors (keep-copy-opening) carry.
+describe("#461: the seller's name from the keep copy's opening", () => {
+  const KEEP = JSON.parse(readFileSync(join(DATA, "offer", "keep-copy.bundle.json"), "utf8"));
+  const NONCE_N = "1".repeat(64), NONCE_D = "2".repeat(64);
+  const party = (host) => q(host.L0, '[data-surface="party"]').textContent;
+  // A keep copy whose agreement cites the intent built by *editIntent*, carrying *opening* (built from the intent).
+  async function copy({ domain = false, name = "Alder Goods", editIntent = () => {}, editOpening = () => {}, cite = true } = {}) {
+    const { lib } = await draw(structuredClone(KEEP));
+    const digest = lib.api.recordDigest;
+    const commit = (nonce, text) => digest({ nonce, text });
+    const key = KEEP.extensions["x-deal-v1"].book.agreement.payload.body.counterparty_key;
+    const seller = { key, name_commitment: commit(NONCE_N, name) };
+    if (domain) seller.domain_commitment = commit(NONCE_D, "alder.example");
+    const intent = {
+      "x-deal-v1": { profile: "x-deal-v1", canonicalization: "jcs", record_type: "intent", at: "2026-11-01T09:00:00Z" },
+      body: { verbatim_commitment: "5".repeat(64), party_role: "buyer", max_total_minor: 6000, allowed: ["pay"], seller },
+    };
+    editIntent(intent);
+    const opening = { intent, seller: { name: { nonce: NONCE_N, text: name } } };
+    if (domain) opening.seller.domain = { nonce: NONCE_D, text: "alder.example" };
+    editOpening(opening);
+    const b = structuredClone(KEEP);
+    const book = b.extensions["x-deal-v1"].book;
+    const pair = book.agreement;
+    if (cite) pair.payload.body.intent = { digest: digest(intent), digest_alg: "SHA-256", type: "deal-record" };
+    pair.header.payload_commitments = [digest(pair.payload)];
+    const record = b.records.find((r) => r.capsule_id === pair.record.capsule_id);
+    record.model_attestation.compute_attestation.agent_input_digest = digest(pair.header);
+    pair.record = record;
+    book.opening = opening;
+    return b;
+  }
+
+  it("names the seller above the fold when the opening recomputes to the sealed commitment", async () => {
+    const { host, model } = await draw(await copy());
+    expect(model.seller.name.value).toBe("Alder Goods");
+    expect(party(host)).toBe("Seller: Alder Goods (as you recorded it)");
+    expect(q(host.L0, '[data-surface="party"] [data-src="field"]').getAttribute("data-ptr")).toBe("checked:seller_opening#/name");
+  });
+
+  it("says the domain too when the intent seals one and its opening recomputes", async () => {
+    const { host } = await draw(await copy({ domain: true }));
+    expect(party(host)).toBe("Seller: Alder Goods (alder.example), as you recorded them");
+  });
+
+  it("leaves a domain out when its opening does not recompute, and keeps the name", async () => {
+    const { host } = await draw(await copy({ domain: true, editOpening: (o) => { o.seller.domain.text = "other.example"; } }));
+    expect(party(host)).toBe("Seller: Alder Goods (as you recorded it)");
+  });
+
+  it("a copy with no opening says the seller is not named, and fills nothing in", async () => {
+    const { host, model } = await draw(structuredClone(KEEP));
+    expect(model.seller).toBeNull();
+    expect(party(host)).toBe("Seller: not named in this copy");
+  });
+
+  it("draws no name when the opening fails any check: wrong text, bad nonce, an intent the agreement does not cite, an empty name, no commitment", async () => {
+    for (const bad of [
+      await copy({ editOpening: (o) => { o.seller.name.text = "Someone Else"; } }),
+      await copy({ editOpening: (o) => { o.seller.name.nonce = "not hex"; } }),
+      await copy({ cite: false }),
+      await copy({ name: "   " }),
+      await copy({ editOpening: (o) => { delete o.seller.name; } }),
+    ]) {
+      const { host, model } = await draw(bad);
+      expect(model.seller).toBeNull();
+      expect(party(host)).toBe("Seller: not named in this copy");
+    }
+    // An intent edited after the agreement cited it no longer has the cited digest.
+    const edited = await copy();
+    edited.extensions["x-deal-v1"].book.opening.intent.body.max_total_minor = 1;
+    expect((await draw(edited)).model.seller).toBeNull();
+  });
+
+  it("an opening that is no object is no opening: the copy still draws, saying the seller is not named", async () => {
+    for (const value of [null, [], "text", 7]) {
+      const b = await copy();
+      b.extensions["x-deal-v1"].book.opening = value;
+      const { host, model } = await draw(b);
+      expect(model.seller).toBeNull();
+      expect(party(host)).toBe("Seller: not named in this copy");
+    }
+  });
+
+  it("the intent must be the one the holder's own agreement cites, not another agreement's in the steps", async () => {
+    const { lib } = await draw(structuredClone(KEEP));
+    const digest = lib.api.recordDigest;
+    const intent = { body: { seller: { name_commitment: digest({ nonce: NONCE_N, text: "Other seller" }) } } };
+    const book = { opening: { intent, seller: { name: { nonce: NONCE_N, text: "Other seller" } } } };
+    const step = (record, intentRef) => ({ record, kind: { value: "agree" }, intent_ref: intentRef });
+    // Only another agreement cites the intent: the holder's own (own-id) names none, so no name.
+    expect(lib.api.sellerOf([step("own-id", null), step("other-id", digest(intent))], book, "own-id")).toBeNull();
+    expect(lib.api.sellerOf([step("own-id", digest(intent))], book, "own-id").name.value).toBe("Other seller");
+  });
+
+  it("a domain opening the intent has no commitment for is not drawn", async () => {
+    const { host } = await draw(await copy({ editOpening: (o) => { o.seller.domain = { nonce: NONCE_D, text: "alder.example" }; } }));
+    expect(party(host)).toBe("Seller: Alder Goods (as you recorded it)");
+  });
+
+  it("on the holder's own page only: a shared copy or a carried copy names no seller", async () => {
+    const shared = await copy();
+    const x = shared.extensions["x-deal-report/v0"];
+    x.agent_input = { ...x.agent_input, audience: "counterparty" };
+    const s = await draw(shared);
+    expect(s.host.L0.textContent).not.toContain("Alder Goods");
+    for (const carrier of ["report", "page"]) {
+      const { host } = await draw(await copy(), { carrier });
+      expect(host.L0.textContent).not.toContain("Alder Goods");
+    }
+  });
+
+  it("a seller's own keep copy never says the buyer's name, whatever its book carries", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    expect(party(host)).toBe("Buyer: not named in this copy");
+  });
+});
+
 // capsule-viewer#448 and #556 step 2: the one layer order (docs/design/dealing-order.md) and the R1 template's
 // anatomy (docs/design/receipt-presentation.md). The pack ts/src/wording/dealing.en.json holds the shared words; the
 // script has them compiled in (go generate), so these tests read the pack and hold the page to it.

@@ -1876,7 +1876,7 @@
   // not check who signed a record or the logs (the check capsulectl runs does that, and a v1 receipt is drawn only on
   // capsulectl's answer, #405), so the side shown is the report's own. It picks no leg and derives no verdict from
   // one: `check` stays the only verdict.
-  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "records", "received"];
+  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received"];
   function bookPair(pair) {
     if (!isMap(pair) || !isMap(get(pair, "record"))) throw new Unavailable("a book pair of the x-deal-v1 extension is not a Capsule pair");
     return pair;
@@ -1902,6 +1902,10 @@
       agreement: get(book, "agreement"),
       relied: bookPairs(get(book, "relied_on"), "relied_on"),
       offer: own(book, "offer") ? bookPair(get(book, "offer")) : null,
+      // The buyer's opening intent and the seller's name openings (evidencebook#1174): present only on a buyer's
+      // stand-alone keep copy. Read by sellerOf, which draws a name only once this page has checked it; a member that is
+      // not an object is no opening, so the page says the seller is not named instead of refusing the copy.
+      opening: own(book, "opening") && isMap(get(book, "opening")) ? get(book, "opening") : null,
       records: own(book, "records") ? bookPairs(get(book, "records"), "records") : null,
       received: null,
     };
@@ -2042,6 +2046,7 @@
       return keep || r === null ? r : { value: timeless(r.value), src: r.src };
     });
     var offer = holderOffer(steps, book, v.assurance.deal_offer);
+    var seller = sellerOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
     return {
       deal_id: or(str(get(content, "deal_id")), ""),
       audience: cut,
@@ -2079,6 +2084,9 @@
       // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
       // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
       offer_carried: book.offer !== null,
+      // The seller's name as the buyer sealed it, drawn only on a keep copy that carries its opening and only once
+      // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
+      seller: seller,
       checks: or(v.assurance.checks, null),
       verify_command: or(str(v.assurance.verify_command), null),
       verdict: or(str(v.assurance.verdict), null),
@@ -2169,6 +2177,36 @@
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
+    };
+  }
+  // The seller's name (and domain) a buyer's keep copy carries (evidencebook#1174, PROFILE section 5): book.opening is
+  // the buyer's opening intent record and the seller's openings {nonce, text}. Each is drawn only when this page
+  // checked it: the intent's JCS-SHA-256 is the intent digest the copy's sealed agreement cites, and each opening
+  // recomputes (sha256-jcs-nonce256) to the commitment that intent seals. Anything short of that, or an empty name,
+  // draws nothing, so the line says the name is not in this copy; no name is ever filled in. A copy that carries no
+  // opening (a counterparty's, an adjudicator's, any copy for another reader) draws nothing the same way. That the
+  // intent's seller key is the agreement's counterparty is checked by capsulectl before it writes the page (xdealv1
+  // VerifyReportBundle), not here; the line says the name is as the buyer recorded it (Sherlock2, #669).
+  function sellerOf(steps, book, agreementId) {
+    if (book.opening === null) return null;
+    // The holder's own agreement (book.agreement), never another agreement the copy carries.
+    var agree = steps.find(function (s) { return s.record === agreementId && vof(s.kind) === "agree" && s.intent_ref !== null; });
+    var intent = get(book.opening, "intent");
+    if (!agree || !isMap(intent) || recordDigest(intent) !== agree.intent_ref) return null;
+    var sealed = map(get(map(get(intent, "body")), "seller"));
+    var given = map(get(book.opening, "seller"));
+    function opened(member) {
+      var o = map(get(given, member)), text = str(get(o, "text"));
+      if (!own(sealed, member + "_commitment")) return null;
+      if (checkOpening(str(get(sealed, member + "_commitment")), get(o, "nonce"), text) !== "opened") return null;
+      return text !== null && text.trim() !== "" ? text.trim() : null;
+    }
+    var name = opened("name");
+    if (name === null) return null;
+    var domain = opened("domain");
+    return {
+      name: sourced(name, { checked: "seller_opening", path: "/name" }),
+      domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
   function roleOf(steps) {
@@ -2457,6 +2495,8 @@
         act: shown ? sourced(str(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
         // The offer the sealed agreement cites (#461): its digest, read only from the agreement's sealed payload.
         offer_ref: kind === "agree" ? str(get(map(get(body, "offer")), "digest")) : null,
+        // The opening intent the sealed agreement cites (sellerOf), by digest.
+        intent_ref: kind === "agree" ? str(get(map(get(body, "intent")), "digest")) : null,
         // The two parties' keys, as the sealed agreement states them: its own signing key (the holder's) and its
         // counterparty_key (the other side's). Read only from the agreement itself (partiesOf).
         keys: kind === "agree" && id === agreementId ? {
@@ -5563,8 +5603,9 @@
     var d = this.d;
     return d.el("p", { class: "cv-rcpt-asof", "data-surface": "asof" }, [this.timed(this.ownPage(model) ? "deal.asof.own" : "deal.asof.shared", model.as_of, {}, model.sources.as_of), w("deal.sep.dot"), w("deal.asof.newer")]);
   };
-  // Who the page is about. No record seals a party's name yet (evidencebook#1031, u659 rec 1), so a keep copy says the
-  // other side is not named and a shared copy leaves names out. An adjudicator's copy has its own panel (auditPanel):
+  // Who the page is about. A buyer's keep copy names the seller when it carries the sealed opening and this page checked
+  // it (sellerOf, evidencebook#1031, #1174); any other keep copy says the other side is not named, and a shared copy
+  // leaves names out. An adjudicator's copy has its own panel (auditPanel):
   // the copy's notice, both parties by role and short key, what it leaves out and the limit on what it hides.
   P.partyLine = function (model) {
     var d = this.d, self = this;
@@ -5581,6 +5622,11 @@
         return d.el("span", { "data-party": p.role.value }, [w("deal.audit.party", { role: role, key: self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value }) })]);
       });
       return d.el("div", { class: "cv-rcpt-party", "data-surface": "party" }, [d.el("p", {}, [this.joined(items, "dot")]), d.el("p", {}, [w("deal.party.line.shared")])]);
+    }
+    if (mode === "keep" && model.role === "buyer" && model.seller !== null) {
+      var name = this.val(model.seller.name.value, model.seller.name.src, "text");
+      if (model.seller.domain === null) return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named", { name: name })]);
+      return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named_domain", { name: name, domain: this.val(model.seller.domain.value, model.seller.domain.src, "text") })]);
     }
     var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : "deal.party.line.shared";
     return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w(key)]);
@@ -6555,6 +6601,7 @@
     createModule: createModule,
     Unavailable: Unavailable,
     checkOpening: checkOpening,
+    sellerOf: sellerOf,
     recordDigest: recordDigest,
     sha256Hex: sha256Hex,
     utf8: utf8,
