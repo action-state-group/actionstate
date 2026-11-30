@@ -578,7 +578,7 @@ def test_a_report_that_fails_after_the_page_opened_says_no_ruling_and_no_error(t
     monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: tmp_path / "page.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     out = ds.ard_open_receipt_page()
-    assert "its receipt page opened in the browser" in out and "REFUSED" not in out
+    assert "Maya's receipt page opened in the browser" in out and "REFUSED" not in out
     assert "Ruled" not in out and "busy" not in out and any("busy" in line for line in logged)
 
 

@@ -36,6 +36,7 @@ import functools
 import inspect
 import io
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -1541,17 +1542,51 @@ def _own_deal() -> tuple[pt.Party, str, str | None]:
 
 
 @_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_show_receipt() -> None:
-    """Show THIS window's own receipt for its latest deal of this run: capsulectl's report of the deal, each row's
-    status, read from its own records."""
+def ard_show_receipt(deal: str = "") -> None:
+    """Show THIS window's own receipt for a deal of this run: capsulectl's report of the deal, each row's status, read
+    from its own records. With no `deal` it is the latest deal; `deal` is the deal number the receipt prints (for
+    example 71ccc09d), to read an earlier deal's receipt fresh. A number that matches none of this window's deals, or
+    more than one, shows no receipt and names the deals it has; pass only a number the person gave or a tool printed, never
+    a guess."""
     import receipt
 
     p, name, deal_id = _own_deal()
-    if deal_id is None:
+    if deal.strip():
+        deal_id, other = _deal_numbered(deal, name)
+        if deal_id is None:
+            return
+    elif deal_id is None:
         print(f"{name}: no deal yet, so no receipt")
         return
-    other = "" if ROLE in SELLERS else SELLERS[session().latest().seller]["label"]
+    else:
+        other = "" if ROLE in SELLERS else SELLERS[session().latest().seller]["label"]
     print(receipt.receipt_text(p, name, deal_id, real=_real(), seller=ROLE in SELLERS, counterparty=other))
+
+
+def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
+    """The deal (its id, and the seller's label for a buyer) whose id, after ``deal-``, starts with ``number`` (the 8
+    characters a receipt prints, or more). Prints the refusal and gives no id when there is none or more than one."""
+    if ROLE in SELLERS:
+        p, _ = _own()
+        ids = [d["deal_id"] for d in p.deals() if d.get("version") == "x-deal-v1"
+               and (p.dir / "handled" / f"{d['deal_id']}.offer").exists()]
+        mine = [(i, "") for i in ids]
+    else:
+        mine = [(d.deal_id, SELLERS[d.seller]["label"]) for d in session().deals]
+    want = number.strip().lower().removeprefix("deal-")
+    # the deal id's first characters (the sibling tools' wording, stricter here); an empty string or other words name no deal
+    found = [m for m in mine if re.fullmatch(r"[0-9a-f]+", want) and m[0][5:].lower().startswith(want)]
+    if len(found) == 1:
+        return found[0]
+    if not mine:
+        print(f"{name}: no deal yet, so no receipt")
+        return None, ""
+    have = ", ".join(i[5:13] + (f" ({who})" if who else "") for i, who in mine)  # a buyer's deals say whose they are
+    said = number.strip()
+    said = said if len(said) <= 24 else said[:24] + "..."
+    why = f"no deal is numbered {said}" if not found else f"more than one deal's number starts with {said}"
+    print(f"{name}: {why}, so no receipt is shown; {'your' if ROLE in SELLERS else 'her'} deals are {have}.")
+    return None, ""
 
 
 @_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
@@ -1573,8 +1608,8 @@ def ard_open_receipt_page() -> None:
         print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU if ROLE in SELLERS else name))}.")
         return
     opened = pages.open_page(path)
-    its = "your" if ROLE in SELLERS else "its"
-    print(f"{name}: {its} receipt page " + ("opened in the browser; nothing else is needed (do not copy or link the "
+    head = f"{name}: your" if ROLE in SELLERS else f"{name}'s"
+    print(f"{head} receipt page " + ("opened in the browser; nothing else is needed (do not copy or link the "
                                             "file)" if opened else "written (not opened)") + f": {path}")
     if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
         d = session().latest()
