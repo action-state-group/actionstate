@@ -89,18 +89,29 @@ async function alone(bundle: Obj, report: Obj): Promise<HTMLElement> {
   await renderReceipt(bundle, host, { verifierReport: report, depth: "L2" });
   return host;
 }
-const stampText = (root: ParentNode): string =>
-  root.querySelector('[data-stamp="time_stamped"] .cv-rcpt-stamp__text')
-    ?.textContent ?? "";
+// The Witnessed row's text: its title, and the grey line under a titled row ("Time-stamped by W", then the time and the
+// directory's note, #682).
+const stampText = (root: ParentNode): string => {
+  const row = root.querySelector('[data-stamp="time_stamped"]');
+  const label = row?.querySelector(".cv-rcpt-stamp__text")?.textContent ?? "";
+  const sub =
+    row?.hasAttribute("data-row-titled") === true
+      ? (row.querySelector("summary .cv-rcpt-proof__note")?.textContent ?? "")
+      : "";
+  return sub === "" ? label : `${label} ${sub}`;
+};
 const checkRow = (root: ParentNode): string =>
   root.querySelector('[data-check="capsulectl-witnesses"]')?.textContent ?? "";
+// The page core no longer draws a witness line above the headline on a receipt (#682): the Witnessed circle's tip.
 const banner = (root: ParentNode): string =>
-  root.querySelector('[data-witness-notice="book-witnessed"]')?.textContent ??
-  "";
+  root.querySelector('[data-tip-for="witnesses"]')?.textContent ?? "";
+// The Witnessed row of the check list: a stamped one is titled by the witness with the time under it (#682).
 const proofRow = (root: ParentNode): string =>
   [...root.querySelectorAll(".cv-rcpt-proof li")]
     .map((n) => n.textContent ?? "")
-    .find((t) => t.includes("Witness time stamp")) ?? "";
+    .find(
+      (t) => t.includes("Witness time stamp") || t.includes("Time-stamped by"),
+    ) ?? "";
 
 describe("listsParties, shared with the countersigned copy", () => {
   it("is false when a known party is left out, true only when both sides are known and named, else null", () => {
@@ -151,7 +162,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
       const root = await fullPage(v1Report(witnessed));
       for (const [where, text, sentence] of [
         ["stamp", stampText(root), NOT_LISTED],
-        ["banner", banner(root), LINE_NOT_LISTED],
+        ["tip", banner(root), NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
         expect(text, `${why}: ${where}`).toMatch(NAMED);
@@ -263,7 +274,7 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
       const root = await fullPage(v1Report(verified(member)));
       for (const [where, text, sentence] of [
         ["stamp", stampText(root), NOT_LISTED],
-        ["banner", banner(root), LINE_NOT_LISTED],
+        ["tip", banner(root), NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
         expect(text, `${why}: ${where}`).toMatch(NAMED);

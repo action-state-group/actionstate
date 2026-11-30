@@ -91,27 +91,24 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     expect(rows[5]!.textContent).toBe(
       "Witness time stamp: not checked here: the verifier did not run this test on this copy.",
     );
-    // The module draws no list of its own: its panel cites the core's.
-    expect(root.querySelector(".cv-rcpt-proof")).toBeNull();
+    // The module's own checklist is the reader's, in plain words with its counts (the v14/v11 mocks, #682); the core's
+    // list stays the checker's, in Technical details.
+    expect(root.querySelector(".cv-rcpt-proof")).not.toBeNull();
     expect(root.querySelector('[data-cv="verification-details"]')).toBeNull();
-    const cite = root.querySelector<HTMLAnchorElement>(
-      'a[data-cites-core="checks"]',
-    );
-    expect(cite?.getAttribute("href")).toBe("#cv-checked");
-    expect(cite?.textContent).toBe(
-      "Each check, and whether the verifier or this page ran it, is listed under “How this page was checked”.",
-    );
+    expect(root.querySelector("[data-trust-sub]")).not.toBeNull();
     // The panel's own summary stays, and so does the banner's count, which
     // is the section's.
     expect(root.querySelector("[data-proof]")?.getAttribute("data-proof")).toBe(
       "passed",
     );
+    // A deal receipt's banner carries no count (#682): the check list counts what ran and who ran it; the section's own line keeps the
+    // full count, "top-level records" included.
     const summary = root.querySelector("[data-verify-summary]")?.textContent;
-    expect(summary).toBe("10 of 10 checks passed · 1 top-level record");
+    expect(summary).toBe("");
     expect(
       root.querySelector("[data-checked] > summary, [data-checked] > h4")
         ?.textContent,
-    ).toContain(summary!);
+    ).toContain("10 of 10 checks passed · 1 top-level record");
   });
 
   it("a withheld answer for a test this page also ran says so without claiming it was not checked (Sherlock2, #661)", async () => {
@@ -129,15 +126,21 @@ describe("one check list, drawn by the core, on a receipt page", () => {
   });
 
   it("the module's link opens the core's list", async () => {
-    const root = await page("keep-copy", json("keep-copy.verify.json"), {
-      depth: "L0",
-    });
+    const root = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), VERIFIED),
+      { depth: "L0" },
+    );
     // The card sits in the module's Technical details as a section (#549); the link opens that disclosure.
     const checked = root.querySelector<HTMLElement>("#cv-checked")!;
     const outer = checked.closest("details")!;
     expect(checked.tagName).toBe("SECTION");
     outer.open = false;
-    root.querySelector<HTMLElement>('a[data-cites-core="checks"]')!.click();
+    root
+      .querySelector<HTMLElement>(
+        '[data-trust-row="witnesses"] a[data-cites-core="witness"]',
+      )!
+      .click();
     expect(outer.open).toBe(true);
   });
 
@@ -170,9 +173,11 @@ describe("the one witness line is the core's", () => {
       "keep-copy",
       withWitness(json("keep-copy.verify.json"), VERIFIED),
     );
+    // No witness notice above the headline on a receipt (#682): the Witnessed circle's tip and the list's row say it.
+    expect(root.querySelector("[data-witness-notice]")).toBeNull();
     expect(
-      root.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
-    ).toContain("Time-stamped by W at ");
+      root.querySelector('[data-tip-for="witnesses"]')?.textContent,
+    ).toMatch(/Witness time stamp: .+ at /u);
     const section = core(root);
     expect(section.querySelector('[data-witness="self"]')).toBeNull();
     // Said once in L2, as its row in the check list (Codex, #493).
@@ -180,7 +185,7 @@ describe("the one witness line is the core's", () => {
       [...section.querySelectorAll("p, li")].filter((n) =>
         n.textContent?.includes(text),
       ).length;
-    // The banner names the witness first; its row in the list says "the witness" (#607).
+    // The check list's row names the witness first; the core's row in Technical details says "the witness" (#607).
     expect(said("Time-stamped by the witness at ")).toBe(1);
     expect(
       section
@@ -255,9 +260,13 @@ describe("the one witness line is the core's", () => {
         root.querySelector('[data-check="capsulectl-witnesses"] [data-time]'),
       ).toBeNull();
       expect(root.textContent).not.toContain("your own book");
+      // The file's own notice no longer stands above a receipt's headline (#682); the Witnessed row says it was not checked.
       expect(
         root.querySelector('[data-witness-notice="file-no-receipt"]'),
-      ).not.toBeNull();
+      ).toBeNull();
+      expect(
+        root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+      ).toContain("not checked here");
       expect(root.textContent).not.toContain("Time-stamped by");
     }
   });

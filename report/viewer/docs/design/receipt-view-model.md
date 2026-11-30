@@ -312,3 +312,46 @@ coordinator's call (asg-rules standing rule 3).
 - Wording for new lines (the withheld line, the share line, "waiting on", the agreement-state
   label) is Sherlock2's under the wording delegation.
 - Ethan reads this note before any PR in section 7 starts.
+
+## 9. The headline agrees with the rows, and the page follows the v14 and v11 mocks (#680, #682)
+
+Steven's ARD run of 2026-11-29 showed receipt pages whose headline contradicted their own rows ("Waiting for the seller to say it
+too" beside a step where the seller had said; a Due tile after the payment; a tally "Terms: Not due (1 of 2); ..." for a
+headline). The cause was the state the headline is built from, not its words:
+
+- **Who has spoken.** `dealVerdict` chose "waiting for the other side" whenever every row was `waiting`, whatever the records
+  said. It now reads `spoken(model)`: for each term, the holder's and the other side's statements from the steps the copy
+  carries (a statement record or a "performed" record). The report's row status stays capsulectl's; the page words it against
+  the records (`shownStatus`): a `waiting` row the other side has said and the holder has not reads "Waiting for you".
+- **Settled obligations.** `settledTerms(model)` names the terms whose obligation the copy records as settled: each distinct settled,
+  non-refund payment (a payer's and a payee's leg of one payment are one payment) is matched to a term the buyer owes by the exact
+  amount, unit and scale the term states (`owed.amount_minor` in the currency's minor unit, BTC in msat at scale 11). The match
+  must be unambiguous both ways: exactly one payment fits the term and that payment fits no other term, so equal amounts owed twice
+  leave both open and the answer never depends on the order of the rows. Such a term reads "Payment recorded", never "Not due", in
+  the headline, the terms table and "Where it stands", and the Due tile skips it (and any term a side has already said).
+- **One sentence.** The headline is one of: the ruling, "Going as agreed so far" (every term agreed and met), what the other side
+  has said, what the holder has said (waiting for the other side), "Neither side has said yet", "Payment recorded" (the payment is every term there is), or "Still open". Never a tally
+  or a "Terms:" prefix; the tally stays in Technical details' "Where it stands" (#654).
+- **The page check.** `headlineContradictions` (ts/test/helpers/receipt-page-checks.ts, run on every page by `violations`) fails a
+  receipt whose headline says the other side is to speak while a term waits for the holder, or the reverse, a Due tile for the
+  very term the copy records as settled (the tile carries its term), "Nothing is due yet" with a term in another state, a
+  ruling no term holds, or a tally. A Due tile for another term is fine: a paid deal may still await delivery.
+- **Both sides have said.** A term the report still calls `waiting` while the copy holds both sides' statements reads "Both
+  sides have said"; the page never says one side is awaited when its statement is there.
+- **Under a ruling.** On a buyer's own copy the seller's own record is said with its count ("150 of 200", read from the
+  delivery record's `observed` field) and that the ruling records it and moves no money; with no count, that the term was not
+  met; with a remedy ordered, nothing.
+
+The layout is the mocks' order: one card (the seller, the verdict, the tiles, a callout when a challenge is recorded, three
+status circles that each open their tip), "Save proof", one "What happened" timeline across both books (a chip per book, each
+step naming who did it and sitting under its book's colour, the payment steps among the rest in causal order), "How you can
+trust this receipt" (a line saying what it is, the counts including "0 failed", one row per check that opens), the closing
+lines, Technical details. On a receipt page the page runtime draws no witness notice above the headline and no record count in
+its banner (the Witnessed circle's tip and the check list say the witness; Technical details keep the count); a receipt module
+that fails brings the notice back. Times keep D1 (u660): the reader's own zone, named, on the holder's own page; UTC on copies
+made to send. Sherlock2 confirmed this (Buzz 96da7920, ops ff15d23f).
+
+What the page shows when the demo gives it the statuses of Steven's run (the seller states only its delivery row, the buyer
+states nothing before Received or a dispute, so the report's payment row reads `not_due` or `waiting`): a payment the copy
+records as settled reads "Payment recorded" whatever the row says; with nobody having said, the headline reads "Neither side has
+said yet whether the other terms were met"; a payment with no settled leg in the copy keeps the row's own word.

@@ -445,9 +445,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     for (const r of [report(), undefined]) {
       const root = await page(r);
       expect(root.textContent).not.toContain("has vouched for this log");
-      expect(root.textContent).toContain(
-        "This file carries no witness receipt, so this page could not check a time-stamp itself.",
-      );
+      // A receipt page draws no witness notice above the headline (#682): the Witnessed row says it was not checked here.
+      expect(root.querySelector("[data-witness-notice]")).toBeNull();
+      // With capsulectl's report the Witnessed row says it was not checked here; with none the page draws no row.
+      if (r !== undefined)
+        expect(
+          root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+        ).toContain("not checked here");
     }
   });
 
@@ -484,9 +488,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     }
     const own = document.createElement("div");
     await renderReceipt(bundle(), own, { verifierReport: r, depth: "L2" });
-    // The proof row names the witness first, so the line says "the witness" (#607).
-    expect(own.textContent).toContain("Witness time stamp: W at ");
-    expect(own.textContent).toContain("Time-stamped by the witness at ");
+    // The proof row names the witness first (#607); the page core's line sits in Technical details, not above the headline (#682).
+    expect(own.textContent).toContain("Time-stamped by W");
+    expect(own.querySelector("[data-witness-notice]")).toBeNull();
   });
 
   it("one witness line on the holder's own page: the header line is left out there only (#424)", async () => {
@@ -500,20 +504,21 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     };
     const own = await page(r);
     expect(own.textContent).not.toContain(HEADER);
-    expect(
-      own.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
-    ).toContain(
-      "as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
-    );
+    // A receipt page draws no witness notice above the headline (#682): the Witnessed circle's tip says it.
+    expect(own.querySelector("[data-witness-notice]")).toBeNull();
+    const tip = own.querySelector('[data-tip-for="witnesses"]')?.textContent;
+    expect(tip).toContain("on your own book");
     // A real stamp and "no witness receipt" never share the line (evidencebook-skills#505).
-    expect(
-      own.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
-    ).not.toContain("no witness receipt");
-    // Failed, withheld or nothing reported: the header stays.
+    expect(tip).not.toContain("no witness receipt");
+    // Failed, withheld or nothing reported: still no notice above the headline; the tip and the row say it.
     for (const w of [{ status: "failed" }, { status: "withheld" }, undefined]) {
       const rr = report();
       if (w !== undefined) v1Entry(rr)["witnessed"] = w;
-      expect((await page(rr)).textContent).toContain(HEADER);
+      const root = await page(rr);
+      expect(root.querySelector("[data-witness-notice]")).toBeNull();
+      expect(
+        root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+      ).toMatch(/not checked here|didn't verify/u);
     }
   });
 
@@ -529,7 +534,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       const r = report();
       v1Entry(r)["witnessed"] = w;
       const root = await page(r);
-      expect(root.textContent).toContain(HEADER);
+      // No witness notice above the headline on a receipt page, and no stamp said (#682).
+      expect(root.querySelector("[data-witness-notice]")).toBeNull();
+      expect(
+        root
+          .querySelector('[data-stamp="time_stamped"]')
+          ?.getAttribute("data-stamp-state"),
+      ).not.toBe("filled");
       expect(root.textContent).not.toContain("Time-stamped by");
     }
     // A page drawn as a shared carrier keeps the header.
@@ -551,7 +562,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       registry,
       verifierReport: r,
     });
-    expect(root.textContent).toContain(HEADER);
+    expect(root.querySelector("[data-witness-notice]")).toBeNull();
     expect(root.textContent).not.toContain("Time-stamped by");
   });
 

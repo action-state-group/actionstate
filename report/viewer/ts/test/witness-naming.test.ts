@@ -68,8 +68,11 @@ async function alone(r: Obj): Promise<HTMLElement> {
   });
   return host;
 }
+// A mention in a status circle's tip sits in a hidden layer (#682): the first one said is the first a reader sees.
 const mentions = (root: ParentNode): HTMLElement[] =>
-  Array.from(root.querySelectorAll<HTMLElement>("[data-witness-mention]"));
+  Array.from(
+    root.querySelectorAll<HTMLElement>("[data-witness-mention]"),
+  ).filter((m) => m.closest("[hidden]") === null);
 const count = (text: string, part: string): number =>
   text.split(part).length - 1;
 
@@ -101,16 +104,21 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     const root = await fullPage(
       report(stamped("Action State's witness", { own_witness: true })),
     );
-    expect(mentions(root)[0]!.closest("details:not([open])")).toBeNull();
+    // A closed details shows its summary (the check list's rows, #682): a mention there is seen.
+    const first = mentions(root)[0]!;
+    expect(
+      first.closest("summary") !== null ||
+        first.closest("details:not([open])") === null,
+    ).toBe(true);
   });
 
   it("the page core's line and the receipt's rows agree: one full name across both", async () => {
     const root = await fullPage(
       report(stamped("Example Witness", { own_witness: true })),
     );
-    const banner = root.querySelector(
-      '[data-witness-notice="book-witnessed"]',
-    )!;
+    // The page core no longer draws a witness line above the headline on a receipt (#682): the Witnessed circle's tip
+    // carries the same sentence as the check list's row.
+    const banner = root.querySelector('[data-tip-for="witnesses"]')!;
     const stamp = root.querySelector('[data-stamp="time_stamped"]')!;
     const row = root.querySelector('[data-check="capsulectl-witnesses"]')!;
     const full = [banner, stamp, row].filter((n) =>

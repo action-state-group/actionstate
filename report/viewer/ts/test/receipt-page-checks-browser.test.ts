@@ -82,19 +82,21 @@ export const KINDS: readonly Kind[] = [
 /**
  * The most screens (open page height / viewport height) a page may take. Each
  * is the height measured on the hosted runner's Chrome plus a margin, per
- * viewport; raising one needs the reason in the PR that raises it.
+ * viewport; raising one needs the reason in the PR that raises it. #682 raised the closed limits (CI's Chrome drew the audit copy at 393 px
+ * at more than the 2.5 screens the local run measured): the check list is one visible row per check with its counts and the timeline one list across both
+ * books (the v14 and v11 mocks), so the first layer is taller; the open limits did not move.
  */
 export const LIMITS: Limits = {
-  "keep copy|393": { closed: 2.5, open: 16 },
-  "keep copy|1440": { closed: 1.5, open: 8 },
-  "counterparty copy|393": { closed: 2.5, open: 24 },
-  "counterparty copy|1440": { closed: 1.6, open: 12 },
-  "ruled dispute|393": { closed: 2.7, open: 27 },
-  "ruled dispute|1440": { closed: 1.7, open: 13 },
-  "audit copy|393": { closed: 2.5, open: 21 },
-  "audit copy|1440": { closed: 1.5, open: 11 },
-  "countersigned copy|393": { closed: 2.5, open: 17 },
-  "countersigned copy|1440": { closed: 1.5, open: 9 },
+  "keep copy|393": { closed: 2.9, open: 16 },
+  "keep copy|1440": { closed: 2.1, open: 8 },
+  "counterparty copy|393": { closed: 2.9, open: 24 },
+  "counterparty copy|1440": { closed: 2.3, open: 12 },
+  "ruled dispute|393": { closed: 3.4, open: 27 },
+  "ruled dispute|1440": { closed: 2.4, open: 13 },
+  "audit copy|393": { closed: 2.9, open: 21 },
+  "audit copy|1440": { closed: 2.3, open: 11 },
+  "countersigned copy|393": { closed: 2.9, open: 17 },
+  "countersigned copy|1440": { closed: 2.1, open: 9 },
 };
 
 /**

@@ -107,7 +107,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         }
       }
     }
-    expect(checkpointed).toBeGreaterThan(0);
+    // The check list no longer carries the "Sealed / Checkpointed" gloss line (#682, the v14 mock's list has none), so no page
+    // says the word without a gloss: where one does, it is glossed above, and none does today.
+    expect(checkpointed).toBe(0);
     expect(ledes).toBeGreaterThan(0);
   });
 
@@ -258,7 +260,7 @@ describe("the Technical details' 'Where it stands' never calls the agreement 'st
   it("a ruled deal reads 'Agreement: in place', with the ruled term first in Terms", async () => {
     const { stands } = await ruledLines(() => {});
     expect(stands).toBe(
-      "Agreement: in place · Terms: Ruled (1 of 2); Waiting for the other side (1 of 2)",
+      "Agreement: in place · Terms: Ruled (1 of 2); Payment recorded (1 of 2)",
     );
   });
 
@@ -267,7 +269,7 @@ describe("the Technical details' 'Where it stands' never calls the agreement 'st
       (m["rows"] as Obj[]).reverse();
     });
     expect(stands).toBe(
-      "Agreement: in place · Terms: Ruled (1 of 2); Waiting for the other side (1 of 2)",
+      "Agreement: in place · Terms: Ruled (1 of 2); Payment recorded (1 of 2)",
     );
   });
 

@@ -170,27 +170,24 @@ describe.skipIf(executablePath === undefined)(
           await page.click("a.cv-shell-link");
           expect(await isOpen()).toBe(true);
           expect(await page.isVisible("#cv-checked")).toBe(true);
-          for (const which of ["checks", "witness"]) {
-            if (depth === "L0") await closeTechnical();
-            // The module's links sit in that disclosure too: a reader opens it, then follows them.
-            await page.$$eval('[data-level="L2"] > details', (nodes) =>
-              nodes.forEach((n) => ((n as HTMLDetailsElement).open = true)),
-            );
-            await page.click(`a[data-cites-core="${which}"]`);
-            expect(await isOpen()).toBe(true);
-            // What the link lands on can be read: the core's list and line.
-            expect(
-              await page.isVisible('#cv-checked [data-checks="capsulectl"]'),
-            ).toBe(true);
-            expect(
-              await page.isVisible(
-                '#cv-checked [data-check="capsulectl-witnesses"]',
-              ),
-            ).toBe(true);
-          }
+          // The witness row of the module's check list links to the core's line (#489); the check list's own "see the core"
+          // link is gone with the second list (#682). The row is in the first layer: a reader taps it without opening anything.
+          await closeTechnical();
+          await page.click(
+            '[data-trust-row="witnesses"] a[data-cites-core="witness"]',
+          );
+          expect(await isOpen()).toBe(true);
+          // What the link lands on can be read: the core's list and line.
           expect(
-            await page.textContent('[data-witness-notice="book-witnessed"]'),
-          ).toContain("Time-stamped by W at ");
+            await page.isVisible('#cv-checked [data-checks="capsulectl"]'),
+          ).toBe(true);
+          expect(
+            await page.isVisible(
+              '#cv-checked [data-check="capsulectl-witnesses"]',
+            ),
+          ).toBe(true);
+          // No witness notice stands above the headline (#682).
+          expect(await page.$("[data-witness-notice]")).toBeNull();
         } finally {
           await page.close();
         }

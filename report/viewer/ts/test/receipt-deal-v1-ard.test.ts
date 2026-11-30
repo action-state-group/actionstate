@@ -234,17 +234,19 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
       }),
     );
     expect(root.textContent).not.toContain(HEADER);
-    // The core draws it under the banner; the receipt module draws none.
+    // The page core draws no witness notice above a receipt's headline (#682); the module's check list and the Witnessed
+    // circle's tip say it, and the receipt module draws no line of its own.
     expect(root.querySelector('[data-rung="witness"]')).toBeNull();
-    const line = root.querySelector(
-      '[data-witness-notice="book-witnessed"]',
-    )?.textContent;
-    expect(line).toContain("Time-stamped by W at ");
-    expect(line).toContain(
-      "as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.",
-    );
-    // With no verified time-stamp reported, the header line stays.
-    expect((await keepPage(keepReport())).textContent).toContain(HEADER);
+    expect(root.querySelector("[data-witness-notice]")).toBeNull();
+    const line = root.querySelector('[data-tip-for="witnesses"]')?.textContent;
+    expect(line).toContain("Witness time stamp: ");
+    expect(line).toContain(" at ");
+    // With no verified time-stamp reported there is no notice above the headline either, and the row says so.
+    const none = await keepPage(keepReport());
+    expect(none.querySelector("[data-witness-notice]")).toBeNull();
+    expect(
+      none.querySelector('[data-trust-row="witnesses"]')?.textContent,
+    ).toContain("not checked here");
   });
 
   it("#430 and #432: the tally of its one term, and why no payment record is shown", async () => {

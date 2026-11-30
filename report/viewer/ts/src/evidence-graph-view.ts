@@ -330,6 +330,7 @@ function renderVerificationBanner(
   witness: WitnessNotice | undefined,
   bookWitness?: BookWitness,
   shared = false,
+  receiptPage = false,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -383,7 +384,11 @@ function renderVerificationBanner(
   // On a receipt page, capsulectl's verified witness time of the holder's
   // own book, on the holder's own page: the core's one witness line, in
   // capsulectl's voice, in place of the file's notice (#489, u219, u561).
-  if (
+  // A receipt page (#682) keeps its witness out of the banner: the Witnessed circle's tip and the trust list say it, where
+  // the v14 and v11 mocks put it, so nothing stands above the headline.
+  if (receiptPage) {
+    // no notice above the headline
+  } else if (
     bookWitness !== undefined &&
     (model.state === "verified" || model.state === "incomplete")
   ) {
@@ -1781,6 +1786,10 @@ async function renderVerificationPage(
   // The banner repeats this line on the first screen. The Outcomes report's
   // first screen keeps only its scope line: the record count stays here, in
   // the Verify layer (#650).
+  // A deal receipt's first screen carries no count at all (#682): its check list counts what ran, by who ran it, and the banner's
+  // pill says only that the file is unchanged; a number here would be a second count that the list does not show. The
+  // section's own line keeps the full count.
+  if (receipt?.dealV1 === true) return "";
   return styled
     ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
     : line;
@@ -4012,6 +4021,12 @@ interface ReceiptCore {
    * the stamp says (#518).
    */
   readonly countersignedCopy?: CountersignedCopyStamp;
+  /**
+   * The x-deal-v1 receipt (#682): its first screen draws no witness notice above the headline and no record count in
+   * the banner; the Witnessed circle's tip, the check list and Technical details say them. The frozen x-deal-v0
+   * receipts keep their banner.
+   */
+  readonly dealV1?: boolean;
 }
 
 /** The receipt page's core, or undefined when `module` is no receipt module. */
@@ -4051,6 +4066,9 @@ function receiptCoreOf(
       audience === "adjudicator" ||
       audience === "audit",
     ...(countersignedCopy === null ? {} : { countersignedCopy }),
+    ...(module.manifest.id === "capsuleviewer.receipt.deal/v1"
+      ? { dealV1: true }
+      : {}),
   };
 }
 
@@ -4590,6 +4608,8 @@ async function renderVerifiedContext(
     receipt?.bookWitness?.status === "verified"
       ? receipt.bookWitness
       : undefined;
+  // A drawn receipt keeps its witness out of the banner (#682); a receipt module that failed and was discarded brings it back.
+  let receiptQuiet = receipt?.dealV1 === true;
   const drawFrame = (): void => {
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
@@ -4609,6 +4629,7 @@ async function renderVerifiedContext(
       ),
       bannerBook,
       copyOf(options) === "shared",
+      receiptQuiet,
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -4940,6 +4961,7 @@ async function renderVerifiedContext(
     } catch {
       // Everything the module wrote is discarded; no other module is tried.
       chrome = undefined;
+      receiptQuiet = false;
       drawFrame();
       frame = frameOf();
       refusal = "presentation-failed";
@@ -4973,6 +4995,7 @@ async function renderVerifiedContext(
       assertFrameIntact();
     } catch {
       chrome = undefined;
+      receiptQuiet = false;
       drawFrame();
       refusal = "presentation-failed";
     }
@@ -4996,6 +5019,7 @@ async function renderVerifiedContext(
       assertFrameIntact();
     } catch {
       chrome = undefined;
+      receiptQuiet = false;
       drawFrame();
       refusal = "presentation-failed";
     }

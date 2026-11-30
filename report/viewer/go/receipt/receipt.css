@@ -108,3 +108,45 @@
   [data-receipt-module] .cv-rcpt-step__time { grid-column: 2; white-space: normal; }
   [data-receipt-module] .cv-rcpt-field { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/*
+ * The v14 and v11 mocks (#682): one card with the seller, the verdict, the tiles and the three status circles; one
+ * "What happened" timeline across both books, each step under its book's colour and naming who did it; a trust
+ * checklist whose every line opens. The same grid on a phone and a laptop; only the tile row changes (above).
+ */
+[data-receipt-module] .cv-rcpt-card-top { display: grid; gap: 0.875rem; }
+[data-receipt-module] .cv-rcpt-seller { display: flex; gap: 0.625rem; align-items: center; }
+[data-receipt-module] .cv-rcpt-seller__mark::before { content: "\1F3EA"; font-size: 1.5rem; line-height: 1; }
+[data-receipt-module] .cv-rcpt-seller__text { display: grid; gap: 0; min-width: 0; }
+[data-receipt-module] .cv-rcpt-seller__name { font-size: var(--cv-font-size-lg); overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-circles { display: grid; gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-circles .cv-rcpt-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+[data-receipt-module] .cv-rcpt-circle { border-radius: 0; padding: 0; background: none; font-weight: 400; text-align: center; }
+[data-receipt-module] .cv-rcpt-circle__button { display: grid; justify-items: center; gap: 0.25rem; width: 100%; background: none; border: 0; padding: 0.25rem; font: inherit; color: inherit; cursor: pointer; }
+[data-receipt-module] .cv-rcpt-circle__disc { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 2px solid var(--cv-color-border); font-weight: 700; font-size: 1.125rem; }
+[data-receipt-module] .cv-rcpt-circle--passed .cv-rcpt-circle__disc { border-color: var(--cv-color-positive-fg); color: var(--cv-color-positive-fg); background: var(--cv-color-positive-bg); }
+[data-receipt-module] .cv-rcpt-circle--reported .cv-rcpt-circle__disc { border-color: var(--cv-color-info-fg); color: var(--cv-color-info-fg); background: var(--cv-color-info-bg); }
+[data-receipt-module] .cv-rcpt-circle--not_checked .cv-rcpt-circle__disc { border-style: dashed; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-circle--failed .cv-rcpt-circle__disc { border-color: var(--cv-color-negative-fg); color: var(--cv-color-negative-fg); background: var(--cv-color-negative-bg); }
+[data-receipt-module] .cv-rcpt-circle__label { font-size: var(--cv-font-size-sm); font-weight: 600; }
+[data-receipt-module] .cv-rcpt-circle__i { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 1px solid var(--cv-color-border); font-size: 0.75rem; font-style: italic; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-tip { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.5rem 0.75rem; }
+[data-receipt-module] .cv-rcpt-tip[hidden] { display: none; }
+[data-receipt-module] .cv-rcpt-tip p { margin: 0 0 0.25rem; }
+[data-receipt-module] .cv-rcpt-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+[data-receipt-module] .cv-rcpt-chip { border-radius: var(--cv-radius); padding: 0.375rem 0.625rem; display: grid; gap: 0; min-width: 0; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-chip--holder { background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); }
+[data-receipt-module] .cv-rcpt-chip--other { background: var(--cv-color-caution-bg); color: var(--cv-color-caution-fg); }
+[data-receipt-module] .cv-rcpt-step { border-left: 3px solid var(--cv-color-border); padding-left: 0.625rem; }
+[data-receipt-module] .cv-rcpt-step--holder { border-left-color: var(--cv-color-info-fg); }
+[data-receipt-module] .cv-rcpt-step--other { border-left-color: var(--cv-color-caution-fg); }
+[data-receipt-module] .cv-rcpt-step--adjudicator { border-left-color: var(--cv-color-negative-fg); }
+[data-receipt-module] .cv-rcpt-step__text { display: grid; gap: 0; min-width: 0; }
+[data-receipt-module] .cv-rcpt-step__who { font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-proof__details { display: block; }
+[data-receipt-module] .cv-rcpt-proof__summary { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; cursor: pointer; list-style: none; }
+[data-receipt-module] .cv-rcpt-proof__summary::-webkit-details-marker { display: none; }
+[data-receipt-module] .cv-rcpt-proof__more { padding: 0.25rem 0 0 1.75rem; }
+[data-receipt-module] .cv-rcpt-proof__row { border-top: 1px solid var(--cv-color-border); padding-top: 0.5rem; }
+[data-receipt-module] .cv-rcpt-proof__row { display: block; }
+[data-receipt-module] .cv-rcpt-pill--zero { background: var(--cv-color-neutral-bg); color: var(--cv-color-text-muted); }

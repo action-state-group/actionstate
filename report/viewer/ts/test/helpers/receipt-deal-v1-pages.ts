@@ -111,6 +111,21 @@ export const FIXTURES: readonly Fixture[] = [
   },
 ];
 
+/**
+ * The two receipts of Steven's ARD Goose run of 2026-11-29 (capsule-viewer#680, #682): the ruled Kestrel deal and the
+ * clean Alder deal, as Maya's receipt pages carried them (bundle and capsulectl's verify report, test data and keys;
+ * tests/testdata/ard-run/README.md). Kept outside tests/testdata/deal-v1, whose every literal the anti-hardcode test keeps out of the code, and apart from FIXTURES so the goldens that walk FIXTURES stay as they were.
+ */
+export const ARD_RUN: readonly Fixture[] = [
+  "kestrel-paid-short",
+  "kestrel-ruled",
+  "alder-clean",
+].map((name) => ({
+  name: `ard-run/${name}`,
+  bundle: () => read("..", "ard-run", `${name}.bundle.json`),
+  report: () => read("..", "ard-run", `${name}.verify.json`),
+}));
+
 /** Where the page is carried: on its own, in a report, or shown to others as a page. */
 export const CARRIERS = [null, "report", "page"] as const;
 export type Carrier = (typeof CARRIERS)[number];

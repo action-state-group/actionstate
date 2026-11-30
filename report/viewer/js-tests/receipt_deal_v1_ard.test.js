@@ -119,7 +119,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
 
   it("#430: mixed statuses are each counted in the rows' order; a settled deal says settled and no tally", async () => {
     const mixed = await page((c) => ({ ...c, settled: false, rows: [{ ...c.rows[0], status: "waiting", value: null }, { ...c.rows[1], status: "agreed_so_far" }] }), "L0");
-    expect(mixed.host.L2.querySelector("[data-deal-terms]").textContent).toBe("Terms: Waiting for the other side (1 of 2); Both say the same so far (1 of 2)");
+    expect(mixed.host.L2.querySelector("[data-deal-terms]").textContent).toBe("Terms: Both sides have said (1 of 2); Both say the same so far (1 of 2)");
     const settled = await page(undefined, "L0");
     expect(settled.host.L2.querySelector("[data-settled]")).not.toBeNull();
     expect(settled.host.L2.querySelector("[data-deal-terms]")).toBeNull();
