@@ -14,7 +14,7 @@ import party as pt
 import receipt
 
 DEAL = "deal-c139be6c00000000"
-FIRST = "Maya: its receipt for deal c139be6c"
+FIRST = "Maya's receipt for deal c139be6c"
 
 
 class _Party:
@@ -60,12 +60,12 @@ def _first(tmp_path, copy, verdict="VALID", counterparty="Alder Print Co.", sell
 
 def test_a_copy_that_carries_the_name_opens_the_line_with_it(tmp_path):
     line = _first(tmp_path, _copy())
-    assert line.startswith(f"{FIRST} with the seller it recorded as Alder Print Co. (alder.test), from its own records"), line
+    assert line.startswith(f"{FIRST} with the seller she recorded as Alder Print Co. (alder.test), from her own records"), line
 
 
 def test_a_name_without_a_domain_says_the_name_alone(tmp_path):
     line = _first(tmp_path, _copy(domain=None))
-    assert " as Alder Print Co., from its own records" in line, line
+    assert " as Alder Print Co., from her own records" in line, line
 
 
 def test_the_name_is_the_copys_not_the_labels(tmp_path):
@@ -82,7 +82,7 @@ def test_the_name_is_the_copys_not_the_labels(tmp_path):
 ], ids=["no-opening", "blank-name", "not-valid", "no-extension", "non-text"])
 def test_a_copy_without_a_usable_name_leaves_it_out_and_never_fills_it(tmp_path, copy, verdict):
     line = _first(tmp_path, copy, verdict, counterparty="Alder Print Co.")
-    assert line.startswith(f"{FIRST}, from its own records"), line
+    assert line.startswith(f"{FIRST}, from her own records"), line
     assert "Alder" not in line and "seller it recorded" not in line, line
 
 
@@ -96,4 +96,16 @@ def test_a_copy_that_cannot_be_read_again_names_no_one(tmp_path):
     party = _Party(tmp_path, _copy())
     party.bundle = lambda deal_id: tmp_path / "gone.json"  # verify said VALID; the file is not there
     out = receipt.receipt_text(party, "Maya", DEAL, real=False, seller=False, counterparty="Alder Print Co.")
-    assert out.splitlines()[0].startswith(f"{FIRST}, from its own records"), out
+    assert out.splitlines()[0].startswith(f"{FIRST}, from her own records"), out
+
+
+def test_the_buyers_receipt_says_her_name_and_never_its(tmp_path):
+    """evidencebook-skills#581: "Maya's receipt for deal ...", not "Maya: its receipt ..."; a name with its own possessive
+    follows the same shape, and the line that cannot be read says it the same way."""
+    first = _first(tmp_path, _copy())
+    assert first.startswith("Maya's receipt for deal c139be6c") and "its receipt" not in first and "its own records" not in first, first
+    assert _first(tmp_path, _copy(), name="Dana").startswith("Dana's receipt for deal c139be6c")
+    party = _Party(tmp_path, _copy())
+    party.report = lambda deal_id: (_ for _ in ()).throw(pt.Refused("no report"))
+    out = receipt.receipt_text(party, "Maya", DEAL, real=False, seller=False)
+    assert out.startswith("Maya's receipt for deal c139be6c could not be read"), out

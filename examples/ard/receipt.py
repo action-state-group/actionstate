@@ -79,18 +79,21 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     """The party's receipt for one deal in words: each row's status as capsulectl reports it now; on the buyer's, what
     a ruling for her means (:func:`screens.ruled_for_buyer`, naming ``counterparty``, the seller). A seller's receipt is
     read by its owner, so it says "your" and "you" (Sherlock2 on evidencebook-skills#456)."""
-    its = "your" if seller else "its"
+    its = "your" if seller else "her"
+    # the buyer's own receipt opens with her name as a possessive, never "its" (evidencebook-skills#581); the seller's
+    # reads "Alder: your receipt"
+    opening = f"{name}: your receipt" if seller else f"{name}'s receipt"
     try:
         rep = read_report(p, deal_id)
     except pt.Refused as exc:
         p.log(f"receipt of {deal_id}: {exc!r}")
-        return f"{name}: {its} receipt for deal {deal_id[5:13]} could not be read: {unreadable(exc, whose(YOU if seller else name))}."
+        return f"{opening} for deal {deal_id[5:13]} could not be read: {unreadable(exc, whose(YOU if seller else name))}."
     report = rep.get("report", rep)
     proof, named = _proof(p, deal_id, YOU if seller else name)
     # the seller's name only as the buyer's own verified copy carries it; a seller's receipt is its owner's, and a copy
     # without the opening leaves the name out, never filled from ``counterparty`` (evidencebook-skills#560)
-    with_seller = f" with the seller it recorded as {named}" if named and not seller else ""
-    lines = [f"{name}: {its} receipt for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
+    with_seller = f" with the seller she recorded as {named}" if named and not seller else ""
+    lines = [f"{opening} for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
     lines += ["  " + line for line in row_lines(report, seller=seller, buyer_said=_buyer_said(p, deal_id, seller),
                                                    record=flow.delivery_record(p, deal_id), real=real)]
     if not seller:

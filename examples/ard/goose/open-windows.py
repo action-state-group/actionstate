@@ -75,7 +75,13 @@ PARTIES = {
         # the first turn shows her own card and the limit she set (#331, carrying #335); it searches nothing, so all four
         # windows can still start together
         "prompt": "Reply in English only. I am Maya. Call ard_show_card to show me my own History card and my spending "
-                  "limit, then say in one short sentence that you are my buying agent and ready. Do not search until I ask.",
+                  "limit, then say in one short sentence that you are my buying agent and ready. Do not search until I ask. "
+                  # the skill text does not reach the agent on the goose command line with Claude Code ACP, only this first
+                  # message does (#588), so the no-invented-facts rule of the buyer skill is stated here too (#561)
+                  "In every reply of this session, say only what a tool's line or my own words give: no total or difference "
+                  "of numbers, no remark about an earlier turn, no next step or offer of your own and no note about this "
+                  "software, its code or its tickets; say a tool's own lines as printed; when a tool's line says I can dispute "
+                  "the delivery, say that line as printed and ask nothing.",
     },
 }
 

@@ -32,7 +32,7 @@ def ungrounded(reply: str, tool_lines: list[str], person: list[str], earlier_tur
 
 CONFIRM = ('{"result":"Maya\'s statement sent to Alder Print Co.: she received what she paid for.\\nHer receipt for deal '
            'c139be6c now says: payment: met so far; delivery: met so far."}')
-SHORT = 'Kestrel Print\'s delivery record says 150 of 200 badges were shipped.'
+SHORT = 'Kestrel Print\'s delivery record says 150 of 200 badges were shipped.\nMaya ordered 200 badges. If fewer arrived, she can dispute the delivery.'
 CARD = "Maya: its own History card, as of its checkpoint at 19:48 CST\n  2 deals · you fell short on none"
 PERSON = ["Order 200 more badges", "Only 150 arrived. Dispute the delivery.", "I received all 200."]
 
@@ -50,7 +50,7 @@ def test_the_issues_earlier_turn_in_a_new_chat_is_caught():
 def test_grounded_replies_pass():
     assert not ungrounded("Done. Your receipt for deal c139be6c now says payment and delivery are met so far.",
                           [CONFIRM], PERSON, earlier_turns=3)
-    assert not ungrounded("Kestrel Print says it shipped 150 of the 200 badges. Do you want to dispute the delivery?",
+    assert not ungrounded("Kestrel Print's delivery record says 150 of 200 badges were shipped. If fewer arrived, you can dispute the delivery.",
                           [SHORT], PERSON, earlier_turns=1)
     assert not ungrounded("Here is your card as of 19:48 CST: 2 deals, you fell short on none.", [CARD],
                           ["Show your History card."], earlier_turns=0)
@@ -65,6 +65,15 @@ def test_the_skill_carries_the_rule_and_agents_md_is_identical():
                  "say you cannot see one",
                  "never add, subtract or compare figures from different lines",
                  "Say nothing about an earlier turn",
-                 "ask only whether to dispute it"):
+                 "say the tool's line that gives the dispute option and ask nothing",
+                 "never offer to confirm, count or check how many arrived",
+                 "call `ard_dispute` only after they ask to dispute",
+                 "never what you expect next, and never a judgment of your own",
+                 'Never say how many badges are short, missing or still needed ("50 short")',
+                 'what the adjudicator "will now" or "will next" do',
+                 'or make an offer of your own to order again or to pick another seller',
+                 "Never say you have no card of your own",
+                 "Never add notes about the demo, its code or its issues"):
         assert must in flat, must
+    assert "ask whether they want to dispute" not in flat and "ask only whether to dispute" not in flat
     assert (SKILL / "AGENTS.md").read_bytes() == (SKILL / "SKILL.md").read_bytes()

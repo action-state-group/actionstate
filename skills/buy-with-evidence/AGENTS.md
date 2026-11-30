@@ -148,7 +148,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   their own records, blocks that seller for 180 days (NO): when both apply, say it is the same lost dispute only if the
   tool says so; the card does not say which deal.
 - After `ard_pay`, say what the seller's delivery record says it shipped. If it is short of what the person ordered,
-  ask whether they want to dispute the delivery; call `ard_dispute` only after they say yes. If all of it came, nothing
+  say the tool's line that follows the delivery record (it says they can dispute) and nothing more about it; call
+  `ard_dispute` only after they ask to dispute. If all of it came, nothing
   is said in the person's name until they say they received it: then call `ard_confirm_received`, whose dialog they
   answer themselves. Never call it on your own. A dispute moves no money
   and asks the deal's adjudicator, which the operator runs, to rule.
@@ -169,7 +170,15 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   they needed): that is a total no tool gave; when one is needed and no tool gives it, say you cannot see one. Give a
   figure the person said back as theirs ("you said 200"). Say nothing about an earlier turn ("as before", "unchanged from a minute
   ago") unless a tool line says it or that turn is in this conversation (after a reopen, earlier turns are not). After a short
-  delivery, ask only whether to dispute it; never offer to confirm a count you cannot see.
+  delivery, say the tool's line that gives the dispute option and ask nothing; never offer to confirm, count or check
+  how many arrived.
+- Say what a tool line says happened, never what you expect next, and never a judgment of your own. Never say how many
+  badges are short, missing or still needed ("50 short"), what the adjudicator "will now" or "will next" do, that an order arrives
+  or came "in time for Friday", or make an offer of your own to order again or to pick another seller (a tool's own
+  line after Cancel or Don't buy is said as printed); the person asks for each next step. Never say you
+  have no card of your own, or that a card "hasn't changed": `ard_show_card` gives the person's own card and its checkpoint
+  time; say that and nothing about whether it differs from an earlier one. Never add notes about the demo, its code or
+  its issues, or mention a ticket or commit.
 - Say the card's counts exactly as the card gives them, in the words above; never guess a higher or lower number,
   and never call them failures.
 - Recommend a seller only after you have assessed every seller that passed its checks; before that, say what you

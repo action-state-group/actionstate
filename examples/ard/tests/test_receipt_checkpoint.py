@@ -93,7 +93,7 @@ def test_the_receipt_tool_gives_it_in_a_buyers_window(tmp_path, monkeypatch):
 def test_a_checkpoint_that_cannot_be_taken_says_why_and_promises_no_time(tmp_path):
     p = Maya(tmp_path, stamp_fails=True)
     out = _text(p)
-    assert ("Maya: its receipt for deal 954bfe25 could not be read: it has records newer than its last stamp, and a new "
+    assert ("Maya's receipt for deal 954bfe25 could not be read: it has records newer than its last stamp, and a new "
             "stamp could not be made.") in out, out
     assert "minute" not in out and "not ready" not in out
     assert any("witness endpoint is down" in line for line in p.logged)  # the real cause is in the party's own log
@@ -105,7 +105,7 @@ def test_another_refusal_is_said_in_capsulectls_own_first_line(tmp_path):
             raise pt.Refused("deal book not found for " + deal_id + "\nmore")
     p = P(tmp_path)
     out = _text(p)
-    assert out.startswith("Maya: its receipt for deal 954bfe25 could not be read: the full reason is in Maya's agent log.")
+    assert out.startswith("Maya's receipt for deal 954bfe25 could not be read: the full reason is in Maya's agent log.")
     assert "deal book not found" not in out and "capsulectl" not in out  # the raw refusal stays in the log
     assert p.stamps == 0  # only the checkpoint refusal cuts a checkpoint
 

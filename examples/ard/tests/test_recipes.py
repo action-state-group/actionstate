@@ -112,6 +112,11 @@ def test_mayas_first_message_searches_nothing():
     prompt = _recipe(ow.link("maya", "fake"))["prompt"]
     assert "I am Maya." in prompt and "Do not search until I ask" in prompt and "Find sellers" not in prompt
     assert "ard_show_card" in prompt  # the first turn shows her card and her limit (#331), and searches nothing
+    # only the first message reaches the agent on the goose command line (#588): the buyer's no-invented-facts rule is in it
+    for rule in ("say only what a tool's line or my own words give", "no total or difference of numbers",
+                 "no remark about an earlier turn", "no next step or offer of your own", "say a tool's own lines as printed",
+                 "when a tool's line says I can dispute the delivery, say that line as printed and ask nothing"):
+        assert rule in prompt, rule
 
 
 def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():

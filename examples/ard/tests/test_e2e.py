@@ -425,7 +425,7 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
         assert "Countersigned by the demo's countersigner at " in text and "not independent of them" in text
         # evidencebook-skills#560: Maya's own keep copy of the real deal carries the sealed seller name, so the chat
         # receipt names it (as the page does), from the copy capsulectl verified
-        assert " with the seller it recorded as Alder Print Co." in text.splitlines()[0], text.splitlines()[0]
+        assert " with the seller she recorded as Alder Print Co." in text.splitlines()[0], text.splitlines()[0]
         # RUNBOOK step 16 opens Maya's receipt page after the upgrade: its file carries the countersigned copy and the
         # directory row that names the demo's countersigner, for the page's own check (evidencebook#1015; the stamp
         # itself is drawn by the page's script, which the hand run reads in a browser), and it still verifies.
