@@ -6195,7 +6195,7 @@
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
   // as the checks spell it, and who ran the check, "capsulectl" (the verifier whose answers the rows show) or "page".
   function dashed(state) { return state.replace("_", "-"); }
-  // The three status circles (v14/v11 mocks): a circle, its label and an "i" that opens its tip. A tip is the check's own
+  // The three status circles (v14/v11 mocks): a circle and its label, a chevron that opens its tip. A tip is the check's own
   // sentence and note, drawn closed; one tip is open at a time. Each keeps the badge's attributes (data-badge, its state).
   P.badges = function (list, verdict) {
     var d = this.d, self = this;
@@ -6209,10 +6209,9 @@
       var id = "cv-rcpt-tip-" + (++self.tipCount);
       var button = d.el("button", { type: "button", class: "cv-rcpt-circle__button", "aria-expanded": "false", "aria-controls": id }, [
         d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
-        // The label and its "i" are one line of text: the label wraps only between words, never inside one, at any width (#689).
+        // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
-          d.el("span", { class: "cv-rcpt-circle__i", "aria-hidden": "true" }, [w("deal.badge.tip.mark")]),
         ]),
         srWord("deal.trust.state." + c.state),
         srWord("deal.badge.tip"),

@@ -6079,6 +6079,11 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
 .cvh-signer{font-size:13px;color:var(--cvh-slate)}
 .cvh-panel,.cvh-outcome,.cvh-deals .cvh-deal{box-shadow:var(--cv-shadow-card)}
+.cv-history summary{list-style:none;cursor:pointer}.cv-history summary::-webkit-details-marker{display:none}
+.cvh-proof>summary::after,.cvh-technical>summary::after,.cvh-checked>summary::after{content:"\\203A";color:var(--cvh-slate);font-size:20px;line-height:1;margin-left:8px}
+.cvh-proof>summary,.cvh-technical>summary,.cvh-checked>summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cv-history details[open]>summary::after{transform:rotate(90deg)}
+.cvh-link{text-decoration:underline}.cvh-link::after{content:"\\00a0\\2192"}
 .cv-history a:focus-visible,.cv-history button:focus-visible,.cv-history summary:focus-visible{outline:none;box-shadow:var(--cv-focus-ring);border-radius:var(--cv-radius-chip)}
 .cvh-sample-tag{border:1px solid var(--cvh-line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--cvh-slate)}
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}

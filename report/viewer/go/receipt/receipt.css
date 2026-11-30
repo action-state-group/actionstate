@@ -68,7 +68,7 @@
 [data-receipt-module] .cv-rcpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-tile { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; }
 /*
- * The R1 template (#556 step 2): as-of bar, party line, tiles (two by two on a phone, four in a row on a laptop),
+ * The R1 template (#556 step 2): as-of bar, party line, tiles (two columns on every width),
  * one amber callout, three badges, the full-width main action in the main column, the trust pills, the closing line.
  */
 [data-receipt-module] .cv-rcpt-asof, [data-receipt-module] .cv-rcpt-party { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
@@ -133,8 +133,6 @@
 /* A label never breaks inside a word: it wraps only between words, and its size follows the width so "Countersigned" fits a third of a 320 px window (#689). */
 [data-receipt-module] .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); font-weight: 600; line-height: 1.2; hyphens: manual; overflow-wrap: normal; word-break: normal; text-wrap: balance; font-size: clamp(0.625rem, 3.1vw, 0.75rem); }
 [data-receipt-module] .cv-rcpt-circle--not_checked .cv-rcpt-circle__name { color: var(--cv-color-text-muted); font-weight: 500; }
-[data-receipt-module] .cv-rcpt-circle__i { display: inline-grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-left: 0.1875rem; vertical-align: 0.0625rem; border-radius: 50%; border: 1px solid var(--cv-color-text-muted); font-size: 0.5625rem; font-style: normal; font-weight: 600; color: var(--cv-color-text-muted); }
-[data-receipt-module] .cv-rcpt-circle__button[aria-expanded="true"] .cv-rcpt-circle__i { background: var(--cv-color-text); border-color: var(--cv-color-text); color: var(--cv-color-surface); }
 [data-receipt-module] .cv-rcpt-tip { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.5rem 0.75rem; }
 [data-receipt-module] .cv-rcpt-tip[hidden] { display: none; }
 [data-receipt-module] .cv-rcpt-tip p { margin: 0 0 0.25rem; }
@@ -204,3 +202,17 @@
 [data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { background: transparent; border-radius: 0; box-shadow: inset -1px -1px 0 var(--cv-color-border); }
 [data-receipt-module] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card[data-tile="item"] { grid-column: 1 / -1; }
 [data-receipt-module] a:focus-visible, [data-receipt-module] button:focus-visible, [data-receipt-module] summary:focus-visible { outline: none; box-shadow: var(--cv-focus-ring); border-radius: var(--cv-radius-chip); }
+
+/* One "opens here" signal (#713 step 2): a trailing chevron on every row that opens in place (stamps, steps, check rows,
+   records, Technical details), turned down when open; the browser's own triangle is gone. A link that goes elsewhere is an
+   underlined arrow link. A chip only tells: no chevron, no arrow, no hover. Scoped to the x-deal-v1 deal receipt: the older
+   receipt modules are held equal to their frozen Python twins (js-tests/receipt_module_slot). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] summary { list-style: none; cursor: pointer; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] summary::-webkit-details-marker { display: none; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 3rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name::after { content: "\203A"; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; font-weight: 400; margin-left: 0.25rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button[aria-expanded="true"] .cv-rcpt-circle__name::after { display: inline-block; transform: rotate(90deg); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core] { text-decoration: underline; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core]::after { content: "\00a0\2192"; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback::before { content: "\2190\00a0"; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tag, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-pill, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-badge, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-chip { cursor: default; }

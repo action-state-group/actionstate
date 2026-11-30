@@ -100,17 +100,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -142,17 +131,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "◐ reported, not checked here"
    },
@@ -182,17 +160,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2515,17 +2482,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -2557,17 +2513,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -2597,17 +2542,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4768,17 +4702,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -4810,17 +4733,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -4850,17 +4762,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7013,17 +6914,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -7055,17 +6945,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -7095,17 +6974,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8444,17 +8312,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -8486,17 +8343,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -8526,17 +8372,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9793,17 +9628,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -9835,17 +9659,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -9875,17 +9688,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11158,17 +10960,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -11200,17 +10991,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -11240,17 +11020,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13118,17 +12887,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -13160,17 +12918,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -13200,17 +12947,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -15078,17 +14814,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -15120,17 +14845,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -15160,17 +14874,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -17030,17 +16733,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -17072,17 +16764,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -17112,17 +16793,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18623,17 +18293,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -18665,17 +18324,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -18705,17 +18353,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20130,17 +19767,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -20172,17 +19798,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -20212,17 +19827,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21657,17 +21261,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -21699,17 +21292,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -21739,17 +21321,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23258,17 +22829,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -23300,17 +22860,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -23340,17 +22889,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24765,17 +24303,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -24807,17 +24334,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -24847,17 +24363,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26280,17 +25785,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -26322,17 +25816,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -26362,17 +25845,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -27873,17 +27345,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -27915,17 +27376,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -27955,17 +27405,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -29380,17 +28819,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -29422,17 +28850,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -29462,17 +28879,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30887,17 +30293,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -30929,17 +30324,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -30969,17 +30353,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -32620,17 +31993,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -32662,17 +32024,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -32702,17 +32053,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -34255,17 +33595,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -34297,17 +33626,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -34337,17 +33655,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -35918,17 +35225,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -35960,17 +35256,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -36000,17 +35285,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -37926,17 +37200,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -37968,17 +37231,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -38008,17 +37260,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -39843,17 +39084,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -39885,17 +39115,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -39925,17 +39144,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -41755,17 +40963,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -41797,17 +40994,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -41837,17 +41023,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43196,17 +42371,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -43238,17 +42402,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -43278,17 +42431,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44637,17 +43779,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -44679,17 +43810,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -44719,17 +43839,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46078,17 +45187,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -46120,17 +45218,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -46160,17 +45247,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47646,17 +46722,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -47688,17 +46753,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -47728,17 +46782,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49214,17 +48257,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -49256,17 +48288,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -49296,17 +48317,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50803,17 +49813,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -50845,17 +49844,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -50885,17 +49873,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -52803,17 +51780,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -52845,17 +51811,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -52885,17 +51840,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -54712,17 +53656,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -54754,17 +53687,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -54794,17 +53716,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -56637,17 +55548,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -56679,17 +55579,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -56719,17 +55608,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -58637,17 +57515,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -58679,17 +57546,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -58719,17 +57575,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -60546,17 +59391,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -60588,17 +59422,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -60628,17 +59451,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -62471,17 +61283,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -62513,17 +61314,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -62553,17 +61343,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -64471,17 +63250,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -64513,17 +63281,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -64553,17 +63310,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -66380,17 +65126,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -66422,17 +65157,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -66462,17 +65186,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -68289,17 +67002,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -68331,17 +67033,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -68371,17 +67062,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -70315,17 +68995,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -70357,17 +69026,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -70397,17 +69055,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -72227,17 +70874,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -72269,17 +70905,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -72309,17 +70934,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74151,17 +72765,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -74193,17 +72796,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -74233,17 +72825,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -76177,17 +74758,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -76219,17 +74789,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -76259,17 +74818,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -78089,17 +76637,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -78131,17 +76668,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -78171,17 +76697,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -80033,17 +78548,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -80075,17 +78579,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -80115,17 +78608,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -82037,17 +80519,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -82079,17 +80550,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -82119,17 +80579,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -83946,17 +82395,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -83988,17 +82426,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -84028,17 +82455,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -85886,17 +84302,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -85928,17 +84333,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -85968,17 +84362,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87583,17 +85966,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -87625,17 +85997,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -87665,17 +86026,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89280,17 +87630,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -89322,17 +87661,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -89362,17 +87690,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -90969,17 +89286,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -91011,17 +89317,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -91051,17 +89346,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92650,17 +90934,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -92692,17 +90965,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -92732,17 +90994,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94331,17 +92582,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -94373,17 +92613,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -94413,17 +92642,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96027,17 +94245,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -96069,17 +94276,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -96109,17 +94305,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97855,17 +96040,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -97897,17 +96071,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -97937,17 +96100,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99683,17 +97835,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -99725,17 +97866,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -99765,17 +97895,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101469,17 +99588,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -101511,17 +99619,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -101551,17 +99648,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103078,17 +101164,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -103120,17 +101195,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -103160,17 +101224,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -104601,17 +102654,6 @@
     "text": "Both sides signed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "✓ passed"
    },
@@ -104643,17 +102685,6 @@
     "text": "Witnessed"
    },
    {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
-   },
-   {
     "at": ".cv-rcpt-sr",
     "text": "○ not checked here"
    },
@@ -104683,17 +102714,6 @@
    {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-circle__i",
-    "text": "i"
    },
    {
     "at": ".cv-rcpt-sr",

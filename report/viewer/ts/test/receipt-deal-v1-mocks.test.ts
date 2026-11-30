@@ -141,9 +141,9 @@ describe("the ruled receipt follows v14 in content", () => {
       (e) => e.textContent,
     );
     expect(labels).toContain("Countersigned");
-    expect(
-      root.querySelectorAll(".cv-rcpt-circle__name .cv-rcpt-circle__i").length,
-    ).toBe(3);
+    // The "i" is gone (#713 step 2): the label's own trailing chevron is the one "opens here" signal, drawn by the stylesheet.
+    expect(root.querySelectorAll(".cv-rcpt-circle__i")).toHaveLength(0);
+    expect(root.querySelectorAll(".cv-rcpt-circle__name")).toHaveLength(3);
   });
 });
 
