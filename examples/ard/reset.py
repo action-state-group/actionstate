@@ -8,7 +8,9 @@ be checked). The demo's own processes are Python running ``stage.py``, ``desktop
 either hold one of the home's lock files (a ``desktop_server.py`` holds ``.desktop-<role>.lock``, a ``watch.py``
 ``.watch-<role>.lock``, a ``stage.py`` ``stage/.stage.lock``, :data:`stage.STAGE_LOCK`), or, like a stage started before stages held a lock, hold a file
 under the home or listen on the stage's ports and either name this home in their arguments or run from this
-checkout's ``demo/ard``, whatever commit started them. Anything else holding the home or listening on those ports stops
+checkout's ``demo/ard``, whatever commit started them. A countersigner whose home was renamed aside (the operator's way
+round a held home) is found by process: the service's own command line, run in a folder whose ``state.json`` names its
+pid, with a certificate that is no longer that folder's (:func:`countersigner.orphan_folder`), wherever it ran. Anything else holding the home or listening on those ports stops
 the reset. Then stop ours (SIGTERM, then SIGKILL, each pid checked again just before each signal), check again, delete
 the home, and clear Goose's trust in the recipes the demo's windows opened, so each window asks Trust and Execute
 again.
@@ -225,6 +227,13 @@ def _alive(pid: int) -> bool:
     return True
 
 
+def _scan_failed(e: Exception) -> str:
+    """A scan for the demo's countersigners failed, so none is known: say what to look for by hand
+    rather than promise that a repeat works."""
+    return (f"{e} Look in the output of `ps -axww | grep \"[{countersigner.APP[0]}]{countersigner.APP[1:]}\"` for processes "
+            "running the demo's countersigner (whatever home they name), stop the ones you started by their pid, then reset again.")
+
+
 def _ours(home: Path) -> set[int]:
     """The demo's own processes on this home (see the module's docstring)."""
     return holders(home)[0]
@@ -242,6 +251,11 @@ def holders(home: Path) -> tuple[set[int], dict[int, str], set[int]]:
     ours |= {pid for pid in near - ours - holding_locks - {os.getpid()} if _started_for(pid, home)}
     # the demo's countersigner on this home (countersigner.py: capsule-anchor, its folder inside the home)
     ours |= {pid for pid in near - ours - {os.getpid()} if countersigner.is_ours(countersigner.default_dir(home), pid)}
+    # a countersigner whose home was renamed aside: no home names it, so it is found by process (#644)
+    try:
+        ours |= countersigner.orphans() - {os.getpid()}
+    except countersigner.CountersignerError as e:
+        raise ResetRefused(_scan_failed(e)) from None
     for pid, fd, name in found:
         if pid == os.getpid() or pid in ours:
             continue
@@ -431,12 +445,21 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
                                "(osascript -e 'quit app \"Goose\"'), then reset again.")
         ours, others, inside = holders(home)
         _refuse_on(others, inside, home, ours)
+        try:  # where each countersigner of a renamed home ran, read before they stop
+            lost = {pid: countersigner.orphan_folder(pid) for pid in ours}
+        except countersigner.CountersignerError as e:
+            raise ResetRefused(_scan_failed(e)) from None
+        lost = {pid: folder for pid, folder in lost.items() if folder is not None}
     except ResetRefused as e:
         raise ResetRefused(f"{e} Nothing was changed.") from None
     try:
         if ours:
             _stop(home, ours)
-            say("stopped stage.py and desktop_server.py on this home (and its countersigner, if it ran): " + ", ".join(f"pid {pid}" for pid in sorted(ours)))
+            if ours - set(lost):
+                say("stopped stage.py and desktop_server.py on this home (and its countersigner, if it ran): "
+                    + ", ".join(f"pid {pid}" for pid in sorted(ours - set(lost))))
+            for pid, folder in sorted(lost.items()):
+                say(f"stopped the countersigner of a demo home that was renamed aside (it ran in {folder}): pid {pid}")
         again, others, inside = holders(home)  # again: nothing may have taken the home meanwhile
         if again:
             raise ResetRefused(f"stage.py or desktop_server.py {sorted(again)} did not stop. Stop them (kill -9 <pid>), then reset again.")

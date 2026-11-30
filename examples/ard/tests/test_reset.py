@@ -48,7 +48,7 @@ def _use_free_demo_ports(monkeypatch) -> None:
     raise RuntimeError(f"no free demo ports in {band}-{band + 399}")
 
 
-def _holder(tmp: Path, script: str, *args: str, hold: Path | None = None, cwd: Path | None = None,
+def _holder(tmp: Path, script: str, *args: str, hold: Path | None = None, hold_dir: Path | None = None, cwd: Path | None = None,
             ignore_term: bool = False, listen: int | None = None, folder_name: str | None = None,
             options: tuple[str, ...] = ()) -> subprocess.Popen:
     """Python running a script named ``script`` with ``args``: holding ``hold`` open, working in ``cwd``, ignoring
@@ -58,6 +58,8 @@ def _holder(tmp: Path, script: str, *args: str, hold: Path | None = None, cwd: P
         code += "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
     if hold:
         code += f"f = open({str(hold)!r}, 'a')\n"
+    if hold_dir:  # a folder handle, as an app that has the folder open holds
+        code += f"import os\nfd = os.open({str(hold_dir)!r}, os.O_RDONLY)\n"
     if listen:
         code += f"s = socket.socket(); s.bind(('127.0.0.1', {listen})); s.listen()\n"
     code += "print('up', flush=True)\ntime.sleep(60)\n"
@@ -579,3 +581,180 @@ def test_the_reset_that_ends_a_run_never_follows_main(tmp_path, monkeypatch):
     assert calls == [] and (tmp_path / "resolved.txt").read_text().startswith("mode: main\nevidencebook: 1")
     assert reset.main(["--home", str(tmp_path / "home")]) == 0
     assert calls == [["/bin/bash", str(reset.HERE / "setup.sh"), "--main", "--update"]]
+
+
+# ---- a countersigner whose home was renamed aside is found by process (evidencebook-skills#644) ---------------------------
+_MINE: set[int] = set()  # the stand-ins this test process started: the only countersigners its resets may find
+
+
+@pytest.fixture(autouse=True)
+def _only_my_countersigners(monkeypatch):
+    """``reset`` finds orphaned countersigners machine-wide; a test must never stop one it did not start (a live demo's,
+    or another xdist worker's stand-in)."""
+    real = reset.countersigner.orphans
+    monkeypatch.setattr(reset.countersigner, "orphans", lambda: real() & _MINE)
+
+
+def _countersigner(tmp: Path, home: Path, state: bool = True, ignore_term: bool = False) -> subprocess.Popen:
+    """A stand-in run as ``countersigner.start`` runs the service: the service's APP and ``--ssl-certfile
+    <home>/countersigner/tls.crt`` on its command line, working in that folder, whose ``state.json`` names its pid."""
+    folder = home / "countersigner"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "tls.crt").write_text("x")
+    code = "import signal, time\n" + ("signal.signal(signal.SIGTERM, signal.SIG_IGN)\n" if ignore_term else "") \
+        + "print('up', flush=True)\ntime.sleep(60)\n"
+    script = tmp / f"cs-{len(list(tmp.glob('cs-*')))}.py"
+    script.write_text(code)
+    p = subprocess.Popen([sys.executable, str(script), "-m", "uvicorn", "--factory", reset.countersigner.APP, "--host",
+                          "127.0.0.1", "--ssl-keyfile", str(folder / "tls.key"), "--ssl-certfile", str(folder / "tls.crt")],
+                         cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+    assert p.stdout.readline().strip() == "up"
+    _MINE.add(p.pid)
+    if state:
+        (folder / reset.countersigner.STATE).write_text(json.dumps({"pid": p.pid}))
+    return p
+
+
+def _rename_aside(mac_home: Path, tmp: Path) -> tuple[Path, Path]:
+    """The operator's workaround for a held home: rename it aside, and the next reset starts on a fresh one."""
+    held = tmp / "ard-held"
+    mac_home.rename(held)
+    (mac_home / "stage").mkdir(parents=True)
+    return mac_home, held
+
+
+@needs_lsof
+def test_reset_stops_a_countersigner_whose_home_was_renamed_aside(mac, tmp_path):
+    home, _, _ = mac
+    cs = _countersigner(tmp_path, home)
+    fresh, held = _rename_aside(home, tmp_path)
+    said = []
+    try:
+        assert reset.countersigner.orphans() == {cs.pid}
+        reset.reset(fresh, say=said.append)
+        cs.wait(timeout=10)
+    finally:
+        _done(cs)
+    assert not fresh.exists() and held.exists()  # the renamed folder is the operator's, never deleted
+    assert any("renamed aside" in s and f"pid {cs.pid}" in s and str(held / "countersigner") in s for s in said)
+
+
+@needs_lsof
+def test_a_copy_left_at_the_old_path_does_not_hide_the_orphan_and_the_stop_does_not_depend_on_the_certificate(mac, tmp_path):
+    home, _, _ = mac
+    cs = _countersigner(tmp_path, home, ignore_term=True)
+    fresh, held = _rename_aside(home, tmp_path)
+    (fresh / "countersigner").mkdir()
+    (fresh / "countersigner" / "tls.crt").write_text("a copy")  # a full copy saved at the old path
+    try:
+        assert reset.countersigner.is_orphan(cs.pid)
+        reset._stop(fresh, {cs.pid}, wait_s=0.5)  # ignores SIGTERM: killed after the wait, still found throughout
+        assert cs.wait(timeout=10) == -signal.SIGKILL
+    finally:
+        _done(cs)
+
+
+@needs_lsof
+def test_a_countersigner_still_in_its_folder_is_another_homes_and_is_left_alone(mac, tmp_path):
+    home, _, _ = mac
+    other = tmp_path / "other-home"
+    cs = _countersigner(tmp_path, other)
+    try:
+        assert cs.pid not in reset.countersigner.orphans()
+        reset.reset(home, say=lambda *_: None)
+        assert cs.poll() is None
+    finally:
+        _done(cs)
+
+
+@needs_lsof
+def test_a_lookalike_the_demo_did_not_start_is_never_an_orphan(mac, tmp_path):
+    # the same command line, its certificate gone, but no state.json in its folder naming it: not started by the demo
+    home, _, _ = mac
+    cs = _countersigner(tmp_path, home, state=False)
+    fresh, held = _rename_aside(home, tmp_path)
+    inline = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "--factory", reset.countersigner.APP,
+                               "--ssl-certfile", "/gone/countersigner/tls.crt"], stdin=subprocess.DEVNULL)
+    try:
+        assert not reset.countersigner.is_orphan(cs.pid) and not reset.countersigner.is_orphan(inline.pid)
+        reset.reset(fresh, say=lambda *_: None)
+        assert cs.poll() is None and inline.poll() is None
+    finally:
+        _done(cs, inline)
+
+
+def test_a_relative_or_other_certificate_argument_is_no_match(monkeypatch):
+    app = reset.countersigner.APP
+    for argv in ([], ["p", "-m", "uvicorn", "--factory", app, "--ssl-certfile", "tls.crt"],
+                 ["p", "-m", "uvicorn", "--factory", "other:app", "--ssl-certfile", "/a/tls.crt"],
+                 ["p", "-c", f"{app} --ssl-certfile /a/tls.crt"], ["p", "--factory", app, "--ssl-certfile"]):
+        monkeypatch.setattr(reset.countersigner, "_argv_list", lambda pid, a=argv: a)
+        monkeypatch.setattr(reset.countersigner, "_cwd", lambda pid: pytest.fail("no match, so no lookup"))
+        assert not reset.countersigner.is_orphan(1), argv
+
+
+def test_the_certificate_argument_is_read_by_word_not_by_pattern(monkeypatch, tmp_path):
+    # a path holding " --live/countersigner/tls.crt" must not cut the certificate short, so a live home is not an orphan
+    folder = tmp_path / "x --ssl-certfile --live" / "countersigner"
+    folder.mkdir(parents=True)
+    (folder / "tls.crt").write_text("x")
+    (folder / "state.json").write_text(json.dumps({"pid": 7}))
+    argv = ["p", "-m", "uvicorn", "--factory", reset.countersigner.APP, "--ssl-certfile", str(folder / "tls.crt"), "--port", "1"]
+    monkeypatch.setattr(reset.countersigner, "_argv_list", lambda pid: argv)
+    monkeypatch.setattr(reset.countersigner, "_cwd", lambda pid: folder)
+    assert not reset.countersigner.is_orphan(7)
+    monkeypatch.setattr(reset.countersigner, "_cwd", lambda pid: tmp_path)  # but a different folder with its state is
+    (tmp_path / "state.json").write_text(json.dumps([7]))  # not a JSON object: no proof, and no crash
+    assert not reset.countersigner.is_orphan(7)
+
+
+def test_a_failed_working_folder_lookup_is_not_taken_for_no_orphan(monkeypatch):
+    app = reset.countersigner.APP
+    monkeypatch.setattr(reset.countersigner, "_argv_list", lambda pid: ["p", "--factory", app, "--ssl-certfile", "/a/tls.crt"])
+    monkeypatch.setattr(reset.countersigner.subprocess, "run",
+                        lambda *a, **k: types.SimpleNamespace(returncode=1, stdout="", stderr="lsof: WARNING: can't stat() ..."))
+    with pytest.raises(reset.countersigner.CountersignerError):
+        reset.countersigner.is_orphan(1)
+    monkeypatch.setattr(reset.countersigner.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("lsof")))
+    with pytest.raises(reset.countersigner.CountersignerError):  # lsof missing: the same refusal, never a traceback
+        reset.countersigner.is_orphan(1)
+
+
+@needs_lsof
+def test_a_failed_lookup_while_stopping_refuses_with_what_to_look_for_and_stops_nothing(mac, tmp_path, monkeypatch):
+    home, _, _ = mac
+    cs = _countersigner(tmp_path, home)
+    fresh, held = _rename_aside(home, tmp_path)
+
+    def broken(pid):
+        raise reset.countersigner.CountersignerError("lsof could not read the working folder")
+
+    monkeypatch.setattr(reset.countersigner, "orphans", lambda: {cs.pid})  # the first scan succeeded; the second lookup fails
+    monkeypatch.setattr(reset.countersigner, "orphan_folder", broken)
+    try:
+        with pytest.raises(reset.ResetRefused) as e:
+            reset.reset(fresh, say=lambda *_: None)
+        said = str(e.value)
+        assert "by their pid" in said and '"[c]apsule_anchor.app:create_app"' in said
+        assert said.endswith("Nothing was changed.") and "were stopped" not in said
+        assert cs.poll() is None and fresh.exists()
+    finally:
+        _done(cs)
+
+
+@needs_lsof
+def test_a_real_app_holding_the_pages_folder_is_named_and_left_alone(mac, tmp_path):
+    # Steven's 2026-11-30 run: the Claude app held <home>/pages open (a folder connected to a session)
+    home, _, _ = mac
+    pages = home / "pages"
+    pages.mkdir()
+    held = pages
+    app = _holder(tmp_path, "claude-app.py", hold_dir=pages)
+    try:
+        with pytest.raises(reset.ResetRefused) as e:
+            reset.reset(home, say=lambda *_: None)
+        said = str(e.value)
+        assert f"pid {app.pid} (" in said and "claude-app.py" in said and str(held) in said
+        assert "Nothing was changed." in said and home.exists() and app.poll() is None
+    finally:
+        _done(app)
