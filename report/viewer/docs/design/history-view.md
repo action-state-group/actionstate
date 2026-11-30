@@ -692,8 +692,13 @@ card" (from the page's own signature check) and "What this does not prove", L2
 "Which checks ran" (the card's six properties as this page checked them, what
 the block does not carry, the witness and registration lines) and the
 technical details. The core runtime draws the page's title, the verification
-section and the bundle's download, so the module draws no header, no
-"Is this record intact?", no download and no footer. A row has no stamps: the
+section and the bundle's download, so the module draws no "Is this record
+intact?", no download and no footer. A card made for the reader (not their own
+copy, #707) opens under its own header: "History card" (the sealed card names no
+one; a name comes only from the reader's own record on the builder's input path),
+"Copy made for you" and the card's key in the receipt's short form, "Signed by key
+…c6b5" where this page's own signature check passed and "Names key …c6b5 as its
+signer" otherwise; the holder's own copy draws no header. A row has no stamps: the
 holder's book is not in the bundle. No sealed record names the holder
 (evidencebook#1031), so the lines that name one have nameless variants. The
 module inserts the view's stylesheet once per page; its manifest pins it

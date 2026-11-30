@@ -3550,6 +3550,45 @@ export function historyModuleCardParts(mc: ModuleCard): {
     failed,
     module: mc.frame,
   });
+  // A card someone was sent opens as a page of its own (#707, Sherlock2): "History card", the key that signed it in the
+  // receipt's short form (the sealed card names no one, so there is no name to give), and "Copy made for you", never "Your
+  // private copy". A name a reader's own record gives for that key is the caller's, drawn on the input path.
+  const header = mc.own
+    ? null
+    : el(
+        "header",
+        { class: "cvh-header", "data-history": "header" },
+        el("h1", { class: "cvh-title" }, say0("card.module.title")),
+        el(
+          "p",
+          { class: "cvh-tags" },
+          el(
+            "span",
+            { class: "cvh-tag", "data-audience": "shared" },
+            say0("card.tag.shared"),
+          ),
+          mc.keyId === ""
+            ? null
+            : // "Signed by" only where this page's own check of the signature passed; any other state says the card names the
+              // key, which claims nothing (a failed or unchecked signature is never a signer).
+              el(
+                "span",
+                { class: "cvh-signer", "data-history": "signer" },
+                markedWord(
+                  mc.frame.signature.status === "PASS"
+                    ? "card.module.signer"
+                    : "card.module.signer.named",
+                  BASE[
+                    mc.frame.signature.status === "PASS"
+                      ? "card.module.signer"
+                      : "card.module.signer.named"
+                  ]!,
+                  { key: `\u2026${mc.keyId.slice(-4)}` },
+                  PLACEHOLDER,
+                ),
+              ),
+        ),
+      );
   const region = (depth: string, ...children: (HistoryElement | null)[]) =>
     el(
       "section",
@@ -3566,6 +3605,7 @@ export function historyModuleCardParts(mc: ModuleCard): {
   return {
     L0: region(
       "L0",
+      header,
       parts.hero,
       parts.rows,
       mc.dealsUnreadable && !failed
@@ -5992,6 +6032,7 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
 .cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
+.cvh-signer{font-size:13px;color:var(--cvh-slate)}
 .cvh-sample-tag{border:1px solid var(--cvh-line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--cvh-slate)}
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
