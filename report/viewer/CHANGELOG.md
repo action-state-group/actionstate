@@ -9,7 +9,63 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
-## Unreleased
+## ts 0.29.0 (2026-11-30)
+
+Everything merged to main after ts 0.28.1. The pull requests in this release:
+
+- ci: internal-leak lint, canonical copy (term list from a secret, fail-closed), 99c6fc0b
+- #569 feat(history-selection): the sent-History page as a module over x-history-selection/v0 (#524 row 8)
+- #575 fix(receipt): the dispute window reads ended after it closes; a deadline prints its time once (#564)
+- #577 fix(receipt): a ruled deal's Status card says the ruling, not "Agreement: started"
+- #578 fix(history-view): a static page no longer says its checks ran in this browser (#530)
+- #579 test(receipt): fixtures and goldens for the #556 templates
+- #580 feat(receipt): a deal receipt that does not verify says the record can't be trusted, with four failure goldens (#557)
+- #581 feat(receipt,history): round stamps, filled only for a passed check (#481)
+- #582 feat(go): carry capsuleviewer.history-selection/v0 for Go consumers (#576)
+- #583 feat(receipt): the x-deal-v0 and provider receipts name a re-check command; a host's verifierHint always shows (#531, #532)
+- #586 feat(go/emitter): OfflineOptions carries verifierHint (#584)
+- #587 test(pages): V2, V5, V6, V7, V9, V10, V11, V12 structure, word and data checks (#556)
+- #588 test(layout): V1/V3/V4/V8 per-mode layout checks at 393 and 1440 px (#556)
+- #589 test(receipt): anti-hardcode test for the x-deal-v0 and provider receipts (#533, 1 of 3)
+- #590 feat(history-view): H1 deal-row History as one template with owner and shareable-card modes (#556)
+- #591 feat(contract-report): the trust section and a calibration section under every mode (#556 step C)
+- #596 test(layout): the H1 card pages' KNOWN entries match what #590 left (#556)
+- #598 feat(receipt): the x-deal-v1 receipt is one template with modes (#556)
+- #599 fix(receipt): the legs-why line speaks for its section, not the page (evidencebook-skills#507)
+- #606 fix(receipt): the verified witness line no longer says the file carries no witness receipt (evidencebook-skills#505)
+- #608 feat(history-view): H2 checkpoint and exchange History as one template (#556)
+- #609 fix(history-view): H1 follow-ups: term label, owner sample fixtures, met/not met headline (#597)
+- #612 fix(report): no token, digest or bare time above a report's trust section; closing line last; For checkers (#593 #594 #595 #600)
+- #613 test(history): card fixture and golden for a partial stamp (#610)
+- #617 fix(pageruntime): the check survives a squash merge (#611)
+- #620 ci(deps): Dependabot version updates for pinned ASG libraries
+- #624 fix(receipt): a shared copy's receipt times read in UTC; OfflineOptions carries trust.copy (#618)
+- #625 feat(receipt): name the witness once per page, then 'the witness' (#607)
+- #626 build(pageruntime): pull requests stop committing the built runtime (#623)
+- #628 docs(readme): who it is for, install and a runnable quickstart first; drop internal planning and ops wording
+- #629 fix(pageruntime): a pull request that changes ts/ is not checked against main's runtime record (#623)
+- #632 fix(pageruntime): the refresh test starts without the refresh branch (#623)
+- #635 ci(pageruntime): switch the push-to-main refresh job off (#623)
+- #636 fix(history): H2 headline and closing claim only what their rows say; card Countersigned and Checks list (#619 #631)
+- #642 ci(pageruntime): refresh the runtime through a pull request run from a person's gh login (#637)
+- #644 feat(history-view): the History drawer's pack words carry their key (#533, 2a of 4)
+- #646 feat(outcomes): the report says what its record count is and what it covers; V2 and V5 run on it (#633 #640)
+- #648 fix(receipt): the witness note says none is attached and what a History card and a checkpoint are (#639)
+- #651 fix(receipt): a ruled term in Problems spotted says its outcome and side (#621, #622)
+- #652 fix(outcomes): the record-count sentence stays in the Verify layer, off the first screen (#650)
+- #655 fix(receipt): "Where it stands" says "Agreement: in place", not "started", beside a ruling (#654)
+- #658 feat(history-view): one History template, the checkpoint rows retired (#657)
+- #660 fix(history-view): a card's badge and its check row read one of the four states (#631)
+- #664 fix(pageruntime): refresh test's bare clone uses --no-local so a shared repository's multi-pack-index is not copied (#663)
+- #665 feat(receipt): a check that did not run reads "not checked here" with a reason (#661)
+- #666 feat(history-view): the History view's anti-hardcode check, first words tagged (#533, 2b of 4)
+- #669 feat(receipt): a buyer's keep copy names the seller from its sealed opening (#461)
+- #670 fix(history-view): quote an unmarked witness name unless it is a URL or hostname (#659)
+- #675 test(receipt): a buyer's keep copy that names the seller, measured at 390 and 1280 px (#461)
+- #676 docs(one-viewer): state the ruling without the quote (fixes the red leak lint on main)
+- #678 feat(history-view): draw the seal's moods from one shape list shared with the receipt (#677)
+- #683 feat(history-view): the owner's History page in Steven's v5 layout (#681)
+- #684 fix(receipt): the headline agrees with the rows, and the page follows the v14 and v11 mocks (#680, #682)
 
 ### Changed
 
