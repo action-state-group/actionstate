@@ -358,7 +358,7 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert (f"Set-up is done at evidencebook-skills {MAIN[:7]}, capsulectl {CORE_V} (capsule-cli "
             f"{PIN['CAPSULE_CLI_PIN'][:7]}, evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine "
             f"{PIN['CAPSULE_ENGINE_PIN'][:7]}, Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
-    assert run.stdout.rstrip().endswith('Next: "Before each run" in the RUNBOOK.')
+    assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
     # the checks of "What you need" are printed once, before the hand-over to the checkout's copy
     assert run.stdout.count("jq: already installed") == 1
 
@@ -719,7 +719,7 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
                                    for n in ("book", "deal")]
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == MAIN_SHA["capsule-engine"]
     assert not [c for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c], "no release download"
-    assert run.stdout.rstrip().endswith('Next: "Before each run" in the RUNBOOK.')
+    assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
 
 
 def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):

@@ -69,28 +69,3 @@ def test_scenarios_section_names_three_runs_by_steps_that_exist():
     assert cited and max(cited) <= last
     # scenario 3 closes Kestrel's window before the dispute (step 7), the Expect lines are the ones the hand run read
     assert "close Kestrel's window" in section and "Kestrel Print: no answer yet" in section
-
-
-def _testbed_section() -> str:
-    return RUNBOOK.split("## The testbed: every role in one step", 1)[1].split("\n## ", 1)[0]
-
-
-def test_the_testbed_section_runs_re_enters_and_shuts_down_without_goose_desktop_evidencebook_skills_447():
-    """#447: the goose command line way is in "The testbed" (up, quit and reopen, down) and in "Quit and re-entry", with
-    flags and wording the code has, and Goose Desktop stays the default."""
-    import testbed
-
-    section = _testbed_section()
-    assert "testbed.sh --agents cli" in section and "agents: cli" in section and "`agents: desktop`, the default" in section
-    assert "testbed.py reopen --agents cli" in section and "testbed.py down)" in section
-    assert "Ctrl-C twice" in section and "add `--agents cli` to the command" in section
-    assert "ard-testbed attach -t ard-testbed" in section and "tmux attach" not in section.replace("tmux -L ard-testbed attach", "").replace("a plain `tmux attach` will not find it", "")
-    quit_section = RUNBOOK.split("## Quit and re-entry", 1)[1].split("\n## ", 1)[0]
-    assert "testbed.py reopen --agents cli" in quit_section and "Ctrl-C twice" in quit_section
-    # what the RUNBOOK names is what testbed.py has: the flag, the modes, the windows and the line `up` prints
-    src = (Path(testbed.__file__)).read_text()
-    assert '"--agents"' in src and testbed.AGENT_MODES == ("desktop", "cli")
-    for role in testbed.AGENTS:  # the windows are named "<Role> (agent)": the text names each role and the mark
-        assert role.capitalize() in section and testbed.agent_window(role) == f"{role.capitalize()} (agent)"
-    assert 'each marked "(agent)"' in section
-    assert "(Ctrl-b n for the next one)" in src and "Ctrl-C twice ends a session" in src

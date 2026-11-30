@@ -625,7 +625,7 @@ main() {
   say ""
   say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine ${CAPSULE_ENGINE_COMMIT:0:7}$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
-  [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"Before each run\" in the RUNBOOK."
+  [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
   # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child
   # cannot set its parent's environment, so it is a file, and only this path reaches a testbed.sh that started before the
   # fix (the running file is the old text, which sets no flag; it still runs this copy of the set-up and the new testbed.py).

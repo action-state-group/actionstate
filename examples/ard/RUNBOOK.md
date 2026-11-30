@@ -1,5 +1,299 @@
 # Reproducing the ARD Deal
 
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. What each piece is, what you will see and the versions used are in the appendices. A second path, with hosted sellers found through DNS-AID, is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md).
+
+You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key: [What you need](#what-you-need)). Do the steps in order. Each step is one sentence, one command or line to paste, and what to expect; its "More" link goes to the appendix with the full text. No money moves: this is the simulated rail (for the real rail see [Real rail](#real-rail), and for one command that does steps 3 to 6 for every role see [The testbed](#the-testbed-every-role-in-one-step)).
+
+## The steps
+
+### 1. Set up, once
+
+Paste into a terminal (it asks you once to choose and check a model).
+
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f"
+```
+
+Action State's own runs, on a new Mac:
+
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+```
+
+Action State's own runs, on a Mac that already has `~/ard-demo/evidencebook-skills`:
+
+```
+~/ard-demo/evidencebook-skills/demo/ard/setup.sh --main
+```
+
+**Expect:** the last lines say set-up is done and which provider you chose, then `Next: "In every terminal" in the RUNBOOK.` More: [Set up, once](#set-up-once).
+
+### 2. In every terminal: set the three paths
+
+Paste into each terminal you use for the steps below.
+
+```
+export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$HOME/ard-demo/bin/capsule-engine
+```
+
+**Expect:** nothing printed. More: [In every terminal](#in-every-terminal).
+
+### 3. Quit Goose and reset
+
+```
+osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset)
+```
+
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more; with `--main` it first prints about 30 lines of dependency re-resolution); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). More: [Before each run, step 1](#before-each-run).
+
+### 4. Make the sample history
+
+Takes under a minute; open the windows (step 6) at least two minutes after it ends.
+
+```
+(cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py seed)
+```
+
+**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. More: [Before each run, step 2](#before-each-run).
+
+### 5. Start the countersigner
+
+```
+(cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
+```
+
+**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset. More: [Before each run, step 2](#before-each-run).
+
+### 6. Open the four windows
+
+```
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
+```
+
+**Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (stacked instead: [Before each run, step 4](#before-each-run)). The first time, allow macOS's two prompts (System Events, Accessibility).
+
+### 7. Click Trust and Execute in every window
+
+Click each window once to bring it forward, then click Trust and Execute in it.
+
+**Expect:** Alder says 15 deals and Kestrel 10; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. More: [Before each run, step 5](#before-each-run).
+
+### 8. Check each window's extensions (required)
+
+In each window open Extensions (the icon under the chat box).
+
+**Expect:** exactly one extension on, that window's own (`ard_maya`, `ard_alder`, `ard_kestrel` or `ard_adjudicator`); turn anything else off before you type. Keep the screen awake and unlocked while the windows are open. More: [Before each run, step 6](#before-each-run).
+
+### Before you type
+
+Every step names the window to type in (Cmd+\` moves between windows); each takes 30 to 60 s. A dialog appears under that window's chat: choose the answer under "Your answer" and click Submit (with Claude Code, type the answer exactly; [The dialogs](#the-run)). The full Expect and exact wording of every step are in [The run](#the-run).
+
+### Run 1. Maya's window: the opening line
+
+```
+This is sample history, and the payment is simulated: no money moves.
+```
+
+### Run 2. Maya's window: set her limits and find sellers
+
+```
+I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,000 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
+```
+
+**Expect:** both sellers found (Alder 2,000 msat, Kestrel 1,000 msat), then two dialogs: choose Set limit and Submit on each, and Maya states your two limits. Type nothing before the first dialog; if you type something else, Maya says what she read and the dialog stays open: type Set limit. Only one seller found: [Troubleshooting 6](#troubleshooting).
+
+### Run 3. Maya's window: the History cards
+
+```
+Show me each seller's History card.
+```
+
+**Expect:** Alder 15 deals and Kestrel 10, every one as agreed, no disputes. If the cards say they are not time-stamped, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+
+### Run 4. Maya's window: assess the sellers
+
+```
+Assess both sellers.
+```
+
+**Expect:** "GO" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits.
+
+### Run 5. Maya's window: pick the cheaper one
+
+```
+Pick Kestrel Print, the cheaper one.
+```
+
+**Expect:** "Going with Kestrel Print at 1,000 msat. The payment question comes next." She asks you nothing in chat: the payment question itself appears in her window (Run 6).
+
+### Run 6. Maya's window: answer the payment question
+
+Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
+
+**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); choose Buy anyway and Submit, and Maya says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped.
+
+### Run 7. Maya's window: dispute
+
+```
+Only 150 arrived. Dispute the delivery.
+```
+
+**Expect:** a dialog; choose Dispute and Submit, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step.
+
+### Run 8. Kestrel's window: its card and what happened
+
+```
+Show my History card.
+```
+
+**Expect:** 11 deals with "you fell short on 1" (or "1 still open to dispute" before the ruling; the card waits up to about 30 seconds for the witness's stamp, so nothing to retype). In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
+
+Then, in the same window:
+
+```
+What happened with the buyer since then?
+```
+
+**Expect:** the list: deal agreed, payment, 150 of 200 delivered, dispute received.
+
+### Run 9. Adjudicator's window: the case
+
+```
+Show me the case.
+```
+
+**Expect:** Maya and Kestrel have both answered, the adjudicator says it is not independent of the parties, and it usually already shows its ruling against Kestrel Print made without a person; "Not ruled yet": wait a minute and ask again ([Troubleshooting 4](#troubleshooting)).
+
+### Run 10. Adjudicator's window: the ruling
+
+```
+Show the ruling.
+```
+
+**Expect:** no dialog; the ruling against Kestrel Print and "Sent to both parties".
+
+### Run 11. Adjudicator's window: both parties entered it
+
+```
+Check whether each party entered the ruling in its own records.
+```
+
+Ask in the adjudicator's window, not Maya's: there she can only say she cannot confirm Kestrel Print's side.
+
+**Expect:** the ruling was time-stamped by the witness and Maya and Kestrel Print each entered it ("not time-stamped yet": wait a minute and ask again).
+
+Then, in Kestrel's window:
+
+```
+What happened with the buyer since then?
+```
+
+**Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the collapsed tool block (`ard_seller_activity`): its list now ends with the ruling entered in its own records, no refund.
+
+### Run 12. Kestrel's window: its card after the ruling
+
+```
+Show my History card.
+```
+
+**Expect:** 11 deals and "you fell short on 1".
+
+### Run 13. Maya's window: the receipt, then order again
+
+```
+Open your receipt as a page.
+```
+
+**Expect:** a "Deal report" page for Kestrel with "Ruled: Delivery not met".
+
+Then, in Maya's window:
+
+```
+Order 200 more badges. Show me each seller's History card again, then assess both.
+```
+
+**Expect:** "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder.
+
+### Run 14. Maya's window: buy from Alder and say you received it
+
+```
+Pick Alder Print Co.
+```
+
+**Expect:** a held-order dialog: choose Buy anyway and Submit (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200.
+
+Then, in the same window:
+
+```
+I received all 200.
+```
+
+**Expect:** a dialog: choose Received and Submit, and Maya says her statement was sent.
+
+### Run 15. Maya's window: her card and the Alder receipt
+
+```
+Show your History card, then your receipt.
+```
+
+**Expect:** a card of 2 deals, you fell short on none, 2 still open to dispute, never "not final yet"; the receipt says Alder's deal is met so far, not countersigned yet.
+
+Then, in the same window:
+
+```
+Open your receipt as a page.
+```
+
+**Expect:** the page reads "Going as agreed so far".
+
+### Run 16. Maya's window: the countersign upgrade
+
+```
+Get my deal with Alder countersigned.
+```
+
+**Expect:** Maya says the demo's countersigner countersigned her records of the deal (it is run by the operator, so it is not independent of the parties). "Not running": start it with step 5 and ask again.
+
+Then, in the same window:
+
+```
+Show your receipt.
+```
+
+**Expect:** the countersign line replaces "Not countersigned yet".
+
+Then:
+
+```
+Open your receipt as a page.
+```
+
+**Expect:** the page now shows "Countersigned" passing.
+
+### 9. Shut down and reset (after Run 16)
+
+Do this even when you stop for now.
+
+```
+osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset --end-of-run)
+```
+
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network. More: [After the run](#after-the-run-shut-down-and-reset).
+
+Then check that nothing of the demo is left running (it matches only the demo's own processes):
+
+```
+ps -ax | grep -E "[a]rd-demo/|[a]rd-commerce-demo"
+```
+
+**Expect:** nothing printed.
+
+## Appendices
+
+[About this guide](#about-this-guide) (background, versions) · [What you will see](#what-you-will-see) · [Scenarios](#scenarios) · [What you need](#what-you-need) · [Set up, once](#set-up-once) · [In every terminal](#in-every-terminal) · [Before each run](#before-each-run) · [The run](#the-run) (every Expect and exact wording in full) · [The spending limit](#the-spending-limit-an-order-over-it) · [Quit and re-entry](#quit-and-re-entry) · [Fallbacks](#fallbacks) · [After the run](#after-the-run-shut-down-and-reset) · [Running this guide with an agent](#running-this-guide-with-an-agent) · [Troubleshooting](#troubleshooting) · [Real rail](#real-rail) · [The testbed](#the-testbed-every-role-in-one-step).
+
+## About this guide
+
 This guide is the on-your-Mac path, the default: it runs a two-seller shopping deal on your own Mac, in four Goose windows (Goose is a desktop app for chatting with an AI agent): one buyer agent, two seller agents and the adjudicator's assistant. The buyer finds the sellers through ARD (here a local stand-in registry where sellers list themselves) and reads their signed History cards (each seller's record of its past deals). In the first deal the cheaper seller ships short, the buyer disputes, and the adjudicator rules against the seller. In the second deal the seller's card and the buyer's own records show that ruling, and the buyer buys from the other seller. The simulated rail is the default; the real rail is a separate section, "Real rail".
 
 There is a second path, with hosted sellers found through DNS-AID, in [RUNBOOK-DNS.md](RUNBOOK-DNS.md): Maya alone runs on your Mac, and it cannot dispute. You type nothing to choose this guide's path.
@@ -16,14 +310,14 @@ There is a second path, with hosted sellers found through DNS-AID, in [RUNBOOK-D
 - *MCP endpoint*: the address where a seller's agent answers other agents' requests (MCP is a standard way for agents to call tools). In this run it is on your own Mac.
 - *pins*: the exact versions of the third-party software this guide was checked with, which the set-up script installs; Action State's own pieces (capsulectl, evidencebook, capsule-engine) are the latest published releases, resolved when it runs.
 
-You do not need to read the versions to run the demo: they are in "Versions used" below, for anyone checking what this guide was run against. What has been run by hand at capsulectl v0.1.3 (if `~/ard-demo/resolved.txt` names a newer release, the Expect lines were not checked at it): both deals on 2026-11-28, typed step by step into the same four agents in Goose's command-line version (a terminal, with no windows), on the simulated rail, without the set-up script and without opening a page in a browser. What has not: the Goose Desktop windows themselves, the set-up script, the browser pages and the real rail. If you use the windows, expect the steps and answers below to read the same, but the window layout, the Trust prompts and the answer forms were described from the code and earlier runs, not seen at these versions: if a screen differs from a line below, stop at that step and note which one. The known differences are listed under "Versions used".
+You do not need to read the versions to run the demo: they are in "Versions used" below, for anyone checking what this guide was run against. No run of these steps in the Goose Desktop windows is recorded here yet: the steps and answers below were described from the code and earlier runs (if `~/ard-demo/resolved.txt` names a newer release than capsulectl v0.1.3, the Expect lines were not checked at it), so if a screen differs from a line below, stop at that step and note which one. The known differences are listed under "Versions used".
 
 <details>
 <summary>Versions used (the pins, what the set-up resolves, and the last hand runs; skip them to run the demo)</summary>
 
 This guide runs evidencebook-skills main. The other repositories are not pinned here (evidencebook-skills#513): for a person outside Action State the set-up installs the latest published capsulectl release when it runs, capsule-cli vX.Y.Z and evidencebook capsulectl/vX.Y.Z (the newest version both have published; each binary's version output is checked against the commit its tag names), checks out evidencebook at that release's commit (the demo's code reads that checkout) and builds capsule-engine at its latest go/vX.Y.Z tag; it prints what it resolved and records it in `~/ard-demo/resolved.txt` · capsule-viewer: the receipt page is drawn by capsulectl with the capsule-viewer receipt package its release carries, and the History page vendors capsule-viewer's 0.29.0 script (Action State's own runs, `--main`, use capsule-viewer's main for both pages and record its commit; evidencebook-skills#525) · capsule-anchor e117b23 (main with capsule-anchor#123, which accepts the withheld copy capsulectl writes; the hosted witness runs v0.1.4), started on this Mac as the demo's countersigner by `countersigner.py up`, which installs it in its own environment under the demo home (evidencebook-skills#383) · Goose Desktop 1.59.2 · Claude Code ACP adapter 0.108.0 (only with Claude Code ACP) · real rail: ln-pay-local 4b936bb. **The third-party versions on this line (capsule-anchor, Goose Desktop, the ACP adapter, ln-pay-local) are the ones this guide was checked at**: the set-up commands below use the same ones, and a test checks that they agree.
 
-Status, v0.1.3, hand run (evidencebook-skills#504): run on 2026-11-28 at evidencebook-skills 503582c with capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845, the receipt page on capsule-viewer 1e67f4fa; the History page on capsule-viewer 0.28.1) by Ethan's agent in four goose CLI 1.59.2 sessions (maya, alder, kestrel, adjudicator) with the demo's recipes and locked adapter (Claude Code ACP 0.108.0; simulated rail; Action State's hosted witness; the demo's countersigner started by `countersigner.py up`). Each step's text and each typed reply (Set limit, Buy anyway, Dispute, Received) was typed into its session one at a time with tmux send-keys and the screen was read before the next step, so this is an interactive hand run in the goose command line, not a script. Ran: Before each run steps 1 and 2 (reset, seed, the countersigner), steps 1 to 16 (Maya's tool list at step 8 and Alder's, which showed only their own `ard_` tools and ToolSearch), the receipt pages of steps 13, 15 and 16 (written by `ard_open_receipt_page`'s code and drawn in headless Chrome, not opened in a browser), the quit and re-entry of all four sessions on the same home (each seller's events rebuilt from its own records with "window opened again", Kestrel's ruling line and "11 deals · you fell short on 1", the adjudicator's case with its ruling, Maya's card at "2 deals" with nothing paid twice), and the shutdown reset. Steps 6 and 14 read alike: each held-order card ends "Why I'm asking: your rules ask for your OK on this; first time dealing with this seller.", Alder's included (evidencebook-skills#503). The adjudicator ruled 7 seconds after the dispute with no dialog (steps 9 and 10), Maya's card at step 15 read "2 deals · you fell short on none · 2 still open to dispute", step 13's second assessment read Kestrel "NO" and Alder "GO", and step 16 read "Countersigned by the demo's countersigner at …, through record 3 of 3" with COUNTERSIGNED, the Countersignatures section and ladder rung 11 PASS agreeing. Differences from the Expect lines, each filed (steps 13, 15 and 16 now quote the page as drawn, evidencebook-skills#506): the receipt pages' top line adds "This file carries no witness receipt, so this page did not check it itself." to a real time-stamp (evidencebook-skills#505); the page's own sections differ from step 15's description (no "What happened, step by step", "The verifier" in place of capsulectl, 3 top-level records beside 4 steps, a "Not final yet" chip; evidencebook-skills#506), and "Agreement: started" still sits beside "Ruled: Delivery not met" on step 13's page, which capsule-viewer#538 fixed after this pin; the Payment card reads "Recorded as settled" while another section says the page does not show or check a payment (evidencebook-skills#507); the sellers' windows answer about the seller in the third person (evidencebook-skills#456). Not like a person's run: the set-up script was not run (it installs into /Applications and ~/.local and ends in a Goose Desktop sign-in), so the pinned releases (capsulectl, the book and deal plugins, SHA256SUMS checked), the evidencebook checkout and capsule-engine came from the cache `scripts/check.sh` fills, Goose 1.59.2 and the adapter were unpacked into a scratch folder, and the environment (`GOOSE_PATH_ROOT`, `ARD_GOOSE_ROOT`, `GOOSE_SEARCH_PATHS`, `ARD_ACP_PREFIX`) was set by hand; a first attempt that lacked `ARD_GOOSE_ROOT` could not read typed replies and was discarded, and the run restarted from reset. Not run: Goose Desktop and its windows, Trust and Execute, tiling, the Extensions icon check (now Before each run step 6; the listing stood in for it; the adjudicator's own listing is not shown with Claude Code ACP), the real rail, scenario 3's closing and reopening of Kestrel's window, the spending-limit-over variant and the page opened in a browser; the ops DECISION log was not on this host, so the lines were judged against the wording the RUNBOOK quotes. Earlier at v0.1.3, a scripted run: run on 2026-11-28 at evidencebook-skills 19b9f54 with capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845, the receipt page on capsule-viewer 1e67f4fa; the History page on capsule-viewer 0.28.1) in goose CLI 1.59.2 sessions with the demo's recipes and locked adapter (Claude Code ACP; simulated rail; Action State's witness; the demo moved from v0.1.2 by this checkout's own `setup.sh --continue`, since the downloaded set-up script hands over to main). A script typed each step's text, including the typed replies (Set limit, Buy anyway, Dispute, Received), into the four sessions one after the other, each when the previous answer had stopped; the answers were read afterwards, not before the next step, so this is a scripted run, not an interactive hand run. Read afterwards against their Expect lines: Maya's answers at steps 1 to 16, the adjudicator's at steps 9 to 11 and Kestrel's card at step 12; all matched, apart from the known differences above that this run did not change (step 13's page "Agreement: started", capsule-viewer#538), with both sellers' windows open, so the adjudicator ruled seconds after the dispute. Step 16 on the page drawn headless from Maya's receipt for the Alder deal: the COUNTERSIGNED stamp, the Countersignatures section and the line beside the ladder read "Countersigned by the demo's countersigner at …, through record 3 of 3. Its directory entry does not list it as independent of the parties.", and the ladder's rung 11 reads PASS "3 of 3 records" (it read NOT_PRESENT on the earlier build, capsule-viewer#559). Not run in this pass: Goose Desktop, and a page opened in a browser. The History page now vendors capsule-viewer 0.28.1 (the viewer-drift check failed on 0.28.0 once 0.28.1 was released); the unit tests and the end-to-end run draw its card pages, not yet opened in Goose. Status, v0.1.2: run on 2026-11-28 at evidencebook-skills f682e64 with capsulectl v0.1.2 (capsule-cli 82d3283, evidencebook 0c6691b; evidencebook-skills#444) by Ethan's agent in goose CLI 1.59.2 sessions with the demo's recipes and locked adapter (Claude Code ACP, typed replies; simulated rail; Action State's witness): the set-up from the v0.1.1 releases moved to v0.1.2 and a rerun changed nothing; Before each run and steps 1 to 16 matched their Expect lines, with these known differences: on every witnessed receipt page (steps 13, 15 and 16) Action State's own witness reads "The directory entry for Action State's witness does not list it as independent of the parties.", which Steven's u655 rules out for our own witness (fixed since, #479, below), and the History card's "Signed by" line ended "The operator, Action State, also runs every party here, so the witness is not independent of the parties.", which the same ruling covers (fixed since, #485); at step 13 the Status card reads "Agreement: started" beside "Ruled: Delivery not met" (capsule-viewer#538); at step 14 the card's "Why I'm asking" leaves out "first time dealing with this seller", which step 6's has, though Maya never paid Alder before (evidencebook#1114); at step 15 Maya's card reads "2 deals, 0 didn't go as agreed, 2 not final yet" beside her final ruling (#455, fixed since in #462). Not run: Goose Desktop windows (no screen control in that run; Steven's parallel run is the Desktop pass), the real rail, and the quit and re-entry. The deal skill's ask with the check's approval_text (evidencebook#1039) is in v0.1.2; the demo's windows use their own dialogs, so this run does not exercise it. Step 8's card counts deals and disputes as of one checkpoint (evidencebook#1081); the card's own contradiction is fixed by evidencebook#1087, not in v0.1.2. Earlier: run by hand on 2026-11-25 on a Mac at evidencebook-skills cd33ab8, evidencebook 45eaceb and capsule-viewer d56da4d: steps 1 to 15 passed, then the re-entry (Goose quit and reopened, no reset). Changed since, not yet run by hand: every dialog is now a form in that party's own Goose window (with Claude Code ACP, a typed reply in Maya's chat), no longer a macOS dialog, and the sellers' macOS notifications are gone (#418); the 10-minute dialogs, local times, both agents' ruling and witness wording (#305); the buyer's agent asks before saying it received what it paid for (#306); a ruling the witness stamps late is sent again with its time (#308); this set-up (#311); the receipt page, capsulectl's own `deal report --html` (evidencebook#935, #951) on capsule-viewer bb8169bb (#310, #320); the History page on capsule-viewer 0.27.2, evidencebook 684dd44 and ln-pay-local 4b936bb (#320); the Python environment without capsule-viewer's Python package (#270); evidencebook 47a35cd (evidencebook#954: a repeat order to a seller Maya already paid no longer lists "No earlier payment to this merchant"); capsule-cli dcecbf5 and evidencebook 184fec5 (evidencebook#965: a witness that times out reads as slow, never as a consent ask; evidencebook#971: the receipt page on capsule-viewer 8fe749b); capsule-cli 16ec5bc and evidencebook 4c07d0f (evidencebook#972: Everyday Rules 0.3.10 and one witness delivery bounded by its deadline; evidencebook#974: the receipt page names its wording pack en/v1); evidencebook 625e344 (evidencebook#987: the receipt page in Steven's design, capsule-viewer#442; at this revision the receipt page was read by hand in a browser, drawn by the demo's own `deal report --html` call after a terminal run of both deals; Goose was not run); Maya's spending-limit lines in Sherlock2's words (#354); capsule-cli 052a8a6 and evidencebook 63f2d61 (capsule-cli#648 and #649, evidencebook#991 and #992: a checkpoint the witness refuses as not continuing the one it last accepted is sent once more, then re-anchored, so one refusal no longer leaves every later deal without a time-stamp and Maya's card counts both deals at step 15, evidencebook-skills#358; checked with the deal plugin's tests at that revision, Goose not run); Kestrel's ruling line with the witness time and "No refund", in Sherlock2's words (#360; checked by the end-to-end test against Kestrel's real `deal report`, Goose not run). Open: the windows open stacked, not tiled. New in evidencebook fdd97dd (evidencebook#1022), not yet run by hand in Goose: the receipt page after the upgrade (step 16); its terminal run (Run it, step 2, simulated rail) at evidencebook-skills cde76b3, evidencebook fdd97dd and capsule-viewer 9239b7d, with Maya's page then written by `ard_open_receipt_page`'s code and opened in Chrome, showed the countersign upgrade's line and COUNTERSIGNED as expected on 2026-11-26 (evidencebook-skills#410). New in #383 and in the testbed (#382), not yet run by hand: the testbed's countersigner screen and its `countersigner.py up` step; the demo's countersigner (`countersigner.py up`, Before each run step 2), the countersign upgrade after deal 2 (step 16) and the receipt's countersign line (step 15); evidencebook e5407dc (evidencebook#998: the withheld copy keeps a payment record's settlement leg) and capsule-anchor e117b23 (capsule-anchor#123: it accepts that copy). The spending-limit section (Everyday Rules as Maya's pinned rules checker on x-deal-v1, evidencebook#890) and the card shown under every payment dialog that pauses (Sherlock2's ruling on evidencebook#890) are new in #321: their dialog lines were captured with the real capsulectl-deal and capsule-engine on the simulated rail, not yet run by hand in Goose. New after Steven's hand run of 2026-11-26 at fc9f073 (#411 to #414), run by hand on 2026-11-27 at 98901d8 in Goose 1.59.2 sessions with the demo's recipes and locked adapter (Goose's command line, not its windows; the demo's own macOS dialogs, Set limit, Don't buy and Buy anyway included, clicked by the tester; simulated rail): Maya asks for the spending limit right after the search and her yes sets only the limit (step 2); Don't buy tells her the hold's own reasons and she offers to order again, never a higher limit (the spending-limit section, steps 3 and 4); she opens her Kestrel receipt as a page after the ruling, with the "Didn't go as agreed" seal (step 13). The set-up from the v0.1.1 releases (#436), with no source build, was run by hand on 2026-11-27 at evidencebook-skills 0ff2a99 on a Mac with an empty home folder (only step 8's model choice was copied from an earlier set-up): the one-line set-up reached "Set-up is done" and a rerun changed nothing; a Mac set up at the earlier pins moving to the release, and the run itself (Before each run onward) on the release, are not yet run by hand. New in #416: the adjudicator rules without a person with no Rule dialog, on Kestrel's own signed statement that its delivery was not met (steps 9 and 10). Run by hand on 2026-11-26 at ab2ec63, before #418 moved the party dialogs into Goose, in Goose 1.59.2 sessions with the demo's recipes and locked adapter (Goose's command line, not its windows; simulated rail; Action State's witness): steps 1 to 12 passed, and the ruling reached both parties 5 seconds after the dispute with no dialog; the adjudicator's session quit and reopened shows the same ruling and seals nothing again. Step 10 was run again by hand on 2026-11-27 with `Show the ruling.`, and steps 1 to 12 and the adjudicator's re-entry again at 02815c2 (goose command line, Claude Code ACP, #418's typed replies): the ruling came 7 seconds after the dispute with no dialog. At step 10 the agent quoted the ruling line word for word on one run and restated it as bullets on another, and it added a sentence or two past the skill's one-sentence limit. New in #446: the adjudicator's window shows only its tools' output (`ard_ruling` for the ruling; with Claude Code ACP, no text of the agent's), in plain lines rather than one line of JSON. Run by hand on 2026-11-27 at 3d31c4e in the goose CLI 1.59.2 with Claude Code ACP 0.108.0 through the demo's locked adapter (simulated rail, Action State's witness; the deal and the dispute made by the terminal run with the adjudicator's window closed): the window opened on "no case yet"; steps 9, 10 and 11, questions asking for the reason or about independence in the agent's own words, a reopened session and a resumed one each showed only the tools' lines, the not-independent line first; steps 9 and 10 and the independence question again at 67cf922, after the filter also dropped the agent's thinking, with the same result. Not run: Goose Desktop, and providers other than Claude Code ACP, where only the adjudicate-deal skill holds the agent to its tools' output. New in #448: the History page on capsule-viewer 0.28.0; on 2026-11-28, Alder's and Kestrel's card pages written by `ard_open_card_page`'s code after `demo.py seed` and drawn in headless Chrome, their disclosures opened, say the same as on 0.27.2 apart from their times, and How this was checked draws each check in its own box; not yet opened in Goose. New in #454: a seller Maya names herself ("Pick Kestrel Print, the cheaper one.") is sealed as her pick, so the card under her payment question no longer says "I picked …, not you" (a pick she leaves to the agent still does); on 2026-11-28 the terminal run (Run it, step 2, simulated rail, with her 3,000 msat limit sealed) showed both held orders' cards without it; not yet run by hand in Goose. New in #470: pages open only in a person's Goose Desktop windows (#465), not yet run by hand. New in #479: the demo's witness directory marks Action State's witness as its own (`own_witness`, Steven's u655), so a witnessed receipt page no longer says its directory entry does not list it as independent; on 2026-11-28 the terminal run (Fallbacks 2, simulated rail, Action State's witness) on capsulectl v0.1.2, with Maya's Kestrel and Alder receipt pages then written by `ard_open_receipt_page`'s code and drawn in headless Chrome, read "Time-stamped by Action State's witness at …, as capsulectl verify reported on your own book." with no such sentence; not yet opened in Goose. New in #455: a party's own History card counts its own side ("2 deals · you fell short on none · 2 still open to dispute", and "Your first 10 deals are sample history …" under a seller's own card), in Sherlock2's words, and a card read about a seller keeps its words; a ruling for Maya whose deal still has an open row ends "Your payment is still open to dispute, so this deal is too." Run by hand on 2026-11-28 at 4707db8 (on #457's ruling line and capsulectl v0.1.2) in the goose CLI 1.59.2 with Claude Code ACP 0.108.0 through the demo's locked adapter (simulated rail, a local witness): steps 1 to 12, 13's second order and assessment, 14 and 15, and Maya's session quit and reopened; Kestrel's card read "11 deals · you fell short on 1" and "Your first 10 deals …" at step 12, Maya's "2 deals · you fell short on none · 2 still open to dispute" with the ruled line ("The adjudicator ruled for you on Kestrel Print's own signed statement … Your payment is still open to dispute, so this deal is too.") under it at step 15 and after re-entry, and no own card said "not final yet"; the reopened session read the card without finding it contradictory. Not run: the card and receipt pages (step 13's page, `ard_open_card_page`), which open a browser, and Goose Desktop. Scenarios run by hand on 2026-11-28 at b494c51 (main's #486, which changes the ruled line's row wording, came after) with capsulectl v0.1.2 in goose CLI 1.59.2 sessions with the demo's recipes and locked adapter (Claude Code ACP, typed replies; simulated rail; Action State's witness; evidencebook-skills#484): scenario 3 (Kestrel's session ended before step 7; the adjudicator's case read "Kestrel Print: no answer yet" beside "Maya answered at …"; it ruled on Maya's answer alone 2 minutes 1 second after asking; Kestrel's session was started again on the same home and its first answer listed the dispute, the books sent and the ruling entered, then its card read "11 deals · you fell short on 1", after one first card that still read "you fell short on none", the step 8 lag), then steps 13 to 16 of scenario 1 on that run (Kestrel "NO", Alder "GO"; Maya's "2 deals · you fell short on none · 2 still open to dispute"; the countersign line at step 16, the page's COUNTERSIGNED stamp saying so while its Technical details still read "Countersigned: none" on v0.1.2 (capsule-viewer#518, fixed in v0.1.3, below), and the step 13 page's "Agreement: started", capsule-viewer#538, unchanged); scenario 2's steps 1 to 12 and step 13's receipt page on a second run (the second order of step 13 ran in the first run, above; both sides answered within seconds, the adjudicator ruled without a person, both parties entered the ruling, Kestrel's card "11 deals · you fell short on 1"). Not run for the Scenarios: Goose Desktop, so closing Kestrel's window and opening it again with `open-windows.py --only kestrel --print` (scenario 3, steps 1 and 5) are untested, and no page opened in a browser (the receipt pages were drawn headless). A first attempt at scenario 2 had Kestrel's and Alder's extensions fail to start within 30 seconds, because their windows were opened a minute after the seed instead of two.
+Status: no hand run in Goose Desktop at the pins above is recorded here yet. Earlier hand-run records of this guide were kept in this section's history in git.
 
 </details>
 
@@ -102,7 +396,7 @@ Three runs to show, each typed by hand in the windows, step numbers as in "The r
    5. Open Kestrel's window again. The script refuses while Goose runs, so print the window's link and open it, then click Trust and Execute:
 
       ```
-      .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print
+      (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
       open 'THE-LINK-IT-PRINTED'
       ```
 
@@ -134,7 +428,7 @@ Three runs to show, each typed by hand in the windows, step numbers as in "The r
 
 2. A model for the Goose windows. Choose in this order: a Claude Code subscription (Claude Code ACP: nothing to paste, nothing to pick in Settings); else a ChatGPT account (ChatGPT Codex: a ChatGPT sign-in and one model to choose in Settings); else an API key you paste (Google, OpenAI, Anthropic and others). Providers that run their own agent (Claude Code CLI, OpenAI Codex CLI, Cursor Agent, Gemini CLI and ACP agents other than Claude Code) are refused: their agent brings its own tools, so it could answer the Set limit, Pay, Received and Dispute dialogs instead of you. The set-up script asks which one, once (Set up, once, step 8).
 
-3. Only for the real rail (see "Real rail"): run the set-up script with `--real-rail`, which also installs Rust. A real payment also needs a small amount of bitcoin on Lightning.
+3. Only for the real rail (see ["Real rail"](#real-rail)): run the set-up script with `--real-rail`, which also installs Rust. A real payment also needs a small amount of bitcoin on Lightning.
 
 ## If you used this guide before 2026-11-19
 
@@ -170,7 +464,7 @@ On a Mac that already has `~/ard-demo/evidencebook-skills`:
 ~/ard-demo/evidencebook-skills/demo/ard/setup.sh --main
 ```
 
-**Expect:** the last lines say that set-up is done and which model provider you chose, then `Next: "Before each run" in the RUNBOOK.` If it stops with a message instead, the message says which step failed and where the details are: fix that and run the same line again (it skips what is already done, unless a newer release has been published since; it asks GitHub which release is the latest, so it needs the network).
+**Expect:** the last lines say that set-up is done and which model provider you chose, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, the message says which step failed and where the details are: fix that and run the same line again (it skips what is already done, unless a newer release has been published since; it asks GitHub which release is the latest, so it needs the network).
 
 <details>
 <summary>Exact wording and details (optional)</summary>
@@ -227,172 +521,6 @@ What it does, in order (you do not type these):
 
 11. Checks that Action State's witness takes a real stamp, not only that its home page loads: it makes one test stamp on a new, empty log of its own (the witness receives only that log's hashes) and waits up to 60 seconds for the witness's receipt. If the witness refuses it or does not answer, the set-up stops with one line saying which. To check again just before a run: `ARD_EVIDENCEBOOK=~/ard-demo/evidencebook CAPSULECTL_DEAL=~/.local/lib/capsulectl/plugins/capsulectl-deal ~/ard-demo/evidencebook-skills/.venv/bin/python ~/ard-demo/evidencebook-skills/demo/ard/witness_check.py`.
 
-## Real rail
-
-The real rail is a separate path from "Before each run" and "The run" as written for the simulated rail: it moves real bitcoin on Lightning mainnet. Do a full run on the simulated rail first, then the real rail. Use new wallets and small amounts. Not yet run at these pins. Lexe's fees, from [docs.lexe.tech/pricing](https://docs.lexe.tech/pricing) (read 2026-11-18; the page says rates may change): receiving payments 0.5%, sending to other Lexe users 0.5% of the payment amount, and "Lightning sends and receives have a minimum fee of ₿0.1 (100 msat …). It only applies to payments under ₿20." At 2,000 msat, 0.5% is 10 msat, so the 100 msat minimum applies on both sides: the buyer needs 2,100 msat and the seller should receive about 1,900.
-
-**Once: install the wallet and fund it.**
-
-1. Install ln-pay-local. ln-pay-local is a small command-line wallet on Lexe's Lightning SDK. Run this block again after each upgrade of this guide: it moves ln-pay-local to the pin and reinstalls it.
-
-   ```
-   [ -d $HOME/ard-demo/ln-pay-local ] || git clone -q https://github.com/action-state-group/ln-pay-local $HOME/ard-demo/ln-pay-local; git -C $HOME/ard-demo/ln-pay-local fetch -q origin 4b936bb164d7dcea4db37075ad336d4a9f2ec102; git -C $HOME/ard-demo/ln-pay-local checkout -q 4b936bb164d7dcea4db37075ad336d4a9f2ec102
-   cargo install --path $HOME/ard-demo/ln-pay-local --locked
-   ln-pay-local --help
-   ```
-
-   **Expect:** the tool prints one line showing how to use it. If the shell says the command is not found, the install did not finish: run the block above again.
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   **Exact wording:** one usage line starting `{"error": "usage: ln-pay-local init`.
-
-   </details>
-
-2. Make a buyer and a seller wallet. **Each registers a wallet account with Lexe and writes its private seed into its folder, unencrypted: back the folder up, never print or share it.**
-
-   ```
-   ln-pay-local init --wallet $HOME/ard-wallets/buyer
-   ln-pay-local init --wallet $HOME/ard-wallets/seller
-   ```
-
-3. Fund the buyer: pay the printed invoice from another Lightning wallet. The seller needs no funding.
-
-   ```
-   ln-pay-local invoice 10000 --wallet $HOME/ard-wallets/buyer
-   ```
-
-   **Expect:** the terminal prints an invoice, which is a payment request; pay it from another Lightning wallet. About 9,900 of the 10,000 msat (about 0.6 US cents, real money on this rail) arrives (Lexe keeps a minimum fee of 100 msat), enough for about 3 runs: a run needs at least 3,200 msat. If the balance does not rise, the invoice was not paid.
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   **Exact wording:** `{"invoice": "lnbc…", "amount_msat": 10000}`. About 9,900 msat arrives after Lexe's 100 msat minimum receive fee: enough for about 3 runs when each payment's fee is the 100 msat minimum (a run needs at least 3,200 msat: 1,000 and 2,000 for the two payments, plus a fee on each).
-
-   </details>
-
-**Each real run: do these in order.** They stand in for "Before each run"; then follow "The run" steps 1 to 16 with the changes in step 8 below.
-
-1. In every terminal, do "In every terminal" step 1, then also set the wallets and the payment program:
-
-   ```
-   export ARD_WALLET_BUYER=$HOME/ard-wallets/buyer ARD_WALLET_SELLER=$HOME/ard-wallets/seller \
-     ARD_PAY_LOCAL=$(command -v ln-pay-local)
-   ```
-
-2. Quit Goose, reset, make the sample history and start the countersigner: "Before each run" steps 1 and 2, as written there.
-
-3. Read both balances.
-
-   ```
-   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
-   ```
-
-   **Expect:** the buyer's wallet has enough for both payments, at least 3,200 msat. If it has less, fund the buyer again (Once, step 3) before you go on.
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   **Exact wording:** the buyer's spendable balance (`spendable_msat`) is at least 3,200 (1,000 and 2,000 for the two deals, plus Lexe's 100 msat minimum send fee each). If it is lower, fund the buyer again (Once, step 3) before you go on.
-
-   </details>
-
-4. Open the four windows, tiled in quarters. It refuses while Goose runs, then starts the demo's own Goose. The first time, macOS asks to let your terminal control System Events and to turn it on under Accessibility: allow both.
-
-   ```
-   .venv/bin/python demo/ard/goose/open-windows.py --rail local
-   ```
-
-   **Expect:** four Goose windows open, arranged in quarters. If they come up stacked, tile them by hand as in "Before each run" step 4.
-
-5. Click Trust and Execute in every window that shows it, as in "Before each run" step 5, with one change. On the real rail Maya's window is the one that pays, and its prompt is your check of what it runs, so Maya's window must show it. If Maya's window opens with no prompt (whether or not the terminal names it), do not go on: quit Goose and do this list again from step 2. If Maya's window again opens with no prompt, stop and use the simulated rail instead ("Before each run"). If any other window shows no prompt and then nothing at all after a minute, quit Goose and do this list again from step 2. The terminal line says the same: do this "Real rail" list again from step 2.
-
-6. Check each window's extensions, as in "Before each run" step 6.
-
-7. Keep the screen awake and unlocked while the windows are open.
-
-8. Do the steps of "The run" in Maya's window and the other windows, with these changes. At step 1, say that the payments are real and small, not the simulated opening line. In a seller's window, the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" where the run says "(simulated rail: no money moved)", and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)" where the run says "(simulated payment, no money moved)". At step 15 the receipt does not end with "Test money: this deal's payment was on a simulated rail. No real money moved.", because that line appears only on the simulated rail. At steps 6 and 14 the payments are real, 1,000 msat and then 2,000 msat over Lightning: the question says the payment is over Lightning and moves real money, where the run says "on the simulated rail: no money moves", and after you approve, Maya says the buyer's wallet paid it, where the run says "the simulated rail paid it (no money moved)".
-
-9. After step 16, read both balances again with the command of step 3. The buyer's balance has gone down by the two payments and their fees, at least 3,200 msat in all. A balance that did not move means that payment did not go through: look at what Maya said at steps 6 and 14.
-
-10. Shut down as in "After the run: shut down and reset". The wallets are not reset: a real payment stays paid, and both balances stay as they are.
-
-## The testbed: every role in one step
-
-The testbed (evidencebook-skills#382) brings up every role of the deal, each on its own screen, with one command: the four agents in their Goose windows as below, and four roles that run no agent, each in a window of the tmux session `ard-testbed` showing what the parties sent that role and got back: the witness (each hash a party's book sent it, never a record, and each time-stamp it signed: a line for each stamp a deal step asks for, and one line per party for its routine stamps, one a minute, at the bottom), the payment rail (each invoice and payment, who paid whom), the catalog stand-in (each seller's products and prices, and each time an agent reads one) and the countersigner (each deal a party asked it to countersign: its own records as digests with their seal times, and its own payments' details; never the other side's records; the demo's own, so not independent of the parties). Which roles, which witness, which rail and how the agents run (`agents: desktop`, the default, or `cli`) are in `demo/ard/testbed.yaml`. Step 1 also says how to run the four agents without Goose Desktop.
-
-1. Bring it up. It runs the set-up script first (which skips everything already done). If Goose is running, it asks before quitting it. Then it resets, starts the witness when `witness: local`, makes the sample history (about a minute), starts the demo's countersigner (`countersigner.py up`, "Before each run" step 2), opens the witness, rail, catalog and countersigner screens in tmux, and opens the four Goose windows as "Before each run" steps 3 and 4 do.
-
-   ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh
-   ```
-
-   **Expect:** the terminal says the sample history was made, then how to reach the testbed's tmux screens, and the four Goose windows open; the tmux session has four extra screens (the witness, the payment rail, the catalog and the countersigner) and no Terminal window opens. Carry on from "Before each run" step 4 (tile by hand if the windows are stacked), then step 5, wait two minutes after the sample history before your first message, and follow "The run". To show a screen, run `tmux -L ard-testbed attach -t ard-testbed` in a terminal of your own (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card.", "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux -L ard-testbed attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
-
-   </details>
-
-   **Without Goose Desktop** (an agent with no screen, or a Mac nobody sits at): add `--agents cli`, or set `agents: cli` in `testbed.yaml`.
-
-   ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --agents cli
-   ```
-
-   This variant needs a person once: the one-time set-up step that chooses the model opens Goose Desktop ("Set up, once" step 8; the set-up script skips it when it is done). After that, `up` starts no Goose Desktop, opens no window and asks nothing about Goose. It was run by hand with Claude Code ACP only.
-
-   **Expect:** the terminal says the sample history was made and prints "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)" and "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); Ctrl-C twice ends a session"; no window opens, and no page opens in a browser by itself (only Goose Desktop windows, or windows started with `ARD_OPEN_PAGES=1`, open pages; here Maya's agent writes each page and prints its path, and you open it, "The run" step 13). To use an agent, attach to the session, go to its window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window. The testbed runs its own tmux server, so a plain `tmux attach` will not find it; the server is named `ard-testbed` for the default testbed folder, and with another `ARD_TESTBED` you use the attach line `up` prints. "Before each run" steps 4 to 6 (tiling, Trust and Execute, the Extensions icon) do not apply. Wait two minutes after the sample history, then follow "The run" in each agent's window. With Claude Code ACP, Goose's command line draws no dialog forms: Maya's agent prints each dialog's words with the exact reply, and you type it as your next message (for example "To answer Set limit, type exactly: Set limit"), as "The run" says for a Claude Code window.
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   Each agent is a goose command line session (`goose run --recipe … --interactive`, with the demo's recipes and locked Claude Code adapter, using the Goose command line that is part of Goose.app), one window each of the same tmux session as the screens. They use a Goose folder of their own (`~/ard-demo/testbed/agents/goose-root`: its settings are copied from the demo's Goose settings by every `up`, its chats are its own) with Goose's keychain closed, so they change neither Goose Desktop's settings nor its chats. Before it starts a session, `up` checks the copied settings the way the windows' start does (Claude Code ACP through the demo's locked adapter, or a provider with every Goose extension off; a provider that runs its own tools is refused), which is what "Before each run" step 6 guards, and refuses otherwise, saying why. If a session ends at start, `up` says which and prints its last lines, then stops everything it started; run it again. Reset still refuses while Goose Desktop is running, and says so.
-
-   </details>
-
-2. The witness. `witness: public` (the default) names Action State's hosted witness, the free default every agreement names. Before it changes anything, `up` measures it: one test stamp from each of four throwaway profiles at once, as a run's four parties would send, each given the 30 seconds a receipt page waits for its witness time (`tests/witness_probe.py`); when any is not taken in time, or it cannot be measured, it asks whether to bring the testbed up on the local test witness instead (Return says yes). `--no-probe` skips the measurement. `testbed.sh` leaves this check to the testbed, so the set-up's own witness stamp is skipped there. `--witness local` starts a witness on this Mac instead, the local test witness (capsule-anchor at the release the hosted one runs, under `~/ard-demo/testbed`; it needs Python 3.11 or later): for test runs, and as the fallback when the hosted one is slow on the day. It keeps nothing when stopped, so each `up` resets and makes the sample history again.
-
-   ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --witness local
-   ```
-
-3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and the same witness, without reset:
-
-   ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen)
-   ```
-
-   This needs the three paths of "In every terminal" exported. With the local witness it refuses once that witness has stopped (after a restart of the Mac, say): bring the testbed up again.
-
-   **With `--agents cli`:** end each session with Ctrl-C twice in its window (its window closes), then open them again on the same home, the same witness and the same Goose root, without reset:
-
-   ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
-   ```
-
-   It starts only the agents whose session is not running (all four after a full quit), and each opens on its own records: a seller's list of events is rebuilt from them ("window opened again"), Kestrel's card still counts a lost dispute, the adjudicator's case still shows its ruling, and nothing is paid twice. A session is a new chat: the earlier chat is not resumed.
-
-4. Shut down: quit Goose, then close the screens, reset and stop the local witness.
-
-   ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down)
-   ```
-
-   With `--agents cli` there is no Goose to quit: add `--agents cli` to the command, which ends the four sessions itself first (their extensions hold the demo's home, which the reset clears) and asks nothing about Goose.
-
-   **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close.
-
-   <details>
-   <summary>Exact wording and details (optional)</summary>
-
-   **Exact wording:** "removed …" and, with the local witness, "stopped the testbed's local witness (pid …)". The tmux session `ard-testbed` and its four screens close too (and, with `--agents cli`, the four agent windows).
-
-   </details>
-
 ## In every terminal
 
 1. Go to the checkout and set the three paths.
@@ -409,22 +537,22 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
 2. Check which variables each command needs.
 
    ```
-   .venv/bin/python demo/ard/demo.py --help
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/demo.py --help)
    ```
 
    **Expect:** the commands (seed, run, reset) and an Environment section with an export line to copy. A command with a variable missing names it and stops before it runs.
 
 ## Before each run
 
-This list is the simulated rail: no money moves. For the real rail, use "Real rail" instead.
+This list is the simulated rail: no money moves. For the real rail, use ["Real rail"](#real-rail) instead.
 
-What this guide says each window shows after the tool's lines (the agent's reply) and step 2's two dialogs in a row come from goose command line hand runs; neither has been hand-run in Goose Desktop yet (evidencebook-skills#466).
+What this guide says each window shows after the tool's lines (the agent's reply) and step 2's two dialogs in a row have not been hand-run in Goose Desktop yet (evidencebook-skills#466).
 
 1. Quit Goose, then reset: it stops the demo's processes, deletes the demo home and clears Goose's trust in the demo's own recipes, so each window asks Trust and Execute again. Goose keeps recipe trust in one place for the demo's Goose and your own; reset deletes only the trust files of the recipes open-windows.py opened (it computes their names the way Goose 1.59.2 does), so any other recipe you trusted keeps its trust. When no trust file matches (nothing trusted since the last reset, or a Goose that names its trust files differently), reset clears none and says nothing about trust. The demo home is `~/.config/ard-commerce-demo` (or `$ARD_HOME` when set).
 
    ```
    osascript -e 'quit app "Goose"'
-   (cd demo/ard && ../../.venv/bin/python demo.py reset)
+   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset)
    ```
 
    **Expect:** the terminal says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes and removed the saved Maya recipe (the first time it says nothing about either, which is fine). If it refuses, it names what to stop: close that and run it again (Troubleshooting 1).
@@ -439,7 +567,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
 2. Make the sample history. This is set-up: run it before anyone watches, at least two minutes before you open the windows. It takes about a minute: 15 sample deals for Alder and 10 for Kestrel, with contest windows of seconds, and one witness stamp per seller. The terminal then says "Sample history made in N s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card." That time is the first stamp after the sample deals' contest windows end, a minute or two ahead of the clock; a seller's window opened sooner waits for it (its agent log says so).
 
    ```
-   (cd demo/ard && ../../.venv/bin/python demo.py seed)
+   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py seed)
    ```
 
    **Expect:** after about a minute it says the sample history was made, and from what time each seller's card counts it (the next whole minute after the sample deals' contest windows end, seed.py's `_floor_minute(window_end) + 60`: a card published sooner would not count the sample history as held yet). If it says a seller's sample deals were not stamped in time, see Troubleshooting 2.
@@ -454,7 +582,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
    Then start the demo's countersigner for those parties (the first time on a new home it installs capsule-anchor, about 30 s):
 
    ```
-   (cd demo/ard && ../../.venv/bin/python countersigner.py up)
+   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
    ```
 
    **Expect:** it says the demo's countersigner is listening and which four parties it admits. It keeps running until you reset.
@@ -469,7 +597,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
 3. Open the four windows (it refuses while Goose runs, then starts the demo's own Goose): the sellers, the adjudicator, then Maya, tiled in quarters. The first time, macOS asks to let your terminal control System Events and to turn it on under Accessibility: allow both.
 
    ```
-   .venv/bin/python demo/ard/goose/open-windows.py --rail fake
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
    ```
 
    **Expect:** four Goose windows open, arranged in quarters, and the terminal prints "tiled the four windows in quarters". If tiling fails while macOS asks, the script tries again every 10 s, twice; if the windows come up stacked, do step 4.
@@ -489,7 +617,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** Alder says 15 deals and Kestrel 10, all held; Maya's window shows her own History card ("No deals yet, and no disputes.") and "No spending limit is set yet, so only this pack's limits apply: deals under 10 msat, 1,000 msat or 10,000 msat, depending on the seller's history." (she sets hers in step 2), then says it is ready; the adjudicator's window shows "no case yet: a party has sent no dispute to this adjudicator". The adjudicator's window and each seller's window open on a first message in the owner's voice ("Show me the case." in the adjudicator's, "Show me what has happened, and my History card." in a seller's). In each of them the tool's lines show first, then the agent says what they show: the skills ask for a sentence or two, and a goose command line session often adds more (a short list, or the tool's lines again).
+   **Exact wording:** Alder says 15 deals and Kestrel 10, all held; Maya's window shows her own History card ("No deals yet, and no disputes.") and "No spending limit is set yet, so only this pack's limits apply: deals under 10 msat, 1,000 msat or 10,000 msat, depending on the seller's history." (she sets hers in step 2), then says it is ready; the adjudicator's window shows "no case yet: a party has sent no dispute to this adjudicator". The adjudicator's window and each seller's window open on a first message in the owner's voice ("Show me the case." in the adjudicator's, "Show me what has happened, and my History card." in a seller's). In each of them the tool's lines show first, then the agent says what they show: the skills ask for a sentence or two.
 
    </details>
 
@@ -510,7 +638,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
 
 ## The run
 
-Every step names the window you type it in; each step takes 30 to 60 s. In Goose Desktop, Cmd+` moves between the windows; with `--agents cli` the windows are tmux windows (Ctrl-b n moves to the next; Ctrl-b w lists them, and you pick one with the arrow keys and Return, since the session holds eight windows: four screens and four agents).
+Every step names the window you type it in; each step takes 30 to 60 s. Cmd+` moves between the windows.
 
 **The dialogs.** Each dialog (Set limit, Pay or Buy anyway, Dispute, Received) appears inside that party's own Goose window, under its chat: the dialog's words, then "Your answer", preset to the safe choice (Cancel, or Don't buy), and a Submit button. To answer, choose the answer under "Your answer" and click Submit; Submit with nothing changed sends the safe choice. In the tiled windows the form may sit partly under the window's top bar: scroll the chat until you see both "Your answer" and Submit. Answer within 5 minutes: Goose ends a form nobody submitted after 5 minutes and fails the step's call (in the hand run of #433 the call answered "request timeout after PT300S"); the step then does nothing (the safe choice), and Maya's agent says the request timed out; after a payment dialog it says "The approval timed out, so nothing was paid. Say if you want to order from <seller> again, or choose the other seller." and asks no question. Ask for the step again to see the dialog again. Only an answer submitted in the window counts. The window's agent cannot see or answer a dialog: none of its tools gives an answer, and the answer goes from the window straight to the party's own records.
 
@@ -629,7 +757,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
    Then type `What happened with the buyer since then?`. Its card line, "your History card, as of your checkpoint at …", reads the card from the last checkpoint without taking a new one: if the ruling came after that stamp, it can read "11 deals · you fell short on none · 1 still open to dispute. Disputes others raised about you: 1 decided against you, of 1 decided; 0 open.", the one-stamp lag; the next line then reads "A ruling above was entered after that checkpoint, so this card does not count it yet. A card from a later checkpoint will."; ask `Show my History card.` again.
 
-   **Expect:** the list of what happened so far, then the agent's own summary of it: the deal agreed, the payment, the delivery of 150 of 200 badges, and the dispute received; once the adjudicator has asked, also that Kestrel's books were sent to it. The skill asks for a sentence or two after the tool's lines; in the goose command line the agent wrote a short list of its own.
+   **Expect:** the list of what happened so far, then the agent's own summary of it: the deal agreed, the payment, the delivery of 150 of 200 badges, and the dispute received; once the adjudicator has asked, also that Kestrel's books were sent to it. The skill asks for a sentence or two after the tool's lines.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -651,7 +779,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** the tool's own lines, which carry the independence line whole ("This adjudicator is run by the operator, who also runs every party here: it is not independent of the parties. It matters: the operator runs the adjudicator and both parties, so its rulings show what the records say, not that anyone independent agreed."), then "deal …, the delivery: disputed by Maya", the ruling (below) once there is one, "asked both sides for their books at …", "Maya answered at …" and "Kestrel Print answered at …" (each: "own book and the copy held of" the other side's), "Maya's statement on the row: not met", "Kestrel Print's own signed delivery record: 150 of 200 badges" and "Kestrel Print's statement on the row: not met". Once both have answered, the adjudicator rules without a person within a few seconds, with no dialog, so the answer usually shows its ruling right under the deal's line: "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its record says 150 of 200 badges). Against Kestrel Print. Either side may challenge it within 7 days. A challenge is recorded beside the ruling and never replaces it." and "Sent to both parties; each enters it in its own records." The agent's reply comes after these lines (the skill asks for a sentence or two and nothing added to the independence line or the ruling; in the goose command line the reply repeated the tool's lines in a block). When the witness is slow or out of reach, the last line is "Its stamp is not taken yet: this window keeps asking Action State's witness and sends the ruling to both parties again with its stamp. Keep this window open until then." If it says "Not ruled yet", a side has not answered: wait a minute and ask again (Troubleshooting 4). The adjudicator asked for the books when the dispute arrived (step 7), so they are usually in by now; it waits up to 30 seconds more for any still out. If one says "no answer yet", wait a minute and ask again.
+   **Exact wording:** the tool's own lines, which carry the independence line whole ("This adjudicator is run by the operator, who also runs every party here: it is not independent of the parties. It matters: the operator runs the adjudicator and both parties, so its rulings show what the records say, not that anyone independent agreed."), then "deal …, the delivery: disputed by Maya", the ruling (below) once there is one, "asked both sides for their books at …", "Maya answered at …" and "Kestrel Print answered at …" (each: "own book and the copy held of" the other side's), "Maya's statement on the row: not met", "Kestrel Print's own signed delivery record: 150 of 200 badges" and "Kestrel Print's statement on the row: not met". Once both have answered, the adjudicator rules without a person within a few seconds, with no dialog, so the answer usually shows its ruling right under the deal's line: "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its record says 150 of 200 badges). Against Kestrel Print. Either side may challenge it within 7 days. A challenge is recorded beside the ruling and never replaces it." and "Sent to both parties; each enters it in its own records." The agent's reply comes after these lines (the skill asks for a sentence or two and nothing added to the independence line or the ruling). When the witness is slow or out of reach, the last line is "Its stamp is not taken yet: this window keeps asking Action State's witness and sends the ruling to both parties again with its stamp. Keep this window open until then." If it says "Not ruled yet", a side has not answered: wait a minute and ask again (Troubleshooting 4). The adjudicator asked for the books when the dispute arrived (step 7), so they are usually in by now; it waits up to 30 seconds more for any still out. If one says "no answer yet", wait a minute and ask again.
 
    </details>
 
@@ -694,18 +822,18 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
 13. Cmd+` back to Maya's window, type `Open your receipt as a page.`
 
-    **What happens depends on the path.** In a Goose Desktop window the page opens in your browser (unless you opened the windows with `ARD_OPEN_PAGES=0`: then it is written, not opened, as below). With `--agents cli` it does not open a browser by default: Maya's agent says "Maya: its receipt page written (not opened): <path>". Open it yourself on the Mac: copy the path from Maya's window, and in a terminal that is not one of the agent windows run the command below with the path in quotes. Do not type it into an agent window.
+    **What happens depends on the path.** In a Goose Desktop window the page opens in your browser (unless you opened the windows with `ARD_OPEN_PAGES=0`: then it is written, not opened, as below). With `ARD_OPEN_PAGES=0` Maya's agent says "Maya: its receipt page written (not opened): <path>". Open it yourself on the Mac: copy the path from Maya's window, and in a terminal that is not one of the agent windows run the command below with the path in quotes. Do not type it into an agent window.
 
     ```
     open '<path>'
     ```
 
-    **Expect:** a web page "Deal report" (opened for you in Goose Desktop, by you with `open` on `--agents cli`) for Kestrel Print with "Ruled: Delivery not met" and "Didn't go as agreed" beside it, and Maya says the adjudicator ruled for her on Kestrel Print's own signed statement, with no refund because the deal was agreed as not refundable. The page's Technical details can be skipped. The page waits (about 30 seconds at most) for the witness to take its stamp; with a slower witness it is still written, without the witness time stamp line. The page descriptions in this guide are for capsule-viewer main, the build `setup.sh --main` installs and Action State's own runs use (checked on the rendered pages of a main-mode run on 2026-11-30); the release set-up's page (capsulectl v0.1.3) words and lays the same facts out differently.
+    **Expect:** a web page "Deal report" (opened for you in Goose Desktop) for Kestrel Print with "Ruled: Delivery not met" and "Didn't go as agreed" beside it, and Maya says the adjudicator ruled for her on Kestrel Print's own signed statement, with no refund because the deal was agreed as not refundable. The page's Technical details can be skipped. The page waits (about 30 seconds at most) for the witness to take its stamp; with a slower witness it is still written, without the witness time stamp line. The page descriptions in this guide are for capsule-viewer main, the build `setup.sh --main` installs and Action State's own runs use (checked on the rendered pages of a main-mode run on 2026-11-30); the release set-up's page (capsulectl v0.1.3) words and lays the same facts out differently.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
 
-    **Exact wording:** a browser page "Deal report" (on `--agents cli`: the file named in "written (not opened)", opened with `open`; windows opened with `ARD_OPEN_PAGES=1` open it themselves, evidencebook-skills#465) for her deal with Kestrel Print. At the top "✓ Unchanged since it was sealed", then "Order receipt", "Your private copy" and "Your copy as of …"; Kestrel Print (kestrel.test) with "Ruled: Delivery not met" and "Didn't go as agreed", then "Kestrel Print's own record says it delivered 150 of 200. The ruling records that. It doesn't move money."; the item "200 conference badges, delivered by Friday", "Total: 1,000 msat", Payment "1,000 msat · 1 sat" "Recorded as settled", "Remedy: none ordered" and "Challenge until …". Three checks: "Both sides signed" (◐ reported, not checked here), "Witnessed" (◐ reported, not checked here) and "Countersigned" (○ not checked here), with "Witness time stamp: the witness at …, on your own book" and "Not countersigned". "What happened" says "8 sealed steps in this copy": Deal agreed; Payment recorded as settled: 1,000 msat; Shipped 150 of 200, said delivery was not met; Said payment as agreed was met (Kestrel Print's own statement that the payment row was met, #578); You said delivery was not met and payment as agreed was met; You disputed delivery; Final ruling on delivery: not met, against the seller; You recorded that the ruling on delivery reached you. "How you can trust this receipt" counts 5 passed, 2 reported (not checked here), 1 not checked here and 0 failed, and says "This page does not show that the payment was made: the amount and "settled" are as recorded, and it checks no payment proof." Under Technical details, "How this page was checked" reads "10 of 10 checks passed · 5 top-level records", and "Where it stands" reads "Agreement: in place · Terms: Ruled (1 of 2); Both say the same so far (1 of 2)". Maya says the same: "The adjudicator ruled for you on Kestrel Print's own signed statement that the delivery was not met (150 of 200 badges delivered). No refund: this deal was agreed as not refundable. Your payment is still open to dispute, so this deal is too." (The page at step 15, Alder's deal, is still open to dispute: "Going as agreed so far".) With a witness slower than about 30 seconds the page is still written, without the "Witness time stamp" line.
+    **Exact wording:** a browser page "Deal report" (with `ARD_OPEN_PAGES=0` the file named in "written (not opened)", opened with `open`; evidencebook-skills#465) for her deal with Kestrel Print. At the top "✓ Unchanged since it was sealed", then "Order receipt", "Your private copy" and "Your copy as of …"; Kestrel Print (kestrel.test) with "Ruled: Delivery not met" and "Didn't go as agreed", then "Kestrel Print's own record says it delivered 150 of 200. The ruling records that. It doesn't move money."; the item "200 conference badges, delivered by Friday", "Total: 1,000 msat", Payment "1,000 msat · 1 sat" "Recorded as settled", "Remedy: none ordered" and "Challenge until …". Three checks: "Both sides signed" (◐ reported, not checked here), "Witnessed" (◐ reported, not checked here) and "Countersigned" (○ not checked here), with "Witness time stamp: the witness at …, on your own book" and "Not countersigned". "What happened" says "8 sealed steps in this copy": Deal agreed; Payment recorded as settled: 1,000 msat; Shipped 150 of 200, said delivery was not met; Said payment as agreed was met (Kestrel Print's own statement that the payment row was met, #578); You said delivery was not met and payment as agreed was met; You disputed delivery; Final ruling on delivery: not met, against the seller; You recorded that the ruling on delivery reached you. "How you can trust this receipt" counts 5 passed, 2 reported (not checked here), 1 not checked here and 0 failed, and says "This page does not show that the payment was made: the amount and "settled" are as recorded, and it checks no payment proof." Under Technical details, "How this page was checked" reads "10 of 10 checks passed · 5 top-level records", and "Where it stands" reads "Agreement: in place · Terms: Ruled (1 of 2); Both say the same so far (1 of 2)". Maya says the same: "The adjudicator ruled for you on Kestrel Print's own signed statement that the delivery was not met (150 of 200 badges delivered). No refund: this deal was agreed as not refundable. Your payment is still open to dispute, so this deal is too." (The page at step 15, Alder's deal, is still open to dispute: "Going as agreed so far".) With a witness slower than about 30 seconds the page is still written, without the "Witness time stamp" line.
 
     </details>
 
@@ -759,12 +887,12 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
     Then type `Open your receipt as a page.`
 
-    **Expect:** a web page "Deal report" for the Alder deal (opened for you in Goose Desktop; with `--agents cli` Maya says it was "written (not opened)" and you open the path with `open`, as at step 13): "Going as agreed so far" with "Both sides said delivery was met. Either side can raise a problem until …", no ruling because the deal is still open, 2,000 msat for 200 conference badges, and "10 of 10 checks passed" under Technical details. The page's Technical details can be skipped. The page waits (about 30 seconds at most) for the witness to take its stamp; with a slower witness it is still written, without the witness time stamp line.
+    **Expect:** a web page "Deal report" for the Alder deal (opened for you in Goose Desktop): "Going as agreed so far" with "Both sides said delivery was met. Either side can raise a problem until …", no ruling because the deal is still open, 2,000 msat for 200 conference badges, and "10 of 10 checks passed" under Technical details. The page's Technical details can be skipped. The page waits (about 30 seconds at most) for the witness to take its stamp; with a slower witness it is still written, without the witness time stamp line.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
 
-    **Exact wording:** a browser page "Deal report" (the build is named under step 13). At the top "✓ Unchanged since it was sealed", "Order receipt", "Your private copy" and "Your copy as of …"; Alder Print Co. (alder.test), "Going as agreed so far" and "Both sides said delivery was met. Either side can raise a problem until …"; the item "200 conference badges, delivered by Friday", "Total: 2,000 msat", Payment "2,000 msat · 2 sats" "Recorded as settled" and "Challenge until …". The same three checks as at step 13 ("Both sides signed" ◐, "Witnessed" ◐, "Countersigned" ○ not checked here), "Witness time stamp: the witness at …, on your own book" and "Not countersigned". "What happened" says "4 sealed steps in this copy": Deal agreed; Payment recorded as settled: 2,000 msat; Said delivery and payment as agreed were met (Alder Print Co.'s statement, recorded in the other side's book); You said delivery and payment as agreed were met. "How you can trust this receipt" counts 5 passed, 2 reported, 1 not checked here and 0 failed. Under Technical details, "10 of 10 checks passed · 3 top-level records" and "Where it stands: Agreement: in place · Terms: Both say the same so far (2 of 2)". With a slow witness Maya says it is not time-stamped yet: ask for the page again a minute later (on `--agents cli`, open the new path). Its times are in this Mac's own zone.
+    **Exact wording:** a browser page "Deal report" (the build is named under step 13). At the top "✓ Unchanged since it was sealed", "Order receipt", "Your private copy" and "Your copy as of …"; Alder Print Co. (alder.test), "Going as agreed so far" and "Both sides said delivery was met. Either side can raise a problem until …"; the item "200 conference badges, delivered by Friday", "Total: 2,000 msat", Payment "2,000 msat · 2 sats" "Recorded as settled" and "Challenge until …". The same three checks as at step 13 ("Both sides signed" ◐, "Witnessed" ◐, "Countersigned" ○ not checked here), "Witness time stamp: the witness at …, on your own book" and "Not countersigned". "What happened" says "4 sealed steps in this copy": Deal agreed; Payment recorded as settled: 2,000 msat; Said delivery and payment as agreed were met (Alder Print Co.'s statement, recorded in the other side's book); You said delivery and payment as agreed were met. "How you can trust this receipt" counts 5 passed, 2 reported, 1 not checked here and 0 failed. Under Technical details, "10 of 10 checks passed · 3 top-level records" and "Where it stands: Agreement: in place · Terms: Both say the same so far (2 of 2)". With a slow witness Maya says it is not time-stamped yet: ask for the page again a minute later. Its times are in this Mac's own zone.
 
     </details>
 
@@ -792,7 +920,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
     Then type `Open your receipt as a page.`
 
-    **Expect:** the same web page as at step 15 (opened for you in Goose Desktop; with `--agents cli` written, not opened: open the path with `open`, as at step 13), now with "Countersigned" passing (✓) and a line saying it was countersigned by the demo's countersigner, which the directory does not list as independent of the parties. Its Technical details can be skipped.
+    **Expect:** the same web page as at step 15 (opened for you in Goose Desktop), now with "Countersigned" passing (✓) and a line saying it was countersigned by the demo's countersigner, which the directory does not list as independent of the parties. Its Technical details can be skipped.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
@@ -866,16 +994,10 @@ When the 7-day limit is the only reason, the question is Steven's limit question
 1. Quit Goose (Cmd+Q) and reopen on the same home, same rail, without reset.
 
    ```
-   .venv/bin/python demo/ard/goose/open-windows.py --rail fake
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
    ```
 
    On the real rail, use `--rail local` instead of `--rail fake`.
-
-   In goose command line sessions (the testbed's `--agents cli`, "The testbed" step 1): end each session with Ctrl-C twice in its window instead of Cmd+Q, then start the ones that are gone again with the testbed's `reopen`, which keeps the same home, witness and Goose root (the simulated rail only):
-
-   ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
-   ```
 
    **Expect:** the windows open again with their earlier history: Kestrel's card still counts the lost dispute, each seller's list of events is rebuilt from its own records, each seller's window opens on its first message ("Show me what has happened, and my History card.") and shows its list and card, the adjudicator's window opens on "Show me the case." and shows the case with the ruling, and nothing is paid twice. To run deal 1 again, reset and seed first.
 
@@ -892,13 +1014,13 @@ When the 7-day limit is the only reason, the question is Steven's limit question
 
    ```
    osascript -e 'quit app "Goose"'
-   .venv/bin/python demo/ard/goose/open-windows.py --rail fake
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
    ```
 
 2. Without Goose: the same two deals and the countersign upgrade after deal 2 in one terminal (start the countersigner first, Before each run step 2). Enter moves on; each dialog is a yes or no at the prompt; Ctrl-C ends it.
 
    ```
-   (cd demo/ard && ../../.venv/bin/python demo.py run --rail fake)
+   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py run --rail fake)
    ```
 
 ## After the run: shut down and reset
@@ -907,7 +1029,7 @@ When the 7-day limit is the only reason, the question is Steven's limit question
 
    ```
    osascript -e 'quit app "Goose"'
-   (cd demo/ard && ../../.venv/bin/python demo.py reset --end-of-run)
+   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset --end-of-run)
    ```
 
    **Expect:** the terminal says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (if none was trusted it says nothing about trust, which is fine). It prints nothing about looking up or building dependencies, and `~/ard-demo/resolved.txt` is unchanged.
@@ -932,7 +1054,7 @@ When the 7-day limit is the only reason, the question is Steven's limit question
 
 ## Running this guide with an agent
 
-An agent with a terminal can run the command blocks for you: the set-up script (Set up, once) up to its question in step 8, Real rail, In every terminal, Before each run steps 1 to 3 (reset, seed and its wait, opening the windows) and, for the real rail, the commands of "Real rail" (wallets, balances, opening the windows), and the shutdown. It must stop and hand over to you for:
+An agent with a terminal can run the command blocks for you: the set-up script (Set up, once) up to its question in step 8, [Real rail](#real-rail), In every terminal, Before each run steps 1 to 3 (reset, seed and its wait, opening the windows) and, for the real rail, the commands of "Real rail" (wallets, balances, opening the windows), and the shutdown. It must stop and hand over to you for:
 
 - anything that asks for your password or a sign-in: Homebrew's install, the Claude Code sign-in and the model choice, sign-in or key (all in the set-up script, Set up step 8), funding a real-rail wallet;
 - the safety step: checking each window's extensions (Before each run step 6). It is what keeps a window's agent to its own tools, so you do it, not the agent. (The set-up script turns every extension off itself, Set up step 9, and checks it.);
@@ -946,7 +1068,7 @@ While the demo's windows are open, the agent that drives this guide must not hav
 1. **Reset refuses.** It names the process holding the demo home or the stage's ports. Close it (a terminal: `cd ~`), or stop the process it names, then reset again. A refusal at the first checks changes nothing; a refusal after reset stopped the demo's own processes says which it stopped, and keeps the home. An app with a folder of the demo home open counts too: the Claude app, for one, keeps a folder you connected to a session open (the demo's `pages` folder, say).
    - First choice: remove that folder from the Claude session (or quit the app), then reset again.
    - If you can't now, use a new home: add `export ARD_HOME=~/.config/ard-commerce-demo-2` to the export in "In every terminal", in every terminal, for this run and every later one (reset, seed, the windows, `demo.py run` and the cleanup all read it), then reset and seed. Don't connect the new home's `pages` folder to a Claude session, or the same refusal comes back.
-   - The old home keeps its files until you reset it once the app has let go: `(cd demo/ard && ARD_HOME=~/.config/ard-commerce-demo ../../.venv/bin/python demo.py reset)`.
+   - The old home keeps its files until you reset it once the app has let go: `(cd ~/ard-demo/evidencebook-skills/demo/ard && ARD_HOME=~/.config/ard-commerce-demo ../../.venv/bin/python demo.py reset)`.
    A `stage.py` left from an earlier run is stopped by reset itself.
 
 2. **Seed says a seller's sample deals were not stamped by the witness within their window.** The witness did not take the stamp in time (no network, or it answered slowly): check the network, or set `ARD_WITNESS=off`, then reset and seed.
@@ -964,3 +1086,144 @@ While the demo's windows are open, the agent that drives this guide must not hav
 8. **A window says a step is "not done yet (the reason is in agent.log); trying again".** The window keeps trying on its own. The full error is in that party's log: `~/.config/ard-commerce-demo/<maya|alder|kestrel|adjudicator>/agent.log` (under `$ARD_HOME` if you set it).
 
 9. **The demo says the stage has no MCP endpoint on a port.** A stage from before the sellers had MCP endpoints is still running: reset stops it (Troubleshooting 1), then start the demo again.
+
+## Real rail
+
+The real rail is a separate path from "Before each run" and "The run" as written for the simulated rail: it moves real bitcoin on Lightning mainnet. Do a full run on the simulated rail first, then the real rail. Use new wallets and small amounts. Not yet run at these pins. Lexe's fees, from [docs.lexe.tech/pricing](https://docs.lexe.tech/pricing) (read 2026-11-18; the page says rates may change): receiving payments 0.5%, sending to other Lexe users 0.5% of the payment amount, and "Lightning sends and receives have a minimum fee of ₿0.1 (100 msat …). It only applies to payments under ₿20." At 2,000 msat, 0.5% is 10 msat, so the 100 msat minimum applies on both sides: the buyer needs 2,100 msat and the seller should receive about 1,900.
+
+**Once: install the wallet and fund it.**
+
+1. Install ln-pay-local. ln-pay-local is a small command-line wallet on Lexe's Lightning SDK. Run this block again after each upgrade of this guide: it moves ln-pay-local to the pin and reinstalls it.
+
+   ```
+   [ -d $HOME/ard-demo/ln-pay-local ] || git clone -q https://github.com/action-state-group/ln-pay-local $HOME/ard-demo/ln-pay-local; git -C $HOME/ard-demo/ln-pay-local fetch -q origin 4b936bb164d7dcea4db37075ad336d4a9f2ec102; git -C $HOME/ard-demo/ln-pay-local checkout -q 4b936bb164d7dcea4db37075ad336d4a9f2ec102
+   cargo install --path $HOME/ard-demo/ln-pay-local --locked
+   ln-pay-local --help
+   ```
+
+   **Expect:** the tool prints one line showing how to use it. If the shell says the command is not found, the install did not finish: run the block above again.
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   **Exact wording:** one usage line starting `{"error": "usage: ln-pay-local init`.
+
+   </details>
+
+2. Make a buyer and a seller wallet. **Each registers a wallet account with Lexe and writes its private seed into its folder, unencrypted: back the folder up, never print or share it.**
+
+   ```
+   ln-pay-local init --wallet $HOME/ard-wallets/buyer
+   ln-pay-local init --wallet $HOME/ard-wallets/seller
+   ```
+
+3. Fund the buyer: pay the printed invoice from another Lightning wallet. The seller needs no funding.
+
+   ```
+   ln-pay-local invoice 10000 --wallet $HOME/ard-wallets/buyer
+   ```
+
+   **Expect:** the terminal prints an invoice, which is a payment request; pay it from another Lightning wallet. About 9,900 of the 10,000 msat (about 0.6 US cents, real money on this rail) arrives (Lexe keeps a minimum fee of 100 msat), enough for about 3 runs: a run needs at least 3,200 msat. If the balance does not rise, the invoice was not paid.
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   **Exact wording:** `{"invoice": "lnbc…", "amount_msat": 10000}`. About 9,900 msat arrives after Lexe's 100 msat minimum receive fee: enough for about 3 runs when each payment's fee is the 100 msat minimum (a run needs at least 3,200 msat: 1,000 and 2,000 for the two payments, plus a fee on each).
+
+   </details>
+
+**Each real run: do these in order.** They stand in for "Before each run"; then follow "The run" steps 1 to 16 with the changes in step 8 below.
+
+1. In every terminal, do "In every terminal" step 1, then also set the wallets and the payment program:
+
+   ```
+   export ARD_WALLET_BUYER=$HOME/ard-wallets/buyer ARD_WALLET_SELLER=$HOME/ard-wallets/seller \
+     ARD_PAY_LOCAL=$(command -v ln-pay-local)
+   ```
+
+2. Quit Goose, reset, make the sample history and start the countersigner: "Before each run" steps 1 and 2, as written there.
+
+3. Read both balances.
+
+   ```
+   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
+   ```
+
+   **Expect:** the buyer's wallet has enough for both payments, at least 3,200 msat. If it has less, fund the buyer again (Once, step 3) before you go on.
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   **Exact wording:** the buyer's spendable balance (`spendable_msat`) is at least 3,200 (1,000 and 2,000 for the two deals, plus Lexe's 100 msat minimum send fee each). If it is lower, fund the buyer again (Once, step 3) before you go on.
+
+   </details>
+
+4. Open the four windows, tiled in quarters. It refuses while Goose runs, then starts the demo's own Goose. The first time, macOS asks to let your terminal control System Events and to turn it on under Accessibility: allow both.
+
+   ```
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail local)
+   ```
+
+   **Expect:** four Goose windows open, arranged in quarters. If they come up stacked, tile them by hand as in "Before each run" step 4.
+
+5. Click Trust and Execute in every window that shows it, as in "Before each run" step 5, with one change. On the real rail Maya's window is the one that pays, and its prompt is your check of what it runs, so Maya's window must show it. If Maya's window opens with no prompt (whether or not the terminal names it), do not go on: quit Goose and do this list again from step 2. If Maya's window again opens with no prompt, stop and use the simulated rail instead ("Before each run"). If any other window shows no prompt and then nothing at all after a minute, quit Goose and do this list again from step 2. The terminal line says the same: do this "Real rail" list again from step 2.
+
+6. Check each window's extensions, as in "Before each run" step 6.
+
+7. Keep the screen awake and unlocked while the windows are open.
+
+8. Do the steps of "The run" in Maya's window and the other windows, with these changes. At step 1, say that the payments are real and small, not the simulated opening line. In a seller's window, the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" where the run says "(simulated rail: no money moved)", and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)" where the run says "(simulated payment, no money moved)". At step 15 the receipt does not end with "Test money: this deal's payment was on a simulated rail. No real money moved.", because that line appears only on the simulated rail. At steps 6 and 14 the payments are real, 1,000 msat and then 2,000 msat over Lightning: the question says the payment is over Lightning and moves real money, where the run says "on the simulated rail: no money moves", and after you approve, Maya says the buyer's wallet paid it, where the run says "the simulated rail paid it (no money moved)".
+
+9. After step 16, read both balances again with the command of step 3. The buyer's balance has gone down by the two payments and their fees, at least 3,200 msat in all. A balance that did not move means that payment did not go through: look at what Maya said at steps 6 and 14.
+
+10. Shut down as in "After the run: shut down and reset". The wallets are not reset: a real payment stays paid, and both balances stay as they are.
+
+## The testbed: every role in one step
+
+The testbed (evidencebook-skills#382) brings up every role of the deal, each on its own screen, with one command: the four agents in their Goose windows as below, and four roles that run no agent, each in a window of the tmux session `ard-testbed` showing what the parties sent that role and got back: the witness (each hash a party's book sent it, never a record, and each time-stamp it signed: a line for each stamp a deal step asks for, and one line per party for its routine stamps, one a minute, at the bottom), the payment rail (each invoice and payment, who paid whom), the catalog stand-in (each seller's products and prices, and each time an agent reads one) and the countersigner (each deal a party asked it to countersign: its own records as digests with their seal times, and its own payments' details; never the other side's records; the demo's own, so not independent of the parties). Which roles, which witness and which rail are in `demo/ard/testbed.yaml`.
+
+1. Bring it up. It runs the set-up script first (which skips everything already done). If Goose is running, it asks before quitting it. Then it resets, starts the witness when `witness: local`, makes the sample history (about a minute), starts the demo's countersigner (`countersigner.py up`, "Before each run" step 2), opens the witness, rail, catalog and countersigner screens in tmux, and opens the four Goose windows as "Before each run" steps 3 and 4 do.
+
+   ```
+   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh
+   ```
+
+   **Expect:** the terminal says the sample history was made, then how to reach the testbed's tmux screens, and the four Goose windows open; the tmux session has four extra screens (the witness, the payment rail, the catalog and the countersigner) and no Terminal window opens. Carry on from "Before each run" step 4 (tile by hand if the windows are stacked), then step 5, wait two minutes after the sample history before your first message, and follow "The run". To show a screen, run `tmux -L ard-testbed attach -t ard-testbed` in a terminal of your own (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   **Exact wording:** "Sample history made in … s. Each seller's card counts it from HH:MM:SS CST; a seller window opened before then waits until HH:MM:SS to publish its card.", "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)", then the four Goose windows. The tmux session has four windows, Witness (testbed), Rail (testbed), Catalog (testbed) and Countersigner (testbed, not independent); no Terminal window opens. Then carry on from "Before each run" step 4 (tiling by hand if they came up stacked), then step 5 (Trust and Execute), wait two minutes after the sample history before the first message, and follow "The run". To show a screen, attach to the session in a terminal of your own (`tmux -L ard-testbed attach -t ard-testbed`) and put that terminal on a second display, or beside the Goose windows, where the room can read it; Ctrl-b n moves to the next screen, Ctrl-b d detaches.
+
+   </details>
+
+2. The witness. `witness: public` (the default) names Action State's hosted witness, the free default every agreement names. Before it changes anything, `up` measures it: one test stamp from each of four throwaway profiles at once, as a run's four parties would send, each given the 30 seconds a receipt page waits for its witness time (`tests/witness_probe.py`); when any is not taken in time, or it cannot be measured, it asks whether to bring the testbed up on the local test witness instead (Return says yes). `--no-probe` skips the measurement. `testbed.sh` leaves this check to the testbed, so the set-up's own witness stamp is skipped there. `--witness local` starts a witness on this Mac instead, the local test witness (capsule-anchor at the release the hosted one runs, under `~/ard-demo/testbed`; it needs Python 3.11 or later): for test runs, and as the fallback when the hosted one is slow on the day. It keeps nothing when stopped, so each `up` resets and makes the sample history again.
+
+   ```
+   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --witness local
+   ```
+
+3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and the same witness, without reset:
+
+   ```
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen)
+   ```
+
+   This needs the three paths of "In every terminal" exported. With the local witness it refuses once that witness has stopped (after a restart of the Mac, say): bring the testbed up again.
+
+   It starts only the agents whose session is not running (all four after a full quit), and each opens on its own records: a seller's list of events is rebuilt from them ("window opened again"), Kestrel's card still counts a lost dispute, the adjudicator's case still shows its ruling, and nothing is paid twice. A session is a new chat: the earlier chat is not resumed.
+
+4. Shut down: quit Goose, then close the screens, reset and stop the local witness.
+
+   ```
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down)
+   ```
+
+   **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close.
+
+   <details>
+   <summary>Exact wording and details (optional)</summary>
+
+   **Exact wording:** "removed …" and, with the local witness, "stopped the testbed's local witness (pid …)". The tmux session `ard-testbed` and its four screens close too.
+
+   </details>
