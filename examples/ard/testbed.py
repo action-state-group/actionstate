@@ -30,6 +30,7 @@ import argparse
 import hashlib
 import importlib.util
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -115,11 +116,17 @@ def _pid_file() -> Path:
 
 
 def _is_our_witness(pid: int) -> bool:
-    """Whether ``pid`` is the witness this testbed started: uvicorn serving capsule-anchor from our own venv."""
+    """Whether ``pid`` is the witness this testbed started: uvicorn serving capsule-anchor with our own TLS key file.
+    The key's path is the mark, not the venv's: the venv's python resolves to the interpreter it was made from (the
+    Homebrew one), so ``ps`` never shows the venv path (evidencebook-skills#595). ``start.sh`` passes the key as
+    ``--ssl-keyfile <dir>/tls.key``, a path under this testbed's own state dir, so no other process carries it."""
     run = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True,
                          stdin=subprocess.DEVNULL)
     cmd = run.stdout.strip()
-    return run.returncode == 0 and str(state_dir() / "local-witness" / "venv") in cmd and "capsule_anchor" in cmd
+    key = state_dir() / "local-witness" / "tls.key"
+    # The path must end at a word boundary: ``tls.key.bak`` or ``tls.key/x`` is not our key file.
+    ours = re.search(re.escape(f"--ssl-keyfile {key}") + r"(\s|$)", cmd)
+    return run.returncode == 0 and "capsule_anchor" in cmd and ours is not None
 
 
 def stop_witness(say=print) -> None:

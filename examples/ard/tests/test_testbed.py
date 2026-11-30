@@ -272,6 +272,50 @@ def test_stop_witness_leaves_a_process_that_is_not_ours(tmp_path, monkeypatch):
         p.wait()
 
 
+def _fake_witness(argv_tail):
+    """A live process whose command line is ``argv_tail`` after the interpreter, as ``ps`` shows a real witness."""
+    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *argv_tail])
+
+
+def test_our_witness_is_known_by_its_key_file_when_the_command_line_shows_the_resolved_interpreter(tmp_path, monkeypatch):
+    # evidencebook-skills#595: the venv's python resolves to the Homebrew interpreter, so the venv path is not in
+    # the command line; the key file's path under the testbed's state dir is.
+    monkeypatch.setenv("ARD_TESTBED", str(tmp_path))
+    key = tmp_path / "local-witness" / "tls.key"
+    p = _fake_witness(["-m", "uvicorn", "--factory", "capsule_anchor.app:create_app", "--host", "127.0.0.1",
+                       "--port", "1", "--ssl-keyfile", str(key), "--ssl-certfile", str(key.with_suffix(".crt"))])
+    try:
+        assert testbed._is_our_witness(p.pid)
+        testbed._pid_file().parent.mkdir(parents=True)
+        testbed._pid_file().write_text(str(p.pid))
+        testbed.stop_witness(say=lambda *_: None)
+        p.wait(timeout=10)  # stop_witness ended it: it was recognized
+    finally:
+        p.kill()
+        p.wait()
+
+
+@pytest.mark.parametrize("name, tail", [
+    ("another testbed's witness", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{other}/local-witness/tls.key"]),
+    ("a prefix-sharing path", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{mine}x/local-witness/tls.key"]),
+    ("a longer file name", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{key}.bak"]),
+    ("a path below the key", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{key}/x"]),
+    ("no key file", ["capsule_anchor.app:create_app", "--port", "1"]),
+    ("our key file, not capsule-anchor", ["uvicorn", "other:app", "--ssl-keyfile", "{key}"]),
+    ("our venv path only", ["{mine}/local-witness/venv/bin/python", "capsule_anchor.app:create_app"]),
+])
+def test_a_process_that_is_not_the_testbeds_witness_is_refused(tmp_path, monkeypatch, name, tail):
+    mine = tmp_path / "mine"
+    monkeypatch.setenv("ARD_TESTBED", str(mine))
+    tail = [a.format(mine=mine, other=tmp_path / "other", key=mine / "local-witness" / "tls.key") for a in tail]
+    p = _fake_witness(tail)
+    try:
+        assert not testbed._is_our_witness(p.pid), name
+    finally:
+        p.kill()
+        p.wait()
+
+
 def test_the_one_command_passes_shellcheck():
     if not shutil.which("shellcheck"):
         pytest.skip("shellcheck is not installed")
