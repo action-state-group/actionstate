@@ -195,8 +195,15 @@ def dialog_answer(title: str, text: str, yes: str, no: str = "Cancel") -> str:
     the window's agent neither sees the answer before the tool returns nor has any tool that gives one. It is asked
     once: Goose ends a form after 5 minutes (:data:`FORM_LIMIT_S`) and fails the call, so it cannot be shown again.
     Where the window cannot show a form, Maya's dialog is asked by typed reply instead (:func:`_typed_answer`)."""
+    job = getattr(_call, "job", None)
+    if job is not None and job.typed_window and ROLE == BUYER:
+        # An earlier dialog of this same call showed no form: the next one is asked by typed reply at once. Asking the
+        # form again would go to a request the call has already answered (no back-channel), and the client would be
+        # handed a form it cannot draw (#562: the 7-day dialog after the per-order one).
+        return _typed_answer(title, text, yes, no)
     how = _form_answer(title, text, yes, no)
-    if how == NOT_SHOWN and ROLE == BUYER and getattr(_call, "job", None) is not None:  # ard_confirm is Maya's
+    if how == NOT_SHOWN and ROLE == BUYER and job is not None:  # ard_confirm is Maya's
+        job.typed_window = True
         return _typed_answer(title, text, yes, no)
     return how
 
@@ -567,6 +574,7 @@ class _Job:
         self.done = threading.Event()
         self.question: tuple[str, str, str, str] | None = None
         self.read: str | None = None  # the typed reply that was not the answer, when the question is put again
+        self.typed_window = False  # a dialog of this call showed no form, so the window can only be asked by typed reply
         self.kind = "typed"  # what the pause asks: "typed" (the question in the chat) or "form" (a form round)
         self.form: tuple[str, dict] | None = None
         self.replied = threading.Event()
@@ -771,16 +779,18 @@ def _flush(s: Session) -> None:
 # -- Maya ---------------------------------------------------------------------------------------------
 
 @_tool("maya")
-def ard_find_sellers(ask: str, limit_msat: int | None = None) -> None:
+def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
     """Step 1-2: Maya's ask and ARD discovery. Lists the sellers found, each with its price and whether its listing
     checks out. Call this first. ``ask`` is what the person asked for, in their own words, word for word: each deal's
-    intent seals it. When the ask names the most they will pay, pass that amount in msat as ``limit_msat``: with no
-    spending limit set, the step then asks the person in a dialog whether it is their limit, and only their answer
-    sets it."""
+    intent seals it. When the ask names the most they will pay on one order, pass that amount in msat as
+    ``per_order_msat``; when it names the most over 7 days, as ``weekly_msat``. Pass only the amounts the ask names, each
+    for the limit it names: never copy one amount into the other. When the ask names an amount with no period, pass
+    nothing for it: search, show the sellers, then ask the person one question, whether it is the most for any one order
+    or their total over 7 days, and set the limit they answer with ard_set_limit. For each amount passed whose limit is
+    not yet set, the step asks the person in a dialog whether it is their limit, and only their answer sets it."""
     if not ask.strip():
         raise RuntimeError("pass the person's ask, in their own words")
-    if limit_msat is not None:
-        limits.check_amount(limit_msat)
+    proposed = _proposed(per_order_msat, weekly_msat)
     s = session()
     seen = finder.find(_home(), s.maya)
     found = seen.entries
@@ -801,27 +811,35 @@ def ard_find_sellers(ask: str, limit_msat: int | None = None) -> None:
         # the search's own checks are not shown in her chat (#332, Sherlock2)
     if len(s.entries) < len(SELLERS):
         print("only " + ", ".join(e["name"] for e in s.entries) + " answered: the other seller's window is not running")
-    if limits.sealed(s.maya) is None:
+    unset = {p: a for p, a in proposed.items() if limits.sealed(s.maya).get(p) is None}
+    if unset:
         # The question is this step's own dialog, not an instruction in its output: Claude Code ACP refused the old
         # "ask Maya whether ..." line as a prompt injection (Steven's run of 2026-11-29, evidencebook-skills#572).
-        if limit_msat is None:
-            print(f"\n{no_limit_yet(s)}")
-        else:
-            print()
-            _ask_limit(s, limit_msat, after_search=True)
+        print()
+        _ask_limit(s, unset, after_search=True)
+    elif not limits.sealed(s.maya):
+        print(f"\n{no_limit_yet(s)}")
+
+
+def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, int]:
+    """The amounts the agent proposes, by limit (never a limit: each is set only by the person's yes)."""
+    got = {p: a for p, a in ((limits.PER_ORDER, per_order_msat), (limits.WEEKLY, weekly_msat)) if a is not None}
+    for amount in got.values():
+        limits.check_amount(amount)
+    return got
 
 
 #: What the search says when she has no spending limit and her ask named no amount, written to the person because the
 #: agent repeats a tool line word for word (#572; Sherlock2).
-NO_LIMIT_TO_SET = (" To set one, name the most you'll pay; you'll be asked to confirm it in a dialog, and it isn't your "
-                   "limit until you do.")
+NO_LIMIT_TO_SET = (" To set limits, name the most you'll pay on one order and the most over 7 days; you'll be asked to "
+                   "confirm each in a dialog, and it isn't your limit until you do.")
 
 
 def no_limit_yet(s: Session) -> str:
     """The line for no limit set: the pack's own default (screens.limit_line, read from the pack, never typed) and how to
     set one (u251: before an amount is stated, "no spending limit is set yet" and the pack default)."""
     # "default": the person's word, not "pack" (Sherlock2, #572 round 2)
-    line = screens.limit_line(None, _ceilings(getattr(s, "pack", None) or packs.starting()))
+    line = screens.limit_line(limits.Limits(), _ceilings(getattr(s, "pack", None) or packs.starting()))
     return line.replace("so only this pack's limits apply", "so the default limits apply") + NO_LIMIT_TO_SET
 #: For Maya's agent beside the assessment: the 7-day total is the payment check's to say (evidencebook-skills#415's
 #: hand run: "Your 7-day total only allows one of these", of 1,000 and 2,000 msat under a 3,000 msat limit).
@@ -871,7 +889,7 @@ def ard_show_history() -> None:
         if ev.card:
             print(f"  History card: {screens.card_line(ev.card)}")
             print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')))}")
-    if limits.sealed(s.maya) is not None:  # her agent said both prices fit her limit at this step (#457 F13)
+    if limits.sealed(s.maya):  # her agent said both prices fit her limit at this step (#457 F13)
         print(f"\n{CARDS_NO_LIMIT}")
 
 
@@ -884,11 +902,11 @@ def ard_assess() -> None:
         raise RuntimeError("call ard_show_history first")
     s.pack = s.pack or packs.starting()
     p = s.pack
-    limit = limits.sealed(s.maya)  # the limit she confirmed (ard_set_limit), or none
+    limit = limits.sealed(s.maya)  # the limits she confirmed (ard_set_limit), or none
     print(f"The assessment rules: {screens.PACK_NOTE}")  # its version and digest are in the buyer's assessment records
     print(screens.limit_line(limit, _ceilings(p)))
     print(f"({screens.ASSESSMENT_NOTE})")
-    if limit is not None:  # the hand run of #415: Maya added up the two prices herself, and got the 7-day limit wrong
+    if limit:  # the hand run of #415: Maya added up the two prices herself, and got the 7-day limit wrong
         print(NO_SUMS)
     cards = [ev for ev in s.evidence.values() if ev.read is not None]
     print(f"({screens.operator_note(sum(ev.read.witness_status == 'pass' for ev in cards), len(cards))})\n")
@@ -912,11 +930,11 @@ def ard_assess() -> None:
 LIMIT_LOCK_WAIT_S = 5.0
 
 
-def _ask_limit(s: Session, limit: int, after_search: bool = False) -> None:
-    """The Set limit dialog for ``limit``: only the person's own answer in it seals the limit. Asked by ard_set_limit
-    and, with no limit set, by ard_find_sellers (``after_search``: the search's results stay, so a no is a line and not
-    a refusal)."""
-    title, text = screens.limit_question(limit)
+def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) -> None:
+    """The Set limit dialog for each amount in ``amounts`` (by limit, per-order first): only the person's own answer in
+    a dialog seals the limit it shows, and a no to one leaves the other as it was. Asked by ard_set_limit and, for an
+    amount the ask named, by ard_find_sellers (``after_search``: the search's results stay, so a no is a line and not a
+    refusal)."""
     # never while a payment is checked or waits for her answer under the limit it read (Codex on #361); and never
     # queued behind another step's unanswered dialog (Codex's plan review on #572): the agent would be stuck in this
     # call and could not reach ard_confirm, which collects that dialog
@@ -925,36 +943,62 @@ def _ask_limit(s: Session, limit: int, after_search: bool = False) -> None:
     if not s.pay_lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
         busy = "Another step is still running or waiting for Maya's answer"
         if after_search:
-            print(f"{busy}, so no spending limit was asked. {no_limit_yet(s)}")
+            print(f"{busy}, so no spending limit was asked. {_limits_now(s)}")
             return
         raise RuntimeError(f"{busy}, so no spending limit was set.")
+    refused: list[str] = []
+    failed = ""
     try:
-        if after_search and limits.sealed(s.maya) is not None:  # set while this call waited for the lock
-            return
-        how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
-        if how != "yes":
-            why = not_yes(how, RECEIVED_NOT_YES)
-            if after_search:
-                print(f"{why}, so no spending limit was set. {no_limit_yet(s)}")
-                return
-            raise RuntimeError(f"{why}, so no spending limit was set.")
-        limits.seal(s.maya, limit, dialog_text(f"{title}\n{text}") + typed_note() + f"\nAnswer: {screens.LIMIT_YES}")
+        for period in limits.PERIODS:
+            if period not in amounts or (after_search and limits.sealed(s.maya).get(period) is not None):
+                continue  # set while this call waited for the lock
+            title, text = screens.limit_question(period, amounts[period])
+            how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
+            if how != "yes":
+                refused.append(f"{not_yes(how, RECEIVED_NOT_YES)}, so no {screens.LIMIT_NAMES[period]} was set")
+                continue
+            try:
+                limits.seal(s.maya, amounts[period], dialog_text(f"{title}\n{text}") + typed_note() +
+                            f"\nAnswer: {screens.LIMIT_YES}", period)
+            except Exception as exc:  # noqa: BLE001: an earlier yes of this call is sealed: say what stands (Codex, #562)
+                _log(f"sealing the {period} limit: {exc!r}")
+                failed = f"your answer for the {screens.LIMIT_NAMES[period]} could not be saved, so it was not set"
+                break
     finally:
         s.pay_lock.release()
-    print(screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack or packs.starting())))
-    print(LIMIT_SET_THEN)
+    if failed:
+        raise RuntimeError(f"{failed}. {_limits_now(s)}")
+    if refused and not after_search and len(refused) == len(amounts):
+        raise RuntimeError(". ".join(refused) + ".")
+    lines = [f"{line}." for line in refused]
+    if limits.sealed(s.maya):
+        print("\n".join(lines + [screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack or packs.starting()))] +
+                        ([LIMIT_SET_THEN] if len(refused) < len(amounts) else [])))
+    else:
+        print(" ".join(lines + [no_limit_yet(s)]))
+
+
+def _limits_now(s: Session) -> str:
+    """The line for the limits as they stand: none set (no_limit_yet), or the ones the person set."""
+    return screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack or packs.starting())) if limits.sealed(s.maya) \
+        else no_limit_yet(s)
 
 
 @_tool("maya")
-def ard_set_limit(limit_msat: int) -> None:
-    """Set or change the person's spending limit, only when they ask for it in their own words (the first limit is
+def ard_set_limit(per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
+    """Set or change the person's spending limits, only when they ask for them in their own words (the first limits are
     asked by ard_find_sellers). Never before the search: take the ask, call ard_find_sellers and show the sellers it
-    found first. Call this with the amount in msat: it asks them in a dialog in this window, and only
-    their answer there sets it. You cannot answer the dialog. If the step hands you a question to show, show it word for
-    word, end your turn, and call ard_confirm after the person replies. Once set, it is sealed in their records, and
-    their card, the assessment and every payment check use it. Never propose a new or higher limit yourself, after a
-    held order included: change it only when the person asks for that in their own words."""
-    _ask_limit(session(), limits.check_amount(limit_msat))
+    found first. Call this with the amounts the person named in msat, ``per_order_msat`` for the most on one order and
+    ``weekly_msat`` for the most over 7 days: pass only what they named, each for the limit it names. An amount with
+    no period is never guessed: ask the person which limit it is, and call this for their answer. It asks them in a dialog in this window for each amount, and only
+    their answer there sets that limit. You cannot answer the dialog. If the step hands you a question to show, show it
+    word for word, end your turn, and call ard_confirm after the person replies. Once set, it is sealed in their
+    records, and their card, the assessment and every payment check use it. Never propose a new or higher limit
+    yourself, after a held order included: change it only when the person asks for that in their own words."""
+    amounts = _proposed(per_order_msat, weekly_msat)
+    if not amounts:
+        raise RuntimeError("pass the amount the person named, as per_order_msat or weekly_msat")
+    _ask_limit(session(), amounts)
 
 
 def _ceilings(p: packs.Pack) -> list[int]:
@@ -1463,7 +1507,7 @@ def ard_show_card() -> None:
     new one): deals counted, held, did not hold, and disputes others raised about it; in the buyer's window also the
     spending limit the person confirmed (ard_set_limit), or that none is set. The buyer's first turn calls it."""
     p, name = _own()
-    limit = None if ROLE in SELLERS else limits.sealed(p)
+    limit = limits.Limits() if ROLE in SELLERS else limits.sealed(p)
     try:
         p.stamp()
     except pt.Refused as exc:  # the card as of its last checkpoint still shows, and the time says which (#331)

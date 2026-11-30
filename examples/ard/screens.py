@@ -15,6 +15,7 @@ from cast import SAMPLE_DEALS
 
 if TYPE_CHECKING:
     from buyer import Assessment, Evidence
+    from limits import Limits
 
 PACK_NOTE = "example rules for this demo, not a published set"  # Sherlock2 on #332 (buzz 458673a9)
 #: What the demo adapter fills in for the demo operator (buyer.inputs): those rows pass by construction, not by a check.
@@ -277,12 +278,19 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
     return out
 
 
-def limit_line(limit_msat: int | None, pack_ceilings: list[int]) -> str:
-    """The spending limit the person confirmed, or that none is set and what limits apply then (evidencebook-skills#331): the
-    pack's own limits, one per history tier, read from the pack. Names no one; the amounts are configuration."""
-    if limit_msat is not None:
-        return (f"Your spending limit: {msat(limit_msat)} for any one order, and {msat(limit_msat)} in total over 7 days. "
-                "Each payment is checked against it.")  # Sherlock2 on #354 (buzz 7bef2399)
+def limit_line(limits: Limits, pack_ceilings: list[int]) -> str:
+    """The spending limits the person confirmed, or that none is set and what limits apply then (evidencebook-skills#331,
+    #562): each period's figure from the sealed record, and for one not set that it is not checked. Names no one; the
+    amounts are configuration."""
+    if limits.per_order is not None and limits.weekly is not None:
+        return (f"Your spending limits: {msat(limits.per_order)} for any one order; {msat(limits.weekly)} in total over 7 "
+                "days. Each payment is checked against them.")
+    if limits.per_order is not None:
+        return (f"Your spending limit: {msat(limits.per_order)} for any one order. You haven't set a 7-day limit, so your "
+                "total over 7 days isn't checked.")
+    if limits.weekly is not None:
+        return (f"Your spending limit: {msat(limits.weekly)} in total over 7 days. You haven't set a per-order limit, so "
+                "a single order isn't checked against a limit of yours.")
     cs = [msat(c) for c in sorted(pack_ceilings)]
     under = cs[0] if len(cs) == 1 else ", ".join(cs[:-1]) + " or " + cs[-1]
     return (f"No spending limit is set yet, so only this pack's limits apply: deals under {under}, depending on the "
@@ -292,23 +300,34 @@ def limit_line(limit_msat: int | None, pack_ceilings: list[int]) -> str:
 #: The limit dialog's yes button (ard_set_limit).
 LIMIT_YES = "Set limit"
 
-
-def limit_question(limit_msat: int) -> tuple[str, str]:
-    """The dialog that sets a spending limit the person's agent proposed (evidencebook-skills#361): only their click on
-    :data:`LIMIT_YES` sets it. Its words are sealed with the limit."""
-    return ("Set your spending limit",
-            f"Set your spending limit to {msat(limit_msat)} for any one order, and {msat(limit_msat)} in total over "
-            "7 days? Each payment is then checked against it, and an order over it waits for your OK.")
+#: What each limit is called in its dialog, and what it does.
+_LIMIT_WORDS = {
+    "per_order": ("per-order limit", "An order that costs more waits for your OK."),
+    "weekly": ("7-day limit", "An order that would take your 7-day total past it waits for your OK."),
+}
 
 
-def within_limit(price_msat: int, limit_msat: int | None) -> str:
-    """Whether a price fits the person's limit for one order (the caps finding fails only over it); the 7-day total is
-    checked at payment, against the deals she has paid by then. "" with no limit set."""
-    if limit_msat is None:
-        return ""
-    if price_msat <= limit_msat:
-        return f" Within your limit of {msat(limit_msat)} for one order; your 7-day total is checked at payment."
-    return f" Over your limit of {msat(limit_msat)} for one order: the order would wait for your OK at payment."
+#: Each limit by the name the person is told it by.
+LIMIT_NAMES = {p: w[0] for p, w in _LIMIT_WORDS.items()}
+
+
+def limit_question(period: str, limit_msat: int) -> tuple[str, str]:
+    """The dialog that sets one spending limit the person's agent proposed (evidencebook-skills#361, #562): only their
+    click on :data:`LIMIT_YES` sets it. Its words are sealed with the limit."""
+    name, what = _LIMIT_WORDS[period]
+    return (f"Set your {name}", f"Set your {name} to {msat(limit_msat)}? {what}")
+
+
+def within_limit(price_msat: int, limits: Limits) -> str:
+    """What the assessment says of a price against the person's limits (Sherlock2, #562), by which she set. The per-order
+    caps finding fails only over the per-order limit; the 7-day total is checked at payment, against the deals she has
+    paid by then, only when she set a 7-day limit. "" with no limit set (the pack's tiers speak then)."""
+    if limits.per_order is None:
+        return " No per-order limit of yours; your 7-day total is checked at payment." if limits.weekly is not None else ""
+    if price_msat > limits.per_order:
+        return f" Over your limit of {msat(limits.per_order)} for one order: the order would wait for your OK at payment."
+    week = "your 7-day total is checked at payment." if limits.weekly is not None else "your total over 7 days isn't checked."
+    return f" Within your limit of {msat(limits.per_order)} for one order; {week}"
 
 
 #: A hosted seller is a demo seller run by Action State (the twin's wording, DESIGN.md 3d; the real Sherlock2's review is owed after the

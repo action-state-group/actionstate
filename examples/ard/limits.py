@@ -3,10 +3,13 @@
 capsule-engine go/v0.7.0 and later) pinned as her profile's rules checker, so capsulectl's ``deal check`` runs them on
 every payment and seals what they said in the check's verdict (evidencebook#890).
 
-The limit is the one the person confirmed (evidencebook-skills#361): her agent proposes the most she said she will pay
-as her limit, and only her yes makes it one, sealed in her own book with the words she saw and her answer (:func:`seal`;
-Steven's design, u550: an intent proposes a limit and never applies one). Every tool reads the sealed limit (:func:`sealed`), never the
-agent's reading of her words. It is the most she may spend in a rolling week and on one order, both the same here.
+The limits are the ones the person confirmed (evidencebook-skills#361, #562): her agent proposes the most she said she
+will pay on one order and the most over a rolling week, and only her yes to an amount makes it a limit, sealed in her own
+book, one record per amount, with the words she saw and her answer (:func:`seal`; Steven's design, u550: an intent
+proposes a limit and never applies one, true for each amount). Every tool reads the sealed limits (:func:`sealed`), never
+the agent's reading of her words. A book from before #562 holds one record with one figure and no period: it is both
+limits at that figure. A limit she has not set is left unchecked, not defaulted: the checker is told so (:func:`unchecked_args`), and the
+demo's lines say so ("You haven't set a 7-day limit, so your total over 7 days isn't checked.").
 Until she confirms one, no checker is pinned and the demo behaves as before. The limits file is Maya's own configuration, read at each check: the pin hashes
 the engine alone, and the ruleset's digest is the pack's with or without it. So what shows her limit was applied is each
 caps finding's ``limit``, which :func:`read` holds to her figure, refusing an order whose findings carry another.
@@ -33,6 +36,9 @@ if TYPE_CHECKING:  # annotations only: the limit itself is read without the evid
 ACTION_CLASS = "money.purchase"
 #: The caps findings' periods (everyday-0.3.8 r05), by the suffix of the finding's id, and the name the question uses.
 CAPS_PERIODS = {"7d": "weekly", "per_purchase": "per_order"}
+#: The two limits a person sets, by the name the sealed record and the tools use.
+PER_ORDER, WEEKLY = "per_order", "weekly"
+PERIODS = (PER_ORDER, WEEKLY)
 #: A finding the ruleset declares and the checker does not measure: never a reason.
 DECLARED = "declared, not measured"
 #: The rules whose disposition is ASK (Everyday Rules 27 v0.2): a failing one holds the order. Rules 1 to 4 are DO (a
@@ -56,26 +62,69 @@ def check_amount(limit: object) -> int:
     return limit
 
 
-def seal(buyer: pt.Party, limit: int, said: str) -> None:
+@dataclass(frozen=True)
+class Limits:
+    """The limits the person confirmed, in msat: the most for one order and the most over 7 days; ``None`` for one not set."""
+    per_order: int | None = None
+    weekly: int | None = None
+
+    def get(self, period: str) -> int | None:
+        return {PER_ORDER: self.per_order, WEEKLY: self.weekly}[period]
+
+    def __bool__(self) -> bool:
+        return self.per_order is not None or self.weekly is not None
+
+    def replace(self, period: str, amount: int) -> "Limits":
+        return Limits(**{PER_ORDER: self.per_order, WEEKLY: self.weekly, period: amount})
+
+
+def seal(buyer: pt.Party, limit: int, said: str, period: str | None = None) -> None:
     """Seal the spending limit the person confirmed, with ``said``: the question they saw and the answer they chose,
-    as the host showed them (the demo: its dialog and button). From then on it is their limit (:func:`sealed`); a later
-    confirmed limit replaces it."""
+    as the host showed them (the demo: its dialog and button). ``period`` is ``per_order`` or ``weekly``; with none, the
+    one figure is both limits, as two records with the same words. From then on it is their limit (:func:`sealed`); a
+    later confirmed limit for the same period replaces it."""
     check_amount(limit)
     if not said.strip():
         raise LimitError("a spending limit is set only with the person's answer: nothing was set")
-    buyer.note(LIMIT_SET, {"limit_msat": limit, "said": said})
+    if period is not None and period not in PERIODS:
+        raise LimitError(f"a spending limit is per_order or weekly, not {period!r}")
+    for p in (period,) if period else PERIODS:
+        buyer.note(LIMIT_SET, {"period": p, "limit_msat": limit, "said": said})
 
 
-def sealed(buyer: pt.Party) -> int | None:
-    """The person's spending limit in msat: the last one they confirmed (:func:`seal`); ``None`` when none is set."""
-    notes = buyer.notes(LIMIT_SET)
-    return int(notes[-1]["statement"]["limit_msat"]) if notes else None
+def sealed(buyer: pt.Party) -> Limits:
+    """The person's spending limits in msat: for each period the last one they confirmed (:func:`seal`), none for one
+    they have not. A record with no period (a book from before the two limits were set apart) is both."""
+    got: dict[str, int] = {}
+    for note in buyer.notes(LIMIT_SET):
+        st = note["statement"]
+        for p in ((st["period"],) if st.get("period") else PERIODS):
+            got[p] = int(st["limit_msat"])
+    return Limits(per_order=got.get(PER_ORDER), weekly=got.get(WEEKLY))
 
 
-def limits_profile(limit: int) -> dict:
-    """The person's limits as capsule-engine's ``policy-profile/v0``: the most for one order and over 7 days."""
-    return {"format": "policy-profile/v0", "packs": [{"pack": "asg/everyday", "parameters": {"caps": {
-        "caps_minor": {ACTION_CLASS: limit}, "per_action_minor": {ACTION_CLASS: limit}}}}]}
+def limits_profile(limits: Limits) -> dict:
+    """The person's limits as capsule-engine's ``policy-profile/v0``: ``per_action_minor`` is the most for one order and
+    ``caps_minor`` the most over 7 days. A limit the person has not set has no key here: the checker is told to leave
+    it unchecked (:func:`unchecked_args`), never to apply a default."""
+    if not limits:
+        raise LimitError("no spending limit is set")
+    caps = {key: {ACTION_CLASS: limits.get(period)} for key, period in (("caps_minor", WEEKLY), ("per_action_minor", PER_ORDER))
+            if limits.get(period) is not None}
+    return {"format": "policy-profile/v0", "packs": [{"pack": "asg/everyday", "parameters": {"caps": caps}}]}
+
+
+#: capsule-engine's names for the two caps periods in ``guard check --unchecked-caps`` (capsule-engine#340): the one
+#: place that depends on how the engine is told to leave a period unchecked.
+UNCHECKED_CAPS_FLAG = "--unchecked-caps"
+UNCHECKED_CAPS_NAMES = {PER_ORDER: "per_action", WEEKLY: "window"}
+
+
+def unchecked_args(limits: Limits) -> list[str]:
+    """The checker's arguments that leave unchecked each period the person's sealed limits leave unset, and only those
+    (never a default): none when both are set."""
+    unset = [UNCHECKED_CAPS_NAMES[p] for p in PERIODS if limits.get(p) is None]
+    return [UNCHECKED_CAPS_FLAG, ",".join(unset)] if unset else []
 
 
 def engine() -> str:
@@ -85,11 +134,11 @@ def engine() -> str:
     return str(Path(path).resolve())
 
 
-def pin(maya: pt.Party, limit: int) -> None:
-    """Pin the Everyday Rules with Maya's limit as her profile's rules checker (``profile update --rules-checker``).
+def pin(maya: pt.Party, limits: Limits) -> None:
+    """Pin the Everyday Rules with Maya's limits as her profile's rules checker (``profile update --rules-checker``).
     capsulectl runs a checker only from a trusted plugin root, and runs Maya's profile with her folder as its home, so
     the engine is copied into her own root (``<her folder>/.local/lib/capsulectl/plugins``); the limits file goes in
-    her folder too, at an absolute path, written fresh with ``limit``."""
+    her folder too, at an absolute path, written fresh with ``limits``."""
     root = maya.dir / ".local" / "lib" / "capsulectl" / "plugins"
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     for d in (maya.dir / ".local", maya.dir / ".local" / "lib", maya.dir / ".local" / "lib" / "capsulectl", root):
@@ -97,10 +146,11 @@ def pin(maya: pt.Party, limit: int) -> None:
     copy = root / "capsule-engine"
     shutil.copyfile(engine(), copy)
     copy.chmod(0o700)
-    limits = (maya.dir / "spending-limit.json").resolve()
-    limits.write_text(json.dumps(limits_profile(limit)))
-    limits.chmod(0o600)
-    pin_file = maya.write("rules-checker.json", {"command": [str(copy.resolve()), "guard", "check", "--limits", str(limits)]})
+    limits_file = (maya.dir / "spending-limit.json").resolve()
+    limits_file.write_text(json.dumps(limits_profile(limits)))
+    limits_file.chmod(0o600)
+    pin_file = maya.write("rules-checker.json", {"command": [str(copy.resolve()), "guard", "check", "--limits", str(limits_file),
+                                                           *unchecked_args(limits)]})
     maya.run("profile", "update", "--rules-checker", pin_file)
 
 
@@ -150,27 +200,29 @@ def words(finding: dict) -> str:
     amount with commas and its unit."""
     limit, value = finding.get("limit"), finding.get("value")
     if isinstance(limit, int) and isinstance(value, int):
-        if _period(finding) == "7d":
+        period = CAPS_PERIODS.get(_period(finding), "")
+        if period == WEEKLY:
             return f"over your 7-day limit: {value:,} msat with this order, limit {limit:,} msat"
-        if _period(finding) == "per_purchase":
+        if period == PER_ORDER:
             return f"over your per-order limit: this order {value:,} msat, limit {limit:,} msat"
     words = re.sub(r"\s*\([^)]*\)$", "", str(finding.get("reason") or finding.get("id", "")))
     # an amount in the engine's words reads with commas and its unit, never a bare figure (Steven, #272 item 1)
     return re.sub(r"(?<![\w.,])(\d{4,})(?![\w.,])", lambda m: f"{int(m.group(1)):,} msat", words)
 
 
-def read(check: dict, limit: int | None) -> Held | None:
-    """The rules' hold on a check (``deal check``'s output), or ``None`` when the rules did not hold it. With a
-    ``limit``, the check's rules must have been evaluated with that figure as every caps finding's ``limit``."""
+def read(check: dict, limits: Limits | None) -> Held | None:
+    """The rules' hold on a check (``deal check``'s output), or ``None`` when the rules did not hold it. With limits
+    set, the check's rules must have been evaluated with each set figure as its period's caps finding's ``limit``; a
+    period not set is not checked (:func:`unchecked_args`) and is never read as the person's limit."""
     rules = check.get("rules") or {}
-    if limit is None:
+    if not limits:
         return None
     if rules.get("status") != "evaluated":
         raise LimitError(f"your spending limit was not checked: {rules.get('reason') or 'no rules checker answered'}; "
                          "nothing was paid")
     findings = rules.get("findings") or []
-    caps = [f for f in findings if _period(f)]
-    if not caps or any(f.get("limit") != limit for f in caps):
+    caps = {CAPS_PERIODS[_period(f)]: f for f in findings if _period(f) in CAPS_PERIODS}
+    if any(limits.get(p) is not None and (p not in caps or caps[p].get("limit") != limits.get(p)) for p in PERIODS):
         raise LimitError("the rules checker did not apply your spending limit (its caps findings carry another figure); "
                          "nothing was paid")
     # what the check acts on: capsulectl pauses on an escalation, and on a deny the counterparty's History alone
@@ -182,6 +234,7 @@ def read(check: dict, limit: int | None) -> Held | None:
     reasons = list(dict.fromkeys([words(f) for f in asking] + [words(f) + " (could not be checked)" for f in unchecked]))
     held = Held(reasons=reasons or ["the Everyday Rules asked for your OK"])
     for f in asking:
-        if _period(f) in CAPS_PERIODS and isinstance(f.get("limit"), int) and isinstance(f.get("value"), int):
-            held.limits[CAPS_PERIODS[_period(f)]] = (f["limit"], f["value"])
+        period = CAPS_PERIODS.get(_period(f), "")
+        if period and limits.get(period) is not None and isinstance(f.get("limit"), int) and isinstance(f.get("value"), int):
+            held.limits[period] = (f["limit"], f["value"])
     return held

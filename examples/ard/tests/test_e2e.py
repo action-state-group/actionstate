@@ -290,8 +290,12 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # sentence (capsule-viewer#513's two witness sentences; the ladder's static rung text says "independent" too), since
     # the directory marks it as the reader's own. The text above leaves out the page's script, which carries every
     # wording, those sentences included.
-    # (capsule-viewer main names the witness's host after its name: "Time-stamped by <name> (<host>) at ...")
-    assert re.search(rf"Time-stamped by {re.escape(pt.WITNESS_NAME)}( \([^)]*\))? at ", text), text
+    # The v14 receipt (capsule-viewer#684, cb726b76) shows the witness and the time in two parts of the proof list: the
+    # title "Time-stamped by {witness}" (deal.proof.witness.title, go/pageruntime/evidence-graph.iife.js:21457) names the
+    # witness, with its host after its name, and the line under it "{at}, on your own book" (deal.proof.witness.sub,
+    # :21458) gives the time. Both are asserted: the witness's name and a time, in that order.
+    assert re.search(rf"Time-stamped by {re.escape(pt.WITNESS_NAME)}( \([^)]*\))?\s*[A-Z][a-z]{{2}} \d{{1,2}}, \d{{4}}, "
+                     rf"\d{{1,2}}:\d\d [AP]M [A-Z]{{2,4}}, on your own book", text), text
     assert f"The directory entry for {pt.WITNESS_NAME} does not list it as independent" not in text, text
     assert not re.search(rf"Witness time stamp: {re.escape(pt.WITNESS_NAME)}[^.]*\. Its directory entry does not list", text), text
 
@@ -686,7 +690,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     raised = a.price_msat
     limits.seal(w["maya"], raised, f"Set your spending limit to {raised:,} msat?\nAnswer: Set limit")
     again = pt.Party(w["home"], "maya")
-    assert limits.sealed(again) == raised
+    assert limits.sealed(again) == limits.Limits(raised, raised)
     assert buyer.open_and_pay(w["home"], again, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
                               "Pay (test)", answer("no"), lambda *_: None, simulated=True) is None
     held = asked[-1].held

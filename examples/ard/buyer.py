@@ -305,7 +305,9 @@ def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment,
     the witness), written but not sent, and her intent. Her payment can be checked on it already (``deal check``), so
     the person answers before anything reaches the seller (evidencebook-skills#289, evidencebook#890). ``picked`` is
     her own words when she picked this seller: sealed as her pick of its item, so capsulectl's card never says the
-    agent picked it (#454); without them the agent picked, and the card says so."""
+    agent picked it (#454); without them the agent picked, and the card says so. ``limit`` is the person's per-order
+    limit: the most this deal may cost, sealed in her intent as its authorised maximum, which capsule-engine's per-order
+    check reads (her weekly limit is the rules checker's alone, over the deals she has paid)."""
     if chosen.verdict != "GO":
         raise pt.Refused(f"the assessment is {chosen.verdict}"
                          + (f": deals under {chosen.cap_msat:,} msat" if chosen.cap_msat else "")
@@ -436,12 +438,12 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
     the dialog showed and the button (``said`` renders them as the dialog did: the dialog as shown, card included, then the button, never words of the person's own beyond that click), the offer is sent and agreed, and the
     invoice paid. Otherwise the person's no to a paused check is sealed (no answer is never sealed as one), the unsent
     offer is cancelled, and None is returned: nothing was sent and nothing paid."""
-    limit = limits.sealed(maya)  # the one she confirmed, in her own book: every entry to a payment reads it here
-    if limit is not None:
+    limit = limits.sealed(maya)  # the ones she confirmed, in her own book: every entry to a payment reads them here
+    if limit:
         limits.pin(maya, limit)
     else:
         limits.unpin(maya)
-    deal = draft_deal(maya, seller, seller_key, chosen, adjudicator, rail=rail.SEALED, me=maya.name, limit=limit, request=request,
+    deal = draft_deal(maya, seller, seller_key, chosen, adjudicator, rail=rail.SEALED, me=maya.name, limit=limit.per_order, request=request,
                       picked=picked)
     try:  # until the offer is sent, any failure cancels it: the seller never hears of it
         inv = rail.checked_invoice(chosen.price_msat)  # a failure here moved no money (pay.NotSent)
