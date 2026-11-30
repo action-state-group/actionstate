@@ -265,6 +265,7 @@
     "card.footer.utc": "Times are in UTC.",
     "card.footer.local": "Times are in your time zone.",
     "card.footer.private": "This page is your private copy, and so is the card it downloads: never send either. To show your History to someone, send them your counts-only card, made with capsulectl deal standard-history card --shared.",
+    "card.footer.shared.unnamed": "Only this card's counts are here. Its holder keeps the deals.",
     "card.footer.shared": "This page shows the card {name} sent. Only its counts are here; {name} keeps its deals.",
     "card.footer.built.before": "Page made ",
     "card.footer.built.after": ".",

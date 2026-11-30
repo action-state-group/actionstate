@@ -698,7 +698,12 @@ copy, #707) opens under its own header: "History card" (the sealed card names no
 one; a name comes only from the reader's own record on the builder's input path),
 "Copy made for you" and the card's key in the receipt's short form, "Signed by key
 …c6b5" where this page's own signature check passed and "Names key …c6b5 as its
-signer" otherwise; the holder's own copy draws no header. A row has no stamps: the
+signer" otherwise; the holder's own copy draws no header. The builder's input path
+draws the same for a card someone was sent (`reader: recipient`) whose `holder` is
+absent or `{}`: "History card", "Copy made for you" and the key line, "Signed by key
+<short key>" only where the verifier's signature check passed (the card page's "Who
+signed this card" says the same). With `holder.name` the page is "History · <name>" as
+before and draws no key line; the holder's own page (`reader: owner`) is always named. A row has no stamps: the
 holder's book is not in the bundle. No sealed record names the holder
 (evidencebook#1031), so the lines that name one have nameless variants. The
 module inserts the view's stylesheet once per page; its manifest pins it

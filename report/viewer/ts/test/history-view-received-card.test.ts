@@ -10,7 +10,12 @@ import { fileURLToPath } from "node:url";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as browser from "../src/browser.js";
-import { renderHistoryView } from "../src/history-view.js";
+import { jcs } from "@action-state-group/agent-action-capsule";
+import {
+  buildHistoryView,
+  renderHistoryView,
+  type HistoryCardInput,
+} from "../src/history-view.js";
 import { setReaderWitnessPolicy } from "../src/reader-witnesses.js";
 // @ts-expect-error a plain JS stand-in shared with the root js-tests
 import { standInContext } from "../../js-tests/aacContext.js";
@@ -141,5 +146,129 @@ describe("a received History card opens as a page (#707)", () => {
     );
     expect(div.textContent).toContain("Copy made for you");
     expect(div.textContent).not.toContain("Your private copy");
+  });
+});
+
+describe("the builder's input path draws a received card with no name too (#707)", () => {
+  // A real capsulectl card and its real verify answer, as the demo's History script is given them (tests/testdata/standard-history).
+  const input = (holder: unknown, mutate?: (v: Json) => void): Json => {
+    const doc = readJson(join(DATA, "person-shared.bundle.json"));
+    const out = readJson(join(DATA, "verify", "person-shared.json"));
+    mutate?.(out);
+    const checks = Object.fromEntries(
+      [
+        "producer_signatures",
+        "interval_coverage",
+        "graph_closure",
+        "per_record_membership",
+        "checkpoint",
+        "witnesses",
+      ].map((k) => [k, (out[k] as { status: string }).status]),
+    );
+    const base: Json = {
+      view: "history-view/v0",
+      kind: "deal",
+      surface: "neutral",
+      reader: "recipient",
+      audience: { kind: "shared" },
+      built_at: "2026-11-27T03:15:00Z",
+      checked: { where: "builder", by: "capsulectl verify" },
+      rows: [],
+      checks: [],
+      machine: {
+        file: "card.json",
+        text: new TextDecoder().decode(jcs(doc)),
+        verify: {
+          verdict: out.verdict,
+          bundle_digest: out.bundle_digest,
+          checks,
+        },
+      },
+    };
+    if (holder !== undefined) base.holder = holder;
+    return base;
+  };
+  const draw = (i: Json): HTMLElement => {
+    const div = document.createElement("div");
+    const built = buildHistoryView(i);
+    expect(built.ok ? [] : built.reasons).toEqual([]);
+    expect(renderHistoryView(i, div)).toBe(true);
+    return div;
+  };
+
+  for (const [label, holder] of [
+    ["holder {}", {}],
+    ["no holder member", undefined],
+  ] as const)
+    it(`${label}: headed 'History card', made for the reader, with the signing key's short form`, () => {
+      const page = draw(input(holder));
+      expect(page.querySelector("h1")?.textContent).toBe("History card");
+      expect(
+        page.querySelector('[data-history="signer"]')?.textContent,
+      ).toMatch(/^Signed by key [0-9a-f]{8}\u2026[0-9a-f]{4}$/u);
+      expect(page.textContent).toContain("Copy made for you");
+      expect(page.textContent).not.toContain("Your private copy");
+      // the footer names no one, and has no empty gap where a name would be
+      expect(
+        page.querySelector('[data-history="footer"]')?.textContent,
+      ).toContain(
+        "Only this card's counts are here. Its holder keeps the deals.",
+      );
+      expect(page.textContent).not.toMatch(/ {2}|card {2}sent/u);
+    });
+
+  it("says 'Signed by' only where the signature check passed", () => {
+    const failed = draw(
+      input({}, (v) => {
+        v["producer_signatures"] = { status: "fail" };
+      }),
+    );
+    expect(
+      failed.querySelector('[data-history="signer"]')?.textContent,
+    ).toMatch(/^Names key .* as its signer$/u);
+    expect(failed.textContent).not.toContain("Signed by key");
+  });
+
+  it("a named card keeps its name and draws no signer line; the holder's own page is always named", () => {
+    const named = draw(input({ name: "Alder Print Co." }));
+    expect(named.querySelector("h1")?.textContent).toBe(
+      "History · Alder Print Co.",
+    );
+    expect(named.querySelector('[data-history="signer"]')).toBeNull();
+    const own = input({});
+    own["reader"] = "owner";
+    own["audience"] = { kind: "private" };
+    const built = buildHistoryView(own);
+    expect(built.ok).toBe(false);
+    expect(built.ok ? [] : built.reasons).toContain(
+      "input.holder.name: is missing",
+    );
+  });
+
+  it("the exported input type lets a recipient card go without a holder or name, and an owner page needs one", () => {
+    const base = input(undefined) as unknown as Omit<
+      HistoryCardInput,
+      "reader" | "holder"
+    >;
+    const recipientNone: HistoryCardInput = { ...base, reader: "recipient" };
+    const recipientEmpty: HistoryCardInput = {
+      ...base,
+      reader: "recipient",
+      holder: {},
+    };
+    const owner: HistoryCardInput = {
+      ...base,
+      reader: "owner",
+      holder: { name: "Maya" },
+    };
+    // @ts-expect-error an owner page is always named
+    const unnamedOwner: HistoryCardInput = {
+      ...base,
+      reader: "owner",
+      holder: {},
+    };
+    expect([recipientNone, recipientEmpty, owner, unnamedOwner]).toHaveLength(
+      4,
+    );
   });
 });

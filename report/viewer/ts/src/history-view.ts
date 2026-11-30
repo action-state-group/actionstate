@@ -160,13 +160,27 @@ export interface HistoryViewInput {
 }
 
 /** The card page's input (#384, design note section 11): a deal page drawn from its signed card bundle. */
-export interface HistoryCardInput {
+export type HistoryCardInput = HistoryCardInputBase &
+  (
+    | {
+        /** `owner` draws Your History from the holder's own copy, always named. */
+        readonly reader: "owner";
+        readonly holder: { readonly name: string };
+      }
+    | {
+        /**
+         * `recipient` draws a card someone was sent. The sealed card names no one: a name is the reader's own record's
+         * (`holder.name`); without one the page says "History card" and the key that signed it (#707).
+         */
+        readonly reader: "recipient";
+        readonly holder?: { readonly name?: string };
+      }
+  );
+
+interface HistoryCardInputBase {
   readonly view: typeof HISTORY_VIEW;
   readonly kind: "deal";
   readonly surface: "neutral" | "product";
-  /** `owner` draws Your History from the holder's own copy; `recipient` draws a card someone was sent. */
-  readonly reader: "owner" | "recipient";
-  readonly holder: { readonly name: string };
   /** `private` with `owner`, `shared` with `recipient`. */
   readonly audience: { readonly kind: "private" | "shared" };
   readonly built_at: string;
@@ -1541,8 +1555,18 @@ function buildCardPage(
       r.refuse("overlay", "a neutral page takes no overlay");
     else words = readOverlay(r, overlay);
   }
-  const ho = r.object(o["holder"], "input.holder", ["name"], ["name"]);
-  const name = ho ? r.string(ho["name"], "input.holder.name", 200) : undefined;
+  // The holder's name is the reader's own record's (#707): a card someone was sent may come with none, the page then says the
+  // card's signing key instead; the holder's own page is always named.
+  const ho =
+    "holder" in o || reader === "owner"
+      ? r.object(o["holder"], "input.holder", ["name"], [])
+      : undefined;
+  const name =
+    ho && "name" in ho
+      ? r.string(ho["name"], "input.holder.name", 200)
+      : undefined;
+  if (reader === "owner" && ho && !("name" in ho))
+    r.refuse("input.holder.name", "is missing");
   const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
   const audience = au
     ? r.oneOf(au["kind"], "input.audience.kind", ["private", "shared"] as const)
@@ -1818,7 +1842,11 @@ function buildCardPage(
       sampleSplit.undecided > obj.outcomes.undecided)
   )
     r.refuse("input.sample_outcomes", "is more than the card counts");
-  if (r.reasons.length > 0 || !obj || name === undefined)
+  if (
+    r.reasons.length > 0 ||
+    !obj ||
+    (reader === "owner" && name === undefined)
+  )
     return {
       ok: false,
       reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"],
@@ -2057,6 +2085,26 @@ function drawCardParts(f: CardFrame): CardParts {
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
       minuteOf(t),
     );
+  // Who signed the card, and what that shows. The caller's page takes
+  // capsulectl verify's signature check; the module's page its own
+  // (readerCardSignature, the root record's strict verdict).
+  const sig: "pass" | "fail" | "absent" | "none" = m
+    ? (m.proof["producer_signatures"] ?? "absent") === "pass"
+      ? "pass"
+      : m.proof["producer_signatures"] === "fail"
+        ? "fail"
+        : "absent"
+    : mod?.signature.status === "PASS"
+      ? "pass"
+      : mod?.signature.status === "FAIL"
+        ? "fail"
+        : mod?.signature.status === "NOT_PRESENT"
+          ? "none"
+          : "absent";
+  const signerKey =
+    mod?.signature.status === "PASS" && mod.signature.key !== null
+      ? mod.signature.key
+      : obj.keyId;
   // Header: title, tag, download (the caller's page only: on a module page
   // the core runtime draws the page's title and the bundle's download).
   const download = m
@@ -2080,7 +2128,7 @@ function drawCardParts(f: CardFrame): CardParts {
           "h1",
           { class: "cvh-title" },
           name === undefined
-            ? say("card.title")
+            ? say(owner ? "card.title" : "card.module.title")
             : say("card.title.named", { name: nameV }),
         ),
         el(
@@ -2091,6 +2139,20 @@ function drawCardParts(f: CardFrame): CardParts {
             { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
             say(owner ? "card.tag.private" : "card.tag.shared"),
           ),
+          // A card someone was sent with no name to give (the sealed card names no one; a name comes only from the reader's own
+          // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
+          !owner && name === undefined && signerKey !== ""
+            ? el(
+                "span",
+                { class: "cvh-signer", "data-history": "signer" },
+                say(
+                  sig === "pass"
+                    ? "card.module.signer"
+                    : "card.module.signer.named",
+                  { key: keyV(signerKey) },
+                ),
+              )
+            : null,
           // A card someone was sent also wears the round SHARED stamp (#481).
           owner
             ? null
@@ -2882,26 +2944,6 @@ function drawCardParts(f: CardFrame): CardParts {
     );
   }
 
-  // Who signed the card, and what that shows. The caller's page takes
-  // capsulectl verify's signature check; the module's page its own
-  // (readerCardSignature, the root record's strict verdict).
-  const sig: "pass" | "fail" | "absent" | "none" = m
-    ? (m.proof["producer_signatures"] ?? "absent") === "pass"
-      ? "pass"
-      : m.proof["producer_signatures"] === "fail"
-        ? "fail"
-        : "absent"
-    : mod?.signature.status === "PASS"
-      ? "pass"
-      : mod?.signature.status === "FAIL"
-        ? "fail"
-        : mod?.signature.status === "NOT_PRESENT"
-          ? "none"
-          : "absent";
-  const signerKey =
-    mod?.signature.status === "PASS" && mod.signature.key !== null
-      ? mod.signature.key
-      : obj.keyId;
   const signed = el(
     "section",
     { class: "cvh-panel", "data-history": "signed" },
@@ -3295,7 +3337,9 @@ function drawCardParts(f: CardFrame): CardParts {
           null,
           owner
             ? say("card.footer.private")
-            : say("card.footer.shared", { name: nameV }),
+            : name === undefined
+              ? say("card.footer.shared.unnamed")
+              : say("card.footer.shared", { name: nameV }),
         ),
         el(
           "p",
