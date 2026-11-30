@@ -59,6 +59,8 @@ def test_the_cards_say_they_say_nothing_of_her_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(ds.limits, "sealed", lambda m: 3000)
     out = ds.ard_show_history()
     assert ds.CARDS_NO_LIMIT in out and "the assessment says whether each price fits it" in out
+    assert "Never add up" not in out  # #642: the instruction is in the tool's description, not its result
+    assert "Never add up prices or payments against the limit yourself" in ds.ard_show_history.__doc__
     monkeypatch.setattr(ds.limits, "sealed", lambda m: None)  # no limit yet: nothing about one
     assert ds.CARDS_NO_LIMIT not in ds.ard_show_history()
 

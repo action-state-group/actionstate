@@ -107,7 +107,7 @@ def test_a_window_started_from_a_process_with_1_still_opens_nothing_when_its_rec
 
 
 @pytest.mark.parametrize("value, opens", [(None, False), ("1", True)])
-def test_the_card_page_tool_says_written_with_its_path_and_opens_only_on_1(opened, monkeypatch, tmp_path, value, opens):
+def test_the_card_page_tool_gives_its_path_only_when_not_opened(opened, monkeypatch, tmp_path, value, opens):
     import desktop_server as ds
     if value is not None:
         monkeypatch.setenv("ARD_OPEN_PAGES", value)
@@ -116,13 +116,16 @@ def test_the_card_page_tool_says_written_with_its_path_and_opens_only_on_1(opene
     monkeypatch.setattr(ds, "_own", lambda: (types.SimpleNamespace(), "Alder Print Co."))
     monkeypatch.setattr(pages, "card_page", lambda *a, **k: page)
     out = ds.ard_open_card_page()
-    assert out.endswith(f": {page}")
-    assert ("written (not opened)" in out) is not opens
+    # #642: opened, the person-facing line names no path and carries no instruction for the agent; the path stays only
+    # when nothing opened (the person needs it then)
+    assert (str(page) in out) is not opens and ("written (not opened)" in out) is not opens
+    assert "do not copy" not in out.lower() and "nothing else is needed" not in out
+    assert "never copy or link the file" in ds.ard_open_card_page.__doc__
     assert opened == ([["open", str(page)]] if opens else [])
 
 
 @pytest.mark.parametrize("value, opens", [(None, False), ("1", True)])
-def test_the_receipt_page_tool_says_written_with_its_path_and_opens_only_on_1(opened, monkeypatch, tmp_path, value, opens):
+def test_the_receipt_page_tool_gives_its_path_only_when_not_opened(opened, monkeypatch, tmp_path, value, opens):
     import desktop_server as ds
     import receipt
     if value is not None:
@@ -133,6 +136,7 @@ def test_the_receipt_page_tool_says_written_with_its_path_and_opens_only_on_1(op
                                                   "deal-0123456789abcdef"))
     monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: page)
     out = ds.ard_open_receipt_page()
-    assert out.rstrip().endswith(f": {page}")
-    assert ("written (not opened)" in out) is not opens
+    assert (str(page) in out) is not opens and ("written (not opened)" in out) is not opens  # #642: see the card page's
+    assert "do not copy" not in out.lower() and "nothing else is needed" not in out
+    assert "never copy or link the file" in ds.ard_open_receipt_page.__doc__
     assert opened == ([["open", str(page)]] if opens else [])

@@ -81,6 +81,8 @@ def test_no_yes_seals_no_received_statement(session, monkeypatch, sent, how, wor
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: how)
     out = ds.ard_confirm_received("alder")
     assert f"REFUSED: {words}, so nothing was sent in Maya's name" in out and "presenter" not in out, out
+    # #642: the refusal ends at the fact; "do not retry on your own" is the tool's description
+    assert "Do not retry" not in out and "ask Maya" not in out and "do not retry on your own" in " ".join(ds.ard_confirm_received.__doc__.split())
     assert session.maya.statements == [] and sent == []
 
 

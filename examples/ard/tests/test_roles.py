@@ -42,6 +42,7 @@ def test_no_yes_sends_no_dispute(maya, monkeypatch, sent, how, words):  # noqa: 
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: how)
     out = ds.ard_dispute("kestrel")
     assert f"REFUSED: {words}, so nothing was sent in Maya's name" in out
+    assert "Do not retry" not in out and "do not retry on your own" in " ".join(ds.ard_dispute.__doc__.split())  # #642
     assert disputed == [] and sent == [] and maya.maya.statements == []
 
 

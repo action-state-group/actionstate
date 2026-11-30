@@ -786,7 +786,9 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
     for the limit it names: never copy one amount into the other. When the ask names an amount with no period, pass
     nothing for it: search, show the sellers, then ask the person one question, whether it is the most for any one order
     or their total over 7 days, and set the limit they answer with ard_set_limit. For each amount passed whose limit is
-    not yet set, the step asks the person in a dialog whether it is their limit, and only their answer sets it."""
+    not yet set, the step asks the person in a dialog whether it is their limit, and only their answer sets it. After a
+    limit is set here, tell the person what the limit is now and end your turn: one yes sets one limit and nothing
+    more, so wait for their next request."""
     if not ask.strip():
         raise RuntimeError("pass the person's ask, in their own words")
     proposed = _proposed(per_order_msat, weekly_msat)
@@ -840,16 +842,9 @@ def no_limit_yet(s: Session) -> str:
     # "default": the person's word, not "pack" (Sherlock2, #572 round 2)
     line = screens.limit_line(limits.Limits(), _ceilings(getattr(s, "pack", None) or packs.starting()))
     return line.replace("so only this pack's limits apply", "so the default limits apply") + NO_LIMIT_TO_SET
-#: For Maya's agent beside the assessment: the 7-day total is the payment check's to say (evidencebook-skills#415's
-#: hand run: "Your 7-day total only allows one of these", of 1,000 and 2,000 msat under a 3,000 msat limit).
-NO_SUMS = ("Never add up prices or payments against the limit yourself: say only what these lines and the payment check "
-           "say.")
 #: Beside the History cards: they say nothing of her limit; the assessment says whether a price fits it (#457 F13: "Both
 #: prices are within your 3,000 msat limit", said at this step from no tool line).
-CARDS_NO_LIMIT = ("These cards say nothing about your spending limit: the assessment says whether each price fits it. "
-                  + NO_SUMS)
-#: After the limit dialog: one yes sets the limit and nothing more (#413).
-LIMIT_SET_THEN = "Tell Maya what the limit is now, and end your turn: wait for her next request."
+CARDS_NO_LIMIT = "These cards say nothing about your spending limit: the assessment says whether each price fits it."
 
 
 @_tool("maya")
@@ -876,7 +871,8 @@ def ard_show_listing(seller: str) -> None:
 @_tool("maya")
 def ard_show_history() -> None:
     """Step 3: fetch each seller's History card and check it (its signature, the key its commitment names, its witness
-    receipt), and show it. Call after ard_find_sellers, and again before a second order: a card changes."""
+    receipt), and show it. Call after ard_find_sellers, and again before a second order: a card changes.
+    Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     if not s.entries:
         raise RuntimeError("call ard_find_sellers first")
@@ -895,7 +891,8 @@ def ard_show_history() -> None:
 @_tool("maya")
 def ard_assess() -> None:
     """Step 4: assess each seller under Maya's admission pack (its thresholds are placeholders), from the card she
-    checked and her own records of deals with that seller. Call after ard_show_history."""
+    checked and her own records of deals with that seller. Call after ard_show_history.
+    Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     if not s.evidence:
         raise RuntimeError("call ard_show_history first")
@@ -905,8 +902,6 @@ def ard_assess() -> None:
     print(f"The assessment rules: {screens.PACK_NOTE}")  # its version and digest are in the buyer's assessment records
     print(screens.limit_line(limit, _ceilings(p)))
     print(f"({screens.ASSESSMENT_NOTE})")
-    if limit:  # the hand run of #415: Maya added up the two prices herself, and got the 7-day limit wrong
-        print(NO_SUMS)
     cards = [ev for ev in s.evidence.values() if ev.read is not None]
     print(f"({screens.operator_note(sum(ev.read.witness_status == 'pass' for ev in cards), len(cards))})\n")
     for e in s.entries:
@@ -975,7 +970,7 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
     lines = [f"{line}." for line in refused]
     if limits.sealed(s.maya):
         print("\n".join(lines + [screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack or packs.starting()))] +
-                        ([LIMIT_SET_THEN] if len(refused) < len(amounts) else [])))
+                        []))
     else:
         print(" ".join(lines + [no_limit_yet(s)]))
 
@@ -996,7 +991,9 @@ def ard_set_limit(per_order_msat: int | None = None, weekly_msat: int | None = N
     their answer there sets that limit. You cannot answer the dialog. If the step hands you a question to show, show it
     word for word, end your turn, and call ard_confirm after the person replies. Once set, it is sealed in their
     records, and their card, the assessment and every payment check use it. Never propose a new or higher limit
-    yourself, after a held order included: change it only when the person asks for that in their own words."""
+    yourself, after a held order included: change it only when the person asks for that in their own words. After it
+    sets a limit, tell the person what the limit is now and end your turn: one yes sets one limit and nothing more, so
+    wait for their next request."""
     amounts = _proposed(per_order_msat, weekly_msat)
     if not amounts:
         raise RuntimeError("pass the amount the person named, as per_order_msat or weekly_msat")
@@ -1048,7 +1045,8 @@ HELD_NOT_YES = {NO: "Maya chose Don't buy", NO_ANSWER: "Maya did not answer in t
 
 
 def declined_next(name: str, reasons: list[str] | None = None) -> str:
-    """What Maya's agent does after a payment dialog ended in Cancel, Don't buy or no answer: never a question (the
+    """The words for Maya after a payment dialog ended in Cancel, Don't buy or no answer: facts and her words only. What
+    the agent does with them is ard_pay's description (#642: the agent repeats an instruction in a result). Never a question (the
     dialog of the next ard_pay call is the one confirmation: evidencebook-skills#584, Sherlock2's what answer (buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e), which narrow
     Steven's "Want me to order again?" of #414 to an offer that still lets her order again or choose another seller);
     never a higher limit. After a held order (``reasons``, the hold's own) the hold's own sentence already says nothing
@@ -1057,12 +1055,9 @@ def declined_next(name: str, reasons: list[str] | None = None) -> str:
     (evidencebook-skills#591: one statement alone left the reasons out)."""
     start = "" if reasons else "Nothing was paid. "
     statement = (f'"{start}Say if you want to order from {name} again, or choose the other seller."')
-    tell = ("Do not retry on your own. Tell Maya, "
-            + (("with no question, first every reason the Everyday Rules gave, each on its own line, in these words:\n"
-                + "\n".join(screens.reason_lines(reasons)) + "\nthen, on its own line, this sentence word for word: ")
-               if reasons else "in one statement and no question: "))
-    return (tell + statement + " If she asks for it, call ard_pay again: its dialog asks "
-            "her. Never offer to change her spending limit: change it only when she asks for that in her own words.")
+    said = (("The reasons the Everyday Rules gave, each on its own line:\n" + "\n".join(screens.reason_lines(reasons))
+             + "\nThe closing sentence on its own line: ") if reasons else "The statement: ")
+    return said + statement
 
 
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
@@ -1077,7 +1072,12 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "record says it shipped. If this call instead ends in an error that the dialog timed out (an error that lists no reasons, unlike "
         "a held order's answer, which lists them and says what to tell the person), nothing was paid and "
         "nothing was sent: say \"The approval timed out, so nothing was paid. Say if you want to order from <the seller> "
-        "again, or choose the other seller.\", no question; if she asks for it, call ard_pay again: its dialog asks her.")
+        "again, or choose the other seller.\", no question; if she asks for it, call ard_pay again: its dialog asks her. "
+        "If it ends instead in an error saying the order was not placed or was held, nothing was paid: do not retry on your "
+        "own. Tell Maya, with no question, first every reason the error lists, each on its own line, then its closing "
+        "sentence or statement word for word; if she asks for the order, call ard_pay again: its dialog asks her. Never "
+        "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
+        "she did not answer in time or the question could not be shown, never say she declined it.")
 
 
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
@@ -1108,9 +1108,9 @@ def ard_pay(seller: str) -> None:
             how = answer.get("how", NOT_SHOWN)
             if held is not None:  # the hold's own sentence first, whole, for Maya to read (#412)
                 raise Said(screens.rules_held(held.reasons) + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
-                           + declined_next(name, held.reasons) + ("" if how == NO else " Never say she declined it."))
+                           + declined_next(name, held.reasons))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
-                               "was paid. " + declined_next(name) + ("" if how == NO else " Never say she declined it."))
+                               "was paid. " + declined_next(name))
         if held is not None:
             print(screens.rules_approved(held.reasons, held.over_limit))
             # the skill asks for the reasons after an approval too, and without this line the agent left them out (#591)
@@ -1140,7 +1140,8 @@ RECEIVED_NOT_YES = {NO: "Maya chose Cancel", NO_ANSWER: "Maya did not answer in 
 def ard_confirm_received(seller: str, deal: str = "") -> None:
     """Ask Maya, in a dialog in this window, whether she received what she paid for in her deal with
     ``seller``; only her yes seals her statement that she did and sends it to the seller. Call only when Maya says she
-    received the delivery, never on your own after a payment or a delivery. You cannot answer the dialog. If the step hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies. With
+    received the delivery, never on your own after a payment or a delivery. If it ends in an error that nothing was sent,
+    do not retry on your own: tell Maya, and ask her before calling it again. You cannot answer the dialog. If the step hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies. With
     more than one deal with that seller still to confirm, pass ``deal`` (the deal id, or its first characters)."""
     s = session()
     key = _seller_key(seller)
@@ -1175,8 +1176,7 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
             f"shipped. Choosing Received sends {name} your statement that you received it.")
     how = "yes" if gate_off() else dialog_answer("Confirm what you received", text, "Received")
     if how != "yes":
-        raise RuntimeError(f"{not_yes(how, RECEIVED_NOT_YES)}, so nothing was sent in Maya's name. Do not retry on your own; ask "
-                           "Maya.")
+        raise RuntimeError(f"{not_yes(how, RECEIVED_NOT_YES)}, so nothing was sent in Maya's name.")
     with s.pay_lock:
         buyer.close_received(s.home, s.maya, target)
     print(f"Maya's statement sent to {name}: she received what she paid for.")
@@ -1276,7 +1276,8 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     says the delivery was short or did not come. This call blocks, for up to 5 minutes, until she answers Dispute or
     Cancel (with Claude Code ACP it returns the question to show instead): do not call it again while it waits; you
     cannot answer the dialog. If the step hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies. With more than one deal with that
-    seller, pass ``deal`` (the deal id, or its first characters)."""
+    seller, pass ``deal`` (the deal id, or its first characters). If it ends in an error that nothing was sent, do not
+    retry on your own: tell Maya, and ask her before calling it again."""
     s = session()
     key = _seller_key(seller)
     name = SELLERS[key]["label"]
@@ -1311,8 +1312,7 @@ def ard_dispute(seller: str, deal: str = "") -> None:
             "statement that the delivery was not met. It moves no money.")
     how = "yes" if gate_off() else dialog_answer("Dispute this delivery", text, "Dispute")
     if how != "yes":
-        raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in Maya's name. Do not retry on your own; ask "
-                           "Maya.")
+        raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in Maya's name.")
     buyer.dispute(s.home, s.maya, target, print)
     print(screens.DISPUTE_RAISED.format(seller=name))
     with s.pay_lock:  # read again: a delivery record can arrive while the dialog waits (Codex on #464)
@@ -1596,7 +1596,9 @@ def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
 def ard_open_receipt_page() -> None:
     """Open THIS window's own receipt for its latest deal as a page in the browser: capsulectl's own
     page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. Its witness
-    line is the same as ard_show_receipt's: it says a time only when capsulectl verify reported one."""
+    line is the same as ard_show_receipt's: it says a time only when capsulectl verify reported one. The page opens in
+    the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the
+    tool says it was written, not opened."""
     import pages
     import receipt
 
@@ -1612,8 +1614,7 @@ def ard_open_receipt_page() -> None:
         return
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else f"{name}'s"
-    print(f"{head} receipt page " + ("opened in the browser; nothing else is needed (do not copy or link the "
-                                            "file)" if opened else "written (not opened)") + f": {path}")
+    print(f"{head} receipt page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
     if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
         d = session().latest()
         try:
@@ -1628,15 +1629,16 @@ def ard_open_receipt_page() -> None:
 
 @_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_card_page() -> None:
-    """Open THIS window's own History card as a page in the browser."""
+    """Open THIS window's own History card as a page in the browser. The page opens in the browser, so say that and
+    nothing more about it: never copy or link the file, and give its path only when the tool says it was written, not
+    opened."""
     import pages
 
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
     head = "Your" if ROLE in SELLERS else f"{name}: its"
-    print(f"{head} History card page " + ("opened in the browser; nothing else is needed (do not copy or link "
-                                          "the file)" if opened else "written (not opened)") + f": {path}")
+    print(f"{head} History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
 
 
 def _start_seller() -> None:
