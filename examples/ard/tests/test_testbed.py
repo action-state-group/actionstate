@@ -295,6 +295,21 @@ def test_our_witness_is_known_by_its_key_file_when_the_command_line_shows_the_re
         p.wait()
 
 
+def test_our_witness_is_known_when_the_terminal_width_is_narrow(tmp_path, monkeypatch):
+    # evidencebook-skills#599: with COLUMNS set, procps cuts the command line there, and the key file's path sits at
+    # its end; the check reads the whole line.
+    monkeypatch.setenv("ARD_TESTBED", str(tmp_path))
+    monkeypatch.setenv("COLUMNS", "80")
+    key = tmp_path / "local-witness" / "tls.key"
+    p = _fake_witness(["-m", "uvicorn", "--factory", "capsule_anchor.app:create_app", "--host", "127.0.0.1",
+                       "--port", "1", "--ssl-keyfile", str(key), "--ssl-certfile", str(key.with_suffix(".crt"))])
+    try:
+        assert testbed._is_our_witness(p.pid)
+    finally:
+        p.kill()
+        p.wait()
+
+
 @pytest.mark.parametrize("name, tail", [
     ("another testbed's witness", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{other}/local-witness/tls.key"]),
     ("a prefix-sharing path", ["capsule_anchor.app:create_app", "--ssl-keyfile", "{mine}x/local-witness/tls.key"]),

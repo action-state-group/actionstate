@@ -120,7 +120,9 @@ def _is_our_witness(pid: int) -> bool:
     The key's path is the mark, not the venv's: the venv's python resolves to the interpreter it was made from (the
     Homebrew one), so ``ps`` never shows the venv path (evidencebook-skills#595). ``start.sh`` passes the key as
     ``--ssl-keyfile <dir>/tls.key``, a path under this testbed's own state dir, so no other process carries it."""
-    run = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True,
+    # ``-ww``: no width limit. procps cuts the line at ``$COLUMNS`` (80 on some runners) when it is set, and the key
+    # path is near the end of a long command line (evidencebook-skills#599).
+    run = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True,
                          stdin=subprocess.DEVNULL)
     cmd = run.stdout.strip()
     key = state_dir() / "local-witness" / "tls.key"
