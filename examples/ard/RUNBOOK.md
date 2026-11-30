@@ -158,6 +158,18 @@ On a Mac that already has `~/ard-demo/evidencebook-skills`, this does the same: 
 
 Action State's own runs, hand runs included, add `--main` (or set `ARD_SETUP_MAIN=1`; `testbed.sh --main` passes it on): the set-up then resolves evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current `origin/main`, builds capsulectl, the book and deal plugins and capsule-engine from those checkouts (it installs GNU tar for the plugins' build if it is missing), builds the deal plugin against the capsule-viewer checkout, so the receipt page is that commit's, and the History page's script from it too (`~/ard-demo/viewer-main`, which the demo's pages read instead of the vendored release script), and prints the four commits and records them in `~/ard-demo/resolved.txt`. A main that does not build stops the set-up and names the repository (a capsule-viewer main that does not build with evidencebook's main says so); it never falls back to a release, a pin or an older main. In main mode every run follows main without a set-up of its own: `demo.py reset` and `testbed.sh` resolve the four again, rebuild what moved and record it in `resolved.txt`; the release path is unchanged. Without `--main`, which is how a person outside Action State runs it, the set-up installs the latest published releases and records what it resolved in the same file.
 
+Action State's own runs, copy one of these. On a new Mac:
+
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+```
+
+On a Mac that already has `~/ard-demo/evidencebook-skills`:
+
+```
+~/ard-demo/evidencebook-skills/demo/ard/setup.sh --main
+```
+
 **Expect:** the last lines say that set-up is done and which model provider you chose, then `Next: "Before each run" in the RUNBOOK.` If it stops with a message instead, the message says which step failed and where the details are: fix that and run the same line again (it skips what is already done, unless a newer release has been published since; it asks GitHub which release is the latest, so it needs the network).
 
 <details>
