@@ -130,10 +130,12 @@ def test_words_that_do_not_name_the_seller_alone_are_refused_and_seal_nothing(se
 
 def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
     out = ds.ard_pick("kestrel", "ok go with kestral")
-    assert "REFUSED" not in out and "Going with Kestrel Print." in out, out
+    assert "REFUSED" not in out and "Going with Kestrel Print at " in out, out
+    assert out.count("Going with") == 1, out  # #584: the misspelling's line and the pick line are one (Sherlock2)
     assert session.picked == {"kestrel": "ok go with kestral"}  # her own words are what is sealed
     assert session.maya.notes[-1][1]["by"] == "maya"
-    assert "Going with" not in ds.ard_pick("kestrel", "Pick Kestrel Print.")  # spelled right: no echo
+    right = ds.ard_pick("kestrel", "Pick Kestrel Print.")  # spelled right: the same one line, no second echo
+    assert right.count("Going with") == 1 and "?" not in right, right
 
 
 def test_a_refused_pick_lists_the_sellers(session):

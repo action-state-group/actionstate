@@ -136,7 +136,7 @@ def test_summary_wording_names_the_rail():
     # the text the presenter reads: real money on the real rails, none on the simulated one, and no word of a demo
     src = open(ds.__file__).read()
     assert 'over Lightning: this moves real money, to a wallet {shared} share"' in src and '"on the simulated rail: no money moves"' in src
-    assert '"over Lightning, which moves real money"' in src and "REAL Lightning rail" not in src
+    assert "REAL Lightning rail" not in src
     assert "settles to the demo" not in src and "ARD demo: approve" not in src
 
 
@@ -269,19 +269,19 @@ print(anyio.run(run))
 """
 
 
-def test_after_a_payment_dialog_times_out_maya_is_offered_to_order_again():
+def test_after_a_payment_dialog_times_out_maya_is_told_so_and_asked_nothing():
     # Sherlock2 on #418 (2026-11-27): Goose ends a form after 5 minutes with an error that replaces the step's text, so
     # the pay tool's description, as Maya's window lists it, says what to say: nothing was paid, and the offer to order
-    # again that follows Don't buy, with this run's rail
+    # again that follows Don't buy, as a statement and never a question (#584: the next dialog is the one confirmation)
     env = {**os.environ, "ARD_ROLE": "maya", "PYTHONPATH": os.pathsep.join([str(HERE), *sys.path])}
     env.pop("ARD_RAIL", None)
     run = subprocess.run([sys.executable, "-c", DESCRIBE_PAY], env=env, capture_output=True, text=True, cwd=HERE,
                          stdin=subprocess.DEVNULL, timeout=60)
     assert run.returncode == 0, run.stderr
     doc = " ".join(run.stdout.split())
-    assert 'say "The approval timed out, so nothing was paid."' in doc
-    assert ('"Want me to order again from <the seller> for <its price>, on the simulated rail, where no money moves?"; '
-            "on her yes, call ard_pay again.") in doc
+    assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again, or choose the other seller.", no '
+            "question; if she asks for it, call ard_pay again: its dialog asks her.") in doc
+    assert "Want me to order again" not in doc
 
 
 @pytest.mark.parametrize("role", sorted(TOOLS))
@@ -457,6 +457,49 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
     assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" in shown
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
+
+
+def _typed_pay_setup(monkeypatch, hold):
+    """ard_pay with the payment's own dialog (held or plain), the rest of the deal stubbed: only what the person sees
+    and answers before any money moves (#584)."""
+    import buyer
+    import limits
+    import screens
+    held = limits.Held(reasons=["no earlier payment to this merchant from this profile"], limits={})
+    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict), rail=None,
+                              ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
+                              assessed={"alder": types.SimpleNamespace(price_msat=2000)})
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "_real", lambda: False)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+
+    def open_and_pay(home, maya, seller, key, chosen, adjudicator, rail, summary, ask, say, **kw):
+        q = (buyer.Question(screens.HELD_TITLE, "Alder Print Co. for 2,000 msat.", "Buy anyway", "Don't buy", held) if hold
+             else buyer.Question("Approve this payment", summary, "Pay", "Cancel"))
+        assert ask(q) != "yes"  # these tests answer no, or nothing
+        return None
+    monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
+
+
+@pytest.mark.parametrize("hold,yes,no,title", [(False, "Pay", "Cancel", "Approve this payment"),
+                                               (True, "Buy anyway", "Don't buy", None)])
+def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_a_statement(monkeypatch, record, hold, yes,
+                                                                                            no, title):
+    """#584: the payment step's own question is the only one (before it the agent asked first, and the person said yes
+    in chat and then answered the dialog). No form drawn: the step returns the dialog's words and the exact replies; the
+    reply that declines ends in a statement for the agent, no question, and a later call opens the dialog again."""
+    no_form(monkeypatch)
+    _typed_pay_setup(monkeypatch, hold)
+    out = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))
+    assert f"type exactly: {yes}" in out and f"type exactly: {no}" in out, out
+    assert "Ask Maya" not in out and "whether to pay" not in out
+    record.typed("chat-1", no)
+    done = ds.ard_confirm()
+    assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
+    assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
+    assert "confirm with her first" not in done and "Want me to order again" not in done
+    again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
+    assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
 
 
 @pytest.mark.parametrize("reply,expected", [

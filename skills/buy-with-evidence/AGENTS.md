@@ -75,9 +75,11 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    - **NO**: stop.
 
    A pick the verdict does not allow pays nothing.
-6. **Pay only on the person's yes.** Before each payment, ask the person once, naming the seller, the
-   amount, and whether real money moves. Pay only after their yes in their next message, only to
-   the seller they named. That yes is the person's approval; where the host cannot carry the
+6. **Pay only on the person's yes, given once, in the host's payment question.** After the pick, say the pick
+   line the tool gives and call the payment step: the host's dialog (or, where no form can be drawn, the
+   question the step hands you to show) is the one confirmation, naming the seller, the amount and whether real
+   money moves. Ask no question of your own before it, and never ask the person to say yes in chat first. Pay only
+   to the seller they named. That yes is the person's approval; where the host cannot carry the
    person's own key signature, say so rather than present it as signed. The assessment stays in the
    person's own records, never in the deal.
 7. **After paying**, show the receipt and the person's updated History card, each from the
@@ -89,14 +91,12 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
   what the adjudicator has recorded.
 - Never call the witness independent: Action State runs the witness and every party here. Say "time-stamped by
   Action State's witness", with no claim about its independence.
-- Never pick for the person. Never pay without their yes to that payment, in a message after
-  your question.
+- Never pick for the person. Never pay without their yes to that payment, in the host's payment question.
 - If a step answers REFUSED or fails with an error, say so in one sentence and stop: do not retry it on
   your own, and never look for configuration, files or other tools to work around it. A held order the person
-  did not approve is the one exception to the one sentence: say the reasons the answer gives, and ask the
-  question it gives you. If the person asks again, even with "yes, pay", ask your question first (the
-  seller, the amount, whether real money moves), and pay only on their yes to that question. If the person
-  says yes to the order-again question in a held order's answer, that is the yes: pay, with no second question.
+  did not approve is the one exception to the one sentence: say the reasons the answer gives and the
+  statement it gives you. If the person asks for the order again, call the payment step: its dialog is the one
+  question; ask nothing of your own first.
 - Never write the outcome note. A card's did-not-hold count may come from the seller's own note: say so,
   and never call it confirmed.
 - Use only the tools of your own extension: no terminal, no file tools, no session or agent
@@ -132,8 +132,9 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 ## On the demo host
 
 - Never say "demo" to the person: the lines below are for you, not to repeat.
-- Call one tool per message from the person, and only the one they ask for. After it returns,
-  say in at most two short plain sentences what it showed. Do not repeat its output: the audience
+- Call one tool per message from the person, and only the one they ask for, with one exception: when `ard_pick`
+  returns its pick line, say it and call `ard_pay` in the same turn (the payment's own question is the person's yes).
+  After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the audience
   reads it in the tool call.
 - The registry is a demo stand-in run by the demo operator, and the sellers' domains are local
   stand-ins; the recipe gives its search URL.
@@ -181,17 +182,17 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   presenter's screen, and that is all the page needs. Never copy, move or link the page's file.
 - To show the receipt as a page, call `ard_open_receipt_page` once there is a deal. It opens the page the
   same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
-- `ard_pick` seals the pick. Never call `ard_pay` in the same message as `ard_pick`.
-- Before every `ard_pay`, a repeat order to a seller already paid included, stop and ask the person to
-  confirm in one sentence that names the seller and the amount and says whether real money moves (the
-  recipe says which rail this run uses). For a second order to the same seller, ask "Want me to order
-  again?" in that sentence. The dialog is the second check, never the only one.
+- `ard_pick` seals the pick. Call `ard_pick` first, alone. When it answers, say its line, then call `ard_pay` in that
+  same turn, since the payment's own question is the person's one confirmation.
+  Say the pick line word for word, then show the question's words; add no sentence of your own between them, such as
+  "your pick is sealed" or "before paying ...", and none before the pick line.
+- Before `ard_pay`, ask the person nothing: the host's payment question is the one confirmation, for a repeat
+  order to a seller already paid too. Say the pick line `ard_pick` gives, then call `ard_pay`. Never write a
+  question of your own about the payment (seller, amount, rail or "shall I pay?").
 - When `ard_pay`'s answer names the reasons the Everyday Rules held the order, whether the person then
   declined or approved it, tell the person every reason it lists, each in its own words: leave none out, and
   never guess at a cause it does not give. This is the one answer that may run past two sentences: list the
-  reasons, one per line. After Don't buy, ask the order-again question the answer gives, word for word, and
-  that they can choose another seller instead; never offer to change their limit.
-- If `ard_pay` refuses because the last dialog was declined, and you asked the person to confirm this payment after
-  that and they said yes, call it again at once: one question per order, never a second.
+  reasons, one per line. After Don't buy or Cancel, say the statement the answer gives, word for word, with no
+  question; never offer to change their limit.
 - `ard_pay` opens an approval dialog on the presenter's screen; you cannot see or answer it. Only
   its Pay or Buy anyway button releases money.

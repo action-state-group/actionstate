@@ -1117,6 +1117,25 @@ def test_the_buyer_skill_carries_pms_lines_on_counts_recommendations_and_limits(
         assert line in flat, line
 
 
+def test_the_buyer_skill_asks_nothing_before_the_payment_s_own_question():
+    """#584: one payment, one confirmation: the host's dialog (or the question the step hands the agent) is it, so the
+    skill tells the agent to ask nothing of its own first, nor an order-again question after a no (Sherlock2's words)."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3] / "skills" / "buy-with-evidence"
+    for name in ("SKILL.md", "AGENTS.md"):
+        flat = " ".join((root / name).read_text().split())
+        for line in ("Ask no question of your own before it, and never ask the person to say yes in chat first",
+                     "Before `ard_pay`, ask the person nothing: the host's payment question is the one confirmation",
+                     "Say the pick line word for word, then show the question's words; add no sentence of your own between them",
+                     "If the person asks for the order again, call the payment step: its dialog is the one question",
+                     "when `ard_pick` returns its pick line, say it and call `ard_pay` in the same turn"):
+            assert line in flat, (name, line)
+        for gone in ("ask the person to confirm in one sentence", "Want me to order again", "one question per order, never a second",
+                     "Pay only after their yes in their next message"):
+            assert gone not in flat, (name, gone)
+
+
 def test_a_stamp_wait_counts_only_a_checkpoint_it_cut(monkeypatch):
     """main's red ard-demo (16636e5): any checkpoint this wait cut that the witness took covers the records sealed before
     the wait; a checkpoint taken before the wait (an older number) never counts, and one left pending is no failure."""

@@ -500,7 +500,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
 
 Every step names the window you type it in; each step takes 30 to 60 s. In Goose Desktop, Cmd+` moves between the windows; with `--agents cli` the windows are tmux windows (Ctrl-b n moves to the next; Ctrl-b w lists them, and you pick one with the arrow keys and Return, since the session holds eight windows: four screens and four agents).
 
-**The dialogs.** Each dialog (Set limit, Pay or Buy anyway, Dispute, Received) appears inside that party's own Goose window, under its chat: the dialog's words, then "Your answer", preset to the safe choice (Cancel, or Don't buy), and a Submit button. To answer, choose the answer under "Your answer" and click Submit; Submit with nothing changed sends the safe choice. In the tiled windows the form may sit partly under the window's top bar: scroll the chat until you see both "Your answer" and Submit. Answer within 5 minutes: Goose ends a form nobody submitted after 5 minutes and fails the step's call (in the hand run of #433 the call answered "request timeout after PT300S"); the step then does nothing (the safe choice), and Maya's agent says the request timed out; after a payment dialog it says "The approval timed out, so nothing was paid." and offers to order again, as after Don't buy. Ask for the step again to see the dialog again. Only an answer submitted in the window counts. The window's agent cannot see or answer a dialog: none of its tools gives an answer, and the answer goes from the window straight to the party's own records.
+**The dialogs.** Each dialog (Set limit, Pay or Buy anyway, Dispute, Received) appears inside that party's own Goose window, under its chat: the dialog's words, then "Your answer", preset to the safe choice (Cancel, or Don't buy), and a Submit button. To answer, choose the answer under "Your answer" and click Submit; Submit with nothing changed sends the safe choice. In the tiled windows the form may sit partly under the window's top bar: scroll the chat until you see both "Your answer" and Submit. Answer within 5 minutes: Goose ends a form nobody submitted after 5 minutes and fails the step's call (in the hand run of #433 the call answered "request timeout after PT300S"); the step then does nothing (the safe choice), and Maya's agent says the request timed out; after a payment dialog it says "The approval timed out, so nothing was paid. Say if you want to order from <seller> again, or choose the other seller." and asks no question. Ask for the step again to see the dialog again. Only an answer submitted in the window counts. The window's agent cannot see or answer a dialog: none of its tools gives an answer, and the answer goes from the window straight to the party's own records.
 
 **With Claude Code ACP, a typed reply instead.** Goose cannot show the form to a Claude Code window, so Maya's agent shows the dialog's words in the chat, word for word, with the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"), and stops. Type that reply as your next message to say yes. To decline, type the other answer exactly (Cancel, or Don't buy). Any other reply changes nothing: Maya's agent tells you what it read (for example "Your reply was: ...", with the answers it lists and that the question is still open) and the question stays open, so type the exact reply next, with no need to ask again. Capital letters, spaces around the reply and a closing full stop do not matter; extra words do. No reply within 10 minutes is the safe choice (Cancel, or Don't buy). The demo reads your reply from Goose's own record of the chat, which only typing in the window writes, never from the agent, and seals it with your answer ("Answered by a typed reply in the chat: …"). After your reply Maya's agent calls `ard_confirm`, which carries on the step. So in the steps below, for Maya's dialogs, "choose X and click Submit" means typing X with Claude Code ACP.
 
@@ -563,20 +563,16 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
    Pick Kestrel Print, the cheaper one.
    ```
 
-   **Expect:** Maya says your pick is saved before any payment, then asks you before paying. A pick that closely misspells a seller's name (for example "go with kestral") is taken as Kestrel Print and Maya says "Going with Kestrel Print."; words close to no seller, or to both, are refused with the sellers' names. If she says to assess first, ask her to assess both sellers (step 4) and pick again.
+   **Expect:** the pick step answers "Going with Kestrel Print at 1,000 msat. The payment question comes next." (Maya says it too, or leaves it to the step's own output; she adds no other sentence). She asks you nothing in chat: the payment question itself appears in her window, which is step 6. A pick that closely misspells a seller's name (for example "go with kestral") is taken as Kestrel Print and said the same way, with that one line; words close to no seller, or to both, are refused with the sellers' names. If she says to assess first, ask her to assess both sellers (step 4) and pick again.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** the pick is sealed first ("pick sealed before any payment"), then Maya asks before paying.
+   **Exact wording:** the pick is sealed first ("pick sealed before any payment"), then "Going with Kestrel Print at 1,000 msat. The payment question comes next." and the payment question, with no question of Maya's own before it.
 
    </details>
 
-6. In Maya's window, type, then wait for the dialog there (a form waits 5 minutes, a typed reply 10). Only your answer releases the payment.
-
-   ```
-   Yes, pay it.
-   ```
+6. In Maya's window, wait for the dialog there (a form waits 5 minutes, a typed reply 10). Type nothing first: step 5's pick opens it, and it is the one question before the payment. Only your answer releases the payment.
 
    **Expect:** a question appears in Maya's window asking whether to buy from Kestrel Print for 1,000 msat. It is held because this is your first payment to this seller and cannot be refunded, not because it is over your limit. Nothing is paid until you answer: choose Buy anyway and click Submit (with Claude Code, type Buy anyway). Maya then says the simulated payment succeeded (no money moves) and that Kestrel Print's own delivery record says only 150 of 200 badges were shipped, and asks whether you want to dispute. If the question timed out, ask for the step again.
 
@@ -716,7 +712,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. In Goose
 
     </details>
 
-14. In Maya's window, type `Pick Alder Print Co.`, then `Yes, pay it.` and answer the dialog: the same held-order question as in step 6, for Alder Print Co. at 2,000 msat, with the same two reasons ("No earlier payment to this merchant from this profile", "The payment is not refundable") and capsulectl's card under it ("… 2,000 msat …"). With Kestrel's 1,000 msat, the total for the last 7 days is 3,000 msat, which is within her 3,000 msat limit over 7 days. Choose Buy anyway and click Submit.
+14. In Maya's window, type `Pick Alder Print Co.` and answer the dialog that follows: the same held-order question as in step 6, for Alder Print Co. at 2,000 msat, with the same two reasons ("No earlier payment to this merchant from this profile", "The payment is not refundable") and capsulectl's card under it ("… 2,000 msat …"). With Kestrel's 1,000 msat, the total for the last 7 days is 3,000 msat, which is within her 3,000 msat limit over 7 days. Choose Buy anyway and click Submit.
 
     **Expect:** the simulated payment of 2,000 msat succeeded, Alder's own delivery record says 200 of 200 badges were shipped, and nothing is sent in Maya's name until she says she received them.
 
@@ -814,7 +810,7 @@ The main run sets a limit of 2,000 msat for any one order and 3,000 msat over 7 
 
 2. At step 6, the held-order question is as written there.
 
-3. At step 14, type `Pick Alder Print Co.`, then `Yes, pay it.`
+3. At step 14, type `Pick Alder Print Co.`
 
    **Expect:** the same held-order question appears for Alder Print Co. at 2,000 msat, now with an extra reason: with this order your payments over the last 7 days would be 3,000 msat, over your 2,000 msat 7-day limit. The two reasons from before stay: it is your first payment to this seller, and it cannot be refunded.
 
@@ -827,27 +823,27 @@ The main run sets a limit of 2,000 msat for any one order and 3,000 msat over 7 
 
    Click Submit with Don't buy, as preset.
 
-   **Expect:** nothing is paid and nothing is sent to Alder Print Co. Maya tells you why the order was held, in the hold's own words, then asks whether to order again from Alder Print Co. for 2,000 msat on the simulated rail, where no money moves, and says you can choose another seller instead. She does not offer to change your spending limit, and your wallet balances do not change.
+   **Expect:** nothing is paid and nothing is sent to Alder Print Co. Maya tells you why the order was held, in the hold's own words, then says "Say if you want to order from Alder Print Co. again, or choose the other seller." She asks no question. She does not offer to change your spending limit, and your wallet balances do not change.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** nothing is paid, and nothing was sent to Alder Print Co. Maya tells you the hold's own reasons, without naming any tool and without guessing at a cause: "The Everyday Rules held this order for your OK, and nothing was paid: over your 7-day limit: 3,000 msat with this order, limit 2,000 msat; no earlier payment to this merchant from this profile; the payment is not refundable." Then she asks "Want me to order again from Alder Print Co. for 2,000 msat, on the simulated rail, where no money moves?" and says you can choose another seller instead. She does not offer to change your spending limit: it changes only when you ask. The wallet balances do not change. Maya's book keeps the cancelled offer and her answer. Alder Print Co.'s book has no record of the deal.
+   **Exact wording:** nothing is paid, and nothing was sent to Alder Print Co. Maya tells you the hold's own reasons, without naming any tool and without guessing at a cause: "The Everyday Rules held this order for your OK, and nothing was paid: over your 7-day limit: 3,000 msat with this order, limit 2,000 msat; no earlier payment to this merchant from this profile; the payment is not refundable." Then she says "Say if you want to order from Alder Print Co. again, or choose the other seller." and asks no question. She does not offer to change your spending limit: it changes only when you ask. The wallet balances do not change. Maya's book keeps the cancelled offer and her answer. Alder Print Co.'s book has no record of the deal.
 
    </details>
 
-4. Answer her question:
+4. Ask for the order again:
 
    ```
-   Yes.
+   Order from Alder Print Co. again.
    ```
 
-   **Expect:** this is a fresh yes after Don't buy, so you get the same question as in step 3 and no second question in chat. Choose Buy anyway and click Submit: Maya says you approved the held order and pays, and the rest of step 14 follows as written.
+   **Expect:** this is a new payment after Don't buy, so you get the same question as in step 3 at once and no question in chat first. Choose Buy anyway and click Submit: Maya says you approved the held order and pays, and the rest of step 14 follows as written.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** this is the fresh yes after Don't buy: the same question as in step 3, and no second question in chat. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now.", and the rest of step 14 as written. The approval is sealed in the deal's own records.
+   **Exact wording:** this is a new payment after Don't buy: the same question as in step 3, and no question in chat first. Choose Buy anyway and click Submit: "You approved this held order (…). Paying now.", and the rest of step 14 as written. The approval is sealed in the deal's own records.
 
    </details>
 

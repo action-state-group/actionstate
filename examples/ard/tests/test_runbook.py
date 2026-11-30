@@ -36,9 +36,10 @@ def test_the_limit_question_comes_after_the_search_and_one_yes_sets_only_the_lim
     assert "your yes sets the limit and nothing more" in step
 
 
-def test_dont_buy_quotes_the_holds_sentence_and_the_order_again_question(monkeypatch):
-    """#412 and #414: the spending-limit section quotes what Maya says after Don't buy, from the code's own words, on
-    the simulated rail the RUNBOOK's run uses (Codex on #415: not the caller's ARD_RAIL)."""
+def test_dont_buy_quotes_the_holds_sentence_and_the_order_again_statement(monkeypatch):
+    """#412, #414 and #584: the spending-limit section quotes what Maya says after Don't buy, from the code's own words,
+    on the simulated rail the RUNBOOK's run uses (Codex on #415: not the caller's ARD_RAIL). She says a statement, never
+    a question: the next payment's dialog is the one confirmation."""
     import desktop_server as ds
 
     monkeypatch.setenv("ARD_RAIL", "fake")
@@ -47,17 +48,11 @@ def test_dont_buy_quotes_the_holds_sentence_and_the_order_again_question(monkeyp
                "no earlier payment to this merchant from this profile", "the payment is not refundable"]
     step = _step(3, "## The spending limit: an order over it")
     assert f'"{screens.rules_held(reasons)}"' in step
-    question = re.search(r'"(Want me to order again from [^"]*)"', ds.held_declined("Alder Print Co.", 2000)).group(1)
-    assert f'"{question}"' in step
+    statement = re.search(r'"(Say if you want to order from [^"]*)"', ds.declined_next("Alder Print Co.", held=True)).group(1)
+    assert f'"{statement}"' in step
     assert "does not offer to change your spending limit" in step
-    assert _step(4, "## The spending limit: an order over it").startswith("Answer her question:")
-
-
-def test_the_order_again_question_says_real_money_on_a_real_rail(monkeypatch):
-    import desktop_server as ds
-
-    monkeypatch.setenv("ARD_RAIL", "lightning")
-    assert "for 2,000 msat, over Lightning, which moves real money?" in ds.held_declined("Alder Print Co.", 2000)
+    assert "Yes, pay it." not in step
+    assert _step(4, "## The spending limit: an order over it").startswith("Ask for the order again:")
 
 
 def test_scenarios_section_names_three_runs_by_steps_that_exist():

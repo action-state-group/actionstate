@@ -126,7 +126,7 @@ def test_two_deals_to_confirm_ask_which(session, monkeypatch, sent):
 def test_the_payment_tool_seals_nothing_after_a_full_delivery(session, monkeypatch, sent):
     import types
     a = types.SimpleNamespace(price_msat=2000)
-    session.picked, session.assessed, session.keys, session.declined = {"alder": ""}, {"alder": a}, {"alder": "k"}, {}
+    session.picked, session.assessed, session.keys = {"alder": ""}, {"alder": a}, {"alder": "k"}
     session.rail = None
     session.adjudicator = types.SimpleNamespace(named=lambda: {})
     monkeypatch.setenv("ARD_APPROVAL", "none")
@@ -173,7 +173,8 @@ def test_the_pick_result_names_no_tool(monkeypatch):
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     out = ds.ard_pick("alder")
     assert "REFUSED" not in out and s.picked == {"alder": ""}, out
-    assert "ard_" not in out and "is within its limit. Ask Maya whether to pay it; nothing is paid until she says yes." in out, out
+    assert "ard_" not in out and "Going with Alder Print Co. at 2,000 msat. The payment question comes next." in out, out
+    assert "?" not in out and "Ask Maya" not in out, out  # #584: the dialog is the one confirmation, no chat question
 
 
 def test_a_receipt_not_ready_after_her_statement_says_so(session, monkeypatch, sent):

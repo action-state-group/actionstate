@@ -394,7 +394,7 @@ def _held_pay(monkeypatch, how, hold=True):
                                 "no earlier payment to this merchant from this profile",
                                 "the payment is not refundable"], limits={"weekly": (2000, 3000)})
     s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
-                              rail=None, ask="", declined={}, picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
+                              rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
                               assessed={"alder": types.SimpleNamespace(price_msat=2000)}, asked=[])
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_session", None)
@@ -424,32 +424,43 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " Maya chose Don't buy, so nothing was "
                           "sent to Alder Print Co. Do not retry")  # one period after "Co." (the hand run of #415)
     assert "over your 7-day limit: 3,000 msat with this order, limit 2,000 msat" in out
-    assert ('Ask Maya, in one question: "Want me to order again from Alder Print Co. for 2,000 msat, on the simulated '
-            'rail, where no money moves?", and say she can choose another seller instead.') in out
+    assert ('Tell Maya, in one statement and no question: "Say if you want to order from Alder Print Co. '
+            'again, or choose the other seller."') in out
+    assert "Nothing was paid." not in out  # the hold's own sentence says it: not twice (Sherlock2 on #590)
+    assert "Want me to order again" not in out and "Ask Maya" not in out
     assert "Never offer to change her spending limit" in out
-    assert "On her yes to it, call ard_pay again: the dialog asks her once more." in out
+    assert "If she asks for it, call ard_pay again: its dialog asks her." in out
 
-    # her yes to that question, then the payment again: the dialog opens at once, with no second question in chat (the
-    # hand run of #415 at 502bbc4: the declined guard's question as well made the agent ask her twice)
-    assert not ds.session().declined
+    # her ask for the order again, then the payment again: the dialog opens at once, with no question in chat first (#584:
+    # the dialog is the one confirmation; before it the next call refused and had the agent ask her)
     again = ds.ard_pay("alder")
     assert ds.session().asked == [screens.HELD_TITLE, screens.HELD_TITLE]
     assert again.startswith("REFUSED: " + screens.rules_held(held.reasons))
 
 
-def test_a_declined_payment_no_rule_held_asks_its_question_whole_before_the_dialog_opens_again(monkeypatch):
-    """The declined guard stays for a payment no rule held: the next call opens no dialog and hands the agent the
-    question, whole (Codex's plan review on #415: past 400 characters it read as the bare refusal; #421)."""
+def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_call_opens_the_dialog(monkeypatch):
+    """#584: no declined guard before the dialog. After Cancel the agent says nothing was paid and may be asked again;
+    the next call opens the one dialog at once, and no refusal hands the agent a question to put to her first."""
     import desktop_server as ds
 
     out, _ = _held_pay(monkeypatch, ds.NO, hold=False)
-    assert "agent.log" not in out and set(ds.session().declined) == {"alder"}
+    assert "agent.log" not in out and 'Say if you want to order from Alder Print Co. again, or choose the other seller."' in out
+    assert "?" not in out and "confirm with her first" not in out
     again = ds.ard_pay("alder")
-    assert ds.session().asked == ["Approve this payment"]
-    assert "agent.log" not in again and again.startswith("REFUSED: the presenter did not approve the last payment to "
-                                                        "Alder Print Co., so this call opens no dialog")
-    assert "If Maya said yes to it after the dialog was declined, call ard_pay again now" in again
-    assert ds._refusal(ds.Said(again[len("REFUSED: "):])) == again[len("REFUSED: "):]
+    assert ds.session().asked == ["Approve this payment", "Approve this payment"]
+    assert "did not approve the last payment" not in again and "opens no dialog" not in again
+
+
+@pytest.mark.parametrize("hold", [True, False])
+def test_an_unanswered_dialog_retries_through_the_dialog_not_a_chat_question(monkeypatch, hold):
+    import desktop_server as ds
+
+    out, _ = _held_pay(monkeypatch, ds.NO_ANSWER, hold=hold)
+    assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in out
+    assert ("Nothing was paid. Say if" in out) == (not hold)
+    assert "If she asks for it, call ard_pay again: its dialog asks her." in out
+    assert "confirm with her first" not in out and "Ask Maya" not in out
+    assert "Never say she declined it." in out
 
 
 def test_a_held_order_nobody_answered_is_never_called_a_decline(monkeypatch):
@@ -458,7 +469,6 @@ def test_a_held_order_nobody_answered_is_never_called_a_decline(monkeypatch):
     out, held = _held_pay(monkeypatch, ds.NO_ANSWER)
     assert screens.rules_held(held.reasons) in out and "Maya did not answer in time" in out
     assert "Never say she declined it." in out and "order again" not in out
-    assert not ds.session().declined
 
 
 def test_a_refusal_the_demo_writes_stays_whole_and_raw_output_still_does_not(tmp_path, monkeypatch):
