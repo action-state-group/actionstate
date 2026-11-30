@@ -25639,7 +25639,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("baef2a89986d800770717d1c30ad18c55e219f2d");
+    return commitPrefix("4cd00530f9bb326f1114807a81d556ce237cb806");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -38636,6 +38636,7 @@ ${pad.repeat(depth)}`;
       "witness.short": "the witness",
       "witness.own": "Action State's witness",
       "witness.domain": " (witness.agentactioncapsule.org)",
+      "witness.quoted": "\u201C{name}\u201D",
       "slot.timestamped.by": "{at} \xB7 by {by}",
       "slot.part": "through step {k} of {n}",
       "slot.timestamped.none": "Not time-stamped yet",
@@ -40251,6 +40252,20 @@ ${pad.repeat(depth)}`;
   }
   function witnessKey(raw) {
     return raw.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[./]+$/u, "");
+  }
+  function isUrlOrHost(raw) {
+    if (/\s/u.test(raw)) return false;
+    const parse = (s) => {
+      try {
+        return new URL(s);
+      } catch {
+        return void 0;
+      }
+    };
+    if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]/iu.test(raw))
+      return (parse(raw)?.hostname ?? "") !== "";
+    if (/[/?#@\\%]/u.test(raw)) return false;
+    return (parse(`http://${raw}`)?.hostname ?? "").includes(".");
   }
   var EPOCH = { ms: 0 };
   function readChain(r, v, path2) {
@@ -42487,7 +42502,13 @@ ${pad.repeat(depth)}`;
         full ? own2 ? (
           // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
           say2("witness.own") + say2("witness.domain")
-        ) : ptr === void 0 ? raw : inputText(ptr, raw) : say2("witness.short")
+        ) : (
+          // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
+          // bare hostname, which read as the node's string without help (#659, Sherlock2).
+          !isUrlOrHost(raw) ? say2("witness.quoted", {
+            name: ptr === void 0 ? raw : inputText(ptr, raw)
+          }) : ptr === void 0 ? raw : inputText(ptr, raw)
+        ) : say2("witness.short")
       );
     };
     const withMentions = (text3, mentions) => {
