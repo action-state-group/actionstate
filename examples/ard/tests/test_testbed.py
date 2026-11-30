@@ -1027,3 +1027,33 @@ def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_
             assert f"boom-{i}" in shown
     finally:
         testbed._tmux("kill-server")
+
+
+def _run_held(cmd):
+    return subprocess.run(["sh", "-c", testbed._held(cmd)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+
+
+def test_a_held_command_keeps_its_output_its_quoting_and_its_exit_status(monkeypatch):
+    monkeypatch.setattr(testbed, "FAIL_HOLD_S", 0)
+    failed = _run_held("echo \"it's boom\"; exit 3")
+    assert (failed.returncode, failed.stdout) == (3, "it's boom\n")
+    assert _run_held("exec echo fine").returncode == 0  # exec inside the command ends the inner shell only
+
+
+def test_a_failed_command_is_held_and_a_good_one_is_not(monkeypatch):
+    monkeypatch.setattr(testbed, "FAIL_HOLD_S", 2)
+    start = time.monotonic()
+    assert _run_held("exit 0").returncode == 0
+    assert time.monotonic() - start < 1.5
+    start = time.monotonic()
+    assert _run_held("exit 3").returncode == 3
+    assert time.monotonic() - start >= 2
+
+
+def test_the_start_wait_outlasts_the_hold_so_a_late_failure_is_still_seen(monkeypatch):
+    names, made = _fake_windows(monkeypatch, running=set())
+    monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
+    slept = []
+    monkeypatch.setattr(testbed.time, "sleep", slept.append)
+    assert testbed.open_agents_cli({}, "fake", True, lambda *_: None) == 0
+    assert slept == [testbed.START_WAIT_S + testbed.FAIL_HOLD_S]

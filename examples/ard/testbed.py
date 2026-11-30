@@ -254,11 +254,26 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
 
 
+#: How long the pane of a failed command lives on after the command ends (:func:`_held`).
+FAIL_HOLD_S = 1
+
+
+def _held(cmd: str) -> str:
+    """``cmd`` run so that, when it fails, its pane's process outlives it by :data:`FAIL_HOLD_S`. tmux can lose output it has
+    not yet read from the pty when the pane's process ends: tmux 3.4 on Linux left a window dead (status 3) and blank for
+    ``echo boom; exit 3`` about 1 in 400 times (evidencebook-skills#577), so a person would not see why a session failed.
+    The hold gives tmux the time to read first. The exit status is the command's own, so the pane still ends as failed."""
+    script = f"sh -c {shlex.quote(cmd)}; rc=$?; [ $rc -eq 0 ] || sleep {FAIL_HOLD_S}; exit $rc"
+    return f"exec sh -c {shlex.quote(script)}"
+
+
 def _new_window(name: str, cmd: str, what: str, keep_failed: bool = False) -> None:
     """A window of the testbed's tmux session (the session is made by the first one), running ``cmd``. With ``keep_failed``
     a window whose command fails stays, showing its output, so the reason can be read."""
     if not shutil.which("tmux"):
         raise Stop("tmux is not installed, and the testbed runs in it: brew install tmux, then run this again")
+    if keep_failed:
+        cmd = _held(cmd)
     # keep_failed: remain-on-exit failed (tmux 3.2 or later) is set by the same tmux call that makes the window, so a
     # command that ends at once cannot take its window, and its output, with it before the option is there
     keep = [";", "set-option", "-w", "-t", f"={TMUX_SESSION}:={name}", "remain-on-exit", "failed"] if keep_failed else []
@@ -336,7 +351,7 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     for role in todo:
         _tmux("kill-window", "-t", f"={TMUX_SESSION}:={agent_window(role)}")  # a failed session's window left from before
         _new_window(agent_window(role), commands[role], f"the {role} agent", keep_failed=True)
-    time.sleep(START_WAIT_S)
+    time.sleep(START_WAIT_S + FAIL_HOLD_S)  # a session that fails at the end of START_WAIT_S is dead by now
     gone = [role for role in todo if role not in agent_windows_open()]
     if gone:
         for role in gone:
