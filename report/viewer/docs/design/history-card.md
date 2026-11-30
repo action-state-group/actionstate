@@ -471,7 +471,7 @@ ones (`recompute.py`).
 
 **Ruled by Steven on 2026-10-12** (company-oss u346); none is open:
 
-- K and F stay as counted: on capsule-cli's Histories they are 0 (it writes only `dispatched`), and the zeros stay until neutral [deal-outcome-seal] lands.
+- K and F stay as counted: on capsule-cli's Histories they are 0 (it writes only `dispatched`), and the zeros stay until neutral deal-outcome sealing lands.
 - Section 5.2's closing clause on L0 line 2 (that the deals shown are a selection, short of every deal) stays dropped (the reader is the recipient; the Completeness note says the selection is not all of anything).
 - A keep History's page check state is "failed", not a fifth wording.
 

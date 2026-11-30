@@ -58,6 +58,10 @@ jobs:
           python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from its main; re-vendor them with the next AAC pin bump"
       - name: Release helper
         run: pytest -q .github/test_release.py
+      # The leak lint's own tests; the lint itself runs in leak-lint.yml, where the
+      # secret term list is available. pytest's testpaths do not collect .github/.
+      - name: Leak lint tests
+        run: pytest -q .github/test_leak_lint.py
 
   js:
     runs-on: ubuntu-latest

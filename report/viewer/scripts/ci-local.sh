@@ -104,6 +104,7 @@ light() {
     echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
   fi
   .venv/bin/pytest -q .github/test_release.py
+  .venv/bin/pytest -q .github/test_leak_lint.py
 
   # ci.yml: js, with AAC's source at the tag of the version ts/package.json
   # depends on, for the vendored AAC shape comparisons
