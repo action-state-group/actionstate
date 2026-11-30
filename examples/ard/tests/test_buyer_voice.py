@@ -3,7 +3,8 @@
 the buyer side of #456; "presenter" is our word, not the person's, #304): no tool's description, no line a tool returns
 and no text a tool prints says "the presenter" or "the audience". The adjudicator's tool says it "rules without a
 person" (#570's words), never "on its own, with no person". Checked on the source: Maya's tool descriptions, the text
-literals her tools say, and the words the demo keeps in one place (``desktop_server.py``, ``screens.py``). No binary is run."""
+literals her tools say, the words the demo keeps in one place (``desktop_server.py``, ``screens.py``), and the buyer
+skill her agent reads (``skills/buy-with-evidence/SKILL.md`` and its byte-identical ``AGENTS.md``). No binary is run."""
 from __future__ import annotations
 
 import ast
@@ -90,3 +91,15 @@ def test_the_adjudicator_tools_say_it_rules_without_a_person():
     assert "The adjudicator rules without a person" in doc and "on its own, with no person" not in doc, doc
     source = (HERE / "desktop_server.py").read_text()
     assert "(it rules without a person: evidencebook-skills#416)" in source and "rules on its own" not in source
+
+
+SKILL_DIR = HERE.parents[1] / "skills" / "buy-with-evidence"
+
+
+def test_the_buyer_skill_text_says_neither_word():
+    # the skill is what Maya's agent reads: it calls her owner "the person", never "the presenter" or "the audience"
+    for name in ("SKILL.md", "AGENTS.md"):
+        text = (SKILL_DIR / name).read_text()
+        assert "the person's approval dialog" in text and "the person's screen" in text, name
+        assert not clean(text), (name, clean(text))
+    assert (SKILL_DIR / "SKILL.md").read_bytes() == (SKILL_DIR / "AGENTS.md").read_bytes()

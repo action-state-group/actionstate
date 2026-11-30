@@ -117,7 +117,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | verify | 3 History cards | `ard_show_history` checks each card with `verify --bundle` | `capsulectl verify --bundle` |
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
 | record | 5 Record the pick | `ard_pick` | `deal note --kind intent` |
-| check | 6 Pay | `ard_pay`: the presenter's approval dialog, then the demo rail | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
+| check | 6 Pay | `ard_pay`: the person's approval dialog, then the demo rail | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
 | record | 6b Dispute a delivery | `ard_dispute`: a dispute on the delivery row, sent to the seller and the deal's adjudicator | `deal statement`, `deal dispute`; `deal respond` when the adjudicator asks for the books |
 | show | 7 Receipt and card | `ard_show_receipt`, `ard_open_receipt_page` (the receipt as a page), `ard_show_card`, `ard_open_card_page` (the card as a page) | `deal` receipt, `deal standard-history card` |
@@ -134,8 +134,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - Never say "demo" to the person: the lines below are for you, not to repeat.
 - Call one tool per message from the person, and only the one they ask for, with one exception: when `ard_pick`
   returns its pick line, say it and call `ard_pay` in the same turn (the payment's own question is the person's yes).
-  After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the audience
-  reads it in the tool call.
+  After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the person
+  can see it in the tool call.
 - The registry is a demo stand-in run by the demo operator, and the sellers' domains are local
   stand-ins; the recipe gives its search URL.
 - A History card is the seller's own count, signed by it. Its time-stamp comes from Action State's witness, which also
@@ -188,7 +188,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   where a short delivery shows.
 - Repeat a limit as the tool gives it, never shortened ("at or over", "under").
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser on the
-  presenter's screen, and that is all the page needs. Never copy, move or link the page's file.
+  person's screen, and that is all the page needs. Never copy, move or link the page's file.
 - To show the receipt as a page, call `ard_open_receipt_page` once there is a deal. It opens the page the
   same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
 - `ard_pick` seals the pick. Call `ard_pick` first, alone. When it answers, say its line, then call `ard_pay` in that
@@ -203,5 +203,5 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   gives: leave none out, and never guess at a cause it does not give. This is the one answer that may run past two
   sentences. After Don't buy or Cancel, say the reasons first, then the statement the answer gives, word for word, on
   its own line, with no question; never offer to change their limit.
-- `ard_pay` opens an approval dialog on the presenter's screen; you cannot see or answer it. Only
+- `ard_pay` opens an approval dialog on the person's screen; you cannot see or answer it. Only
   its Pay or Buy anyway button releases money.
