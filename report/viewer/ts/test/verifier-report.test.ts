@@ -695,6 +695,27 @@ describe("capsulectl's own check results and the verify command reach the receip
       (e) => e["kind"] === "x-deal-v1",
     )!;
 
+  it("carries the page's own lines of the half check when capsulectl reported none and the page reached no overall finding (#708)", async () => {
+    const b = bundle(),
+      r = report();
+    const reading = await verifierReportReading(contextOf(b, r), r);
+    const entry = entryOf(
+      withVerifierReport(
+        contextOf(b, r),
+        { ...(reading as object), counterpartyHalf: undefined } as never,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { signature: "pass", keys: "pass", same: null },
+      ),
+    );
+    expect(entry["counterparty_half"]).toEqual({
+      page_lines: { signature: "pass", keys: "pass", same: null },
+    });
+  });
+
   it("carries each check capsulectl reported, status and findings, in the x-deal-v1 entry", async () => {
     const b = bundle(),
       r = report();

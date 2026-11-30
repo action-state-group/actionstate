@@ -25,7 +25,10 @@ import {
   sha256Hex,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
-import type { CounterpartyHalfFinding } from "./counterparty-half.js";
+import type {
+  CounterpartyHalfFinding,
+  CounterpartyHalfLines,
+} from "./counterparty-half.js";
 import {
   counterpartyKey,
   listsParties,
@@ -493,6 +496,7 @@ export function withVerifierReport(
   countersignedCopy?: CountersignedCopyStamp,
   dealOffer?: unknown,
   counterpartyHalfPage?: CounterpartyHalfFinding,
+  counterpartyHalfLines?: CounterpartyHalfLines,
 ): VerifiedBundleContext {
   if (reading.profile === DEAL_V0) return withDealV0Report(context, reading);
   const extensions = [
@@ -506,7 +510,8 @@ export function withVerifierReport(
       // `page` is this page's own check of the half the copy carries
       // (counterparty-half.ts), present only when the page ran it.
       ...(reading.counterpartyHalf === undefined &&
-      counterpartyHalfPage === undefined
+      counterpartyHalfPage === undefined &&
+      counterpartyHalfLines === undefined
         ? {}
         : {
             counterparty_half: {
@@ -516,6 +521,10 @@ export function withVerifierReport(
               ...(counterpartyHalfPage === undefined
                 ? {}
                 : { page: counterpartyHalfPage }),
+              // Each line of that check (signature, keys, same deal offer and terms), `null` where the page did not run it.
+              ...(counterpartyHalfLines === undefined
+                ? {}
+                : { page_lines: counterpartyHalfLines }),
             },
           }),
       // The holder's own book's witness time, as capsulectl reported it; the

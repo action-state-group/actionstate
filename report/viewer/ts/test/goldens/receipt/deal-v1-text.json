@@ -322,8 +322,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -341,8 +341,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -1455,6 +1474,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": "data-time=2026-11-27T14:49:20Z",
+    "text": "@2026-11-27T14:49:20Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -2621,8 +2725,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -2640,8 +2744,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -3640,6 +3763,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -4774,8 +4978,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -4793,8 +4997,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -5793,6 +6016,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -16926,8 +17230,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -16945,8 +17249,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -17508,6 +17831,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -18403,8 +18811,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -18422,8 +18830,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -18915,6 +19342,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -19810,8 +20318,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -19829,8 +20337,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -20322,6 +20849,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -21249,8 +21857,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -21268,8 +21876,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -21839,6 +22466,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -22734,8 +23446,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -22753,8 +23465,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -23246,6 +23977,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -24141,8 +24953,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -24160,8 +24972,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -24653,6 +25484,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -25568,8 +26480,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -25587,8 +26499,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -26150,6 +27081,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -27045,8 +28061,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -27064,8 +28080,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -27557,6 +28592,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -28452,8 +29568,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -28471,8 +29587,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -28964,6 +30099,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -29871,8 +31087,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -29890,8 +31106,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -30546,6 +31781,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -31488,8 +32808,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -31507,8 +32827,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -32089,6 +33428,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -33023,8 +34443,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -33042,8 +34462,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -33624,6 +35063,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -34628,8 +36148,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -34647,8 +36167,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -35451,6 +36990,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -36512,8 +38136,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -36531,8 +38155,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -37284,6 +38927,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -38329,8 +40053,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -38348,8 +40072,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -39101,6 +40844,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -49209,8 +51033,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -49228,8 +51052,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -50032,6 +51875,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -51085,8 +53013,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -51104,8 +53032,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -51857,6 +53804,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -52894,8 +54922,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -52913,8 +54941,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -53666,6 +55713,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -54739,8 +56867,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -54758,8 +56886,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -55562,6 +57709,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -56615,8 +58847,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -56634,8 +58866,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -57387,6 +59638,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -58424,8 +60756,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -58443,8 +60775,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -59196,6 +61547,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -60269,8 +62701,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -60288,8 +62720,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -61092,6 +63543,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -62145,8 +64681,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -62164,8 +64700,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -62917,6 +65472,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -63954,8 +66590,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -63973,8 +66609,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -64726,6 +67381,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -65775,8 +68511,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -65794,8 +68530,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -66667,6 +69422,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -67685,8 +70525,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -67704,8 +70544,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -68495,6 +71354,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -69497,8 +72437,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -69516,8 +72456,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -70307,6 +73266,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -71333,8 +74373,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -71352,8 +74392,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -72225,6 +75284,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -73243,8 +76387,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -73262,8 +76406,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -74053,6 +77216,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -75055,8 +78299,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -75074,8 +78318,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -75865,6 +79128,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -76919,8 +80263,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -76938,8 +80282,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -77746,6 +81109,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -78799,8 +82247,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -78818,8 +82266,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -79571,6 +83038,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -80608,8 +84156,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -80627,8 +84175,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -81380,6 +84947,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -98025,8 +101673,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -98044,8 +101692,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -98611,6 +102278,91 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": "data-time=2026-09-27T18:00:00Z",
+    "text": "@2026-09-27T18:00:00Z"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -99518,8 +103270,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -99537,8 +103289,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -100034,6 +103805,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",
@@ -100941,8 +104793,8 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
-    "text": "Same offer and same terms"
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -100960,8 +104812,27 @@
     "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=passed",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
     "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -101457,6 +105328,87 @@
    {
     "at": ".cv-rcpt-tile data-else=half",
     "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-halflink data-half-link=",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfback",
+    "text": "Back to the receipt"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-halfpage data-surface=half-page",
+    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
+    "text": "Signed by the key the agreement names"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
+    "text": "Each names the other's key"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
+    "text": "Same deal, same offer and same terms"
    },
    {
     "at": ".cv-section__title",

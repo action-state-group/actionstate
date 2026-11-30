@@ -278,7 +278,8 @@ describe("an opened step shows what v14 and v11 show (#691 item 5)", () => {
     expect(root.querySelectorAll("[data-sealed-words]")).toHaveLength(7);
     const agree = text(steps[0]!);
     expect(agree).toContain("Each side sealed the agreement in its own book.");
-    expect(agree).toContain("Same offer and same terms");
+    expect(agree).toContain("Same deal, same offer and same terms");
+    expect(agree).toContain("Signed by the key the agreement names");
     expect(agree).toContain("Each names the other's key");
     const shipped = text(steps[2]!.querySelector("[data-sealed-words]"));
     expect(shipped).toContain("Observed");
@@ -295,7 +296,7 @@ describe("an opened step shows what v14 and v11 show (#691 item 5)", () => {
       "A sealed agreement, in the book of the side that made it.",
     );
     expect(one).not.toContain("Each side sealed");
-    expect(one).not.toContain("Same offer and same terms");
+    expect(one).not.toContain("Same deal, same offer and same terms");
     const failed = await edited("kestrel-ruled", (m) => {
       m.counterparty_half = "failed";
     });

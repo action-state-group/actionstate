@@ -199,5 +199,62 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 60000);
     }
+
+    // The other side's half as a page of its own (#708): the link's target fills the screen, holds the half's agreement and
+    // its checks, and is nowhere wider than the screen, at a phone's and a desktop's width.
+    for (const width of [393, 1280]) {
+      it(`at ${width}px the other side's half opens as its own page`, async () => {
+        const { html } = await draw();
+        const id = /<section[^>]* id="(cv-half-[A-Za-z0-9_-]+)"/u.exec(
+          html,
+        )?.[1];
+        expect(id, "the golden page carries the half's page").toBeDefined();
+        const file = join(dir, `half-${width}.html`);
+        writeFileSync(file, html);
+        const tab = await browser.newPage({
+          viewport: { width, height: VIEW_HEIGHT },
+        });
+        try {
+          await tab.emulateMedia({ media: "screen" });
+          await tab.goto(`${pathToFileURL(file).href}#${id}`);
+          await tab.evaluate("document.fonts.ready.then(() => true)");
+          const seen = await tab.evaluate((target) => {
+            const page = document.getElementById(target)!;
+            const r = page.getBoundingClientRect();
+            return {
+              display: getComputedStyle(page).display,
+              width: r.width,
+              checks: page.querySelectorAll(".cv-rcpt-halfcheck").length,
+              scrollWidth: document.documentElement.scrollWidth,
+              innerWidth: window.innerWidth,
+            };
+          }, id!);
+          expect(seen.display).toBe("block");
+          expect(seen.width).toBeGreaterThanOrEqual(width - 1);
+          expect(seen.checks).toBe(3);
+          expect(seen.scrollWidth).toBeLessThanOrEqual(seen.innerWidth);
+          // Not the target: hidden, so the receipt reads as before.
+          await tab.goto(pathToFileURL(file).href);
+          expect(
+            await tab.evaluate(
+              (target) =>
+                getComputedStyle(document.getElementById(target)!).display,
+              id!,
+            ),
+          ).toBe("none");
+          await tab.goto(`${pathToFileURL(file).href}#${id}`);
+          const shot = await tab.screenshot();
+          const path = join(GOLDENS, `both-sides-half-${width}.png`);
+          if (UPDATE) writeFileSync(path, shot);
+          expect(
+            existsSync(path),
+            `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+          ).toBe(true);
+          expect(readFileSync(path).readUInt32BE(16)).toBe(width);
+        } finally {
+          await tab.close();
+        }
+      }, 60000);
+    }
   },
 );

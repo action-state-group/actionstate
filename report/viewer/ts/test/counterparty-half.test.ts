@@ -9,7 +9,10 @@ import { describe, expect, it } from "vitest";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import {
   agree,
+  agreeLines,
   checkCounterpartyHalf,
+  checkCounterpartyHalfLines,
+  signatureLine,
   type HalfAgreement,
 } from "../src/counterparty-half.js";
 
@@ -209,5 +212,109 @@ describe("checkCounterpartyHalf, what the copy does not carry is not a failure",
     ] as Record<string, string>;
     for (const k of Object.keys(payloads)) delete payloads[k];
     expect(await check(b)).toBeNull();
+  });
+});
+
+describe("checkCounterpartyHalfLines: each condition on its own (#708)", () => {
+  const lines = async (bundle: Obj) =>
+    checkCounterpartyHalfLines(await buildVerifiedBundleContext(bundle));
+  it("passes all three lines for the real copy, with the same finding as checkCounterpartyHalf", async () => {
+    const r = await lines(load(PAID));
+    expect(r).toEqual({
+      finding: "pass",
+      lines: { signature: "pass", keys: "pass", same: "pass" },
+    });
+  });
+  it("fails the signature line, and leaves what it cannot compare unrun, for a half whose signature was changed", async () => {
+    const b = load(PAID);
+    const rec = b["extensions"][HALF].bundle.records[0];
+    rec.signature = flip(rec.signature);
+    const r = await lines(b);
+    expect(r?.finding).toBe("fail");
+    expect(r?.lines.signature).toBe("fail");
+  });
+  it("is null where the copy carries no half", async () => {
+    const b = load(PAID);
+    delete b["extensions"][HALF];
+    expect(await lines(b)).toBeNull();
+  });
+  describe("agreeLines", () => {
+    const A = "a".repeat(64);
+    const B = "b".repeat(64);
+    const pair = (): [HalfAgreement, HalfAgreement] => [
+      {
+        capsuleId: "1".repeat(64),
+        keyId: A,
+        body: {
+          counterparty_key: B,
+          offer: { digest: "o" },
+          rows_digest: "r",
+          side: "offerer",
+        },
+        block: { deal_id: "d", seen: "2".repeat(64) },
+      },
+      {
+        capsuleId: "2".repeat(64),
+        keyId: B,
+        body: {
+          counterparty_key: A,
+          offer: { digest: "o" },
+          rows_digest: "r",
+          side: "acceptor",
+        },
+        block: { deal_id: "d", seen: null },
+      },
+    ];
+    it("says each condition apart: a half for another deal fails only 'same'", () => {
+      const [m, t0] = pair();
+      const t = { ...t0, block: { deal_id: "other", seen: null } };
+      expect(agreeLines(m, t)).toMatchObject({ keys: true, same: false });
+      expect(agree(m, t)).toBe("fail");
+    });
+    it("a key the other does not name fails only 'keys'", () => {
+      const [m, t0] = pair();
+      const t = {
+        ...t0,
+        body: { ...t0.body, counterparty_key: "c".repeat(64) },
+      };
+      expect(agreeLines(m, t)).toMatchObject({ keys: false, same: true });
+      expect(agree(m, t)).toBe("fail");
+    });
+    it("a matching pair holds all three, and an offerer that did not see the acceptor's record fails the relation", () => {
+      const [m0, t] = pair();
+      const m = m0;
+      expect(agreeLines(m, t)).toEqual({
+        keys: true,
+        same: true,
+        relation: "pass",
+      });
+      const unseen = { ...m, block: { deal_id: "d", seen: "9".repeat(64) } };
+      expect(agreeLines(unseen, t).relation).toBe("fail");
+    });
+  });
+});
+
+describe("signatureLine (#708)", () => {
+  const A = "a".repeat(64);
+  const B = "b".repeat(64);
+  const agreement = (keyId: string, counterparty: string): HalfAgreement => ({
+    capsuleId: "1".repeat(64),
+    keyId,
+    body: { counterparty_key: counterparty },
+    block: {},
+  });
+  it("passes only a half signed by the key the holder's agreement names", () => {
+    expect(signatureLine(agreement(A, B), agreement(B, A))).toBe("pass");
+  });
+  it("fails a half that verifies but is signed by another key", () => {
+    expect(signatureLine(agreement(A, B), agreement("c".repeat(64), A))).toBe(
+      "fail",
+    );
+  });
+  it("fails a half whose own agreement is not authentic, and runs nothing where a side is not carried", () => {
+    expect(signatureLine(agreement(A, B), "bad")).toBe("fail");
+    expect(signatureLine("absent", agreement(B, A))).toBeNull();
+    expect(signatureLine(agreement(A, B), "absent")).toBeNull();
+    expect(signatureLine(agreement(A, ""), agreement(B, A))).toBeNull();
   });
 });

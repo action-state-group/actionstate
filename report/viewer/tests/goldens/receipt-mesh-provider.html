@@ -386,6 +386,12 @@ body.cv-kit { margin: 0; }
 /* A number and its unit stay together: "1 sat" never splits across lines (Payment tile at 393 px). */
 [data-receipt-module] .cv-rcpt-card__value [data-fmt="amount"], [data-receipt-module] .cv-rcpt-card__value [data-fmt="other_unit"] { white-space: nowrap; }
 
+/* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */
+[data-receipt-module] .cv-rcpt-halflink { display: inline-block; margin-top: 0.5rem; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-halfpage { display: none; }
+[data-receipt-module] .cv-rcpt-halfpage:target { display: block; position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 1rem; background: var(--cv-color-surface); }
+[data-receipt-module] .cv-rcpt-halfback { display: inline-block; margin-bottom: 0.75rem; font-weight: 600; }
+
 /* Layout of v14 (#691): chevrons on every opening row, an icon on each step, who each color is, the ruling's tint, one chip for what held. */
 [data-receipt-module] .cv-rcpt-proof__summary, [data-receipt-module] .cv-rcpt-more-row__summary { grid-template-columns: 1.25rem minmax(0, 1fr) auto; align-items: start; }
 [data-receipt-module] .cv-rcpt-proof__summary::after, [data-receipt-module] .cv-rcpt-more-row__summary::after, [data-receipt-module] .cv-rcpt-step > details > summary::after { content: "\203A"; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; transition: transform 0.15s; }
