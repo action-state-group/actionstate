@@ -671,7 +671,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     over = f"over your per-order limit: this order {a.price_msat:,} msat, limit {limit:,} msat"
     assert over in q.held.reasons and "per_order" in q.held.limits
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in q.text  # capsulectl's card, in full, under the question
-    assert f"{limit:,} msat limit" in q.text  # the card reads the limit her sealed intent carries (#361)
+    assert f"{limit:,} msat per-order limit" in q.text  # the card reads the limit her sealed intent carries (#361)
     assert "I picked item " in q.text and ", not you." in q.text  # no words of hers named the seller: the agent's pick
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
 
@@ -707,7 +707,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
                               pay.FakeRail(), "Pay (test)", answer("no"), lambda *_: None, simulated=True) is None
     q = asked[-1]
     assert q.held is not None and not q.held.limits, q.held  # held only for its other reasons (no refund)
-    assert f"within your {exact:,} msat limit" in q.text and "over your" not in q.text
+    assert f"within your {exact:,} msat per-order limit" in q.text and "over your" not in q.text
 
 
 def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
