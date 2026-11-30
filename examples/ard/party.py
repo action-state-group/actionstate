@@ -428,23 +428,24 @@ class Party:
             if not any(w in str(exc) for w in ("in flight", "is used")):
                 raise
 
-    def payment_failed(self, deal_id: str, check_id: str) -> None:
+    def payment_failed(self, deal_id: str, check_id: str, rail: str = "") -> None:
         """Close a payment counted as sent that the rail says failed (``deal settle --status failed``): no spend is
         counted for it, and the approval it used stays used."""
-        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "failed", "--out", self.tmp("failed-leg.json"))
+        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "failed", *rail_args(rail),
+                 "--out", self.tmp("failed-leg.json"))
 
-    def pay_leg(self, deal_id: str, check_id: str) -> str:
+    def pay_leg(self, deal_id: str, check_id: str, rail: str = "") -> str:
         """The buyer's payment: counted as in flight (:meth:`sending`, a no-op once done), then the payer leg settled,
         written for the seller. The payment reference is the one the check bound."""
         self.sending(deal_id, check_id)
         out = self.tmp("payer-leg.json")
-        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "settled", "--out", out)
+        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "settled", *rail_args(rail), "--out", out)
         return out
 
-    def received_leg(self, deal_id: str, amount_msat: int, payment_ref: str) -> str:
+    def received_leg(self, deal_id: str, amount_msat: int, payment_ref: str, rail: str = "") -> str:
         out = self.tmp("payee-leg.json")
         self.run("settle", "--deal", deal_id, "--received", str(amount_msat), "--receive-fee", "0", "--status", "settled",
-                 "--payment-ref-type", "ln.payment_hash", "--payment-ref", payment_ref, "--out", out)
+                 "--payment-ref-type", "ln.payment_hash", "--payment-ref", payment_ref, *rail_args(rail), "--out", out)
         return out
 
     def perform(self, deal_id: str, check_id: str, observed: str, statements: dict[str, str] | None = None) -> str:
@@ -470,9 +471,21 @@ class Party:
         done = self.run("dispute", "--deal", deal_id, "--row", row, "--out", out)
         return {**done, "file": out}
 
+    def ruling_args(self, deal_id: str) -> list[str]:
+        """``--ruling FILE --binding FILE`` for a deal whose ruling file and controller-binding record this party holds
+        (the adjudicator sends both, :meth:`adjudicator.Adjudicator._send_binding`): the file as the adjudicator last wrote
+        it, with the witness's receipt once it came, since a binding is judged at the time a witness stamped the ruling.
+        capsulectl then writes ``ruling.independence`` on the ruled row; with no binding nothing is added, so the report
+        never says a ruling is independent."""
+        import wire  # imports Refused from here, so not at the top
+        ruling, binding = (wire.path(self.dir.parent, self.name, deal_id, k) for k in ("ruling", "binding"))
+        if ruling.is_file() and binding.is_file():
+            return ["--ruling", str(ruling), "--binding", str(binding)]
+        return []
+
     def report(self, deal_id: str) -> dict:
         """The deal's report as it stands (``deal report --read-only``): each row's status, read from capsulectl."""
-        return self.run("report", "--deal", deal_id, "--read-only")
+        return self.run("report", "--deal", deal_id, "--read-only", *self.ruling_args(deal_id))
 
     def bundle(self, deal_id: str, share: str = "keep", to: str = "", wait: float = 0, say=None,
                withheld: bool = False) -> Path:
@@ -482,7 +495,8 @@ class Party:
         stop = time.monotonic() + wait
         while True:
             out = self.tmp("withheld-copy.json" if withheld else f"{share}-copy.json")
-            args = ["report", "--deal", deal_id, "--bundle", out, *(["--withheld"] if withheld else [])]
+            args = ["report", "--deal", deal_id, "--bundle", out, *(["--withheld"] if withheld else []),
+                    *(self.ruling_args(deal_id) if share == "keep" and not withheld else [])]
             if share != "keep":
                 args += ["--share", share, "--to", to or share]
             try:
@@ -543,6 +557,14 @@ class Party:
             return self.run(*args)
         with self._lock:
             return verify_report(self.ctl, args)
+
+
+def rail_args(rail: str) -> list[str]:
+    """``--rail TOKEN`` for a ``deal settle --status`` call (evidencebook#1185): the rail from the run's own setting
+    (``simulated`` on the test rail, a real rail's id otherwise), sealed on the settle record. Empty when the run does not
+    know it: the record then says nothing about the rail. Never worked out from a hash, forum or domain, and never given
+    with ``--sent``, which seals no record."""
+    return ["--rail", rail] if rail else []
 
 
 def verify_report(c: Ctl, args: list[str]) -> dict:

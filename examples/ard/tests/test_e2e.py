@@ -17,6 +17,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 
 import pytest
 import _e2ewitness
@@ -49,6 +50,13 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     mp.setattr(pt, "WITNESS_KEY", key)
     mp.setitem(buyer.OPERATOR_FACTS, "witness", key)
 
+
+
+def _payloads(bundle) -> list[dict]:
+    """The record payloads an Evidence Bundle carries (``extensions["evidencebook/payloads"]``, base64 of each JSON)."""
+    import base64
+    got = json.loads(Path(bundle).read_text())["extensions"]["evidencebook/payloads"]
+    return [json.loads(base64.urlsafe_b64decode(v + "=" * (-len(v) % 4))) for v in got.values()]
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
@@ -278,6 +286,21 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     after = receipt.receipt_text(w["maya"], "Maya", deal.deal_id, real=False, seller=False, counterparty="Kestrel Print")
     assert "payment: met so far, as both sides said" in after and "not due yet" not in after, after
     assert "delivery: the adjudicator ruled it not met, against the seller" in after, after
+    # evidencebook-skills#628 (evidencebook#1186): the operator runs Maya and the adjudicator, so the controller binding the
+    # demo made (adjudicator.binding_record) and the ruling file make Maya's own report say the ruling's adjudicator is not
+    # independent, on the ruled row of the sealed report her receipt page is built from. Without the binding, the same report
+    # has no `independence` member: the report never says a ruling is independent.
+    import wire
+    kestrel_report = w["maya"].report(deal.deal_id)
+    ruled = [r for r in kestrel_report.get("report", kestrel_report)["rows"] if r.get("ruling")]
+    assert [r["ruling"].get("independence") for r in ruled] == ["shared_operator"], ruled
+    unbound = w["maya"].run("report", "--deal", deal.deal_id, "--read-only", "--ruling",
+                            str(wire.path(w["home"], "maya", deal.deal_id, "ruling")))
+    assert all("independence" not in r["ruling"] for r in unbound.get("report", unbound)["rows"] if r.get("ruling")), unbound
+    # #628 (evidencebook#1185): her bundle's settle records say the rail they ran on, from the run's own setting
+    legs = {p["body"]["leg"]: p["body"].get("rail") for p in _payloads(w["maya"].bundle(deal.deal_id))
+            if p.get("x-deal-v1", {}).get("record_type") == "settle"}
+    assert legs and set(legs.values()) == {"simulated"}, legs
     kestrel_page = receipt.receipt_page(w["maya"], "Maya", deal.deal_id, rail="simulated", seller=False)
     shown = _drawn(kestrel_page)
     assert 'data-seal="not_as_agreed"' in shown, "the receipt page draws no Didn't-go-as-agreed seal"

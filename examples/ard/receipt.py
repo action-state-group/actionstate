@@ -335,7 +335,7 @@ def receipt_page(p: pt.Party, name: str, deal_id: str, *, rail: str, seller: boo
     out = pages.path(p.name, f"receipt-{deal_id}")
     # with the hosted witness's directory, so the page says the book's witness time capsulectl verified
     args = ("report", "--deal", deal_id, "--html", str(out),
-            "--witness-directory", p.write("witnesses.json", pt.witness_directory()))
+            "--witness-directory", p.write("witnesses.json", pt.witness_directory()), *p.ruling_args(deal_id))
     # A page rests on a checkpoint, and says the witness time only once the witness has taken it: stamp now and
     # wait for the witness, as the card page does. If it does not take the stamp in time the page is still drawn,
     # without the witness line, since capsulectl says only what it verified.

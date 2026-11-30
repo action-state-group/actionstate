@@ -21,7 +21,7 @@ class _Party:
         (self.dir).mkdir()
 
     def receive(self, f): self.calls.append(("receive",))
-    def received_leg(self, deal_id, amount, ref): self.calls.append(("received_leg",)); return str(self.dir / "leg.json")
+    def received_leg(self, deal_id, amount, ref, rail=""): self.calls.append(("received_leg",)); return str(self.dir / "leg.json")
     def check(self, *a): return {"proceed": self.proceeds, "check_id": "c", "verdict": "no"}
     def perform(self, deal_id, check, observed, states): self.calls.append(("perform",)); return str(self.dir / "act.json")
     def log(self, line): pass

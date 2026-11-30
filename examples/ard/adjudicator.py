@@ -92,6 +92,32 @@ def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def _seed_key(seed_file: Path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    return Ed25519PrivateKey.from_private_bytes(bytes.fromhex(Path(seed_file).read_text().strip()))
+
+
+def binding_record(adjudicator_seed: Path, party_seed: Path, now: float | None = None) -> dict:
+    """The controller-binding record the demo's operator makes (agent-action-capsule ``controllerbinding``,
+    ``controller-binding/0``): claim ``same_controller_asserted`` over the adjudicator's record key and one party's, both
+    signed by the operator, who holds both seeds. Its window opens a day before it is written and runs a year, so it holds
+    at the time a witness stamped a ruling made after it. Each signature is Ed25519 over the JCS bytes of the record without
+    ``sigs`` (Python's sorted, compact JSON equals JCS for these string-only members)."""
+    now = time.time() if now is None else now
+
+    def at(t: float) -> str:
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    keys = sorted((_seed_key(adjudicator_seed), _seed_key(party_seed)),
+                  key=lambda k: k.public_key().public_bytes_raw().hex())
+    ids = [k.public_key().public_bytes_raw().hex() for k in keys]
+    record = {"binding_version": "controller-binding/0", "claim": "same_controller_asserted",
+              "method": "dual_signature/0", "keys": ids, "issued_at": at(now - 86400), "not_before": at(now - 86400),
+              "not_after": at(now + 365 * 86400), "revocation": "revocation_statement/0", "nonce": os.urandom(8).hex()}
+    signed = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    record["sigs"] = [{"key_id": i, "sig": k.sign(signed).hex()} for i, k in zip(ids, keys)]
+    return record
+
+
 def _mtime(p: Path) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(p.stat().st_mtime))
 
@@ -416,9 +442,22 @@ class Adjudicator:
                               decided_by=record.get("decided_by", ""), answers=record.get("answers"))
             for side in ("buyer", "seller"):
                 wire.send(self.home, case["parties"][side], case["deal_id"], "ruling", again["file"])
+            self._send_binding(case)
             wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling-sent", {"at": _now()})
             if stamped:
                 wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling-stamped", {"at": _now()})
+
+    def _send_binding(self, case: dict) -> None:
+        """Hand the deal's buyer the controller-binding record (:func:`binding_record`), for every ruled deal: the buyer's
+        ``deal report`` passes it with the ruling file, so the report says the adjudicator is not independent (the operator
+        runs both). Written once per deal and kept, so a ruling sent again never moves the window. Not sent to the seller:
+        a hosted seller is not the operator's party, and only a party the operator runs carries the shared-operator claim."""
+        buyer = case["parties"]["buyer"]
+        seed = Path(self.home).expanduser() / buyer / "deal" / "signing.seed"
+        dest = wire.path(self.home, buyer, case["deal_id"], "binding")
+        if dest.exists() or not seed.is_file():
+            return
+        wire.send_json(self.home, buyer, case["deal_id"], "binding", binding_record(self.key_file, seed))
 
     def entries(self, case: dict) -> list[dict]:
         """Whether each party entered the ruling, from the copies they sent back after entering it

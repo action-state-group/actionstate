@@ -416,7 +416,7 @@ def test_a_failed_payment_is_closed_and_an_unknown_one_stays_in_flight(monkeypat
     import pay
     for error, closed in ((pay.PaymentFailed("status failed"), True), (pay.RailError("exit 1: timeout"), False)):
         calls, sealed, Rail, who = _pay_world(monkeypatch, {"proceed": True, "check_id": "c"})
-        who.payment_failed = lambda deal_id, check_id: calls.append("failed")
+        who.payment_failed = lambda deal_id, check_id, rail="": calls.append("failed")
 
         def boom(inv, error=error):
             raise error
@@ -864,6 +864,9 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
             path = tmp_path / name
             path.write_text(json.dumps(content))
             return str(path)
+
+        def ruling_args(self, deal_id):
+            return []
 
         def run(self, *args):
             self.calls.append(args)

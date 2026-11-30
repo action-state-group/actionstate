@@ -435,7 +435,10 @@ class SellerAgent:
             # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
             # "if the rail can't show that, it says the buyer says paid")
             self.event(paid_line(ref))
-        leg = self._step(deal_id, "received", lambda: p.received_leg(deal_id, ref["amount_msat"], ref["payment_ref"]))
+        leg = self._step(deal_id, "received", lambda: p.received_leg(
+            deal_id, ref["amount_msat"], ref["payment_ref"],
+            # only what the buyer's reference says of the run's rail: a test payment is sealed as one, else nothing
+            rail="simulated" if ref.get("simulated") else ""))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:

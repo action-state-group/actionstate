@@ -393,7 +393,7 @@ def check_payment(maya: pt.Party, deal: Deal, payment_ref: str) -> dict:
 def pay(home: Path, maya: pt.Party, deal: Deal, check: dict, reference: str, simulated: bool) -> None:
     """After the rail paid: the payer leg, handed to the seller with the payment's reference (the seller's payee leg
     names it)."""
-    leg = maya.pay_leg(deal.deal_id, check["check_id"])
+    leg = maya.pay_leg(deal.deal_id, check["check_id"], rail=deal.rail)  # the run's own rail setting
     # both files are queued before either is sent: a window that closes during the first upload still holds the
     # payer leg, and neither is made again by a retry
     link.send_batch(home, deal.me, deal.seller, deal.deal_id,
@@ -472,7 +472,7 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         payment = rail.pay_invoice(inv)
     except rails.PaymentFailed:  # the rail says no money moved: the payment no longer counts against the limit
         feeds.payment(home, "not_paid", maya.name, seller, chosen.price_msat, inv.payment_hash, rail.SEALED)
-        maya.payment_failed(deal.deal_id, check["check_id"])
+        maya.payment_failed(deal.deal_id, check["check_id"], rail=deal.rail)
         raise
     feeds.payment(home, "paid" if payment.status == "succeeded" else "sent", maya.name, seller, chosen.price_msat,
                   payment.reference, rail.SEALED)
