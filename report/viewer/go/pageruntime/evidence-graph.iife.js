@@ -26465,7 +26465,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("c5d7eec6bf5c10db15138cf0cd2759acdc752f2e");
+    return commitPrefix("29810cbdee0fe4ec7383310675cf2cd01bd9bd59");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -39783,11 +39783,11 @@ ${pad.repeat(depth)}`;
       "closing.node": "This shows what the node's log held and that it only grew. It does not show what any deal said or whether it went as agreed.",
       "closing.node.unchecked": "This page could not check that the node's log was recorded in order, so it shows what the node reports, not that it is unchanged. It does not show what any deal said or whether it went as agreed.",
       "chain.witness.failed": " \xB7 the witness's time stamp didn't verify",
-      "deals.head.one": "{n} deal this run: {what}",
-      "deals.head.other": "{n} deals this run: {what}",
-      "deals.head.bare.one": "{n} deal this run",
-      "deals.head.bare.other": "{n} deals this run",
-      "deals.head.none": "No deals this run",
+      "deals.head.one": "{n} deal: {what}",
+      "deals.head.other": "{n} deals: {what}",
+      "deals.head.bare.one": "{n} deal",
+      "deals.head.bare.other": "{n} deals",
+      "deals.head.none": "No deals",
       "deals.count.met": "{n} met",
       "deals.count.not_met": "{n} not met",
       "deals.count.ruled_not_met": "{n} ruled against you",
@@ -39798,22 +39798,17 @@ ${pad.repeat(depth)}`;
       "deals.all.ruled_not_met": "ruled against you",
       "deals.all.open": "still open",
       "deals.all.not_evaluable": "can't be judged from the record",
-      "deals.cap.samples.one": "Plus {n} sample deal the operator made{what}",
-      "deals.cap.samples.other": "Plus {n} sample deals the operator made{what}",
-      "deals.cap.what": ", {what}",
+      "deals.cap.samples.one": "Plus {n} sample deal, marked below and not counted",
+      "deals.cap.samples.other": "Plus {n} sample deals, marked below and not counted",
       "deals.seal.done": "Every deal went as agreed",
       "deals.seal.waiting": "Still open: not every deal is settled yet",
       "deals.seal.not_as_agreed": "Didn't go as agreed",
       "deals.why": "Each deal's outcome is what your side recorded. The other side's record can differ.",
-      "deals.tile.run": "This run",
-      "deals.tile.run.value.one": "{n} deal",
-      "deals.tile.run.value.other": "{n} deals",
+      "deals.tile.deals": "Deals",
+      "deals.tile.deals.value.one": "{n} deal",
+      "deals.tile.deals.value.other": "{n} deals",
       "deals.tile.ruled": "Ruled against you",
-      "deals.tile.sample": "Sample deals",
-      "deals.tile.sample.note": "not counted",
-      "deals.tile.sample.note.met": "all met \xB7 not counted",
-      "deals.flag.one": "The {n} sample deal was made by the operator before this run, so it doesn't count toward your record.",
-      "deals.flag.other": "The {n} sample deals were made by the operator before this run, so they don't count toward your record.",
+      "deals.sample.tag": "sample \xB7 not counted",
       "deals.heading": "Your deals",
       "deals.sub": "Ruled deals first, then newest first.",
       "deals.result.met": "Met",
@@ -39821,10 +39816,6 @@ ${pad.repeat(depth)}`;
       "deals.result.ruled_not_met": "Ruled not met",
       "deals.result.open": "Still open",
       "deals.result.not_evaluable": "Can't be judged from the record",
-      "deals.samples.title.one": "{n} sample deal \xB7 made by the operator before this run",
-      "deals.samples.title.other": "{n} sample deals \xB7 made by the operator before this run",
-      "deals.samples.line": "Not counted",
-      "deals.samples.line.met": "All met \xB7 not counted",
       "deals.trust.sub": "Every check in plain words, and who ran it.",
       "deals.trust.passed": "\u2713 {n} of this page's checks passed",
       "deals.trust.unchecked": "\u25CB {n} not checked here",
@@ -44774,7 +44765,6 @@ ${pad.repeat(depth)}`;
       const realN = cnt("real", "all", real.length);
       const sampleN = cnt("sample", "all", samples.length);
       const realKnown = real.length > 0 && known(real);
-      const sampleKnown = samples.length > 0 && known(samples);
       const ruledN = countOf22(real, "ruled_not_met");
       const against = ruledN + countOf22(real, "not_met") > 0;
       const headline = real.length === 0 ? say2("deals.head.none") : realKnown ? plural2(
@@ -44783,14 +44773,7 @@ ${pad.repeat(depth)}`;
         { what: whatOf(real, "real") },
         realN
       ) : plural2("deals.head.bare", real.length, {}, realN);
-      const cap = samples.length > 0 ? plural2(
-        "deals.cap.samples",
-        samples.length,
-        {
-          what: sampleKnown ? say2("deals.cap.what", { what: whatOf(samples, "sample") }) : ""
-        },
-        sampleN
-      ) : null;
+      const cap = samples.length > 0 ? plural2("deals.cap.samples", samples.length, {}, sampleN) : null;
       const newest = real.reduce(
         (a, x) => a === void 0 || x.opened.ms > a.opened.ms ? x : a,
         void 0
@@ -44802,14 +44785,13 @@ ${pad.repeat(depth)}`;
         el15("span", { class: "cvh-tile-n" }, value),
         note === null ? null : el15("span", { class: "cvh-tile-note" }, note)
       );
-      const sampleAllMet = samples.length > 0 && sampleKnown && countOf22(samples, "met") === samples.length;
       const dealTiles = el15(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
         tileOf(
-          "run",
-          say2("deals.tile.run"),
-          plural2("deals.tile.run.value", real.length, {}, realN),
+          "deals",
+          say2("deals.tile.deals"),
+          plural2("deals.tile.deals.value", real.length, {}, realN),
           newest ? timeEl(newest.opened) : null
         ),
         realKnown ? tileOf(
@@ -44825,21 +44807,8 @@ ${pad.repeat(depth)}`;
           say2("deals.tile.disputes.note", {
             n: inputText("/disputes/decided", String(disputes.decided))
           })
-        ) : null,
-        samples.length > 0 ? tileOf(
-          "sample",
-          say2("deals.tile.sample"),
-          sampleN,
-          say2(
-            sampleAllMet ? "deals.tile.sample.note.met" : "deals.tile.sample.note"
-          )
         ) : null
       );
-      const flag = samples.length > 0 ? el15(
-        "aside",
-        { class: "cvh-callout", "data-history": "samples-note" },
-        plural2("deals.flag", samples.length, {}, sampleN)
-      ) : null;
       const resultLine = (x) => x.result === void 0 ? inputText(`${x.at}/outcome`, x.outcome) : say2(`deals.result.${x.result}`);
       const mainLine = (x) => x.result === "ruled_not_met" && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
       const tierOf = (x) => {
@@ -44870,7 +44839,8 @@ ${pad.repeat(depth)}`;
           class: "cvh-deal",
           "data-history": "row",
           "data-row": "",
-          ...x.result !== void 0 ? { "data-result": x.result } : {}
+          ...x.result !== void 0 ? { "data-result": x.result } : {},
+          ...x.sample ? { "data-sample": "" } : {}
         },
         el15(
           "p",
@@ -44879,7 +44849,17 @@ ${pad.repeat(depth)}`;
           " \xB7 ",
           timeEl(x.opened),
           ...x.money !== void 0 ? [" \xB7 ", inputText(`${x.at}/money`, x.money)] : [],
-          ...x.band !== void 0 ? [" \xB7 ", tierOf(x)] : []
+          ...x.band !== void 0 ? [" \xB7 ", tierOf(x)] : [],
+          ...x.sample ? [
+            " \xB7 ",
+            el15(
+              "span",
+              { class: "cvh-sample-tag" },
+              say2("deals.sample.tag")
+            ),
+            // Keeps "not counted" a word of its own where a reader of the text joins the next line to it.
+            " "
+          ] : []
         ),
         el15("p", { class: "cvh-deal-what" }, mainLine(x)),
         // Drawn only when the record it cites is one of this book's own records.
@@ -44908,52 +44888,7 @@ ${pad.repeat(depth)}`;
         ...real.filter((x) => x.result === "ruled_not_met"),
         ...real.filter((x) => x.result === "ruled_for_holder")
       ];
-      const otherRows = real.filter((x) => !isRuled(x));
-      const sampleRow = samples.length > 0 ? el15(
-        "li",
-        {
-          class: "cvh-deal cvh-deal-samples",
-          "data-history": "samples",
-          "data-sample": ""
-        },
-        el15(
-          "details",
-          null,
-          el15(
-            "summary",
-            null,
-            el15(
-              "span",
-              { class: "cvh-deal-meta" },
-              plural2("deals.samples.title", samples.length, {}, sampleN)
-            ),
-            el15(
-              "span",
-              { class: "cvh-deal-what" },
-              say2(
-                sampleAllMet ? "deals.samples.line.met" : "deals.samples.line"
-              )
-            )
-          ),
-          el15(
-            "ul",
-            { class: "cvh-sample-list" },
-            ...samples.map(
-              (x) => el15(
-                "li",
-                null,
-                inputText(`${x.at}/asked`, x.asked),
-                " \xB7 ",
-                resultLine(x),
-                " \xB7 ",
-                timeEl(x.opened),
-                ...x.result !== void 0 ? [" \xB7 ", inputText(`${x.at}/outcome`, x.outcome)] : [],
-                ...x.last.ms !== x.opened.ms ? [" \xB7 ", say2("row.last", { at: minuteV(x.last) })] : []
-              )
-            )
-          )
-        )
-      ) : null;
+      const otherRows = rows.filter((x) => x.sample || !isRuled(x));
       const mood = !realKnown || real.length === 0 ? "" : ruledN > 0 ? "not_as_agreed" : real.some((x) => x.result === "open" || x.result === "not_met") ? "waiting" : real.some((x) => x.result === "not_evaluable") ? "" : "done";
       dealsLayout = [
         el15(
@@ -45004,7 +44939,6 @@ ${pad.repeat(depth)}`;
             say2("deals.why")
           ),
           dealTiles,
-          flag,
           badges
         ),
         shareHref !== void 0 ? el15(
@@ -45029,8 +44963,7 @@ ${pad.repeat(depth)}`;
             "ol",
             { class: "cvh-rows cvh-deals", "data-history": "rows" },
             ...ruledRows.map(dealRow),
-            ...otherRows.map(dealRow),
-            sampleRow
+            ...otherRows.map(dealRow)
           )
         )
       ];
@@ -45180,20 +45113,18 @@ ${pad.repeat(depth)}`;
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
 .cvh-outcome{background:#fff;border:1px solid var(--cvh-line);border-radius:14px;padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}
-.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}.cvh-outcome .cvh-callout{background:#fdf3e2;border-color:#e8c27a;color:#6f4700}.cvh-outcome .cvh-callout p{margin:0}
+.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
 .cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
-.cvh-deal-samples summary{cursor:pointer;display:grid;gap:2px;list-style:none}.cvh-deal-samples summary::-webkit-details-marker{display:none}.cvh-sample-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--cvh-slate)}
+.cvh-sample-tag{border:1px solid var(--cvh-line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--cvh-slate)}
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
-.cvh-outcome .cvh-tile[data-tile=sample]{border-style:solid;grid-column:auto;grid-auto-flow:row;justify-content:normal;align-items:stretch;gap:2px}
 .cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:12px;background:#0066cc;color:#fff;font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:#d97a1e}
-.cvh-deal-samples summary{position:relative;padding-right:22px}.cvh-deal-samples summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate);transition:transform .15s}.cvh-deal-samples details[open] summary::after{transform:rotate(90deg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
 .cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-outcome .cvh-callout{background:#3a2f1a;color:#f2d8a7}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
@@ -45230,7 +45161,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "2726d7c763d754065c4d0b8bc1ddf275924681e241de0a10fa6c0ac9c196c9e6"
+        "833e36e410d52c6d84bd2a7c28e411ff90af2d22fa483e492571ac08c78f4cf3"
       ]
     }
   });
