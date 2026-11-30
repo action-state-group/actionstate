@@ -25,6 +25,7 @@ import {
   sha256Hex,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
+import type { CounterpartyHalfFinding } from "./counterparty-half.js";
 import {
   counterpartyKey,
   listsParties,
@@ -491,6 +492,7 @@ export function withVerifierReport(
   countersigned?: readonly CountersignedStamp[],
   countersignedCopy?: CountersignedCopyStamp,
   dealOffer?: unknown,
+  counterpartyHalfPage?: CounterpartyHalfFinding,
 ): VerifiedBundleContext {
   if (reading.profile === DEAL_V0) return withDealV0Report(context, reading);
   const extensions = [
@@ -501,9 +503,21 @@ export function withVerifierReport(
       report: "standalone",
       integrityCovered: true,
       // The other party's half, as capsulectl reported it (x-deal-v1-counterparty-half).
-      ...(reading.counterpartyHalf === undefined
+      // `page` is this page's own check of the half the copy carries
+      // (counterparty-half.ts), present only when the page ran it.
+      ...(reading.counterpartyHalf === undefined &&
+      counterpartyHalfPage === undefined
         ? {}
-        : { counterparty_half: { status: reading.counterpartyHalf } }),
+        : {
+            counterparty_half: {
+              ...(reading.counterpartyHalf === undefined
+                ? {}
+                : { status: reading.counterpartyHalf }),
+              ...(counterpartyHalfPage === undefined
+                ? {}
+                : { page: counterpartyHalfPage }),
+            },
+          }),
       // The holder's own book's witness time, as capsulectl reported it; the
       // receipt module reads only its status, witness and at.
       ...(reading.witnessed === undefined

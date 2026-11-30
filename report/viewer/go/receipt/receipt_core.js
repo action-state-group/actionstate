@@ -410,6 +410,14 @@
     return entry !== undefined && typeof entry.status === "string" ? entry.status : null;
   }
 
+  // The page's own check of the half the copy carries (counterparty-half.ts), beside capsulectl's status: "pass" or "fail",
+  // else null (the page did not run it). Only a status this page produced is read, never one capsulectl wrote.
+  function counterpartyHalfPage(verification) {
+    var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
+    var page = entry !== undefined ? map(entry.counterparty_half).page : null;
+    return page === "pass" || page === "fail" ? page : null;
+  }
+
   function counterpartyHalf(verification) {
     var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
     var half = entry !== undefined ? map(entry.counterparty_half) : {};
@@ -489,9 +497,10 @@
     };
     // The v1 deal module only: capsulectl's status for the other party's half
     // carried in the copy (x-deal-v1-counterparty-half), from its x-deal-v1
-    // entry, else null. The page never checks the half itself.
+    // entry, else null; the page's own check of the half is counterpartyHalfPage (#701).
     if (extension === EXTENSION_V1) {
       out.counterparty_half = counterpartyHalf(v);
+      out.counterparty_half_page = counterpartyHalfPage(v);
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2083,6 +2092,8 @@
       witnessed: v.assurance.witnesses,
       countersignatures: v.assurance.countersignatures,
       counterparty_half: or(str(v.assurance.counterparty_half), null),
+      // This page's own check of that half (counterpartyHalfPage), null where the page did not run it.
+      counterparty_half_page: v.assurance.counterparty_half_page === "pass" || v.assurance.counterparty_half_page === "fail" ? v.assurance.counterparty_half_page : null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
       book_witnessed: keep ? v.assurance.book_witnessed || null : null,
       verification: v.verification,
@@ -3957,7 +3968,8 @@
     // Only a half capsulectl reported as verified is said; any other status,
     // or none, draws no line (a failed half fails the x-deal-v1 entry, which
     // refuses the copy before it is drawn).
-    if (model.counterparty_half === "verified") parts.push(this.p(w("counterparty_half.verified"), { "data-rung": "counterparty-half" }));
+    if (model.counterparty_half_page === "fail") parts.push(this.p(w("counterparty_half.failed.here"), { class: "cv-tone--caution", "data-rung": "counterparty-half" }));
+    else if (model.counterparty_half === "verified") parts.push(this.p(w(model.counterparty_half_page === "pass" ? "counterparty_half.verified.here" : "counterparty_half.verified"), { "data-rung": "counterparty-half" }));
     if (model.countersign_reported) parts = parts.concat(this.countersignReported(model.countersign_reported));
     else parts.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
     if (model.after_yes) parts.push(this.p(this.afterYes(model, model.after_yes), { "data-rung": "after-yes", "data-after-yes": model.after_yes.state }));
@@ -5345,9 +5357,19 @@
   // (assurance.counterparty_half). It covers their agreement only; null means no such check was carried.
   P.bothSides = function (model) {
     var half = model.counterparty_half;
+    if (model.counterparty_half_page === "fail") return { state: "failed" };
     if (half === "verified") return { state: "filled" };
     if (half === "failed") return { state: "failed" };
     return { state: model.checks === null ? "not_checked" : "open" };
+  };
+  // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
+  // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
+  // (a page failure is never softened to reported); no answer is "not_checked".
+  P.halfState = function (model) {
+    var half = model.counterparty_half;
+    if (model.counterparty_half_page === "fail" || half === "failed") return "failed";
+    if (half === "verified") return model.counterparty_half_page === "pass" ? "passed" : "reported";
+    return "not_checked";
   };
   // COUNTERSIGNED (#382 item 14): filled only for a countersignature from a resolved signer that this page
   // verified, over this very bundle or over the countersigned copy the page carries (#456; AAC's
@@ -5626,7 +5648,7 @@
     // The other half is a step only where the copy carries that record among its steps; otherwise its checks stand alone.
     if (halves.length < 2) halves = [];
     halves.sort(function (a, b) { return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1); });
-    var state = model.counterparty_half === "verified" ? "reported" : model.counterparty_half === "failed" ? "failed" : null;
+    var state = this.halfState(model) === "not_checked" ? null : this.halfState(model);
     var lines = halves.map(function (h) {
       return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
     });
@@ -5972,8 +5994,7 @@
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    var half = model.counterparty_half;
-    out.push({ key: "counterparty_half", by: "capsulectl", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: half === "verified" ? "reported" : half === "failed" ? "failed" : "not_checked", text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
     // a passed answer, and the row says so in the pack's own sentence (u650), as the stamp's words do.

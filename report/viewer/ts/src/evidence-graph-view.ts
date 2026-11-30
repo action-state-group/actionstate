@@ -3,6 +3,7 @@ import {
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
+import { checkCounterpartyHalf } from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
   type CountersignedCopyInput,
@@ -4418,6 +4419,10 @@ async function renderVerifiedContext(
     reading?.kind === "pass" && options.countersignedCopy !== undefined
       ? await checkCountersignedCopy(context, options.countersignedCopy)
       : null;
+  // The other side's half the copy carries, checked by the page itself (#701)
+  // only for a copy capsulectl passed.
+  const counterpartyHalfPage =
+    reading?.kind === "pass" ? await checkCounterpartyHalf(context) : null;
   const moduleContext =
     reading?.kind === "pass"
       ? withVerifierReport(
@@ -4427,6 +4432,7 @@ async function renderVerifiedContext(
           countersignedStamps(stamps),
           countersignedCopy ?? undefined,
           options.dealOffer,
+          counterpartyHalfPage ?? undefined,
         )
       : context;
   const verdictLine =

@@ -38,6 +38,8 @@
     "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.",
     "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.",
     "counterparty_half.verified": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.",
+    "counterparty_half.verified.here": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it.",
+    "counterparty_half.failed.here": "The other party's signed agreement in this copy did not check out on this page. Its signature, the keys each side names, or the deal, offer and terms it seals do not agree with this copy's own agreement.",
     "countersign.some": "Countersignatures, as the verifier reported them: {statuses}.",
     "section.authorized": "What you asked",
     "section.authorized.report": "What the owner asked",

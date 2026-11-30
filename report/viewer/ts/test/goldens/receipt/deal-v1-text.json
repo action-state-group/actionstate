@@ -93,7 +93,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -112,7 +112,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -307,41 +307,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -793,11 +793,11 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
+    "text": "✓ 7 passed "
    },
    {
     "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 2 reported, not checked here"
+    "text": "◐ 1 reported, not checked here"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -816,19 +816,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -2131,7 +2131,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -2404,7 +2404,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -2423,7 +2423,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2606,41 +2606,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -3056,11 +3056,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -3079,19 +3075,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -4320,7 +4316,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -4561,7 +4557,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -4580,7 +4576,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4763,41 +4759,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -5213,11 +5209,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -5236,19 +5228,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -6477,7 +6469,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -16683,7 +16675,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -16702,7 +16694,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -16875,41 +16867,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -16954,11 +16946,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -16977,19 +16965,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -18054,7 +18042,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -18165,7 +18153,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -18184,7 +18172,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18345,41 +18333,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -18416,11 +18404,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -18439,19 +18423,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -19454,7 +19438,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -19565,7 +19549,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -19584,7 +19568,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -19745,41 +19729,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -19816,11 +19800,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -19839,19 +19819,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -20854,7 +20834,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -20985,7 +20965,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -21004,7 +20984,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21177,41 +21157,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -21264,11 +21244,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -21287,19 +21263,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -22364,7 +22340,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -22475,7 +22451,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -22494,7 +22470,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -22655,41 +22631,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -22726,11 +22702,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -22749,19 +22721,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -23764,7 +23736,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -23875,7 +23847,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -23894,7 +23866,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24055,41 +24027,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -24126,11 +24098,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -24149,19 +24117,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -25164,7 +25132,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -25283,7 +25251,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -25302,7 +25270,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -25475,41 +25443,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -25554,11 +25522,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -25577,19 +25541,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -26654,7 +26618,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -26765,7 +26729,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -26784,7 +26748,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26945,41 +26909,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -27016,11 +26980,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -27039,19 +26999,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -28054,7 +28014,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -28165,7 +28125,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -28184,7 +28144,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28345,41 +28305,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -28416,11 +28376,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -28439,19 +28395,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -29454,7 +29410,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -29565,7 +29521,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -29584,7 +29540,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -29757,41 +29713,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -29905,11 +29861,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -29928,19 +29880,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -31049,7 +31001,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -31187,7 +31139,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -31206,7 +31158,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31367,41 +31319,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -31503,11 +31455,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -31526,19 +31474,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -32585,7 +32533,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -32715,7 +32663,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -32734,7 +32682,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -32895,41 +32843,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -33031,11 +32979,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -33054,19 +32998,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -34113,7 +34057,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -34282,7 +34226,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -34301,7 +34245,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -34504,41 +34448,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -34783,11 +34727,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -34806,19 +34746,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -35979,7 +35919,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -36190,7 +36130,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -36209,7 +36149,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36392,41 +36332,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -36647,11 +36587,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -36670,19 +36606,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -37816,7 +37752,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -38011,7 +37947,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -38030,7 +37966,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -38213,41 +38149,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -38468,11 +38404,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -38491,19 +38423,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -39637,7 +39569,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -48875,7 +48807,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -48894,7 +48826,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49097,41 +49029,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -49376,11 +49308,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -49399,19 +49327,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -50564,7 +50492,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -50775,7 +50703,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -50794,7 +50722,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50977,41 +50905,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -51232,11 +51160,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -51255,19 +51179,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -52393,7 +52317,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -52588,7 +52512,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -52607,7 +52531,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -52790,41 +52714,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -53045,11 +52969,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -53068,19 +52988,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -54206,7 +54126,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -54417,7 +54337,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -54436,7 +54356,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -54639,41 +54559,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -54918,11 +54838,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -54941,19 +54857,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -56106,7 +56022,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -56317,7 +56233,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -56336,7 +56252,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -56519,41 +56435,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -56774,11 +56690,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -56797,19 +56709,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -57935,7 +57847,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -58130,7 +58042,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -58149,7 +58061,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -58332,41 +58244,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -58587,11 +58499,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -58610,19 +58518,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -59748,7 +59656,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -59959,7 +59867,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -59978,7 +59886,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -60181,41 +60089,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -60460,11 +60368,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -60483,19 +60387,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -61648,7 +61552,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -61859,7 +61763,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -61878,7 +61782,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -62061,41 +61965,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -62316,11 +62220,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -62339,19 +62239,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -63477,7 +63377,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -63672,7 +63572,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -63691,7 +63591,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -63874,41 +63774,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -64129,11 +64029,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -64152,19 +64048,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -65290,7 +65186,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -65485,7 +65381,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -65504,7 +65400,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -65699,41 +65595,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -66016,11 +65912,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -66039,19 +65931,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -67212,7 +67104,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -67411,7 +67303,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -67430,7 +67322,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -67613,41 +67505,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -67910,11 +67802,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -67933,19 +67821,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -69044,7 +68932,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -69227,7 +69115,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -69246,7 +69134,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -69429,41 +69317,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -69726,11 +69614,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -69749,19 +69633,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -70860,7 +70744,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -71055,7 +70939,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -71074,7 +70958,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -71269,41 +71153,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -71586,11 +71470,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -71609,19 +71489,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -72782,7 +72662,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -72981,7 +72861,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -73000,7 +72880,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -73183,41 +73063,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -73480,11 +73360,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -73503,19 +73379,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -74614,7 +74490,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -74797,7 +74673,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -74816,7 +74692,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74999,41 +74875,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -75296,11 +75172,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -75319,19 +75191,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -76430,7 +76302,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -76645,7 +76517,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -76664,7 +76536,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -76867,41 +76739,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -77150,11 +77022,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -77173,19 +77041,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -78338,7 +78206,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -78549,7 +78417,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -78568,7 +78436,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -78751,41 +78619,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -79006,11 +78874,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -79029,19 +78893,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -80167,7 +80031,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -80362,7 +80226,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -80381,7 +80245,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -80564,41 +80428,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -80819,11 +80683,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -80842,19 +80702,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -81980,7 +81840,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -97778,7 +97638,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -97797,7 +97657,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97974,41 +97834,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -98053,11 +97913,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -98076,19 +97932,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -99161,7 +99017,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -99276,7 +99132,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -99295,7 +99151,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99460,41 +99316,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -99531,11 +99387,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -99554,19 +99406,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -100577,7 +100429,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",
@@ -100692,7 +100544,7 @@
    },
    {
     "at": ".cv-rcpt-circle__disc",
-    "text": "◐"
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-circle__label",
@@ -100711,7 +100563,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -100876,41 +100728,41 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Same offer and same terms"
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
-    "at": ".cv-rcpt-halfcheck data-check-state=reported",
+    "at": ".cv-rcpt-halfcheck data-check-state=passed",
     "text": "Each names the other's key"
    },
    {
@@ -100947,11 +100799,7 @@
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
@@ -100970,19 +100818,19 @@
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
      "aria-hidden": "true"
     }
    },
    {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
+    "text": "✓ passed"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -101993,7 +101841,7 @@
    },
    {
     "at": "data-rung=counterparty-half",
-    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it."
+    "text": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it."
    },
    {
     "at": "data-rung=countersign",

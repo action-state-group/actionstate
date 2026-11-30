@@ -401,7 +401,7 @@ describe("the steps say what the records say", () => {
 });
 
 describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
-  it("a test this page ran itself and the verifier passed is ✓, the rest are reported, and 0 failed is grey", async () => {
+  it("a test this page ran itself and the verifier passed is ✓ (the other side's half too, #701), the rest are reported, and 0 failed is grey", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const state = (key: string) =>
       root
@@ -414,7 +414,9 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     // matching rows are ✓ too, and the banner carries no number the list does not show.
     expect(state("checkpoint")).toBe("passed");
     expect(state("producer_signatures")).toBe("passed");
-    expect(state("counterparty_half")).toBe("reported");
+    // The copy carries the other side's signed agreement and the page checked it itself (counterparty-half.ts).
+    expect(state("counterparty_half")).toBe("passed");
+    expect(state("witnesses")).toBe("reported");
     expect(root.querySelector("[data-verify-summary]")?.textContent ?? "").toBe(
       "",
     );
