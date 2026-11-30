@@ -29,7 +29,7 @@ import feeds  # noqa: E402
 import wire  # noqa: E402
 from cast import SELLERS  # noqa: E402
 
-HTTP_PORT = int(os.environ.get("ARD_STAGE_PORT", "47481"))  # the stand-in registry's POST /search, and the rules page
+HTTP_PORT = int(os.environ.get("ARD_STAGE_PORT", "47481"))  # ard.DEFAULT_STAGE_PORT (tests/test_hosted_buyer.py keeps them equal)  # the stand-in registry's POST /search, and the rules page
 #: Each seller's own origin (its /.well-known/ard.json and commitment), a port of its own.
 SELLER_PORTS = {"alder": HTTP_PORT + 10, "kestrel": HTTP_PORT + 11}
 #: Each seller's MCP endpoint (:mod:`seller_mcp`), a port of its own beside the origin's; DNS-AID records name it.
@@ -78,7 +78,9 @@ class Stage:
         self.endpoints = []
         self.discovery = None
         try:
-            if wire.transport() == "mcp":
+            import dnsaid
+            # on the hosted path the sellers run elsewhere: no local seller endpoint is started (nor its port taken)
+            if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
                 from seller_mcp import SellerEndpoint
                 for n in SELLERS:
                     e = SellerEndpoint(self.home, n, MCP_PORTS[n],
@@ -145,7 +147,9 @@ def stage_up() -> bool:
     try:
         with urllib.request.urlopen(req, timeout=5) as r:  # the demo's own localhost stage
             if "query.text" in json.loads(r.read()).get("error", ""):
-                if wire.transport() == "mcp":  # a stage from before the sellers had MCP endpoints is not this one
+                import dnsaid
+                # a stage from before the sellers had MCP endpoints is not this one (on the hosted path no seller endpoint is started)
+                if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
                     for port in MCP_PORTS.values():
                         try:
                             socket.create_connection(("127.0.0.1", port), timeout=0.5).close()

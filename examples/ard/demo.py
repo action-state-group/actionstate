@@ -284,7 +284,12 @@ def cmd_run(args) -> int:
         return 2
     if args.hosted:
         os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
-    s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted)
+    try:
+        s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted)
+    except (RuntimeError, OSError) as exc:  # a port the stage needs is taken (another demo on this Mac), not a bug to read a traceback for
+        print(f"The demo's local stage could not start ({exc}). Another demo may be using its ports on this Mac: close it "
+              "(or run `demo.py reset`), then run this again.")
+        return 2
     try:
         s.discover()
         s.pause("Enter: read each seller's History card and assess both")

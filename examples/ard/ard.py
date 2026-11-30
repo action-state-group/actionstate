@@ -97,6 +97,10 @@ NOT_NAMED = "the seller's signed terms are not the ones its listing names"
 NOT_VERIFIED = "the seller's signature on its terms does not check out"
 COMMITMENT_UNREADABLE = "the seller's listing or its signed terms could not be read"
 CATALOG_DIFFERS = "the listing's offer is not the one the catalog lists for this seller"
+#: A hosted seller's listing links its catalog entry at the DEFAULT stage's origin: the listing was signed once and cannot know a guest's
+#: ``ARD_STAGE_PORT``. The buyer reads that entry from its OWN stage whichever of the two origins a listing names (:func:`_catalog_check`).
+DEFAULT_STAGE_PORT = 47481
+DEFAULT_CATALOG_ORIGIN = f"http://127.0.0.1:{DEFAULT_STAGE_PORT}"
 CATALOG_UNREADABLE = "the catalog could not be read"
 CATALOG_UNLINKED = "the listing links no catalog entry for this seller"
 OFF_SITE = "the listing names its signed terms at an address that is not the seller's own site"
@@ -117,6 +121,11 @@ def _catalog_check(item: dict, offer: dict, catalog: str) -> bool:
         _refuse(item, CATALOG_UNLINKED)
         return False
     want = f"{catalog}/catalog/{item['id']}/"
+    # a hosted seller's listing was signed with the default stage's origin (it cannot know a guest's ARD_STAGE_PORT): that form is
+    # read from this buyer's own stage; any other address is still refused, and nothing is ever fetched from an address a listing names
+    default = f"{DEFAULT_CATALOG_ORIGIN}/catalog/{item['id']}/"
+    if isinstance(link, str) and link.startswith(default) and not link.startswith(want):
+        link = want + link[len(default):]
     if not (isinstance(link, str) and link.startswith(want)):
         _refuse(item, CATALOG_UNLINKED, f"the listing links {link!r}, not this seller's entry under {want}")
         return False
