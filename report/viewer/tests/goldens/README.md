@@ -13,7 +13,7 @@ UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_
 
 ## The x-deal-v1 receipt
 
-`js-tests/receipt_deal_v1_surface.test.js` draws four x-deal-v1 receipt pages with the deal module (`go/receipt/receipt_deal.js`), from the copies in [`../testdata/deal-v1/`](../testdata/deal-v1/README.md) and the capsulectl verify answer the test states for each copy (`envOf` and `GOLDEN_PAGES` in the test; not a capsulectl run). Each page is checked in as HTML, and each PNG is a screenshot of that same page.
+`js-tests/receipt_deal_v1_surface.test.js` draws these x-deal-v1 receipt pages with the deal module (`go/receipt/receipt_deal.js`), from the copies in [`../testdata/deal-v1/`](../testdata/deal-v1/README.md) and the capsulectl verify answer the test states for each copy (`envOf` and `GOLDEN_PAGES` in the test; not a capsulectl run). Each page is checked in as HTML, and each PNG is a screenshot of that same page.
 
 | Page | Images | What it is |
 |---|---|---|
@@ -21,6 +21,8 @@ UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_
 | `receipt-deal-v1-shared.html` | `receipt-deal-v1-shared-{390,1280}.png` | The same seller copy as shared with the other side (`--share counterparty`): no "your", no time on its steps, no holder's witness time. |
 | `receipt-deal-v1-item.html` | `receipt-deal-v1-item-{390,1280}.png` | The buyer's own keep copy with the buyer's sealed offer (`offer/keep-copy.bundle.json`, `offer/offer.json`): an "Order receipt" with the item, quantity and total in the Item tile, nothing due yet and no payment record. |
 | `receipt-deal-v1-buyer-paid.html` | `receipt-deal-v1-buyer-paid-{390,1280}.png` | A buyer's own keep copy of a deal paid in full and settled, with the buyer's sealed offer (`buyer-paid/keep-copy.bundle.json`, `buyer-paid/keep-copy.offer.json`): an "Order receipt" naming what was bought (item, quantity, total in the Item tile), the amount paid (the Paid tile, "45.00 USD, recorded as settled") and the other side (the party line says the seller is not named in this copy until a sealed record names them). |
+| `receipt-deal-v1-seller-named.html` | `receipt-deal-v1-seller-named-{390,1280}.png` | A buyer's own keep copy that names the seller from its sealed opening (`seller-named/keep-copy.bundle.json`, with the offer of `offer/`; synthetic, see its README): "Seller: Alder Goods (alder.example), as you recorded them" and the 200 conference badges both on the first screen. |
+| `receipt-deal-v1-seller-named-long.html` | `receipt-deal-v1-seller-named-long-{390,1280}.png` | The same with the longest name and domain the test holds the line to. The test measures the seller line in Chromium at each width: its whole text, inside the page's width, ending inside the 900 px first screen, on the first screen however the machine's font wraps it. |
 
 Since #556 step 2 each page is the R1 template (docs/design/receipt-presentation.md): the same layout in every mode, its own words and withheld fields; a shared copy and the adjudicator's copy say their times in UTC. The HTML pages are what a reader outside these tests opens to see a current deal receipt. Each is self-contained: its styles are inlined, and it carries no script and loads nothing over the network, so it opens from `file://`. It holds only the surface (L0) with every toggle closed: the "For checkers" and "Technical details" layers are not on it, and since it has no script, its "Download proof file" buttons do nothing. Judge the page's words and layout, not those buttons.
 

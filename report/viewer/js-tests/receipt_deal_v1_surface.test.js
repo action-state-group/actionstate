@@ -750,6 +750,21 @@ const GOLDEN_PAGES = [
     bundle: () => JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8")),
     assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.offer.json"), "utf8")) },
   },
+  // The buyer's keep copy that names the seller (tests/testdata/deal-v1/seller-named, #461): the agreement cites the
+  // opening intent, book.opening carries the name and domain openings, so the party line says who the seller is. The
+  // second is the longest name and domain the line is held to (SELLER_NAMED_LONG).
+  {
+    name: "seller-named",
+    bundle: () => JSON.parse(readFileSync(join(DATA, "seller-named", "keep-copy.bundle.json"), "utf8")),
+    assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "offer", "offer.json"), "utf8")) },
+    seller: { name: "Alder Goods", domain: "alder.example" },
+  },
+  {
+    name: "seller-named-long",
+    bundle: () => JSON.parse(readFileSync(join(DATA, "seller-named", "keep-copy-long.bundle.json"), "utf8")),
+    assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "offer", "offer.json"), "utf8")) },
+    seller: { name: "Alder Goods Cooperative Marketplace and Distribution Ltd", domain: "shop.alder-goods-cooperative-marketplace.example.com" },
+  },
   // The same copy with the witness time stamp capsulectl could not verify (#557; the answer is stated, as the own page's
   // is: a standalone keep copy carries no witness receipt for capsulectl to fail). The one failed copy that reaches the
   // receipt: the page refuses a copy whose checks or agreement fail, and the other three failure goldens are that refusal.
@@ -832,6 +847,24 @@ describe("the paid buyer's own receipt (#512)", () => {
   });
 });
 
+// #461: the seller-named fixtures are a buyer's keep copy whose opening the page checks; their facts are checked
+// first, so a regenerated golden cannot accept a copy that names no one.
+describe("the seller-named keep copies (#461)", () => {
+  for (const name of ["seller-named", "seller-named-long"]) {
+    const page = GOLDEN_PAGES.find((p) => p.name === name);
+    it(`${name}: the page names the seller from the checked opening, name and domain, above the fold`, async () => {
+      const b = page.bundle();
+      const book = b.extensions["x-deal-v1"].book;
+      expect(book.opening.seller.name.text).toBe(page.seller.name);
+      expect(book.opening.seller.domain.text).toBe(page.seller.domain);
+      const { host, model } = await draw(b, { assurance: page.assurance, depth: "L0" });
+      expect(model.seller.name.value).toBe(page.seller.name);
+      expect(q(host.L0, '[data-surface="party"]').textContent).toBe(`Seller: ${page.seller.name} (${page.seller.domain}), as you recorded them`);
+      expect(q(host.L0, '[data-tile="item"] .cv-rcpt-card__value').textContent).toBe("200 conference badges, delivered by Friday");
+    });
+  }
+});
+
 // #461 in a real browser: on the first screen (900px high, as headlessChrome.js opens every page) the
 // surface says capsulectl at most once outside "Check it yourself", at a phone's width and a desktop's.
 describe.skipIf(!chromePath)("#461 above the fold, in headless Chromium, with its goldens", () => {
@@ -865,6 +898,36 @@ describe.skipIf(!chromePath)("#461 above the fold, in headless Chromium, with it
           return out;
         })()`);
         expect(said.length).toBeLessThanOrEqual(1);
+        if (page.seller) {
+          // #461, Steven's bar: the seller is named above the fold. The whole line is on the first screen (900px high),
+          // inside the page's width, and its wrapping is measured: the line count is recorded in the failure message.
+          const line = await tab.evaluate(`(() => {
+            const el = document.querySelector('[data-surface="party"]');
+            const r = el.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const tops = new Set([...range.getClientRects()].map((c) => Math.round(c.top)));
+            const item = document.querySelector('[data-tile="item"]').getBoundingClientRect();
+            return { text: el.textContent, visible: el.checkVisibility({ visibilityProperty: true, opacityProperty: true }), top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, lines: tops.size, itemVisible: document.querySelector('[data-tile="item"]').checkVisibility({ visibilityProperty: true, opacityProperty: true }), itemTop: item.top, itemBottom: item.bottom, itemHeight: item.height, vw: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };
+          })()`);
+          expect(line.text).toBe(`Seller: ${page.seller.name} (${page.seller.domain}), as you recorded them`);
+          // Not vacuous: the line is laid out (a hidden or empty one fails), and so is the item tile beside it (Steven's bar
+          // names the 200 badges as well as the seller).
+          expect(line.visible).toBe(true);
+          expect(line.height).toBeGreaterThan(0);
+          expect(line.lines).toBeGreaterThanOrEqual(1);
+          expect(line.itemVisible).toBe(true);
+          expect(line.itemHeight).toBeGreaterThan(0);
+          expect(line.itemTop).toBeGreaterThanOrEqual(0);
+          expect(line.itemBottom, "the item tile ends inside the first screen at " + width + "px").toBeLessThanOrEqual(900);
+          expect(line.top).toBeGreaterThanOrEqual(0);
+          expect(line.bottom, "the party line ends inside the first screen at " + width + "px (" + line.lines + " lines)").toBeLessThanOrEqual(900);
+          expect(line.left).toBeGreaterThanOrEqual(0);
+          expect(line.right).toBeLessThanOrEqual(line.vw);
+          expect(line.scrollWidth).toBeLessThanOrEqual(line.vw);
+          // How many lines it wraps to depends on the machine's font (3 on a Mac, 4 on the CI runner at 390px), so the count is
+          // not a bar; it is in the failure message of the first-screen check above.
+        }
         const shot = await tab.screenshot();
         const path = join(GOLDENS, `receipt-deal-v1-${page.name}-${width}.png`);
         if (UPDATE) writeFileSync(path, shot);
