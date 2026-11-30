@@ -333,7 +333,7 @@ The testbed (evidencebook-skills#382) brings up every role of the deal, each on 
 
    This variant needs a person once: the one-time set-up step that chooses the model opens Goose Desktop ("Set up, once" step 8; the set-up script skips it when it is done). After that, `up` starts no Goose Desktop, opens no window and asks nothing about Goose. It was run by hand with Claude Code ACP only.
 
-   **Expect:** the terminal says the sample history was made and prints "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)" and "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); Ctrl-C twice ends a session"; no window opens. To use an agent, attach to the session, go to its window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window. The testbed runs its own tmux server, so a plain `tmux attach` will not find it; the server is named `ard-testbed` for the default testbed folder, and with another `ARD_TESTBED` you use the attach line `up` prints. "Before each run" steps 4 to 6 (tiling, Trust and Execute, the Extensions icon) do not apply. Wait two minutes after the sample history, then follow "The run" in each agent's window. With Claude Code ACP, Goose's command line draws no dialog forms: Maya's agent prints each dialog's words with the exact reply, and you type it as your next message (for example "To answer Set limit, type exactly: Set limit"), as "The run" says for a Claude Code window.
+   **Expect:** the terminal says the sample history was made and prints "the screens are in tmux: tmux -L ard-testbed attach -t ard-testbed (Ctrl-b n for the next one)" and "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); Ctrl-C twice ends a session"; no window opens, and no page opens in a browser by itself (only Goose Desktop windows, or windows started with `ARD_OPEN_PAGES=1`, open pages; here Maya's agent writes each page and prints its path, and you open it, "The run" step 13). To use an agent, attach to the session, go to its window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window. The testbed runs its own tmux server, so a plain `tmux attach` will not find it; the server is named `ard-testbed` for the default testbed folder, and with another `ARD_TESTBED` you use the attach line `up` prints. "Before each run" steps 4 to 6 (tiling, Trust and Execute, the Extensions icon) do not apply. Wait two minutes after the sample history, then follow "The run" in each agent's window. With Claude Code ACP, Goose's command line draws no dialog forms: Maya's agent prints each dialog's words with the exact reply, and you type it as your next message (for example "To answer Set limit, type exactly: Set limit"), as "The run" says for a Claude Code window.
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -496,19 +496,19 @@ This list is the simulated rail: no money moves. For the real rail, use "Real ra
 
 ## The run
 
-Type in Maya's window unless a step names another; each step takes 30 to 60 s. Cmd+` moves between windows.
+Every step names the window you type it in; each step takes 30 to 60 s. In Goose Desktop, Cmd+` moves between the windows; with `--agents cli` the windows are tmux windows (Ctrl-b n moves to the next; Ctrl-b w lists them, and you pick one with the arrow keys and Return, since the session holds eight windows: four screens and four agents).
 
 **The dialogs.** Each dialog (Set limit, Pay or Buy anyway, Dispute, Received) appears inside that party's own Goose window, under its chat: the dialog's words, then "Your answer", preset to the safe choice (Cancel, or Don't buy), and a Submit button. To answer, choose the answer under "Your answer" and click Submit; Submit with nothing changed sends the safe choice. In the tiled windows the form may sit partly under the window's top bar: scroll the chat until you see both "Your answer" and Submit. Answer within 5 minutes: Goose ends a form nobody submitted after 5 minutes and fails the step's call (in the hand run of #433 the call answered "request timeout after PT300S"); the step then does nothing (the safe choice), and Maya's agent says the request timed out; after a payment dialog it says "The approval timed out, so nothing was paid." and offers to order again, as after Don't buy. Ask for the step again to see the dialog again. Only an answer submitted in the window counts. The window's agent cannot see or answer a dialog: none of its tools gives an answer, and the answer goes from the window straight to the party's own records.
 
 **With Claude Code ACP, a typed reply instead.** Goose cannot show the form to a Claude Code window, so Maya's agent shows the dialog's words in the chat, word for word, with the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"), and stops. Type that reply as your next message to say yes; anything else you type, or no reply within 10 minutes, is the safe choice (Cancel, or Don't buy). The demo reads your reply from Goose's own record of the chat, which only typing in the window writes, never from the agent, and seals it with your answer ("Answered by a typed reply in the chat: …"). After your reply Maya's agent calls `ard_confirm`, which carries on the step. So in the steps below, for Maya's dialogs, "choose X and click Submit" means typing X with Claude Code ACP.
 
-1. Say the opening line (simulated rail; on the real rail say the payments are real and small).
+1. In Maya's window, say the opening line (simulated rail; on the real rail say the payments are real and small).
 
    ```
    This is sample history, and the payment is simulated: no money moves.
    ```
 
-2. Paste the ask.
+2. In Maya's window, paste the ask.
 
    ```
    I am Maya. I need 200 conference badges by Friday, under 3,000 msat (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
@@ -523,7 +523,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-   Type, then answer the dialog (a form waits 5 minutes, a typed reply 10):
+   In Maya's window, type, then answer the dialog (a form waits 5 minutes, a typed reply 10):
 
    ```
    Yes.
@@ -538,7 +538,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-3. Type.
+3. In Maya's window, type.
 
    ```
    Show me each seller's History card.
@@ -553,7 +553,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-4. Type.
+4. In Maya's window, type.
 
    ```
    Assess both sellers.
@@ -568,7 +568,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-5. Type.
+5. In Maya's window, type.
 
    ```
    Pick Kestrel Print, the cheaper one.
@@ -583,7 +583,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-6. Type, then wait for the dialog in Maya's window (a form waits 5 minutes, a typed reply 10). Only your answer releases the payment.
+6. In Maya's window, type, then wait for the dialog there (a form waits 5 minutes, a typed reply 10). Only your answer releases the payment.
 
    ```
    Yes, pay it.
@@ -604,7 +604,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-7. Type, then answer the dialog (a form waits 5 minutes, a typed reply 10).
+7. In Maya's window, type, then answer the dialog (a form waits 5 minutes, a typed reply 10).
 
    ```
    Only 150 arrived. Dispute the delivery.
@@ -658,7 +658,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
    </details>
 
-10. Type:
+10. In the adjudicator's window, type:
 
     ```
     Show the ruling.
@@ -673,14 +673,14 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
     </details>
 
-11. After a few seconds, type `Check whether each party entered the ruling in its own records.`
+11. In the adjudicator's window (the same one as steps 9 and 10), after a few seconds type `Check whether each party entered the ruling in its own records.` Do not ask in Maya's window: there it can only say it cannot confirm Kestrel Print's side ("can't tell yet" or "I can't confirm Kestrel Print's side from here"), however long you wait.
 
-    **Expect:** the ruling was time-stamped by the witness, and Maya and Kestrel Print each entered it in their own records. If a line says "not time-stamped yet" or "has not sent their book back yet", wait a minute and ask again. Then go to Kestrel's window (Cmd+`), ask `What happened with the buyer since then?` again, and its list of events now ends with the ruling entered in its own records, with no refund because the deal was agreed as not refundable.
+    **Expect:** in the adjudicator's window, the ruling was time-stamped by the witness, and Maya and Kestrel Print each entered it in their own records. If a line says "not time-stamped yet" or "has not sent their book back yet", wait a minute and ask again. Then go to Kestrel's window (Cmd+`), ask `What happened with the buyer since then?` again, and its list of events now ends with the ruling entered in its own records, with no refund because the deal was agreed as not refundable.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
 
-    **Exact wording:** "deal …: the ruling was time-stamped by Action State's witness at …", then "Maya: entered it; the entry is time-stamped by Action State's witness" and the same for Kestrel Print. With a slow witness a line can say "not time-stamped yet" or "has not sent their book back yet": wait a minute and ask again, since each party sends its book and its stamp on its own. Cmd+` to Kestrel's window and ask `What happened with the buyer since then?` again: "the adjudicator's ruling on deal … entered in your records", then the ruling line, read from Kestrel's own records each time it is asked: "ruling on deal …: The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 badges delivered). Action State's witness time-stamped it at …. No refund: this deal was agreed as not refundable." Until the witness has stamped the ruling it says "Action State's witness has not time-stamped it yet." in place of the time; ask again a minute later.
+    **Exact wording:** in the adjudicator's window, "deal …: the ruling was time-stamped by Action State's witness at …", then "Maya: entered it; the entry is time-stamped by Action State's witness" and the same for Kestrel Print. With a slow witness a line can say "not time-stamped yet" or "has not sent their book back yet": wait a minute and ask again, since each party sends its book and its stamp on its own. Cmd+` to Kestrel's window and ask `What happened with the buyer since then?` again: "the adjudicator's ruling on deal … entered in your records", then the ruling line, read from Kestrel's own records each time it is asked: "ruling on deal …: The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 badges delivered). Action State's witness time-stamped it at …. No refund: this deal was agreed as not refundable." Until the witness has stamped the ruling it says "Action State's witness has not time-stamped it yet." in place of the time; ask again a minute later.
 
     </details>
 
@@ -697,16 +697,22 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
 13. Cmd+` back to Maya's window, type `Open your receipt as a page.`
 
-    **Expect:** a web page "Deal report" opens in your browser with the seal "Didn't go as agreed" and "Ruled: Delivery not met", and Maya says the adjudicator ruled for her on Kestrel Print's own signed statement, with no refund because the deal was agreed as not refundable. The page's Technical details can be skipped. If Maya says the page is not ready, ask again in a minute.
+    **What happens depends on the path.** In a Goose Desktop window the page opens in your browser (unless you opened the windows with `ARD_OPEN_PAGES=0`: then it is written, not opened, as below). With `--agents cli` it does not open a browser by default: Maya's agent says "Maya: its receipt page written (not opened): <path>". Open it yourself on the Mac: copy the path from Maya's window, and in a terminal that is not one of the agent windows run the command below with the path in quotes. Do not type it into an agent window.
+
+    ```
+    open '<path>'
+    ```
+
+    **Expect:** a web page "Deal report" (opened for you in Goose Desktop, by you with `open` on `--agents cli`) with the seal "Didn't go as agreed" and "Ruled: Delivery not met", and Maya says the adjudicator ruled for her on Kestrel Print's own signed statement, with no refund because the deal was agreed as not refundable. The page's Technical details can be skipped. If Maya says the page is not ready, ask again in a minute.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
 
-    **Exact wording:** a browser page "Deal report" for her deal with Kestrel Print, with the seal "Didn't go as agreed" and the top line "Ruled: Delivery not met": the adjudicator's ruling is final, so the receipt shows it. As capsulectl v0.1.3 draws it: "✓ Unchanged since it was sealed" and "10 of 10 checks passed · 5 top-level records" at the top, then "Time-stamped by Action State's witness at … (… UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.", "Order receipt", "Private: your copy" and "Download proof file"; "Ruled: Delivery not met", "1,000 msat", "200 conference badges, delivered by Friday", "Total: 1,000 msat" and "Remedy: none ordered"; "⚠️ Not as offered" beside "Didn't go as agreed"; the cards Payment ("1,000 msat", "Recorded as settled"), Seller's side ("Their signed agreement: checked") and Status, which reads "Agreement: started" even though the adjudicator has ruled (capsule-viewer#538 was fixed on main after v0.1.3 and is not in v0.1.3); the chip row "Sealed and checkpointed · Time-stamped … · Confirmed by them · Not as offered · Only your own signature"; under "Technical details" > "Content", "6 sealed steps in this copy" (Deal agreed, Recorded as done: delivered, You said: Delivery: not met; Payment as agreed: met, You disputed delivery, Final ruling on delivery: not met, against the seller, You recorded that the ruling on delivery reached you); and the stamps RECORDED "Checkpointed: the log's signed summary covers every step", TIME-STAMPED "Action State's witness · …" and COUNTERSIGNED "Not countersigned". Maya says the same: "The adjudicator ruled for you on Kestrel Print's own signed statement that the delivery was not met (150 of 200 badges delivered). No refund: this deal was agreed as not refundable. Your payment is still open to dispute, so this deal is too." (The page at step 15, Alder's deal, is still open to dispute, so it has no seal.) If it says the receipt page is not ready yet, ask again in a minute.
+    **Exact wording:** a browser page "Deal report" (on `--agents cli`: the file named in "written (not opened)", opened with `open`; windows opened with `ARD_OPEN_PAGES=1` open it themselves, evidencebook-skills#465) for her deal with Kestrel Print, with the seal "Didn't go as agreed" and the top line "Ruled: Delivery not met": the adjudicator's ruling is final, so the receipt shows it. As capsulectl v0.1.3 draws it: "✓ Unchanged since it was sealed" and "10 of 10 checks passed · 5 top-level records" at the top, then "Time-stamped by Action State's witness at … (… UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself.", "Order receipt", "Private: your copy" and "Download proof file"; "Ruled: Delivery not met", "1,000 msat", "200 conference badges, delivered by Friday", "Total: 1,000 msat" and "Remedy: none ordered"; "⚠️ Not as offered" beside "Didn't go as agreed"; the cards Payment ("1,000 msat", "Recorded as settled"), Seller's side ("Their signed agreement: checked") and Status, which reads "Agreement: started" even though the adjudicator has ruled (capsule-viewer#538 was fixed on main after v0.1.3 and is not in v0.1.3); the chip row "Sealed and checkpointed · Time-stamped … · Confirmed by them · Not as offered · Only your own signature"; under "Technical details" > "Content", "6 sealed steps in this copy" (Deal agreed, Recorded as done: delivered, You said: Delivery: not met; Payment as agreed: met, You disputed delivery, Final ruling on delivery: not met, against the seller, You recorded that the ruling on delivery reached you); and the stamps RECORDED "Checkpointed: the log's signed summary covers every step", TIME-STAMPED "Action State's witness · …" and COUNTERSIGNED "Not countersigned". Maya says the same: "The adjudicator ruled for you on Kestrel Print's own signed statement that the delivery was not met (150 of 200 badges delivered). No refund: this deal was agreed as not refundable. Your payment is still open to dispute, so this deal is too." (The page at step 15, Alder's deal, is still open to dispute, so it has no seal.) If it says the receipt page is not ready yet, ask again in a minute.
 
     </details>
 
-    Then type:
+    Then, back in Maya's window, type:
 
     ```
     Order 200 more badges. Show me each seller's History card again, then assess both.
@@ -721,7 +727,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
     </details>
 
-14. Type `Pick Alder Print Co.`, then `Yes, pay it.` and answer the dialog: the same held-order question as in step 6, for Alder Print Co. at 2,000 msat, with the same two reasons ("No earlier payment to this merchant from this profile", "The payment is not refundable") and capsulectl's card under it ("… 2,000 msat …"). With Kestrel's 1,000 msat, the total for the last 7 days is 3,000 msat, which is within her limit. Choose Buy anyway and click Submit.
+14. In Maya's window, type `Pick Alder Print Co.`, then `Yes, pay it.` and answer the dialog: the same held-order question as in step 6, for Alder Print Co. at 2,000 msat, with the same two reasons ("No earlier payment to this merchant from this profile", "The payment is not refundable") and capsulectl's card under it ("… 2,000 msat …"). With Kestrel's 1,000 msat, the total for the last 7 days is 3,000 msat, which is within her limit. Choose Buy anyway and click Submit.
 
     **Expect:** the simulated payment of 2,000 msat succeeded, Alder's own delivery record says 200 of 200 badges were shipped, and nothing is sent in Maya's name until she says she received them.
 
@@ -743,7 +749,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
     </details>
 
-15. Type `Show your History card, then your receipt.`
+15. In Maya's window, type `Show your History card, then your receipt.`
 
     **Expect:** Maya's card reads 2 deals, you fell short on none, 2 still open to dispute, with a line about her ruled Kestrel deal. Her receipt in the chat says Alder's deal is met so far and still open to dispute, signed by both sides, time-stamped by the witness, not countersigned yet, and paid on a simulated rail with no real money. If the card counts fewer deals, the witness has not stamped them yet: ask again in a minute.
 
@@ -756,16 +762,16 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
     Then type `Open your receipt as a page.`
 
-    **Expect:** a web page "Deal report" opens in your browser for the Alder deal: "Both sides say the same so far; still open to dispute", no seal yet because the deal is still open, 2,000 msat for 200 conference badges, and the checks at the top passed. The page's Technical details can be skipped. If it says "Not time-stamped yet", open it again a minute later.
+    **Expect:** a web page "Deal report" for the Alder deal (opened for you in Goose Desktop; with `--agents cli` Maya says it was "written (not opened)" and you open the path with `open`, as at step 13): "Both sides say the same so far; still open to dispute", no seal yet because the deal is still open, 2,000 msat for 200 conference badges, and the checks at the top passed. The page's Technical details can be skipped. If it says "Not time-stamped yet", wait a minute and type `Open your receipt as a page.` again in Maya's window (with `--agents cli`, then open the new path it prints; opening the old file again shows the same page).
 
     <details>
     <summary>Exact wording and details (optional)</summary>
 
-    **Exact wording:** a browser page "Deal report" in Steven's receipt design (capsule-viewer#442), as capsulectl v0.1.3 draws it: "✓ Unchanged since it was sealed" and "10 of 10 checks passed · 3 top-level records" at the top, and under it "Time-stamped by Action State's witness at … (… UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself." (the page names "the verifier", not capsulectl, in these lines; capsule-viewer#585 is open for how a host names its own command); "Order receipt", "Private: your copy" and "Download proof file"; the top line "Both sides say the same so far; still open to dispute", with no seal, then "2,000 msat", the item "200 conference badges, delivered by Friday" and "Total: 2,000 msat" (evidencebook#1094); the cards Payment ("2,000 msat", "Recorded as settled": each amount once, in the asset it was recorded in), Seller's side ("Their signed agreement: checked"), Status ("Both say the same so far") and "Dispute window ends …"; the chip row "Sealed and checkpointed · Time-stamped … · Confirmed by them · Not final yet · Only your own signature" (capsule-viewer#556 changes this chip to "Still open to dispute", the words of the top line and of Maya's History card.); "What this does not show". Under "Technical details" > "Content": "3 sealed steps in this copy" (Deal agreed, "The other side said: Delivery: met; Payment as agreed: met" and "You said: Delivery: met; Payment as agreed: met"), then "Payment steps" with "Payment recorded as settled: 2,000 msat"; then the stamps RECORDED "Checkpointed: the log's signed summary covers every step", TIME-STAMPED "Action State's witness · …" and COUNTERSIGNED "Not countersigned"; "Is this record intact?" answered "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself." and "Check it yourself" (`capsulectl deal verify --bundle …`, "Expect: VALID"); "Check it yourself" is the first thing under "For checkers: every sealed record", above the step table. Its terms section says "No payment record is among the records the terms' statuses rest on." and "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment." beside the Payment card's "Recorded as settled" (evidencebook-skills#507 is open for that conflict). Under "For checkers: every sealed record": a table of 4 steps (step 3, the other side's statement, has "4 · -" as its place in the log, and step 4 is Maya's own), the log, the proof fingerprint, "Producer version not recorded", "Where it stands Agreement: started · Terms: Both say the same so far (2 of 2)". Under "How this page was checked": "Records in this bundle: 3 records, by capsule id", where the step table above lists 4 rows (the other side's statement is carried too, listed under "Other records in this file" beside the deal's own). Under "What this copy carries": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it." and "No countersignature in this copy (a separate signature over the whole copy). …". With a slow witness the stamp reads "Not time-stamped yet" and the page opens with "This file carries no witness receipt, so this page could not check a time-stamp itself."; open it again a minute later. Its times are in this Mac's own zone, with UTC beside the due and window-end times.
+    **Exact wording:** a browser page "Deal report" in Steven's receipt design (capsule-viewer#442), as capsulectl v0.1.3 draws it: "✓ Unchanged since it was sealed" and "10 of 10 checks passed · 3 top-level records" at the top, and under it "Time-stamped by Action State's witness at … (… UTC), as the verifier reported on your own book. This file carries no witness receipt, so this page did not check it itself." (the page names "the verifier", not capsulectl, in these lines; capsule-viewer#585 is open for how a host names its own command); "Order receipt", "Private: your copy" and "Download proof file"; the top line "Both sides say the same so far; still open to dispute", with no seal, then "2,000 msat", the item "200 conference badges, delivered by Friday" and "Total: 2,000 msat" (evidencebook#1094); the cards Payment ("2,000 msat", "Recorded as settled": each amount once, in the asset it was recorded in), Seller's side ("Their signed agreement: checked"), Status ("Both say the same so far") and "Dispute window ends …"; the chip row "Sealed and checkpointed · Time-stamped … · Confirmed by them · Not final yet · Only your own signature" (capsule-viewer#556 changes this chip to "Still open to dispute", the words of the top line and of Maya's History card.); "What this does not show". Under "Technical details" > "Content": "3 sealed steps in this copy" (Deal agreed, "The other side said: Delivery: met; Payment as agreed: met" and "You said: Delivery: met; Payment as agreed: met"), then "Payment steps" with "Payment recorded as settled: 2,000 msat"; then the stamps RECORDED "Checkpointed: the log's signed summary covers every step", TIME-STAMPED "Action State's witness · …" and COUNTERSIGNED "Not countersigned"; "Is this record intact?" answered "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself." and "Check it yourself" (`capsulectl deal verify --bundle …`, "Expect: VALID"); "Check it yourself" is the first thing under "For checkers: every sealed record", above the step table. Its terms section says "No payment record is among the records the terms' statuses rest on." and "These terms rest only on what the sides say, not on a payment record, so this page does not show or check a payment." beside the Payment card's "Recorded as settled" (evidencebook-skills#507 is open for that conflict). Under "For checkers: every sealed record": a table of 4 steps (step 3, the other side's statement, has "4 · -" as its place in the log, and step 4 is Maya's own), the log, the proof fingerprint, "Producer version not recorded", "Where it stands Agreement: started · Terms: Both say the same so far (2 of 2)". Under "How this page was checked": "Records in this bundle: 3 records, by capsule id", where the step table above lists 4 rows (the other side's statement is carried too, listed under "Other records in this file" beside the deal's own). Under "What this copy carries": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it." and "No countersignature in this copy (a separate signature over the whole copy). …". With a slow witness the stamp reads "Not time-stamped yet" and the page opens with "This file carries no witness receipt, so this page could not check a time-stamp itself."; ask for the page again a minute later (on `--agents cli`, open the new path). Its times are in this Mac's own zone, with UTC beside the due and window-end times.
 
     </details>
 
-16. The countersign upgrade. Type `Get my deal with Alder countersigned.`
+16. The countersign upgrade. In Maya's window, type `Get my deal with Alder countersigned.`
 
     **Expect:** Maya says her deal with Alder Print Co. was countersigned by the demo's countersigner, which signed Maya's own records only (not Alder's), and that the countersigner is run by the operator, so it is not independent of the parties. If it says the countersigner is not running, start it with the command in "Before each run" step 2 and ask again.
 
@@ -789,7 +795,7 @@ Type in Maya's window unless a step names another; each step takes 30 to 60 s. C
 
     Then type `Open your receipt as a page.`
 
-    **Expect:** the same web page as at step 15, now saying COUNTERSIGNED by the demo's countersigner (and that the countersigner is not listed as independent of the parties). Its Technical details can be skipped.
+    **Expect:** the same web page as at step 15 (opened for you in Goose Desktop; with `--agents cli` written, not opened: open the path with `open`, as at step 13), now saying COUNTERSIGNED by the demo's countersigner (and that the countersigner is not listed as independent of the parties). Its Technical details can be skipped.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
