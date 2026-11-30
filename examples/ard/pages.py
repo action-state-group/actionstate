@@ -290,7 +290,10 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
 
     ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it."""
-    p.stamp()
+    try:
+        p.wait_checkpoint(pt.STAMP_WAIT_S)
+    except pt.Refused as exc:  # drawn from its last checkpoint: the card says which deals still wait for a time-stamp
+        p.log(f"stamp for the card page: {exc!r}")
     bundle = p.card_bundle(shared=False)
     doc = json.loads(bundle.read_text())
     ext = doc["extensions"]["x-standard-history/v0"]

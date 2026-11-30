@@ -203,7 +203,7 @@ def test_the_buyers_card_shows_her_limit_even_when_the_witness_takes_no_stamp(mo
     logged = []
 
     class Buyer(Book):
-        def stamp(self):
+        def wait_checkpoint(self, seconds=0, say=None):
             raise pt.WitnessSlow("slow")
 
         def card_bundle(self, shared):
@@ -596,7 +596,7 @@ def test_the_buyers_own_card_beside_a_ruling_never_says_not_final_yet(monkeypatc
     class Buyer(Book):
         dir = tmp_path / "rin"  # her own folder, holding no seller's delivery record (flow.delivery_record: None)
 
-        def stamp(self):
+        def wait_checkpoint(self, seconds=0, say=None):
             pass
 
         def card_bundle(self, shared):

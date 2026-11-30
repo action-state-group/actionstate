@@ -1505,7 +1505,7 @@ def ard_show_card() -> None:
     p, name = _own()
     limit = limits.Limits() if ROLE in SELLERS else limits.sealed(p)
     try:
-        p.stamp()
+        p.wait_checkpoint(pt.STAMP_WAIT_S)  # the witness takes it before the card is read, so no one asks again
     except pt.Refused as exc:  # the card as of its last checkpoint still shows, and the time says which (#331)
         p.log(f"stamp for the card: {exc!r}")
     card, as_of, _ = flow.read_card(p.card_bundle(shared=True))

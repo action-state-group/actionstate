@@ -136,7 +136,7 @@ class OwnCard:
         self.tmp_path, self.out, self.entries = tmp_path, out, deals
         self.dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
-    def stamp(self):
+    def wait_checkpoint(self, seconds=0, say=None):
         pass
 
     def deals(self):

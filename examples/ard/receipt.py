@@ -26,7 +26,7 @@ STATUS = {
 ROWS = screens.ROW_WORDS
 
 #: How long the receipt page waits for the witness to take the checkpoint it stamps first.
-PAGE_WAIT_S = 30
+PAGE_WAIT_S = pt.STAMP_WAIT_S
 
 
 YOU = "you"
@@ -324,7 +324,7 @@ def witness_line(witnessed: dict | None, name: str) -> str:
         return (f"  No witness time: capsulectl verify could not check {pt.WITNESS_NAME}'s receipt for {whose(name)} own "
                 "book.")
     if "no witness receipt is held" in (witnessed or {}).get("reason", ""):
-        return f"  Not time-stamped yet: {pt.WITNESS_NAME} has not taken {whose(name)} latest stamp; ask again in a minute."
+        return f"  Not time-stamped yet: {pt.WITNESS_NAME} has not taken {whose(name)} latest stamp."
     # withheld for another reason (a receipt it could not check under the directory): no claim either way
     return f"  No witness time: capsulectl verify reported none it could check for {whose(name)} own book."
 

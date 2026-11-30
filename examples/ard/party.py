@@ -70,6 +70,10 @@ CADENCE = f"cadence:\n  interval: {CADENCE_INTERVAL}\n  jitter: 0s\n"
 #: How long one stamp takes the hosted witness to take, at most, when it is well (measured 3 to 6 s): a stamp is tried
 #: again only with this long left of its wait.
 STAMP_TRY_S = 6
+#: How long a step that shows the party's own records waits for the witness to take the stamp it just cut: the hosted
+#: witness under load took 13 to 46 s (evidencebook-skills#370), so a card or page is drawn from a stamp the witness took,
+#: not from the previous one, and nobody is told to ask again.
+STAMP_WAIT_S = 30
 CARD_DERIVATION = "standard_history/3"
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
