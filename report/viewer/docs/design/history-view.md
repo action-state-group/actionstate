@@ -178,7 +178,12 @@ caller passes is drawn as text, never parsed as HTML.
   `both_sides_signed` (optional; absent reads "Not checked here"), `witness` and
   `second_signature`. A mesh exchange is a row like a Muse deal; the node's
   payer is the buyer and its provider the seller. The caller orders the rows;
-  the view does not sort.
+  the view does not sort. On the owner's own page a row may also carry two
+  optional members (capsule-viewer#681; refused on a node page or a copy made
+  to send): `sample: true` (the operator made this deal before this run; it is
+  not counted) and `result`, one of `met`, `not_met`, `ruled_not_met`, `open`,
+  `ruled_for_holder`, `not_evaluable`, the deal's state from this holder's side only (`ruled_for_holder`: an adjudicator ruled for the holder; the row says "Ruled for you", the deal is not counted "against you", and the seal does not frown). They are the
+  one source of the owner page's headline, tiles and order (section 13).
 - `rows_shared` (node pages, optional, default `true`): `false` says the node
   did not show this reader its exchanges. A node gives anyone who asks nothing
   about any exchange, so a public summary has no rows by design and says "No
@@ -701,3 +706,50 @@ contract and goldens for loop's 0.17.0 copy and the ARD demo's 0.27.2 copy.
 the not-counted tallies and a reader witness-list editor. Whether capsulectl's
 page (receipt-view-model.md PR 10) drops them or the anatomy grows first is
 Steven's call through Sherlock2 before PR 10 merges.
+
+## 13. The owner's deals page (capsule-viewer#681, Steven's History v5 mock)
+
+An owner page (`reader: owner`, not a node) whose rows say what happened, that
+is, at least one row carries `sample` or `result`, draws the v5 layout; rows
+that carry neither draw the plain list above, unchanged.
+
+Order: header `History · <name>` with the private-copy tag; the as-of bar; one
+outcome card (the seal, the headline, the line about sample deals, the tiles,
+the sample callout, the three badges); "Your deals"; "How you can trust this
+history"; the closing line; the zone line.
+
+- **Headline and tiles** count the real rows (`sample` absent) by `result`:
+  "1 deal this run: ruled against you", "3 deals this run: 1 ruled against you,
+  1 still open, 1 can't be judged from the record". The line under it counts the
+  sample rows: "Plus 10 sample deals the operator made, all met". A group says
+  an outcome only when every row in it names its `result`; otherwise the page
+  gives the count alone ("1 deal this run", "Plus 1 sample deal the operator
+  made"), never "all met". The seal frowns when any real row is `ruled_not_met`
+  or `not_met`. The mock's "Disputes open" tile and its seller-domain line have
+  no member behind them and are not drawn.
+- **Deals**: rows that are `ruled_not_met` first and marked red, then those that
+  are `ruled_for_holder` (amber, not green: the deal still did not go as
+  agreed), then the rest in the caller's order; every sample row folds into one row that opens to its
+  list. A row's own line is its `result` in the page's words (the row's
+  `outcome` stays beneath it as the caller's plain words). The page never says
+  "on both sides" or "Buyer's side": `result` is this side's row only.
+- **Badges** read the slots as before: `both_sides_signed` is the other party's
+  signature on the agreement; `second_signature` is a real countersigner
+  (`by`, `at`), and where none signed the badge reads "○ not checked here",
+  never a count of rows. A check the builder ran is "◐ reported, not checked
+  here", never a tick.
+- **Coverage**: the layout draws no per-row stamps, so a slot that covers only
+  part of a deal's steps ("Witnessed through step 2 of 4") or failed is said
+  row by row above the checklist; the badge still counts it whole. A row's last
+  step is drawn when it differs from its opening. A `picked` selection keeps its
+  own page (the two members are refused there).
+- **Checklist**: "How you can trust this history" lists each check as a title
+  with a small grey line (state, how many rows, what it does not prove), folds
+  the sealed records into one row, names no tool, and counts each check once (the
+  badge rows stand for the checks they read) as "✓ N of this page's checks
+  passed · ○ N not checked here · N failed"; a reported check counts under not
+  checked here.
+- **Times** are in the reader's own zone, named, wherever the page runs a
+  script, in the sentences too (D1, #556; Sherlock2, #681); the no-script page
+  says UTC and says so in its last line.
+

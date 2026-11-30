@@ -274,6 +274,73 @@ describe.skipIf(executablePath === undefined)(
           await context.close();
         });
 
+    // #681: the owner's v5 page, as the ARD demo sends Kestrel's rows.
+    for (const width of [360, 393, 1280])
+      it(`the owner's deals page fits ${width} CSS px, with no word broken in two`, async () => {
+        const url = write(
+          `owner-deals-${width}.html`,
+          scriptedPage(iife, cases["owner-deals-run"]),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+          timezoneId: "America/Los_Angeles",
+          locale: "en-US",
+        });
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.goto(url);
+        await page.waitForSelector('[data-history="rows"]');
+        const wide = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(wide).toBeLessThanOrEqual(0);
+        // no element reaches past the right edge of the viewport
+        const past = await page.evaluate(
+          (w) =>
+            [...document.querySelectorAll("#history *")]
+              .filter((e) => e.getBoundingClientRect().right > w + 1)
+              .map((e) => e.className || e.tagName),
+          width,
+        );
+        expect(past).toEqual([]);
+        // every time is the reader's own zone, named; none is bare or UTC
+        const text = (await page.textContent("#history")) ?? "";
+        expect(text).not.toContain("UTC");
+        expect(text).toContain("PST");
+        expect(errors).toEqual([]);
+        await context.close();
+      });
+
+    it("the plain list's stamp names break only at spaces (no 'Countersign ed')", async () => {
+      const url = write(
+        "plain-stamps.html",
+        scriptedPage(iife, cases["card-yours"]),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="footer"]');
+      const broken = await page.evaluate(() =>
+        [...document.querySelectorAll(".cvh-stamp-name")]
+          .filter((e) => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            // one line per word: a word split in two lines would add a rect for a single word
+            const words = (e.textContent ?? "").trim().split(/\s+/u).length;
+            const lines = new Set(
+              [...r.getClientRects()].map((x) => Math.round(x.top)),
+            ).size;
+            return lines > words;
+          })
+          .map((e) => e.textContent),
+      );
+      expect(broken).toEqual([]);
+      await context.close();
+    });
+
     it("Download card saves the object's exact bytes under its file name", async () => {
       const input = cases["card-theirs"] as Json;
       const url = write("theirs.html", scriptedPage(iife, input));

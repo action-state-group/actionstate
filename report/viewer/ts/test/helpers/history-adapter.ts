@@ -143,7 +143,7 @@ export function deriveHistory(
       if (d === undefined) return null;
       const utc = `${dayText(d)}, ${clock(d)}`;
       // A scripted page puts a time in the reader's zone (localTimes): the same instant, written there.
-      if (el?.closest("time[data-time]")) {
+      if (el?.closest("time[data-time], data[data-time]")) {
         const local = new Intl.DateTimeFormat(undefined, {
           year: "numeric",
           month: "short",
@@ -260,6 +260,42 @@ export function deriveHistory(
       );
     }
     default: {
+      // The owner page's counts (#681), recomputed from `rows[].sample` and `rows[].result`.
+      const c = /^count:(real|sample):(\w+)$/u.exec(how);
+      if (c !== null) {
+        const rows = values[0];
+        if (!Array.isArray(rows)) return null;
+        const group = rows.filter(
+          (r) =>
+            (((r as { sample?: unknown } | null)?.sample as unknown) ===
+              true) ===
+            (c[1] === "sample"),
+        );
+        return String(
+          c[2] === "all"
+            ? group.length
+            : group.filter((r) => (r as { result?: unknown }).result === c[2])
+                .length,
+        );
+      }
+      // The checklist tally counts the trust rows drawn in each group of states.
+      const t = /^tally:(passed|unchecked|failed)$/u.exec(how);
+      if (t !== null) {
+        const states: Record<string, string[]> = {
+          passed: ["passed"],
+          unchecked: ["reported", "not-checked"],
+          failed: ["failed"],
+        };
+        const rows = el
+          ?.closest("section")
+          ?.querySelectorAll(".cvh-trust-rows > li");
+        if (rows === undefined) return null;
+        return String(
+          Array.from(rows).filter((r) =>
+            states[t[1]!]!.includes(r.getAttribute("data-state") ?? ""),
+          ).length,
+        );
+      }
       // How many rows have a slot that passed; the signed slot counts only where the page's own check passed.
       const m = /^slotpass:(\w+)$/u.exec(how);
       if (m === null) return undefined;

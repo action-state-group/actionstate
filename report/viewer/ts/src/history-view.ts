@@ -62,6 +62,10 @@ export interface DealRow {
   readonly both_sides_signed?: HistorySlot;
   readonly witness: HistorySlot;
   readonly second_signature: HistorySlot;
+  /** The operator made this deal before this run (#681); the owner's own page only. */
+  readonly sample?: boolean;
+  /** The deal's state from this holder's side only (#681); the owner's own page only. */
+  readonly result?: DealResult;
 }
 
 export interface HistorySharing {
@@ -766,7 +770,22 @@ interface ReadDeal {
   readonly signed: Slot;
   readonly witness: Slot;
   readonly second: Slot;
+  /** The operator made this deal before this run (#681); owner page only. */
+  readonly sample: boolean;
+  /** This holder's own side of the deal (#681); owner page only. The one source of the page's counts and order. */
+  readonly result: DealResult | undefined;
 }
+
+/** The state of a deal from the holder's own side, as the caller says it (#681). */
+const DEAL_RESULTS = [
+  "met",
+  "not_met",
+  "ruled_not_met",
+  "ruled_for_holder",
+  "open",
+  "not_evaluable",
+] as const;
+export type DealResult = (typeof DEAL_RESULTS)[number];
 
 /** A node's checkpoint chain, read (#657). */
 interface ReadChain {
@@ -794,7 +813,12 @@ function readChain(r: Reader, v: Json, path: string): ReadChain | undefined {
   };
 }
 
-function readRow(r: Reader, v: Json, path: string): ReadDeal | undefined {
+function readRow(
+  r: Reader,
+  v: Json,
+  path: string,
+  ownerPage: boolean,
+): ReadDeal | undefined {
   // The H2 checkpoint row is gone (#657): say so once, not once per member it lacks.
   if (isObj(v) && v["kind"] === "checkpoint") {
     r.refuse(
@@ -817,6 +841,8 @@ function readRow(r: Reader, v: Json, path: string): ReadDeal | undefined {
       "both_sides_signed",
       "witness",
       "second_signature",
+      "sample",
+      "result",
     ],
     [
       "kind",
@@ -832,8 +858,22 @@ function readRow(r: Reader, v: Json, path: string): ReadDeal | undefined {
   if (!o) return undefined;
   if (o["kind"] !== "deal")
     r.refuse(`${path}.kind`, "must be the page's kind, deal");
+  // #681: what the owner's page says about this run and this holder's side. A node page or a copy made to send has no
+  // such members; they are refused there, not ignored.
+  for (const m of ["sample", "result"])
+    if (m in o && !ownerPage)
+      r.refuse(
+        `${path}.${m}`,
+        "is only for the owner's own page, not a picked selection",
+      );
   return {
     kind: "deal",
+    sample:
+      "sample" in o ? r.bool(o["sample"], `${path}.sample`) === true : false,
+    result:
+      "result" in o
+        ? r.oneOf(o["result"], `${path}.result`, DEAL_RESULTS)
+        : undefined,
     at: pointerOf(path),
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
@@ -3637,7 +3677,12 @@ export function buildHistoryView(
     if (o["rows"].length > 10_000)
       r.refuse("input.rows", "has more than 10000 rows");
     o["rows"].forEach((row, i) => {
-      const read = readRow(r, row, `input.rows[${i}]`);
+      const read = readRow(
+        r,
+        row,
+        `input.rows[${i}]`,
+        reader === "owner" && !isNode && !picked,
+      );
       if (read) rows.push(read);
     });
     if (outcome !== "answered" && o["rows"].length > 0)
@@ -3931,6 +3976,21 @@ export function buildHistoryView(
     (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id),
   );
   const failed = failedCheck;
+  // The owner's own page draws the v5 layout (#681) when the builder says what happened in each deal: a row that
+  // names its result or is a sample. A page whose rows say neither draws the plain list, as before.
+  const dealsMode =
+    reader === "owner" &&
+    !isNode &&
+    !picked &&
+    !failed &&
+    outcome === "answered" &&
+    rows.some((x) => x.sample || x.result !== undefined);
+  // A time said inside a sentence: on the owner's layout the scripted page rewrites it into the reader's zone, named
+  // (D1), as it does the `<time>` elements; the static page keeps UTC.
+  const minuteV = (t: Instant): string =>
+    dealsMode && t.at !== undefined
+      ? markedDerived("minute", [t.at], minuteOf(t), stripMarks(minuteOf(t)))
+      : minuteOf(t);
   const allPass =
     (rows.length > 0 || chain !== undefined) &&
     checks
@@ -4039,6 +4099,14 @@ export function buildHistoryView(
     return out;
   };
 
+  // A time the scripted page rewrites into the reader's own zone, named (D1, #556); the static page says it in UTC.
+  const timeEl = (t: Instant): HistoryElement =>
+    el(
+      "time",
+      { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
+      minuteOf(t),
+    );
+
   // Header. A card titled with its holder's name (header.title.person) names
   // the holder in its callout too, from the same field (Sherlock2, F10).
   const personTitle =
@@ -4048,7 +4116,11 @@ export function buildHistoryView(
     title = say("header.title.node", {
       node: inputDerived("short12", ["/holder/node"], short(node ?? "")),
     });
-  else if (reader === "owner") title = say("header.title.owner");
+  else if (reader === "owner")
+    title =
+      dealsMode && name !== undefined
+        ? say("header.title.person", { name: nameV })
+        : say("header.title.owner");
   else
     title =
       audienceKind === "shared"
@@ -4088,7 +4160,7 @@ export function buildHistoryView(
     { class: "cvh-asof", "data-history": "as-of" },
     say("card.asof.owner"),
     " ",
-    minuteOf(built),
+    dealsMode ? timeEl(built) : minuteV(built),
     " · ",
     say("card.asof.newer"),
   );
@@ -4569,7 +4641,7 @@ export function buildHistoryView(
       el(
         "p",
         { class: "cvh-note" },
-        say("shares.as_of", { at: minuteOf(built) }),
+        say("shares.as_of", { at: minuteV(built) }),
       ),
     );
   }
@@ -4760,6 +4832,108 @@ export function buildHistoryView(
 
   // How you can trust this history: summary pills, one row per check, then the records (node key, anchors, record
   // ids), which V5 keeps out of everything above this section.
+  // The checklist counts each check once (#681): a badge row and the check it reads are one line. Where the input lists
+  // that check, the badge row carries the check's status (so the page lists every check it was given, in the input's
+  // order, and the badge and its row still read one state, V6) and the check's own row is left out. A check the builder
+  // ran ("reported") counts as not checked here.
+  const CHECK_OF_BADGE: Readonly<Record<string, string>> = {
+    signed: "both_sides_signed",
+    witnessed: "witness",
+    countersigned: "second_signature",
+  };
+  const BADGE_OF_CHECK = new Map(
+    Object.entries(CHECK_OF_BADGE).map(([b, c]) => [c, b]),
+  );
+  const trustShown = dealsMode
+    ? trustRows
+        .filter((r) => !(r.status !== undefined && BADGE_OF_CHECK.has(r.id)))
+        .map((r) => {
+          const check = CHECK_OF_BADGE[r.id];
+          const status =
+            r.status === undefined && check !== undefined
+              ? statusOf(check)
+              : undefined;
+          return status === undefined ? r : { ...r, status };
+        })
+        .sort((a, b) => {
+          const at = (r: (typeof trustRows)[number]): number =>
+            checks.findIndex((c) => c.id === (CHECK_OF_BADGE[r.id] ?? r.id));
+          return at(a) - at(b);
+        })
+    : trustRows;
+  const TALLY: readonly (readonly [string, readonly string[]])[] = [
+    ["passed", ["passed"]],
+    ["unchecked", ["reported", "not-checked"]],
+    ["failed", ["failed"]],
+  ];
+  const tally = dealsMode
+    ? el(
+        "ul",
+        { class: "cvh-pills cvh-tally", "data-history": "tally" },
+        ...TALLY.map(([group, states]) => {
+          const n = trustShown.filter((r) => states.includes(r.state)).length;
+          return el(
+            "li",
+            {
+              class: "cvh-pill",
+              "data-state": group,
+              ...(n === 0 ? { "data-zero": "" } : {}),
+            },
+            // A tick beside zero would contradict itself.
+            say(
+              group === "passed" && n === 0
+                ? "deals.trust.passed.zero"
+                : `deals.trust.${group}`,
+              { n: inputDerived(`tally:${group}`, [""], String(n)) },
+            ),
+          );
+        }),
+      )
+    : null;
+  const coverage = dealsMode
+    ? (() => {
+        const items: HistoryElement[] = [];
+        for (const x of rows)
+          for (const [name, s2] of [
+            ["stamp.signed", signedOf(x)],
+            ["stamp.witnessed", x.witness],
+            ["stamp.countersigned", x.second],
+          ] as const) {
+            const part =
+              s2.state === "passed" &&
+              s2.through !== undefined &&
+              s2.through.k < s2.through.n;
+            if (!part && s2.state !== "failed") continue;
+            items.push(
+              el(
+                "li",
+                { "data-coverage": s2.state },
+                inputText(`${x.at}/asked`, x.asked),
+                " · ",
+                timeEl(x.opened),
+                ": ",
+                say(name),
+                " ",
+                ...(part
+                  ? [
+                      say("slot.part", {
+                        k: slotThrough(s2, "k"),
+                        n: slotThrough(s2, "n"),
+                      }),
+                    ]
+                  : [say("slot.failed")]),
+              ),
+            );
+          }
+        return items.length === 0
+          ? null
+          : el(
+              "ul",
+              { class: "cvh-coverage", "data-history": "coverage" },
+              ...items,
+            );
+      })()
+    : null;
   const pills = (
     ["passed", "reported", "not-checked", "failed"] as const
   ).flatMap((st) => {
@@ -4783,6 +4957,44 @@ export function buildHistoryView(
       : []),
     ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`)),
   ];
+  // The owner layout's checklist line (#681, Sherlock2): a title, then a small grey line with the state and what it
+  // covers, as the mock draws it; the state's own mark leads the grey line, and only a passed check reads green.
+  const TRUST_FRACTION: Readonly<Record<string, typeof kSigned>> = {
+    signed: kSigned,
+    witnessed: kStamped,
+    countersigned: kCounter,
+  };
+  const dealsTrustLine = (r: (typeof trustRows)[number]): HistoryElement[] => {
+    const key = r.id === "deal_report" ? "deal_report" : r.id;
+    const words =
+      r.id === "signed" ||
+      r.id === "witnessed" ||
+      r.id === "countersigned" ||
+      r.id === "deal_report"
+        ? say(`deals.trust.title.${key}`)
+        : undefined;
+    if (words === undefined)
+      return [typeof r.text === "string" ? r.text : r.text.join("")].map((t) =>
+        el("span", { class: "cvh-trust-title" }, t),
+      );
+    const fraction = TRUST_FRACTION[r.id];
+    return [
+      el("span", { class: "cvh-trust-title" }, words),
+      el(
+        "span",
+        { class: "cvh-trust-sub" },
+        // No row carries a countersignature: there is nothing left to check, so the line says none.
+        r.id === "countersigned" &&
+          shown.every((x) => x.second.state === "none")
+          ? say("deals.trust.sub.none")
+          : say(`trust.state.${r.state}`),
+        ...(fraction !== undefined
+          ? [" · ", say("tile.fraction", fraction)]
+          : []),
+        ...(r.id === "signed" ? [" · ", say("deals.trust.sub.signed")] : []),
+      ),
+    ];
+  };
   const trust =
     trustRows.length === 0 && records.length === 0
       ? null
@@ -4803,11 +5015,20 @@ export function buildHistoryView(
                 say(isNode ? "seal.chain" : "seal.deals"),
               )
             : null,
-          pills.length > 0 ? el("ul", { class: "cvh-pills" }, ...pills) : null,
+          dealsMode
+            ? el("p", { class: "cvh-note" }, say("deals.trust.sub"))
+            : null,
+          dealsMode
+            ? tally
+            : pills.length > 0
+              ? el("ul", { class: "cvh-pills" }, ...pills)
+              : null,
+          // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
+          dealsMode ? coverage : null,
           el(
             "ul",
             { class: "cvh-trust-rows" },
-            ...trustRows.map((r) =>
+            ...trustShown.map((r) =>
               el(
                 "li",
                 {
@@ -4821,7 +5042,11 @@ export function buildHistoryView(
                   "data-state": r.state,
                   "data-by": r.by,
                 },
-                ...(typeof r.text === "string" ? [r.text] : r.text),
+                ...(dealsMode
+                  ? dealsTrustLine(r)
+                  : typeof r.text === "string"
+                    ? [r.text]
+                    : r.text),
               ),
             ),
           ),
@@ -4854,10 +5079,12 @@ export function buildHistoryView(
                   ? say("checked.where.page", {
                       by: inputText("/checked/by", checkedBy),
                     })
-                  : say("checked.where.builder", {
-                      at: minuteOf(built),
-                      by: inputText("/checked/by", checkedBy),
-                    }),
+                  : dealsMode
+                    ? say("deals.checked.builder", { at: minuteV(built) })
+                    : say("checked.where.builder", {
+                        at: minuteV(built),
+                        by: inputText("/checked/by", checkedBy),
+                      }),
               )
             : null,
           outcome === "refused" && refusedReason !== undefined
@@ -4878,7 +5105,34 @@ export function buildHistoryView(
                 }),
               )
             : null,
-          ...records,
+          ...(dealsMode && records.length > 0
+            ? [
+                el(
+                  "details",
+                  { class: "cvh-records", "data-history": "records" },
+                  el(
+                    "summary",
+                    null,
+                    el(
+                      "span",
+                      { class: "cvh-trust-title" },
+                      say("deals.records.title"),
+                    ),
+                    el(
+                      "span",
+                      { class: "cvh-trust-sub" },
+                      plural(
+                        "deals.records.sub",
+                        records.length,
+                        {},
+                        inputDerived("len", ["/rows"], String(records.length)),
+                      ),
+                    ),
+                  ),
+                  ...records,
+                ),
+              ]
+            : records),
         );
   // What the page proves and what it does not. The positive half is only said when the checks behind it ran (the
   // ones that unlock "Locked as it happened"); otherwise the line says the page could not check how the records were
@@ -4896,9 +5150,283 @@ export function buildHistoryView(
             `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : ".unchecked"}`,
           ),
           " ",
-          say("closing.at", { at: minuteOf(built) }),
+          say("closing.at", { at: minuteV(built) }),
         )
       : null;
+
+  // The owner's v5 layout (#681): a headline from this run's real results, the tiles, the sample callout and badges, then
+  // the deals (ruled ones first, the operator's sample deals folded into one row). Every count and order below is read
+  // from `rows[].result` and `rows[].sample`, never from the rows' words.
+  let dealsLayout: (HistoryElement | null)[] | undefined;
+  if (dealsMode) {
+    const real = rows.filter((x) => !x.sample);
+    const samples = rows.filter((x) => x.sample);
+    const kinds = DEAL_RESULTS;
+    const countOf2 = (list: readonly ReadDeal[], k: DealResult): number =>
+      list.filter((x) => x.result === k).length;
+    const known = (list: readonly ReadDeal[]): boolean =>
+      list.every((x) => x.result !== undefined);
+    const cnt = (scope: "real" | "sample", what: string, n: number): string =>
+      inputDerived(`count:${scope}:${what}`, ["/rows"], String(n));
+    // "ruled against you", "all met" or "2 met, 1 ruled against you": only said when every deal of the group names its result.
+    const whatOf = (list: readonly ReadDeal[], scope: "real" | "sample") => {
+      const present = kinds.filter((k) => countOf2(list, k) > 0);
+      if (present.length === 1) return say(`deals.all.${present[0]!}`);
+      return markedList(
+        present.map((k) =>
+          say(`deals.count.${k}`, { n: cnt(scope, k, countOf2(list, k)) }),
+        ),
+        ", ",
+      );
+    };
+    const realN = cnt("real", "all", real.length);
+    const sampleN = cnt("sample", "all", samples.length);
+    const realKnown = real.length > 0 && known(real);
+    const sampleKnown = samples.length > 0 && known(samples);
+    const ruledN = countOf2(real, "ruled_not_met");
+    const against = ruledN + countOf2(real, "not_met") > 0;
+    const headline =
+      real.length === 0
+        ? say("deals.head.none")
+        : realKnown
+          ? plural(
+              "deals.head",
+              real.length,
+              { what: whatOf(real, "real") },
+              realN,
+            )
+          : plural("deals.head.bare", real.length, {}, realN);
+    const cap =
+      samples.length > 0
+        ? plural(
+            "deals.cap.samples",
+            samples.length,
+            {
+              what: sampleKnown
+                ? say("deals.cap.what", { what: whatOf(samples, "sample") })
+                : "",
+            },
+            sampleN,
+          )
+        : null;
+    const newest = real.reduce<ReadDeal | undefined>(
+      (a, x) => (a === undefined || x.opened.ms > a.opened.ms ? x : a),
+      undefined,
+    );
+    const tileOf = (
+      k: string,
+      label: string,
+      value: string | HistoryElement,
+      note: string | HistoryElement | null,
+    ): HistoryElement =>
+      el(
+        "li",
+        { class: "cvh-tile", "data-tile": k },
+        el("span", { class: "cvh-tile-label" }, label),
+        el("span", { class: "cvh-tile-n" }, value),
+        note === null ? null : el("span", { class: "cvh-tile-note" }, note),
+      );
+    const sampleAllMet =
+      samples.length > 0 &&
+      sampleKnown &&
+      countOf2(samples, "met") === samples.length;
+    const dealTiles = el(
+      "ul",
+      { class: "cvh-tiles", "data-history": "tiles" },
+      tileOf(
+        "run",
+        say("deals.tile.run"),
+        plural("deals.tile.run.value", real.length, {}, realN),
+        newest ? timeEl(newest.opened) : null,
+      ),
+      realKnown
+        ? tileOf(
+            "ruled",
+            say("deals.tile.ruled"),
+            cnt("real", "ruled_not_met", ruledN),
+            ruledN > 0 ? say("deals.tile.ruled.note") : null,
+          )
+        : null,
+      samples.length > 0
+        ? tileOf(
+            "sample",
+            say("deals.tile.sample"),
+            sampleN,
+            say(
+              sampleAllMet
+                ? "deals.tile.sample.note.met"
+                : "deals.tile.sample.note",
+            ),
+          )
+        : null,
+    );
+    const flag =
+      samples.length > 0
+        ? el(
+            "aside",
+            { class: "cvh-callout", "data-history": "samples-note" },
+            plural("deals.flag", samples.length, {}, sampleN),
+          )
+        : null;
+    const resultLine = (x: ReadDeal): string =>
+      x.result === undefined
+        ? inputText(`${x.at}/outcome`, x.outcome)
+        : say(`deals.result.${x.result}`);
+    // A deal ruled against the holder is one red line, the caller's own words ("Delivery ruled not met"); every other
+    // deal says its result and keeps the caller's words beneath.
+    const mainLine = (x: ReadDeal): string =>
+      x.result === "ruled_not_met" && x.outcome !== ""
+        ? inputText(`${x.at}/outcome`, x.outcome)
+        : resultLine(x);
+    const dealRow = (x: ReadDeal): HistoryElement =>
+      el(
+        "li",
+        {
+          class: "cvh-deal",
+          "data-history": "row",
+          "data-row": "",
+          ...(x.result !== undefined ? { "data-result": x.result } : {}),
+        },
+        el(
+          "p",
+          { class: "cvh-deal-meta" },
+          inputText(`${x.at}/asked`, x.asked),
+          " · ",
+          timeEl(x.opened),
+          ...(x.money !== undefined
+            ? [" · ", inputText(`${x.at}/money`, x.money)]
+            : []),
+        ),
+        el("p", { class: "cvh-deal-what" }, mainLine(x)),
+        x.result !== undefined && x.result !== "ruled_not_met"
+          ? el(
+              "p",
+              { class: "cvh-deal-detail" },
+              inputText(`${x.at}/outcome`, x.outcome),
+            )
+          : null,
+        // The last step, when it is not the opening: said in the reader's zone like every time here.
+        x.last.ms !== x.opened.ms &&
+          x.result !== "ruled_not_met" &&
+          x.result !== "ruled_for_holder"
+          ? el(
+              "p",
+              { class: "cvh-deal-detail" },
+              say("row.last", { at: minuteV(x.last) }),
+            )
+          : null,
+      );
+    // Ruled deals first, the ones ruled against the holder before those ruled for them.
+    const isRuled = (x: ReadDeal): boolean =>
+      x.result === "ruled_not_met" || x.result === "ruled_for_holder";
+    const ruledRows = [
+      ...real.filter((x) => x.result === "ruled_not_met"),
+      ...real.filter((x) => x.result === "ruled_for_holder"),
+    ];
+    const otherRows = real.filter((x) => !isRuled(x));
+    const sampleRow =
+      samples.length > 0
+        ? el(
+            "li",
+            {
+              class: "cvh-deal cvh-deal-samples",
+              "data-history": "samples",
+              "data-sample": "",
+            },
+            el(
+              "details",
+              null,
+              el(
+                "summary",
+                null,
+                el(
+                  "span",
+                  { class: "cvh-deal-meta" },
+                  plural("deals.samples.title", samples.length, {}, sampleN),
+                ),
+                el(
+                  "span",
+                  { class: "cvh-deal-what" },
+                  say(
+                    sampleAllMet
+                      ? "deals.samples.line.met"
+                      : "deals.samples.line",
+                  ),
+                ),
+              ),
+              el(
+                "ul",
+                { class: "cvh-sample-list" },
+                ...samples.map((x) =>
+                  el(
+                    "li",
+                    null,
+                    inputText(`${x.at}/asked`, x.asked),
+                    " · ",
+                    resultLine(x),
+                    " · ",
+                    timeEl(x.opened),
+                    ...(x.result !== undefined
+                      ? [" · ", inputText(`${x.at}/outcome`, x.outcome)]
+                      : []),
+                    ...(x.last.ms !== x.opened.ms
+                      ? [" · ", say("row.last", { at: minuteV(x.last) })]
+                      : []),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null;
+    const mood = against ? "not_as_agreed" : "";
+    dealsLayout = [
+      el(
+        "section",
+        { class: "cvh-outcome", "data-history": "hero" },
+        el(
+          "div",
+          { class: "cvh-hero" },
+          mood !== "" ? sealSvg(mood) : null,
+          el(
+            "div",
+            { class: "cvh-hero-text" },
+            el(
+              "p",
+              {
+                class: "cvh-hero-line",
+                "data-headline": "",
+                "data-claims": "",
+                ...(against ? { "data-state": "against" } : {}),
+              },
+              headline,
+            ),
+            cap === null ? null : el("p", { class: "cvh-hero-note" }, cap),
+          ),
+        ),
+        el(
+          "p",
+          { class: "cvh-why", "data-history": "does-not-show" },
+          say("deals.why"),
+        ),
+        dealTiles,
+        flag,
+        badges,
+      ),
+      el(
+        "section",
+        { class: "cvh-rows-block" },
+        el("h2", null, say("deals.heading")),
+        el("p", { class: "cvh-note" }, say("deals.sub")),
+        el(
+          "ol",
+          { class: "cvh-rows cvh-deals", "data-history": "rows" },
+          ...ruledRows.map(dealRow),
+          ...otherRows.map(dealRow),
+          sampleRow,
+        ),
+      ),
+    ];
+  }
 
   const tree = el(
     "section",
@@ -4914,15 +5442,24 @@ export function buildHistoryView(
     el(
       "div",
       { class: "cvh-main cvh-wide" },
-      hero,
-      tiles,
-      callout,
-      badges,
-      rowList,
-      periodBlock,
-      shares,
+      ...(dealsLayout ?? [
+        hero,
+        tiles,
+        callout,
+        badges,
+        rowList,
+        periodBlock,
+        shares,
+      ]),
       trust,
       closing,
+      dealsMode
+        ? el(
+            "p",
+            { class: "cvh-note", "data-history": "times" },
+            say("card.footer.utc"),
+          )
+        : null,
     ),
   );
   return { ok: true, tree };
@@ -4968,10 +5505,25 @@ export function renderHistoryView(
  * A card page's times in the reader's own zone (the static page says them in
  * UTC), and its footer saying so. Pages without such times are unchanged.
  */
+/** An R6 time ("Nov 3, 2026, 18:07 UTC", the text a marked time carries) as an RFC 3339 instant, or "". */
+function utcText(text: string): string {
+  const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4}), (\d{2}):(\d{2}) UTC$/u.exec(
+    text,
+  );
+  const mo = m === null ? -1 : MONTHS.indexOf(m[1]!);
+  return m === null || mo < 0
+    ? ""
+    : new Date(
+        Date.UTC(Number(m[3]), mo, Number(m[2]), Number(m[4]), Number(m[5])),
+      ).toISOString();
+}
+
 function localTimes(container: Element, overlay: unknown): void {
   // D1 (#556): a copy made to send, the shareable card, prints UTC; only the owner's own copy is put in their zone.
   if (container.querySelector('[data-perspective="theirs"]') !== null) return;
-  const times = container.querySelectorAll("time[data-time]");
+  const times = container.querySelectorAll(
+    'time[data-time], data[data-derive="minute"][data-time]',
+  );
   if (times.length === 0) return;
   const view = container.ownerDocument.defaultView as
     | (Window & { Intl?: typeof Intl })
@@ -4986,7 +5538,10 @@ function localTimes(container: Element, overlay: unknown): void {
     timeZoneName: "short",
   });
   for (const t of times) {
-    const at = Date.parse(t.getAttribute("datetime") ?? "");
+    // A `<time>` carries its instant in `datetime`; a time inside a sentence is a marked value that carries it.
+    const at = Date.parse(
+      t.getAttribute("datetime") ?? utcText(t.getAttribute("data-time") ?? ""),
+    );
     if (Number.isNaN(at)) continue;
     // The time's words stay a marked value: the zone changes its text, not its source.
     (t.querySelector("data[data-src]") ?? t).textContent = fmt.format(
@@ -5027,7 +5582,7 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}
 .cvh-stamp[data-shape=partial] .cvh-stamp-disc,.cvh-stamp[data-shape=reported] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
 .cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
-.cvh-stamp-mark{font-size:20px;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;line-height:1.2;overflow-wrap:anywhere}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
+.cvh-stamp-mark{font-size:20px;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;font-size:12px;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
 .cvh-shared-stamp{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;box-sizing:border-box;border:3px solid var(--cvh-navy);border-radius:50%;color:var(--cvh-navy);transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
 .cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
@@ -5053,7 +5608,20 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
+.cvh-outcome{background:#fff;border:1px solid var(--cvh-line);border-radius:14px;padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}
+.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}.cvh-outcome .cvh-callout{background:#fdf3e2;border-color:#e8c27a;color:#6f4700}.cvh-outcome .cvh-callout p{margin:0}
+.cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
+.cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
+.cvh-deal-samples summary{cursor:pointer;display:grid;gap:2px;list-style:none}.cvh-deal-samples summary::-webkit-details-marker{display:none}.cvh-sample-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--cvh-slate)}
+.cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
+.cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
+.cvh-outcome .cvh-tile[data-tile=sample]{border-style:solid;grid-column:auto;grid-auto-flow:row;justify-content:normal;align-items:stretch;gap:2px}
+.cvh-deal[data-result=ruled_for_holder]{border-left-color:#d97a1e}
+.cvh-deal-samples summary{position:relative;padding-right:22px}.cvh-deal-samples summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate);transition:transform .15s}.cvh-deal-samples details[open] summary::after{transform:rotate(90deg)}
+.cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
+.cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-outcome .cvh-callout{background:#3a2f1a;color:#f2d8a7}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
