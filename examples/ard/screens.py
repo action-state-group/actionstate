@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The words the audience reads, in one place so the terminal and the Goose windows say the same thing.
+"""The words the person reads, in one place so the terminal and the Goose windows say the same thing.
 
 Wording rules (design §8, Sherlock2 11-17, and Sherlock2's what-check on #285): the screen says *assessment*, never
 *admission*; every amount is msat; a seller's history is shown, never scored, and never called lost, failed or
@@ -38,7 +38,7 @@ def operator_note(stamped: int, of: int) -> str:
     if of and stamped == of:
         return OPERATOR_NOTE_STAMPED
     return OPERATOR_NOTE_SOME_STAMPED if stamped else OPERATOR_NOTE
-ASSESSMENT_NOTE = ("the agent's assessment of each seller; the presenter's pick decides who is paid, "
+ASSESSMENT_NOTE = ("the agent's assessment of each seller; your pick decides who is paid, "
                    "and nothing is paid above a seller's limit")
 #: Said wherever a seller's card is shown as signed or time-stamped: its first deals are the seed's sample history, so a
 #: witnessed count never reads as real trade (the twin's plan review, checked by the coordinator, 2026-11-25).

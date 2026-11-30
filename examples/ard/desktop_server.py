@@ -13,14 +13,14 @@ starting ``REFUSED:`` and changes nothing.
     ard_show_history  ->  each seller's History card, fetched and checked
     ard_assess        ->  the assessment of each seller under her pack
     ard_pick          ->  the pick (a seller outside its limit ends here: no deal opens, nothing is paid)
-    ard_pay           ->  the deal and the payment; the one tool that moves money (the presenter approves in a dialog)
+    ard_pay           ->  the deal and the payment; the one tool that moves money (Maya approves in a dialog)
     ard_dispute       ->  her dispute of a deal's delivery, sent to the seller and to the deal's adjudicator
     ard_confirm_received -> her statement that she received what she paid for, only after her yes in a dialog
 ``alder`` / ``kestrel``   a seller, its own profile and keys; its agent answers on its own:
     ard_seller_activity  ->  what its agent did: the deal, the delivery, a dispute, a ruling, its card now
 ``adjudicator``   the demo's adjudicator (its own capsulectl-deal profile, run by the demo operator):
     ard_case          ->  the cases sent to it: what the adjudicator ruled and why, and what each side's books show
-                          (it rules on its own, with no person: evidencebook-skills#416)
+                          (it rules without a person: evidencebook-skills#416)
     ard_ruling        ->  what the adjudicator ruled and why, under the line that it is not independent (#446)
     ard_case_activity ->  whether each party entered the ruling in its own book
 Every party's window also has ard_show_card, ard_open_card_page, ard_show_receipt and ard_open_receipt_page: its own
@@ -114,7 +114,7 @@ def dialog_text(text: str) -> str:
 #: How a dialog ended other than yes (#239 finding 11: a dialog nobody answered is never called a decline).
 NO, NO_ANSWER, NOT_SHOWN = "no", "no_answer", "not_shown"
 #: What the person is told when the dialog did not end in yes (Sherlock2's words for no answer, #239 finding 11).
-NOT_YES = {NO: "the presenter declined it",
+NOT_YES = {NO: "Maya chose Cancel",
            NO_ANSWER: "no answer in time",
            NOT_SHOWN: "the dialog could not be shown"}
 
@@ -1063,7 +1063,7 @@ def declined_next(name: str, reasons: list[str] | None = None) -> str:
 
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
 _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this window first and this call "
-        "blocks, for up to 5 minutes, until the presenter answers it (Pay or Cancel; Buy anyway or Don't buy when the "
+        "blocks, for up to 5 minutes, until Maya answers it (Pay or Cancel; Buy anyway or Don't buy when the "
         "Everyday Rules hold the order; with Claude Code ACP it returns the question to show instead): do not retry or "
         "call it again while it waits. You cannot answer the dialog. If the step hands you a question to show, show it "
         "word for word, end your turn, and call ard_confirm after the person replies. Only after that yes does it send "
@@ -1407,7 +1407,7 @@ def ard_case() -> None:
     """Show the disputes sent to this adjudicator: what the adjudicator ruled and why, or why it has not; who answered
     its request for their books (each side's agent answers on its own, with its own book and the copy it holds of the
     other side's); and what the books show (the seller's own signed delivery record, each side's statement on the row).
-    The adjudicator rules on its own, with no person; this tool decides nothing and records nothing. Its output is the
+    The adjudicator rules without a person; this tool decides nothing and records nothing. Its output is the
     whole answer: the person reads it as printed."""
     a = _adjudicator()
     cases = _settle(a, a.gather(30))
