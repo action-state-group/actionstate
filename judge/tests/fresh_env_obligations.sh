@@ -23,9 +23,31 @@ CASES=${CASES:-4}
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 SPEC=$REPO/demo/eu-ai-act-obligations/compiled.json
 
-work=$(mktemp -d)
+work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
+# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
+# Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
+# KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
+exec 3>&2
+cleanup_work() {
+  local rc=$?
+  trap - EXIT INT TERM HUP
+  if [[ "${KEEP_WORK:-}" == 1 ]]; then
+    printf 'KEEP_WORK=1: kept %s\n' "$work" >&3 || true
+  else
+    chmod -R u+w "$work" 2>/dev/null || true # the Go module cache is read-only
+    rm -rf "$work" || printf 'cleanup: could not remove %s\n' "$work" >&3 || true
+  fi
+  exit "$rc"
+}
+trap cleanup_work EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+# END work-dir cleanup
 log=${1:-$work/fresh-env-obligations.log}
-exec > >(tee "$log") 2>&1
+# tee ignores INT and TERM so a signal to the process group does not close the pipe before the cleanup trap has run (a write to it would be SIGPIPE)
+exec > >(trap "" INT TERM HUP; exec tee "$log") 2>&1
 step() { printf '\n== %s ==\n' "$*"; }
 fail() { printf 'FRESH-ENV-OBLIGATIONS: FAIL -- %s\n' "$*"; exit 1; }
 
