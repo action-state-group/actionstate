@@ -102,6 +102,13 @@ def main(store_dir: str, seller: str, work: str) -> None:
             state.unpack(state.LocalStore(Path(store_dir)).get(f"base/{seller}.tar")[0], base)
             seller_key = pt.Party(base, seller).key_id
         os.environ["ARD_TRANSPORT"] = "mcp"
+        before = None  # the card's counts before this run's guests: a deployed seller's book already holds earlier guests' deals
+        if remote:
+            reader = pt.Party(work / "reader", "maya-reader").create("person", neutral=True, witness=False)
+            link.use(work / "reader", "maya-reader", lambda s: url, link.deal_key(reader))
+            rf = work / "reader" / "card0.json"
+            rf.write_bytes(link.links["maya-reader"].ard_get(seller, f"/cards/{seller}.json"))
+            before = flow.read_card(rf)[0]["outcomes"]
         t0 = time.monotonic()
         import concurrent.futures as cf
         names = [f"maya-{chr(97 + i)}" for i in range(n)]
@@ -114,7 +121,7 @@ def main(store_dir: str, seller: str, work: str) -> None:
             ids = {d["deal_id"] for d in json.loads(link._run(link._call, url, "deal_list", {"buyer": me}, link.links[me].private))}
             assert ids == {deals[me]}, (me, ids)
         witnessed = os.environ.get("ARD_WITNESS") != "off"
-        want = SAMPLE_DEALS[seller] + n
+        want = (before["of"] if before else SAMPLE_DEALS[seller]) + n
         counted_after = None
         for _ in range(12):  # a card read asks the seller for a stamp that covers the deals so far, then reads
             f = work / "card.json"
@@ -129,7 +136,7 @@ def main(store_dir: str, seller: str, work: str) -> None:
         assert not others, f"the card names deals: {others}"  # a guest reads counts, never another guest's deal id
         if witnessed:
             assert counted_after is not None, f"the card never counted all {n} deals (outcomes {card['outcomes']})"
-            assert card["outcomes"]["undecided"] == n and card["outcomes"]["held"] == SAMPLE_DEALS[seller], card["outcomes"]
+            assert card["outcomes"]["undecided"] == (before["undecided"] if before else 0) + n and card["outcomes"]["held"] == (before["held"] if before else SAMPLE_DEALS[seller]), card["outcomes"]
             print(f"the card counts all {n} deals, each not final yet, {counted_after:.0f} s after the last deal: {json.dumps(card['outcomes'])}")
         else:
             print("card change NOT checked without the witness; outcomes", json.dumps(card["outcomes"]))
