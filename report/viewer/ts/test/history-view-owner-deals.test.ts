@@ -38,24 +38,33 @@ const pageOf = (input: Json): HTMLElement => {
 };
 
 describe("the owner page in the v5 layout (#681)", () => {
-  it("opens with the run's real result, and folds the sample deals into one row", () => {
+  it("opens with the real deals' one count and result, and lists the sample deals in the same list, marked", () => {
     const page = pageOf(run());
     expect(page.querySelector("[data-headline]")?.textContent).toBe(
-      "1 deal this run: ruled against you",
+      "1 deal: ruled against you",
     );
     expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 10 sample deals the operator made, all met",
+      "Plus 10 sample deals, marked below and not counted",
     );
     const tiles = [...page.querySelectorAll("[data-tile]")].map((t) =>
       t.getAttribute("data-tile"),
     );
-    expect(tiles).toEqual(["run", "ruled", "sample"]);
-    // the ruled deal first and marked; the ten samples are one row, not ten
+    expect(tiles).toEqual(["deals", "ruled"]);
+    // the ruled deal first; the ten samples are rows of the same list, each marked "sample" and not counted
     const rows = [...page.querySelectorAll('[data-history="rows"] > li')];
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(11);
     expect(rows[0]!.getAttribute("data-result")).toBe("ruled_not_met");
-    expect(rows[1]!.getAttribute("data-sample")).toBe("");
-    expect(rows[1]!.querySelectorAll(".cvh-sample-list li")).toHaveLength(10);
+    expect(rows[0]!.hasAttribute("data-sample")).toBe(false);
+    const samples = rows.slice(1);
+    expect(samples.every((r) => r.hasAttribute("data-sample"))).toBe(true);
+    expect(
+      samples.every(
+        (r) =>
+          r.querySelector(".cvh-sample-tag")?.textContent ===
+          "sample · not counted",
+      ),
+    ).toBe(true);
+    expect(page.textContent).not.toMatch(/\brun\b/iu);
   });
 
   it("says no outcome where a row names no result, and never claims all met", () => {
@@ -63,28 +72,23 @@ describe("the owner page in the v5 layout (#681)", () => {
     delete rowsOf(input)[3]!["result"];
     const page = pageOf(input);
     expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 10 sample deals the operator made",
+      "Plus 10 sample deals, marked below and not counted",
     );
-    expect(
-      page.querySelector('[data-tile="sample"]')?.textContent,
-    ).not.toContain("all met");
+    expect(page.textContent).not.toContain("all met");
     const unknown = run();
     delete rowsOf(unknown)[0]!["result"];
     const p2 = pageOf(unknown);
-    expect(p2.querySelector("[data-headline]")?.textContent).toBe(
-      "1 deal this run",
-    );
+    expect(p2.querySelector("[data-headline]")?.textContent).toBe("1 deal");
     expect(p2.querySelector('[data-tile="ruled"]')).toBeNull();
   });
 
   it("counts mixed results by kind, in the page's words", () => {
     const page = pageOf(cases["owner-deals-mixed"] as Json);
     expect(page.querySelector("[data-headline]")?.textContent).toBe(
-      "3 deals this run: 1 ruled against you, 1 still open, 1 can't be judged from the record",
+      "3 deals: 1 ruled against you, 1 still open, 1 can't be judged from the record",
     );
-    // the one sample deal names no result, so the page counts it without an outcome
     expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 1 sample deal the operator made",
+      "Plus 1 sample deal, marked below and not counted",
     );
   });
 
@@ -221,9 +225,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     sample["result"] = "not_met";
     sample["outcome"] = "Delivery incomplete";
     sample["last_at"] = "2026-11-30T01:59:00Z";
-    const first = pageOf(input).querySelector(
-      ".cvh-sample-list li",
-    )?.textContent;
+    const first = pageOf(input).querySelector("[data-sample]")?.textContent;
     expect(first).toContain("Not met");
     expect(first).toContain("Delivery incomplete");
     expect(first).toContain("Last step");
@@ -282,9 +284,9 @@ describe("the owner page in the v5 layout (#681)", () => {
     const sample = rowsOf(input)[1]!;
     delete sample["result"];
     sample["outcome"] = "Paid in full";
-    expect(
-      pageOf(input).querySelector(".cvh-sample-list li")?.textContent,
-    ).toContain("Paid in full");
+    expect(pageOf(input).querySelector("[data-sample]")?.textContent).toContain(
+      "Paid in full",
+    );
   });
 
   it("draws a deal ruled against the holder as one red line, and a deal ruled for them as 'Ruled for you'", () => {
@@ -295,7 +297,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(against.querySelector(".cvh-deal-detail")).toBeNull();
     const buyer = pageOf(cases["owner-deals-buyer"] as Json);
     expect(buyer.querySelector("[data-headline]")?.textContent).toBe(
-      "2 deals this run: 1 ruled for you, 1 still open",
+      "2 deals: 1 ruled for you, 1 still open",
     );
     const first = buyer.querySelector("[data-row]")!;
     expect(first.getAttribute("data-result")).toBe("ruled_for_holder");
@@ -310,7 +312,7 @@ describe("the owner page in the v5 layout (#681)", () => {
       [...buyer.querySelectorAll("[data-tile]")].map((t) =>
         t.getAttribute("data-tile"),
       ),
-    ).toEqual(["run", "ruled"]);
+    ).toEqual(["deals", "ruled"]);
     expect(
       buyer.querySelector('[data-tile="ruled"] .cvh-tile-n')?.textContent,
     ).toBe("0");

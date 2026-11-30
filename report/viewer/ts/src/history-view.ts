@@ -5542,7 +5542,6 @@ export function buildHistoryView(
     const realN = cnt("real", "all", real.length);
     const sampleN = cnt("sample", "all", samples.length);
     const realKnown = real.length > 0 && known(real);
-    const sampleKnown = samples.length > 0 && known(samples);
     const ruledN = countOf2(real, "ruled_not_met");
     const against = ruledN + countOf2(real, "not_met") > 0;
     const headline =
@@ -5556,18 +5555,10 @@ export function buildHistoryView(
               realN,
             )
           : plural("deals.head.bare", real.length, {}, realN);
+    // One short line under the headline, only when sample rows exist (#706): they sit in the list, marked, and are not counted.
     const cap =
       samples.length > 0
-        ? plural(
-            "deals.cap.samples",
-            samples.length,
-            {
-              what: sampleKnown
-                ? say("deals.cap.what", { what: whatOf(samples, "sample") })
-                : "",
-            },
-            sampleN,
-          )
+        ? plural("deals.cap.samples", samples.length, {}, sampleN)
         : null;
     const newest = real.reduce<ReadDeal | undefined>(
       (a, x) => (a === undefined || x.opened.ms > a.opened.ms ? x : a),
@@ -5586,17 +5577,13 @@ export function buildHistoryView(
         el("span", { class: "cvh-tile-n" }, value),
         note === null ? null : el("span", { class: "cvh-tile-note" }, note),
       );
-    const sampleAllMet =
-      samples.length > 0 &&
-      sampleKnown &&
-      countOf2(samples, "met") === samples.length;
     const dealTiles = el(
       "ul",
       { class: "cvh-tiles", "data-history": "tiles" },
       tileOf(
-        "run",
-        say("deals.tile.run"),
-        plural("deals.tile.run.value", real.length, {}, realN),
+        "deals",
+        say("deals.tile.deals"),
+        plural("deals.tile.deals.value", real.length, {}, realN),
         newest ? timeEl(newest.opened) : null,
       ),
       realKnown
@@ -5617,27 +5604,7 @@ export function buildHistoryView(
             }),
           )
         : null,
-      samples.length > 0
-        ? tileOf(
-            "sample",
-            say("deals.tile.sample"),
-            sampleN,
-            say(
-              sampleAllMet
-                ? "deals.tile.sample.note.met"
-                : "deals.tile.sample.note",
-            ),
-          )
-        : null,
     );
-    const flag =
-      samples.length > 0
-        ? el(
-            "aside",
-            { class: "cvh-callout", "data-history": "samples-note" },
-            plural("deals.flag", samples.length, {}, sampleN),
-          )
-        : null;
     const resultLine = (x: ReadDeal): string =>
       x.result === undefined
         ? inputText(`${x.at}/outcome`, x.outcome)
@@ -5679,6 +5646,7 @@ export function buildHistoryView(
           "data-history": "row",
           "data-row": "",
           ...(x.result !== undefined ? { "data-result": x.result } : {}),
+          ...(x.sample ? { "data-sample": "" } : {}),
         },
         el(
           "p",
@@ -5690,6 +5658,18 @@ export function buildHistoryView(
             ? [" · ", inputText(`${x.at}/money`, x.money)]
             : []),
           ...(x.band !== undefined ? [" · ", tierOf(x)] : []),
+          ...(x.sample
+            ? [
+                " · ",
+                el(
+                  "span",
+                  { class: "cvh-sample-tag" },
+                  say("deals.sample.tag"),
+                ),
+                // Keeps "not counted" a word of its own where a reader of the text joins the next line to it.
+                " ",
+              ]
+            : []),
         ),
         el("p", { class: "cvh-deal-what" }, mainLine(x)),
         // Drawn only when the record it cites is one of this book's own records.
@@ -5729,65 +5709,7 @@ export function buildHistoryView(
       ...real.filter((x) => x.result === "ruled_not_met"),
       ...real.filter((x) => x.result === "ruled_for_holder"),
     ];
-    const otherRows = real.filter((x) => !isRuled(x));
-    const sampleRow =
-      samples.length > 0
-        ? el(
-            "li",
-            {
-              class: "cvh-deal cvh-deal-samples",
-              "data-history": "samples",
-              "data-sample": "",
-            },
-            el(
-              "details",
-              null,
-              el(
-                "summary",
-                null,
-                el(
-                  "span",
-                  { class: "cvh-deal-meta" },
-                  plural("deals.samples.title", samples.length, {}, sampleN),
-                ),
-                el(
-                  "span",
-                  { class: "cvh-deal-what" },
-                  say(
-                    sampleAllMet
-                      ? "deals.samples.line.met"
-                      : "deals.samples.line",
-                  ),
-                ),
-              ),
-              el(
-                "ul",
-                { class: "cvh-sample-list" },
-                ...samples.map((x) =>
-                  el(
-                    "li",
-                    null,
-                    inputText(`${x.at}/asked`, x.asked),
-                    " · ",
-                    resultLine(x),
-                    " · ",
-                    timeEl(x.opened),
-                    ...(x.result !== undefined
-                      ? [" · ", inputText(`${x.at}/outcome`, x.outcome)]
-                      : []),
-                    ...(x.last.ms !== x.opened.ms
-                      ? [" · ", say("row.last", { at: minuteV(x.last) })]
-                      : []),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : null;
-    // The hero seal's mood is the page's own results for the real deals (#690; Sherlock2's rule): a deal ruled not met
-    // frowns; else a deal still open or stated not met with no ruling is Waiting (nobody has decided it); else one the
-    // caller cannot evaluate draws no seal; else every deal met or ruled for the holder is Done. `met` means closed as
-    // agreed. No real deals, or a deal whose result is not stated, draws no seal: there is nothing to read a mood from.
+    const otherRows = rows.filter((x) => x.sample || !isRuled(x));
     const mood =
       !realKnown || real.length === 0
         ? ""
@@ -5853,7 +5775,6 @@ export function buildHistoryView(
           say("deals.why"),
         ),
         dealTiles,
-        flag,
         badges,
       ),
       shareHref !== undefined
@@ -5881,7 +5802,6 @@ export function buildHistoryView(
           { class: "cvh-rows cvh-deals", "data-history": "rows" },
           ...ruledRows.map(dealRow),
           ...otherRows.map(dealRow),
-          sampleRow,
         ),
       ),
     ];
@@ -6068,20 +5988,18 @@ export const historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
 .cvh-outcome{background:#fff;border:1px solid var(--cvh-line);border-radius:14px;padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}
-.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}.cvh-outcome .cvh-callout{background:#fdf3e2;border-color:#e8c27a;color:#6f4700}.cvh-outcome .cvh-callout p{margin:0}
+.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
 .cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
-.cvh-deal-samples summary{cursor:pointer;display:grid;gap:2px;list-style:none}.cvh-deal-samples summary::-webkit-details-marker{display:none}.cvh-sample-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--cvh-slate)}
+.cvh-sample-tag{border:1px solid var(--cvh-line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--cvh-slate)}
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
-.cvh-outcome .cvh-tile[data-tile=sample]{border-style:solid;grid-column:auto;grid-auto-flow:row;justify-content:normal;align-items:stretch;gap:2px}
 .cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:12px;background:#0066cc;color:#fff;font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:#d97a1e}
-.cvh-deal-samples summary{position:relative;padding-right:22px}.cvh-deal-samples summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate);transition:transform .15s}.cvh-deal-samples details[open] summary::after{transform:rotate(90deg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
 .cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-outcome .cvh-callout{background:#3a2f1a;color:#f2d8a7}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
+@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;

@@ -718,17 +718,16 @@ is, at least one row carries `sample` or `result`, draws the v5 layout; rows
 that carry neither draw the plain list above, unchanged.
 
 Order: header `History · <name>` with the private-copy tag; the as-of bar; one
-outcome card (the seal, the headline, the line about sample deals, the tiles,
-the sample callout, the three badges); "Your deals"; "How you can trust this
+outcome card (the seal, the headline, the one line about sample deals when there
+are any, the tiles, the three badges); "Your deals"; "How you can trust this
 history"; the closing line; the zone line.
 
 - **Headline and tiles** count the real rows (`sample` absent) by `result`:
-  "1 deal this run: ruled against you", "3 deals this run: 1 ruled against you,
-  1 still open, 1 can't be judged from the record". The line under it counts the
-  sample rows: "Plus 10 sample deals the operator made, all met". A group says
-  an outcome only when every row in it names its `result`; otherwise the page
-  gives the count alone ("1 deal this run", "Plus 1 sample deal the operator
-  made"), never "all met". The hero's seal reads only the real rows (#690): it frowns ("Didn't go as agreed")
+  "1 deal: ruled against you", "3 deals: 1 ruled against you,
+  1 still open, 1 can't be judged from the record"; the first tile is "Deals". There is one count, no "this run"
+  (#706). Only when sample rows exist, one short line under the headline says so: "Plus 10 sample deals, marked below
+  and not counted". The real rows say an outcome only when every one names its `result`; otherwise the page gives
+  the count alone ("1 deal"). The hero's seal reads only the real rows (#690): it frowns ("Didn't go as agreed")
   when any is `ruled_not_met`; else it is Waiting ("Still open: not every deal is settled yet") when any is `open` or `not_met`
   with no ruling; else no seal when any is `not_evaluable`; else Done ("Every deal went as agreed") when every one is `met` or
   `ruled_for_holder`. `met` means closed as agreed, the dispute window over; a deal still open to dispute arrives as `open`.
@@ -745,8 +744,8 @@ history"; the closing line; the zone line.
   `money` string, never beside it.
 - **Deals**: rows that are `ruled_not_met` first and marked red, then those that
   are `ruled_for_holder` (amber, not green: the deal still did not go as
-  agreed), then the rest in the caller's order; every sample row folds into one row that opens to its
-  list. A row's own line is its `result` in the page's words (the row's
+  agreed), then the rest, sample rows included, in the caller's order; a sample row is a row of the same list, marked "sample"
+  and never counted. A row's own line is its `result` in the page's words (the row's
   `outcome` stays beneath it as the caller's plain words). `result` is this
   side's row only, so the page never says "on both sides"; it says "Buyer's side:
   not met" (or "Seller's side", seen from the buyer) only from a row's

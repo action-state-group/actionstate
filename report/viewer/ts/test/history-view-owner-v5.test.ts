@@ -46,7 +46,7 @@ describe("the owner page against the v5 mock (#692)", () => {
     const tiles = [...page.querySelectorAll("[data-tile]")].map((t) =>
       t.getAttribute("data-tile"),
     );
-    expect(tiles).toEqual(["run", "ruled", "disputes", "sample"]);
+    expect(tiles).toEqual(["deals", "ruled", "disputes"]);
     expect(textOf(page.querySelector('[data-tile="disputes"]'))).toBe(
       "Disputes open 0 1 decided",
     );
