@@ -161,7 +161,6 @@ def test_the_shared_copy_a_buyer_fetches_shows_the_deals_waiting(tmp_path):
         "extensions": {"x-standard-history/v0": {"policy": "p" * 64, "as_of": {"anchor": "a" * 64}}}}))
     got, _, _ = flow.read_card(bundle)
     assert "1 more deal not counted yet: waiting for a time-stamp." in screens.card_line(got)
-    assert pages.labels(got, witnessed=False) == [screens.card_line(got, own=True)]  # a card page is its holder's own
 
 
 def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike():
@@ -184,7 +183,7 @@ def test_no_line_a_person_reads_names_the_demo():
     lines = [screens.ADJUDICATOR_INDEPENDENCE, screens.WITNESS_LINE,
              screens.DISPUTE_RAISED, screens.signed_line("Kestrel Print", "kestrel"),
              screens.signed_line("Kestrel Print", "kestrel", True), screens.sample_note("kestrel"),
-             pages.WITNESS_NOTE, adj.RULES_TEXT]
+             adj.RULES_TEXT]
     assert not [s for s in lines if "demo" in s.lower()]
 
 
@@ -192,14 +191,13 @@ def test_our_own_witness_is_never_said_not_independent():
     """Steven's u120 and u655: the witness attests existence and time, not the merits; only the adjudicator (and the
     countersigner) say they are not independent of the parties."""
     assert screens.WITNESS_LINE == f"time-stamped by {screens.pt.WITNESS_NAME}."
-    assert pages.WITNESS_NOTE == f"Time-stamped by {screens.pt.WITNESS_NAME}."
     assert "not independent" in screens.ADJUDICATOR_INDEPENDENCE
     # Sherlock2's line (#567, PR 570): the adjudicator's independence output says that it matters, so an agent has
     # nothing to add about it
     assert screens.ADJUDICATOR_INDEPENDENCE.endswith(
         "It matters: the operator runs the adjudicator and both parties, so its rulings show what the records say, "
         "not that anyone independent agreed.")
-    for line in (screens.WITNESS_LINE, pages.WITNESS_NOTE):
+    for line in (screens.WITNESS_LINE,):
         assert "independent" not in line and "operator" not in line
     assert "independent" not in screens.signed_line("Kestrel Print", "kestrel", True)
 
@@ -218,11 +216,9 @@ def test_a_history_row_says_capsulectls_statuses_and_derives_no_outcome():
                      {"owed_by": "holder", "status": "ruled", "value": "not_met"}]}
     view = pages.history_input([deal], name="Kestrel Print", built_at="2026-11-25T10:00:00Z", witnessed=None)
     row = view["rows"][0]
-    assert row["asked"] == "Sold" and row["money"] == "from 1 sat (its value band)"
-    assert row["outcome"] == "this party's row: ruled, not met; the other party's row: met"
+    assert row["asked"] == "Sold" and row["money"] == "1 sat or more"
+    assert row["outcome"] == "Delivery ruled not met" and row["result"] == "ruled_not_met"
     assert "held" not in row["outcome"] and row["witness"] == {"state": "none"}
-    assert pages.labels(card(of=13, dnh=1, against=1), witnessed=False) == [
-        screens.card_line(card(of=13, dnh=1, against=1), own=True)]
 
 
 @pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names the evaluator")
@@ -735,10 +731,8 @@ def test_a_sellers_card_says_its_first_deals_are_sample_history():
         for line in (screens.signed_line(label, seller), screens.signed_line(label, seller, True)):
             assert line.endswith(f"Its first {SAMPLE_DEALS[seller]} deals are sample history the operator made before "
                                  "this run.")
-        # the seller's own card page is read by its owner (#456): "your" first deals, and the deals made in this run
-        own = pages.labels(card(of=SAMPLE_DEALS[seller] + 1), witnessed=True, sample=seller, made=1)[-1]
-        assert own == screens.own_sample_note(seller, 1, False)
-    assert not any("sample history" in x for x in pages.labels(card(), witnessed=True))  # a buyer's card has none
+        # the seller's own chat line (#456): "your" first deals, and the deals made in this run
+        assert "the only deal made in this run" in screens.own_sample_note(seller, 1, False)
 
 
 @pytest.mark.parametrize("made,real,tail", [
@@ -829,6 +823,8 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
     # PR #325 review: card_page writes its page through pages.write; a party's own card, verified with its witness
     import json
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setitem(pages.SAMPLE_DEALS, "alder", 0)
+    (tmp_path / "sample-held-from").write_text("1795000000")  # before the card's one deal: it is of this run
     card = {"outcomes": {"of": 1, "held": 1, "did_not_hold": 0, "undecided": 0}}
     doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": card}},
            "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-25T18:00:00Z"}, "deals": [
@@ -841,6 +837,9 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
 
         def stamp(self):
             pass
+
+        def deals(self):
+            return []
 
         def card_bundle(self, shared):
             assert shared is False
@@ -1186,7 +1185,7 @@ def test_the_history_page_draws_with_capsule_viewer_main_in_main_mode_and_with_t
     _main_script(tmp_path / "viewer-main")
     monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))  # found beside the set-up's other builds ...
     assert pages.viewer_script().startswith("/* capsule-viewer main */")
-    assert "capsule-viewer main" in pages.history_page({}, [], "t")
+    assert "capsule-viewer main" in pages.history_page({}, "t")
     monkeypatch.delenv("ARD_DEMO_DIR")
     monkeypatch.setenv("ARD_VIEWER_MAIN", str(tmp_path / "viewer-main"))  # ... or named, as CI does
     assert pages.viewer_script().startswith("/* capsule-viewer main */")

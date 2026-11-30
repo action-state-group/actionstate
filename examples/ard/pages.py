@@ -11,23 +11,29 @@ view model from its own ``standard_history/3`` card (``capsulectl deal standard-
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
 fetches nothing (its Content-Security-Policy is ``default-src 'none'``).
 
-Each deal row says each of its rows' status as capsulectl computed it (``agreed``, ``ruled`` and the rest): the
-demo derives no outcome of its own. The view's row input has no member for disputes (capsule-viewer 0.28.1; its
-card-page input, drawn from a signed card bundle, is not used here), so the card's dispute tally is one plain line above the view, in the words the chat uses. The page carries no demo banner
-(Ethan, 2026-11-17)."""
+Each deal row says this party's own row's status as capsulectl computed it (``agreed``, ``ruled`` and the rest) and
+maps it to the view's ``result``; the demo derives no outcome of its own. Nothing is written above the view: the
+page carries no demo banner (Ethan, 2026-11-17) and no label text (capsule-viewer#681). Which deals are sample history
+and which were made in this run is said to the view with each row's ``sample`` member; the real first and last record
+times come from the party's ``deal list --json``.
+
+The view's row input is used, not its card-page input (drawn from a signed card bundle), by agreement with the
+capsule-viewer lane on #681: the rows members ``sample``, ``result`` and ``both_sides_signed`` need the viewer commit that
+adds them (capsule-viewer main, picked up through ``setup.sh --main``)."""
 from __future__ import annotations
 
 import hashlib
 import html
 import json
+import math
 import os
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 
-import flow
 import party as pt
-import screens
+from cast import HELD_FROM, SAMPLE_DEALS
 
 HERE = Path(__file__).resolve().parent
 VIEWER = "capsule-viewer-0.28.1"
@@ -79,64 +85,148 @@ def viewer_script() -> str:
     return data.decode()
 
 
-STATUS = {"agreed": "met", "agreed_so_far": "met so far", "uncontested": "met, not contested", "ruled": "ruled",
-          "in_dispute": "in dispute", "in_disagreement": "disputed", "waiting": "waiting", "not_due": "not due yet",
-          "no_statement": "no statement", "not_reached": "never set"}
+#: What capsulectl's row status says in a person's words (Sherlock2, #681: name the term, say why for each state). ``{term}``
+#: is this party's own term, named from the demo's fixed terms: the seller owes the delivery, the buyer the payment.
+STATUS = {"agreed": "{term} met \u00b7 both sides said so",
+          "uncontested": "{term} met \u00b7 no problem raised in time",
+          "agreed_so_far": "Going as agreed so far",
+          "in_dispute": "In dispute before the adjudicator",
+          "in_disagreement": "The two sides said different things",
+          "waiting": "Waiting for the other party to say how it went", "not_due": "Nothing is due yet",
+          "no_statement": "Neither side has said how it went yet", "not_reached": "No term has come due yet"}
+TERM = {"provided": "Delivery", "bought": "Payment"}
+#: The other party's term, by the role this party played: a buyer's counterparty owes the delivery.
+OTHER_TERM = {"provided": "Payment", "bought": "Delivery"}
+
+#: The view's ``result`` for a status that is not yet decided (this party's own side only).
+_OPEN = {"agreed_so_far", "in_dispute", "in_disagreement", "waiting", "not_due"}
 
 
-def _rows_text(rows: list[dict]) -> str:
-    """A deal's rows as capsulectl computed them, holder's row first: "delivery (this party's): ruled, not met"."""
-    out = []
-    for r in sorted(rows, key=lambda r: r.get("owed_by") != "holder"):
-        whose = "this party's" if r.get("owed_by") == "holder" else "the other party's"
-        value = {"met": "met", "not_met": "not met"}.get(r.get("value") or "", "")
-        out.append(f"{whose} row: {STATUS.get(r.get('status', ''), r.get('status', ''))}" + (f", {value}" if value and r.get("status") == "ruled" else ""))
-    return "; ".join(out)
+def _own_row(rows: list[dict]) -> dict | None:
+    """This party's own row (``owed_by == "holder"``), or None: the page says this side's result only."""
+    return next((r for r in rows if r.get("owed_by") == "holder"), None)
+
+
+def _other_ruling(rows: list[dict]) -> str:
+    """The ruling on the other party's term ("met" or "not_met") when this party's own term is not ruled, else "".
+    A ruling is the adjudicator's final record, held by both parties, so this party's page says it (Sherlock2, #681):
+    "not_met" went this party's way (``ruled_for_holder``); "met" settles the deal as met."""
+    other = next((r for r in rows if r.get("owed_by") != "holder"), None)
+    own = _own_row(rows) or {}
+    if other and other.get("status") == "ruled" and own.get("status") != "ruled":
+        return other.get("value") if other.get("value") in ("met", "not_met") else ""
+    return ""
+
+
+def _outcome(rows: list[dict], role: str = "") -> str:
+    """This party's own row in words, as capsulectl computed its status: "Delivery ruled not met"."""
+    row = _own_row(rows)
+    if row is None:
+        return "No term recorded"
+    term = TERM.get(role, "Term")
+    status, value = row.get("status", ""), row.get("value") or ""
+    if _other_ruling(rows):  # a ruling on the other party's term is a final record (#681)
+        return f"{OTHER_TERM.get(role, 'Term')} ruled {_other_ruling(rows).replace('_', ' ')}"
+    if status == "ruled":
+        return f"{term} ruled " + {"met": "met", "not_met": "not met"}.get(value, "")
+    if status in ("agreed", "uncontested") and value == "not_met":
+        return f"{term} not met"
+    return STATUS.get(status, status.replace("_", " ")).format(term=term).strip()
+
+
+def _result(rows: list[dict]) -> str:
+    """The view's ``result`` (capsule-viewer#681): this party's own row, and a ruling that went this party's way."""
+    row = _own_row(rows)
+    if row is None:
+        return "not_evaluable"
+    status, value = row.get("status", ""), row.get("value") or ""
+    if _other_ruling(rows):
+        return {"met": "met", "not_met": "ruled_for_holder"}[_other_ruling(rows)]
+    if status == "ruled":
+        return {"met": "met", "not_met": "ruled_not_met"}.get(value, "not_evaluable")
+    if status in ("agreed", "uncontested"):
+        return {"met": "met", "not_met": "not_met"}.get(value, "not_evaluable")
+    return "open" if status in _OPEN else "not_evaluable"
 
 
 def _money(amount: dict) -> str:
-    """A /3 entry's amount is its band's floor (evidencebook ``bandAmount``): say it as a band."""
+    """A /3 entry's amount is its value band's floor (evidencebook ``bandAmount``), not the price: say "or more"."""
     value, code, scale = amount.get("value", ""), amount.get("assetCode", ""), amount.get("assetScale")
     if code == "BTC" and scale == 8:
-        return f"from {int(value):,} sat (its value band)"
-    return f"from {value} {code} (its value band, scale {scale})"
+        return f"{int(value):,} sat or more"
+    try:
+        shown = f"{Decimal(value).scaleb(-int(scale)):,f}"
+    except (ArithmeticError, TypeError, ValueError):
+        shown = value
+    return f"{shown} {code} or more".replace("  ", " ")
 
 
-def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None) -> dict:
-    """The ``history-view/v0`` model of a party's own card: one row per deal the card counts, newest first.
-    ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``."""
+def _when(stamp: str) -> datetime:
+    """An RFC 3339 time as an aware datetime; a time with no offset is read as UTC (capsulectl writes UTC)."""
+    at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+
+
+#: How far a deal's ``agreed_at`` (the holder's clock at sealing) may sit outside its log's first and last record times.
+_JOIN_SKEW = timedelta(seconds=2)
+
+
+def _deal_times(entries: list[dict], listing: list[dict]) -> dict[str, tuple[str, str]]:
+    """Each card entry's real ``(opened_at, last_record_at)`` from ``deal list --json``. The card's deal entry carries
+    only ``agreed_at`` and its book id, which no listing or report field repeats, so an entry is joined to a listed deal
+    only when the two pick each other alone: the listed deals of its role whose log's first and last record times hold its
+    ``agreed_at`` are that one deal, and that deal fits no other entry. Anything less (deals made seconds apart, as a
+    seed makes them) has no times here and the caller falls back to ``agreed_at``: never a guess."""
+    side = {"provided": "seller", "bought": "buyer"}
+    listed = [x for x in listing if x.get("kind") == "deal" and x.get("opened_at") and x.get("last_record_at")]
+    fits = {e["deal"]: [x["deal_id"] for x in listed if x.get("role") == side.get(e.get("role", ""))
+                        and _when(x["opened_at"]) - _JOIN_SKEW <= _when(e["agreed_at"]) <= _when(x["last_record_at"]) + _JOIN_SKEW]
+            for e in entries}
+    taken = [d for ids in fits.values() for d in ids]
+    by_id = {x["deal_id"]: x for x in listed}
+    return {deal: (by_id[ids[0]]["opened_at"], by_id[ids[0]]["last_record_at"])
+            for deal, ids in fits.items() if len(ids) == 1 and taken.count(ids[0]) == 1}
+
+
+def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None,
+                  listing: list[dict] | None = None, sample_before: float | None = None) -> dict:
+    """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
+    ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
+    party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
+    the epoch) the sample history counts from, the seed's own ``sample-held-from`` boundary: a deal agreed before it is
+    sample history the operator made before this run, which the view draws collapsed (Sherlock2, #681: never chosen by count).
+
+    The other party's signature (``happened == "stamped_by_both"``) goes in the row's ``both_sides_signed`` slot and
+    its ``checks`` entry, which the view reads "reported, not checked here" (this builder ran it). ``second_signature`` is
+    a countersigner's signature and nothing else: no countersigner runs in this History, so it is always ``none``
+    (capsule-viewer#681, Sherlock2: Countersigned only from a record naming who countersigned)."""
+    times = _deal_times(deals, listing or [])
+    oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
+    sampled = {d["deal"] for d in oldest_first
+               if sample_before is not None and _when(d["agreed_at"]).timestamp() < sample_before}
     rows = []
-    for d in sorted(deals, key=lambda d: d["agreed_at"], reverse=True):
+    for d in reversed(oldest_first):
         verb = {"provided": "Sold", "bought": "Bought"}.get(d.get("role", ""), "Deal")
-        second = ({"state": "passed", "by": "the other party", "at": d["agreed_at"]}
-                  if d.get("happened") == "stamped_by_both" else {"state": "none"})
-        rows.append({"kind": "deal", "asked": verb, "outcome": _rows_text(d.get("rows", [])),
-                     "money": _money(d["amount"]), "opened_at": d["agreed_at"], "last_at": d["agreed_at"],
-                     "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
-                     "second_signature": second})
-    stamped = bool(rows) and all(r["second_signature"]["state"] == "passed" for r in rows)
+        both = ({"state": "passed", "by": "the other party", "at": d["agreed_at"]}
+                if d.get("happened") == "stamped_by_both" else {"state": "none"})
+        opened, last = times.get(d["deal"], (d["agreed_at"], d["agreed_at"]))
+        row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
+               "result": _result(d.get("rows", [])),
+               "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
+               "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
+               "both_sides_signed": both, "second_signature": {"state": "none"}}
+        if d["deal"] in sampled:
+            row["sample"] = True
+        rows.append(row)
+    stamped = bool(rows) and all(r["both_sides_signed"]["state"] == "passed" for r in rows)
     return {
         "view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "owner",
         "holder": {"name": name}, "audience": {"kind": "private"}, "built_at": built_at,
         "checked": {"where": "builder", "by": "this party's own profile, from its sealed records (capsulectl)"},
         "rows": rows,
-        "checks": [{"id": "second_signature", "status": "pass" if stamped else "not_run"},
+        "checks": [{"id": "both_sides_signed", "status": "pass" if stamped else "not_run"},
                    {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}],
     }
-
-
-#: Said on a card page whose rows read witnessed. No independence clause: the witness attests existence and time, not
-#: the merits (Steven's u120, applied to the page by u655).
-WITNESS_NOTE = f"Time-stamped by {pt.WITNESS_NAME}."
-
-
-def labels(card: dict, witnessed: bool, sample: str = "", made: int = 0, real: bool = False) -> list[str]:
-    """The lines above the view: who time-stamped it, the card's counts with its dispute tally (the view has no member
-    for disputes), and, on a seller's own card (``sample``: the seller), which deals are sample history and which were
-    made in this run (``made``, from its own records), in its owner's words (:func:`screens.own_sample_note`; ``real``:
-    the run's rail moves money)."""
-    own = [screens.own_sample_note(sample, made, real)] if sample else []
-    return ([WITNESS_NOTE] if witnessed else []) + [screens.card_line(card, own=True)] + own
 
 
 def _script_json(value: dict) -> str:
@@ -144,19 +234,13 @@ def _script_json(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
-_HOST_CSS = (".ard-labels{font:13px/1.4 system-ui,sans-serif;margin:0;padding:8px 16px;color:#57606a}"
-             ".ard-labels p{margin:0}")
-
-
-def history_page(view_input: dict, page_labels: list[str], title: str) -> str:
-    """A self-contained page: the labels, then capsule-viewer's History view drawn by its own script."""
-    notes = "".join(f"<p>{html.escape(t)}</p>" for t in page_labels)
+def history_page(view_input: dict, title: str) -> str:
+    """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it."""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        f"<title>{html.escape(title)}</title><style>{_HOST_CSS}</style></head><body>"
-        + (f"<div class=\"ard-labels\" role=\"note\">{notes}</div>" if page_labels else "") +
+        f"<title>{html.escape(title)}</title></head><body>"
         "<div id=\"history\"></div>"
         "<noscript>This page draws its History with capsule-viewer's script; allow scripts for this file.</noscript>"
         f"<script>{viewer_script()}</script>"
@@ -181,12 +265,34 @@ def write(name: str, kind: str, page: str) -> Path:
     return out
 
 
+def _sample_boundary(name: str) -> float:
+    """When the seller's sample history counts from: the seed's ``sample-held-from`` (cast.HELD_FROM), the first minute
+    after the sample deals' contest windows end. A seller's card is published only from then (flow wait_sample_held), so no
+    deal of the run is agreed before it."""
+    file = home() / HELD_FROM
+    try:
+        text = file.read_text()
+    except FileNotFoundError:
+        raise pt.Refused("There is no sample history yet: run `python demo.py seed` first.") from None
+    except (OSError, UnicodeDecodeError):
+        text = ""
+    try:
+        at = float(text.strip())
+    except ValueError:
+        at = float("nan")
+    if not math.isfinite(at):  # seed.py returns "already seeded" on a file that exists, so only a reset clears this
+        raise pt.Refused("The demo's sample history record is unreadable: run `python demo.py reset`, then `python demo.py "
+                         "seed` again.")
+    return at
+
+
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
-    """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path."""
+    """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
+
+    ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it."""
     p.stamp()
     bundle = p.card_bundle(shared=False)
     doc = json.loads(bundle.read_text())
-    card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
     ext = doc["extensions"]["x-standard-history/v0"]
     out = p.verify(bundle, report_on_fail=True)
     stamp = pt.anchor_witness(out)
@@ -196,12 +302,16 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
         raise pt.Refused(pt.not_verified("Your History card", out.get("verdict")))
     witnessed = {"by": pt.WITNESS_NAME, "at": ext["as_of"]["anchor_time"]} if stamp == "pass" else None
     # capsulectl writes `deals: null` in the own copy of a card that counts no deal (#449): that is no deal, not an error
-    view = history_input(ext.get("deals") or [], name=label, witnessed=witnessed,
-                         built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    return write(p.name, "history", history_page(view, labels(card, witnessed is not None, sample=p.name if seller else "",
-                                                            made=flow.deals_made(p) if seller else 0,
-                                                            real=rail in ("lightning", "local")),
-                                                     f"History · {label}"))
+    entries = ext.get("deals") or []
+    before = _sample_boundary(p.name) if seller else None
+    view = history_input(entries, name=label, witnessed=witnessed,
+                         built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                         listing=p.deals(), sample_before=before)
+    made = sum(1 for r in view["rows"] if r.get("sample"))
+    if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
+        raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
+                         f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
+    return write(p.name, "history", history_page(view, f"History · {label}"))
 
 
 def open_page(path: Path) -> bool:

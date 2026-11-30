@@ -171,9 +171,7 @@ def test_every_line_a_party_says_about_its_books_speaks_to_it():
 
 @pytest.mark.parametrize("made,real", [(0, False), (1, False), (3, False), (1, True)])
 def test_a_sellers_own_lines_say_none_of_the_words(made, real):
-    lines = [screens.own_sample_note("kestrel", made, real), screens.seller_credit_note(1000),
-             *pages.labels({"outcomes": {"of": 10 + made, "held": 10, "did_not_hold": 0, "undecided": made}}, True,
-                           sample="kestrel", made=made, real=real)]
+    lines = [screens.own_sample_note("kestrel", made, real), screens.seller_credit_note(1000)]
     for line in lines:
         assert not clean(line), clean(line)
     assert "your wallet" in screens.seller_credit_note(1000)

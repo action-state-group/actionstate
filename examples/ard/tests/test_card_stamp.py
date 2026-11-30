@@ -3,7 +3,6 @@
 is about the card bundle's own log and reads ``withheld``. What Maya is told follows ``reader_witnesses`` only."""
 from __future__ import annotations
 
-import html
 import json
 import time
 
@@ -134,18 +133,21 @@ class OwnCard:
     name = "alder"
 
     def __init__(self, tmp_path, out: dict, deals=SAMPLE_DEALS):
-        self.tmp_path, self.out, self.deals = tmp_path, out, deals
+        self.tmp_path, self.out, self.entries = tmp_path, out, deals
         self.dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
     def stamp(self):
         pass
 
+    def deals(self):
+        return []  # `deal list --json`: no listed deal, so no real times to join
+
     def card_bundle(self, shared):
         card = {"outcomes": {"of": 1, "held": 1, "did_not_hold": 0, "undecided": 0}}
         doc = {"records": [{"capsule_id": "c1"}], "disclosures": {"c1": {"agent_input": card}},
                "extensions": {"x-standard-history/v0": {"as_of": {"anchor_time": "2026-11-25T18:00:00Z"}}}}
-        if self.deals is not ABSENT:
-            doc["extensions"]["x-standard-history/v0"]["deals"] = self.deals
+        if self.entries is not ABSENT:
+            doc["extensions"]["x-standard-history/v0"]["deals"] = self.entries
         path = self.tmp_path / "card.json"
         path.write_text(json.dumps(doc))
         return path
@@ -158,8 +160,10 @@ class OwnCard:
 @pytest.mark.parametrize("stamp, witnessed", [("pass", True), ("withheld", False), (None, False)])
 def test_a_partys_own_card_page_is_time_stamped_only_when_its_receipt_passed(monkeypatch, tmp_path, stamp, witnessed):
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setitem(pages.SAMPLE_DEALS, "alder", 1)  # the card's one deal (17:00) is the seed's, before the 18:00 boundary
+    (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
     text = pages.card_page(OwnCard(tmp_path, report(stamp)), "Alder Print Co.", rail="simulated", seller=True).read_text()
-    assert (html.escape(pages.WITNESS_NOTE) in text) is witnessed
+    assert "Time-stamped by" not in text  # nothing is written above the view (capsule-viewer#681)
     assert ('{"id": "witness", "status": "pass"}' in text) is witnessed
 
 
@@ -180,7 +184,7 @@ def test_a_partys_own_card_page_before_its_first_deal_is_an_empty_history(monkey
     card.name = "maya"
     text = pages.card_page(card, "Maya", rail="simulated", seller=False).read_text()
     assert '"rows": []' in text
-    assert '{"id": "second_signature", "status": "not_run"}' in text
+    assert '{"id": "both_sides_signed", "status": "not_run"}' in text
     assert '{"id": "witness", "status": "not_run"}' in text
 
 
