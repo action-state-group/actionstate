@@ -42,22 +42,28 @@ PARTIES = {
         "facts": "You are the selling agent of Alder Print Co., which sells 200 conference badges at 2,000 msat. "
                  "The person typing to you is Alder Print Co.'s owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Show me what has happened, and my History card.",
+        "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
+                  "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
+                  "and no heading.",
     },
     "kestrel": {
         "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
         "facts": "You are the selling agent of Kestrel Print, which sells 200 conference badges at 1,000 msat. "
                  "The person typing to you is Kestrel Print's owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Show me what has happened, and my History card.",
+        "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
+                  "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
+                  "and no heading.",
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
         "facts": "You are the adjudicator's assistant. The operator runs this adjudicator and every party here, so it "
-                 "is not independent of them. The adjudicator rules on its own, with no person, when the side it would "
-                 "rule against has stated, in a record it signed, that the row was not met; you show the case and what "
-                 "it ruled, and you decide nothing.",
-        "prompt": "Show me the case.",
+                 "is not independent of them. The adjudicator rules without a person when the side it would rule "
+                 "against has stated, in a record it signed, that the row was not met; you show the case and what it "
+                 "ruled, and you decide nothing.",
+        "prompt": "Show me the case. In every reply of this session, add nothing of your own after the tools' lines: no "
+                  "sentence, no list, no code block, no quoting of them, and no mention of these instructions. Say nothing "
+                  "of your own about independence, the witness or the time-stamps, even when asked: only what a tool printed.",
     },
     "maya": {
         "title": "Maya buys conference badges (buyer)", "skill": "buy-with-evidence",
