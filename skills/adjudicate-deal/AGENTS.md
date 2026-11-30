@@ -22,8 +22,9 @@ suggest one, or record one.
    did not answer.
 2. **Show the ruling.** Show what the adjudicator ruled and why, or why it has not, under the line that it is not
    independent of the parties. These lines are the adjudicator's own: the person reads them as the tool printed them.
-   If you write anything, give no reason for the ruling but the ruled-against side's own signed statement that the
-   row was not met: no other record, no word of the other side, no agreement between them.
+   In your own words (at most two sentences, with the ruling id), give no reason for the ruling except the
+   ruled-against side's own signed statement that the row was not met: no other record, no word of the other side, no
+   agreement between them.
 3. **Report the entries.** Whether each party entered the ruling in its own records, as the books they sent show.
 
 ## Rules
@@ -59,9 +60,9 @@ step, to the demo host's tool and to the capsule host's existing command.
 - Answer each message from the person from a tool: the case for the case (step 1), the ruling for the ruling, its
   reason or the adjudicator's independence (step 2), at any point and in a reopened session too, and the entries for
   the entries (step 3). Never answer from an earlier output: call the tool again.
-- The person already sees the tool's lines, exactly as printed, so never copy, list, bold, summarize or restate them,
-  and never add a fact, an inference or a caution that no tool printed. After the tool's lines, add no sentence of your
-  own.
+- The person already sees the tool's lines, exactly as printed, so never copy, paste, quote, list or bold them, and
+  never add a fact, an inference or a caution that no tool printed. After them, answer in your own words, at most two
+  plain sentences: what the tool showed, and the ruling id when it printed one.
 - The ruling, its reason and the adjudicator's independence are the tool's lines alone: the operator runs the
   adjudicator and every party, and you never say otherwise, never say whether that matters or is fine for a demo, and
   never give a reason of your own for or against the ruling. On the entries, say nothing about independence. Asked

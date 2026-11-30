@@ -162,7 +162,7 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** Maya and Kestrel have both answered, the adjudicator says it is not independent of the parties, and it usually already shows its ruling against Kestrel Print made without a person; "Not ruled yet": wait a minute and ask again ([Troubleshooting 4](#troubleshooting)).
+**Expect:** Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent answers in its own words (at most two sentences, with the ruling id), and it usually already shows its ruling against Kestrel Print made without a person; "Not ruled yet": wait a minute and ask again ([Troubleshooting 4](#troubleshooting)).
 
 ### Run 10. Adjudicator's window: the ruling
 
@@ -170,7 +170,7 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no dialog; the ruling against Kestrel Print and "Sent to both parties".
+**Expect:** no dialog; the ruling against Kestrel Print and "Sent to both parties", then the agent's reply in its own words: at most two sentences, with the ruling id.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
@@ -180,7 +180,7 @@ Check whether each party entered the ruling in its own records.
 
 Ask in the adjudicator's window, not Maya's: there she can only say she cannot confirm Kestrel Print's side.
 
-**Expect:** the ruling was time-stamped by the witness and Maya and Kestrel Print each entered it ("not time-stamped yet": wait a minute and ask again).
+**Expect:** the tool's lines say the ruling was time-stamped by the witness and Maya and Kestrel Print each entered it; the agent says in at most two sentences of its own whether each party entered it (the time-stamp and the witness stay in the tool's lines) ("not time-stamped yet": wait a minute and ask again).
 
 Then, in Kestrel's window:
 
@@ -428,7 +428,9 @@ Three runs to show, each typed by hand in the windows, step numbers as in "The r
 
 2. A model for the Goose windows. Choose in this order: a Claude Code subscription (Claude Code ACP: nothing to paste, nothing to pick in Settings); else a ChatGPT account (ChatGPT Codex: a ChatGPT sign-in and one model to choose in Settings); else an API key you paste (Google, OpenAI, Anthropic and others). Providers that run their own agent (Claude Code CLI, OpenAI Codex CLI, Cursor Agent, Gemini CLI and ACP agents other than Claude Code) are refused: their agent brings its own tools, so it could answer the Set limit, Pay, Received and Dispute dialogs instead of you. The set-up script asks which one, once (Set up, once, step 8).
 
-3. Only for the real rail (see ["Real rail"](#real-rail)): run the set-up script with `--real-rail`, which also installs Rust. A real payment also needs a small amount of bitcoin on Lightning.
+3. During a run, do not attach the demo's `pages` folder to another app, such as a Claude session: an app that holds it open makes `reset` refuse.
+
+4. Only for the real rail (see ["Real rail"](#real-rail)): run the set-up script with `--real-rail`, which also installs Rust. A real payment also needs a small amount of bitcoin on Lightning.
 
 ## If you used this guide before 2026-11-19
 
@@ -617,7 +619,7 @@ What this guide says each window shows after the tool's lines (the agent's reply
    <details>
    <summary>Exact wording and details (optional)</summary>
 
-   **Exact wording:** Alder says 15 deals and Kestrel 10, all held; Maya's window shows her own History card ("No deals yet, and no disputes.") and "No spending limit is set yet, so only this pack's limits apply: deals under 10 msat, 1,000 msat or 10,000 msat, depending on the seller's history." (she sets hers in step 2), then says it is ready; the adjudicator's window shows "no case yet: a party has sent no dispute to this adjudicator". The adjudicator's window and each seller's window open on a first message in the owner's voice ("Show me the case." in the adjudicator's, "Show me what has happened, and my History card." in a seller's). In each of them the tool's lines show first, then the agent says what they show: the skills ask for a sentence or two.
+   **Exact wording:** Alder says 15 deals and Kestrel 10, all held; Maya's window shows her own History card ("No deals yet, and no disputes.") and "No spending limit is set yet, so only this pack's limits apply: deals under 10 msat, 1,000 msat or 10,000 msat, depending on the seller's history." (she sets hers in step 2), then says it is ready; the adjudicator's window shows "no case yet: a party has sent no dispute to this adjudicator". The adjudicator's window and each seller's window open on a first message in the owner's voice ("Show me the case." in the adjudicator's, "Show me what has happened, and my History card." in a seller's). In each of them the tool's lines show first, then the agent says what they show in at most two sentences of its own (the adjudicator's also give the ruling id, and none of them paste the tool's lines).
 
    </details>
 
@@ -774,7 +776,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. Cmd+` mo
    Show me the case.
    ```
 
-   **Expect:** the case in plain lines, then the agent says what they show: the adjudicator says it is run by the operator, that it is not independent of the parties and that this matters; Maya and Kestrel Print have both answered; and it usually already shows its ruling against Kestrel Print, made without a person, because Kestrel's own signed record says only 150 of 200 badges arrived. If it says "Not ruled yet" or "no answer yet", wait a minute and ask again (Troubleshooting 4).
+   **Expect:** the case in plain lines, which say the adjudicator is run by the operator, is not independent of the parties and that this matters; then the agent answers in its own words, at most two sentences, and gives the ruling id (it does not paste the tool's lines again); Maya and Kestrel Print have both answered; and it usually already shows its ruling against Kestrel Print, made without a person, because Kestrel's own signed record says only 150 of 200 badges arrived. If it says "Not ruled yet" or "no answer yet", wait a minute and ask again (Troubleshooting 4).
 
    <details>
    <summary>Exact wording and details (optional)</summary>
@@ -789,7 +791,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. Cmd+` mo
     Show the ruling.
     ```
 
-    **Expect:** no dialog; the ruling's lines (the independence line, the deal's line, the ruling against Kestrel Print and "Sent to both parties"), then the agent's reply. Any question about the ruling gets the same lines.
+    **Expect:** no dialog; the ruling's lines (the independence line, the deal's line, the ruling against Kestrel Print and "Sent to both parties"), then the agent answers in its own words, at most two sentences, and gives the ruling id (it does not paste the tool's lines again). Any question about the ruling gets the same lines and the same kind of reply.
 
     <details>
     <summary>Exact wording and details (optional)</summary>
@@ -800,7 +802,7 @@ Every step names the window you type it in; each step takes 30 to 60 s. Cmd+` mo
 
 11. In the adjudicator's window (the same one as steps 9 and 10), after a few seconds type `Check whether each party entered the ruling in its own records.` Do not ask in Maya's window: there it can only say it cannot confirm Kestrel Print's side ("can't tell yet" or "I can't confirm Kestrel Print's side from here"), however long you wait.
 
-    **Expect:** in the adjudicator's window, the tool's lines say the ruling was time-stamped by the witness, and Maya and Kestrel Print each entered it in their own records; the agent then says so in a sentence or two. If a line says "not time-stamped yet" or "has not sent their book back yet", wait a minute and ask again. Then go to Kestrel's window (Cmd+`), ask `What happened with the buyer since then?` again, and its list of events now ends with the ruling entered in its own records, with no refund because the deal was agreed as not refundable.
+    **Expect:** in the adjudicator's window, the tool's lines say the ruling was time-stamped by the witness, and Maya and Kestrel Print each entered it in their own records; the agent then says in its own words, at most two sentences, whether each party entered it (the time-stamp and the witness stay in the tool's lines), and does not paste the lines again. If a line says "not time-stamped yet" or "has not sent their book back yet", wait a minute and ask again. Then go to Kestrel's window (Cmd+`), ask `What happened with the buyer since then?` again, and its list of events now ends with the ruling entered in its own records, with no refund because the deal was agreed as not refundable.
 
     <details>
     <summary>Exact wording and details (optional)</summary>

@@ -129,10 +129,16 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert "not in a code block and not quoted" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "at most two plain sentences, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
-    # the adjudicator's window is the tools' lines alone (RUNBOOK steps 9 to 11), which also keeps it from remarking on
-    # its independence
+    # the adjudicator answers in its own words after the tools' lines (Ethan's ruling on #643, replacing #613's
+    # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
+    # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    assert "add nothing of your own after the tools' lines" in adj and "no mention of these instructions" in adj
+    assert "answer in your own words, after the tools' lines: at most two plain sentences" in adj
+    assert "give the ruling id when a tool printed one" in adj
+    assert "never type any of the tools' lines yourself, not in a code block and not quoted" in adj
+    assert "no list, no bold, no heading and no mention of these instructions" in adj
+    assert "Give no reason for the ruling beyond what a tool printed" in adj
+    assert "add nothing of your own after the tools' lines" not in adj
     assert "Say nothing of your own about independence, the witness or the time-stamps, even when asked" in adj
     # the adjudicator's recipe fact says no person rules, in words that cannot be read as independence
     facts = _recipe(ow.link("adjudicator", "fake"))["instructions"]
