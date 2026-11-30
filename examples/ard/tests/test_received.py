@@ -90,11 +90,11 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     out = ds.ard_confirm_received("alder")
     assert "Maya's statement sent to Alder Print Co." in out
     # the deal's state in her receipt's words, never "complete" (#457 F10)
-    assert ("Her receipt for deal 01234567 now says: payment: met so far, as both sides said (still open to dispute) "
-            "(met); delivery: met so far, as both sides said (still open to dispute) (met).") in out
+    assert ("Her receipt for deal 01234567 now says: payment: met so far, as both sides said; either side can raise a problem; "
+            "delivery: met so far, as both sides said; either side can raise a problem.") in out
     assert session.maya.stamped == 1  # a checkpoint first: her statement came after the last one
     again = ds.ard_confirm_received("alder")
-    assert "already said she received it" in again and "still open to dispute" in again  # a second ask seals nothing more
+    assert "already said she received it" in again and "either side can raise a problem" in again  # a second ask seals nothing more
     assert session.maya.statements == [(DEAL.deal_id, {buyer.pt.PAID: "met", buyer.pt.DELIVERED: "met"})]
     assert sent == [("alder", DEAL.deal_id, "statement")] and len(asked) == 1
     assert asked[0] == ("Did you receive what you paid for from Alder Print Co.? Its delivery record says 200 of 200 badges "

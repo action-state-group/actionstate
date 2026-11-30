@@ -318,7 +318,7 @@ def test_the_receipts_row_lines_name_an_unknown_row_in_words_never_its_id():  # 
                     {"id": "paid_as_agreed", "status": "agreed", "value": "met"}]}
     lines = receipt.row_lines(rep)
     assert lines == ["delivery: met, as both sides said", "another part of the deal: in dispute, before the adjudicator",
-                     "payment: met, as both sides said (met)"]
+                     "payment: met, as both sides said"]
     assert not any("x_row" in line for line in receipt.row_lines(rep, seller=True))
 
 

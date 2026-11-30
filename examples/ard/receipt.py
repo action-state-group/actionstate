@@ -17,7 +17,7 @@ import screens
 
 #: How each row status reads (evidencebook ``rowstatus``), in this demo's words.
 STATUS = {
-    "agreed": "met, as both sides said", "agreed_so_far": "met so far, as both sides said (still open to dispute)",
+    "agreed": "met, as both sides said", "agreed_so_far": "met so far, as both sides said; either side can raise a problem",
     "uncontested": "met, as one side said and the other did not contest", "waiting": "one side has said; waiting for the other",
     "in_disagreement": "the two sides disagree", "in_dispute": "in dispute, before the adjudicator",
     "ruled": "ruled by the adjudicator", "not_due": "not due yet", "no_statement": "no one said",
@@ -91,7 +91,8 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     # without the opening leaves the name out, never filled from ``counterparty`` (evidencebook-skills#560)
     with_seller = f" with the seller it recorded as {named}" if named and not seller else ""
     lines = [f"{name}: {its} receipt for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
-    lines += ["  " + line for line in row_lines(report, seller=seller)]
+    lines += ["  " + line for line in row_lines(report, seller=seller, buyer_said=_buyer_said(p, deal_id, seller),
+                                                   record=flow.delivery_record(p, deal_id), real=real)]
     if not seller:
         lines += ["  " + x for x in screens.ruled_for_buyer(report, counterparty or "the seller", flow.delivery_record(p, deal_id))]
     who = YOU if seller else name  # whose book the lines below speak of
@@ -106,10 +107,36 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     return "\n".join(lines)
 
 
-def row_lines(report: dict, seller: bool = False) -> list[str]:
+def _buyer_said(p: pt.Party, deal_id: str, seller: bool) -> bool | None:
+    """Whether the buyer has said anything on this deal's rows, as this party's own records show it: on the buyer's own
+    book, her Received or her dispute (the only two things that send a statement in her name; her notes are written
+    after her statement went out); on a seller's book, the buyer's statement it kept. None when the party keeps no
+    such record, and the row then names no side (evidencebook-skills#573)."""
+    try:
+        if seller:
+            return (p.dir / "handled" / f"{deal_id}.statement").exists()
+        import buyer  # buyer imports flow and screens, never this module
+        return any(n["statement"]["deal_id"] == deal_id for kind in (buyer.RECEIVED_SAID, flow.CASE) for n in p.notes(kind))
+    except (AttributeError, KeyError, OSError, TypeError):
+        return None
+
+
+def _until(row: dict) -> str:
+    """The end of the row's window to disagree, as the sealed terms give it ("" when the row carries none)."""
+    end = row.get("window_end")
+    return f" until {screens.local_time(end, date=True)}" if end else ""
+
+
+def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None, record=None, real: bool = False) -> list[str]:
     """Each row's status as capsulectl's report says it, in the receipt's words: what the person's agent may say of the
     deal's state (evidencebook-skills#457: "complete" for a deal still open to dispute). On a seller's own receipt
-    (``seller``), a ruling against it reads "against you" (#456)."""
+    (``seller``), a ruling against it reads "against you" (#456).
+
+    A row that is waiting names the side that spoke (evidencebook-skills#573, Sherlock2's words): the report gives the
+    value but not the side, so this reads it from ``buyer_said`` (:func:`_buyer_said`): the seller has said what it
+    says only until the buyer has said anything. With ``buyer_said`` None the row says only "one side". A payment row
+    with no statement whose payment the book records never reads "not due yet"; ``record`` is the seller's own signed
+    delivery record (:func:`flow.delivery_record`), for the count on a delivery it said was not met."""
     lines = []
     for row in report.get("rows", []):
         what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
@@ -118,16 +145,55 @@ def row_lines(report: dict, seller: bool = False) -> list[str]:
         if row.get("status") == "ruled" and row.get("ruling"):
             r = row["ruling"]
             against = "you" if seller and r.get("against") == "seller" else f"the {r.get('against')}"
-            line += f" ({'not met' if r.get('value') == 'not_met' else 'met'}, against {against})"
+            line = f"{what}: the adjudicator ruled it {'not met' if r.get('value') == 'not_met' else 'met'}, against {against}"
         elif row.get("status") == "waiting" and row.get("value"):
             # rowstatus gives a waiting row the value the one side that has said stated (evidencebook rowstatus.go,
             # Waiting); a bare "(met)" after "waiting for the other" read as a contradiction (evidencebook-skills#467)
             said = "met" if row["value"] == "met" else "not met"
-            line = f"{what}: one side has said it was {said}; waiting for the other"
-        elif row.get("value"):
-            line += f" ({'met' if row['value'] == 'met' else 'not met'})"
+            line = _waiting(what, said, row, seller, buyer_said, record)
+        elif row.get("status") == "not_due" and row["id"] == pt.PAID and _payment_recorded(row):
+            line = f"{what}: recorded on the {'' if real else 'simulated '}rail; neither side has said yet whether it was met"
+        elif row.get("status") == "agreed_so_far":
+            line += _until(row)  # "either side can raise a problem until <window end>" (Sherlock2 on #573)
+            if row.get("value") != "met":
+                line += " (not met)"
+        elif row.get("value") and not (row["value"] == "met" and row.get("status") == "agreed"):
+            line += f" ({'met' if row['value'] == 'met' else 'not met'})"  # a status that already says "met" says it once
         lines.append(line)
     return lines
+
+
+def _spoke(row: dict, buyer_said: bool | None) -> bool | None:
+    """Whether the buyer is the side that spoke on this waiting row. On a row that carries no payment legs, the report's
+    own ``relied_on`` names the side of the one statement it rests on, which is exact; the payment row's list holds both
+    sides' legs, so it and a list that names no one side fall back to what the party's records show (``buyer_said``)."""
+    sides = {s.get("side") for s in row.get("relied_on") or []}
+    if row.get("id") != pt.PAID and len(sides) == 1 and sides <= {"buyer", "seller"}:
+        return sides == {"buyer"}
+    return buyer_said
+
+
+def _waiting(what: str, said: str, row: dict, seller: bool, buyer_said: bool | None, record) -> str:
+    """A waiting row's line: who said it and who is waited for. The one side's words follow the report's value."""
+    buyer_said = _spoke(row, buyer_said)
+    if buyer_said is None:
+        return f"{what}: one side has said it was {said}; waiting for the other"
+    other = "the buyer" if seller else "the seller"
+    if buyer_said != seller:  # the party reading has said it, and waits for the other side
+        return f"{what}: you said it was {said}; waiting for {other} to say"
+    if seller:
+        return f"{what}: the buyer said it was {said}; waiting for you to say"
+    if row["id"] == pt.DELIVERED and said == "not met":
+        count = f" ({record.shipped} delivered)" if record is not None else ""
+        return f"{what}: the seller said it was not met{count}; you can agree or raise a problem{_until(row)}"
+    return f"{what}: the seller said it was {said}; waiting for you to say"
+
+
+def _payment_recorded(row: dict) -> bool:
+    """Whether the payment row rests on a payment this book holds: capsulectl lists the records it relied on, and
+    the settle legs the payment check read are among them (evidencebook ``ReportSource``); a payment the check found
+    failed is not one it recorded."""
+    return row.get("check") != "failed" and (bool(row.get("relied_on")) or row.get("check") == "passed")
 
 
 def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str]:

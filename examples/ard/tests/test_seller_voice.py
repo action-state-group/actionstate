@@ -199,13 +199,13 @@ def test_a_sellers_receipt_says_you(monkeypatch, real):
     monkeypatch.setattr(flow, "delivery_record", lambda p, deal_id: None)
     out = receipt.receipt_text(_Party(), "Kestrel Print", "deal-fedcba9876543210", real=real, seller=True)
     assert out.startswith("Kestrel Print: your receipt for deal fedcba98, from your own records"), out
-    assert "(not met, against you)" in out
+    assert "the adjudicator ruled it not met, against you" in out
     assert ("What your wallet was credited" in out) == real
     assert not clean(out), clean(out)
     # the buyer's receipt still names the side ruled against
     maya = receipt.receipt_text(_Party(), "Maya", "deal-fedcba9876543210", real=real, seller=False,
                                 counterparty="Kestrel Print")
-    assert "(not met, against the seller)" in maya
+    assert "the adjudicator ruled it not met, against the seller" in maya
 
 
 class _Agent(flow.SellerAgent):

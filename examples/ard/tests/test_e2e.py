@@ -183,6 +183,18 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         assert a.verdict == "GO", (key, a.reasons)
     deal, shipped = _buy(w, "kestrel", made["kestrel"][1])
     assert shipped == "150 of 200 badges"
+    # #573: Maya's text receipt after the short delivery, before any dispute: Kestrel said its payment row met when the rail
+    # payment arrived and its delivery not met in its own record, and each line names the side that spoke
+    import receipt
+    def maya_text() -> str:
+        buyer.seller_statements(w["home"], w["maya"])  # her window keeps what a seller sent on its own refresh (desktop_server)
+        return receipt.receipt_text(w["maya"], "Maya", deal.deal_id, real=False, seller=False, counterparty="Kestrel Print")
+    # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
+    _until(lambda: "the seller said it was met" in maya_text(), 60, 2)
+    before = maya_text()
+    assert "payment: the seller said it was met; waiting for you to say" in before, before
+    assert "delivery: the seller said it was not met (150 of 200 badges delivered); you can agree or raise a problem" in before, before
+    assert "not due yet" not in before, before
 
     # the dispute; the adjudicator asks both sides for their books; each answers in full; the ruling
     buyer.dispute(w["home"], w["maya"], deal, lambda *_: None)
@@ -262,6 +274,10 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # seal for a final not-met ruling (Steven, 2026-11-27: "Didn't go as agreed"), in the browser: capsule-viewer's
     # script sets data-seal when it renders, so the page is read as Chrome draws it.
     import receipt
+    # #573: after the ruling Maya's payment row reads met (both sides said it), never "waiting" or "not due"
+    after = receipt.receipt_text(w["maya"], "Maya", deal.deal_id, real=False, seller=False, counterparty="Kestrel Print")
+    assert "payment: met so far, as both sides said" in after and "not due yet" not in after, after
+    assert "delivery: the adjudicator ruled it not met, against the seller" in after, after
     kestrel_page = receipt.receipt_page(w["maya"], "Maya", deal.deal_id, rail="simulated", seller=False)
     shown = _drawn(kestrel_page)
     assert 'data-seal="not_as_agreed"' in shown, "the receipt page draws no Didn't-go-as-agreed seal"

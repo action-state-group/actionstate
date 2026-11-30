@@ -444,6 +444,7 @@ class SellerAgent:
                 raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
             return p.perform(deal_id, check["check_id"], info["observed"], info["states"])
         if self._done(deal_id, "held"):
+            self._held_statement(deal_id, to)  # a statement that failed to go out is retried; the delivery is not
             return  # this seller's own check held the delivery: it is not retried every round
         try:
             act = self._step(deal_id, "act", deliver)
@@ -452,13 +453,26 @@ class SellerAgent:
                 raise
             self._mark(deal_id, "held")
             self.say(str(exc))
+            self._held_statement(deal_id, to)
             return
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "act", act)
-        if not info["states"]:  # a seller whose delivery record states its row (Kestrel) sends no statement of its own
-            st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
-            wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
+        # The seller says the payment row met now that the payment's rail record is in its book (the received leg above,
+        # evidencebook-skills#573, Sherlock2: "only when the rail record of that payment exists"); a seller whose delivery
+        # record states its own row (Kestrel) says only the payment here, so the delivery row keeps the one statement.
+        rows = {pt.PAID: "met", **({} if info["states"] else {pt.DELIVERED: "met"})}
+        st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
+        wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
         self._mark(deal_id, "paid")
         self.say(delivered_line(info["shipped"], info["states"].get(pt.DELIVERED) == "not_met"))
+
+    def _held_statement(self, deal_id: str, to: str) -> None:
+        """The payment is in the seller's book whether or not it delivers: it says the payment row met all the same, once
+        (marked only after the buyer's folder has it, so a failed hand-over is retried next round)."""
+        if self._done(deal_id, "statement-handed"):
+            return
+        st = self._step(deal_id, "statement-sent", lambda: self.party.statement(deal_id, {pt.PAID: "met"}))
+        wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
+        self._mark(deal_id, "statement-handed")
 
     def _statements(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "statement"):

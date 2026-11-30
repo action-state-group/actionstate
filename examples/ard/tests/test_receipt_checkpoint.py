@@ -71,7 +71,7 @@ def test_a_book_with_records_after_its_last_checkpoint_gives_the_receipt(tmp_pat
     p = Maya(tmp_path)
     out = _text(p)
     assert p.stamps == 1 and "could not be read" not in out and "not ready" not in out, out
-    assert "met so far, as both sides said (still open to dispute)" in out, out
+    assert "met so far, as both sides said; either side can raise a problem" in out, out
 
 
 def test_a_book_already_covered_cuts_no_extra_checkpoint(tmp_path):
