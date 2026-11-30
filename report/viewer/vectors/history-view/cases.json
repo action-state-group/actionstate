@@ -3109,6 +3109,327 @@
           "status": "not_run"
         }
       ]
+    },
+    "owner-deals-v5": {
+      "view": "history-view/v0",
+      "kind": "deal",
+      "surface": "neutral",
+      "reader": "owner",
+      "holder": {
+        "name": "Kestrel Print",
+        "site": "kestrel.ard-demo.test",
+        "demo": true
+      },
+      "audience": {
+        "kind": "private"
+      },
+      "built_at": "2026-11-30T02:30:05Z",
+      "checked": {
+        "where": "builder",
+        "by": "this party's own profile, from its sealed records (capsulectl)"
+      },
+      "rows": [
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Delivery ruled not met",
+          "opened_at": "2026-11-30T02:09:22Z",
+          "last_at": "2026-11-30T02:14:00Z",
+          "record": "d92cca70d63f2719",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T02:09:22Z"
+          },
+          "result": "ruled_not_met",
+          "value_band": {
+            "currency": "BTC",
+            "decade": -8
+          },
+          "other_side": {
+            "side": "buyer",
+            "result": "not_met",
+            "record": "d92cca70d63f2719"
+          }
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:23Z",
+          "last_at": "2026-11-30T01:56:23Z",
+          "record": "27a113ede9d304db",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:23Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:22Z",
+          "last_at": "2026-11-30T01:56:22Z",
+          "record": "1173ebe19d8e5b32",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:22Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:20Z",
+          "last_at": "2026-11-30T01:56:20Z",
+          "record": "06b0d8df4994c31e",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:20Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:20Z",
+          "last_at": "2026-11-30T01:56:20Z",
+          "record": "b4d248a4892124ac",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:20Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:18Z",
+          "last_at": "2026-11-30T01:56:18Z",
+          "record": "3d0aa04faa6f48b9",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:18Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:18Z",
+          "last_at": "2026-11-30T01:56:18Z",
+          "record": "ac0cdfac4c8d9f5f",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:18Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:16Z",
+          "last_at": "2026-11-30T01:56:16Z",
+          "record": "8b9af8412827afd9",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:16Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:16Z",
+          "last_at": "2026-11-30T01:56:16Z",
+          "record": "f977de2f3da8a80b",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:16Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:14Z",
+          "last_at": "2026-11-30T01:56:14Z",
+          "record": "347ed7a1907a24ab",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:14Z"
+          },
+          "sample": true,
+          "result": "met"
+        },
+        {
+          "kind": "deal",
+          "asked": "Sold",
+          "outcome": "Met",
+          "money": "100 sat or more",
+          "opened_at": "2026-11-30T01:56:14Z",
+          "last_at": "2026-11-30T01:56:14Z",
+          "record": "dd0e70c4b3e19e13",
+          "witness": {
+            "state": "passed",
+            "by": "Action State's witness",
+            "at": "2026-11-30T02:30:00Z"
+          },
+          "second_signature": {
+            "state": "none"
+          },
+          "both_sides_signed": {
+            "state": "passed",
+            "by": "the other party",
+            "at": "2026-11-30T01:56:14Z"
+          },
+          "sample": true,
+          "result": "met"
+        }
+      ],
+      "checks": [
+        {
+          "id": "both_sides_signed",
+          "status": "pass",
+          "by": "capsulectl",
+          "at": "2026-11-30T02:30:05Z"
+        },
+        {
+          "id": "witness",
+          "status": "pass",
+          "by": "capsulectl",
+          "at": "2026-11-30T02:30:05Z"
+        },
+        {
+          "id": "second_signature",
+          "status": "not_run"
+        },
+        {
+          "id": "deal_report",
+          "status": "not_run"
+        }
+      ],
+      "disputes": {
+        "open": 0,
+        "decided": 1
+      },
+      "share": {
+        "href": "kestrel-card.html"
+      }
     }
   }
 }

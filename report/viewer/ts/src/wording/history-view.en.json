@@ -417,6 +417,24 @@
     "deals.records.sub.one": "{n} record · fingerprints",
     "deals.records.sub.other": "{n} records · fingerprints",
     "deals.checked.builder": "These checks cover the records as of {at}.",
-    "deals.trust.sub.none": "○ none"
+    "deals.trust.sub.none": "○ none",
+    "deals.trust.verifier.one": "✓ {n} check passed",
+    "deals.trust.verifier.other": "✓ {n} checks passed",
+    "deals.trust.unchecked.verifier": "○ {n} not checked",
+    "deals.trust.sub.verifier": "checked by your verifier at {at}",
+    "closing.deals.verifier": "The page shows its answer; it did not re-check by itself. It does not show that the other side agrees.",
+    "deals.seller.you": "{name} (you)",
+    "deals.seller.site": "{site} · demo site, nothing proves who runs it",
+    "deals.tile.disputes": "Disputes open",
+    "deals.tile.disputes.note": "{n} decided",
+    "deals.side.buyer.met": "Buyer's side: met",
+    "deals.side.buyer.not_met": "Buyer's side: not met",
+    "deals.side.seller.met": "Seller's side: met",
+    "deals.side.seller.not_met": "Seller's side: not met",
+    "deals.share.button": "Make a card you can share",
+    "deals.share.hint": "A separate copy with no names, items or prices. Don't send this page.",
+    "deals.seller.site.bare": "{site} · nothing proves who runs it",
+    "deals.tier": "{floor} tier",
+    "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
   }
 }

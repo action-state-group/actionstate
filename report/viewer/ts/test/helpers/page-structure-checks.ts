@@ -83,6 +83,8 @@ export interface PageSnapshot {
   /** The core's page-run list and capsulectl's list (ul[data-checks]). */
   readonly pageRan: readonly string[];
   readonly verifierRan: readonly { id: string; status: string }[];
+  /** A check the builder named as having run it (History, #692): `ul[data-checks=named]`. */
+  readonly namedRan: readonly { id: string; status: string; by: string }[];
   /** `src`/`href` values that point off the page. */
   readonly remoteRefs: readonly string[];
   /** Requests the page made (anything but file:, data:, blob:). */
@@ -272,6 +274,11 @@ export function readSnapshot(
         status: li.dataset.checkStatus ?? "",
       }),
     ),
+    namedRan: q<HTMLElement>('ul[data-checks="named"] > li').map((li) => ({
+      id: li.dataset.check ?? "",
+      status: li.dataset.checkStatus ?? "",
+      by: li.dataset.by ?? "",
+    })),
     remoteRefs: q<HTMLElement>("[src], [href], [action], [poster]")
       .flatMap((e) =>
         ["src", "href", "action", "poster"].map((a) => e.getAttribute(a)),
@@ -493,6 +500,12 @@ export const v12Verifier: Check = (s) => [
           : [`V12:${r.id} passed "by the page", which did not run it`];
       if (r.by === null || r.by === "")
         return [`V12:${r.id} passed with no one named as having run it`];
+      // A verifier the builder named for this check (History, #692) answers in the page's named list.
+      const named = s.namedRan.find((v) => v.id === r.id && v.by === r.by);
+      if (named !== undefined)
+        return named.status === "pass"
+          ? []
+          : [`V12:${r.id} passed by ${r.by}, whose answer is ${named.status}`];
       // The one verifier a page lists answers for.
       if (r.by !== "capsulectl")
         return [

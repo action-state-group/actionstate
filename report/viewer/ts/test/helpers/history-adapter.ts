@@ -278,6 +278,35 @@ export function deriveHistory(
                 .length,
         );
       }
+      // A row's tier (#692), worked out again here from the band's currency and decade alone, by string arithmetic
+      // rather than the view's amount formatter.
+      const tier = /^tier:(floor|ceiling)$/u.exec(how);
+      if (tier !== null) {
+        const band = values[0] as { currency?: string; decade?: number } | null;
+        if (band === null || band === undefined) return null;
+        const { currency, decade } = band;
+        if (typeof currency !== "string" || typeof decade !== "number")
+          return null;
+        const d = tier[1] === "floor" ? decade : decade + 1;
+        const comma = (digits: string): string => {
+          let out = "";
+          for (let i = 0; i < digits.length; i++) {
+            if (i > 0 && (digits.length - i) % 3 === 0) out += ",";
+            out += digits[i];
+          }
+          return out;
+        };
+        if (currency === "BTC") {
+          // 10^d BTC in sat is 10^(d+8); a whole number of sat below 10^3 msat would be written in msat.
+          const sat = d + 8;
+          return sat >= 0
+            ? `${comma("1" + "0".repeat(sat))} sat`
+            : `${comma("1" + "0".repeat(d + 11))} msat`;
+        }
+        const num =
+          d >= 0 ? comma("1" + "0".repeat(d)) : "0." + "0".repeat(-d - 1) + "1";
+        return currency === "USD" ? `$${num}` : `${num} ${currency}`;
+      }
       // The checklist tally counts the trust rows drawn in each group of states.
       const t = /^tally:(passed|unchecked|failed)$/u.exec(how);
       if (t !== null) {
