@@ -953,7 +953,10 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
             title, text = screens.limit_question(period, amounts[period])
             how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
             if how != "yes":
-                refused.append(f"{not_yes(how, RECEIVED_NOT_YES)}, so no {screens.LIMIT_NAMES[period]} was set")
+                name, standing = screens.LIMIT_NAMES[period], limits.sealed(s.maya).get(period)
+                # a limit she set before is unchanged by this no: say which one stands, never "no limit" (evidencebook-skills#589)
+                kept = f"your {name} stays at {screens.msat(standing)}" if standing is not None else f"no {name} was set"
+                refused.append(f"{not_yes(how, RECEIVED_NOT_YES)}, so {kept}")
                 continue
             try:
                 limits.seal(s.maya, amounts[period], dialog_text(f"{title}\n{text}") + typed_note() +

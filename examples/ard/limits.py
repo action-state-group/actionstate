@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The buyer's spending limit on x-deal-v1 deals: capsule-engine's Everyday Rules (``guard check --limits``,
-capsule-engine go/v0.7.0 and later) pinned as her profile's rules checker, so capsulectl's ``deal check`` runs them on
-every payment and seals what they said in the check's verdict (evidencebook#890).
+"""The buyer's spending limit on x-deal-v1 deals: capsule-engine's Everyday Rules (``guard check --limits``; with one
+limit set alone, ``--unchecked-caps`` too, which only capsule-engine main has) pinned as her profile's rules checker, so
+capsulectl's ``deal check`` runs them on every payment and seals what they said in the check's verdict (evidencebook#890).
 
 The limits are the ones the person confirmed (evidencebook-skills#361, #562): her agent proposes the most she said she
 will pay on one order and the most over a rolling week, and only her yes to an amount makes it a limit, sealed in her own
@@ -117,6 +117,8 @@ def limits_profile(limits: Limits) -> dict:
 #: capsule-engine's names for the two caps periods in ``guard check --unchecked-caps`` (capsule-engine#340): the one
 #: place that depends on how the engine is told to leave a period unchecked.
 UNCHECKED_CAPS_FLAG = "--unchecked-caps"
+#: How an engine without the flag refuses it: the first words of its usage text (capsule-engine go/v0.8.0 prints them).
+ENGINE_USAGE = "usage: capsule-engine guard check"
 UNCHECKED_CAPS_NAMES = {PER_ORDER: "per_action", WEEKLY: "window"}
 
 
@@ -130,7 +132,8 @@ def unchecked_args(limits: Limits) -> list[str]:
 def engine() -> str:
     path = os.environ.get("CAPSULE_ENGINE", "")
     if not path or not Path(path).is_file():
-        raise LimitError("set CAPSULE_ENGINE to a capsule-engine binary (go/v0.7.0 or later) to use a spending limit")
+        raise LimitError("set CAPSULE_ENGINE to a capsule-engine binary to use a spending limit; with only one of the two "
+                         f"limits set, its guard check must accept {UNCHECKED_CAPS_FLAG} (capsule-engine main; not in go/v0.8.0)")
     return str(Path(path).resolve())
 
 
@@ -218,6 +221,11 @@ def read(check: dict, limits: Limits | None) -> Held | None:
     if not limits:
         return None
     if rules.get("status") != "evaluated":
+        reason = str(rules.get("reason") or "")
+        if ENGINE_USAGE in reason and unchecked_args(limits):  # an engine that does not know the flag answers with its usage text
+            raise LimitError("Nothing was paid: your spending limit was not checked, because this capsule-engine is too old "
+                             f"to check one limit set alone (its guard check has no {UNCHECKED_CAPS_FLAG}). Build "
+                             "capsule-engine from main and set CAPSULE_ENGINE to it.")
         raise LimitError(f"your spending limit was not checked: {rules.get('reason') or 'no rules checker answered'}; "
                          "nothing was paid")
     findings = rules.get("findings") or []
