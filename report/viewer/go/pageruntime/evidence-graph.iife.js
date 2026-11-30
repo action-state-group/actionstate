@@ -26306,7 +26306,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("8736e5896528764322c2f9af3e265f2a2270c91b");
+    return commitPrefix("62c5fb64e5ee59e7f5ec4726196076b2b21327dd");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -39679,7 +39679,25 @@ ${pad.repeat(depth)}`;
       "deals.records.sub.one": "{n} record \xB7 fingerprints",
       "deals.records.sub.other": "{n} records \xB7 fingerprints",
       "deals.checked.builder": "These checks cover the records as of {at}.",
-      "deals.trust.sub.none": "\u25CB none"
+      "deals.trust.sub.none": "\u25CB none",
+      "deals.trust.verifier.one": "\u2713 {n} check passed",
+      "deals.trust.verifier.other": "\u2713 {n} checks passed",
+      "deals.trust.unchecked.verifier": "\u25CB {n} not checked",
+      "deals.trust.sub.verifier": "checked by your verifier at {at}",
+      "closing.deals.verifier": "The page shows its answer; it did not re-check by itself. It does not show that the other side agrees.",
+      "deals.seller.you": "{name} (you)",
+      "deals.seller.site": "{site} \xB7 demo site, nothing proves who runs it",
+      "deals.tile.disputes": "Disputes open",
+      "deals.tile.disputes.note": "{n} decided",
+      "deals.side.buyer.met": "Buyer's side: met",
+      "deals.side.buyer.not_met": "Buyer's side: not met",
+      "deals.side.seller.met": "Seller's side: met",
+      "deals.side.seller.not_met": "Seller's side: not met",
+      "deals.share.button": "Make a card you can share",
+      "deals.share.hint": "A separate copy with no names, items or prices. Don't send this page.",
+      "deals.seller.site.bare": "{site} \xB7 nothing proves who runs it",
+      "deals.tier": "{floor} tier",
+      "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
     }
   };
 
@@ -41369,7 +41387,9 @@ ${pad.repeat(depth)}`;
         "witness",
         "second_signature",
         "sample",
-        "result"
+        "result",
+        "other_side",
+        "value_band"
       ],
       [
         "kind",
@@ -41385,14 +41405,69 @@ ${pad.repeat(depth)}`;
     if (!o) return void 0;
     if (o["kind"] !== "deal")
       r.refuse(`${path2}.kind`, "must be the page's kind, deal");
-    for (const m of ["sample", "result"])
+    for (const m of ["sample", "result", "other_side", "value_band"])
       if (m in o && !ownerPage)
         r.refuse(
           `${path2}.${m}`,
           "is only for the owner's own page, not a picked selection"
         );
+    let band;
+    if ("value_band" in o && ownerPage) {
+      if ("sample" in o && o["sample"] === true)
+        r.refuse(`${path2}.value_band`, "is not for a sample deal");
+      if ("money" in o)
+        r.refuse(`${path2}.value_band`, "is given beside money; send one");
+      const bo = r.object(
+        o["value_band"],
+        `${path2}.value_band`,
+        ["currency", "decade"],
+        ["currency", "decade"]
+      );
+      if (bo) {
+        const currency = r.string(
+          bo["currency"],
+          `${path2}.value_band.currency`,
+          40
+        );
+        const decade2 = bo["decade"];
+        if (currency !== void 0 && !CURRENCY2.test(currency))
+          r.refuse(`${path2}.value_band.currency`, "is not an asset code");
+        else if (typeof decade2 !== "number" || !Number.isSafeInteger(decade2) || decade2 < (currency === "BTC" ? -11 : -30) || decade2 > 30)
+          r.refuse(
+            `${path2}.value_band.decade`,
+            "is not a whole power of ten (BTC down to -11, others -30 to 30)"
+          );
+        else if (currency !== void 0) band = { currency, decade: decade2 };
+      }
+    }
+    let otherSide;
+    if ("other_side" in o && ownerPage) {
+      if ("sample" in o && o["sample"] === true)
+        r.refuse(`${path2}.other_side`, "is not for a sample deal");
+      const so = r.object(
+        o["other_side"],
+        `${path2}.other_side`,
+        ["side", "result", "record"],
+        ["side", "result", "record"]
+      );
+      if (so) {
+        const side = r.oneOf(so["side"], `${path2}.other_side.side`, [
+          "buyer",
+          "seller"
+        ]);
+        const result2 = r.oneOf(so["result"], `${path2}.other_side.result`, [
+          "met",
+          "not_met"
+        ]);
+        const record = r.string(so["record"], `${path2}.other_side.record`, 200);
+        if (side && result2 && record !== void 0)
+          otherSide = { side, result: result2, record };
+      }
+    }
     return {
       kind: "deal",
+      band,
+      otherSide,
       sample: "sample" in o ? r.bool(o["sample"], `${path2}.sample`) === true : false,
       result: "result" in o ? r.oneOf(o["result"], `${path2}.result`, DEAL_RESULTS) : void 0,
       at: pointerOf2(path2),
@@ -41616,6 +41691,18 @@ ${pad.repeat(depth)}`;
     const padded = a.value.padStart(a.scale + 1, "0");
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
+  }
+  function tierFloorText(currency, decade2) {
+    if (currency === "BTC")
+      return amountText({
+        value: "1" + "0".repeat(decade2 + 11),
+        code: "BTC",
+        scale: 11
+      });
+    const power = decade2 >= 0 ? "1" + "0".repeat(decade2) : "0." + "0".repeat(-decade2 - 1) + "1";
+    const [whole, frac] = power.split(".");
+    const num = grouped(whole) + (frac === void 0 ? "" : "." + frac);
+    return currency === "USD" ? "$" + num : num + " " + currency;
   }
   var atCard = (t, ptr) => t === void 0 ? t : { ...t, at: `card:${ptr}` };
   var seg = (k) => String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
@@ -43152,7 +43239,9 @@ ${pad.repeat(depth)}`;
     "periods",
     "sharing",
     "signer_directory",
-    "period"
+    "period",
+    "disputes",
+    "share"
   ];
   function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader2();
@@ -43190,10 +43279,58 @@ ${pad.repeat(depth)}`;
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = r.object(o["holder"], "input.holder", ["node", "name"], []);
+    const ho = r.object(
+      o["holder"],
+      "input.holder",
+      ["node", "name", "site", "demo"],
+      []
+    );
     const node2 = ho && "node" in ho ? r.string(ho["node"], "input.holder.node", 200) : void 0;
     const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
     const isNode = node2 !== void 0;
+    const ownerOnly = (path2) => {
+      if (reader === "owner" && !isNode && !("picked" in o)) return true;
+      r.refuse(path2, "is only for the owner's own page, not a picked selection");
+      return false;
+    };
+    const attrOk = (path2, v) => {
+      if (v === void 0 || ATTR_VALUE.test(v)) return true;
+      r.refuse(path2, "holds a <, >, double quote or no-break space");
+      return false;
+    };
+    const site = ho && "site" in ho && ownerOnly("input.holder.site") ? r.string(ho["site"], "input.holder.site", 200) : void 0;
+    const siteDemo = ho && "demo" in ho && ownerOnly("input.holder.demo") ? r.bool(ho["demo"], "input.holder.demo") : void 0;
+    if (siteDemo !== void 0 && site === void 0)
+      r.refuse("input.holder.demo", "needs input.holder.site");
+    let disputes;
+    if ("disputes" in o && ownerOnly("input.disputes")) {
+      const d = r.object(
+        o["disputes"],
+        "input.disputes",
+        ["open", "decided"],
+        ["open", "decided"]
+      );
+      const open = d ? r.count(d["open"], "input.disputes.open") : void 0;
+      const decided = d ? r.count(d["decided"], "input.disputes.decided") : void 0;
+      if (open !== void 0 && decided !== void 0)
+        disputes = { open, decided };
+    }
+    let shareHref;
+    if ("share" in o && ownerOnly("input.share")) {
+      const sh = r.object(o["share"], "input.share", ["href"], ["href"]);
+      const href = sh ? r.string(sh["href"], "input.share.href", 2e3) : void 0;
+      if (href !== void 0) {
+        const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/u.exec(href)?.[1];
+        if (attrOk("input.share.href", href)) {
+          if (href.trim() === "" || /[\u0000-\u001f\u007f\s]/u.test(href) || scheme !== void 0 && !/^https?$/iu.test(scheme))
+            r.refuse(
+              "input.share.href",
+              "is not a relative path or an http(s) address"
+            );
+          else shareHref = href;
+        }
+      }
+    }
     const au = r.object(
       o["audience"],
       "input.audience",
@@ -43220,6 +43357,11 @@ ${pad.repeat(depth)}`;
       "builder"
     ]) ?? "builder" : "builder";
     const checkedBy = ck ? r.string(ck["by"], "input.checked.by", 200) ?? "" : "";
+    if (!ATTR_VALUE.test(checkedBy))
+      r.refuse(
+        "input.checked.by",
+        "holds a <, >, double quote or no-break space"
+      );
     const drawnWhere = options.static === true ? "builder" : where;
     let outcome = "answered";
     let refusedReason;
@@ -43293,7 +43435,7 @@ ${pad.repeat(depth)}`;
         const co = r.object(
           c,
           path2,
-          ["id", "status", "values"],
+          ["id", "status", "values", "by", "at"],
           ["id", "status"]
         );
         if (!co) return;
@@ -43313,11 +43455,43 @@ ${pad.repeat(depth)}`;
         }
         if (id && checks.some((x) => x.id === id))
           r.refuse(`${path2}.id`, "is listed twice");
-        if (id && status3) checks.push({ id, status: status3 });
+        let ranBy2;
+        let ranAt;
+        if ("by" in co || "at" in co) {
+          if (!("by" in co && "at" in co))
+            r.refuse(path2, "names who ran the check or when, but not both");
+          else if (ownerOnly(`${path2}.by`)) {
+            ranBy2 = r.string(co["by"], `${path2}.by`, 32);
+            ranAt = r.time(co["at"], `${path2}.at`);
+            if (ranBy2 !== void 0 && !/^[a-z0-9][a-z0-9._-]{0,31}$/u.test(ranBy2))
+              r.refuse(
+                `${path2}.by`,
+                "is not a token of lower-case letters, digits, dot, dash and underscore"
+              );
+            if (typeof co["at"] === "string" && !/Z$/u.test(co["at"]))
+              r.refuse(`${path2}.at`, "is not a UTC time (ending in Z)");
+          }
+        }
+        if (ranBy2 !== void 0 && status3 !== void 0 && status3 !== "pass") {
+          r.refuse(`${path2}.by`, "names who ran a check that did not pass");
+          ranBy2 = void 0;
+          ranAt = void 0;
+        }
+        if (id && status3)
+          checks.push({
+            id,
+            status: status3,
+            ...ranBy2 !== void 0 && ranBy2 !== "" && ranAt !== void 0 ? { ranBy: ranBy2, ranAt } : {}
+          });
       });
       if (!isNode && !checks.some((x) => x.id === "deal_report"))
         checks.push({ id: "deal_report", status: "not_run" });
     } else r.refuse("input.checks", "is not a list");
+    if ((site !== void 0 || disputes !== void 0 || shareHref !== void 0 || rows.some((x) => x.otherSide !== void 0 || x.band !== void 0) || checks.some((c) => c.ranBy !== void 0)) && !rows.some((x) => x.sample || x.result !== void 0))
+      r.refuse(
+        "input",
+        "names the seller's site, disputes, a share link, the other side, a value band or who ran a check, which only the owner's page draws when a row names its result or is a sample"
+      );
     const periods = [];
     if ("periods" in o) {
       if (!isNode) r.refuse("input.periods", "is only for a node page");
@@ -43972,7 +44146,13 @@ ${pad.repeat(depth)}`;
         )
       );
     }
-    const stateWord = (st) => st === "fail" ? "failed" : st === "not_run" ? "not-checked" : drawnWhere === "page" ? "passed" : "reported";
+    const namedRun = (id) => dealsMode && id !== void 0 && checks.find((c) => c.id === id)?.ranBy !== void 0;
+    const CHECK_OF_BADGE_EARLY = {
+      signed: "both_sides_signed",
+      witnessed: "witness",
+      countersigned: "second_signature"
+    };
+    const stateWord = (st, id) => st === "fail" ? "failed" : st === "not_run" ? "not-checked" : drawnWhere === "page" || namedRun(id) ? "passed" : "reported";
     const ranBy = drawnWhere === "page" ? "page" : checkedBy === "" ? "builder" : checkedBy;
     const shown2 = drawRows ? rows : [];
     const nRows = shown2.length;
@@ -43980,7 +44160,7 @@ ${pad.repeat(depth)}`;
     const signedBoth = countOf2((x) => signedOf(x).state);
     const stamped = countOf2((x) => x.witness.state);
     const countersigned = countOf2((x) => x.second.state);
-    const badgeState = (check, count3, slotOf) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && count3 === nRows && statusOf2(check) === "pass" ? stateWord("pass") : "not-checked";
+    const badgeState = (check, count3, slotOf) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && count3 === nRows && statusOf2(check) === "pass" ? stateWord("pass", check) : "not-checked";
     const badgeStates = {
       signed: badgeState("both_sides_signed", signedBoth, signedOf),
       witnessed: badgeState("witness", stamped, (x) => x.witness),
@@ -44030,24 +44210,24 @@ ${pad.repeat(depth)}`;
       ].map(([id, text3]) => ({
         id,
         state: badgeStates[id],
-        by: id === "signed" && statusOf2("both_sides_signed") === void 0 ? "none" : ranBy,
+        by: id === "signed" && statusOf2("both_sides_signed") === void 0 ? "none" : checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ?? ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
         text: `${say2(`trust.state.${badgeStates[id]}`)}: ${text3}`
       })) : [],
       ...checks.map((c) => ({
         id: c.id,
         status: c.status,
-        state: stateWord(c.status),
-        by: ranBy,
+        state: stateWord(c.status, c.id),
+        by: c.ranBy ?? ranBy,
         text: say2("check.line", {
-          status: say2(`trust.state.${stateWord(c.status)}`),
+          status: say2(`trust.state.${stateWord(c.status, c.id)}`),
           name: say2(`check.${c.id}`)
         })
       }))
     ];
     if (chain) {
       const links = ["checkpoint_signatures", "checkpoint_chain", "consistency"];
-      const chainState = links.some((id) => statusOf2(id) === "fail") ? "failed" : links.every((id) => statusOf2(id) === "pass") ? stateWord("pass") : "not-checked";
+      const chainState = links.some((id) => statusOf2(id) === "fail") ? "failed" : links.every((id) => statusOf2(id) === "pass") ? links.every((id) => namedRun(id)) ? stateWord("pass", links[0]) : stateWord("pass") : "not-checked";
       const w = chain.witness;
       const rowState = w.state === "failed" ? "failed" : chainState;
       const line = [
@@ -44109,6 +44289,7 @@ ${pad.repeat(depth)}`;
     const BADGE_OF_CHECK = new Map(
       Object.entries(CHECK_OF_BADGE).map(([b, c]) => [c, b])
     );
+    const verifierPassed = dealsMode && drawnWhere !== "page" && checks.some((c) => c.status === "pass" && c.ranBy !== void 0);
     const trustShown = dealsMode ? trustRows.filter((r2) => !(r2.status !== void 0 && BADGE_OF_CHECK.has(r2.id))).map((r2) => {
       const check = CHECK_OF_BADGE[r2.id];
       const status3 = r2.status === void 0 && check !== void 0 ? statusOf2(check) : void 0;
@@ -44127,6 +44308,13 @@ ${pad.repeat(depth)}`;
       { class: "cvh-pills cvh-tally", "data-history": "tally" },
       ...TALLY.map(([group, states]) => {
         const n = trustShown.filter((r2) => states.includes(r2.state)).length;
+        const nText = inputDerived(`tally:${group}`, [""], String(n));
+        if (verifierPassed && group !== "failed")
+          return el15(
+            "li",
+            { class: "cvh-pill", "data-state": group },
+            group === "passed" ? plural2("deals.trust.verifier", n, {}, nText) : say2("deals.trust.unchecked.verifier", { n: nText })
+          );
         return el15(
           "li",
           {
@@ -44202,10 +44390,23 @@ ${pad.repeat(depth)}`;
     const dealsTrustLine = (r2) => {
       const key = r2.id === "deal_report" ? "deal_report" : r2.id;
       const words2 = r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" || r2.id === "deal_report" ? say2(`deals.trust.title.${key}`) : void 0;
+      const verifiedAt = () => {
+        const ranAt = r2.state === "passed" && drawnWhere !== "page" ? checks.find((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id))?.ranAt : void 0;
+        return ranAt === void 0 ? [] : [
+          el15(
+            "span",
+            { class: "cvh-trust-sub" },
+            say2("deals.trust.sub.verifier", { at: minuteV(ranAt) })
+          )
+        ];
+      };
       if (words2 === void 0)
-        return [typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
-          (t) => el15("span", { class: "cvh-trust-title" }, t)
-        );
+        return [
+          ...[typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
+            (t) => el15("span", { class: "cvh-trust-title" }, t)
+          ),
+          ...verifiedAt()
+        ];
       const fraction = TRUST_FRACTION[r2.id];
       return [
         el15("span", { class: "cvh-trust-title" }, words2),
@@ -44215,7 +44416,16 @@ ${pad.repeat(depth)}`;
           // No row carries a countersignature: there is nothing left to check, so the line says none.
           r2.id === "countersigned" && shown2.every((x) => x.second.state === "none") ? say2("deals.trust.sub.none") : say2(`trust.state.${r2.state}`),
           ...fraction !== void 0 ? [" \xB7 ", say2("tile.fraction", fraction)] : [],
-          ...r2.id === "signed" ? [" \xB7 ", say2("deals.trust.sub.signed")] : []
+          ...r2.id === "signed" ? [" \xB7 ", say2("deals.trust.sub.signed")] : [],
+          ...r2.state === "passed" && drawnWhere !== "page" ? (() => {
+            const ranAt = checks.find(
+              (c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id)
+            )?.ranAt;
+            return ranAt === void 0 ? [] : [
+              " \xB7 ",
+              say2("deals.trust.sub.verifier", { at: minuteV(ranAt) })
+            ];
+          })() : []
         )
       ];
     };
@@ -44257,6 +44467,18 @@ ${pad.repeat(depth)}`;
           )
         )
       ),
+      // What the builder named as having run each passed check, for the page checks (V12). Markup only.
+      verifierPassed ? el15(
+        "ul",
+        { "data-checks": "named", hidden: "" },
+        ...trustRows.filter((r2) => r2.state === "passed").map(
+          (r2) => el15("li", {
+            "data-check": r2.id,
+            "data-check-status": "pass",
+            "data-by": r2.by
+          })
+        )
+      ) : null,
       // What this page itself ran, for the page checks (V12). Markup only: nothing a reader sees.
       drawnWhere === "page" ? el15(
         "ul",
@@ -44328,7 +44550,7 @@ ${pad.repeat(depth)}`;
         "data-claims": lockChecked ? lockChecks.join(" ") : ""
       },
       say2(
-        `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : ".unchecked"}`
+        `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : verifierPassed ? ".verifier" : ".unchecked"}`
       ),
       " ",
       say2("closing.at", { at: minuteV(built) })
@@ -44398,6 +44620,14 @@ ${pad.repeat(depth)}`;
           cnt("real", "ruled_not_met", ruledN),
           ruledN > 0 ? say2("deals.tile.ruled.note") : null
         ) : null,
+        disputes !== void 0 ? tileOf(
+          "disputes",
+          say2("deals.tile.disputes"),
+          inputText("/disputes/open", String(disputes.open)),
+          say2("deals.tile.disputes.note", {
+            n: inputText("/disputes/decided", String(disputes.decided))
+          })
+        ) : null,
         samples.length > 0 ? tileOf(
           "sample",
           say2("deals.tile.sample"),
@@ -44414,6 +44644,28 @@ ${pad.repeat(depth)}`;
       ) : null;
       const resultLine = (x) => x.result === void 0 ? inputText(`${x.at}/outcome`, x.outcome) : say2(`deals.result.${x.result}`);
       const mainLine = (x) => x.result === "ruled_not_met" && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
+      const tierOf = (x) => {
+        const b = x.band;
+        const at = `${x.at}/value_band`;
+        const floor = inputDerived(
+          "tier:floor",
+          [at],
+          tierFloorText(b.currency, b.decade)
+        );
+        const ceiling = inputDerived(
+          "tier:ceiling",
+          [at],
+          tierFloorText(b.currency, b.decade + 1)
+        );
+        return el15(
+          "span",
+          {
+            class: "cvh-tier",
+            title: say2("deals.tier.tip", { floor, ceiling })
+          },
+          say2("deals.tier", { floor })
+        );
+      };
       const dealRow = (x) => el15(
         "li",
         {
@@ -44428,9 +44680,19 @@ ${pad.repeat(depth)}`;
           inputText(`${x.at}/asked`, x.asked),
           " \xB7 ",
           timeEl(x.opened),
-          ...x.money !== void 0 ? [" \xB7 ", inputText(`${x.at}/money`, x.money)] : []
+          ...x.money !== void 0 ? [" \xB7 ", inputText(`${x.at}/money`, x.money)] : [],
+          ...x.band !== void 0 ? [" \xB7 ", tierOf(x)] : []
         ),
         el15("p", { class: "cvh-deal-what" }, mainLine(x)),
+        // Drawn only when the record it cites is one of this book's own records.
+        x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el15(
+          "p",
+          {
+            class: "cvh-deal-side",
+            "data-other-side": x.otherSide.result
+          },
+          say2(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
+        ) : null,
         x.result !== void 0 && x.result !== "ruled_not_met" ? el15(
           "p",
           { class: "cvh-deal-detail" },
@@ -44499,6 +44761,24 @@ ${pad.repeat(depth)}`;
         el15(
           "section",
           { class: "cvh-outcome", "data-history": "hero" },
+          site !== void 0 ? el15(
+            "div",
+            { class: "cvh-seller", "data-history": "seller" },
+            el15(
+              "p",
+              { class: "cvh-seller-name" },
+              say2("deals.seller.you", { name: nameV })
+            ),
+            el15(
+              "p",
+              { class: "cvh-seller-site" },
+              siteDemo === true ? say2("deals.seller.site", {
+                site: inputText("/holder/site", site)
+              }) : say2("deals.seller.site.bare", {
+                site: inputText("/holder/site", site)
+              })
+            )
+          ) : null,
           el15(
             "div",
             { class: "cvh-hero" },
@@ -44528,6 +44808,19 @@ ${pad.repeat(depth)}`;
           flag,
           badges
         ),
+        shareHref !== void 0 ? el15(
+          "section",
+          { class: "cvh-share", "data-history": "share" },
+          el15(
+            "a",
+            {
+              class: "cvh-share-button",
+              href: inputText("/share/href", shareHref)
+            },
+            say2("deals.share.button")
+          ),
+          el15("p", { class: "cvh-note" }, say2("deals.share.hint"))
+        ) : null,
         el15(
           "section",
           { class: "cvh-rows-block" },
@@ -44696,6 +44989,7 @@ ${pad.repeat(depth)}`;
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
 .cvh-outcome .cvh-tile[data-tile=sample]{border-style:solid;grid-column:auto;grid-auto-flow:row;justify-content:normal;align-items:stretch;gap:2px}
+.cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:12px;background:#0066cc;color:#fff;font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:#d97a1e}
 .cvh-deal-samples summary{position:relative;padding-right:22px}.cvh-deal-samples summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate);transition:transform .15s}.cvh-deal-samples details[open] summary::after{transform:rotate(90deg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
@@ -44737,7 +45031,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "129d9ca3a9a489fbfc63b7d202f9efc3322156acf620cea142d9c428483edbb0"
+        "2726d7c763d754065c4d0b8bc1ddf275924681e241de0a10fa6c0ac9c196c9e6"
       ]
     }
   });
