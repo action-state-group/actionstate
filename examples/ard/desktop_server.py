@@ -1014,7 +1014,10 @@ def ard_pick(seller: str, said: str = "") -> None:
     herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the cheaper one."): the pick
     is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then sealed as yours, and
     her payment question says you picked. A seller that is not GO ends here: no deal opens and nothing is paid. For a GO
-    seller, ard_pay opens the deal and pays it next."""
+    seller, ard_pay opens the deal and pays it next: when this answers for a seller that can be paid, say its line, then
+    call ard_pay for the same seller in this same turn, without waiting for the person to type anything. That is not a
+    step of your own: the payment's dialog is the person's one confirmation, and ending the turn here leaves her
+    with no dialog and nothing to answer."""
     s = session()
     key = _seller_key(seller)
     if key not in s.assessed:
