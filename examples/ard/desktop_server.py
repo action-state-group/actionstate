@@ -1627,18 +1627,43 @@ def ard_open_receipt_page() -> None:
                 print(f"deal {deal_id[5:13]}: {line}")
 
 
-@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_open_card_page() -> None:
-    """Open THIS window's own History card as a page in the browser. The page opens in the browser, so say that and
-    nothing more about it: never copy or link the file, and give its path only when the tool says it was written, not
-    opened."""
+def _open_card_page(seller: str) -> None:
     import pages
 
+    if seller.strip():  # only Maya's window takes a seller (its tool has the input), and only one she has fetched and checked
+        s = session()
+        key = _seller_key(seller)
+        ev = s.evidence.get(key)
+        if ev is None or ev.read is None:
+            raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet")
+        path = pages.received_card_page(s.maya, ev.read, key, s.deals)
+        opened = pages.open_page(path)
+        print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
+        return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
     head = "Your" if ROLE in SELLERS else f"{name}: its"
     print(f"{head} History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
+
+
+@_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
+def ard_open_card_page() -> None:
+    """Open THIS window's own History card as a page in the browser. The page opens in the browser, so say that and
+    nothing more about it: never copy or link the file, and give its path only when the tool says it was written, not
+    opened."""
+    _open_card_page("")
+
+
+@_tool("maya")
+def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per window: a seller's has no input
+    """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
+    "kestrel"), that seller's published card, the one the last assessment of it fetched and checked, headed with the
+    seller's name only when Maya's own deal with that seller names the same key. Call it when the person asks to see a
+    History card as a page; call ard_assess for a seller first if it was not assessed. The page opens in the browser, so
+    say that and nothing more about it: never copy or link the file, and give its path only when the tool says it was
+    written, not opened."""
+    _open_card_page(seller)
 
 
 def _start_seller() -> None:

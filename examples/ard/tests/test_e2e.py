@@ -749,3 +749,24 @@ def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
     monkeypatch.setenv("ARD_WITNESS", "public")
     r = wc.check(log=tmp_path / "check.log")
     assert r == wc.Result(True, "Action State's witness took a test stamp."), (tmp_path / "check.log").read_text()
+
+
+def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the_key_matches(world):
+    """evidencebook-skills#600 with real cards and capsulectl's own verify: the page is drawn from the card Maya fetched, bound to
+    the verify answer by its digest, and the seller's name heads it only when Maya's own deal record gives the card's key."""
+    import html
+    import re
+    import types
+
+    import pages
+
+    w = world
+    ev = _assess(w, w["maya"])["alder"][0]
+    signer = w["keys"]["alder"]
+    deal = types.SimpleNamespace(seller="alder", seller_key=signer)
+    named = pages.received_card_page(w["maya"], ev.read, "alder", [deal])
+    unnamed = pages.received_card_page(w["maya"], ev.read, "alder", [types.SimpleNamespace(seller="alder", seller_key="0" * 64)])
+    assert named != unnamed and "Alder Print Co." in named.read_text()  # the input names her; the other page does not
+    assert "Alder Print Co." not in re.search(r'id="history-input">(.*?)</script>', unnamed.read_text(), re.S).group(1)
+    text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", _drawn(named), flags=re.S))))
+    assert "Alder Print Co." in text and "Your private copy" not in text and "Copy made for you" in text

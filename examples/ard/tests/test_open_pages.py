@@ -124,6 +124,29 @@ def test_the_card_page_tool_gives_its_path_only_when_not_opened(opened, monkeypa
     assert opened == ([["open", str(page)]] if opens else [])
 
 
+def test_in_marys_window_a_seller_named_opens_that_sellers_fetched_card_as_a_page(monkeypatch, tmp_path):
+    import desktop_server as ds
+    page = tmp_path / "alder-card.html"
+    read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
+    deal = types.SimpleNamespace(seller="alder", seller_key="ab" * 32)
+    s = types.SimpleNamespace(maya=object(), evidence={"alder": types.SimpleNamespace(read=read)}, deals=[deal])
+    made = []
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or page)
+    out = ds.ard_open_card_page("Alder")
+    assert made == [(s.maya, read, "alder", [deal])]  # the card she fetched and checked, and her own deals for the name
+    assert out.startswith("Alder Print Co.'s History card page") and out.endswith(f": {page}")
+
+
+def test_a_seller_not_yet_fetched_or_not_known_is_refused_with_the_next_step(monkeypatch):
+    import desktop_server as ds
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, deals=[]))
+    assert "has not been fetched and checked yet" in ds.ard_open_card_page("alder") and ds.ard_open_card_page("alder").startswith("REFUSED")
+    assert "unknown seller" in ds.ard_open_card_page("nobody")
+
+
 @pytest.mark.parametrize("value, opens", [(None, False), ("1", True)])
 def test_the_receipt_page_tool_gives_its_path_only_when_not_opened(opened, monkeypatch, tmp_path, value, opens):
     import desktop_server as ds

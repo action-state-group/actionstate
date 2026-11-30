@@ -239,7 +239,7 @@ TOOLS = {
              "ard_set_limit": ["per_order_msat", "weekly_msat"], "ard_show_listing": ["seller"],
              "ard_show_history": [], "ard_assess": [], "ard_pick": ["said", "seller"], "ard_pay": ["seller"],
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
-             "ard_dispute": ["seller", "deal"], "ard_show_card": [], "ard_open_card_page": [],
+             "ard_dispute": ["seller", "deal"], "ard_show_card": [], "ard_open_card_page": ["seller"],
              "ard_show_receipt": ["deal"], "ard_open_receipt_page": [], "ard_confirm": []},
     "alder": {"ard_help": [], "ard_seller_activity": [], "ard_show_card": [], "ard_open_card_page": [], "ard_show_receipt": ["deal"],
               "ard_open_receipt_page": []},
