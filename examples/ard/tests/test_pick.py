@@ -46,6 +46,17 @@ class FakeMaya:
     ("Not Alder; pick Kestrel.", "alder", False),
     ("Pick Kestrel Print.", "alder", False),  # another seller
     ("Print", "kestrel", False),  # a word both labels share names neither
+    # #572: one close misspelling of one seller's name word is her pick of it
+    ("ok go with kestral", "kestrel", True),
+    ("Kestrell please", "kestrel", True),
+    ("go with aldr", "alder", True),
+    ("go with ald", "alder", False),  # under 4 letters: too short to be close
+    ("go with alter", "alder", True),
+    ("go with older", "alder", False),  # a different first letter is another word
+    ("kestral and alder", "kestrel", False),  # a misspelling and another seller: two sellers named
+    ("go with kestrl", "alder", False),  # close to the other seller only
+    ("keystone", "kestrel", False),  # nothing close
+    ("go with kestral print", "kestrel", True),  # "Print" is both labels' word: it names neither
 ])
 def test_her_words_are_her_pick_only_when_they_name_that_seller_alone(words, seller, named):
     assert buyer.names_only(words, seller) is named
@@ -81,7 +92,7 @@ def session(monkeypatch):
     maya = FakeMaya()
     s = types.SimpleNamespace(maya=maya, home=None, keys={"alder": "ka", "kestrel": "kk"}, ask="200 badges by Friday",
                               assessed={"alder": _assessment(), "kestrel": _assessment()}, picked={}, declined={},
-                              adjudicator=types.SimpleNamespace(named=dict), rail=None, pay_lock=threading.Lock(),
+                              adjudicator=types.SimpleNamespace(named=dict), rail=None, pay_lock=threading.Lock(), pack=None,
                               deals=[], log=[])
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_session", None)
@@ -113,8 +124,22 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
 
 def test_words_that_do_not_name_the_seller_alone_are_refused_and_seal_nothing(session):
     out = ds.ard_pick("alder", "Choose between Alder and Kestrel yourself.")
-    assert out.startswith("REFUSED") and "do not name Alder Print Co. alone" in out, out
+    assert out.startswith("REFUSED") and "Those words don't match one seller, so no seller was picked." in out, out
     assert session.maya.notes == [] and session.picked == {}
+
+
+def test_a_misspelled_name_is_taken_and_the_full_name_said_back(session):
+    out = ds.ard_pick("kestrel", "ok go with kestral")
+    assert "REFUSED" not in out and "Going with Kestrel Print." in out, out
+    assert session.picked == {"kestrel": "ok go with kestral"}  # her own words are what is sealed
+    assert session.maya.notes[-1][1]["by"] == "maya"
+    assert "Going with" not in ds.ard_pick("kestrel", "Pick Kestrel Print.")  # spelled right: no echo
+
+
+def test_a_refused_pick_lists_the_sellers(session):
+    out = ds.ard_pick("kestrel", "keystone please")
+    assert out.startswith("REFUSED") and "The sellers are Alder Print Co. and Kestrel Print." in out, out
+    assert session.maya.notes == []
 
 
 def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):

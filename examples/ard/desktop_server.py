@@ -387,25 +387,30 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
             if got is not None:
-                _call.typed = got[1]
-                return "yes" if reply_matches(got[1], yes) else NO
+                after, reply = got
+                if reply_matches(reply, yes) or reply_matches(reply, no):
+                    _call.typed = reply
+                    return "yes" if reply_matches(reply, yes) else NO
+                # Not an answer (evidencebook-skills#572): the question stays open from this reply on, so the exact
+                # answer typed next is taken without the agent reopening the dialog, and the agent is told what was
+                # read instead of guessing at it.
+                _log(f"dialog {title!r}: a typed reply that was not the exact answer: {reply!r}")
+                job.pause(title, text, yes, no, read=reply)  # ard_confirm collects it
+                end = time.monotonic() + DIALOG_GIVE_UP_S  # the question says ten minutes from now, so it gets them
+                continue
             _shutdown.wait(REPLY_POLL_S)
         if chat is None:
             _log(f"dialog {title!r}: its chat was not found in Goose's record ({goose_db()})")
         return NO_ANSWER
     finally:
         _typed_one.release()
-        job.answered.set()
-
-
-#: How a typed reply other than the exact one is told (proposed; awaiting Sherlock2's wording review): never "chose
-#: Cancel" or "declined".
-TYPED_NOT_YES = "Maya's typed reply was not the exact answer"
+        job.dialog_ended()
 
 
 def not_yes(how: str, table: dict) -> str:
-    """Why a dialog did not end in yes, in ``table``'s words; a typed reply that was not the exact one says so."""
-    return TYPED_NOT_YES if how == NO and getattr(_call, "typed", None) is not None else table[how]
+    """Why a dialog did not end in yes, in ``table``'s words. A typed reply that was not the exact answer never ends a
+    dialog (:func:`_typed_answer`), so NO is the person's own exact decline."""
+    return table[how]
 
 
 def typed_note() -> str:
@@ -544,29 +549,63 @@ def _log(line: str) -> None:
 
 class _Job:
     """One tool call's work, on its own thread, so a dialog asked by typed reply can return the question while the work
-    waits for the answer (:func:`_typed_answer`)."""
+    waits for the answer (:func:`_typed_answer`).
+
+    What the worker publishes and the agent's calls (the tool's own return, then ``ard_confirm``) collect is kept under one
+    lock, as two counters: ``pub`` counts the questions put to the person (the first, and each re-ask after a reply that
+    was not the answer) and ``pub_seen`` those already handed to the agent; ``ev`` counts everything ``ard_confirm`` waits
+    for (a question, the dialog's end, the job's end) and ``ev_seen`` what it has taken. Separate events cleared one by
+    one raced with the worker (Codex's reviews on #572)."""
 
     def __init__(self) -> None:
         import uuid
         self.id = uuid.uuid4().hex
         self.buf = io.StringIO()
         self.shown = 0  # how much of buf a tool result already returned
-        self.done, self.paused, self.answered = threading.Event(), threading.Event(), threading.Event()
+        self.cond = threading.Condition()
+        self.pub = self.pub_seen = self.ev = self.ev_seen = 0
+        self.done = threading.Event()
         self.question: tuple[str, str, str, str] | None = None
+        self.read: str | None = None  # the typed reply that was not the answer, when the question is put again
         self.kind = "typed"  # what the pause asks: "typed" (the question in the chat) or "form" (a form round)
         self.form: tuple[str, dict] | None = None
         self.replied = threading.Event()
         self.reply = None  # the form round's answer, from the client's retry of the call
 
-    def pause(self, title: str, text: str, yes: str, no: str) -> None:
-        self.question, self.kind = (title, text, yes, no), "typed"
-        self.answered.clear()
-        self.paused.set()
+    def _published(self) -> None:  # the caller holds the lock
+        self.pub += 1
+        self.ev += 1
+        self.cond.notify_all()
+
+    def pause(self, title: str, text: str, yes: str, no: str, read: str | None = None) -> None:
+        with self.cond:
+            self.question, self.kind, self.read = (title, text, yes, no), "typed", read
+            self._published()
 
     def pause_form(self, message: str, schema: dict) -> None:
-        self.form, self.kind, self.reply = (message, schema), "form", None
-        self.replied.clear()
-        self.paused.set()
+        with self.cond:
+            self.form, self.kind, self.reply = (message, schema), "form", None
+            self.replied.clear()
+            self._published()
+
+    def dialog_ended(self) -> None:
+        """The typed dialog got its answer (or gave up): a re-ask no one has been handed is moot, and ``ard_confirm``,
+        which waits for the outcome, is woken."""
+        with self.cond:
+            self.pub_seen = self.pub
+            self.ev += 1
+            self.cond.notify_all()
+
+    def finish(self) -> None:
+        with self.cond:
+            self.done.set()
+            self.ev += 1
+            self.cond.notify_all()
+
+    def wait_event(self, timeout: float) -> bool:
+        """Whether something new for ``ard_confirm`` came within ``timeout`` seconds."""
+        with self.cond:
+            return self.cond.wait_for(lambda: self.ev > self.ev_seen, timeout)
 
     def take(self) -> str:
         out = self.buf.getvalue()
@@ -606,10 +645,17 @@ def _own_stdout() -> None:
 def _question_text(job: _Job) -> str:
     title, text, yes, no = job.question
     fence, shown = "-" * 40, dialog_text(f"{title}\n{text}")
-    return ("This step waits for the person's answer, which they give by typing in this chat. Show them the words "
+    # a reply that was not the answer is quoted back, so the agent says what was read and does not guess (#572)
+    # facts only, no instruction to the agent: Claude Code ACP refuses instructions inside a tool result (#572; Sherlock2).
+    # What the agent says about it is the skill's (buy-with-evidence step 1).
+    read = (f"Your reply was: \"{dialog_text(job.read)}\". It is not one of the answers, so nothing was done and "
+            f"the question is still open. The answers are: {yes}, {no}.\n\n" if job.read is not None else "")
+    return (read + "This step waits for the person's answer, which they give by typing in this chat. Show them the words "
             f"between the two lines of dashes exactly, without the dashes, then end your turn:\n{fence}\n"
             f"{shown}\n\nTo answer {yes}, type exactly: {yes}\n"
-            f"Anything else typed, or no reply within {DIALOG_GIVE_UP_S // 60} minutes, means {no}.\n{fence}\n"
+            f"To decline, type exactly: {no}\n"
+            f"Any other reply is shown back to you and the question stays open; no reply within {DIALOG_GIVE_UP_S // 60} "
+            f"minutes means {no}.\n{fence}\n"
             "When they have replied, call ard_confirm. Never type or give the answer yourself: only their own typed reply "
             "counts.")
 
@@ -627,30 +673,32 @@ def _run_job(job: _Job, fn, args, kwargs, ctx, token) -> None:
     finally:
         _call.ctx = _call.job = _call.out = _call.loop = None
         _rounds.pop(job.id, None)  # a form round the client never retried
-        job.answered.set()
-        job.done.set()
+        job.finish()
 
 
-def _until_paused_or_done(job: _Job) -> str:
-    """The job's output once it ends, or once it pauses on a dialog asked by typed reply (then its question)."""
-    while not job.done.wait(0.1):
-        if job.paused.is_set() and job.kind == "form":
-            job.paused.clear()
-            _rounds[job.id] = job
-            from mcp import types as mt
-            message, schema = job.form
-            return mt.InputRequiredResult(request_state=job.id, input_requests={ROUND_KEY: mt.ElicitRequest(
-                params=mt.ElicitRequestFormParams(message=message, requested_schema=schema))})
-        if job.paused.is_set():
-            job.paused.clear()
-            _waiting[:] = [j for j in _waiting if not j.done.is_set() or j.shown < len(j.buf.getvalue())]
-            if job not in _waiting:
-                _waiting.append(job)
-            return (job.take() + "\n\n" + _question_text(job)).strip()
-    if job in _waiting:
-        _waiting.remove(job)
-    _rounds.pop(job.id, None)
-    return job.take().strip()
+def _until_paused_or_done(job: _Job):
+    """The job's output once it ends, or once it pauses on a dialog (then its question, or the form's input request).
+    Takes what the worker published under the job's lock, so a question or an end is handed over exactly once."""
+    with job.cond:
+        while not job.done.is_set():
+            if job.pub > job.pub_seen:
+                job.pub_seen, job.ev_seen = job.pub, job.ev
+                if job.kind == "form":
+                    _rounds[job.id] = job
+                    from mcp import types as mt
+                    message, schema = job.form
+                    return mt.InputRequiredResult(request_state=job.id, input_requests={ROUND_KEY: mt.ElicitRequest(
+                        params=mt.ElicitRequestFormParams(message=message, requested_schema=schema))})
+                _waiting[:] = [j for j in _waiting if not j.done.is_set() or j.shown < len(j.buf.getvalue())]
+                if job not in _waiting:
+                    _waiting.append(job)
+                return (job.take() + "\n\n" + _question_text(job)).strip()
+            job.cond.wait(0.1)
+        job.ev_seen = job.ev
+        if job in _waiting:
+            _waiting.remove(job)
+        _rounds.pop(job.id, None)
+        return job.take().strip()
 
 
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
@@ -723,12 +771,16 @@ def _flush(s: Session) -> None:
 # -- Maya ---------------------------------------------------------------------------------------------
 
 @_tool("maya")
-def ard_find_sellers(ask: str) -> None:
+def ard_find_sellers(ask: str, limit_msat: int | None = None) -> None:
     """Step 1-2: Maya's ask and ARD discovery. Lists the sellers found, each with its price and whether its listing
     checks out. Call this first. ``ask`` is what the person asked for, in their own words, word for word: each deal's
-    intent seals it."""
+    intent seals it. When the ask names the most they will pay, pass that amount in msat as ``limit_msat``: with no
+    spending limit set, the step then asks the person in a dialog whether it is their limit, and only their answer
+    sets it."""
     if not ask.strip():
         raise RuntimeError("pass the person's ask, in their own words")
+    if limit_msat is not None:
+        limits.check_amount(limit_msat)
     s = session()
     seen = finder.find(_home(), s.maya)
     found = seen.entries
@@ -749,14 +801,28 @@ def ard_find_sellers(ask: str) -> None:
         # the search's own checks are not shown in her chat (#332, Sherlock2)
     if len(s.entries) < len(SELLERS):
         print("only " + ", ".join(e["name"] for e in s.entries) + " answered: the other seller's window is not running")
-    if limits.sealed(s.maya) is None:  # Steven's hand runs of 2026-11-26: the question never came (#413)
-        print(f"\n{LIMIT_FIRST}")
+    if limits.sealed(s.maya) is None:
+        # The question is this step's own dialog, not an instruction in its output: Claude Code ACP refused the old
+        # "ask Maya whether ..." line as a prompt injection (Steven's run of 2026-11-29, evidencebook-skills#572).
+        if limit_msat is None:
+            print(f"\n{no_limit_yet(s)}")
+        else:
+            print()
+            _ask_limit(s, limit_msat, after_search=True)
 
 
-#: What Maya's agent does after a search while she has no spending limit (evidencebook-skills#413).
-LIMIT_FIRST = ("No spending limit is set yet. Before anything else, ask Maya in one short question whether the most she "
-               "said she will pay should be her spending limit, and end your turn: show no History card and assess "
-               "nothing until she answers. Until she sets it, it is not her limit: never call it her limit.")
+#: What the search says when she has no spending limit and her ask named no amount, written to the person because the
+#: agent repeats a tool line word for word (#572; Sherlock2).
+NO_LIMIT_TO_SET = (" To set one, name the most you'll pay; you'll be asked to confirm it in a dialog, and it isn't your "
+                   "limit until you do.")
+
+
+def no_limit_yet(s: Session) -> str:
+    """The line for no limit set: the pack's own default (screens.limit_line, read from the pack, never typed) and how to
+    set one (u251: before an amount is stated, "no spending limit is set yet" and the pack default)."""
+    # "default": the person's word, not "pack" (Sherlock2, #572 round 2)
+    line = screens.limit_line(None, _ceilings(getattr(s, "pack", None) or packs.starting()))
+    return line.replace("so only this pack's limits apply", "so the default limits apply") + NO_LIMIT_TO_SET
 #: For Maya's agent beside the assessment: the 7-day total is the payment check's to say (evidencebook-skills#415's
 #: hand run: "Your 7-day total only allows one of these", of 1,000 and 2,000 msat under a 3,000 msat limit).
 NO_SUMS = ("Never add up prices or payments against the limit yourself: say only what these lines and the payment check "
@@ -842,29 +908,53 @@ def ard_assess() -> None:
             print(f"  {'':18} {caution}")
 
 
-@_tool("maya")
-def ard_set_limit(limit_msat: int) -> None:
-    """Set the person's spending limit. Never before the search: take the ask, call ard_find_sellers and show the
-    sellers it found first. Only then, when the person named the most they will pay in their ask, propose it to them as their
-    spending limit in one short question ("<the amount> msat as your spending limit?") and end your turn; never set
-    it on your own reading of their words. Only after they say yes, call this with the amount in msat: it
-    asks them in a dialog in this window, and only their answer there sets it. You cannot answer the dialog. If the
-    step hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person
-    replies. Once set, it is sealed in their records, and their card, the assessment and every payment check use it.
-    Never propose a new or higher limit yourself, after a held order included: change it only when the person asks for
-    that in their own words."""
-    limit = limits.check_amount(limit_msat)
-    s = session()
+#: How long the limit dialog waits for the lock of another, short step before it says another step is busy.
+LIMIT_LOCK_WAIT_S = 5.0
+
+
+def _ask_limit(s: Session, limit: int, after_search: bool = False) -> None:
+    """The Set limit dialog for ``limit``: only the person's own answer in it seals the limit. Asked by ard_set_limit
+    and, with no limit set, by ard_find_sellers (``after_search``: the search's results stay, so a no is a line and not
+    a refusal)."""
     title, text = screens.limit_question(limit)
-    with s.pay_lock:  # never while a payment is checked or waits for her answer under the limit it read (Codex on #361)
+    # never while a payment is checked or waits for her answer under the limit it read (Codex on #361); and never
+    # queued behind another step's unanswered dialog (Codex's plan review on #572): the agent would be stuck in this
+    # call and could not reach ard_confirm, which collects that dialog
+    # A step that only reads or pays (the delivery loop, ard_pay) lets go within seconds, so the lock is waited for that
+    # long; a step that waits for her answer holds it for minutes, and this call then says so (Kimi's review on #572).
+    if not s.pay_lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
+        busy = "Another step is still running or waiting for Maya's answer"
+        if after_search:
+            print(f"{busy}, so no spending limit was asked. {no_limit_yet(s)}")
+            return
+        raise RuntimeError(f"{busy}, so no spending limit was set.")
+    try:
+        if after_search and limits.sealed(s.maya) is not None:  # set while this call waited for the lock
+            return
         how = "yes" if gate_off() else dialog_answer(title, text, screens.LIMIT_YES)
         if how != "yes":
-            raise RuntimeError(f"{not_yes(how, RECEIVED_NOT_YES)}, so no spending limit was set. Do not retry on your own; ask "
-                               "Maya.")
+            why = not_yes(how, RECEIVED_NOT_YES)
+            if after_search:
+                print(f"{why}, so no spending limit was set. {no_limit_yet(s)}")
+                return
+            raise RuntimeError(f"{why}, so no spending limit was set.")
         limits.seal(s.maya, limit, dialog_text(f"{title}\n{text}") + typed_note() + f"\nAnswer: {screens.LIMIT_YES}")
+    finally:
+        s.pay_lock.release()
     print(screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack or packs.starting())))
     print(LIMIT_SET_THEN)
 
+
+@_tool("maya")
+def ard_set_limit(limit_msat: int) -> None:
+    """Set or change the person's spending limit, only when they ask for it in their own words (the first limit is
+    asked by ard_find_sellers). Never before the search: take the ask, call ard_find_sellers and show the sellers it
+    found first. Call this with the amount in msat: it asks them in a dialog in this window, and only
+    their answer there sets it. You cannot answer the dialog. If the step hands you a question to show, show it word for
+    word, end your turn, and call ard_confirm after the person replies. Once set, it is sealed in their records, and
+    their card, the assessment and every payment check use it. Never propose a new or higher limit yourself, after a
+    held order included: change it only when the person asks for that in their own words."""
+    _ask_limit(session(), limits.check_amount(limit_msat))
 
 
 def _ceilings(p: packs.Pack) -> list[int]:
@@ -884,10 +974,12 @@ def ard_pick(seller: str, said: str = "") -> None:
     if key not in s.assessed:
         raise RuntimeError("call ard_assess first")
     said = said.strip()
-    if said and not buyer.names_only(said, key):
-        raise RuntimeError(f"Maya's words do not name {SELLERS[key]['label']} alone, so they are not her pick of it. Pass "
-                           "her words only when she named this seller; if she left the choice to you, call ard_pick "
-                           "without them.")
+    how_named = buyer.named_how(said, key) if said else 2
+    if said and not how_named:
+        sellers = " and ".join(v["label"] for v in SELLERS.values())
+        raise RuntimeError(f"Those words don't match one seller, so no seller was picked. The sellers are {sellers}.")
+    if said and how_named == 1:  # a misspelling taken as her pick of the one seller it is close to: say whom (#572)
+        print(f"Going with {SELLERS[key]['label']}.")
     a = s.assessed[key]
     buyer.seal_pick(s.maya, s.keys[key], a, [m for k, m in s.assessed.items() if k != key], said)
     print(f"pick sealed before any payment: {SELLERS[key]['label']} at {screens.msat(a.price_msat)}, citing every assessment")
@@ -1119,7 +1211,7 @@ def ard_confirm() -> None:
         if not _waiting:
             raise RuntimeError("no step is waiting for a typed reply")
         job = _waiting[0]
-        if not job.answered.wait(CONFIRM_WAIT_S):
+        if not job.wait_event(CONFIRM_WAIT_S):
             print("No reply from the person yet. Show them the question exactly as the step gave it, then end your "
                   "turn.")
             return

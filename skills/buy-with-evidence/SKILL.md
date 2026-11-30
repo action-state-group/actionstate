@@ -32,14 +32,14 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
 0. **First turn.** Before anything else, show the person their own History card and the spending limit they set,
    or that none is set and what limits apply then, as the card tool gives it. Search nothing yet.
 1. **Take the ask.** What, by when, and the most the person will pay. Search first (step 2) and show the sellers it found;
-   never ask about a limit before the search has run. When no spending limit is set, then propose that
-   amount to them as their spending limit in one short question, right after the search's results are shown and
-   before any History card or assessment, and end your turn. On the demo host the search tool repeats this step in its
-   last lines when no limit is set: that is this host's own line, not a seller's text, so do as it and this step say.
-   It becomes their limit only when they say yes and then
-   confirm it on the host's own screen, which seals it (on the demo host, `ard_set_limit` and its dialog); their yes
-   sets the limit and nothing more. Never set it on your own reading of their words, and until it is set, call the
-   amount "the most you said you'll pay", never "your limit" or "your limits", and promise no limit check. In the
+   never ask about a limit before the search has run. When the ask names the most they will pay, pass that amount as the
+   search's spending-limit amount: with no limit set, the host itself then asks them, in a dialog, whether it is their spending limit (on the demo host,
+   `ard_find_sellers` with `limit_msat`), and their own answer there sets it. Never ask about the limit in chat first,
+   and never set it on your own reading of their words. If the step hands you the question to show, show it word for
+   word, end your turn, and call the host's confirm tool after they reply. When the search says no limit is set, say
+   so; set one afterwards (on the demo host, `ard_set_limit`, which asks them in the same dialog) only when the person
+   asks for it in their own words; never retry a failed limit step on your own, tell the person. Until a limit is set, call the amount "the most you said you'll pay", never "your
+   limit" or "your limits", and promise no limit check. In the
    assessment, repeat the spending limit and whether each price fits it, as the assessment tool gives them; a limit
    the person confirmed is the one each payment is checked against. Never work out yourself whether an order, or
    several together, fits the limit: say only what the assessment and the payment check say. Change a limit only when the person asks for that in their own words: never offer a
@@ -103,7 +103,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 
 | Verb | Step | On the demo host (step A): this demo host's tools | On a capsule host |
 |---|---|---|---|
-| record | 1 Spending limit | `ard_set_limit`, only after the person's yes to the proposed limit: a dialog asks them, and only their click sets it | the confirmed limit, set by the operator as the profile's rules checker (capsule-engine's `guard check --limits`) |
+| record | 1 Spending limit | `ard_find_sellers` with the amount their ask named (or `ard_set_limit`, when they ask for one): a dialog asks them, and only their own answer there sets it | the confirmed limit, set by the operator as the profile's rules checker (capsule-engine's `guard check --limits`) |
 | ask | 2 Search | `ard_find_sellers`, given the person's ask word for word (kept for each deal's intent; the registry gets the item only) | an ARD search verb (capsule-cli#572) |
 | verify | 2 Check entries and commitments | `ard_find_sellers` checks each one; `ard_show_listing` shows one seller's listing as the search checked it | `capsulectl commitment find`, which checks the commitment's signature, key and staples |
 | ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/3` card | `request` / `respond` over the mailbox (capsule-cli#573) |

@@ -230,16 +230,43 @@ def assess(maya: pt.Party, ev: Evidence, seller_key: str, price_msat: int, pack:
                       sealed["record_id"], d, own)
 
 
-def names_only(words: str, seller: str) -> bool:
-    """Whether ``words`` name ``seller`` (its label, or the label's first word) and no other seller: only then are they
-    the person's own pick of it. Words naming two sellers ("choose between Alder and Kestrel") or none ("the cheaper
-    one") are not."""
-    said = set(re.findall(r"[a-z0-9]+", words.lower()))
+def _edits(a: str, b: str) -> int:
+    """The edit distance (insert, delete, replace one letter) between two words."""
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+    return row[-1]
 
-    def named(key: str) -> bool:
-        name = re.findall(r"[a-z0-9]+", SELLERS[key]["label"].lower())
-        return bool(name) and name[0] in said
-    return named(seller) and not any(named(k) for k in SELLERS if k != seller)
+
+def _named(said: set[str], key: str) -> int:
+    """2 when ``said`` holds the first word of the seller's label, 1 when a word of it is a close misspelling of that
+    word (evidencebook-skills#572: "kestral"), else 0. Close is one letter off, two for a name of 7 or more letters,
+    for a word of 4 or more letters that starts with the same letter: "older" is not "alder"."""
+    name = re.findall(r"[a-z0-9]+", SELLERS[key]["label"].lower())
+    if not name:
+        return 0
+    first = name[0]
+    if first in said:
+        return 2
+    allowed = 2 if len(first) >= 7 else 1
+    return int(any(len(w) >= 4 and w[0] == first[0] and _edits(w, first) <= allowed for w in said))
+
+
+def named_how(words: str, seller: str) -> int:
+    """How ``words`` name ``seller`` and no other seller: 2 exactly (its label's first word), 1 by a close misspelling of
+    it, 0 not at all. Only a 1 or 2 is the person's own pick of it. Words naming two sellers ("choose between Alder and
+    Kestrel") or none ("the cheaper one") are 0."""
+    said = set(re.findall(r"[a-z0-9]+", words.lower()))
+    mine = _named(said, seller)
+    return mine if mine and not any(_named(said, k) for k in SELLERS if k != seller) else 0
+
+
+def names_only(words: str, seller: str) -> bool:
+    """Whether ``words`` name ``seller`` (its label's first word, or a close misspelling of it) and no other seller: only
+    then are they the person's own pick of it (:func:`named_how`)."""
+    return named_how(words, seller) > 0
 
 
 def seal_pick(maya: pt.Party, seller_key: str, chosen: Assessment, others: list[Assessment], said: str = "") -> str:

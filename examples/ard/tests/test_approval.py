@@ -235,7 +235,7 @@ def test_the_request_context_is_no_input_of_any_tool():
 #: answer (ard_confirm takes no input and only collects what the record says), so the agent has no button to press.
 #: A new tool fails this test until it is added here, after checking that it answers no dialog.
 TOOLS = {
-    "maya": {"ard_find_sellers": ["ask"], "ard_set_limit": ["limit_msat"], "ard_show_listing": ["seller"],
+    "maya": {"ard_find_sellers": ["ask", "limit_msat"], "ard_set_limit": ["limit_msat"], "ard_show_listing": ["seller"],
              "ard_show_history": [], "ard_assess": [], "ard_pick": ["said", "seller"], "ard_pay": ["seller"],
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
              "ard_dispute": ["seller", "deal"], "ard_show_card": [], "ard_open_card_page": [],
@@ -299,6 +299,7 @@ def test_no_tool_of_the_agent_answers_a_dialog(role):
 # -- the typed reply, when the window cannot show a form (Claude Code ACP) --------------------------------------------
 
 import json as _json
+import threading
 import sqlite3 as _sqlite3
 
 
@@ -360,6 +361,44 @@ def call_typed(monkeypatch, meta):
     return ard_test_typed()
 
 
+@ds._tool(ds.ROLE)
+def ard_test_search_limit() -> None:
+    """A tool shaped like ard_find_sellers' end: sellers listed, then the Set limit dialog for the amount the ask named,
+    for these tests only."""
+    import limits
+    s = types.SimpleNamespace(pay_lock=threading.Lock(), maya=object(), pack=None)
+    print("found: Seller Two   2,000 msat   listing checks out")
+    sealed = []
+    orig_seal, orig_sealed = limits.seal, limits.sealed
+    limits.seal = lambda maya, limit, said: sealed.append((limit, said))
+    limits.sealed = lambda maya: sealed[-1][0] if sealed else None
+    try:
+        ds._ask_limit(s, 3000, after_search=True)
+    finally:
+        limits.seal, limits.sealed = orig_seal, orig_sealed
+    print(f"sealed: {sealed!r}")
+
+
+def test_the_search_s_limit_dialog_by_typed_reply_returns_the_sellers_then_the_question_and_seals_on_the_exact_reply(
+        monkeypatch, record):
+    # Kimi's round 1 on #572: the search's yes path on the Claude Code route (results, then the question, then the
+    # outcome by ard_confirm with the typed reply sealed beside the dialog's words)
+    no_form(monkeypatch)
+    ctx = types.SimpleNamespace(request_context=types.SimpleNamespace(meta={"agent-session-id": "chat-1"}, session=None),
+                                request_id="1")
+    real = ds._run_job
+    monkeypatch.setattr(ds, "_run_job", lambda job, fn, a, k, c, tok: real(job, fn, a, k, ctx, tok))
+    first = ard_test_search_limit()
+    assert first.startswith("found: Seller Two") and "Set your spending limit to 3,000 msat" in first
+    assert "type exactly: Set limit" in first and "sealed:" not in first
+    record.typed("chat-1", "set limit to 3000")
+    assert 'Your reply was: "set limit to 3000"' in ds.ard_confirm()
+    record.typed("chat-1", "Set limit.")
+    out = ds.ard_confirm()
+    assert "Your spending limit: 3,000 msat for any one order" in out
+    assert "(3000, " in out and "Answered by a typed reply in the chat: Set limit." in out and "Answer: Set limit" in out
+
+
 def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkeypatch, record):
     no_form(monkeypatch)
     out = call_typed(monkeypatch, {"agent-session-id": "chat-1"})
@@ -368,13 +407,13 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     fence = "-" * 40
     shown = out.split(fence)[1]
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
-    assert "type exactly: Buy anyway" in shown and "means Don't buy" in shown
+    assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" in shown
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
 
 
 @pytest.mark.parametrize("reply,expected", [
     ("Buy anyway", "yes"), ("buy anyway.", "yes"), ("  Buy anyway  ", "yes"),
-    ("yes", ds.NO), ("Buy anyway, please", ds.NO), ("Don't buy", ds.NO),
+    ("Don't buy", ds.NO), ("don't buy.", ds.NO),
 ])
 def test_only_the_exact_typed_reply_is_yes(monkeypatch, record, reply, expected):
     no_form(monkeypatch)
@@ -452,12 +491,146 @@ def test_a_form_that_shows_is_used_not_the_typed_reply(monkeypatch, record):
     assert "answer: yes''" in out and "ard_confirm" not in out
 
 
-def test_a_typed_reply_that_was_not_the_exact_one_is_never_called_cancel(monkeypatch):
-    monkeypatch.setattr(ds._call, "typed", "Yes, go ahead.", raising=False)
-    assert ds.not_yes(ds.NO, ds.DISPUTE_NOT_YES) == ds.TYPED_NOT_YES and "Cancel" not in ds.TYPED_NOT_YES
-    assert ds.not_yes(ds.NO_ANSWER, ds.DISPUTE_NOT_YES) == ds.DISPUTE_NOT_YES[ds.NO_ANSWER]
-    monkeypatch.setattr(ds._call, "typed", None, raising=False)
+def test_not_yes_gives_the_tables_words(monkeypatch):
+    # a typed reply that was not the exact answer never ends a dialog (#572), so NO is always the person's own decline
     assert ds.not_yes(ds.NO, ds.DISPUTE_NOT_YES) == "Maya chose Cancel"
+    assert ds.not_yes(ds.NO_ANSWER, ds.DISPUTE_NOT_YES) == ds.DISPUTE_NOT_YES[ds.NO_ANSWER]
+
+
+@pytest.mark.parametrize("wrong", ["yes", "Buy anyway, please", "buy any way", "ok"])
+def test_a_reply_that_is_not_the_answer_is_quoted_back_and_the_dialog_stays_open(monkeypatch, record, wrong):
+    # #572: the refused reply used up the dialog, so the exact answer typed next was lost and the agent guessed
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", wrong)
+    out = ds.ard_confirm()
+    assert f'Your reply was: "{wrong}"' in out and "It is not one of the answers, so nothing was done" in out and "The answers are: Buy anyway, Don't buy." in out
+    assert "type exactly: Buy anyway" in out and "answer: " not in out  # asked again, not ended
+    record.typed("chat-1", "buy anyway.")  # typed next, with no reopening by the agent
+    final = ds.ard_confirm()
+    assert "answer: yes" in final and "Answered by a typed reply in the chat: buy anyway." in final
+
+
+def test_a_second_confirm_after_a_wrong_reply_waits_a_bounded_time_and_says_so(monkeypatch, record):
+    # Codex's plan review on #572: the collected non-answer left the job's answered flag set, so the next ard_confirm
+    # waited for the whole dialog
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", "yes")
+    assert 'reply was: "yes"' in ds.ard_confirm()
+    start = __import__("time").monotonic()
+    assert "No reply from the person yet" in ds.ard_confirm()
+    assert __import__("time").monotonic() - start < 10
+    record.typed("chat-1", "Buy anyway")
+    assert "answer: yes" in ds.ard_confirm()
+
+
+def test_a_wrong_reply_typed_while_the_agent_collects_is_not_lost(monkeypatch, record):
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", "first")
+    assert 'reply was: "first"' in ds.ard_confirm()
+    record.typed("chat-1", "second")
+    assert 'reply was: "second"' in ds.ard_confirm()  # a new reply is collected at once, not after the wait
+    record.typed("chat-1", "Buy anyway")
+    assert "answer: yes" in ds.ard_confirm()
+
+
+def _published_job():
+    job = ds._Job()
+    job.pause("Approve this payment", "Pay 1,000 msat.", "Buy anyway", "Don't buy")
+    return job
+
+
+def test_a_question_is_handed_to_the_agent_once_and_never_again_without_a_new_event():
+    # Codex round 1 on #572, schedule 1: the worker publishes, the collector takes it, and only then does the worker's
+    # wake-up land: the next collection must not wait on, or see, a question it already has
+    job = _published_job()
+    assert "type exactly: Buy anyway" in ds._until_paused_or_done(job)
+    assert job.wait_event(0.2) is False  # nothing new: bounded, and it says so
+    job.pause("Approve this payment", "Pay 1,000 msat.", "Buy anyway", "Don't buy", read="yes")
+    assert job.wait_event(0.2) is True
+    assert 'Your reply was: "yes"' in ds._until_paused_or_done(job)
+    assert job.wait_event(0.2) is False
+
+
+def test_an_answer_that_lands_after_the_question_was_collected_is_not_met_with_the_stale_question():
+    # schedule 2: the collector has the question, then the worker accepts the exact answer and the job ends; the next
+    # collection returns the outcome, never the question again, and nothing is left to wait for after it
+    job = _published_job()
+    ds._until_paused_or_done(job)
+    job.pause("Approve this payment", "Pay 1,000 msat.", "Buy anyway", "Don't buy", read="hmm")  # re-ask, not collected
+    job.dialog_ended()  # the exact answer came before the agent collected the re-ask: moot
+    job.buf.write("answer: yes")
+    assert job.wait_event(0.2) is True
+    job.finish()
+    assert ds._until_paused_or_done(job) == "answer: yes"
+    assert job.wait_event(0.2) is False
+
+
+def test_a_collector_and_the_worker_never_hand_over_a_question_twice_or_lose_one():
+    # many interleavings of publication and collection: every published question is collected exactly once
+    import threading as th
+    job = ds._Job()
+    n, got = 200, []
+    worker = th.Thread(target=lambda: [job.pause("t", "x", "Buy anyway", "Cancel", read=str(i)) for i in range(n)])
+
+    def collect():
+        while len(got) < n or job.pub > job.pub_seen:
+            if job.wait_event(0.05):
+                text = ds._until_paused_or_done(job)
+                if "Your reply was" in text:
+                    got.append(text)
+            if not worker.is_alive() and job.pub == job.pub_seen:
+                break
+    c = th.Thread(target=collect)
+    c.start()
+    worker.start()
+    worker.join(10)
+    c.join(15)
+    # the agent is handed the latest question each time, so fewer collections than publications is fine; it is never
+    # handed one it already had, and the last one published is the last one handed over
+    assert got and f'"{n - 1}"' in got[-1] and len(got) == len(set(got))
+    assert job.pub == job.pub_seen
+
+
+def test_several_wrong_replies_then_the_exact_one(monkeypatch, record):
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    for wrong in ("yes both", "go ahead"):
+        record.typed("chat-1", wrong)
+        assert f'reply was: "{wrong}"' in ds.ard_confirm()
+    record.typed("chat-1", "Buy anyway")
+    assert "answer: yes" in ds.ard_confirm()
+
+
+def test_the_exact_answer_typed_before_the_agent_collects_the_wrong_one_is_taken(monkeypatch, record):
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", "yes")
+    record.typed("chat-1", "Buy anyway")
+    out = ds.ard_confirm()  # the first collection may be handed the re-ask (the worker reads one reply at a time) ...
+    if 'Your reply was: "yes"' in out:
+        out = ds.ard_confirm()  # ... but the exact answer is taken with no further typing
+    assert "answer: yes" in out and "type exactly" not in out
+
+
+def test_the_exact_decline_ends_the_dialog(monkeypatch, record):
+    no_form(monkeypatch)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", "nope")
+    assert "reply was" in ds.ard_confirm()
+    record.typed("chat-1", "Don't buy")
+    assert f"answer: {ds.NO}" in ds.ard_confirm()
+
+
+def test_a_wrong_reply_then_silence_ends_as_no_answer(monkeypatch, record):
+    no_form(monkeypatch)
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 1.0)
+    call_typed(monkeypatch, {"agent-session-id": "chat-1"})
+    record.typed("chat-1", "hmm")
+    assert "reply was" in ds.ard_confirm()
+    assert f"answer: {ds.NO_ANSWER}" in ds.ard_confirm()
 
 
 # -- the 2026-07-28 protocol, as Goose's MCP client (rmcp 3.4.1) and Claude Code open it ------------------------------
@@ -557,7 +730,7 @@ def test_a_form_round_the_client_never_retries_is_let_go(monkeypatch):
     import threading as _th
     th = _th.Thread(target=ds._run_job, args=(job, step, (), {}, None, None))
     th.start()
-    assert job.paused.wait(5) and job.kind == "form"
+    assert job.wait_event(5) and job.kind == "form"
     ds._rounds[job.id] = job  # as _until_paused_or_done registers the round it returns
     th.join(5)
     assert job.done.is_set() and job.id not in ds._rounds and ds.NO_ANSWER in job.buf.getvalue()

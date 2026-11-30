@@ -214,9 +214,10 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     # her ask, in her own words, and the amount proposed in chat but not yet confirmed: no limit
     monkeypatch.setattr(ds.ard, "lookup", lambda *args: s.entries)
     monkeypatch.setattr(buyer, "record_search", lambda *args: None)
+    # #572: with no amount passed, the search only says no limit is set (no question text in the tool result)
     found = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.")
-    # #413: the search ends on the limit question, before any card or assessment (Steven's hand runs, 2026-11-26)
-    assert found.endswith("\n\n" + ds.LIMIT_FIRST)
+    assert found.endswith("\n\n" + ds.no_limit_yet(s)) and "ask Maya" not in found
+    assert "so the default limits apply: deals under" in found and "pack" not in found.split("\n\n")[-1]  # Sherlock2
     unset = ds.ard_assess()
     assert "No spending limit is set yet" in unset and ds.NO_SUMS not in unset
     dialogs = []
@@ -232,6 +233,32 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
                            "over it waits for your OK.", "Set limit")
     assert ds.ard_set_limit(0).startswith("REFUSED: a spending limit is a whole number")
 
+    # #572: with an amount passed and no limit set, the search opens the Set limit dialog itself; a no keeps the search
+    # and is a line, not a refusal; the person's yes seals it
+    dialogs.clear()
+    for how, said in ((ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time")):
+        monkeypatch.setattr(ds, "dialog_answer", answer(how))
+        out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
+        assert "found: Seller Two" in out and f"{said}, so no spending limit was set. {ds.no_limit_yet(s)}" in out
+        assert "REFUSED" not in out and limits.sealed(rin) is None
+    assert [d[0] for d in dialogs] == ["Set your spending limit"] * 2
+    assert ds.ard_find_sellers("x", 0).startswith("REFUSED: a spending limit is a whole number")
+    # another step holds the lock (a payment, or an unanswered dialog): no question queues behind it (Codex, #572)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: pytest.fail("asked while another step waits"))
+    monkeypatch.setattr(ds, "LIMIT_LOCK_WAIT_S", 0.1)
+    with s.pay_lock:
+        out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
+        assert "Another step is still running or waiting for Maya's answer, so no spending limit was asked." in out
+        assert "REFUSED" not in out
+        assert ds.ard_set_limit(4500).startswith("REFUSED: Another step is still running or waiting for Maya's answer")
+    # a short step (the delivery loop) that lets go within the wait does not cost the person the question
+    import threading as _th
+    monkeypatch.setattr(ds, "LIMIT_LOCK_WAIT_S", 5.0)
+    s.pay_lock.acquire()
+    _th.Timer(0.3, s.pay_lock.release).start()
+    monkeypatch.setattr(ds, "dialog_answer", answer(ds.NO))
+    assert "Maya chose Cancel, so no spending limit was set" in ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
+
     # her click: sealed with the words she saw, and every tool reads it; never while a payment holds the lock
     monkeypatch.setattr(ds, "dialog_answer", answer("yes"))
     sealing = limits.seal
@@ -240,7 +267,10 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     out = ds.ard_set_limit(4500)
     assert out == ("Your spending limit: 4,500 msat for any one order, and 4,500 msat in total over 7 days. "
                    "Each payment is checked against it.\n" + ds.LIMIT_SET_THEN)  # one yes sets it, nothing more (#413)
-    assert ds.LIMIT_FIRST not in ds.ard_find_sellers(s.ask)  # set: no question again
+    assert ds.NO_LIMIT_TO_SET not in ds.ard_find_sellers(s.ask)  # set: no question again
+    before = len(dialogs)
+    ds.ard_find_sellers(s.ask, 9000)  # a limit is set: the search never asks again, and never changes it
+    assert len(dialogs) == before and limits.sealed(rin) == 4500
     assert rin.notes(limits.LIMIT_SET)[-1]["statement"]["said"].endswith("waits for your OK.\nAnswer: Set limit")
     assessed = ds.ard_assess()
     assert "Your spending limit: 4,500 msat" in assessed
