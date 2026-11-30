@@ -193,18 +193,18 @@ var EvidenceGraph = (() => {
     }
     return 0;
   }
-  function utf8ToBytes(str3) {
+  function utf8ToBytes(str4) {
     const out = [];
     let p = 0;
-    for (let i = 0; i < str3.length; i++) {
-      let c = str3.charCodeAt(i);
+    for (let i = 0; i < str4.length; i++) {
+      let c = str4.charCodeAt(i);
       if (c < 128) {
         out[p++] = c;
       } else if (c < 2048) {
         out[p++] = c >> 6 | 192;
         out[p++] = c & 63 | 128;
-      } else if ((c & 64512) === 55296 && i + 1 < str3.length && (str3.charCodeAt(i + 1) & 64512) === 56320) {
-        c = 65536 + ((c & 1023) << 10) + (str3.charCodeAt(++i) & 1023);
+      } else if ((c & 64512) === 55296 && i + 1 < str4.length && (str4.charCodeAt(i + 1) & 64512) === 56320) {
+        c = 65536 + ((c & 1023) << 10) + (str4.charCodeAt(++i) & 1023);
         out[p++] = c >> 18 | 240;
         out[p++] = c >> 12 & 63 | 128;
         out[p++] = c >> 6 & 63 | 128;
@@ -749,15 +749,15 @@ var EvidenceGraph = (() => {
   function toStr(bytes, start, end) {
     const len = end - start;
     if (len < ASCII_THRESHOLD) {
-      let str3 = "";
+      let str4 = "";
       for (let i = start; i < end; i++) {
         const c = bytes[i];
         if (c & 128) {
           return textDecoder.decode(bytes.subarray(start, end));
         }
-        str3 += String.fromCharCode(c);
+        str4 += String.fromCharCode(c);
       }
-      return str3;
+      return str4;
     }
     return textDecoder.decode(bytes.subarray(start, end));
   }
@@ -1344,12 +1344,12 @@ var EvidenceGraph = (() => {
     encoders[Type.float.major] = encodeFloat;
     return encoders;
   }
-  function objectToTokens(obj5, options = {}, refStack) {
-    const typ = is(obj5);
+  function objectToTokens(obj6, options = {}, refStack) {
+    const typ = is(obj6);
     const customTypeEncoder = options && options.typeEncoders && /** @type {OptionalTypeEncoder} */
     options.typeEncoders[typ] || typeEncoders[typ];
     if (typeof customTypeEncoder === "function") {
-      const tokens = customTypeEncoder(obj5, typ, options, refStack);
+      const tokens = customTypeEncoder(obj6, typ, options, refStack);
       if (tokens != null) {
         return tokens;
       }
@@ -1358,7 +1358,7 @@ var EvidenceGraph = (() => {
     if (!typeEncoder) {
       throw new Error(`${encodeErrPrefix} unsupported type: ${typ}`);
     }
-    return typeEncoder(obj5, typ, options, refStack);
+    return typeEncoder(obj6, typ, options, refStack);
   }
   function sortMapEntries(entries, options) {
     const mapSorter2 = (
@@ -1605,18 +1605,18 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @param {Reference|undefined} parent
          */
-        constructor(obj5, parent2) {
-          this.obj = obj5;
+        constructor(obj6, parent2) {
+          this.obj = obj6;
           this.parent = parent2;
         }
         /**
          * @param {object|any[]} obj
          * @returns {boolean}
          */
-        includes(obj5) {
+        includes(obj6) {
           let p = this;
           do {
-            if (p.obj === obj5) {
+            if (p.obj === obj6) {
               return true;
             }
           } while (p = p.parent);
@@ -1627,11 +1627,11 @@ var EvidenceGraph = (() => {
          * @param {object|any[]} obj
          * @returns {Reference}
          */
-        static createCheck(stack, obj5) {
-          if (stack && stack.includes(obj5)) {
+        static createCheck(stack, obj6) {
+          if (stack && stack.includes(obj6)) {
             throw new Error(`${encodeErrPrefix} object contains circular references`);
           }
-          return new _Ref(obj5, stack);
+          return new _Ref(obj6, stack);
         }
       };
       simpleTokens = {
@@ -1650,13 +1650,13 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        number(obj5, _typ, _options, _refStack) {
-          if (!Number.isInteger(obj5) || !Number.isSafeInteger(obj5)) {
-            return new Token(Type.float, obj5);
-          } else if (obj5 >= 0) {
-            return new Token(Type.uint, obj5);
+        number(obj6, _typ, _options, _refStack) {
+          if (!Number.isInteger(obj6) || !Number.isSafeInteger(obj6)) {
+            return new Token(Type.float, obj6);
+          } else if (obj6 >= 0) {
+            return new Token(Type.uint, obj6);
           } else {
-            return new Token(Type.negint, obj5);
+            return new Token(Type.negint, obj6);
           }
         },
         /**
@@ -1666,11 +1666,11 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        bigint(obj5, _typ, _options, _refStack) {
-          if (obj5 >= BigInt(0)) {
-            return new Token(Type.uint, obj5);
+        bigint(obj6, _typ, _options, _refStack) {
+          if (obj6 >= BigInt(0)) {
+            return new Token(Type.uint, obj6);
           } else {
-            return new Token(Type.negint, obj5);
+            return new Token(Type.negint, obj6);
           }
         },
         /**
@@ -1680,8 +1680,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Uint8Array(obj5, _typ, _options, _refStack) {
-          return new Token(Type.bytes, obj5);
+        Uint8Array(obj6, _typ, _options, _refStack) {
+          return new Token(Type.bytes, obj6);
         },
         /**
          * @param {any} obj
@@ -1690,8 +1690,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        string(obj5, _typ, _options, _refStack) {
-          return new Token(Type.string, obj5);
+        string(obj6, _typ, _options, _refStack) {
+          return new Token(Type.string, obj6);
         },
         /**
          * @param {any} obj
@@ -1700,8 +1700,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        boolean(obj5, _typ, _options, _refStack) {
-          return obj5 ? simpleTokens.true : simpleTokens.false;
+        boolean(obj6, _typ, _options, _refStack) {
+          return obj6 ? simpleTokens.true : simpleTokens.false;
         },
         /**
          * @param {any} _obj
@@ -1730,8 +1730,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        ArrayBuffer(obj5, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj5));
+        ArrayBuffer(obj6, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj6));
         },
         /**
          * @param {any} obj
@@ -1740,8 +1740,8 @@ var EvidenceGraph = (() => {
          * @param {Reference} [_refStack]
          * @returns {TokenOrNestedTokens}
          */
-        DataView(obj5, _typ, _options, _refStack) {
-          return new Token(Type.bytes, new Uint8Array(obj5.buffer, obj5.byteOffset, obj5.byteLength));
+        DataView(obj6, _typ, _options, _refStack) {
+          return new Token(Type.bytes, new Uint8Array(obj6.buffer, obj6.byteOffset, obj6.byteLength));
         },
         /**
          * @param {any} obj
@@ -1750,23 +1750,23 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Array(obj5, _typ, options, refStack) {
-          if (!obj5.length) {
+        Array(obj6, _typ, options, refStack) {
+          if (!obj6.length) {
             if (options.addBreakTokens === true) {
               return [simpleTokens.emptyArray, new Token(Type.break)];
             }
             return simpleTokens.emptyArray;
           }
-          refStack = Ref.createCheck(refStack, obj5);
+          refStack = Ref.createCheck(refStack, obj6);
           const entries = [];
           let i = 0;
-          for (const e of obj5) {
+          for (const e of obj6) {
             entries[i++] = objectToTokens(e, options, refStack);
           }
           if (options.addBreakTokens) {
-            return [new Token(Type.array, obj5.length), entries, new Token(Type.break)];
+            return [new Token(Type.array, obj6.length), entries, new Token(Type.break)];
           }
-          return [new Token(Type.array, obj5.length), entries];
+          return [new Token(Type.array, obj6.length), entries];
         },
         /**
          * @param {any} obj
@@ -1775,18 +1775,18 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Object(obj5, typ, options, refStack) {
+        Object(obj6, typ, options, refStack) {
           const isMap = typ !== "Object";
-          const keys2 = isMap ? obj5.keys() : Object.keys(obj5);
-          const maxLength = isMap ? obj5.size : keys2.length;
+          const keys2 = isMap ? obj6.keys() : Object.keys(obj6);
+          const maxLength = isMap ? obj6.size : keys2.length;
           let entries;
           if (maxLength) {
             entries = new Array(maxLength);
-            refStack = Ref.createCheck(refStack, obj5);
+            refStack = Ref.createCheck(refStack, obj6);
             const skipUndefined = !isMap && options.ignoreUndefinedProperties;
             let i = 0;
             for (const key of keys2) {
-              const value = isMap ? obj5.get(key) : obj5[key];
+              const value = isMap ? obj6.get(key) : obj6[key];
               if (skipUndefined && value === void 0) {
                 continue;
               }
@@ -1822,10 +1822,10 @@ var EvidenceGraph = (() => {
          * @param {Reference} [refStack]
          * @returns {TokenOrNestedTokens}
          */
-        Tagged(obj5, _typ, options, refStack) {
+        Tagged(obj6, _typ, options, refStack) {
           return [
-            new Token(Type.tag, obj5.tag),
-            objectToTokens(obj5.value, options, refStack)
+            new Token(Type.tag, obj6.tag),
+            objectToTokens(obj6.value, options, refStack)
           ];
         }
       };
@@ -1870,7 +1870,7 @@ var EvidenceGraph = (() => {
   function tokenToMap(token, tokeniser, options) {
     const useMaps = options.useMaps === true;
     const rejectDuplicateMapKeys = options.rejectDuplicateMapKeys === true;
-    const obj5 = useMaps ? void 0 : {};
+    const obj6 = useMaps ? void 0 : {};
     const m = useMaps ? /* @__PURE__ */ new Map() : void 0;
     for (let i = 0; i < token.value; i++) {
       const key = tokensToObject(tokeniser, options);
@@ -1887,7 +1887,7 @@ var EvidenceGraph = (() => {
         throw new Error(`${decodeErrPrefix} non-string keys not supported (got ${typeof key})`);
       }
       if (rejectDuplicateMapKeys) {
-        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj5, key)) {
+        if (useMaps && m.has(key) || !useMaps && Object.hasOwn(obj6, key)) {
           throw new Error(`${decodeErrPrefix} found repeat map key "${key}"`);
         }
       }
@@ -1898,12 +1898,12 @@ var EvidenceGraph = (() => {
       if (useMaps) {
         m.set(key, value);
       } else if (key === "__proto__") {
-        Object.defineProperty(obj5, key, { value, configurable: true, enumerable: true, writable: true });
+        Object.defineProperty(obj6, key, { value, configurable: true, enumerable: true, writable: true });
       } else {
-        obj5[key] = value;
+        obj6[key] = value;
       }
     }
-    return useMaps ? m : obj5;
+    return useMaps ? m : obj6;
   }
   function* tokenToMapEntries(token, tokeniser, options) {
     for (let i = 0; i < token.value; i++) {
@@ -10216,7 +10216,7 @@ ${body}
     };
     const stated = object3(bundle.checkpoint) ? bundle.checkpoint : {};
     const checkpoint = await strictCheckpoint(stated, object3(bundle.completeness_certificate) ? bundle.completeness_certificate : {});
-    const authenticated = checkpoint.signed !== void 0;
+    const authenticated2 = checkpoint.signed !== void 0;
     let intervalCoverage = plain2.intervalCoverage, perRecordMembership = plain2.perRecordMembership;
     if (object3(bundle.completeness) && bundle.completeness.selection === SELECTION_PRODUCER_SELECTED) {
       intervalCoverage = {
@@ -10228,7 +10228,7 @@ ${body}
       else if (checkpoint.claim.status === "fail")
         perRecordMembership = object3(bundle.completeness_certificate) && "non_record_leaves" in bundle.completeness_certificate ? fail("completeness_certificate_invalid") : { status: "withheld", findings: ["checkpoint_unverified"] };
     }
-    if (!authenticated) {
+    if (!authenticated2) {
       intervalCoverage = unanchored(intervalCoverage);
       perRecordMembership = unanchored(perRecordMembership);
     }
@@ -10272,7 +10272,7 @@ ${body}
           receipts: witnesses.receipts
         },
         records,
-        checkpointAuthenticated: authenticated,
+        checkpointAuthenticated: authenticated2,
         ...checkpoint.signed === void 0 ? {} : {
           signedCheckpoint: {
             ...checkpoint.signed,
@@ -13963,10 +13963,127 @@ ${body}
     return at;
   }
 
-  // src/countersigned-copy.ts
+  // src/counterparty-half.ts
   var obj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : {};
+  var str = (v) => typeof v === "string" ? v : null;
+  var isObj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var HEX642 = /^[0-9a-f]{64}$/u;
+  async function digestOf(value) {
+    try {
+      return await sha256Hex(jcs(value));
+    } catch {
+      return null;
+    }
+  }
+  async function authenticated(context, record, header, payload) {
+    const rec = obj2(record);
+    const capsuleId = str(rec["capsule_id"]);
+    const listed = obj2(context.bundle)["records"];
+    const bundled = (Array.isArray(listed) ? listed : []).find(
+      (r) => obj2(r)["capsule_id"] === capsuleId
+    );
+    const strict2 = context.strict?.records.find((r) => r.capsuleId === capsuleId);
+    if (capsuleId === null || bundled === void 0 || strict2 === void 0 || header === void 0 || payload === void 0)
+      return "absent";
+    if (!isObj2(header) || !isObj2(payload)) return "bad";
+    if (!strict2.identityOk || strict2.signature !== "authored" || strict2.keyId === null || await digestOf(bundled) !== await digestOf(rec))
+      return "bad";
+    const attested = str(
+      obj2(obj2(rec["model_attestation"])["compute_attestation"])["agent_input_digest"]
+    );
+    if (attested === null || await digestOf(header) !== attested) return "bad";
+    const commitments = obj2(header)["payload_commitments"];
+    const commitment = Array.isArray(commitments) ? str(commitments[0]) : null;
+    if (commitment === null || await digestOf(payload) !== commitment)
+      return "bad";
+    const body = obj2(obj2(payload)["body"]);
+    if (body["kind"] !== "agreement") return "bad";
+    return {
+      capsuleId,
+      keyId: strict2.keyId,
+      body,
+      block: obj2(obj2(payload)["x-deal-v1"])
+    };
+  }
+  async function committedPayload(bundle, header) {
+    const commitments = obj2(header)["payload_commitments"];
+    const commitment = Array.isArray(commitments) ? str(commitments[0]) : null;
+    if (commitment === null || !HEX642.test(commitment)) return void 0;
+    const encoded = str(
+      obj2(obj2(obj2(bundle)["extensions"])["evidencebook/payloads"])[commitment]
+    );
+    if (encoded === null) return void 0;
+    let bytes;
+    try {
+      const raw = atob(encoded.replace(/-/gu, "+").replace(/_/gu, "/"));
+      bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    } catch {
+      return null;
+    }
+    if (await sha256Hex(bytes) !== commitment) return null;
+    try {
+      return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    } catch {
+      return null;
+    }
+  }
+  function agree(mine, theirs) {
+    const same3 = (a, b) => typeof a === "string" && a !== "" && a === b;
+    const keys2 = same3(mine.body["counterparty_key"], theirs.keyId) && same3(theirs.body["counterparty_key"], mine.keyId) && same3(mine.block["deal_id"], theirs.block["deal_id"]) && same3(
+      obj2(mine.body["offer"])["digest"],
+      obj2(theirs.body["offer"])["digest"]
+    ) && same3(mine.body["rows_digest"], theirs.body["rows_digest"]);
+    if (!keys2) return "fail";
+    const sides = [mine.body["side"], theirs.body["side"]];
+    const [offerer, acceptor] = sides[0] === "offerer" && sides[1] === "acceptor" ? [mine, theirs] : sides[0] === "acceptor" && sides[1] === "offerer" ? [theirs, mine] : [null, null];
+    if (offerer === null || acceptor === null)
+      return sides.every((x) => x === "offerer" || x === "acceptor") ? "fail" : "unknown";
+    const seen = offerer.block["seen"];
+    if (typeof seen !== "string" || seen === "") return "unknown";
+    return seen === acceptor.capsuleId ? "pass" : "fail";
+  }
+  async function checkCounterpartyHalf(shown2) {
+    const extensions2 = obj2(obj2(shown2.bundle)["extensions"]);
+    const carried = obj2(extensions2["x-deal-v1-counterparty-half"])["bundle"];
+    if (carried === void 0 || shown2.strict === void 0) return null;
+    let half;
+    try {
+      half = await buildVerifiedBundleContext(carried);
+    } catch {
+      return "fail";
+    }
+    if (half.strict === void 0) return null;
+    if (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")
+      return "fail";
+    const pair = obj2(obj2(obj2(extensions2["x-deal-v1"])["book"])["agreement"]);
+    const mine = await authenticated(
+      shown2,
+      pair["record"],
+      pair["header"],
+      pair["payload"]
+    );
+    const records = half.strict.records;
+    const theirRecord = Array.isArray(obj2(carried)["records"]) ? obj2(carried)["records"].find(
+      (r) => obj2(r)["capsule_id"] === records[0]?.capsuleId
+    ) : void 0;
+    const disclosed = obj2(obj2(carried)["disclosures"])[records[0]?.capsuleId ?? ""];
+    const header = isObj2(disclosed) ? disclosed["agent_input"] : void 0;
+    const theirs = records.length === 1 && theirRecord !== void 0 ? await authenticated(
+      half,
+      theirRecord,
+      header,
+      await committedPayload(obj2(carried), header)
+    ) : "absent";
+    if (mine === "bad" || theirs === "bad") return "fail";
+    if (mine === "absent" || theirs === "absent") return null;
+    const found = agree(mine, theirs);
+    return found === "unknown" ? null : found;
+  }
+
+  // src/countersigned-copy.ts
+  var obj3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : {};
   async function checkCountersignedCopy(shown2, input) {
-    const given = obj2(input);
+    const given = obj3(input);
     if (!Array.isArray(given["countersigners"])) return null;
     let copy;
     try {
@@ -14013,14 +14130,14 @@ ${body}
     return null;
   }
   function counterpartyKey(bundle) {
-    const agreement = obj2(
-      obj2(obj2(obj2(bundle)["extensions"])["x-deal-v1"])["book"]
+    const agreement = obj3(
+      obj3(obj3(obj3(bundle)["extensions"])["x-deal-v1"])["book"]
     )["agreement"];
-    const key = obj2(obj2(obj2(agreement)["payload"])["body"])["counterparty_key"];
+    const key = obj3(obj3(obj3(agreement)["payload"])["body"])["counterparty_key"];
     return typeof key === "string" && /^[0-9a-f]{64}$/u.test(key) ? key : null;
   }
   function listedIndependent(rows, keyId, name, holder, counterparty) {
-    const row2 = rows.map(obj2).find(
+    const row2 = rows.map(obj3).find(
       (r) => r["name"] === name && Array.isArray(r["key_ids"]) && r["key_ids"].includes(keyId)
     );
     return listsParties(row2?.["independent_of"], holder, counterparty) === true;
@@ -14033,8 +14150,8 @@ ${body}
   }
 
   // src/verifier-report.ts
-  var isObj2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-  var obj3 = (v) => isObj2(v) ? v : {};
+  var isObj3 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  var obj4 = (v) => isObj3(v) ? v : {};
   var VERIFIER_REPORT_VERSION = "capsule-cli-result/v1";
   var DEAL_V02 = "x-deal-v0";
   var DEAL_V12 = "x-deal-v1";
@@ -14047,10 +14164,10 @@ ${body}
   ]);
   function countersignedStamps(stamps) {
     return stamps.map((raw) => {
-      const s = obj3(raw);
+      const s = obj4(raw);
       const kind = typeof s["kind"] === "string" ? s["kind"] : "unknown";
       const name = s["name"];
-      const at = obj3(s["statement"])["recomputedAt"];
+      const at = obj4(s["statement"])["recomputedAt"];
       return {
         kind,
         ...kind === "resolved" && typeof name === "string" ? { name } : {},
@@ -14069,7 +14186,7 @@ ${body}
   function reportedChecks(r) {
     const out = {};
     for (const name of REPORTED_CHECKS) {
-      const c = obj3(r[name]);
+      const c = obj4(r[name]);
       if (typeof c["status"] !== "string") continue;
       const findings = Array.isArray(c["findings"]) ? c["findings"].filter((f) => typeof f === "string") : [];
       out[name] = { status: c["status"], findings };
@@ -14084,17 +14201,17 @@ ${body}
       } catch {
         return null;
       }
-    const extensionsOf = obj3(obj3(context.bundle)["extensions"]);
+    const extensionsOf = obj4(obj4(context.bundle)["extensions"]);
     const v1 = DEAL_V12 in extensionsOf;
     if (v1 ? !(STANDALONE2 in extensionsOf) : !(DEAL_V02 in extensionsOf))
       return null;
-    const r = obj3(report);
+    const r = obj4(report);
     if (!boundToBundle(context, r)) return null;
     const extensions2 = Array.isArray(r["extensions"]) ? r["extensions"] : [];
-    if (!v1) return dealV0Reading(context, r, extensions2.map(obj3));
-    const entry = extensions2.map(obj3).find((e) => e["kind"] === DEAL_V12 && e["report"] === "standalone");
+    if (!v1) return dealV0Reading(context, r, extensions2.map(obj4));
+    const entry = extensions2.map(obj4).find((e) => e["kind"] === DEAL_V12 && e["report"] === "standalone");
     if (entry === void 0) return null;
-    const halfStatus = obj3(entry["counterparty_half"])["status"];
+    const halfStatus = obj4(entry["counterparty_half"])["status"];
     if (entry["status"] !== "pass")
       return {
         kind: "fail",
@@ -14104,7 +14221,7 @@ ${body}
     const pass2 = {
       kind: "pass",
       ...typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {},
-      ...isObj2(entry["witnessed"]) ? { witnessed: witnessedOf(context, entry["witnessed"]) } : {},
+      ...isObj3(entry["witnessed"]) ? { witnessed: witnessedOf(context, entry["witnessed"]) } : {},
       checks: reportedChecks(r),
       ...typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}
     };
@@ -14115,23 +14232,23 @@ ${body}
     const digest2 = context.verification.bundleDigest;
     if (typeof digest2 !== "string" || r["bundle_digest"] !== digest2) return false;
     const identity2 = r["record_identity"];
-    const records = Array.isArray(obj3(context.bundle)["records"]) ? obj3(context.bundle)["records"] : [];
+    const records = Array.isArray(obj4(context.bundle)["records"]) ? obj4(context.bundle)["records"] : [];
     const ids = new Set(
-      records.map((x) => obj3(x)["capsule_id"]).filter((id) => typeof id === "string")
+      records.map((x) => obj4(x)["capsule_id"]).filter((id) => typeof id === "string")
     );
-    return isObj2(identity2) && Object.keys(identity2).length === ids.size && Object.keys(identity2).every((id) => ids.has(id));
+    return isObj3(identity2) && Object.keys(identity2).length === ids.size && Object.keys(identity2).every((id) => ids.has(id));
   }
   function withVerdict(r, pass2) {
     const verdict2 = r["verdict"];
     if (verdict2 === "VALID") return pass2;
-    const coverage = obj3(r["interval_coverage"]);
+    const coverage = obj4(r["interval_coverage"]);
     const findings = coverage["findings"];
     if (verdict2 === "INCOMPLETE" && coverage["status"] === "withheld" && Array.isArray(findings) && findings.length === 1 && findings[0] === "selection_not_checkable" && [
       "graph_closure",
       "per_record_membership",
       "checkpoint",
       "producer_signatures"
-    ].every((claim) => obj3(r[claim])["status"] === "pass"))
+    ].every((claim) => obj4(r[claim])["status"] === "pass"))
       return pass2;
     return {
       kind: "fail",
@@ -14155,9 +14272,9 @@ ${body}
   function holderKeys(context) {
     const keys2 = new Set(declaredProducerKeys(context.bundle));
     if (bundleVerified(context.verification)) {
-      const records = obj3(context.bundle)["records"];
+      const records = obj4(context.bundle)["records"];
       for (const record of Array.isArray(records) ? records : []) {
-        const key = obj3(record)["key_id"];
+        const key = obj4(record)["key_id"];
         if (typeof key === "string" && /^[0-9a-f]{64}$/u.test(key)) keys2.add(key);
       }
     }
@@ -14176,15 +14293,15 @@ ${body}
     return withVerdict(r, {
       kind: "pass",
       profile: DEAL_V02,
-      ...isObj2(entry["witnessed"]) ? { witnessed: witnessedOf(context, entry["witnessed"]) } : {},
+      ...isObj3(entry["witnessed"]) ? { witnessed: witnessedOf(context, entry["witnessed"]) } : {},
       ...countersign === null ? {} : { countersign },
       ...typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}
     });
   }
   async function boundCountersign(context, given) {
-    const raw = obj3(given);
+    const raw = obj4(given);
     const list2 = raw["entries"];
-    const carried = obj3(context.bundle)["countersignatures"];
+    const carried = obj4(context.bundle)["countersignatures"];
     if (!Array.isArray(list2) || !Array.isArray(carried) || carried.length === 0)
       return null;
     if (list2.length !== carried.length) return null;
@@ -14195,15 +14312,15 @@ ${body}
       return null;
     }
     if (raw["countersignatures_sha256"] !== digest2) return null;
-    const entries = list2.map(obj3);
-    const signed = carried.map((c) => obj3(obj3(c)["signer"])["key_id"]);
+    const entries = list2.map(obj4);
+    const signed = carried.map((c) => obj4(obj4(c)["signer"])["key_id"]);
     return entries.every((e, i) => {
-      const id = obj3(e["signer"])["key_id"];
+      const id = obj4(e["signer"])["key_id"];
       return typeof id === "string" && id !== "" && id === signed[i];
     }) ? entries : null;
   }
   function reportedCountersign(bound, entry) {
-    const directory = obj3(entry["countersign"])["directory"];
+    const directory = obj4(entry["countersign"])["directory"];
     if (typeof directory !== "string" || directory === "") return null;
     const entries = [];
     for (const e of bound) {
@@ -14220,14 +14337,14 @@ ${body}
       if (given !== void 0 && !Array.isArray(given)) return null;
       const checks = [];
       for (const c of given ?? []) {
-        const check = obj3(c);
+        const check = obj4(c);
         if (typeof check["name"] !== "string" || typeof check["result"] !== "string")
           return null;
         checks.push({ name: check["name"], result: check["result"] });
       }
       entries.push({
         state,
-        key_id: obj3(e["signer"])["key_id"],
+        key_id: obj4(e["signer"])["key_id"],
         ...state === "resolved" ? { signer_name: name } : {},
         ...typeof receipt === "string" ? { receipt } : {},
         ...state === "resolved" && checks.length > 0 ? { checks } : {}
@@ -14235,7 +14352,7 @@ ${body}
     }
     return { directory, entries };
   }
-  function withVerifierReport(context, reading = { kind: "pass" }, verifyCommand, countersigned, countersignedCopy, dealOffer) {
+  function withVerifierReport(context, reading = { kind: "pass" }, verifyCommand, countersigned, countersignedCopy, dealOffer, counterpartyHalfPage) {
     if (reading.profile === DEAL_V02) return withDealV0Report(context, reading);
     const extensions2 = [
       ...context.verification.extensions,
@@ -14245,7 +14362,14 @@ ${body}
         report: "standalone",
         integrityCovered: true,
         // The other party's half, as capsulectl reported it (x-deal-v1-counterparty-half).
-        ...reading.counterpartyHalf === void 0 ? {} : { counterparty_half: { status: reading.counterpartyHalf } },
+        // `page` is this page's own check of the half the copy carries
+        // (counterparty-half.ts), present only when the page ran it.
+        ...reading.counterpartyHalf === void 0 && counterpartyHalfPage === void 0 ? {} : {
+          counterparty_half: {
+            ...reading.counterpartyHalf === void 0 ? {} : { status: reading.counterpartyHalf },
+            ...counterpartyHalfPage === void 0 ? {} : { page: counterpartyHalfPage }
+          }
+        },
         // The holder's own book's witness time, as capsulectl reported it; the
         // receipt module reads only its status, witness and at.
         ...reading.witnessed === void 0 ? {} : { witnessed: reading.witnessed },
@@ -14291,20 +14415,20 @@ ${body}
     };
   }
   function sealedAudience(context) {
-    const exts = obj3(obj3(context.bundle)["extensions"]);
-    const standalone = obj3(obj3(exts[STANDALONE2])["agent_input"]);
+    const exts = obj4(obj4(context.bundle)["extensions"]);
+    const standalone = obj4(obj4(exts[STANDALONE2])["agent_input"]);
     if (DEAL_V12 in exts) return standalone["audience"];
-    const deal = obj3(exts[DEAL_V02]);
+    const deal = obj4(exts[DEAL_V02]);
     const named = deal["sealed_report"];
     if (typeof named !== "string") return deal["audience"];
-    if (obj3(obj3(exts[STANDALONE2])["record"])["capsule_id"] === named)
-      return obj3(standalone["report"])["audience"];
-    const input = obj3(context.resolvedDisclosures.get(named)?.agent_input);
-    return input["state"] === "disclosed" ? obj3(obj3(input["payload"])["report"])["audience"] : void 0;
+    if (obj4(obj4(exts[STANDALONE2])["record"])["capsule_id"] === named)
+      return obj4(standalone["report"])["audience"];
+    const input = obj4(context.resolvedDisclosures.get(named)?.agent_input);
+    return input["state"] === "disclosed" ? obj4(obj4(input["payload"])["report"])["audience"] : void 0;
   }
   function bookWitnessOf(reading) {
     if (reading?.kind !== "pass") return void 0;
-    const got = obj3(reading.witnessed);
+    const got = obj4(reading.witnessed);
     const named = typeof got["witness"] === "string" && got["witness"] !== "" ? got["witness"] : void 0;
     const independent = typeof got["independent"] === "boolean" ? { independent: got["independent"] } : {};
     const ours = named !== void 0 && got["own_witness"] === true ? { own: true } : {};
@@ -14337,8 +14461,8 @@ ${body}
     "use strict";
     var KIND = "unilateral";
     var MANIFEST = { "spec_version": "aac.presentation-manifest/v0", "id": "capsuleviewer.receipt.unilateral/v0", "presentation_api": "aac.presentation-api/v0", "runtime_min": "0.1.0", "trust_class": "trusted-executable", "requires": { "bundle_kind": "evidence-bundle/v2", "extensions": { "required": ["x-deal-v0"] } }, "forbids": { "profiles": ["spec_version:report/v1", "spec_version:evaluation-summary/v1", "result_version:evidence-result-v0"], "extensions": ["composed/v1", "x-history-selection/v0", "x-deal-seller/v0"] }, "audiences": ["keep", "counterparty", "adjudicator", "*"], "formats": ["html"], "fallback": false, "priority": 1, "executable": { "carrier": "module-slot", "script_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "style_sha256": ["1b600ce6847453be63fd2613dbd07a9f6edc9ec9fe3ac6386ffece284c5ec73c", "1393b3ffc8c2702f79a9d2565201509560bc6008d34d325de8994b8d9ecc749b", "f57b8452ffe5ccfd2c6b180829bac10a069c97e67016e460bfa526f79a1afdb3"] } };
-    var WORDS2 = { "page.title": "Deal report", "badge.demo": "DEMO", "banner.private.label": "PRIVATE", "banner.private.text": "This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.", "banner.shared.label": "Shared copy", "banner.shared.text": `The report owner's own record of this deal, included in this report because their "Receipts in the settlement report" setting is on. It is not the counterparty's copy.`, "banner.page.text": "This node's own record of this exchange, saved as a page for anyone to check. It is not the other side's copy.", "summary.standalone": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: {status}. This page did not check the signature itself.", "summary.standalone.here": "This report's text is carried in the file outside the log. This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "depth.l1": "Why: what was asked, proposed, approved and done", "depth.l2": "Verify: the records, their places in the log and the checks", "l0.deal_type": "Deal", "l0.item": "Item", "l0.amount": "Amount", "l0.state": "Where it stands", "l0.state.missing": "not stated", "deal_type.purchase": "Purchase", "deal_type.sale": "Sale", "deal_type.booking": "Booking", "deal_type.subscription": "Subscription", "deal_type.rental": "Rental", "deal_type.service": "Service", "state.open": "Open", "state.cancelled": "Cancelled", "state.closed": "Closed", "shared.counterparty": "A shared copy for the other party. Left out of this copy: {kinds}.", "shared.adjudicator": "A shared copy for an adjudicator. Left out of this copy: {kinds}.", "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.", "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.", "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.", "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.", "rung.witness_failed": "A witness receipt is in this file and did not verify.", "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.", "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.", "counterparty_half.verified": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.", "countersign.some": "Countersignatures, as the verifier reported them: {statuses}.", "section.authorized": "What you asked", "section.authorized.report": "What the owner asked", "section.proposed": "What the agent proposed, and how it was checked", "section.approved": "What you approved", "section.approved.report": "What the owner approved", "section.merchant": "The merchant's own evidence", "section.acted": "What the agent did", "section.lifecycle": "Where this deal stands", "section.statements.keep": "What your agent told the buyer", "section.statements.keep.report": "What the owner's agent told the buyer", "section.statements.counterparty": "What the seller's agent told you", "section.statements.counterparty.report": "What the seller's agent told the buyer", "section.statements.adjudicator": "What the seller's agent told the buyer", "section.told": "What your agent told whom", "section.told.report": "What the owner's agent told whom", "section.deadlines": "Cancel-by and due dates", "section.cancellation": "Your cancellation", "section.cancellation.report": "The owner's cancellation", "section.anomalies": "Problems spotted", "section.other": "Other steps", "section.claims": "What this does not claim", "section.records": "Every record in this receipt", "section.provenance": "Who sealed these records", "asked.opened": "\u2713 These are the exact words sealed when the deal opened.", "asked.committed": "Your words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.committed.report": "The owner's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.mismatch": "\u26A0\uFE0F The words you asked could not be checked against the sealed record.", "asked.mismatch.report": "\u26A0\uFE0F The words the owner asked could not be checked against the sealed record.", "asked.withheld": "Withheld from this copy.", "asked.not_present": "The deal's opening step is not in this report.", "statement.opened": "\u2713 These are the exact words sealed when the agent said them; this page does not check that they are true.", "statement.mismatch": "\u26A0\uFE0F A statement here could not be checked against its sealed step.", "statement.committed": "A statement is sealed as a commitment; its opening is not in this copy.", "statement.withheld": "A statement's step is withheld from this copy.", "statement.not_present": "A statement's step is not in this report.", "class.condition": "Condition", "class.warranty": "Warranty", "class.refund_terms": "Refund terms", "class.delivery_promise": "Delivery promise", "class.other": "Other", "summary.sealed": "The text on this page was written by {producer} when the receipt was made and sealed as a record in this file; the verifier checked that record. It summarises the steps and is not the steps themselves.", "summary.lines": "The summary lines below, and each step's line, were written by {producer} and sealed with the receipt: they were checked as unchanged since, not that they are right. Under each item are the steps it was read from; each step's sealed record is checked.", "acted.nothing": "Nothing yet.", "merchant.none": "No merchant email is attached to this receipt.", "merchant.intro": "Two different things stand behind each email. The merchant's signature is checked against the merchant's published key, saved when the email was sealed; it shows what the merchant sent, and it does not depend on the agent. The receipt's seal shows these exact bytes were kept unchanged from that time on; it is the sealer's own record. Amounts, dates and order numbers below are read from the email by {producer} and may be misread.", "merchant.order": "Order {order}", "merchant.email": "Merchant email", "merchant.signature": "Merchant's signature: {text}", "merchant.seal": "Our seal: {text}", "merchant.key_supplied": "The merchant's key was supplied by hand, not read from the merchant's DNS.", "merchant.approved": "You approved", "merchant.approved.report": "The owner approved", "merchant.approved_basis": "You approved ({basis})", "merchant.approved_basis.report": "The owner approved ({basis})", "merchant.agent_reported": "The agent reported paying", "merchant.charged": "The merchant's email says (read from the email)", "merchant.charged_on": "Charged on (the email's date)", "merchant.cancel_by": "Cancel by (read from the email)", "merchant.items": "Items (read from the email)", "merchant.domains": "Signing domain", "merchant.key_size": "Merchant's key (sealed when the email was sealed)", "lifecycle.later": "{at} \xB7 confirms the close: {text}", "lifecycle.as_of": "{text} (as of {at})", "told.none": "Nothing about you was recorded as shared.", "told.none.report": "Nothing about the owner was recorded as shared.", "told.note": "Only what the agent sealed as shared is listed here; something it told without sealing it is not.", "cancellation.shows": "What this shows", "cancellation.not_shows": "What this does not show", "anomalies.agent": "Agent side", "anomalies.counterparty": "Counterparty side", "anomalies.none": "None reported.", "claims.tamper": "It is tamper-evident: it shows these records were not changed after they were sealed, not who made them.", "claims.reported": "It records what the agent reported. It does not show that what was reported was true.", "claims.merchant": "It does not prove the merchant shipped, delivered or refunded anything.", "claims.scope": "The verification below covers every step's sealed record and its place in this deal's log. The records carry fingerprints, not names or numbers; the words shown come from the device that sealed them. The seal key is on the agent's machine, so this shows the record was not changed after it was made, not who made it. It covers this skill's own records only, never the agent host's own store.", "claims.withheld": "Steps marked WITHHELD are proven present and unchanged, at their place in the log; what they say is not in this copy.", "step.position": "Step {n} \xB7 {at}", "step.unnumbered": "A step this receipt cites", "step.line": "The receipt's line: {text}", "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.", "verify.tested_here": "Checked in this browser by {verifier}: {checks}.", "verify.check_one": "{name} ({outcome})", "verify.checks_all": "{checks} (all {outcome})", "verify.self_reported": "Reported by {verifier}: {checks}. This view shows that report; it did not re-check anything itself.", "verify.reported": "Checked by {verifier}. This page shows its answer; it did not re-check anything itself.", "money.test": "Test money: this deal's payment was on a simulated rail. No real money moved.", "record.short": "{head}\u2026{tail}", "value.action.pay": "Pay", "value.action.commit": "Commit to the deal", "value.action.offer": "Make an offer", "value.action.share_contact": "Share contact details", "value.action_class.money.purchase": "Spend money on a purchase", "value.action_class.agreement.accept": "Accept an agreement", "value.action_class.marketplace.offer": "Make an offer in a marketplace", "value.action_class.disclosure.personal": "Share personal details", "value.action_class.external_commitment.other": "Another kind of commitment to an outside party", "value.result.pass": "Passed", "value.result.pause": "Paused to ask first", "value.disposition.do": "Go ahead", "value.disposition.ask": "Ask first", "value.approver.user": "The person, directly", "value.approver.human": "Another person", "value.approver.standing_intent": "The person's standing instructions to the agent", "value.approver.policy": "A policy", "value.choice.proceed": "Go ahead", "value.direction.out": "Money going out", "value.direction.in": "Money coming in", "value.rail.card": "Card", "value.rail.lightning": "Lightning", "value.rail.simulated": "Simulated (test money)", "value.judge.rules": "Rules", "value.rules.not_configured": "No rules checker was set for this check", "value.rules.evaluated": "Checked by the rules", "value.rules.not_evaluated": "The rules could not be checked", "value.rules.not_applicable": "No rules apply to this step", "value.result.deny": "Refused by the rules", "value.approver.agent_card": "The agent's card", "step.log": "seq {seq} \xB7 leaf {leaf} \xB7 {log}", "step.no_log": "no place in a log was supplied", "step.record": "Record", "step.type": "Recorded as", "step.key": "Signing key", "steps.summary": "The steps this was read from", "records.step": "Step", "records.kind": "Recorded as", "records.disclosure": "Disclosure", "records.log": "Place in the log", "records.id": "Record", "records.report": "the sealed report", "records.unknown": "not in this copy", "provenance.by": "Produced by {producers}.", "provenance.then": ", then ", "provenance.unrecorded": "a producer that did not record its version", "provenance.the_producer": "the producer", "wording.provenance": "This page's words: wording pack {id}, sha256 {sha}.", "fact.deal_type": "Deal type", "fact.allowed": "Allowed", "fact.item": "Item", "fact.quantity": "Quantity", "fact.price": "Price", "fact.expect_close_by": "Expected to close by", "fact.asked.item": "You asked for (item)", "fact.asked.item.report": "The owner asked for (item)", "fact.asked.quantity": "You asked for (quantity)", "fact.asked.quantity.report": "The owner asked for (quantity)", "fact.action": "Action", "fact.action_class": "Action class", "fact.amount": "Amount", "fact.authorized_max": "Most you allowed", "fact.authorized_max.report": "Most the owner allowed", "fact.material_fields_changed": "Material details changed", "fact.offer_fields_changed": "Offer details changed", "fact.result": "Check result", "fact.differences": "Differences found", "fact.judge": "Checked by", "fact.rules": "Rules", "fact.notes": "Notes", "fact.approver": "Approved by", "fact.choice": "Choice", "fact.direction": "Direction", "fact.rail": "Paid by", "fact.class": "Statement class", "fact.source_kind": "Said by", "receipt_page.witness.domain": " (witness.agentactioncapsule.org)", "receipt_page.witness.short": "the witness", "receipt_page.witness.short_start": "The witness", "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.", "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.", "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.unreported": "No witness result was reported to this page.", "l2.bundle_digest": "The verifier's report is for the bundle with digest", "fact.disposition": "Disposition", "bilateral.title": "Deal report: both parties' copies", "bilateral.title.one_sided": "Deal report: one party's copy", "deal.agree": "Both copies name one deal: {deal}.", "deal.one": "This copy is for deal {deal}.", "deal.mismatch": "The copies name different deals ({deals}). They are not shown as one deal, and neither is picked.", "deal.unnamed": "A copy names no deal, so the copies are not shown as one deal.", "party.heading": "{role} copy ({member})", "party.role_undeclared": "Undeclared", "parts.own": "Each copy is shown from its own records. What one copy leaves out is never filled in from the other.", "joins.heading": "How the two copies line up", "joins.none": "The composition declares no join between the copies.", "sides.case.both": "Stamped by both sides: both records are here, and the verifier found they agree.", "sides.case.one_sided": "Your receipt only: the other side's record is missing.", "sides.case.one_sided.shared": "One side's record only: the other side's record is missing.", "sides.case.limit": "Your receipt only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.limit.shared": "One side's record only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.not_agreed": "Not stamped by both: the two records do not show one agreement.", "sides.ours": "Your side \xB7 in your book", "sides.ours.shared": "The report owner's side \xB7 in their book", "sides.ours.page": "This node's side \xB7 in its book", "sides.theirs": "Their side \xB7 as received", "sides.half": "{role}'s side \xB7 as received", "sides.missing.heading": "Their side", "sides.missing.none": "No record. Nothing from their side is in this receipt.", "sides.missing.absence": "No record. Their side was asked on {start} and had not answered by {end}. The ask is on record.", "sides.missing.refusal.policy_declined": "Not shared. Their side was asked for its record, and on {date} signed a reply that its sharing policy does not allow it. This is a limit on what they share. They have not refused the deal.", "row.both": "stamped by both", "row.one_sided": "your receipt only", "row.one_sided.page": "this node's receipt only", "row.none": "no record", "row.cannot_check": "this browser can't check the receipt", "row.did_not_verify": "the receipt did not verify: do not rely on it", "row.cannot_check_pointer": "Open the bundle in the offline viewer (capsule-viewer) to check it; this page shows no verdict for it.", "row.cannot_check.report_rule": "This page can't check this receipt, so it shows nothing from it and no verdict.", "row.cannot_check.report_rule_pointer": "To check it, run `capsulectl deal verify --bundle <file>` on the receipt file. It needs the capsulectl-deal plugin.", "row.cannot_check.report_rule.row": "can't be checked here", "row.cannot_check.downgraded": "\u26A0\uFE0F The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.", "row.cannot_check.downgraded_verdict": "`capsulectl deal verify --bundle <file>` reports this copy as INVALID (sealed_report_not_named).", "row.cannot_check.downgraded.row": "receipt text not checked", "row.page.receipt": "Receipt: {label}", "row.page.records_tied": "{tied} of {total} records in the receipt are tied to a signed checkpoint.", "row.page.not_run.selection": "None of the bundle's checks failed, but one can't be run on this file: whether anything was left out, because the producer chose which records it holds.", "actions.heading": "Tell your agent:", "actions.dispute": "\u201CDispute this\u201D", "actions.send": "\u201CSend me this receipt\u201D", "actions.show_theirs": "\u201CShow me the other side's receipt\u201D", "actions.ask_again": "\u201CAsk their side again\u201D", "actions.ask": "\u201CAsk their side for their receipt\u201D", "join.line": "{basis}: declared {declared}; the verifier derived {derived}.", "join.basis.pre_agreed_identifier": "Pre-agreed identifier", "join.basis.shared_artifact_digest": "Shared artifact digest", "join.basis.issued_receipt": "Issued receipt", "join.basis.same_interval": "Same interval", "join.state.agree": "agree", "join.state.mismatch": "mismatch", "join.state.unjoined": "unjoined", "join.state.one_sided": "one-sided", "join.state.not_derivable": "not derivable", "join.result.join_state_mismatch": "What was declared is not what the verifier derived.", "corroboration.corroborating": "They agree, and their declared custody differs: corroborating, on declared custody only.", "corroboration.redundant": "They agree, but redundantly, not corroborating ({reasons}).", "l2.composition": "How the copies were put together, as the verifier checked it", "seller.title": "Sale receipt", "seller.depth.l1": "Why: what was authorised, said, offered, accepted and handed over", "seller.l0.item": "Sold", "seller.l0.amount": "Amount agreed", "seller.l0.payment": "Payment", "seller.l0.handover": "Handed over", "seller.payment.not_recorded": "Not recorded in this copy", "seller.handover.seller_observed": "By the seller's own record (not confirmed by the buyer or a carrier)", "seller.handover.none": "Not recorded", "seller.outcome.completed": "Closed: matches what was agreed", "seller.outcome.mismatch": "Closed: differs from what was agreed", "seller.outcome.not_selected": "Closed: not selected", "seller.outcome.open": "Open", "seller.fact.allowed_actions": "The agent may", "seller.fact.outcome_id": "Kind of deal", "seller.floor.committed": "The lowest price is sealed as a commitment. Its opening is in this copy; this page does not open it.", "seller.floor.withheld": "The lowest price is not in this copy.", "seller.floor.not_present": "No lowest price is sealed in this copy.", "seller.section.authorised.keep": "What you authorised", "seller.section.authorised.keep.report": "What the owner authorised", "seller.section.authorised.counterparty": "What the seller authorised their agent to do", "seller.section.authorised.adjudicator": "What the seller authorised their agent to do", "seller.section.represented.keep": "What your agent told this buyer", "seller.section.represented.keep.report": "What the owner's agent told this buyer", "seller.section.represented.counterparty": "What the seller's agent told you", "seller.section.represented.counterparty.report": "What the seller's agent told the buyer", "seller.section.represented.adjudicator": "What the seller's agent told the buyer", "seller.represented.none": "No statement to the buyer is recorded in this copy.", "seller.section.offers": "Offers, and which replaced which", "seller.offers.none": "No offer is disclosed in this copy.", "seller.offers.action": "Proposed", "seller.offers.amount": "Amount", "seller.offers.status": "Status", "seller.offers.note": "A later offer that names an earlier one replaces it; the earlier one can no longer be accepted.", "seller.offer.accepted": "accepted by the buyer", "seller.offer.superseded": "replaced by a later offer", "seller.offer.open": "not replaced", "seller.action.offer": "Offer", "seller.action.commit": "Commit", "seller.section.accepted.keep": "What the buyer accepted", "seller.section.accepted.counterparty": "What you accepted", "seller.section.accepted.counterparty.report": "What the buyer accepted", "seller.section.accepted.adjudicator": "What the buyer accepted", "seller.accepted.none": "No acceptance is recorded in this copy.", "seller.accepted.offer": "The acceptance names the offer at step", "seller.accepted.offer_not_here": "The acceptance names an offer that is not disclosed in this copy.", "seller.accepted.digest": "Digest of the exact offer accepted:", "seller.accepted.words": "The seller's agent recorded this acceptance as an observation. The buyer's words are sealed as a commitment and are not shown here.", "seller.section.payment": "Payment", "seller.payment.none": "This copy carries no payment record. Evidence the seller's agent recorded is listed with its source; this page does not read what it is about.", "seller.evidence.source": "Evidence from", "seller.evidence.verified": "marked verified", "seller.evidence.unverified": "not verified", "seller.evidence.withheld": "An evidence step is withheld from this copy.", "seller.section.handover": "Handover, and who says so", "seller.provenance.seller_observed": "The seller's own record:", "seller.provenance.seller_observed.recorded": "recorded (a claim by the seller)", "seller.provenance.seller_observed.withheld": "withheld from this copy", "seller.provenance.seller_observed.not_present": "not recorded", "seller.provenance.carrier": "A carrier's confirmation:", "seller.provenance.carrier.not_present": "none in this copy", "seller.provenance.buyer_confirmed": "The buyer's confirmation:", "seller.provenance.buyer_confirmed.not_present": "none in this copy (only the buyer's own records can carry it)", "seller.delivered.item": "Handed over (item)", "seller.delivered.quantity": "Handed over (quantity)", "seller.delivered.price": "At the price", "seller.handover.note": "A handover recorded by the seller alone shows what the seller says was handed over, not that the buyer received it.", "seller.address.committed": "An address was given. Its record carries the field's class and a commitment to the value, not the value.", "seller.address.withheld": "The address given is not in this copy.", "seller.address.not_present": "No address is recorded as given in this copy.", "seller.section.given.keep": "What your agent gave this buyer", "seller.section.given.keep.report": "What the owner's agent gave this buyer", "seller.section.given.counterparty": "What the seller's agent gave you", "seller.section.given.counterparty.report": "What the seller's agent gave the buyer", "seller.section.given.adjudicator": "What the seller's agent gave the buyer", "seller.section.obligations": "Open obligations", "seller.obligations.none": "No open obligation is recorded in this copy.", "seller.not_selected": "The seller closed this thread without a sale to this buyer. Nothing was committed or handed over in it.", "seller.threads": "This copy covers one buyer's thread. Other buyers' threads of the same sale are not in it.", "seller.claims.handover": "It does not show that the buyer received anything: a handover recorded by the seller is the seller's claim.", "seller.section.chain": "Offers and what they replaced", "seller.chain.digest": "Record digest", "seller.chain.supersedes": "Replaces step", "seller.chain.superseded_by": "Replaced by step", "seller.section.commitments": "Commitments the disclosed records seal", "seller.commitment.field": "Field", "seller.commitment.value": "Commitment", "seller.commitment.state": "Opening", "seller.commitment.opened": "opened on this page", "seller.commitment.sealed": "not opened on this page", "seller.section.legs": "Settlement legs", "seller.leg.name": "Leg", "seller.leg.state": "In this copy", "seller.leg.agreement": "Agreement", "seller.leg.payment": "Payment", "seller.leg.handover": "Handover", "seller.leg.recorded": "recorded", "seller.leg.none": "not recorded", "seller.section.keys": "Signing keys", "seller.asked.opened": "\u2713 These are the seller's exact words, sealed when the sale opened.", "seller.asked.committed": "The seller's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "seller.asked.mismatch": "\u26A0\uFE0F The seller's words could not be checked against the sealed record.", "seller.asked.withheld": "The seller's words are withheld from this copy.", "seller.asked.not_present": "The sale's opening step is not in this copy.", "seller.fact.asked.item": "To sell (item)", "seller.fact.asked.quantity": "To sell (quantity)", "seller.fact.item": "Item", "seller.fact.price": "Asking price", "seller.shared.counterparty": "A shared copy for the buyer. What it leaves out is listed under Why.", "seller.shared.adjudicator": "A shared copy for an adjudicator. What it leaves out is listed under Why.", "seller.section.left_out": "What this copy leaves out", "class.address": "address", "class.credential": "login", "class.email": "email", "class.home_address": "home address", "class.id_document": "ID document", "class.name": "name", "class.other_contact": "contact details", "class.payment_card": "payment card", "class.phone": "phone", "class.pickup_area": "pickup area", "class.pickup_location": "pickup location", "class.verification_code": "verification code", "section.journey": "How it went", "journey_by.user": "You", "journey_by.user.report": "Owner", "journey_by.agent": "Your agent", "journey_by.agent.report": "Owner's agent", "journey_by.other": "The other side", "journey_by.unknown": "Someone", "journey_note": "Who moved, and each row's names, items and amounts, come from the report sealed in this file; open a row to see the step it came from. The rest of the wording comes from this page and is not sealed.", "journey.agent.act.cancel": "Cancelled", "journey.agent.act.commit": "Booked", "journey.agent.act.offer": "Made an offer", "journey.agent.act.other": "Done", "journey.agent.act.pay": "Paid {amount}", "journey.agent.act.pay.no_amount": "Paid", "journey.agent.act.pay.within": "Paid {amount} within your {limit} limit", "journey.agent.act.pay.within.report": "Paid {amount} within the owner's {limit} limit", "journey.agent.act.sign": "Signed", "journey.agent.asked_seller": "Asked the seller", "journey.agent.checked": "Checked", "journey.agent.chose": "Chose for you", "journey.agent.chose.report": "Chose for the owner", "journey.agent.chose.item": "Chose {item} for you", "journey.agent.chose.item.report": "Chose {item} for the owner", "journey.agent.couldnt": "Couldn't ({reason})", "journey.agent.couldnt.who": "Couldn't ({who} {reason})", "journey.agent.options": "Showed you {count} options", "journey.agent.options.report": "Showed the owner {count} options", "journey.agent.paused": "Waited for your OK", "journey.agent.paused.report": "Waited for the owner's OK", "journey.agent.recommended": "Recommended", "journey.agent.searched": "Searched", "journey.agent.told": "Told {who} your {classes}", "journey.agent.told.report": "Told {who} the owner's {classes}", "journey.other.changed": "Seller changed", "journey.other.said": "Seller said", "journey.reason.blocked": "blocked", "journey.reason.cannot_ship_here": "can't ship here", "journey.reason.out_of_stock": "out of stock", "journey.reason.payment_declined": "payment declined", "journey.reason.sign_in_required": "sign-in", "journey.reason.site_error": "site error", "journey.user.approved.commit": "OK'd agreeing to {amount}", "journey.user.approved.offer": "OK'd offering {amount}", "journey.user.approved.other": "OK'd it", "journey.user.approved.pay": "OK'd paying {amount}", "journey.user.approved.share_contact": "OK'd sharing your {classes}", "journey.user.approved.share_contact.report": "OK'd sharing the owner's {classes}", "journey.user.asked": "Asked", "journey.user.called_off": "Called off", "journey.user.changed": "Changed what you asked", "journey.user.changed.report": "Changed what the owner asked", "journey.user.declined.commit": "Said no to agreeing to {amount}", "journey.user.declined.offer": "Said no to offering {amount}", "journey.user.declined.other": "Said no", "journey.user.declined.pay": "Said no to paying {amount}", "journey.user.declined.share_contact": "Said no to sharing your {classes}", "journey.user.declined.share_contact.report": "Said no to sharing the owner's {classes}", "journey.user.narrowed": "Narrowed", "journey.user.picked": "Picked", "journey.user.raised": "Raised", "journey.user.switched": "Switched to {who}", "journey.user.switched.item": "Switched to {item}", "deal.title": "Receipt report", "deal.depth.l1": "Terms: what each term stands at", "deal.state.started": "Started", "deal.state.awaiting_agreement": "Awaiting agreement", "deal.state.not_started": "Not started", "deal.agreement.state.started": "in place", "deal.agreement.state.awaiting_agreement": "not in place yet", "deal.agreement.state.not_started": "not started", "deal.report.scope": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal.", "deal.settled": "Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.", "deal.start.by": "Started by: {by}.", "deal.start.by.offerer_in_time": "the offerer, in time", "deal.start.by.acceptor_named": "the acceptor, as named", "deal.start.by.first_act": "the first act", "deal.local": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word.", "deal.rows.not_started": "Nothing is agreed yet, so there are no terms to show.", "deal.rows.withheld": "The holder has not shared each term's status with this reader.", "deal.rows.none": "The agreement lists no terms.", "deal.rows.note": "Each status is the one the holder computed. This page shows it and does not compute it.", "deal.rows.note.shown": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead.", "deal.as_of": "As the holder computed it at {at}. This is not a time any witness attests.", "deal.no_time": "no time", "deal.date.not_set": "not set", "deal.section.rows": "Terms", "deal.section.basis": "The records each term's status rests on", "deal.section.rests": "What this report rests on", "deal.col.row": "Term", "deal.col.owed_by": "Owed by", "deal.col.status": "Status", "deal.col.due": "Due", "deal.col.window_end": "Contest window ends", "deal.col.detail": "Detail", "deal.col.record": "Record", "deal.col.side": "Side", "deal.col.time": "Time", "deal.basis.none": "No record is listed for any term.", "deal.status.not_reached": "Not reached", "deal.status.not_due": "Not due", "deal.status.payment_recorded": "Payment recorded", "deal.status.waiting_for_you": "Waiting for you", "deal.status.waiting_for_holder": "Waiting for the holder", "deal.status.both_said": "Both sides have said", "deal.status.no_statement": "No statement", "deal.status.waiting": "Waiting for the other side", "deal.status.uncontested": "Uncontested", "deal.status.agreed_so_far": "Both say the same so far", "deal.status.agreed": "Both say the same", "deal.status.in_disagreement": "Statements differ", "deal.status.in_dispute": "In dispute", "deal.status.ruled": "Ruled", "deal.value.met": "met", "deal.value.not_met": "not met", "deal.remedy.none": "none ordered", "deal.remedy.due": "due", "deal.remedy.made": "recorded as made", "deal.remedy.not_honoured": "not honoured", "deal.remedy.not_counted": "a payment, ordered by the ruling; not checked yet", "deal.row.remedy_made": "The owing side has recorded making it (not checked).", "deal.check.passed": "passed", "deal.check.failed": "failed", "deal.check.not_run": "not run", "deal.check.not_recomputed": "not recomputed", "deal.row.value": "Statement: {value}", "deal.row.remedy": "Remedy: {remedy}", "deal.row.ruling": "Ruling: {value}, against the {side}", "deal.row.check": "Payment check: {check}", "deal.pack_digest": "The terms pack the agreement cites, by digest:", "deal.rests.own": "The holder's own log held {size} records.", "deal.rests.counterparty": "The other side's log was counted to {counted} records.", "deal.rests.fork": "The other side's log forks at record {at}.", "deal.rests.layer": "The other side keeps its own record of this deal.", "deal.rests.no_layer": "The other side does not keep its own record of this deal.", "deal.rests.witnesses": "Witnesses the agreement names: {count}.", "deal.named_witness.yes": "yes", "deal.named_witness.no": "no", "deal.col.named_witness": "Time from a named witness", "deal.row.ruling.bare": "Ruling: {value}", "deal.side.buyer": "buyer", "deal.side.seller": "seller", "deal.section.legs": "Payment records the terms' statuses rest on", "deal.col.leg_side": "Side, as the report names it", "deal.col.leg": "Leg", "deal.col.leg_status": "Status as recorded", "deal.col.amount": "Amounts as recorded", "deal.col.observed": "Observed at (as recorded)", "deal.col.payment_ref": "Payment reference", "deal.legs.note": "Each line is a payment record a term relies on, shown as the record states it. This page does not check who signed each record, does not match the legs and does not judge the payment; the payment check above is the only verdict.", "deal.col.sealer": "Sealer, as recorded", "deal.legs.note.withheld": "This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.", "deal.legs.none.withheld": "This copy withholds the terms. Among the records the report's holder says they rest on, there is no payment record.", "deal.legs.none": "No payment record is among the records the terms' statuses rest on.", "deal.legs.why.statements": "These terms rest only on what the sides say, not on a payment record, so this section shows none.", "deal.legs.why.mixed": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none.", "deal.legs.why.other": "These terms rest on deal records, none of them a payment record, so this section shows none.", "deal.legs.why.no_records": "No term's status rests on any record yet, so this section has no payment record to show.", "deal.state.terms": "Terms: {tally}", "deal.state.terms.count": "{status} ({count} of {total})", "deal.term.paid_as_agreed": "Payment as agreed", "deal.term.delivered": "Delivery", "deal.term.as_described": "Item as described", "deal.named_witness.report.own": "yes, as your report states it", "settlement.lightning.proof": "Payment: settled on Lightning; this page checked its proof against its invoice.", "settlement.lightning.failed": "Payment: recorded as settled on Lightning, but its proof did not match its invoice when this page checked it.", "settlement.lightning.sealed": "Payment: recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it.", "settlement.lightning.withheld": "Payment: recorded as settled on Lightning; this copy does not show its proof.", "settlement.lightning.partial": "Payment: recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them.", "settlement.lightning.final": "Payment: the payee's wallet reported it final on Lightning; this file carries no proof to check.", "settlement.x402": "Payment: recorded as settled on x402; this page does not check the on-chain record.", "settlement.other": "Payment: recorded as settled; this page can't check payments on this rail.", "settlement.missing": "Payment: a {rail} payment; no settlement record is in this file.", "settlement.card": "Payment: a card payment; the card processor's report is not in this file.", "settlement.size": " Size: {band}.", "size.between": "{low} \u2013 {high}", "size.under": "under {amount}", "size.range": "{low} to under {high} {currency}", "deal.surface.title": "Deal receipt", "deal.surface.title.buyer": "Order receipt", "deal.surface.title.seller": "Sale receipt", "deal.surface.tag.private": "\u{1F512} Your private copy", "deal.surface.tag.shared": "Shared copy", "deal.surface.download": "Download proof file", "deal.top.failed": "This record can't be trusted", "deal.failed.changed": "A step was changed after it was sealed.", "deal.failed.missing": "A step is missing from the log.", "deal.failed.unclear": "The steps don't line up: one may be missing or changed.", "deal.failed.half.seller": "The seller's signed agreement didn't verify.", "deal.failed.half.buyer": "The buyer's signed agreement didn't verify.", "deal.failed.half.other": "The other side's signed agreement didn't verify.", "deal.failed.witness": "The witness time stamp didn't verify.", "deal.failed.other": "The verifier did not pass this file.", "deal.failed.next": "Ask for the file again and open it here.", "deal.card.payment.failed": "As recorded, not trusted", "deal.top.settled": "Settled, as your records show", "deal.top.settled.report": "Settled, as the holder's records show", "deal.top.settled.seller": "Sale settled, as your records show", "deal.top.settled.seller.report": "Sale settled, as the holder's records show", "deal.top.ruled_not_met": "Ruled: {term} not met", "deal.top.remedied": "Settled after a remedy: {term} not met, remedy made", "deal.top.none_due": "Settled: no term came due", "deal.top.paid_waiting": "Payment recorded. Waiting for the seller to say it too", "deal.top.paid_waiting.seller": "Payment recorded as received. Waiting for the buyer to say it too", "deal.top.waiting": "Waiting for the seller to say it too", "deal.top.waiting.seller": "Waiting for the buyer to say it too", "deal.top.holder_said": "You've said how it went. Waiting for the seller to say.", "deal.top.holder_said.seller": "You've said how it went. Waiting for the buyer to say.", "deal.top.holder_said.report": "The holder has said how it went. Waiting for the other side to say.", "deal.top.paid_holder_said": "Payment recorded. You've said how it went; waiting for the seller to say.", "deal.top.paid_holder_said.seller": "Payment recorded as received. You've said how it went; waiting for the buyer to say.", "deal.top.paid_holder_said.report": "Payment recorded. The holder has said how it went; waiting for the other side to say.", "deal.top.other_said": "The seller has said how it went. Waiting for you to say.", "deal.top.other_said.seller": "The buyer has said how it went. Waiting for you to say.", "deal.top.other_said.report": "The other side has said how it went. Waiting for the holder to say.", "deal.top.paid_other_said": "Payment recorded. The seller has said how it went; waiting for you to say.", "deal.top.paid_other_said.seller": "Payment recorded as received. The buyer has said how it went; waiting for you to say.", "deal.top.paid_other_said.report": "Payment recorded. The other side has said how it went; waiting for the holder to say.", "deal.top.paid_none_said": "Payment recorded. Neither side has said yet whether the other terms were met.", "deal.top.paid_only": "Payment recorded", "deal.top.paid_only.seller": "Payment recorded as received", "deal.top.other_not_met": "The seller said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.seller": "The buyer said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.report": "The other side said {term} was not met. Either side can raise a problem until {until}.", "deal.top.other_not_met.nodate": "The seller said {term} was not met.", "deal.top.other_not_met.nodate.seller": "The buyer said {term} was not met.", "deal.top.other_not_met.nodate.report": "The other side said {term} was not met.", "deal.top.going": "Going as agreed so far", "deal.top.going.sub": "Both sides said {terms} were met. Either side can raise a problem until {until}.", "deal.top.going.sub.one": "Both sides said {terms} was met. Either side can raise a problem until {until}.", "deal.top.going.sub.nodate": "Both sides said {terms} were met. Either side can raise a problem.", "deal.top.going.sub.one.nodate": "Both sides said {terms} was met. Either side can raise a problem.", "deal.top.open": "Still open: each step is below", "deal.top.in_dispute": "In dispute before the adjudicator", "deal.top.in_disagreement": "The two sides' statements differ", "deal.top.state.awaiting_agreement": "Awaiting agreement", "deal.top.state.not_started": "Not started", "deal.seal.done": "Done: recorded as settled, and both sides say the same", "deal.seal.not_as_agreed": "Didn't go as agreed", "deal.top.ruled.line.count.named": "{name}'s own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.count": "The seller's own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.named": "{name}'s own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.top.ruled.line": "The seller's own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.seal.short": "Intact, not true: the seal says the records are unchanged, not that what they say is true.", "deal.card.status.done": "Settled", "deal.card.status.ruled_not_met": "Ruled not met", "deal.card.status.ruled_met": "Ruled met", "deal.stamp.reported": "Reported, not checked here", "deal.stamp.both_sides": "Both sides signed", "deal.stamp.both_sides.filled": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome.", "deal.stamp.both_sides.open": "No signed agreement from the other side in this copy", "deal.stamp.both_sides.not_checked": "Not checked here", "deal.stamp.both_sides.failed": "Didn't verify", "deal.stamp.time_stamped": "Witnessed", "deal.stamp.time_stamped.filled": "{witness} \xB7 {at}, as the verifier reported", "deal.stamp.time_stamped.open": "Not time-stamped yet", "deal.stamp.time_stamped.not_checked": "Not checked here", "deal.stamp.time_stamped.failed": "Didn't verify", "deal.stamp.countersigned": "Countersigned", "deal.stamp.countersigned.open": "Not countersigned", "deal.stamp.countersigned.not_checked": "Not checked here", "deal.steps.lede": "{count} sealed steps in this copy. Tap a step to see the words that were sealed.", "deal.steps.none": "This copy carries no sealed steps.", "deal.step.withheld": "A sealed step whose contents are not in this copy", "deal.step.agree": "Deal agreed", "deal.step.settle.payer": "Payment recorded as settled: {amount}", "deal.step.settle.payee": "Payment recorded as received: {amount}", "deal.step.statement": "You said: {said}", "deal.step.statement.report": "The holder said: {said}", "deal.step.other": "A {kind} record", "deal.drawer.time": "When", "deal.drawer.leg": "Payment", "deal.drawer.payment_ref": "Payment reference", "deal.drawer.role": "Side", "deal.drawer.record": "Record ID", "deal.drawer.seq": "log entry {seq}", "deal.drawer.leaf": "checkpoint position {leaf}", "deal.section.proof": "Is this record intact?", "deal.proof.lede.passed": "The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.passed.here": "The verifier passed every test when this page was made. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.partial.here": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.failed": "No. The verifier reported a test that failed.", "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.", "deal.proof.producer_signatures": "Signed by the agent's device", "deal.proof.interval_coverage": "No step missing from first to last", "deal.proof.graph_closure": "Each step links to the one before", "deal.proof.per_record_membership": "Every step is in this deal's log", "deal.proof.checkpoint": "The log's summary adds up", "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as the verifier reported on your own book", "deal.proof.witness.open": "Witness time stamp: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.not_checked": "Witness time stamp: not checked here", "deal.proof.witness.failed": "Witness time stamp: didn't verify", "deal.proof.witness.note": "No History card of yours is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.note.report": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.status.pass": "passed", "deal.proof.status.fail": "failed", "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy", "deal.check.tool": "The verifier is capsulectl verify, the command that checks this file.", "deal.check.title": "Check it yourself", "deal.check.no_command": "Download the proof file and run capsulectl deal verify --bundle on it.", "deal.check.expect": "Expect: {verdict}, proof fingerprint {fingerprint} (a code that changes if anything in the proof changes except its countersignatures).", "deal.check.expect.verdict": "VALID", "deal.check.download.command": "capsulectl deal verify --bundle {file}", "deal.sep.list": "; ", "deal.sep.dot": " \xB7 ", "deal.sep.comma": ", ", "deal.sep.comma": ", ", "deal.dash": "-", "deal.term_value": "{term}: {value}", "deal.problem.ruled": "{term}: ruled not met, against the {side}", "deal.problem.ruled.bare": "{term}: ruled not met", "deal.not_proven.true": "That what the agents said was true. Only that it wasn't changed after sealing.", "deal.not_proven.who": "Who made the records. The signing key is on your agent's machine.", "deal.not_proven.who.report": "Who made the records. The signing key is on the holder's agent's machine.", "deal.not_proven.goods": "That the goods shipped or arrived.", "deal.not_proven.paid": 'This page does not show that the payment was made: the amount and "settled" are as recorded, and it checks no payment proof.', "deal.not_proven.outside": "Anything outside this deal.", "deal.section.else": "What else is in this receipt", "deal.else.problems": "Problems spotted", "deal.else.problems.none": "None", "deal.else.whose": "Whose records these are", "deal.else.whose.text": "Only your side's records are here. The seller keeps its own copy, signed by them.", "deal.else.whose.text.report": "Only the holder's side's records are here.", "deal.else.whose.text.seller": "Only your side's records are here. The buyer keeps its own copy, signed by them.", "deal.else.half": "The other side's agreement", "deal.else.half.text": "This copy carries the seller's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.else.half.text.seller": "This copy carries the buyer's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.footer.times": "Times are in your time zone.", "deal.footer.private": "This file is your private copy: to show this deal to someone, send them the copy made for them.", "deal.footer.shared": "This is a shared copy of the holder's records.", "deal.footer.after": "Records sealed after {at} are not in this receipt.", "deal.depth.l1.checkers": "For checkers: every sealed record", "deal.depth.l2.technical": "Technical details", "deal.section.rungs": "What this copy carries", "deal.col.step": "Step", "deal.col.what": "What", "deal.col.kind": "Kind", "deal.col.place": "Place in the log (entry \xB7 checkpoint position)", "deal.col.shown": "Shown", "deal.inventory.shown": "Shown", "deal.inventory.withheld": "Withheld", "deal.inventory.log": "Log", "deal.inventory.fingerprint": "Proof fingerprint (a code that changes if anything in the proof changes except its countersignatures)", "deal.inventory.profile": "Profile checked against", "deal.inventory.producer": "Producer version", "deal.inventory.not_recorded": "not recorded", "deal.inventory.pack": "Wording pack", "deal.step.perform": "Recorded as done: {act}", "deal.step.perform.counted": "Shipped {count}, said {term} was not met", "deal.step.perform.not_met": "Said {term} was not met", "deal.else.whose.text.seller.report": "Only the holder's side's records are here.", "deal.else.half.text.report": "This copy carries the other side's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.card.payment.status": "Recorded as {status}", "deal.card.payment.several": "{count} payment records; see the steps", "deal.step.settle.status": "Payment recorded as {status}: {amount}", "deal.step.settle.refund": "Refund recorded as {status}: {amount}", "deal.agreement.state": "Agreement: {state}", "deal.step.statement.other": "The other side said: {said}", "deal.step.names.ruling": "You recorded that the ruling on {term} reached you", "deal.step.names.ruling.report": "The holder recorded that the ruling on {term} reached them", "deal.step.names.ruling.other": "The other side recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread": "You recorded that a ruling reached you; this copy does not carry it", "deal.step.names.ruling.unread.report": "The holder recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.other": "The other side recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation": "You recorded that the deal's cancellation reached you", "deal.step.names.cancellation.report": "The holder recorded that the deal's cancellation reached them", "deal.step.names.cancellation.other": "The other side recorded that the deal's cancellation reached them", "deal.step.dispute.dispute": "You disputed {term}", "deal.step.dispute.withdrawal": "You withdrew the dispute on {term}", "deal.step.dispute.challenge": "You challenged a ruling", "deal.step.dispute.other": "A {kind} record", "deal.step.dispute.dispute.report": "The holder disputed {term}", "deal.step.dispute.dispute.other": "The other side disputed {term}", "deal.step.dispute.withdrawal.report": "The holder withdrew the dispute on {term}", "deal.step.dispute.withdrawal.other": "The other side withdrew the dispute on {term}", "deal.step.dispute.challenge.report": "The holder challenged a ruling", "deal.step.dispute.challenge.other": "The other side challenged a ruling", "deal.step.kind.ruling": "A ruling whose term this copy does not carry", "deal.step.statement.empty": "A statement whose terms this copy does not carry", "deal.step.said": "You said {said}", "deal.step.said.report": "The holder said {said}", "deal.step.said.other": "Said {said}", "deal.step.said.adjudicator.buyer": "The buyer said {said}", "deal.step.said.adjudicator.seller": "The seller said {said}", "deal.said.met.one": "{terms} was met", "deal.said.met.many": "{terms} were met", "deal.said.not_met.one": "{terms} was not met", "deal.said.not_met.many": "{terms} were not met", "deal.sep.and": " and ", "deal.value.unread": "not in this copy", "deal.book.holder.report": "the holder's book", "deal.step.ruling": "Ruling on {term}: {value}", "deal.step.ruling.final": "Final ruling on {term}: {value}", "deal.step.ruling.against": "Ruling on {term}: {value}, against the {side}", "deal.step.ruling.against.final": "Final ruling on {term}: {value}, against the {side}", "deal.drawer.book": "Recorded in", "deal.book.holder": "your book", "deal.book.other": "the other side's book", "deal.book.adjudicator": "the adjudicator's book", "deal.drawer.term": "Term", "deal.drawer.forum": "Forum", "deal.drawer.adjudicator": "Adjudicator key", "deal.drawer.ruling": "Ruled", "deal.drawer.against": "Against", "deal.drawer.against.none": "neither side", "deal.drawer.final": "Final", "deal.drawer.final.yes": "yes", "deal.drawer.final.no": "no", "deal.drawer.remedy": "Remedy ordered", "deal.drawer.names.ruling": "Ruling received", "deal.drawer.names.cancellation": "Cancellation received", "deal.drawer.names.unread": "not in this copy", "deal.drawer.cites_statement": "Statement it cites", "deal.drawer.cites_statement.unread": "not in this copy", "deal.rung.unwitnessed": "No witness time stamp: this copy carries no witness receipt.", "deal.countersign.none": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature.", "deal.section.book_records": "Other records in this file", "deal.book_records.lede": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded.", "deal.book_records.lede.shared": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy.", "deal.check.page": "On this page's own file, as capsulectl gave it:", "deal.check.download": "On the downloaded proof file:", "deal.stamp.countersigned.filled": "{signer} signed this record too \xB7 {at}, by their clock", "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.", "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.", "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.filled_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n}. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.failed": "Didn't verify", "deal.stamp.countersigned.self": "Signed by the producer only, not by another party", "deal.stamp.countersigned.unresolved": "Signed by an unlisted signer", "deal.else.problems.withheld": "Not shown: each term's status is withheld from this reader", "deal.card.payment.settled": "Recorded as settled", "deal.card.payment.received": "Recorded as received", "deal.steps.lede.one": "1 sealed step in this copy. Tap it to see the words that were sealed.", "deal.happened.title": "What happened", "deal.happened.book.mine": "Your book", "deal.happened.book.other": "The seller's book", "deal.happened.book.other.seller": "The buyer's book", "deal.happened.book.other.report": "The other side's book", "deal.happened.book.other.named": "{name}'s book", "deal.happened.chip.mine": "{n} records \xB7 your key {key}", "deal.happened.chip.mine.one": "1 record \xB7 your key {key}", "deal.happened.chip.other": "{n} of its {total} records are in your copy \xB7 key {key}", "deal.happened.chip.other.one": "{n} of its {total} records is in your copy \xB7 key {key}", "deal.happened.chip.other.nototal": "{n} records are in your copy \xB7 key {key}", "deal.who.holder.buyer": "You (buyer)", "deal.who.holder.seller": "You (seller)", "deal.who.holder": "You", "deal.who.holder.report": "The holder", "deal.who.other.named": "{name} (seller)", "deal.who.other.seller": "The buyer", "deal.who.other.buyer": "The seller", "deal.who.other.report": "The other side", "deal.who.adjudicator": "The adjudicator", "deal.who.role.buyer": "The buyer", "deal.who.role.seller": "The seller", "deal.top.all.not_due": "Nothing is due yet", "deal.top.all.not_reached": "No term has come due", "deal.top.all.no_statement": "No one has said yet whether the terms were met", "deal.top.all.agreed_so_far": "Both sides say the same so far; still open to dispute", "deal.top.all.agreed": "Both sides say the same", "deal.top.all.uncontested": "One side has said, and the other has not contested it so far", "counterparty.with": "With {who}, as this page checked against what the deal sealed for them.", "counterparty.unchecked": "Part of who this deal was with could not be checked against what the deal sealed, so this page does not show it.", "accepted.words": "Their words accepting the offer, checked in this page against what was sealed: \u201C{text}\u201D", "accepted.unchecked": "Their words accepting the offer could not be checked against what was sealed, so this page does not show them.", "after_yes.passed": "Each act came after {who} yes: passed, recomputed in this page from the order of this log.", "after_yes.failed.unapproved": "Each act came after {who} yes: failed; {act} was taken without {who} yes.", "after_yes.failed.order": "Each act came after {who} yes: failed; {act} does not follow its approval in this log.", "after_yes.missing": "Each act came after {who} yes: missing; the approval for {act} is not in this copy.", "after_yes.withheld": "Each act came after {who} yes: not checked; steps are withheld from this copy.", "after_yes.unplaced": "Each act came after {who} yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.", "after_yes.approvers": " How each was approved, as recorded: {list}.", "after_yes.approver.user": "{who} yes is in {their} words, recorded by {their} agent", "after_yes.approver.standing_intent": "approved under {who} standing limits, recorded by {their} agent", "after_yes.approver.agent_card": "answered on a card {who} agent showed, recorded by {their} agent", "after_yes.approver.task_authority": "allowed by the task {giver} gave {their} agent, recorded by {their} agent", "after_yes.act.named": "the {action} step", "after_yes.act.unnamed": "a step", "after_yes.who.own": "your", "after_yes.who.shared": "the holder's", "after_yes.their.own": "your", "after_yes.their.shared": "their", "after_yes.giver.own": "you", "after_yes.giver.shared": "the holder", "section.authority": "Authority, as the holder's report states it", "authority.sealed": "For each act, what it relied on, in the order the holder's sealed report lists it. This page shows it as sealed and does not check it.", "authority.uncovered": "The holder's report says this act was not covered by what it relied on.", "title.deal": " \xB7 {deal}", "seller.payment.settled.proof": "Settled on Lightning; this page checked its proof against its invoice", "seller.payment.settled.failed": "Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it", "seller.payment.settled.sealed": "Recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it", "seller.payment.settled.withheld": "Recorded as settled on Lightning; this copy does not show its proof", "seller.payment.settled.partial": "Recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them", "seller.payment.settled.final": "The payee's wallet reported it final on Lightning; this file carries no proof to check", "seller.payment.settled.x402": "Recorded as settled on x402; this page does not check the on-chain record", "seller.payment.settled.other": "Recorded as settled; this page can't check payments on this rail", "seller.payment.recorded": "This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.", "referee.named": "The referee this side named, as its sealed report states it: {referee}. This page does not check that the other side named the same one, or that the name belongs to any particular person.", "countersign.reported.resolved": "Countersigned by {name}, a signer listed in the directory the verifier was given ({directory}): it signed this bundle's digest, which covers its records but not the countersignatures beside them{checks}. It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself.", "countersign.reported.checks": ", with its own results ({checks})", "countersign.reported.not_independent": "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.", "countersign.reported.unresolved_signer": "The verifier reported a countersignature by a key the directory it was given ({directory}) does not list ({key}): its signer is unknown. This page did not check it itself.", "countersign.reported.unverified": "The verifier reported a countersignature of a type it does not check, so this page does not show it as a countersignature.", "countersign.reported.receipt.verified": " Its log signature verifies, as the verifier reported.", "countersign.reported.receipt.absent": " It carries no log signature.", "countersign.reported.receipt.unverified": " Its log signature does not verify, as the verifier reported.", "provider.title": "Your receipt for an exchange you served", "provider.own_half": "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.", "provider.no_content": "It names the model and what was received. It holds no request or response text.", "provider.records_note": "The exchange and each payment are records of their own, listed below.", "provider.model": "Model served", "provider.served_at": "Served at", "provider.received": "Received", "provider.received_count": "Received ({count})", "provider.fee": "Fee for receiving", "provider.total": "Received in total", "provider.payment_record": "Payment record", "provider.payment_hash": "Payment hash", "provider.exchange_record": "Exchange record", "provider.minute_note": "Records keep the time to the minute.", "provider.not_shown": "not shown", "provider.title_asked": "Your record of an exchange you were asked to serve", "provider.model_asked": "Model asked for", "provider.recorded_at": "Recorded at", "provider.status.failed": "This node's record says the exchange failed. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_reason": "This node's record says the exchange failed: {reason}. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_unpaid": "This node's record says the exchange failed. It was not served. This node received no payment for it.", "provider.status.failed_reason_unpaid": "This node's record says the exchange failed: {reason}. It was not served. This node received no payment for it.", "provider.no_content_unpaid": "It names the model. It holds no request or response text.", "provider.records_note_unpaid": "The exchange is a record of its own:", "provider.status.dispatched": "This node's record says the request was sent on, but the host reported no response. It does not show that the exchange was served.", "provider.reason.payment_required": "payment required", "provider.reason.refused": "refused", "provider.reason.upstream_error": "upstream error", "provider.reason.timeout": "timed out", "provider.reason.dropped": "dropped", "provider.check.download.command": "capsulectl verify --bundle {file}", "provider.check.no_command": "Download the proof file and run capsulectl verify --bundle on it.", "deal.stamp.time_stamped.filled_checked": "{witness} \xB7 {at}, as the verifier reported", "deal.proof.witness.filled_checked": "Witness time stamp: {witness} at {at}, on your own book", "deal.stamp.time_stamped.filled_checked_not_listed": "{witness} \xB7 {at}, as the verifier reported. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.filled_checked_not_listed": "Witness time stamp: {witness} at {at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.open_named": "Not time-stamped yet by {witness}", "deal.stamp.time_stamped.failed_named": "{witness}: didn't verify", "deal.proof.witness.open_named": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.failed_named": "Witness time stamp from {witness}: didn't verify", "deal.stamp.time_stamped.open_named_not_listed": "Not time-stamped yet by {witness}. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.failed_named_not_listed": "{witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.open_named_not_listed": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.failed_named_not_listed": "Witness time stamp from {witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.counterparty_half": "The seller's signed agreement", "deal.proof.counterparty_half.seller": "The buyer's signed agreement", "deal.proof.counterparty_half.report": "The other side's signed agreement", "deal.proof.witness.title": "Time-stamped by {witness}", "deal.proof.witness.sub": "{at}, on your own book", "deal.proof.witness.sub.not_listed": "{at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.row.producer_signatures": "Signed by the keys named in the deal", "deal.row.checkpoint": "Nothing was changed after sealing", "deal.row.counterparty_half": "The seller's half matches yours", "deal.row.counterparty_half.seller": "The buyer's half matches yours", "deal.row.counterparty_half.report": "The other side's half matches the holder's", "deal.row.counterparty_half.named": "{name}'s half matches yours", "deal.row.counterparty_half.adjudicator.buyer": "The seller's half matches the buyer's", "deal.row.counterparty_half.adjudicator.seller": "The buyer's half matches the seller's", "deal.else.half.checked": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.seller": "This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.report": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it.", "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.", "deal.hero.quantity": "Quantity: {quantity}", "deal.hero.price": "Total: {price}", "deal.surface.tag.audit": "Audit copy", "deal.footer.audit": "This is an audit copy of the holder's records, made for an outside reader.", "deal.local.audit": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word.", "deal.audit.notice": "Copy made for an outside reader: personal details removed", "deal.audit.parties": "The two parties, by role and key", "deal.audit.party": "{role} \xB7 {key}", "deal.party.buyer": "Buyer", "deal.party.seller": "Seller", "deal.audit.left_out": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps.", "deal.audit.left_out.offer": "The item and quantity were left out because the signed offer carries a way to contact whoever made it.", "deal.audit.limit": "The parties' keys stay in the signed records, so a reader can link the same party across copies.", "deal.section.parties": "The parties' full keys", "deal.stamp.time_stamped.audit": "Left out of this copy", "deal.proof.witness.audit": "Witness time stamp: left out of this copy", "deal.rung.unwitnessed.audit": "This copy leaves out witness evidence: it names no witness and gives no witnessed time.", "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked \u25CB was not among them. Download the proof file and check it yourself.", "record.rung.10.sub": "a sealed Result (a receipt has none)", "record.rung.10.proves.own": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.10.proves.shared": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.11.sub": "a countersigner's signature over this file", "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.", "receipt_page.check.reported.withheld": "{check}: not checked here: the verifier did not run this test on this copy.", "receipt_page.check.reported.also.withheld": "{check}: the verifier did not run this test on this copy. This page ran this check itself, in the list above.", "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.", "receipt_page.check.witnesses": "Witness time stamp", "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.", "receipt_page.ladder.count": "{k} of {n} records", "receipt_page.ladder.records": "records {ids}", "receipt_page.ladder.inclusion": "each record's place in the log", "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.", "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.", "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under \u201CHow this page was checked\u201D.", "deal.surface.tag.shared.buyer": "Copy made for the buyer", "deal.surface.tag.shared.seller": "Copy made for the seller", "deal.surface.tag.shared.other": "Copy made for the other side", "deal.asof.own": "Your copy as of {at}", "deal.asof.shared": "This copy as of {at}", "deal.asof.newer": "A newer copy may show more.", "deal.party.line.keep.buyer": "Seller: not named in this copy", "deal.party.line.keep.buyer.named": "Seller: {name} (as you recorded it)", "deal.party.line.keep.buyer.named_domain": "Seller: {name} ({domain}), as you recorded them", "deal.party.line.keep.seller": "Buyer: not named in this copy", "deal.party.line.keep.other": "The other side: not named in this copy", "deal.party.line.shared": "Names are left out of this copy.", "deal.party.card.note": "Name and site as this copy gives them. Nothing on this page proves who runs the site.", "deal.tile.item": "Item", "deal.tile.paid": "Payment", "deal.tile.received": "Received", "deal.tile.amount": "Amount", "deal.tile.disputed": "Disputed", "deal.tile.challenge": "Challenge until", "deal.tile.challenge.sub": "either side", "deal.tile.due": "Due", "deal.tile.met": "Met", "deal.tile.ruled": "Ruled", "deal.tile.ruled.value.met": "Met", "deal.tile.ruled.value.not_met": "Not met", "deal.badge.signed": "Both sides signed", "deal.badge.signed.note": "Both sides signed the agreement, not its outcome.", "deal.badge.witnessed": "Witnessed", "deal.badge.countersigned": "Countersigned", "deal.badge.tip.mark": "i", "deal.badge.tip": "What this check means", "deal.trust.title": "How you can trust this receipt", "deal.trust.sub": "Every check in plain words, and who ran it. Tap any line for more.", "deal.trust.state.passed": "\u2713 passed", "deal.trust.state.reported": "\u25D0 reported, not checked here", "deal.trust.state.not_checked": "\u25CB not checked here", "deal.trust.state.failed": "\u2717 failed", "deal.trust.pill.passed": "\u2713 {n} passed", "deal.trust.pill.reported": "\u25D0 {n} reported, not checked here", "deal.trust.pill.not_checked": "\u25CB {n} not checked here", "deal.trust.pill.failed": "\u2717 {n} failed", "deal.callout.challenged": "Challenged.", "deal.callout.challenged.on": "Challenged on {at}.", "deal.callout.challenged.sub": "The ruling stands unless the adjudicator rules again.", "deal.action.sub.buyer": "For your bank, support or a challenge.", "deal.action.sub.seller": "For your records, support or a challenge.", "deal.action.sub.counterparty": "For your records or a challenge.", "deal.action.sub.adjudicator": "For the case record.", "deal.closing.keep": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.counterparty": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.adjudicator": "Both books' records are unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.mark.passed": "\u2713", "deal.mark.reported": "\u25D0", "deal.mark.not_checked": "\u25CB", "deal.mark.failed": "\u2717", "deal.surface.tag.adjudicator": "Copy made for an adjudicator", "deal.closing.failed": "A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.", "deal.surface.save": "Save proof", "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "deal.tile.challenge.ended": "Challenge window ended", "deal.closing.reported.keep": "The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.reported.counterparty": "The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.reported.adjudicator": "The verifier reported both books' records unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Check the proof file yourself.", "deal.top.withheld": "Outcomes are not shown in this copy.", "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}", "deal.step.statement.adjudicator.buyer": "The buyer said: {said}", "deal.step.statement.adjudicator.seller": "The seller said: {said}", "deal.step.names.ruling.adjudicator.buyer": "The buyer recorded that the ruling on {term} reached them", "deal.step.names.ruling.adjudicator.seller": "The seller recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread.adjudicator.buyer": "The buyer recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.adjudicator.seller": "The seller recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation.adjudicator.buyer": "The buyer recorded that the deal's cancellation reached them", "deal.step.names.cancellation.adjudicator.seller": "The seller recorded that the deal's cancellation reached them", "deal.step.dispute.dispute.adjudicator.buyer": "The buyer disputed {term}", "deal.step.dispute.dispute.adjudicator.seller": "The seller disputed {term}", "deal.step.dispute.withdrawal.adjudicator.buyer": "The buyer withdrew the dispute on {term}", "deal.step.dispute.withdrawal.adjudicator.seller": "The seller withdrew the dispute on {term}", "deal.step.dispute.challenge.adjudicator.buyer": "The buyer challenged a ruling", "deal.step.dispute.challenge.adjudicator.seller": "The seller challenged a ruling", "deal.book.holder.adjudicator.buyer": "the buyer's book", "deal.book.holder.adjudicator.seller": "the seller's book", "deal.book.other.adjudicator.buyer": "the buyer's book", "deal.book.other.adjudicator.seller": "the seller's book", "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy, so no witness time stamp from one is shown.", "deal.tile.test_money": "test money", "deal.disclosure.adjudicator": "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.", "deal.about.title": "About the adjudicator and the money", "deal.about.operator": "Run by the operator", "deal.about.rail": "simulated payment rail", "deal.about.operator.more": "The adjudicator is run by an operator that also runs a side of this deal, so it isn't independent of the parties. That is the verifier's finding, not this page's check.", "deal.about.rail.more": "The payment record names the simulated rail. No real money moved.", "deal.row.graph_closure": "Records it points to are here", "deal.row.checkpoint.detail.keep": "All {n} of your records match their seals", "deal.row.checkpoint.detail": "All {n} records in this copy match their seals", "deal.row.checkpoint.more": "Each record's fingerprint was recomputed from its contents and matched.", "deal.row.checkpoint.doesnt": "Doesn't prove: that what a record says is true.", "deal.row.checkpoint.cmd": "agent-action-capsule verify capsule.json", "deal.row.producer_signatures.detail": "Every record in this copy is signed by a key the deal names", "deal.row.producer_signatures.more": "Each record carries an Ed25519 signature over its fingerprint.", "deal.row.producer_signatures.doesnt": "Doesn't prove: who owns a key. That needs a key-owner check (below).", "deal.row.producer_signatures.cmd": "capsulectl verify --profile NAME --capsule capsule.json", "deal.row.interval_coverage.detail": "{n} records, none missing between the first and the last", "deal.row.interval_coverage.more": "The copy is complete from the first record to the last of the stretch it covers.", "deal.row.graph_closure.detail": "Every reference is in this copy or listed as missing", "deal.row.graph_closure.more": "Each record a sealed record points to is in this copy, or the copy lists it as missing.", "deal.row.per_record_membership.detail": "Each record has its place in the book", "deal.row.per_record_membership.more": "Each record has a proof of its place in the book.", "deal.row.per_record_membership.doesnt": "Doesn't prove: that the book wasn't rewritten before this copy (see \u201CHistory\u201D).", "deal.row.per_record_membership.cmd": "capsulectl cll verify --profile NAME --proof PROOF.json", "deal.row.counterparty_half.more": "Each half is checked against the other: same offer, same terms, each naming the other's key. See \u201CWhat happened\u201D.", "deal.row.countersigned.cmd": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json", "deal.row.words_sealed": "The words you see are the words sealed", "deal.row.words_sealed.detail": "Every quoted line above matches its record", "deal.row.words_sealed.more": "Each \u201CSealed words\u201D box is checked against the fingerprint the record committed to. Anything left out of a copy shows as \u201Cnot in this copy\u201D.", "deal.row.words_sealed.doesnt": "Doesn't prove: that nothing else was said elsewhere.", "deal.row.words_sealed.none": "No sealed words are shown in this copy", "deal.row.history": "History", "deal.row.history.note": "Not checked here: this copy carries no earlier copy to compare with", "deal.row.key_owner": "Who owns each key", "deal.row.key_owner.note": "Not checked here: the page shows which key signed, not the person or company behind it", "deal.challenge.title": "Challenge the ruling", "deal.challenge.until": "Until {when}", "deal.challenge.sub": "Either side may challenge. A challenge is recorded beside the ruling and never replaces it; only a later ruling by the adjudicator can change the outcome. Your grounds stay with you; only their fingerprint is sealed. Send the grounds to the adjudicator yourself.", "deal.challenge.note": "To challenge it:", "deal.challenge.cmd": "capsulectl deal dispute --deal {deal} --challenge {ruling} --grounds grounds.txt", "deal.share.title": "Show this deal to someone else", "deal.share.sub": "Makes a separate copy for them, not this file", "deal.share.note": "To make their copy:", "deal.share.cmd": "capsulectl deal report --deal {deal} --bundle copy.json --share counterparty --to <who>", "deal.every.title": "Every sealed record", "deal.every.sub": "{n} records \xB7 {books} books \xB7 fingerprints", "deal.every.sub.one": "{n} records \xB7 1 book \xB7 fingerprints", "deal.mark.about": "i", "deal.mark.challenge": "\u2691", "deal.mark.share": "\u2197", "deal.mark.every": "\u2261", "deal.row.witnesses.more": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time.", "deal.row.witnesses.cmd": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM", "deal.drawer.sealed": "Sealed words", "deal.drawer.record.line": "Record", "deal.drawer.entry": "entry {n}", "deal.drawer.words.here": "full words in this copy", "deal.drawer.words.absent": "not in this copy", "deal.drawer.observed": "Observed", "deal.drawer.item": "Item", "deal.drawer.price": "Price", "deal.drawer.half.same": "Same offer and same terms", "deal.drawer.half.keys": "Each names the other's key", "deal.drawer.explain.agree": "Each side sealed the agreement in its own book.", "deal.drawer.explain.settle": "A payment record, sealed in the book of the side that made it.", "deal.drawer.explain.dispute": "A dispute, sealed in the book of the side that raised it.", "deal.drawer.explain.ruling": "The adjudicator's ruling, sealed in its own case book.", "deal.drawer.explain.names": "This record names another record, shown by its fingerprint.", "deal.drawer.explain.statement.holder": "Your own sealed statement.", "deal.drawer.explain.statement.other": "The other side's own sealed statement.", "deal.drawer.due": "Due: {term}", "deal.drawer.explain.agree.one": "A sealed agreement, in the book of the side that made it.", "deal.tile.problems": "Problems until", "deal.tile.problems.ended": "Problems window ended", "deal.problem.title": "Raise a problem", "deal.problem.until": "Until {when}", "deal.problem.sub": "Either side may dispute a term until then.", "deal.problem.note": "To raise a problem:", "deal.problem.cmd": "capsulectl deal dispute --deal {deal} --row {row}", "deal.share.title.named": "Send {name} a copy", "deal.share.title.other": "Send the other side a copy", "deal.row.history.more": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet.", "deal.row.key_owner.more": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet.", "deal.row.countersigned.more": "A countersignature is a separate signature over the whole copy by an outside party. This copy has none, so no outside party has re-checked these records.", "deal.row.witnesses.none.more": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none.", "deal.drawer.explain.statement.holder.shared": "The holder's own sealed statement.", "deal.drawer.money.amount": "Payment", "deal.drawer.money.received": "Received", "deal.step.icon.agree": "\u{1F91D}", "deal.step.icon.settle": "\u{1F4B3}", "deal.step.icon.perform": "\u{1F4E6}", "deal.step.icon.statement": "\u{1F4AC}", "deal.step.icon.dispute": "\u270B", "deal.step.icon.ruling": "\u2696\uFE0F", "deal.step.icon.received": "\u{1F4E5}", "deal.row.countersigned.more.passed": "A countersignature is a separate signature over the whole copy by an outside party. This page checked this one.", "deal.row.countersigned.more.partial": "A countersignature is a separate signature over the whole copy by an outside party. This one covers only some of the records.", "deal.row.proof.none.more": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers).", "deal.row.countersigned.more.unchecked": "A countersignature is a separate signature over the whole copy by an outside party. This copy carries one that this page could not check.", "noun.deal": "Deal", "noun.deal.lower": "deal", "noun.deals.lower": "deals", "layer.technical": "Technical details", "layer.caveats": "What this does not show", "trust.warning": "\u26A0\uFE0F {answer}", "technical.content": "Content", "technical.payment_steps": "Payment steps", "technical.checks": "Checks", "trust.rewritten.met": "Sealed and checkpointed", "trust.rewritten.met.time_stamped": "Sealed and checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_checkpointed": "Sealed, not yet checkpointed", "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_met": "Changed after sealing", "trust.rewritten.not_checked": "Checkpoint not checked", "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.", "trust.same_story.met": "Confirmed by them", "trust.same_story.not_met": "They recorded something different", "trust.same_story.failed": "Their agreement didn't verify", "trust.same_story.not_checked": "Their copy not checked", "trust.as_offered.met": "As offered", "trust.as_offered.not_met": "Not as offered", "trust.as_offered.absent": "No offer in this copy", "trust.as_offered.none_due": "No term came due", "trust.as_offered.open": "Terms not settled yet", "trust.stands_behind.met": "Countersigned by {name}", "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent", "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}", "trust.stands_behind.not_met.owner": "Only your own signature", "trust.stands_behind.not_met": "Only the holder's signature", "trust.stands_behind.failed": "Countersignature didn't verify", "trust.stands_behind.not_checked": "Countersignature not checked", "trust.stands_behind.unsigned": "No signature on this card", "trust.stands_behind.signature_not_checked": "Signature not checked here", "word.sealed": "Sealed", "word.in_checkpoint": "In a checkpoint", "word.time_stamped": "Time-stamped", "word.countersigned": "Countersigned" };
-    var PACK = { "id": "capsuleviewer.receipt.wording.en/v1", "sha256": "a04e5cc612337a99df379ea89b79336847d4d671886505a1680b43cf4b87b2c5" };
+    var WORDS2 = { "page.title": "Deal report", "badge.demo": "DEMO", "banner.private.label": "PRIVATE", "banner.private.text": "This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.", "banner.shared.label": "Shared copy", "banner.shared.text": `The report owner's own record of this deal, included in this report because their "Receipts in the settlement report" setting is on. It is not the counterparty's copy.`, "banner.page.text": "This node's own record of this exchange, saved as a page for anyone to check. It is not the other side's copy.", "summary.standalone": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: {status}. This page did not check the signature itself.", "summary.standalone.here": "This report's text is carried in the file outside the log. This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "depth.l1": "Why: what was asked, proposed, approved and done", "depth.l2": "Verify: the records, their places in the log and the checks", "l0.deal_type": "Deal", "l0.item": "Item", "l0.amount": "Amount", "l0.state": "Where it stands", "l0.state.missing": "not stated", "deal_type.purchase": "Purchase", "deal_type.sale": "Sale", "deal_type.booking": "Booking", "deal_type.subscription": "Subscription", "deal_type.rental": "Rental", "deal_type.service": "Service", "state.open": "Open", "state.cancelled": "Cancelled", "state.closed": "Closed", "shared.counterparty": "A shared copy for the other party. Left out of this copy: {kinds}.", "shared.adjudicator": "A shared copy for an adjudicator. Left out of this copy: {kinds}.", "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.", "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.", "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.", "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.", "rung.witness_failed": "A witness receipt is in this file and did not verify.", "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.", "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.", "counterparty_half.verified": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.", "counterparty_half.verified.here": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it.", "counterparty_half.failed.here": "The other party's signed agreement in this copy did not check out on this page. Its signature, the keys each side names, or the deal, offer and terms it seals do not agree with this copy's own agreement.", "countersign.some": "Countersignatures, as the verifier reported them: {statuses}.", "section.authorized": "What you asked", "section.authorized.report": "What the owner asked", "section.proposed": "What the agent proposed, and how it was checked", "section.approved": "What you approved", "section.approved.report": "What the owner approved", "section.merchant": "The merchant's own evidence", "section.acted": "What the agent did", "section.lifecycle": "Where this deal stands", "section.statements.keep": "What your agent told the buyer", "section.statements.keep.report": "What the owner's agent told the buyer", "section.statements.counterparty": "What the seller's agent told you", "section.statements.counterparty.report": "What the seller's agent told the buyer", "section.statements.adjudicator": "What the seller's agent told the buyer", "section.told": "What your agent told whom", "section.told.report": "What the owner's agent told whom", "section.deadlines": "Cancel-by and due dates", "section.cancellation": "Your cancellation", "section.cancellation.report": "The owner's cancellation", "section.anomalies": "Problems spotted", "section.other": "Other steps", "section.claims": "What this does not claim", "section.records": "Every record in this receipt", "section.provenance": "Who sealed these records", "asked.opened": "\u2713 These are the exact words sealed when the deal opened.", "asked.committed": "Your words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.committed.report": "The owner's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.mismatch": "\u26A0\uFE0F The words you asked could not be checked against the sealed record.", "asked.mismatch.report": "\u26A0\uFE0F The words the owner asked could not be checked against the sealed record.", "asked.withheld": "Withheld from this copy.", "asked.not_present": "The deal's opening step is not in this report.", "statement.opened": "\u2713 These are the exact words sealed when the agent said them; this page does not check that they are true.", "statement.mismatch": "\u26A0\uFE0F A statement here could not be checked against its sealed step.", "statement.committed": "A statement is sealed as a commitment; its opening is not in this copy.", "statement.withheld": "A statement's step is withheld from this copy.", "statement.not_present": "A statement's step is not in this report.", "class.condition": "Condition", "class.warranty": "Warranty", "class.refund_terms": "Refund terms", "class.delivery_promise": "Delivery promise", "class.other": "Other", "summary.sealed": "The text on this page was written by {producer} when the receipt was made and sealed as a record in this file; the verifier checked that record. It summarises the steps and is not the steps themselves.", "summary.lines": "The summary lines below, and each step's line, were written by {producer} and sealed with the receipt: they were checked as unchanged since, not that they are right. Under each item are the steps it was read from; each step's sealed record is checked.", "acted.nothing": "Nothing yet.", "merchant.none": "No merchant email is attached to this receipt.", "merchant.intro": "Two different things stand behind each email. The merchant's signature is checked against the merchant's published key, saved when the email was sealed; it shows what the merchant sent, and it does not depend on the agent. The receipt's seal shows these exact bytes were kept unchanged from that time on; it is the sealer's own record. Amounts, dates and order numbers below are read from the email by {producer} and may be misread.", "merchant.order": "Order {order}", "merchant.email": "Merchant email", "merchant.signature": "Merchant's signature: {text}", "merchant.seal": "Our seal: {text}", "merchant.key_supplied": "The merchant's key was supplied by hand, not read from the merchant's DNS.", "merchant.approved": "You approved", "merchant.approved.report": "The owner approved", "merchant.approved_basis": "You approved ({basis})", "merchant.approved_basis.report": "The owner approved ({basis})", "merchant.agent_reported": "The agent reported paying", "merchant.charged": "The merchant's email says (read from the email)", "merchant.charged_on": "Charged on (the email's date)", "merchant.cancel_by": "Cancel by (read from the email)", "merchant.items": "Items (read from the email)", "merchant.domains": "Signing domain", "merchant.key_size": "Merchant's key (sealed when the email was sealed)", "lifecycle.later": "{at} \xB7 confirms the close: {text}", "lifecycle.as_of": "{text} (as of {at})", "told.none": "Nothing about you was recorded as shared.", "told.none.report": "Nothing about the owner was recorded as shared.", "told.note": "Only what the agent sealed as shared is listed here; something it told without sealing it is not.", "cancellation.shows": "What this shows", "cancellation.not_shows": "What this does not show", "anomalies.agent": "Agent side", "anomalies.counterparty": "Counterparty side", "anomalies.none": "None reported.", "claims.tamper": "It is tamper-evident: it shows these records were not changed after they were sealed, not who made them.", "claims.reported": "It records what the agent reported. It does not show that what was reported was true.", "claims.merchant": "It does not prove the merchant shipped, delivered or refunded anything.", "claims.scope": "The verification below covers every step's sealed record and its place in this deal's log. The records carry fingerprints, not names or numbers; the words shown come from the device that sealed them. The seal key is on the agent's machine, so this shows the record was not changed after it was made, not who made it. It covers this skill's own records only, never the agent host's own store.", "claims.withheld": "Steps marked WITHHELD are proven present and unchanged, at their place in the log; what they say is not in this copy.", "step.position": "Step {n} \xB7 {at}", "step.unnumbered": "A step this receipt cites", "step.line": "The receipt's line: {text}", "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.", "verify.tested_here": "Checked in this browser by {verifier}: {checks}.", "verify.check_one": "{name} ({outcome})", "verify.checks_all": "{checks} (all {outcome})", "verify.self_reported": "Reported by {verifier}: {checks}. This view shows that report; it did not re-check anything itself.", "verify.reported": "Checked by {verifier}. This page shows its answer; it did not re-check anything itself.", "money.test": "Test money: this deal's payment was on a simulated rail. No real money moved.", "record.short": "{head}\u2026{tail}", "value.action.pay": "Pay", "value.action.commit": "Commit to the deal", "value.action.offer": "Make an offer", "value.action.share_contact": "Share contact details", "value.action_class.money.purchase": "Spend money on a purchase", "value.action_class.agreement.accept": "Accept an agreement", "value.action_class.marketplace.offer": "Make an offer in a marketplace", "value.action_class.disclosure.personal": "Share personal details", "value.action_class.external_commitment.other": "Another kind of commitment to an outside party", "value.result.pass": "Passed", "value.result.pause": "Paused to ask first", "value.disposition.do": "Go ahead", "value.disposition.ask": "Ask first", "value.approver.user": "The person, directly", "value.approver.human": "Another person", "value.approver.standing_intent": "The person's standing instructions to the agent", "value.approver.policy": "A policy", "value.choice.proceed": "Go ahead", "value.direction.out": "Money going out", "value.direction.in": "Money coming in", "value.rail.card": "Card", "value.rail.lightning": "Lightning", "value.rail.simulated": "Simulated (test money)", "value.judge.rules": "Rules", "value.rules.not_configured": "No rules checker was set for this check", "value.rules.evaluated": "Checked by the rules", "value.rules.not_evaluated": "The rules could not be checked", "value.rules.not_applicable": "No rules apply to this step", "value.result.deny": "Refused by the rules", "value.approver.agent_card": "The agent's card", "step.log": "seq {seq} \xB7 leaf {leaf} \xB7 {log}", "step.no_log": "no place in a log was supplied", "step.record": "Record", "step.type": "Recorded as", "step.key": "Signing key", "steps.summary": "The steps this was read from", "records.step": "Step", "records.kind": "Recorded as", "records.disclosure": "Disclosure", "records.log": "Place in the log", "records.id": "Record", "records.report": "the sealed report", "records.unknown": "not in this copy", "provenance.by": "Produced by {producers}.", "provenance.then": ", then ", "provenance.unrecorded": "a producer that did not record its version", "provenance.the_producer": "the producer", "wording.provenance": "This page's words: wording pack {id}, sha256 {sha}.", "fact.deal_type": "Deal type", "fact.allowed": "Allowed", "fact.item": "Item", "fact.quantity": "Quantity", "fact.price": "Price", "fact.expect_close_by": "Expected to close by", "fact.asked.item": "You asked for (item)", "fact.asked.item.report": "The owner asked for (item)", "fact.asked.quantity": "You asked for (quantity)", "fact.asked.quantity.report": "The owner asked for (quantity)", "fact.action": "Action", "fact.action_class": "Action class", "fact.amount": "Amount", "fact.authorized_max": "Most you allowed", "fact.authorized_max.report": "Most the owner allowed", "fact.material_fields_changed": "Material details changed", "fact.offer_fields_changed": "Offer details changed", "fact.result": "Check result", "fact.differences": "Differences found", "fact.judge": "Checked by", "fact.rules": "Rules", "fact.notes": "Notes", "fact.approver": "Approved by", "fact.choice": "Choice", "fact.direction": "Direction", "fact.rail": "Paid by", "fact.class": "Statement class", "fact.source_kind": "Said by", "receipt_page.witness.domain": " (witness.agentactioncapsule.org)", "receipt_page.witness.short": "the witness", "receipt_page.witness.short_start": "The witness", "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.", "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.", "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.unreported": "No witness result was reported to this page.", "l2.bundle_digest": "The verifier's report is for the bundle with digest", "fact.disposition": "Disposition", "bilateral.title": "Deal report: both parties' copies", "bilateral.title.one_sided": "Deal report: one party's copy", "deal.agree": "Both copies name one deal: {deal}.", "deal.one": "This copy is for deal {deal}.", "deal.mismatch": "The copies name different deals ({deals}). They are not shown as one deal, and neither is picked.", "deal.unnamed": "A copy names no deal, so the copies are not shown as one deal.", "party.heading": "{role} copy ({member})", "party.role_undeclared": "Undeclared", "parts.own": "Each copy is shown from its own records. What one copy leaves out is never filled in from the other.", "joins.heading": "How the two copies line up", "joins.none": "The composition declares no join between the copies.", "sides.case.both": "Stamped by both sides: both records are here, and the verifier found they agree.", "sides.case.one_sided": "Your receipt only: the other side's record is missing.", "sides.case.one_sided.shared": "One side's record only: the other side's record is missing.", "sides.case.limit": "Your receipt only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.limit.shared": "One side's record only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.not_agreed": "Not stamped by both: the two records do not show one agreement.", "sides.ours": "Your side \xB7 in your book", "sides.ours.shared": "The report owner's side \xB7 in their book", "sides.ours.page": "This node's side \xB7 in its book", "sides.theirs": "Their side \xB7 as received", "sides.half": "{role}'s side \xB7 as received", "sides.missing.heading": "Their side", "sides.missing.none": "No record. Nothing from their side is in this receipt.", "sides.missing.absence": "No record. Their side was asked on {start} and had not answered by {end}. The ask is on record.", "sides.missing.refusal.policy_declined": "Not shared. Their side was asked for its record, and on {date} signed a reply that its sharing policy does not allow it. This is a limit on what they share. They have not refused the deal.", "row.both": "stamped by both", "row.one_sided": "your receipt only", "row.one_sided.page": "this node's receipt only", "row.none": "no record", "row.cannot_check": "this browser can't check the receipt", "row.did_not_verify": "the receipt did not verify: do not rely on it", "row.cannot_check_pointer": "Open the bundle in the offline viewer (capsule-viewer) to check it; this page shows no verdict for it.", "row.cannot_check.report_rule": "This page can't check this receipt, so it shows nothing from it and no verdict.", "row.cannot_check.report_rule_pointer": "To check it, run `capsulectl deal verify --bundle <file>` on the receipt file. It needs the capsulectl-deal plugin.", "row.cannot_check.report_rule.row": "can't be checked here", "row.cannot_check.downgraded": "\u26A0\uFE0F The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.", "row.cannot_check.downgraded_verdict": "`capsulectl deal verify --bundle <file>` reports this copy as INVALID (sealed_report_not_named).", "row.cannot_check.downgraded.row": "receipt text not checked", "row.page.receipt": "Receipt: {label}", "row.page.records_tied": "{tied} of {total} records in the receipt are tied to a signed checkpoint.", "row.page.not_run.selection": "None of the bundle's checks failed, but one can't be run on this file: whether anything was left out, because the producer chose which records it holds.", "actions.heading": "Tell your agent:", "actions.dispute": "\u201CDispute this\u201D", "actions.send": "\u201CSend me this receipt\u201D", "actions.show_theirs": "\u201CShow me the other side's receipt\u201D", "actions.ask_again": "\u201CAsk their side again\u201D", "actions.ask": "\u201CAsk their side for their receipt\u201D", "join.line": "{basis}: declared {declared}; the verifier derived {derived}.", "join.basis.pre_agreed_identifier": "Pre-agreed identifier", "join.basis.shared_artifact_digest": "Shared artifact digest", "join.basis.issued_receipt": "Issued receipt", "join.basis.same_interval": "Same interval", "join.state.agree": "agree", "join.state.mismatch": "mismatch", "join.state.unjoined": "unjoined", "join.state.one_sided": "one-sided", "join.state.not_derivable": "not derivable", "join.result.join_state_mismatch": "What was declared is not what the verifier derived.", "corroboration.corroborating": "They agree, and their declared custody differs: corroborating, on declared custody only.", "corroboration.redundant": "They agree, but redundantly, not corroborating ({reasons}).", "l2.composition": "How the copies were put together, as the verifier checked it", "seller.title": "Sale receipt", "seller.depth.l1": "Why: what was authorised, said, offered, accepted and handed over", "seller.l0.item": "Sold", "seller.l0.amount": "Amount agreed", "seller.l0.payment": "Payment", "seller.l0.handover": "Handed over", "seller.payment.not_recorded": "Not recorded in this copy", "seller.handover.seller_observed": "By the seller's own record (not confirmed by the buyer or a carrier)", "seller.handover.none": "Not recorded", "seller.outcome.completed": "Closed: matches what was agreed", "seller.outcome.mismatch": "Closed: differs from what was agreed", "seller.outcome.not_selected": "Closed: not selected", "seller.outcome.open": "Open", "seller.fact.allowed_actions": "The agent may", "seller.fact.outcome_id": "Kind of deal", "seller.floor.committed": "The lowest price is sealed as a commitment. Its opening is in this copy; this page does not open it.", "seller.floor.withheld": "The lowest price is not in this copy.", "seller.floor.not_present": "No lowest price is sealed in this copy.", "seller.section.authorised.keep": "What you authorised", "seller.section.authorised.keep.report": "What the owner authorised", "seller.section.authorised.counterparty": "What the seller authorised their agent to do", "seller.section.authorised.adjudicator": "What the seller authorised their agent to do", "seller.section.represented.keep": "What your agent told this buyer", "seller.section.represented.keep.report": "What the owner's agent told this buyer", "seller.section.represented.counterparty": "What the seller's agent told you", "seller.section.represented.counterparty.report": "What the seller's agent told the buyer", "seller.section.represented.adjudicator": "What the seller's agent told the buyer", "seller.represented.none": "No statement to the buyer is recorded in this copy.", "seller.section.offers": "Offers, and which replaced which", "seller.offers.none": "No offer is disclosed in this copy.", "seller.offers.action": "Proposed", "seller.offers.amount": "Amount", "seller.offers.status": "Status", "seller.offers.note": "A later offer that names an earlier one replaces it; the earlier one can no longer be accepted.", "seller.offer.accepted": "accepted by the buyer", "seller.offer.superseded": "replaced by a later offer", "seller.offer.open": "not replaced", "seller.action.offer": "Offer", "seller.action.commit": "Commit", "seller.section.accepted.keep": "What the buyer accepted", "seller.section.accepted.counterparty": "What you accepted", "seller.section.accepted.counterparty.report": "What the buyer accepted", "seller.section.accepted.adjudicator": "What the buyer accepted", "seller.accepted.none": "No acceptance is recorded in this copy.", "seller.accepted.offer": "The acceptance names the offer at step", "seller.accepted.offer_not_here": "The acceptance names an offer that is not disclosed in this copy.", "seller.accepted.digest": "Digest of the exact offer accepted:", "seller.accepted.words": "The seller's agent recorded this acceptance as an observation. The buyer's words are sealed as a commitment and are not shown here.", "seller.section.payment": "Payment", "seller.payment.none": "This copy carries no payment record. Evidence the seller's agent recorded is listed with its source; this page does not read what it is about.", "seller.evidence.source": "Evidence from", "seller.evidence.verified": "marked verified", "seller.evidence.unverified": "not verified", "seller.evidence.withheld": "An evidence step is withheld from this copy.", "seller.section.handover": "Handover, and who says so", "seller.provenance.seller_observed": "The seller's own record:", "seller.provenance.seller_observed.recorded": "recorded (a claim by the seller)", "seller.provenance.seller_observed.withheld": "withheld from this copy", "seller.provenance.seller_observed.not_present": "not recorded", "seller.provenance.carrier": "A carrier's confirmation:", "seller.provenance.carrier.not_present": "none in this copy", "seller.provenance.buyer_confirmed": "The buyer's confirmation:", "seller.provenance.buyer_confirmed.not_present": "none in this copy (only the buyer's own records can carry it)", "seller.delivered.item": "Handed over (item)", "seller.delivered.quantity": "Handed over (quantity)", "seller.delivered.price": "At the price", "seller.handover.note": "A handover recorded by the seller alone shows what the seller says was handed over, not that the buyer received it.", "seller.address.committed": "An address was given. Its record carries the field's class and a commitment to the value, not the value.", "seller.address.withheld": "The address given is not in this copy.", "seller.address.not_present": "No address is recorded as given in this copy.", "seller.section.given.keep": "What your agent gave this buyer", "seller.section.given.keep.report": "What the owner's agent gave this buyer", "seller.section.given.counterparty": "What the seller's agent gave you", "seller.section.given.counterparty.report": "What the seller's agent gave the buyer", "seller.section.given.adjudicator": "What the seller's agent gave the buyer", "seller.section.obligations": "Open obligations", "seller.obligations.none": "No open obligation is recorded in this copy.", "seller.not_selected": "The seller closed this thread without a sale to this buyer. Nothing was committed or handed over in it.", "seller.threads": "This copy covers one buyer's thread. Other buyers' threads of the same sale are not in it.", "seller.claims.handover": "It does not show that the buyer received anything: a handover recorded by the seller is the seller's claim.", "seller.section.chain": "Offers and what they replaced", "seller.chain.digest": "Record digest", "seller.chain.supersedes": "Replaces step", "seller.chain.superseded_by": "Replaced by step", "seller.section.commitments": "Commitments the disclosed records seal", "seller.commitment.field": "Field", "seller.commitment.value": "Commitment", "seller.commitment.state": "Opening", "seller.commitment.opened": "opened on this page", "seller.commitment.sealed": "not opened on this page", "seller.section.legs": "Settlement legs", "seller.leg.name": "Leg", "seller.leg.state": "In this copy", "seller.leg.agreement": "Agreement", "seller.leg.payment": "Payment", "seller.leg.handover": "Handover", "seller.leg.recorded": "recorded", "seller.leg.none": "not recorded", "seller.section.keys": "Signing keys", "seller.asked.opened": "\u2713 These are the seller's exact words, sealed when the sale opened.", "seller.asked.committed": "The seller's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "seller.asked.mismatch": "\u26A0\uFE0F The seller's words could not be checked against the sealed record.", "seller.asked.withheld": "The seller's words are withheld from this copy.", "seller.asked.not_present": "The sale's opening step is not in this copy.", "seller.fact.asked.item": "To sell (item)", "seller.fact.asked.quantity": "To sell (quantity)", "seller.fact.item": "Item", "seller.fact.price": "Asking price", "seller.shared.counterparty": "A shared copy for the buyer. What it leaves out is listed under Why.", "seller.shared.adjudicator": "A shared copy for an adjudicator. What it leaves out is listed under Why.", "seller.section.left_out": "What this copy leaves out", "class.address": "address", "class.credential": "login", "class.email": "email", "class.home_address": "home address", "class.id_document": "ID document", "class.name": "name", "class.other_contact": "contact details", "class.payment_card": "payment card", "class.phone": "phone", "class.pickup_area": "pickup area", "class.pickup_location": "pickup location", "class.verification_code": "verification code", "section.journey": "How it went", "journey_by.user": "You", "journey_by.user.report": "Owner", "journey_by.agent": "Your agent", "journey_by.agent.report": "Owner's agent", "journey_by.other": "The other side", "journey_by.unknown": "Someone", "journey_note": "Who moved, and each row's names, items and amounts, come from the report sealed in this file; open a row to see the step it came from. The rest of the wording comes from this page and is not sealed.", "journey.agent.act.cancel": "Cancelled", "journey.agent.act.commit": "Booked", "journey.agent.act.offer": "Made an offer", "journey.agent.act.other": "Done", "journey.agent.act.pay": "Paid {amount}", "journey.agent.act.pay.no_amount": "Paid", "journey.agent.act.pay.within": "Paid {amount} within your {limit} limit", "journey.agent.act.pay.within.report": "Paid {amount} within the owner's {limit} limit", "journey.agent.act.sign": "Signed", "journey.agent.asked_seller": "Asked the seller", "journey.agent.checked": "Checked", "journey.agent.chose": "Chose for you", "journey.agent.chose.report": "Chose for the owner", "journey.agent.chose.item": "Chose {item} for you", "journey.agent.chose.item.report": "Chose {item} for the owner", "journey.agent.couldnt": "Couldn't ({reason})", "journey.agent.couldnt.who": "Couldn't ({who} {reason})", "journey.agent.options": "Showed you {count} options", "journey.agent.options.report": "Showed the owner {count} options", "journey.agent.paused": "Waited for your OK", "journey.agent.paused.report": "Waited for the owner's OK", "journey.agent.recommended": "Recommended", "journey.agent.searched": "Searched", "journey.agent.told": "Told {who} your {classes}", "journey.agent.told.report": "Told {who} the owner's {classes}", "journey.other.changed": "Seller changed", "journey.other.said": "Seller said", "journey.reason.blocked": "blocked", "journey.reason.cannot_ship_here": "can't ship here", "journey.reason.out_of_stock": "out of stock", "journey.reason.payment_declined": "payment declined", "journey.reason.sign_in_required": "sign-in", "journey.reason.site_error": "site error", "journey.user.approved.commit": "OK'd agreeing to {amount}", "journey.user.approved.offer": "OK'd offering {amount}", "journey.user.approved.other": "OK'd it", "journey.user.approved.pay": "OK'd paying {amount}", "journey.user.approved.share_contact": "OK'd sharing your {classes}", "journey.user.approved.share_contact.report": "OK'd sharing the owner's {classes}", "journey.user.asked": "Asked", "journey.user.called_off": "Called off", "journey.user.changed": "Changed what you asked", "journey.user.changed.report": "Changed what the owner asked", "journey.user.declined.commit": "Said no to agreeing to {amount}", "journey.user.declined.offer": "Said no to offering {amount}", "journey.user.declined.other": "Said no", "journey.user.declined.pay": "Said no to paying {amount}", "journey.user.declined.share_contact": "Said no to sharing your {classes}", "journey.user.declined.share_contact.report": "Said no to sharing the owner's {classes}", "journey.user.narrowed": "Narrowed", "journey.user.picked": "Picked", "journey.user.raised": "Raised", "journey.user.switched": "Switched to {who}", "journey.user.switched.item": "Switched to {item}", "deal.title": "Receipt report", "deal.depth.l1": "Terms: what each term stands at", "deal.state.started": "Started", "deal.state.awaiting_agreement": "Awaiting agreement", "deal.state.not_started": "Not started", "deal.agreement.state.started": "in place", "deal.agreement.state.awaiting_agreement": "not in place yet", "deal.agreement.state.not_started": "not started", "deal.report.scope": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal.", "deal.settled": "Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.", "deal.start.by": "Started by: {by}.", "deal.start.by.offerer_in_time": "the offerer, in time", "deal.start.by.acceptor_named": "the acceptor, as named", "deal.start.by.first_act": "the first act", "deal.local": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word.", "deal.rows.not_started": "Nothing is agreed yet, so there are no terms to show.", "deal.rows.withheld": "The holder has not shared each term's status with this reader.", "deal.rows.none": "The agreement lists no terms.", "deal.rows.note": "Each status is the one the holder computed. This page shows it and does not compute it.", "deal.rows.note.shown": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead.", "deal.as_of": "As the holder computed it at {at}. This is not a time any witness attests.", "deal.no_time": "no time", "deal.date.not_set": "not set", "deal.section.rows": "Terms", "deal.section.basis": "The records each term's status rests on", "deal.section.rests": "What this report rests on", "deal.col.row": "Term", "deal.col.owed_by": "Owed by", "deal.col.status": "Status", "deal.col.due": "Due", "deal.col.window_end": "Contest window ends", "deal.col.detail": "Detail", "deal.col.record": "Record", "deal.col.side": "Side", "deal.col.time": "Time", "deal.basis.none": "No record is listed for any term.", "deal.status.not_reached": "Not reached", "deal.status.not_due": "Not due", "deal.status.payment_recorded": "Payment recorded", "deal.status.waiting_for_you": "Waiting for you", "deal.status.waiting_for_holder": "Waiting for the holder", "deal.status.both_said": "Both sides have said", "deal.status.no_statement": "No statement", "deal.status.waiting": "Waiting for the other side", "deal.status.uncontested": "Uncontested", "deal.status.agreed_so_far": "Both say the same so far", "deal.status.agreed": "Both say the same", "deal.status.in_disagreement": "Statements differ", "deal.status.in_dispute": "In dispute", "deal.status.ruled": "Ruled", "deal.value.met": "met", "deal.value.not_met": "not met", "deal.remedy.none": "none ordered", "deal.remedy.due": "due", "deal.remedy.made": "recorded as made", "deal.remedy.not_honoured": "not honoured", "deal.remedy.not_counted": "a payment, ordered by the ruling; not checked yet", "deal.row.remedy_made": "The owing side has recorded making it (not checked).", "deal.check.passed": "passed", "deal.check.failed": "failed", "deal.check.not_run": "not run", "deal.check.not_recomputed": "not recomputed", "deal.row.value": "Statement: {value}", "deal.row.remedy": "Remedy: {remedy}", "deal.row.ruling": "Ruling: {value}, against the {side}", "deal.row.check": "Payment check: {check}", "deal.pack_digest": "The terms pack the agreement cites, by digest:", "deal.rests.own": "The holder's own log held {size} records.", "deal.rests.counterparty": "The other side's log was counted to {counted} records.", "deal.rests.fork": "The other side's log forks at record {at}.", "deal.rests.layer": "The other side keeps its own record of this deal.", "deal.rests.no_layer": "The other side does not keep its own record of this deal.", "deal.rests.witnesses": "Witnesses the agreement names: {count}.", "deal.named_witness.yes": "yes", "deal.named_witness.no": "no", "deal.col.named_witness": "Time from a named witness", "deal.row.ruling.bare": "Ruling: {value}", "deal.side.buyer": "buyer", "deal.side.seller": "seller", "deal.section.legs": "Payment records the terms' statuses rest on", "deal.col.leg_side": "Side, as the report names it", "deal.col.leg": "Leg", "deal.col.leg_status": "Status as recorded", "deal.col.amount": "Amounts as recorded", "deal.col.observed": "Observed at (as recorded)", "deal.col.payment_ref": "Payment reference", "deal.legs.note": "Each line is a payment record a term relies on, shown as the record states it. This page does not check who signed each record, does not match the legs and does not judge the payment; the payment check above is the only verdict.", "deal.col.sealer": "Sealer, as recorded", "deal.legs.note.withheld": "This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.", "deal.legs.none.withheld": "This copy withholds the terms. Among the records the report's holder says they rest on, there is no payment record.", "deal.legs.none": "No payment record is among the records the terms' statuses rest on.", "deal.legs.why.statements": "These terms rest only on what the sides say, not on a payment record, so this section shows none.", "deal.legs.why.mixed": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none.", "deal.legs.why.other": "These terms rest on deal records, none of them a payment record, so this section shows none.", "deal.legs.why.no_records": "No term's status rests on any record yet, so this section has no payment record to show.", "deal.state.terms": "Terms: {tally}", "deal.state.terms.count": "{status} ({count} of {total})", "deal.term.paid_as_agreed": "Payment as agreed", "deal.term.delivered": "Delivery", "deal.term.as_described": "Item as described", "deal.named_witness.report.own": "yes, as your report states it", "settlement.lightning.proof": "Payment: settled on Lightning; this page checked its proof against its invoice.", "settlement.lightning.failed": "Payment: recorded as settled on Lightning, but its proof did not match its invoice when this page checked it.", "settlement.lightning.sealed": "Payment: recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it.", "settlement.lightning.withheld": "Payment: recorded as settled on Lightning; this copy does not show its proof.", "settlement.lightning.partial": "Payment: recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them.", "settlement.lightning.final": "Payment: the payee's wallet reported it final on Lightning; this file carries no proof to check.", "settlement.x402": "Payment: recorded as settled on x402; this page does not check the on-chain record.", "settlement.other": "Payment: recorded as settled; this page can't check payments on this rail.", "settlement.missing": "Payment: a {rail} payment; no settlement record is in this file.", "settlement.card": "Payment: a card payment; the card processor's report is not in this file.", "settlement.size": " Size: {band}.", "size.between": "{low} \u2013 {high}", "size.under": "under {amount}", "size.range": "{low} to under {high} {currency}", "deal.surface.title": "Deal receipt", "deal.surface.title.buyer": "Order receipt", "deal.surface.title.seller": "Sale receipt", "deal.surface.tag.private": "\u{1F512} Your private copy", "deal.surface.tag.shared": "Shared copy", "deal.surface.download": "Download proof file", "deal.top.failed": "This record can't be trusted", "deal.failed.changed": "A step was changed after it was sealed.", "deal.failed.missing": "A step is missing from the log.", "deal.failed.unclear": "The steps don't line up: one may be missing or changed.", "deal.failed.half.seller": "The seller's signed agreement didn't verify.", "deal.failed.half.buyer": "The buyer's signed agreement didn't verify.", "deal.failed.half.other": "The other side's signed agreement didn't verify.", "deal.failed.witness": "The witness time stamp didn't verify.", "deal.failed.other": "The verifier did not pass this file.", "deal.failed.next": "Ask for the file again and open it here.", "deal.card.payment.failed": "As recorded, not trusted", "deal.top.settled": "Settled, as your records show", "deal.top.settled.report": "Settled, as the holder's records show", "deal.top.settled.seller": "Sale settled, as your records show", "deal.top.settled.seller.report": "Sale settled, as the holder's records show", "deal.top.ruled_not_met": "Ruled: {term} not met", "deal.top.remedied": "Settled after a remedy: {term} not met, remedy made", "deal.top.none_due": "Settled: no term came due", "deal.top.paid_waiting": "Payment recorded. Waiting for the seller to say it too", "deal.top.paid_waiting.seller": "Payment recorded as received. Waiting for the buyer to say it too", "deal.top.waiting": "Waiting for the seller to say it too", "deal.top.waiting.seller": "Waiting for the buyer to say it too", "deal.top.holder_said": "You've said how it went. Waiting for the seller to say.", "deal.top.holder_said.seller": "You've said how it went. Waiting for the buyer to say.", "deal.top.holder_said.report": "The holder has said how it went. Waiting for the other side to say.", "deal.top.paid_holder_said": "Payment recorded. You've said how it went; waiting for the seller to say.", "deal.top.paid_holder_said.seller": "Payment recorded as received. You've said how it went; waiting for the buyer to say.", "deal.top.paid_holder_said.report": "Payment recorded. The holder has said how it went; waiting for the other side to say.", "deal.top.other_said": "The seller has said how it went. Waiting for you to say.", "deal.top.other_said.seller": "The buyer has said how it went. Waiting for you to say.", "deal.top.other_said.report": "The other side has said how it went. Waiting for the holder to say.", "deal.top.paid_other_said": "Payment recorded. The seller has said how it went; waiting for you to say.", "deal.top.paid_other_said.seller": "Payment recorded as received. The buyer has said how it went; waiting for you to say.", "deal.top.paid_other_said.report": "Payment recorded. The other side has said how it went; waiting for the holder to say.", "deal.top.paid_none_said": "Payment recorded. Neither side has said yet whether the other terms were met.", "deal.top.paid_only": "Payment recorded", "deal.top.paid_only.seller": "Payment recorded as received", "deal.top.other_not_met": "The seller said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.seller": "The buyer said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.report": "The other side said {term} was not met. Either side can raise a problem until {until}.", "deal.top.other_not_met.nodate": "The seller said {term} was not met.", "deal.top.other_not_met.nodate.seller": "The buyer said {term} was not met.", "deal.top.other_not_met.nodate.report": "The other side said {term} was not met.", "deal.top.going": "Going as agreed so far", "deal.top.going.sub": "Both sides said {terms} were met. Either side can raise a problem until {until}.", "deal.top.going.sub.one": "Both sides said {terms} was met. Either side can raise a problem until {until}.", "deal.top.going.sub.nodate": "Both sides said {terms} were met. Either side can raise a problem.", "deal.top.going.sub.one.nodate": "Both sides said {terms} was met. Either side can raise a problem.", "deal.top.open": "Still open: each step is below", "deal.top.in_dispute": "In dispute before the adjudicator", "deal.top.in_disagreement": "The two sides' statements differ", "deal.top.state.awaiting_agreement": "Awaiting agreement", "deal.top.state.not_started": "Not started", "deal.seal.done": "Done: recorded as settled, and both sides say the same", "deal.seal.not_as_agreed": "Didn't go as agreed", "deal.top.ruled.line.count.named": "{name}'s own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.count": "The seller's own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.named": "{name}'s own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.top.ruled.line": "The seller's own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.seal.short": "Intact, not true: the seal says the records are unchanged, not that what they say is true.", "deal.card.status.done": "Settled", "deal.card.status.ruled_not_met": "Ruled not met", "deal.card.status.ruled_met": "Ruled met", "deal.stamp.reported": "Reported, not checked here", "deal.stamp.both_sides": "Both sides signed", "deal.stamp.both_sides.filled": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome.", "deal.stamp.both_sides.open": "No signed agreement from the other side in this copy", "deal.stamp.both_sides.not_checked": "Not checked here", "deal.stamp.both_sides.failed": "Didn't verify", "deal.stamp.time_stamped": "Witnessed", "deal.stamp.time_stamped.filled": "{witness} \xB7 {at}, as the verifier reported", "deal.stamp.time_stamped.open": "Not time-stamped yet", "deal.stamp.time_stamped.not_checked": "Not checked here", "deal.stamp.time_stamped.failed": "Didn't verify", "deal.stamp.countersigned": "Countersigned", "deal.stamp.countersigned.open": "Not countersigned", "deal.stamp.countersigned.not_checked": "Not checked here", "deal.steps.lede": "{count} sealed steps in this copy. Tap a step to see the words that were sealed.", "deal.steps.none": "This copy carries no sealed steps.", "deal.step.withheld": "A sealed step whose contents are not in this copy", "deal.step.agree": "Deal agreed", "deal.step.settle.payer": "Payment recorded as settled: {amount}", "deal.step.settle.payee": "Payment recorded as received: {amount}", "deal.step.statement": "You said: {said}", "deal.step.statement.report": "The holder said: {said}", "deal.step.other": "A {kind} record", "deal.drawer.time": "When", "deal.drawer.leg": "Payment", "deal.drawer.payment_ref": "Payment reference", "deal.drawer.role": "Side", "deal.drawer.record": "Record ID", "deal.drawer.seq": "log entry {seq}", "deal.drawer.leaf": "checkpoint position {leaf}", "deal.section.proof": "Is this record intact?", "deal.proof.lede.passed": "The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.passed.here": "The verifier passed every test when this page was made. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.partial.here": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.failed": "No. The verifier reported a test that failed.", "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.", "deal.proof.producer_signatures": "Signed by the agent's device", "deal.proof.interval_coverage": "No step missing from first to last", "deal.proof.graph_closure": "Each step links to the one before", "deal.proof.per_record_membership": "Every step is in this deal's log", "deal.proof.checkpoint": "The log's summary adds up", "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as the verifier reported on your own book", "deal.proof.witness.open": "Witness time stamp: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.not_checked": "Witness time stamp: not checked here", "deal.proof.witness.failed": "Witness time stamp: didn't verify", "deal.proof.witness.note": "No History card of yours is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.note.report": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.status.pass": "passed", "deal.proof.status.fail": "failed", "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy", "deal.check.tool": "The verifier is capsulectl verify, the command that checks this file.", "deal.check.title": "Check it yourself", "deal.check.no_command": "Download the proof file and run capsulectl deal verify --bundle on it.", "deal.check.expect": "Expect: {verdict}, proof fingerprint {fingerprint} (a code that changes if anything in the proof changes except its countersignatures).", "deal.check.expect.verdict": "VALID", "deal.check.download.command": "capsulectl deal verify --bundle {file}", "deal.sep.list": "; ", "deal.sep.dot": " \xB7 ", "deal.sep.comma": ", ", "deal.sep.comma": ", ", "deal.dash": "-", "deal.term_value": "{term}: {value}", "deal.problem.ruled": "{term}: ruled not met, against the {side}", "deal.problem.ruled.bare": "{term}: ruled not met", "deal.not_proven.true": "That what the agents said was true. Only that it wasn't changed after sealing.", "deal.not_proven.who": "Who made the records. The signing key is on your agent's machine.", "deal.not_proven.who.report": "Who made the records. The signing key is on the holder's agent's machine.", "deal.not_proven.goods": "That the goods shipped or arrived.", "deal.not_proven.paid": 'This page does not show that the payment was made: the amount and "settled" are as recorded, and it checks no payment proof.', "deal.not_proven.outside": "Anything outside this deal.", "deal.section.else": "What else is in this receipt", "deal.else.problems": "Problems spotted", "deal.else.problems.none": "None", "deal.else.whose": "Whose records these are", "deal.else.whose.text": "Only your side's records are here. The seller keeps its own copy, signed by them.", "deal.else.whose.text.report": "Only the holder's side's records are here.", "deal.else.whose.text.seller": "Only your side's records are here. The buyer keeps its own copy, signed by them.", "deal.else.half": "The other side's agreement", "deal.else.half.text": "This copy carries the seller's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.else.half.text.seller": "This copy carries the buyer's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.footer.times": "Times are in your time zone.", "deal.footer.private": "This file is your private copy: to show this deal to someone, send them the copy made for them.", "deal.footer.shared": "This is a shared copy of the holder's records.", "deal.footer.after": "Records sealed after {at} are not in this receipt.", "deal.depth.l1.checkers": "For checkers: every sealed record", "deal.depth.l2.technical": "Technical details", "deal.section.rungs": "What this copy carries", "deal.col.step": "Step", "deal.col.what": "What", "deal.col.kind": "Kind", "deal.col.place": "Place in the log (entry \xB7 checkpoint position)", "deal.col.shown": "Shown", "deal.inventory.shown": "Shown", "deal.inventory.withheld": "Withheld", "deal.inventory.log": "Log", "deal.inventory.fingerprint": "Proof fingerprint (a code that changes if anything in the proof changes except its countersignatures)", "deal.inventory.profile": "Profile checked against", "deal.inventory.producer": "Producer version", "deal.inventory.not_recorded": "not recorded", "deal.inventory.pack": "Wording pack", "deal.step.perform": "Recorded as done: {act}", "deal.step.perform.counted": "Shipped {count}, said {term} was not met", "deal.step.perform.not_met": "Said {term} was not met", "deal.else.whose.text.seller.report": "Only the holder's side's records are here.", "deal.else.half.text.report": "This copy carries the other side's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.card.payment.status": "Recorded as {status}", "deal.card.payment.several": "{count} payment records; see the steps", "deal.step.settle.status": "Payment recorded as {status}: {amount}", "deal.step.settle.refund": "Refund recorded as {status}: {amount}", "deal.agreement.state": "Agreement: {state}", "deal.step.statement.other": "The other side said: {said}", "deal.step.names.ruling": "You recorded that the ruling on {term} reached you", "deal.step.names.ruling.report": "The holder recorded that the ruling on {term} reached them", "deal.step.names.ruling.other": "The other side recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread": "You recorded that a ruling reached you; this copy does not carry it", "deal.step.names.ruling.unread.report": "The holder recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.other": "The other side recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation": "You recorded that the deal's cancellation reached you", "deal.step.names.cancellation.report": "The holder recorded that the deal's cancellation reached them", "deal.step.names.cancellation.other": "The other side recorded that the deal's cancellation reached them", "deal.step.dispute.dispute": "You disputed {term}", "deal.step.dispute.withdrawal": "You withdrew the dispute on {term}", "deal.step.dispute.challenge": "You challenged a ruling", "deal.step.dispute.other": "A {kind} record", "deal.step.dispute.dispute.report": "The holder disputed {term}", "deal.step.dispute.dispute.other": "The other side disputed {term}", "deal.step.dispute.withdrawal.report": "The holder withdrew the dispute on {term}", "deal.step.dispute.withdrawal.other": "The other side withdrew the dispute on {term}", "deal.step.dispute.challenge.report": "The holder challenged a ruling", "deal.step.dispute.challenge.other": "The other side challenged a ruling", "deal.step.kind.ruling": "A ruling whose term this copy does not carry", "deal.step.statement.empty": "A statement whose terms this copy does not carry", "deal.step.said": "You said {said}", "deal.step.said.report": "The holder said {said}", "deal.step.said.other": "Said {said}", "deal.step.said.adjudicator.buyer": "The buyer said {said}", "deal.step.said.adjudicator.seller": "The seller said {said}", "deal.said.met.one": "{terms} was met", "deal.said.met.many": "{terms} were met", "deal.said.not_met.one": "{terms} was not met", "deal.said.not_met.many": "{terms} were not met", "deal.sep.and": " and ", "deal.value.unread": "not in this copy", "deal.book.holder.report": "the holder's book", "deal.step.ruling": "Ruling on {term}: {value}", "deal.step.ruling.final": "Final ruling on {term}: {value}", "deal.step.ruling.against": "Ruling on {term}: {value}, against the {side}", "deal.step.ruling.against.final": "Final ruling on {term}: {value}, against the {side}", "deal.drawer.book": "Recorded in", "deal.book.holder": "your book", "deal.book.other": "the other side's book", "deal.book.adjudicator": "the adjudicator's book", "deal.drawer.term": "Term", "deal.drawer.forum": "Forum", "deal.drawer.adjudicator": "Adjudicator key", "deal.drawer.ruling": "Ruled", "deal.drawer.against": "Against", "deal.drawer.against.none": "neither side", "deal.drawer.final": "Final", "deal.drawer.final.yes": "yes", "deal.drawer.final.no": "no", "deal.drawer.remedy": "Remedy ordered", "deal.drawer.names.ruling": "Ruling received", "deal.drawer.names.cancellation": "Cancellation received", "deal.drawer.names.unread": "not in this copy", "deal.drawer.cites_statement": "Statement it cites", "deal.drawer.cites_statement.unread": "not in this copy", "deal.rung.unwitnessed": "No witness time stamp: this copy carries no witness receipt.", "deal.countersign.none": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature.", "deal.section.book_records": "Other records in this file", "deal.book_records.lede": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded.", "deal.book_records.lede.shared": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy.", "deal.check.page": "On this page's own file, as capsulectl gave it:", "deal.check.download": "On the downloaded proof file:", "deal.stamp.countersigned.filled": "{signer} signed this record too \xB7 {at}, by their clock", "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.", "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.", "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.filled_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n}. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.failed": "Didn't verify", "deal.stamp.countersigned.self": "Signed by the producer only, not by another party", "deal.stamp.countersigned.unresolved": "Signed by an unlisted signer", "deal.else.problems.withheld": "Not shown: each term's status is withheld from this reader", "deal.card.payment.settled": "Recorded as settled", "deal.card.payment.received": "Recorded as received", "deal.steps.lede.one": "1 sealed step in this copy. Tap it to see the words that were sealed.", "deal.happened.title": "What happened", "deal.happened.book.mine": "Your book", "deal.happened.book.other": "The seller's book", "deal.happened.book.other.seller": "The buyer's book", "deal.happened.book.other.report": "The other side's book", "deal.happened.book.other.named": "{name}'s book", "deal.happened.chip.mine": "{n} records \xB7 your key {key}", "deal.happened.chip.mine.one": "1 record \xB7 your key {key}", "deal.happened.chip.other": "{n} of its {total} records are in your copy \xB7 key {key}", "deal.happened.chip.other.one": "{n} of its {total} records is in your copy \xB7 key {key}", "deal.happened.chip.other.nototal": "{n} records are in your copy \xB7 key {key}", "deal.who.holder.buyer": "You (buyer)", "deal.who.holder.seller": "You (seller)", "deal.who.holder": "You", "deal.who.holder.report": "The holder", "deal.who.other.named": "{name} (seller)", "deal.who.other.seller": "The buyer", "deal.who.other.buyer": "The seller", "deal.who.other.report": "The other side", "deal.who.adjudicator": "The adjudicator", "deal.who.role.buyer": "The buyer", "deal.who.role.seller": "The seller", "deal.top.all.not_due": "Nothing is due yet", "deal.top.all.not_reached": "No term has come due", "deal.top.all.no_statement": "No one has said yet whether the terms were met", "deal.top.all.agreed_so_far": "Both sides say the same so far; still open to dispute", "deal.top.all.agreed": "Both sides say the same", "deal.top.all.uncontested": "One side has said, and the other has not contested it so far", "counterparty.with": "With {who}, as this page checked against what the deal sealed for them.", "counterparty.unchecked": "Part of who this deal was with could not be checked against what the deal sealed, so this page does not show it.", "accepted.words": "Their words accepting the offer, checked in this page against what was sealed: \u201C{text}\u201D", "accepted.unchecked": "Their words accepting the offer could not be checked against what was sealed, so this page does not show them.", "after_yes.passed": "Each act came after {who} yes: passed, recomputed in this page from the order of this log.", "after_yes.failed.unapproved": "Each act came after {who} yes: failed; {act} was taken without {who} yes.", "after_yes.failed.order": "Each act came after {who} yes: failed; {act} does not follow its approval in this log.", "after_yes.missing": "Each act came after {who} yes: missing; the approval for {act} is not in this copy.", "after_yes.withheld": "Each act came after {who} yes: not checked; steps are withheld from this copy.", "after_yes.unplaced": "Each act came after {who} yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.", "after_yes.approvers": " How each was approved, as recorded: {list}.", "after_yes.approver.user": "{who} yes is in {their} words, recorded by {their} agent", "after_yes.approver.standing_intent": "approved under {who} standing limits, recorded by {their} agent", "after_yes.approver.agent_card": "answered on a card {who} agent showed, recorded by {their} agent", "after_yes.approver.task_authority": "allowed by the task {giver} gave {their} agent, recorded by {their} agent", "after_yes.act.named": "the {action} step", "after_yes.act.unnamed": "a step", "after_yes.who.own": "your", "after_yes.who.shared": "the holder's", "after_yes.their.own": "your", "after_yes.their.shared": "their", "after_yes.giver.own": "you", "after_yes.giver.shared": "the holder", "section.authority": "Authority, as the holder's report states it", "authority.sealed": "For each act, what it relied on, in the order the holder's sealed report lists it. This page shows it as sealed and does not check it.", "authority.uncovered": "The holder's report says this act was not covered by what it relied on.", "title.deal": " \xB7 {deal}", "seller.payment.settled.proof": "Settled on Lightning; this page checked its proof against its invoice", "seller.payment.settled.failed": "Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it", "seller.payment.settled.sealed": "Recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it", "seller.payment.settled.withheld": "Recorded as settled on Lightning; this copy does not show its proof", "seller.payment.settled.partial": "Recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them", "seller.payment.settled.final": "The payee's wallet reported it final on Lightning; this file carries no proof to check", "seller.payment.settled.x402": "Recorded as settled on x402; this page does not check the on-chain record", "seller.payment.settled.other": "Recorded as settled; this page can't check payments on this rail", "seller.payment.recorded": "This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.", "referee.named": "The referee this side named, as its sealed report states it: {referee}. This page does not check that the other side named the same one, or that the name belongs to any particular person.", "countersign.reported.resolved": "Countersigned by {name}, a signer listed in the directory the verifier was given ({directory}): it signed this bundle's digest, which covers its records but not the countersignatures beside them{checks}. It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself.", "countersign.reported.checks": ", with its own results ({checks})", "countersign.reported.not_independent": "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.", "countersign.reported.unresolved_signer": "The verifier reported a countersignature by a key the directory it was given ({directory}) does not list ({key}): its signer is unknown. This page did not check it itself.", "countersign.reported.unverified": "The verifier reported a countersignature of a type it does not check, so this page does not show it as a countersignature.", "countersign.reported.receipt.verified": " Its log signature verifies, as the verifier reported.", "countersign.reported.receipt.absent": " It carries no log signature.", "countersign.reported.receipt.unverified": " Its log signature does not verify, as the verifier reported.", "provider.title": "Your receipt for an exchange you served", "provider.own_half": "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.", "provider.no_content": "It names the model and what was received. It holds no request or response text.", "provider.records_note": "The exchange and each payment are records of their own, listed below.", "provider.model": "Model served", "provider.served_at": "Served at", "provider.received": "Received", "provider.received_count": "Received ({count})", "provider.fee": "Fee for receiving", "provider.total": "Received in total", "provider.payment_record": "Payment record", "provider.payment_hash": "Payment hash", "provider.exchange_record": "Exchange record", "provider.minute_note": "Records keep the time to the minute.", "provider.not_shown": "not shown", "provider.title_asked": "Your record of an exchange you were asked to serve", "provider.model_asked": "Model asked for", "provider.recorded_at": "Recorded at", "provider.status.failed": "This node's record says the exchange failed. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_reason": "This node's record says the exchange failed: {reason}. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_unpaid": "This node's record says the exchange failed. It was not served. This node received no payment for it.", "provider.status.failed_reason_unpaid": "This node's record says the exchange failed: {reason}. It was not served. This node received no payment for it.", "provider.no_content_unpaid": "It names the model. It holds no request or response text.", "provider.records_note_unpaid": "The exchange is a record of its own:", "provider.status.dispatched": "This node's record says the request was sent on, but the host reported no response. It does not show that the exchange was served.", "provider.reason.payment_required": "payment required", "provider.reason.refused": "refused", "provider.reason.upstream_error": "upstream error", "provider.reason.timeout": "timed out", "provider.reason.dropped": "dropped", "provider.check.download.command": "capsulectl verify --bundle {file}", "provider.check.no_command": "Download the proof file and run capsulectl verify --bundle on it.", "deal.stamp.time_stamped.filled_checked": "{witness} \xB7 {at}, as the verifier reported", "deal.proof.witness.filled_checked": "Witness time stamp: {witness} at {at}, on your own book", "deal.stamp.time_stamped.filled_checked_not_listed": "{witness} \xB7 {at}, as the verifier reported. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.filled_checked_not_listed": "Witness time stamp: {witness} at {at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.open_named": "Not time-stamped yet by {witness}", "deal.stamp.time_stamped.failed_named": "{witness}: didn't verify", "deal.proof.witness.open_named": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.failed_named": "Witness time stamp from {witness}: didn't verify", "deal.stamp.time_stamped.open_named_not_listed": "Not time-stamped yet by {witness}. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.failed_named_not_listed": "{witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.open_named_not_listed": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.failed_named_not_listed": "Witness time stamp from {witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.counterparty_half": "The seller's signed agreement", "deal.proof.counterparty_half.seller": "The buyer's signed agreement", "deal.proof.counterparty_half.report": "The other side's signed agreement", "deal.proof.witness.title": "Time-stamped by {witness}", "deal.proof.witness.sub": "{at}, on your own book", "deal.proof.witness.sub.not_listed": "{at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.row.producer_signatures": "Signed by the keys named in the deal", "deal.row.checkpoint": "Nothing was changed after sealing", "deal.row.counterparty_half": "The seller's half matches yours", "deal.row.counterparty_half.seller": "The buyer's half matches yours", "deal.row.counterparty_half.report": "The other side's half matches the holder's", "deal.row.counterparty_half.named": "{name}'s half matches yours", "deal.row.counterparty_half.adjudicator.buyer": "The seller's half matches the buyer's", "deal.row.counterparty_half.adjudicator.seller": "The buyer's half matches the seller's", "deal.else.half.checked": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.seller": "This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.report": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it.", "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.", "deal.hero.quantity": "Quantity: {quantity}", "deal.hero.price": "Total: {price}", "deal.surface.tag.audit": "Audit copy", "deal.footer.audit": "This is an audit copy of the holder's records, made for an outside reader.", "deal.local.audit": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word.", "deal.audit.notice": "Copy made for an outside reader: personal details removed", "deal.audit.parties": "The two parties, by role and key", "deal.audit.party": "{role} \xB7 {key}", "deal.party.buyer": "Buyer", "deal.party.seller": "Seller", "deal.audit.left_out": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps.", "deal.audit.left_out.offer": "The item and quantity were left out because the signed offer carries a way to contact whoever made it.", "deal.audit.limit": "The parties' keys stay in the signed records, so a reader can link the same party across copies.", "deal.section.parties": "The parties' full keys", "deal.stamp.time_stamped.audit": "Left out of this copy", "deal.proof.witness.audit": "Witness time stamp: left out of this copy", "deal.rung.unwitnessed.audit": "This copy leaves out witness evidence: it names no witness and gives no witnessed time.", "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked \u25CB was not among them. Download the proof file and check it yourself.", "record.rung.10.sub": "a sealed Result (a receipt has none)", "record.rung.10.proves.own": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.10.proves.shared": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.11.sub": "a countersigner's signature over this file", "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.", "receipt_page.check.reported.withheld": "{check}: not checked here: the verifier did not run this test on this copy.", "receipt_page.check.reported.also.withheld": "{check}: the verifier did not run this test on this copy. This page ran this check itself, in the list above.", "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.", "receipt_page.check.witnesses": "Witness time stamp", "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.", "receipt_page.ladder.count": "{k} of {n} records", "receipt_page.ladder.records": "records {ids}", "receipt_page.ladder.inclusion": "each record's place in the log", "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.", "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.", "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under \u201CHow this page was checked\u201D.", "deal.surface.tag.shared.buyer": "Copy made for the buyer", "deal.surface.tag.shared.seller": "Copy made for the seller", "deal.surface.tag.shared.other": "Copy made for the other side", "deal.asof.own": "Your copy as of {at}", "deal.asof.shared": "This copy as of {at}", "deal.asof.newer": "A newer copy may show more.", "deal.party.line.keep.buyer": "Seller: not named in this copy", "deal.party.line.keep.buyer.named": "Seller: {name} (as you recorded it)", "deal.party.line.keep.buyer.named_domain": "Seller: {name} ({domain}), as you recorded them", "deal.party.line.keep.seller": "Buyer: not named in this copy", "deal.party.line.keep.other": "The other side: not named in this copy", "deal.party.line.shared": "Names are left out of this copy.", "deal.party.card.note": "Name and site as this copy gives them. Nothing on this page proves who runs the site.", "deal.tile.item": "Item", "deal.tile.paid": "Payment", "deal.tile.received": "Received", "deal.tile.amount": "Amount", "deal.tile.disputed": "Disputed", "deal.tile.challenge": "Challenge until", "deal.tile.challenge.sub": "either side", "deal.tile.due": "Due", "deal.tile.met": "Met", "deal.tile.ruled": "Ruled", "deal.tile.ruled.value.met": "Met", "deal.tile.ruled.value.not_met": "Not met", "deal.badge.signed": "Both sides signed", "deal.badge.signed.note": "Both sides signed the agreement, not its outcome.", "deal.badge.witnessed": "Witnessed", "deal.badge.countersigned": "Countersigned", "deal.badge.tip.mark": "i", "deal.badge.tip": "What this check means", "deal.trust.title": "How you can trust this receipt", "deal.trust.sub": "Every check in plain words, and who ran it. Tap any line for more.", "deal.trust.state.passed": "\u2713 passed", "deal.trust.state.reported": "\u25D0 reported, not checked here", "deal.trust.state.not_checked": "\u25CB not checked here", "deal.trust.state.failed": "\u2717 failed", "deal.trust.pill.passed": "\u2713 {n} passed", "deal.trust.pill.reported": "\u25D0 {n} reported, not checked here", "deal.trust.pill.not_checked": "\u25CB {n} not checked here", "deal.trust.pill.failed": "\u2717 {n} failed", "deal.callout.challenged": "Challenged.", "deal.callout.challenged.on": "Challenged on {at}.", "deal.callout.challenged.sub": "The ruling stands unless the adjudicator rules again.", "deal.action.sub.buyer": "For your bank, support or a challenge.", "deal.action.sub.seller": "For your records, support or a challenge.", "deal.action.sub.counterparty": "For your records or a challenge.", "deal.action.sub.adjudicator": "For the case record.", "deal.closing.keep": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.counterparty": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.adjudicator": "Both books' records are unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.mark.passed": "\u2713", "deal.mark.reported": "\u25D0", "deal.mark.not_checked": "\u25CB", "deal.mark.failed": "\u2717", "deal.surface.tag.adjudicator": "Copy made for an adjudicator", "deal.closing.failed": "A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.", "deal.surface.save": "Save proof", "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}, as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "deal.tile.challenge.ended": "Challenge window ended", "deal.closing.reported.keep": "The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.reported.counterparty": "The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.reported.adjudicator": "The verifier reported both books' records unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Check the proof file yourself.", "deal.top.withheld": "Outcomes are not shown in this copy.", "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}", "deal.step.statement.adjudicator.buyer": "The buyer said: {said}", "deal.step.statement.adjudicator.seller": "The seller said: {said}", "deal.step.names.ruling.adjudicator.buyer": "The buyer recorded that the ruling on {term} reached them", "deal.step.names.ruling.adjudicator.seller": "The seller recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread.adjudicator.buyer": "The buyer recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.adjudicator.seller": "The seller recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation.adjudicator.buyer": "The buyer recorded that the deal's cancellation reached them", "deal.step.names.cancellation.adjudicator.seller": "The seller recorded that the deal's cancellation reached them", "deal.step.dispute.dispute.adjudicator.buyer": "The buyer disputed {term}", "deal.step.dispute.dispute.adjudicator.seller": "The seller disputed {term}", "deal.step.dispute.withdrawal.adjudicator.buyer": "The buyer withdrew the dispute on {term}", "deal.step.dispute.withdrawal.adjudicator.seller": "The seller withdrew the dispute on {term}", "deal.step.dispute.challenge.adjudicator.buyer": "The buyer challenged a ruling", "deal.step.dispute.challenge.adjudicator.seller": "The seller challenged a ruling", "deal.book.holder.adjudicator.buyer": "the buyer's book", "deal.book.holder.adjudicator.seller": "the seller's book", "deal.book.other.adjudicator.buyer": "the buyer's book", "deal.book.other.adjudicator.seller": "the seller's book", "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy, so no witness time stamp from one is shown.", "deal.tile.test_money": "test money", "deal.disclosure.adjudicator": "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.", "deal.about.title": "About the adjudicator and the money", "deal.about.operator": "Run by the operator", "deal.about.rail": "simulated payment rail", "deal.about.operator.more": "The adjudicator is run by an operator that also runs a side of this deal, so it isn't independent of the parties. That is the verifier's finding, not this page's check.", "deal.about.rail.more": "The payment record names the simulated rail. No real money moved.", "deal.row.graph_closure": "Records it points to are here", "deal.row.checkpoint.detail.keep": "All {n} of your records match their seals", "deal.row.checkpoint.detail": "All {n} records in this copy match their seals", "deal.row.checkpoint.more": "Each record's fingerprint was recomputed from its contents and matched.", "deal.row.checkpoint.doesnt": "Doesn't prove: that what a record says is true.", "deal.row.checkpoint.cmd": "agent-action-capsule verify capsule.json", "deal.row.producer_signatures.detail": "Every record in this copy is signed by a key the deal names", "deal.row.producer_signatures.more": "Each record carries an Ed25519 signature over its fingerprint.", "deal.row.producer_signatures.doesnt": "Doesn't prove: who owns a key. That needs a key-owner check (below).", "deal.row.producer_signatures.cmd": "capsulectl verify --profile NAME --capsule capsule.json", "deal.row.interval_coverage.detail": "{n} records, none missing between the first and the last", "deal.row.interval_coverage.more": "The copy is complete from the first record to the last of the stretch it covers.", "deal.row.graph_closure.detail": "Every reference is in this copy or listed as missing", "deal.row.graph_closure.more": "Each record a sealed record points to is in this copy, or the copy lists it as missing.", "deal.row.per_record_membership.detail": "Each record has its place in the book", "deal.row.per_record_membership.more": "Each record has a proof of its place in the book.", "deal.row.per_record_membership.doesnt": "Doesn't prove: that the book wasn't rewritten before this copy (see \u201CHistory\u201D).", "deal.row.per_record_membership.cmd": "capsulectl cll verify --profile NAME --proof PROOF.json", "deal.row.counterparty_half.more": "Each half is checked against the other: same offer, same terms, each naming the other's key. See \u201CWhat happened\u201D.", "deal.row.countersigned.cmd": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json", "deal.row.words_sealed": "The words you see are the words sealed", "deal.row.words_sealed.detail": "Every quoted line above matches its record", "deal.row.words_sealed.more": "Each \u201CSealed words\u201D box is checked against the fingerprint the record committed to. Anything left out of a copy shows as \u201Cnot in this copy\u201D.", "deal.row.words_sealed.doesnt": "Doesn't prove: that nothing else was said elsewhere.", "deal.row.words_sealed.none": "No sealed words are shown in this copy", "deal.row.history": "History", "deal.row.history.note": "Not checked here: this copy carries no earlier copy to compare with", "deal.row.key_owner": "Who owns each key", "deal.row.key_owner.note": "Not checked here: the page shows which key signed, not the person or company behind it", "deal.challenge.title": "Challenge the ruling", "deal.challenge.until": "Until {when}", "deal.challenge.sub": "Either side may challenge. A challenge is recorded beside the ruling and never replaces it; only a later ruling by the adjudicator can change the outcome. Your grounds stay with you; only their fingerprint is sealed. Send the grounds to the adjudicator yourself.", "deal.challenge.note": "To challenge it:", "deal.challenge.cmd": "capsulectl deal dispute --deal {deal} --challenge {ruling} --grounds grounds.txt", "deal.share.title": "Show this deal to someone else", "deal.share.sub": "Makes a separate copy for them, not this file", "deal.share.note": "To make their copy:", "deal.share.cmd": "capsulectl deal report --deal {deal} --bundle copy.json --share counterparty --to <who>", "deal.every.title": "Every sealed record", "deal.every.sub": "{n} records \xB7 {books} books \xB7 fingerprints", "deal.every.sub.one": "{n} records \xB7 1 book \xB7 fingerprints", "deal.mark.about": "i", "deal.mark.challenge": "\u2691", "deal.mark.share": "\u2197", "deal.mark.every": "\u2261", "deal.row.witnesses.more": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time.", "deal.row.witnesses.cmd": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM", "deal.drawer.sealed": "Sealed words", "deal.drawer.record.line": "Record", "deal.drawer.entry": "entry {n}", "deal.drawer.words.here": "full words in this copy", "deal.drawer.words.absent": "not in this copy", "deal.drawer.observed": "Observed", "deal.drawer.item": "Item", "deal.drawer.price": "Price", "deal.drawer.half.same": "Same offer and same terms", "deal.drawer.half.keys": "Each names the other's key", "deal.drawer.explain.agree": "Each side sealed the agreement in its own book.", "deal.drawer.explain.settle": "A payment record, sealed in the book of the side that made it.", "deal.drawer.explain.dispute": "A dispute, sealed in the book of the side that raised it.", "deal.drawer.explain.ruling": "The adjudicator's ruling, sealed in its own case book.", "deal.drawer.explain.names": "This record names another record, shown by its fingerprint.", "deal.drawer.explain.statement.holder": "Your own sealed statement.", "deal.drawer.explain.statement.other": "The other side's own sealed statement.", "deal.drawer.due": "Due: {term}", "deal.drawer.explain.agree.one": "A sealed agreement, in the book of the side that made it.", "deal.tile.problems": "Problems until", "deal.tile.problems.ended": "Problems window ended", "deal.problem.title": "Raise a problem", "deal.problem.until": "Until {when}", "deal.problem.sub": "Either side may dispute a term until then.", "deal.problem.note": "To raise a problem:", "deal.problem.cmd": "capsulectl deal dispute --deal {deal} --row {row}", "deal.share.title.named": "Send {name} a copy", "deal.share.title.other": "Send the other side a copy", "deal.row.history.more": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet.", "deal.row.key_owner.more": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet.", "deal.row.countersigned.more": "A countersignature is a separate signature over the whole copy by an outside party. This copy has none, so no outside party has re-checked these records.", "deal.row.witnesses.none.more": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none.", "deal.drawer.explain.statement.holder.shared": "The holder's own sealed statement.", "deal.drawer.money.amount": "Payment", "deal.drawer.money.received": "Received", "deal.step.icon.agree": "\u{1F91D}", "deal.step.icon.settle": "\u{1F4B3}", "deal.step.icon.perform": "\u{1F4E6}", "deal.step.icon.statement": "\u{1F4AC}", "deal.step.icon.dispute": "\u270B", "deal.step.icon.ruling": "\u2696\uFE0F", "deal.step.icon.received": "\u{1F4E5}", "deal.row.countersigned.more.passed": "A countersignature is a separate signature over the whole copy by an outside party. This page checked this one.", "deal.row.countersigned.more.partial": "A countersignature is a separate signature over the whole copy by an outside party. This one covers only some of the records.", "deal.row.proof.none.more": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers).", "deal.row.countersigned.more.unchecked": "A countersignature is a separate signature over the whole copy by an outside party. This copy carries one that this page could not check.", "noun.deal": "Deal", "noun.deal.lower": "deal", "noun.deals.lower": "deals", "layer.technical": "Technical details", "layer.caveats": "What this does not show", "trust.warning": "\u26A0\uFE0F {answer}", "technical.content": "Content", "technical.payment_steps": "Payment steps", "technical.checks": "Checks", "trust.rewritten.met": "Sealed and checkpointed", "trust.rewritten.met.time_stamped": "Sealed and checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_checkpointed": "Sealed, not yet checkpointed", "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}", "trust.rewritten.not_met": "Changed after sealing", "trust.rewritten.not_checked": "Checkpoint not checked", "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.", "trust.same_story.met": "Confirmed by them", "trust.same_story.not_met": "They recorded something different", "trust.same_story.failed": "Their agreement didn't verify", "trust.same_story.not_checked": "Their copy not checked", "trust.as_offered.met": "As offered", "trust.as_offered.not_met": "Not as offered", "trust.as_offered.absent": "No offer in this copy", "trust.as_offered.none_due": "No term came due", "trust.as_offered.open": "Terms not settled yet", "trust.stands_behind.met": "Countersigned by {name}", "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent", "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}", "trust.stands_behind.not_met.owner": "Only your own signature", "trust.stands_behind.not_met": "Only the holder's signature", "trust.stands_behind.failed": "Countersignature didn't verify", "trust.stands_behind.not_checked": "Countersignature not checked", "trust.stands_behind.unsigned": "No signature on this card", "trust.stands_behind.signature_not_checked": "Signature not checked here", "word.sealed": "Sealed", "word.in_checkpoint": "In a checkpoint", "word.time_stamped": "Time-stamped", "word.countersigned": "Countersigned" };
+    var PACK = { "id": "capsuleviewer.receipt.wording.en/v1", "sha256": "c53b213eabe92deee8269c61a2f55ed445aa3f7a4d4e43e949151562dd07f4ea" };
     var SHARED_PACK = { "id": "capsuleviewer.dealing.wording/v0", "sha256": "318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d" };
     var ORDER = { "layers": ["verdict", "facts", "trust", "technical"], "trust": ["rewritten", "same_story", "as_offered", "stands_behind"], "technical": ["content", "payment_steps", "checks"] };
     var KIT_CSS = `/* SPDX-License-Identifier: Apache-2.0 */
@@ -14847,7 +14971,7 @@ body.cv-kit { margin: 0; }
     function seq(v) {
       return Array.isArray(v) ? v : [];
     }
-    function str3(v) {
+    function str4(v) {
       return typeof v === "string" ? v : null;
     }
     function int(v) {
@@ -15073,25 +15197,25 @@ body.cv-kit { margin: 0; }
       }
       throw new NotCanonical(typeof v + " is not a JSON value");
     }
-    function digestOf2(value) {
+    function digestOf3(value) {
       return sha256Hex3(utf86(jcs2(value)));
     }
     function recordDigest(payload) {
       try {
-        return digestOf2(payload);
+        return digestOf3(payload);
       } catch (e) {
         if (e instanceof NotCanonical) return null;
         throw e;
       }
     }
-    var HEX648 = /^[0-9a-f]{64}$/;
+    var HEX649 = /^[0-9a-f]{64}$/;
     function checkOpening(committed2, nonce, text3) {
       if ((nonce === null || nonce === void 0) && (text3 === null || text3 === void 0)) return "committed";
-      if (!(typeof committed2 === "string" && HEX648.test(committed2))) return "mismatch";
-      if (!(typeof nonce === "string" && HEX648.test(nonce) && typeof text3 === "string")) return "mismatch";
+      if (!(typeof committed2 === "string" && HEX649.test(committed2))) return "mismatch";
+      if (!(typeof nonce === "string" && HEX649.test(nonce) && typeof text3 === "string")) return "mismatch";
       var recomputed;
       try {
-        recomputed = digestOf2({ nonce, text: text3 });
+        recomputed = digestOf3({ nonce, text: text3 });
       } catch (e) {
         if (e instanceof NotCanonical) return "mismatch";
         throw e;
@@ -15150,6 +15274,13 @@ body.cv-kit { margin: 0; }
       });
       return entry !== void 0 && typeof entry.status === "string" ? entry.status : null;
     }
+    function counterpartyHalfPage(verification) {
+      var entry = seq(map(verification).extensions).map(map).find(function(e) {
+        return e.kind === EXTENSION_V1 && e.report === "standalone";
+      });
+      var page = entry !== void 0 ? map(entry.counterparty_half).page : null;
+      return page === "pass" || page === "fail" ? page : null;
+    }
     function counterpartyHalf(verification) {
       var entry = seq(map(verification).extensions).map(map).find(function(e) {
         return e.kind === EXTENSION_V1 && e.report === "standalone";
@@ -15179,22 +15310,22 @@ body.cv-kit { margin: 0; }
     function reportedCountersign2(verification) {
       var entry = capsulectlV0Entry(verification);
       var got = entry !== void 0 ? map(entry.countersign) : {};
-      var directory = str3(get(got, "directory"));
+      var directory = str4(get(got, "directory"));
       var list2 = seq(get(got, "entries")).map(map);
       if (directory === null || !list2.length) return null;
       if (!list2.every(function(e) {
-        return COUNTERSIGN_REPORTED.indexOf(get(e, "state")) >= 0 && str3(get(e, "key_id")) !== null;
+        return COUNTERSIGN_REPORTED.indexOf(get(e, "state")) >= 0 && str4(get(e, "key_id")) !== null;
       })) return null;
       return {
         directory,
         entries: list2.map(function(e) {
           return {
             state: get(e, "state"),
-            key_id: str3(get(e, "key_id")),
-            signer_name: str3(get(e, "signer_name")),
+            key_id: str4(get(e, "key_id")),
+            signer_name: str4(get(e, "signer_name")),
             receipt: ["verified", "absent", "unverified"].indexOf(get(e, "receipt")) >= 0 ? get(e, "receipt") : null,
             checks: seq(get(e, "checks")).map(map).filter(function(c) {
-              return str3(get(c, "name")) !== null && str3(get(c, "result")) !== null;
+              return str4(get(c, "name")) !== null && str4(get(c, "result")) !== null;
             }).map(function(c) {
               return { name: get(c, "name"), result: get(c, "result") };
             })
@@ -15221,6 +15352,7 @@ body.cv-kit { margin: 0; }
       };
       if (extension === EXTENSION_V1) {
         out.counterparty_half = counterpartyHalf(v);
+        out.counterparty_half_page = counterpartyHalfPage(v);
         out.book_witnessed = bookWitnessed(v, extension);
         out.checks = reportedChecks2(v);
         out.verify_command = reportedCommand(v);
@@ -15259,7 +15391,7 @@ body.cv-kit { margin: 0; }
       var legs = [];
       seq(map(context).records).forEach(function(r) {
         var s = map(get(r, "settlement"));
-        var cid = str3(get(r, "capsule_id"));
+        var cid = str4(get(r, "capsule_id"));
         if (cid === null || s.leg !== "payee_observed" || s.status !== "settled") return;
         var input = disclosed(cid, "agent_input");
         legs.push({ id: cid, settlement: s, input: isMap(input) ? input : null });
@@ -15268,7 +15400,7 @@ body.cv-kit { margin: 0; }
     }
     function legRail(legs) {
       var type = function(l) {
-        return or(str3(get(map(get(l.settlement, "payment_ref")), "type")), "");
+        return or(str4(get(map(get(l.settlement, "payment_ref")), "type")), "");
       };
       if (legs.every(function(l) {
         return type(l) === "ln.payment_hash";
@@ -15308,7 +15440,7 @@ body.cv-kit { margin: 0; }
         });
       });
       if (!amounts.length) return null;
-      var code2 = str3(get(map(amounts[0]), "assetCode")), scale = int(get(map(amounts[0]), "assetScale"));
+      var code2 = str4(get(map(amounts[0]), "assetCode")), scale = int(get(map(amounts[0]), "assetScale"));
       if (code2 === null || code2 === "" || scale === null || scale < 0) return null;
       var sum2 = "0";
       for (var i = 0; i < amounts.length; i++) {
@@ -15341,7 +15473,7 @@ body.cv-kit { margin: 0; }
         var rail = null, railAt = null;
         v.records.forEach(function(cid) {
           var p = v.disclosed(cid, "agent_input");
-          var named = str3(get(map(get(p, "body")), "rail"));
+          var named = str4(get(map(get(p, "body")), "rail"));
           if (rail === null && isMap(p) && recordTypeOf(p) === "action" && named !== null && named !== "" && named !== TEST_RAIL) {
             rail = named;
             railAt = inRecord(cid, "/agent_input/body/rail");
@@ -15530,13 +15662,13 @@ body.cv-kit { margin: 0; }
       var got = {}, seen = {};
       seq(get(cp, "steps")).forEach(function(e, index) {
         var entry = map(e);
-        var step = or(str3(get(entry, "step")), "");
+        var step = or(str4(get(entry, "step")), "");
         var payload = reader.headers.has(step) ? reader.payload(step) : null;
         var ids = sealedCounterpartyIds(payload);
         COUNTERPARTY_KINDS.forEach(function(kind) {
           var value = get(entry, kind);
           if (typeof value !== "string") return;
-          var want = str3(get(ids, kind));
+          var want = str4(get(ids, kind));
           var ok3 = key !== null && key.length > 0 && truthy(want) && !own2(seen, step + "\0" + kind) && fingerprintMatches(key, kind, value, want);
           seen[step + "\0" + kind] = true;
           if (ok3) {
@@ -15554,7 +15686,7 @@ body.cv-kit { margin: 0; }
       var stepsSeen = {};
       seq(get(raw, "acceptance_openings")).forEach(function(a) {
         var opening = map(a);
-        var step = str3(get(opening, "step"));
+        var step = str4(get(opening, "step"));
         var c = committed(reader, step, function(p) {
           var body = map(get(p, "body"));
           return get(body, "kind") === ACCEPTANCE_KIND ? get(body, "content_commitment") : null;
@@ -15574,12 +15706,12 @@ body.cv-kit { margin: 0; }
       var steps = [];
       seq(map(v.context).records).forEach(function(r) {
         var h = map(get(r, "evidence_record_header"));
-        var cid = str3(get(r, "capsule_id"));
+        var cid = str4(get(r, "capsule_id"));
         if (cid === null || DEAL_STEP_TYPES.indexOf(get(h, "record_type")) < 0 || int(get(h, "seq")) === null) return;
         var input = v.disclosed(cid, "agent_input");
         var deal = null;
         if (isMap(input)) deal = isMap(get(input, EXTENSION2)) ? input[EXTENSION2] : typeof get(input, "type") === "string" ? { record_type: input.type, refs: get(input, "refs") } : null;
-        steps.push({ id: cid, seq: h.seq, digest: str3(seq(get(h, "payload_commitments"))[0]), deal, body: map(get(input, "body")) });
+        steps.push({ id: cid, seq: h.seq, digest: str4(seq(get(h, "payload_commitments"))[0]), deal, body: map(get(input, "body")) });
       });
       return steps;
     }
@@ -15587,7 +15719,7 @@ body.cv-kit { margin: 0; }
       var found = seq(get(deal, "refs")).find(function(r) {
         return get(map(r), "rel") === rel;
       });
-      return found ? str3(get(found, "digest")) : null;
+      return found ? str4(get(found, "digest")) : null;
     }
     function afterYesOf(v) {
       var steps = dealLogSteps(v);
@@ -15635,7 +15767,7 @@ body.cv-kit { margin: 0; }
           });
           if (answeredBefore) return failed3(act, "order");
           if (get(by.deal, "record_type") === "approval") {
-            approver = str3(get(by.body, "approver"));
+            approver = str4(get(by.body, "approver"));
             if (approver === "standing_intent" && typeof evaluation === "object" && get(evaluation.body, "result") !== "pass") return failed3(act, "order");
           } else {
             if (get(by.body, "authority") !== "user_approval") return failed3(act, "order");
@@ -15665,7 +15797,7 @@ body.cv-kit { margin: 0; }
         return APPROVERS.indexOf(a) >= 0;
       }) };
       if (yes.why) out.why = yes.why;
-      if (yes.act) out.act = { step: yes.act.id, action: str3(get(yes.act.body, "action")) };
+      if (yes.act) out.act = { step: yes.act.id, action: str4(get(yes.act.body, "action")) };
       out.src = { derived: "after_yes", from: yes.act ? [inRecord(yes.act.id, "/agent_input/body/action")] : [{ bundle: "/records" }] };
       return out;
     }
@@ -15769,7 +15901,7 @@ body.cv-kit { margin: 0; }
       return { name, value, kind: kind || "token" };
     }
     function amountFact(name, minor, currency) {
-      var m = int(minor), c = str3(currency);
+      var m = int(minor), c = str4(currency);
       return m !== null && c ? fact(name, formatAmount(m, c), "amount") : null;
     }
     function token(name, value) {
@@ -15864,9 +15996,9 @@ body.cv-kit { margin: 0; }
       var out = [];
       seq(raw).forEach(function(entry, i) {
         entry = map(entry);
-        var text3 = str3(get(entry, "text"));
+        var text3 = str4(get(entry, "text"));
         if (text3 !== null) {
-          var it = withSrc(item(text3, strings(get(entry, stepsKey || "steps")), str3(get(entry, "at"))), at2 ? at2(i) : null);
+          var it = withSrc(item(text3, strings(get(entry, stepsKey || "steps")), str4(get(entry, "at"))), at2 ? at2(i) : null);
           Object.defineProperty(it, "steps_key", { value: stepsKey || "steps" });
           Object.defineProperty(it, "steps_at", { value: stringsAt(get(entry, stepsKey || "steps")) });
           out.push(it);
@@ -15878,32 +16010,32 @@ body.cv-kit { margin: 0; }
       return s.replace(/^\s+|\s+$/g, "");
     }
     function deadline(d) {
-      var when2 = or(str3(get(d, "cancel_by")), or(str3(get(d, "due_by")), ""));
-      var marking2 = or(str3(get(d, "marking")), or(str3(get(d, "status")), ""));
-      var text3 = pyStrip2(when2 + " \xB7 " + marking2 + ": " + or(str3(get(d, "text")), "") + ". " + or(str3(get(d, "holds")), ""));
+      var when2 = or(str4(get(d, "cancel_by")), or(str4(get(d, "due_by")), ""));
+      var marking2 = or(str4(get(d, "marking")), or(str4(get(d, "status")), ""));
+      var text3 = pyStrip2(when2 + " \xB7 " + marking2 + ": " + or(str4(get(d, "text")), "") + ". " + or(str4(get(d, "holds")), ""));
       return item(text3, [], null, get(d, "status") === "open" || get(d, "status") === "carried_at_close");
     }
     function merchant(m) {
       var rows = MERCHANT_ROWS.filter(function(key) {
-        return truthy(str3(get(m, key)));
+        return truthy(str4(get(m, key)));
       }).map(function(key) {
-        return [key, or(str3(get(m, key)), "")];
+        return [key, or(str4(get(m, key)), "")];
       });
       var its = strings(get(m, "items"));
       if (its.length) rows.push(["items", its.join(" \xB7 ")]);
       return {
-        order_id: str3(get(m, "order_id")),
+        order_id: str4(get(m, "order_id")),
         verified: get(m, "verified") === true,
-        merchant_says: or(str3(get(m, "merchant_says")), ""),
-        we_say: or(str3(get(m, "we_say")), ""),
+        merchant_says: or(str4(get(m, "merchant_says")), ""),
+        we_say: or(str4(get(m, "we_say")), ""),
         key_supplied: get(m, "key_source") === "supplied",
-        approved_basis: str3(get(m, "approved_basis")),
+        approved_basis: str4(get(m, "approved_basis")),
         rows,
         steps: strings(get(m, "steps"))
       };
     }
     function told(t) {
-      var parts2 = [str3(get(t, "text")), str3(get(t, "at")), str3(get(t, "authority_text"))].filter(truthy);
+      var parts2 = [str4(get(t, "text")), str4(get(t, "at")), str4(get(t, "authority_text"))].filter(truthy);
       return item(parts2.join(" \xB7 "), strings(get(t, "steps")), null, get(t, "authority") === "none");
     }
     function journeyOf(raw, at2) {
@@ -15911,14 +16043,14 @@ body.cv-kit { margin: 0; }
       seq(raw).forEach(function(e, i) {
         if (!isMap(e)) return;
         var entry = map(e);
-        var key = or(str3(get(entry, "key")), "");
+        var key = or(str4(get(entry, "key")), "");
         var facts2 = map(get(entry, "facts"));
         var pairs = [];
         Object.keys(facts2).forEach(function(name) {
-          var value = str3(facts2[name]);
+          var value = str4(facts2[name]);
           if (value !== null) pairs.push([name, value]);
         });
-        out.push(withSrc({ by: or(str3(get(entry, "by")), ""), key, step: str3(get(entry, "step")), facts: pairs, classes: Array.isArray(get(facts2, "classes")) ? strings(get(facts2, "classes")) : null }, at2 ? at2(i) : null));
+        out.push(withSrc({ by: or(str4(get(entry, "by")), ""), key, step: str4(get(entry, "step")), facts: pairs, classes: Array.isArray(get(facts2, "classes")) ? strings(get(facts2, "classes")) : null }, at2 ? at2(i) : null));
       });
       return out;
     }
@@ -15937,23 +16069,23 @@ body.cv-kit { margin: 0; }
       var side = function(name) {
         var out = [];
         anomalies.forEach(function(a, i) {
-          if (get(a, "side") === name) out.push(withSrc(item(or(str3(get(a, "text")), ""), strings(get(a, "steps")), null, true), base("/anomalies/" + i)));
+          if (get(a, "side") === name) out.push(withSrc(item(or(str4(get(a, "text")), ""), strings(get(a, "steps")), null, true), base("/anomalies/" + i)));
         });
         return out;
       };
       var r = {
         capsule_id: capsuleId,
-        audience: or(str3(get(raw, "audience")), ""),
-        state: str3(get(life, "state")),
+        audience: or(str4(get(raw, "audience")), ""),
+        state: str4(get(life, "state")),
         did: items(get(raw, "did"), "steps", each("/did")),
-        money: str3(get(map(get(raw, "money")), "text")),
-        lifecycle: str3(get(life, "text")),
+        money: str4(get(map(get(raw, "money")), "text")),
+        lifecycle: str4(get(life, "text")),
         later: items(get(life, "later"), "capsule_id", each("/lifecycle/later")),
-        may_change: str3(get(life, "may_change")),
-        as_of: str3(get(life, "as_of")),
-        scope: str3(get(raw, "scope")),
-        did_line: str3(get(raw, "did_line")),
-        instructions: str3(get(raw, "instructions")),
+        may_change: str4(get(life, "may_change")),
+        as_of: str4(get(life, "as_of")),
+        scope: str4(get(raw, "scope")),
+        did_line: str4(get(raw, "did_line")),
+        instructions: str4(get(raw, "instructions")),
         // A told line and a deadline join several members of their entry: the entry is their source.
         told: seq(get(raw, "told")).map(function(t, i) {
           return withSrc(told(map(t)), { derived: "told", from: [base("/told/" + i)] });
@@ -15961,7 +16093,7 @@ body.cv-kit { margin: 0; }
         deadlines: deadlines.map(function(d, i) {
           return withSrc(deadline(d), { derived: "deadline", from: [base("/deadlines/" + i)] });
         }),
-        deadline_note: deadlines.length ? str3(get(deadlines[0], "note")) : null,
+        deadline_note: deadlines.length ? str4(get(deadlines[0], "note")) : null,
         cancellations: seq(get(raw, "cancellations")).map(map).map(function(c, i) {
           var entry = withSrc({ proven: strings(get(c, "proven")), not_proven: strings(get(c, "not_proven")), confirmed: get(c, "merchant") === "confirmed", steps: strings(get(c, "steps")) }, base("/cancellations/" + i));
           Object.defineProperty(entry, "steps_at", { value: stringsAt(get(c, "steps")) });
@@ -15974,7 +16106,7 @@ body.cv-kit { margin: 0; }
           Object.defineProperty(entry, "steps_at", { value: stringsAt(get(map(m), "steps")) });
           return entry;
         }),
-        email_scope: str3(get(raw, "email_scope")),
+        email_scope: str4(get(raw, "email_scope")),
         agent_anomalies: side("agent"),
         counterparty_anomalies: side("counterparty"),
         withheld: strings(get(raw, "withheld")),
@@ -16004,21 +16136,21 @@ body.cv-kit { margin: 0; }
         var layers = [];
         seq(get(b, "layers")).forEach(function(l) {
           if (!isMap(l)) return;
-          var text3 = str3(get(l, "text"));
+          var text3 = str4(get(l, "text"));
           if (text3 === null) return;
-          layers.push({ layer: or(str3(get(l, "layer")), ""), at: str3(get(l, "at")), text: text3, note: or(str3(get(l, "note")), null), step: str3(get(l, "step")) });
+          layers.push({ layer: or(str4(get(l, "layer")), ""), at: str4(get(l, "at")), text: text3, note: or(str4(get(l, "note")), null), step: str4(get(l, "step")) });
         });
-        blocks.push({ action: or(str3(get(b, "action")), ""), step: str3(get(b, "step")), covered: get(b, "covered") === true, layers });
+        blocks.push({ action: or(str4(get(b, "action")), ""), step: str4(get(b, "step")), covered: get(b, "covered") === true, layers });
       });
       if (!blocks.length) return null;
-      return { order: str3(get(raw, "authority_order")), blocks };
+      return { order: str4(get(raw, "authority_order")), blocks };
     }
     function refereeOf(reader, raw) {
       if (get(raw, "audience") !== "adjudicator") return null;
-      var named = str3(get(map(get(map(get(reader.v.bundle, "extensions")), EXTENSION2)), "sealed_report"));
+      var named = str4(get(map(get(map(get(reader.v.bundle, "extensions")), EXTENSION2)), "sealed_report"));
       if (named === null) return null;
       var payload = reader.standalone() ? reader.standaloneContent(named) : reader.payload(named);
-      var referee = str3(get(payload, "referee"));
+      var referee = str4(get(payload, "referee"));
       return truthy(referee) ? referee : null;
     }
     function Reader3(v) {
@@ -16044,12 +16176,12 @@ body.cv-kit { margin: 0; }
     };
     Reader3.prototype.log = function(cid) {
       var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
-      var logId = str3(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
+      var logId = str4(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
       return logId !== null && s !== null && leaf !== null ? { log_id: logId, seq: s, leaf_index: leaf } : null;
     };
     Reader3.prototype.standalone = function() {
       var extensions2 = map(get(this.v.bundle, "extensions"));
-      var named = str3(get(map(get(extensions2, EXTENSION2)), "sealed_report"));
+      var named = str4(get(map(get(extensions2, EXTENSION2)), "sealed_report"));
       return named !== null && !this.headers.has(named) && own2(extensions2, STANDALONE_EXTENSION);
     };
     Reader3.prototype.standaloneReport = function(named) {
@@ -16076,7 +16208,7 @@ body.cv-kit { margin: 0; }
     Reader3.prototype.sealedReport = function() {
       var self = this;
       var extension = map(get(map(get(this.v.bundle, "extensions")), EXTENSION2));
-      var named = str3(get(extension, "sealed_report"));
+      var named = str4(get(extension, "sealed_report"));
       if (named === null) throw new Unavailable("the x-deal-v0 extension names no sealed report");
       var standalone = this.standaloneReport(named);
       if (standalone !== null) return [named, standalone];
@@ -16107,12 +16239,12 @@ body.cv-kit { margin: 0; }
       var recordTypeAt = null;
       var body = {};
       if (payload !== null) {
-        var typed = str3(get(payload, "type"));
+        var typed = str4(get(payload, "type"));
         recordType = or(
-          str3(get(map(get(payload, EXTENSION2)), "record_type")),
-          or(str3(get(payload, "record_type")), typed !== null && own2(RECORD_TYPE_BY_TYPED, typed) ? typed : null)
+          str4(get(map(get(payload, EXTENSION2)), "record_type")),
+          or(str4(get(payload, "record_type")), typed !== null && own2(RECORD_TYPE_BY_TYPED, typed) ? typed : null)
         );
-        recordTypeAt = truthy(str3(get(map(get(payload, EXTENSION2)), "record_type"))) ? "/agent_input/" + EXTENSION2 + "/record_type" : truthy(str3(get(payload, "record_type"))) ? "/agent_input/record_type" : "/agent_input/type";
+        recordTypeAt = truthy(str4(get(map(get(payload, EXTENSION2)), "record_type"))) ? "/agent_input/" + EXTENSION2 + "/record_type" : truthy(str4(get(payload, "record_type"))) ? "/agent_input/record_type" : "/agent_input/type";
         body = map(get(payload, "body"));
       }
       var key = or(recordType, "");
@@ -16120,7 +16252,7 @@ body.cv-kit { margin: 0; }
       var section;
       if (kind !== null) section = own2(SECTION_BY_RECORD_TYPE, kind) ? SECTION_BY_RECORD_TYPE[kind] : "other";
       else {
-        var stepKind = or(str3(get(entry, "kind")), "");
+        var stepKind = or(str4(get(entry, "kind")), "");
         section = own2(SECTION_BY_STEP_KIND, stepKind) ? SECTION_BY_STEP_KIND[stepKind] : "other";
       }
       var step = {
@@ -16129,12 +16261,12 @@ body.cv-kit { margin: 0; }
         section,
         record_type: recordType,
         log: reader.log(cid),
-        key_id: str3(get(reader.headers.get(cid) || {}, "key_id")),
+        key_id: str4(get(reader.headers.get(cid) || {}, "key_id")),
         facts: facts(kind, body, payload === null ? null : function(path2) {
           return inRecord(cid, "/agent_input/body" + path2);
         }),
-        line: str3(get(entry, "line")),
-        at: str3(get(entry, "at")),
+        line: str4(get(entry, "line")),
+        at: str4(get(entry, "at")),
         n: int(get(entry, "n"))
       };
       step.sources = stepSources(step, cid, recordTypeAt, entryAt, citedAt || null);
@@ -16154,13 +16286,13 @@ body.cv-kit { margin: 0; }
     }
     function producerOf(payload) {
       var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
-      var version = str3(get(producer, "version"));
+      var version = str4(get(producer, "version"));
       if (version === null) return null;
-      return or(str3(get(producer, "name")), "an unnamed producer") + " " + version + " (" + or(str3(get(producer, "commit")), "unknown") + ")";
+      return or(str4(get(producer, "name")), "an unnamed producer") + " " + version + " (" + or(str4(get(producer, "commit")), "unknown") + ")";
     }
     function producerNameOf(payload) {
       var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
-      return str3(get(producer, "version")) === null ? null : str3(get(producer, "name"));
+      return str4(get(producer, "version")) === null ? null : str4(get(producer, "name"));
     }
     function committed(reader, stepId, commitmentOf, nonce, text3, label, at2) {
       label = label === void 0 ? null : label;
@@ -16170,7 +16302,7 @@ body.cv-kit { margin: 0; }
       else if (reader.payload(stepId) === null) out = { state: "withheld", step: stepId, text: null, label };
       else {
         var state = checkOpening(commitmentOf(reader.payload(stepId)), nonce, text3);
-        out = { state, step: stepId, text: state === "opened" ? str3(text3) : null, label };
+        out = { state, step: stepId, text: state === "opened" ? str4(text3) : null, label };
       }
       out.sources = sourcesOf(out, {
         step: at2.step || null,
@@ -16181,7 +16313,7 @@ body.cv-kit { margin: 0; }
     }
     function askedOf(reader, raw, reportId) {
       var opening = map(get(raw, "asked_opening"));
-      var stepId = str3(get(raw, "asked_step"));
+      var stepId = str4(get(raw, "asked_step"));
       return committed(reader, stepId, function(p) {
         return get(map(get(map(get(p, "body")), "intent")), "verbatim_commitment");
       }, get(opening, "nonce"), get(opening, "text"), null, {
@@ -16203,9 +16335,9 @@ body.cv-kit { margin: 0; }
           var c = claimOf2(payload2);
           return get(c, "source_kind") === "agent" ? get(c, "text_commitment") : null;
         };
-        var stepId = str3(get(r, "step"));
+        var stepId = str4(get(r, "step"));
         var payload = stepId ? reader.payload(stepId) : null;
-        var label = payload !== null ? str3(get(claimOf2(payload), "class")) : null;
+        var label = payload !== null ? str4(get(claimOf2(payload), "class")) : null;
         var claimAt = stepId === null ? null : "/agent_input/body" + (index === null ? "" : "/claims/" + index);
         var here = "/agent_input/report/representations/" + i;
         return committed(reader, stepId, commitmentOf, get(r, "nonce"), get(r, "text"), label, {
@@ -16245,7 +16377,7 @@ body.cv-kit { margin: 0; }
     }
     function copyAudience(v) {
       var raw = new Reader3(v).sealedReport()[1];
-      var audience = str3(get(raw, "audience"));
+      var audience = str4(get(raw, "audience"));
       if (audience === null) throw new Unavailable("the sealed report names no audience");
       return audience;
     }
@@ -16254,7 +16386,7 @@ body.cv-kit { margin: 0; }
       v.records.forEach(function(cid) {
         var payload = v.disclosed(cid, "agent_input");
         if (!isMap(payload)) return;
-        var deal = or(str3(get(map(get(payload, EXTENSION2)), "deal_id")), or(str3(get(payload, "deal_id")), str3(get(payload, "chain_id"))));
+        var deal = or(str4(get(map(get(payload, EXTENSION2)), "deal_id")), or(str4(get(payload, "deal_id")), str4(get(payload, "chain_id"))));
         if (deal !== null && named.indexOf(deal) < 0) named.push(deal);
       });
       return named.sort(codepointCompare);
@@ -16269,7 +16401,7 @@ body.cv-kit { margin: 0; }
       var entries = /* @__PURE__ */ new Map();
       var entryIndex = /* @__PURE__ */ new Map();
       seq(get(raw, "steps")).map(map).forEach(function(e, i) {
-        var cid = str3(get(e, "capsule_id"));
+        var cid = str4(get(e, "capsule_id"));
         if (cid !== null) {
           entries.set(cid, e);
           entryIndex.set(cid, i);
@@ -16305,7 +16437,7 @@ body.cv-kit { margin: 0; }
           section: "report",
           record_type: cid === reportId ? REPORT_TYPE : null,
           log: reader.log(cid),
-          key_id: str3(get(reader.headers.get(cid), "key_id")),
+          key_id: str4(get(reader.headers.get(cid), "key_id")),
           facts: [],
           line: null,
           at: null,
@@ -16331,7 +16463,7 @@ body.cv-kit { margin: 0; }
         return get(map(get(p, EXTENSION2)), "record_type") === "baseline" && get(map(get(p, "body")), "demo") === true;
       });
       var model = {
-        deal_id: or(str3(get(raw, "deal_id")), ""),
+        deal_id: or(str4(get(raw, "deal_id")), ""),
         demo,
         headline: headlineOf(steps, v.root, rep),
         asked: askedOf(reader, raw, reportId),
@@ -16344,7 +16476,7 @@ body.cv-kit { margin: 0; }
         witnessed: v.assurance.witnesses,
         countersignatures: v.assurance.countersignatures,
         verification: v.verification,
-        report_checked: reader.standalone() ? or(str3(v.assurance.report_checked), null) : null
+        report_checked: reader.standalone() ? or(str4(v.assurance.report_checked), null) : null
       };
       if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
       if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
@@ -16384,7 +16516,7 @@ body.cv-kit { margin: 0; }
       return !isNaN(ms) && new Date(ms).toISOString().slice(0, 19) + "Z" === t;
     }
     function rowDate(value, what) {
-      var t = str3(value);
+      var t = str4(value);
       if (t === null || t !== "not_set" && !validUtcTime(t)) {
         throw new Unavailable("the v1 report's " + what + " is neither an RFC 3339 UTC time nor not_set");
       }
@@ -16422,7 +16554,7 @@ body.cv-kit { margin: 0; }
     function dealRow(raw) {
       if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
       var r = raw;
-      var id = str3(get(r, "id"));
+      var id = str4(get(r, "id"));
       if (id === null || id === "") throw new Unavailable("a row of the v1 report has no id");
       var ruling = get(r, "ruling");
       if (ruling !== null && (!isMap(ruling) || flag(ruling, "final", "ruling final") !== true)) throw new Unavailable("the v1 report's ruling is not a final ruling or null");
@@ -16436,9 +16568,9 @@ body.cv-kit { margin: 0; }
       }
       return {
         id,
-        owed_by: or(str3(get(r, "owed_by")), ""),
+        owed_by: or(str4(get(r, "owed_by")), ""),
         // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
-        owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str3(get(get(r, "owed"), "currency")) },
+        owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str4(get(get(r, "owed"), "currency")) },
         due: rowDate(get(r, "due"), "due"),
         window_end: rowDate(get(r, "window_end"), "window_end"),
         status: closedWord(V1_STATUSES, get(r, "status"), "row status"),
@@ -16449,27 +16581,27 @@ body.cv-kit { margin: 0; }
         check: closedWord(V1_CHECKS, get(r, "check"), "row check"),
         // `late` (optional in section 9, undefined until rowstatus reports it) is not read: the page shows no late line.
         ruling: isMap(ruling) ? {
-          value: or(str3(get(ruling, "value")), ""),
+          value: or(str4(get(ruling, "value")), ""),
           against: optionalWord(V1_SIDES, get(ruling, "against"), "ruling against"),
           // The verifier's finding that the adjudicator is run by an operator that also runs a party (capsulectl, not the
           // page's check); absent unless the producer writes it (evidencebook#1186). Nothing else is read as "independent".
-          independence: str3(get(ruling, "independence")) === "shared_operator" ? "shared_operator" : null,
+          independence: str4(get(ruling, "independence")) === "shared_operator" ? "shared_operator" : null,
           // The ruling's own record (section 9), which a challenge names.
-          record: str3(get(ruling, "record"))
+          record: str4(get(ruling, "record"))
         } : null,
         relied_on: relied.map(function(e) {
           if (!isMap(e)) throw new Unavailable("a relied_on entry of the v1 report is not an object");
-          var time2 = str3(get(e, "time"));
+          var time2 = str4(get(e, "time"));
           var named = flag(e, "witnessed", "relied_on named-witness flag");
           if (named !== (time2 !== null)) throw new Unavailable("a relied_on entry's named-witness flag does not match its time");
-          return { record: or(str3(get(e, "record")), ""), side: or(str3(get(e, "side")), ""), time: time2, named_witness: named };
+          return { record: or(str4(get(e, "record")), ""), side: or(str4(get(e, "side")), ""), time: time2, named_witness: named };
         })
       };
     }
     Reader3.prototype.dealReportV1 = function() {
       var extensions2 = map(get(this.v.bundle, "extensions"));
       if (own2(extensions2, EXTENSION2)) throw new Unavailable("a deal has one version: the bundle carries x-deal-v0 beside x-deal-v1");
-      var named = str3(get(map(get(extensions2, EXTENSION_V1)), "sealed_report"));
+      var named = str4(get(map(get(extensions2, EXTENSION_V1)), "sealed_report"));
       if (named === null) throw new Unavailable("the x-deal-v1 extension names no sealed report");
       if (!own2(extensions2, STANDALONE_EXTENSION)) throw new Unavailable("the v1 report is standalone and the bundle carries none in " + STANDALONE_EXTENSION);
       var content = this.standaloneContent(named);
@@ -16512,7 +16644,7 @@ body.cv-kit { margin: 0; }
       if (own2(book, "received")) {
         if (out.records === null) throw new Unavailable("the x-deal-v1 extension's book carries received without records");
         var received = get(book, "received");
-        if (!isMap(received) || str3(get(received, "log_id")) === null || !Array.isArray(get(received, "proofs"))) throw new Unavailable("the x-deal-v1 extension's received is not {log_id, records, proofs}");
+        if (!isMap(received) || str4(get(received, "log_id")) === null || !Array.isArray(get(received, "proofs"))) throw new Unavailable("the x-deal-v1 extension's received is not {log_id, records, proofs}");
         out.received = bookPairs(get(received, "records"), "received records");
       }
       return out;
@@ -16520,7 +16652,7 @@ body.cv-kit { margin: 0; }
     var LEG_MONEY = ["amount", "received", "receive_fee"];
     function legAmount(a) {
       if (!isMap(a)) return "-";
-      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (value === null || !/^-?\d+$/.test(value) || code2 === null || code2 === "" || scale === null || scale < 0 || scale > 255) {
         return [value, code2, scale === null ? null : "scale " + scale].filter(function(x) {
           return x !== null;
@@ -16534,7 +16666,7 @@ body.cv-kit { margin: 0; }
     function readLeg(record, id, side) {
       var settlement = get(record, "settlement");
       if (!isMap(settlement)) throw new Unavailable("a leg's settlement is not an object");
-      var leg = str3(get(settlement, "leg")), status3 = str3(get(settlement, "status"));
+      var leg = str4(get(settlement, "leg")), status3 = str4(get(settlement, "status"));
       if (leg === null || status3 === null) throw new Unavailable("a leg's settlement has no leg and status");
       var ref = get(settlement, "payment_ref");
       return {
@@ -16542,7 +16674,7 @@ body.cv-kit { margin: 0; }
         // Where the leg's members are read: its record's settlement (section 2, money).
         src: inRecord(id, "/record/settlement"),
         side,
-        sealer_role: str3(get(settlement, "sealer_role")),
+        sealer_role: str4(get(settlement, "sealer_role")),
         leg,
         status: status3,
         // Each money member: its name, as an older line says it (legAmount), and as recorded.
@@ -16551,8 +16683,8 @@ body.cv-kit { margin: 0; }
         }).map(function(k) {
           return [k, legAmount(get(settlement, k)), get(settlement, k)];
         }),
-        observed_at: str3(get(settlement, "observed_at")),
-        payment_ref: isMap(ref) ? { type: or(str3(get(ref, "type")), ""), value: or(str3(get(ref, "value")), "") } : null
+        observed_at: str4(get(settlement, "observed_at")),
+        payment_ref: isMap(ref) ? { type: or(str4(get(ref, "type")), ""), value: or(str4(get(ref, "value")), "") } : null
       };
     }
     function bookLegs(relied) {
@@ -16579,7 +16711,7 @@ body.cv-kit { margin: 0; }
         row2.relied_on.forEach(function(e) {
           if (!own2(relied, e.record)) throw new Unavailable("a record a row relies on is not in the x-deal-v1 extension's book: " + e.record);
           var record = get(get(relied, e.record), "record");
-          e.record_type = str3(get(map(get(map(get(get(relied, e.record), "payload")), EXTENSION_V1)), "record_type"));
+          e.record_type = str4(get(map(get(map(get(get(relied, e.record), "payload")), EXTENSION_V1)), "record_type"));
           if (!own2(record, "settlement")) return;
           var leg = readLeg(record, e.record, e.side);
           leg.side_src = e.src ? at(e.src, "/side") : null;
@@ -16652,12 +16784,12 @@ body.cv-kit { margin: 0; }
         return keep || r === null ? r : { value: timeless(r.value), src: r.src };
       });
       var offer = holderOffer(steps, book, v.assurance.deal_offer);
-      var seller = sellerOf(steps, book, str3(get(get(book.agreement, "record"), "capsule_id")));
+      var seller = sellerOf(steps, book, str4(get(get(book.agreement, "record"), "capsule_id")));
       return {
-        deal_id: or(str3(get(content, "deal_id")), ""),
+        deal_id: or(str4(get(content, "deal_id")), ""),
         audience: cut,
-        as_of: or(str3(get(content, "as_of")), ""),
-        pack_digest: str3(get(content, "pack_digest")),
+        as_of: or(str4(get(content, "as_of")), ""),
+        pack_digest: str4(get(content, "pack_digest")),
         agreement: agreementState,
         settled: flag(content, "settled", "settled"),
         rows_state: rowsState,
@@ -16674,11 +16806,13 @@ body.cv-kit { margin: 0; }
         bundle_digest: v.assurance.bundle_digest,
         witnessed: v.assurance.witnesses,
         countersignatures: v.assurance.countersignatures,
-        counterparty_half: or(str3(v.assurance.counterparty_half), null),
+        counterparty_half: or(str4(v.assurance.counterparty_half), null),
+        // This page's own check of that half (counterpartyHalfPage), null where the page did not run it.
+        counterparty_half_page: v.assurance.counterparty_half_page === "pass" || v.assurance.counterparty_half_page === "fail" ? v.assurance.counterparty_half_page : null,
         // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
         book_witnessed: keep ? v.assurance.book_witnessed || null : null,
         verification: v.verification,
-        report_checked: or(str3(v.assurance.report_checked), null),
+        report_checked: or(str4(v.assurance.report_checked), null),
         // The top surface (#382): every record the copy carries, the holder's role as its own
         // agreement states it, capsulectl's answer per check and the command it gave, and the
         // copy itself for "Download proof file" (null when it cannot be written back exactly).
@@ -16686,7 +16820,7 @@ body.cv-kit { margin: 0; }
         // Every record the copy carries, once each, raw (section 2, records[]): the same collection the steps read.
         records,
         role: roleOf(steps),
-        parties: partiesOf(steps, str3(get(get(book.agreement, "record"), "capsule_id"))),
+        parties: partiesOf(steps, str4(get(get(book.agreement, "record"), "capsule_id"))),
         // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
         // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
         offer_carried: book.offer !== null,
@@ -16694,15 +16828,15 @@ body.cv-kit { margin: 0; }
         // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
         seller,
         checks: or(v.assurance.checks, null),
-        verify_command: or(str3(v.assurance.verify_command), null),
-        verdict: or(str3(v.assurance.verdict), null),
+        verify_command: or(str4(v.assurance.verify_command), null),
+        verdict: or(str4(v.assurance.verdict), null),
         countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
         countersigned_copy: v.assurance.countersigned_copy || null,
         // What the holder's own offer says (section 2: item, quantity, price), each with its source.
         item: offer === null ? null : offer.item,
         quantity: offer === null ? null : offer.quantity,
         price: offer === null ? null : offer.price,
-        log_id: str3(get(map(get(content, "deal_checkpoint")), "log_id")),
+        log_id: str4(get(map(get(content, "deal_checkpoint")), "log_id")),
         checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
         proof_file: proofFile(v.bundle),
         // Where each plain member above that the drawer shows as a value was read (section 2: every value has its
@@ -16750,20 +16884,20 @@ body.cv-kit { margin: 0; }
       return copy;
     }
     function holderOffer(steps, book, given) {
-      var agree2 = steps.find(function(s) {
+      var agree3 = steps.find(function(s) {
         return vof(s.kind) === "agree" && s.offer_ref !== null;
       });
-      var cited = agree2 ? agree2.offer_ref : null;
+      var cited = agree3 ? agree3.offer_ref : null;
       function terms(payload) {
         if (!isMap(payload) || cited === null || recordDigest(payload) !== cited) return null;
-        if (str3(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
+        if (str4(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
         return map(get(map(get(payload, "body")), "terms"));
       }
       var t = null, src = null;
       if (book.offer !== null) {
         var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
-        var id = str3(get(record, "capsule_id"));
-        var attested = str3(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+        var id = str4(get(record, "capsule_id"));
+        var attested = str4(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
         var sent = Object.keys(book.offer).length === 2 && own2(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
         t = sent ? terms(input) : null;
         if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
@@ -16777,8 +16911,8 @@ body.cv-kit { margin: 0; }
         };
       }
       if (t === null) return null;
-      var item2 = str3(get(t, "item"));
-      var minor = int(get(t, "price_minor")), currency = str3(get(t, "currency"));
+      var item2 = str4(get(t, "item"));
+      var minor = int(get(t, "price_minor")), currency = str4(get(t, "currency"));
       return {
         item: sourced(item2 !== null && item2.trim() !== "" ? item2.trim() : null, src("/item")),
         quantity: sourced(int(get(t, "quantity")), src("/quantity")),
@@ -16787,17 +16921,17 @@ body.cv-kit { margin: 0; }
     }
     function sellerOf(steps, book, agreementId) {
       if (book.opening === null) return null;
-      var agree2 = steps.find(function(s) {
+      var agree3 = steps.find(function(s) {
         return s.record === agreementId && vof(s.kind) === "agree" && s.intent_ref !== null;
       });
       var intent = get(book.opening, "intent");
-      if (!agree2 || !isMap(intent) || recordDigest(intent) !== agree2.intent_ref) return null;
+      if (!agree3 || !isMap(intent) || recordDigest(intent) !== agree3.intent_ref) return null;
       var sealed = map(get(map(get(intent, "body")), "seller"));
       var given = map(get(book.opening, "seller"));
       function opened(member) {
-        var o = map(get(given, member)), text3 = str3(get(o, "text"));
+        var o = map(get(given, member)), text3 = str4(get(o, "text"));
         if (!own2(sealed, member + "_commitment")) return null;
-        if (checkOpening(str3(get(sealed, member + "_commitment")), get(o, "nonce"), text3) !== "opened") return null;
+        if (checkOpening(str4(get(sealed, member + "_commitment")), get(o, "nonce"), text3) !== "opened") return null;
         return text3 !== null && text3.trim() !== "" ? text3.trim() : null;
       }
       var name = opened("name");
@@ -16809,23 +16943,23 @@ body.cv-kit { margin: 0; }
       };
     }
     function roleOf(steps) {
-      var agree2 = steps.find(function(s) {
+      var agree3 = steps.find(function(s) {
         return vof(s.kind) === "agree";
       });
-      var role = agree2 ? vof(agree2.role) : null;
+      var role = agree3 ? vof(agree3.role) : null;
       return role === "buyer" || role === "seller" ? role : null;
     }
     function partiesOf(steps, agreementId) {
-      var agree2 = steps.find(function(s) {
+      var agree3 = steps.find(function(s) {
         return s.record === agreementId && vof(s.kind) === "agree";
       });
-      if (!agree2 || agree2.keys === null || agree2.role === null) return null;
-      var role = vof(agree2.role);
+      if (!agree3 || agree3.keys === null || agree3.role === null) return null;
+      var role = vof(agree3.role);
       if (role !== "buyer" && role !== "seller") return null;
-      if (vof(agree2.keys.holder) === null || vof(agree2.keys.other) === null) return null;
+      if (vof(agree3.keys.holder) === null || vof(agree3.keys.other) === null) return null;
       var list2 = [
-        { holder: true, role: agree2.role, key: agree2.keys.holder },
-        { holder: false, role: sourced(role === "buyer" ? "seller" : "buyer", agree2.role.src), key: agree2.keys.other }
+        { holder: true, role: agree3.role, key: agree3.keys.holder },
+        { holder: false, role: sourced(role === "buyer" ? "seller" : "buyer", agree3.role.src), key: agree3.keys.other }
       ];
       return list2.sort(function(a, b) {
         return a.role.value === "buyer" ? -1 : b.role.value === "buyer" ? 1 : 0;
@@ -16864,12 +16998,12 @@ body.cv-kit { margin: 0; }
       }
     }
     function attestedHeader(record, header) {
-      var attested = str3(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+      var attested = str4(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
       return isMap(header) && attested !== null && recordDigest(header) === attested ? header : null;
     }
-    function committedPayload(header, payloads) {
-      var commitment = str3(seq(get(header, "payload_commitments"))[0]);
-      if (commitment === null || !HEX648.test(commitment)) return null;
+    function committedPayload2(header, payloads) {
+      var commitment = str4(seq(get(header, "payload_commitments"))[0]);
+      if (commitment === null || !HEX649.test(commitment)) return null;
       var bytes = base64Bytes(get(payloads, commitment));
       if (bytes === null || sha256Hex3(bytes) !== commitment) return null;
       var text3 = utf8Text(bytes);
@@ -16893,10 +17027,10 @@ body.cv-kit { margin: 0; }
     function citations2(record, header, payload) {
       var out = [];
       seq(get(header, "links")).forEach(function(l) {
-        if (get(l, "type") === "cites" && str3(get(l, "target")) !== null) out.push(l.target);
+        if (get(l, "type") === "cites" && str4(get(l, "target")) !== null) out.push(l.target);
       });
       seq(get(record, "references")).forEach(function(r) {
-        if (str3(get(r, "digest")) !== null) out.push(r.digest);
+        if (str4(get(r, "digest")) !== null) out.push(r.digest);
       });
       (function walk(node2) {
         if (Array.isArray(node2)) {
@@ -16904,15 +17038,15 @@ body.cv-kit { margin: 0; }
           return;
         }
         if (!isMap(node2)) return;
-        if (get(node2, "type") === "deal-record" && str3(get(node2, "digest")) !== null) out.push(node2.digest);
+        if (get(node2, "type") === "deal-record" && str4(get(node2, "digest")) !== null) out.push(node2.digest);
         Object.keys(node2).forEach(function(k) {
           walk(node2[k]);
         });
       })(payload);
       var body = map(get(map(payload), "body"));
-      var seen = str3(get(map(get(map(payload), EXTENSION_V1)), "seen"));
+      var seen = str4(get(map(get(map(payload), EXTENSION_V1)), "seen"));
       if (seen !== null) out.push(seen);
-      if (str3(get(map(get(map(payload), EXTENSION_V1)), "record_type")) === "ruling") {
+      if (str4(get(map(get(map(payload), EXTENSION_V1)), "record_type")) === "ruling") {
         var ids = function(node2) {
           if (typeof node2 === "string") out.push(node2);
           else if (isMap(node2)) Object.keys(node2).forEach(function(k) {
@@ -16978,11 +17112,11 @@ body.cv-kit { margin: 0; }
       return out;
     }
     function bookOf(record, agreementRecord, agreementBody) {
-      var key = str3(get(record, "key_id"));
+      var key = str4(get(record, "key_id"));
       if (key === null) return null;
-      if (key === str3(get(agreementRecord, "key_id"))) return "holder";
-      if (key === str3(get(agreementBody, "counterparty_key"))) return "other";
-      if (key === str3(get(map(get(agreementBody, "adjudicator")), "key_id"))) return "adjudicator";
+      if (key === str4(get(agreementRecord, "key_id"))) return "holder";
+      if (key === str4(get(agreementBody, "counterparty_key"))) return "other";
+      if (key === str4(get(map(get(agreementBody, "adjudicator")), "key_id"))) return "adjudicator";
       return null;
     }
     function dealSteps(v, book, keep) {
@@ -16992,7 +17126,7 @@ body.cv-kit { margin: 0; }
       var pairs = {}, ids = [];
       function add3(pair2, where) {
         var record = get(pair2, "record");
-        var id = str3(get(record, "capsule_id"));
+        var id = str4(get(record, "capsule_id"));
         if (id === null) return;
         if (own2(pairs, id)) {
           if (recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("the x-deal-v1 extension carries two different records under one Capsule id: " + id);
@@ -17014,7 +17148,7 @@ body.cv-kit { margin: 0; }
       var bundled = {};
       seq(get(bundle, "records")).forEach(function(record, i) {
         if (!isMap(record)) return;
-        var id = or(str3(get(record, "capsule_id")), "");
+        var id = or(str4(get(record, "capsule_id")), "");
         if (own2(bundled, id)) return;
         if (own2(pairs, id) && recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("a book pair's record is not the bundle's record of the same Capsule id: " + id);
         bundled[id] = { record, where: "/records/" + i };
@@ -17023,15 +17157,15 @@ body.cv-kit { margin: 0; }
       Object.keys(pairs).forEach(function(id) {
         if (!own2(bundled, id)) ids.push(id);
       });
-      var agreementId = str3(get(get(book.agreement, "record"), "capsule_id"));
+      var agreementId = str4(get(get(book.agreement, "record"), "capsule_id"));
       var raw = ids.map(function(id) {
         var pair2 = own2(pairs, id) ? pairs[id].pair : null;
         var record = own2(bundled, id) ? bundled[id].record : get(pair2, "record");
         var header = attestedHeader(record, pair2 ? get(pair2, "header") : get(map(get(disclosures2, id)), "agent_input"));
         var payload = null;
-        var commitment = header !== null ? str3(seq(get(header, "payload_commitments"))[0]) : null;
+        var commitment = header !== null ? str4(seq(get(header, "payload_commitments"))[0]) : null;
         if (header !== null) {
-          payload = pair2 && isMap(get(pair2, "payload")) && recordDigest(get(pair2, "payload")) === commitment ? get(pair2, "payload") : committedPayload(header, payloads);
+          payload = pair2 && isMap(get(pair2, "payload")) && recordDigest(get(pair2, "payload")) === commitment ? get(pair2, "payload") : committedPayload2(header, payloads);
         }
         return { id, record, header, payload, commitment, where: own2(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own2(bundled, id) };
       });
@@ -17044,13 +17178,13 @@ body.cv-kit { margin: 0; }
         var shown2 = payload !== null;
         var block = map(get(map(payload), EXTENSION_V1));
         var body = map(get(map(payload), "body"));
-        var kind = shown2 ? str3(get(block, "record_type")) : null;
+        var kind = shown2 ? str4(get(block, "record_type")) : null;
         var coords = map(get(map(get(v.memberships, id)), "log_coordinates"));
         var settlement = get(record, "settlement");
-        var at2 = shown2 ? str3(get(block, "at")) : null;
+        var at2 = shown2 ? str4(get(block, "at")) : null;
         var leg = isMap(settlement) ? readLeg(record, id, null) : null;
         if (leg !== null && !keep) leg.observed_at = null;
-        var rail = shown2 && leg !== null ? str3(get(body, "rail")) : null;
+        var rail = shown2 && leg !== null ? str4(get(body, "rail")) : null;
         var names2 = map(get(body, "names"));
         var named = ["ruling", "cancellation"].find(function(k) {
           return isMap(get(names2, k));
@@ -17061,13 +17195,13 @@ body.cv-kit { margin: 0; }
           src: { bundle: r.where },
           book: sourced(bookOf(record, agreement ? agreement.record : null, agreementBody), inRecord(id, "/record/key_id")),
           // The step's own sealed time (its block's `at`), else the record's timestamp to the second; the keep copy's only.
-          time: keep ? sourced(stepTime(at2, str3(get(record, "timestamp"))), inRecord(id, at2 !== null && validUtcTime(at2) ? "/payload/" + EXTENSION_V1 + "/at" : "/record/timestamp")) : null,
+          time: keep ? sourced(stepTime(at2, str4(get(record, "timestamp"))), inRecord(id, at2 !== null && validUtcTime(at2) ? "/payload/" + EXTENSION_V1 + "/at" : "/record/timestamp")) : null,
           seq: shown2 && int(get(block, "seq")) !== null ? sourced(int(get(block, "seq")), inRecord(id, "/payload/" + EXTENSION_V1 + "/seq")) : header !== null ? sourced(int(get(header, "seq")), inRecord(id, "/header/seq")) : null,
           // The record's leaf, from the inclusion proof the page checked (its per-record membership).
           leaf: sourced(int(get(coords, "leaf_index")), { checked: "memberships", path: "/" + id + "/log_coordinates/leaf_index" }),
           kind: sourced(kind, inRecord(id, "/payload/" + EXTENSION_V1 + "/record_type")),
           shown: shown2,
-          role: shown2 ? sourced(str3(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
+          role: shown2 ? sourced(str4(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
           leg: sourced(leg, inRecord(id, "/record/settlement")),
           rail,
           // The settlement's money members as recorded, each shown once in its recorded asset.
@@ -17079,58 +17213,58 @@ body.cv-kit { margin: 0; }
           // A dispute's `statements` are not term statements but references to the statement records it cites
           // (evidencebook xdealv1 DisputeBody, []Ref), read as `cites_statements` below (#491).
           statements: shown2 && kind !== "dispute" ? sourced(seq(get(body, "statements")).map(function(st, i) {
-            return isMap(st) ? { row: or(str3(get(st, "row")), ""), value: optionalWordOrNull(V1_VALUES, get(st, "value")), i } : null;
+            return isMap(st) ? { row: or(str4(get(st, "row")), ""), value: optionalWordOrNull(V1_VALUES, get(st, "value")), i } : null;
           }).filter(function(st) {
             return st !== null;
           }), inRecord(id, "/payload/body/statements")) : null,
           // The statement records a dispute cites, each by its payload digest; `record` is filled below when the copy
           // carries it, as a statement's `names` is.
           cites_statements: shown2 && kind === "dispute" ? sourced(seq(get(body, "statements")).map(function(ref, i) {
-            return isMap(ref) ? { digest: str3(get(ref, "digest")), record: null, i } : null;
+            return isMap(ref) ? { digest: str4(get(ref, "digest")), record: null, i } : null;
           }).filter(function(ref) {
             return ref !== null;
           }), inRecord(id, "/payload/body/statements")) : null,
           // The arrived record a statement names (evidencebook xdealv1 StatementNames): a ruling or a cancellation,
           // by its payload digest; `record` is filled below when the copy carries it.
-          names: named !== void 0 ? sourced({ kind: named, digest: str3(get(get(names2, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
+          names: named !== void 0 ? sourced({ kind: named, digest: str4(get(get(names2, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
           dispute: kind === "dispute" ? sourced({
-            kind: str3(get(body, "kind")),
-            row: str3(get(body, "row")),
-            forum: str3(get(body, "forum")),
-            adjudicator: str3(get(body, "adjudicator"))
+            kind: str4(get(body, "kind")),
+            row: str4(get(body, "row")),
+            forum: str4(get(body, "forum")),
+            adjudicator: str4(get(body, "adjudicator"))
           }, inRecord(id, "/payload/body")) : null,
           ruling: kind === "ruling" ? sourced({
-            row: str3(get(body, "row")),
+            row: str4(get(body, "row")),
             against: optionalWordOrNull(V1_SIDES, get(body, "against")),
             value: optionalWordOrNull(V1_VALUES, get(body, "value")),
             remedy: isMap(get(body, "remedy")) ? {
-              kind: str3(get(get(body, "remedy"), "kind")),
+              kind: str4(get(get(body, "remedy"), "kind")),
               amount_minor: int(get(get(body, "remedy"), "amount_minor")),
-              currency: str3(get(get(body, "remedy"), "currency")),
-              due: str3(get(get(body, "remedy"), "due"))
+              currency: str4(get(get(body, "remedy"), "currency")),
+              due: str4(get(get(body, "remedy"), "due"))
             } : null,
             final: get(body, "final") === true,
-            forum: str3(get(body, "forum"))
+            forum: str4(get(body, "forum"))
           }, inRecord(id, "/payload/body")) : null,
-          act: shown2 ? sourced(str3(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
+          act: shown2 ? sourced(str4(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
           // What the record observed, as its own field says it ("partial:badges_150_of_200"): read only to say "150 of 200" (#682).
-          observed: shown2 ? sourced(str3(get(body, "observed")), inRecord(id, "/payload/body/observed")) : null,
+          observed: shown2 ? sourced(str4(get(body, "observed")), inRecord(id, "/payload/body/observed")) : null,
           // The offer the sealed agreement cites (#461): its digest, read only from the agreement's sealed payload.
-          offer_ref: kind === "agree" ? str3(get(map(get(body, "offer")), "digest")) : null,
+          offer_ref: kind === "agree" ? str4(get(map(get(body, "offer")), "digest")) : null,
           // The opening intent the sealed agreement cites (sellerOf), by digest.
-          intent_ref: kind === "agree" ? str3(get(map(get(body, "intent")), "digest")) : null,
+          intent_ref: kind === "agree" ? str4(get(map(get(body, "intent")), "digest")) : null,
           // The two parties' keys, as the sealed agreement states them: its own signing key (the holder's) and its
           // counterparty_key (the other side's). Read only from the agreement itself (partiesOf).
           keys: kind === "agree" && id === agreementId ? {
-            holder: sourced(str3(get(record, "key_id")), inRecord(id, "/record/key_id")),
-            other: sourced(str3(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key"))
+            holder: sourced(str4(get(record, "key_id")), inRecord(id, "/record/key_id")),
+            other: sourced(str4(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key"))
           } : null,
           // A refund or a remedy's payment (evidencebook payment.go: `reverses`, `remedy_for`), never the deal's own payment.
           refund: shown2 && (own2(body, "reverses") || own2(body, "remedy_for")),
           raw: sourced(record, { bundle: r.where + (r.bundled ? "" : "/record") }),
           payload_digest: shown2 ? recordDigest(payload) : r.commitment,
           cites: citations2(record, header, payload),
-          book_id: header !== null ? str3(get(header, "book_id")) : null
+          book_id: header !== null ? str4(get(header, "book_id")) : null
         };
       });
       var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
@@ -17191,12 +17325,12 @@ body.cv-kit { margin: 0; }
       var given = reportedEntry(verification, "countersigned");
       if (!Array.isArray(given)) return null;
       return given.filter(isMap).map(function(c) {
-        return { kind: or(str3(get(c, "kind")), "unknown"), name: str3(get(c, "name")), at: str3(get(c, "at")) };
+        return { kind: or(str4(get(c, "kind")), "unknown"), name: str4(get(c, "name")), at: str4(get(c, "at")) };
       });
     }
     function reportedCountersignedCopy(verification) {
       var c = map(reportedEntry(verification, "countersigned_copy"));
-      var name = str3(get(c, "name")), at2 = str3(get(c, "at")), k = get(c, "k"), n = get(c, "n");
+      var name = str4(get(c, "name")), at2 = str4(get(c, "at")), k = get(c, "k"), n = get(c, "n");
       if (name === null || at2 === null || !Number.isInteger(k) || !Number.isInteger(n) || k < 1 || k > n) return null;
       return { name, at: at2, k, n, independent: get(c, "independent") === true };
     }
@@ -17208,21 +17342,21 @@ body.cv-kit { margin: 0; }
       return typeof command === "string" && command !== "" ? command : null;
     }
     function sellerAmount(body, minorKey, at2) {
-      var minor = get(body, minorKey || "amount_minor"), currency = str3(get(body, "currency"));
+      var minor = get(body, minorKey || "amount_minor"), currency = str4(get(body, "currency"));
       if (typeof minor === "number" && Number.isInteger(minor) && currency) {
         return withSrc(fact("amount", formatAmount(minor, currency), "amount"), at2 ? amountSrc(at2("/" + (minorKey || "amount_minor")), at2("/currency")) : null);
       }
       return null;
     }
     function recordTypeOf(payload) {
-      return or(str3(get(payload, "type")), str3(get(map(get(payload, EXTENSION2)), "record_type")));
+      return or(str4(get(payload, "type")), str4(get(map(get(payload, EXTENSION2)), "record_type")));
     }
     function refDigests(payload, rel) {
       var refs = or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"));
       var out = [];
       seq(refs).forEach(function(ref) {
         ref = map(ref);
-        var digest2 = str3(get(ref, "digest"));
+        var digest2 = str4(get(ref, "digest"));
         if (get(ref, "rel") === rel && digest2 !== null) out.push(digest2);
       });
       return out;
@@ -17233,7 +17367,7 @@ body.cv-kit { margin: 0; }
       var out = [];
       seq(or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"))).forEach(function(ref, i) {
         ref = map(ref);
-        if (get(ref, "rel") === rel && str3(get(ref, "digest")) !== null) out.push(base + i + "/digest");
+        if (get(ref, "rel") === rel && str4(get(ref, "digest")) !== null) out.push(base + i + "/digest");
       });
       return out;
     }
@@ -17243,7 +17377,7 @@ body.cv-kit { margin: 0; }
       sortedKeys(body).forEach(function(key) {
         var value = body[key];
         if (key.slice(-"_commitment".length) === "_commitment") {
-          if (str3(value) !== null) out.push(prefix + "/" + pointerKey(key));
+          if (str4(value) !== null) out.push(prefix + "/" + pointerKey(key));
           return;
         }
         out = out.concat(commitmentPointers(map(value), prefix + "/" + pointerKey(key)));
@@ -17256,7 +17390,7 @@ body.cv-kit { margin: 0; }
       sortedKeys(body).forEach(function(key) {
         var value = body[key];
         if (key.slice(-"_commitment".length) === "_commitment") {
-          var c = str3(value);
+          var c = str4(value);
           if (c !== null) out.push([step, prefix + key, c]);
           return;
         }
@@ -17277,7 +17411,7 @@ body.cv-kit { margin: 0; }
       });
       var kindOf = /* @__PURE__ */ new Map();
       iter(get(raw, "steps")).map(map).forEach(function(entry) {
-        var cid = str3(get(entry, "capsule_id")), kind = str3(get(entry, "kind"));
+        var cid = str4(get(entry, "capsule_id")), kind = str4(get(entry, "kind"));
         if (cid !== null && kind !== null) kindOf.set(cid, kind);
       });
       var bodies = function(recordType) {
@@ -17308,11 +17442,11 @@ body.cv-kit { margin: 0; }
       bodies("action-approval/v0").forEach(function(pair2) {
         var cid = pair2[0], body = pair2[1];
         if (get(body, "kind") !== ACCEPTANCE_KIND) return;
-        var named = str3(get(map(get(body, "proposed_action_ref")), "digest"));
+        var named = str4(get(map(get(body, "proposed_action_ref")), "digest"));
         var acceptance = {
           step: cid,
-          channel: str3(get(body, "channel")),
-          observed_at: str3(get(body, "observed_at")),
+          channel: str4(get(body, "channel")),
+          observed_at: str4(get(body, "observed_at")),
           offer_digest: named,
           offer: named && byDigest.has(named) ? byDigest.get(named) : null
         };
@@ -17381,7 +17515,7 @@ body.cv-kit { margin: 0; }
         return offer;
       });
       var evidence = bodies("evidence").map(function(pair2) {
-        var e = { step: pair2[0], disclosure: "disclosed", source: str3(get(pair2[1], "source")), verified: get(pair2[1], "verified") === true };
+        var e = { step: pair2[0], disclosure: "disclosed", source: str4(get(pair2[1], "source")), verified: get(pair2[1], "verified") === true };
         e.sources = sourcesOf(e, { step: inRecord(pair2[0], "/record/capsule_id"), source: bodyAt(pair2[0], "/source"), verified: bodyAt(pair2[0], "/verified") });
         return e;
       }).concat(withheld("evidence").map(function(cid) {
@@ -17413,7 +17547,7 @@ body.cv-kit { margin: 0; }
       }
       if (handover.step !== null) handover.sources = { step: inRecord(handover.step, "/record/capsule_id") };
       var closes = bodies("close");
-      var outcome = closes.length ? str3(get(closes[closes.length - 1][1], "outcome")) : null;
+      var outcome = closes.length ? str4(get(closes[closes.length - 1][1], "outcome")) : null;
       var outcomeAt = closes.length ? bodyAt(closes[closes.length - 1][0], "/outcome") : null;
       var baselines = bodies("baseline");
       var opening = baselines.length ? baselines[0][1] : {};
@@ -17422,8 +17556,8 @@ body.cv-kit { margin: 0; }
       var intent = map(get(opening, "intent"));
       var oterms = map(get(opening, "terms"));
       var openingId = baselines.length ? baselines[0][0] : null;
-      var it = truthy(str3(get(oterms, "item"))) ? withSrc(fact("item", oterms.item), bodyAt(openingId, "/terms/item")) : "not_present";
-      if (typeof it === "string" && truthy(str3(get(map(get(intent, "asked")), "item")))) it = withSrc(fact("item", pyStr(map(get(intent, "asked")).item)), bodyAt(openingId, "/intent/asked/item"));
+      var it = truthy(str4(get(oterms, "item"))) ? withSrc(fact("item", oterms.item), bodyAt(openingId, "/terms/item")) : "not_present";
+      if (typeof it === "string" && truthy(str4(get(map(get(intent, "asked")), "item")))) it = withSrc(fact("item", pyStr(map(get(intent, "asked")).item)), bodyAt(openingId, "/intent/asked/item"));
       var commits = offers.filter(function(o) {
         return o.action === "commit";
       });
@@ -17439,7 +17573,7 @@ body.cv-kit { margin: 0; }
       else if (receipt.steps.some(function(s) {
         return kindOf.get(s.capsule_id) === "act" && s.disclosure === "withheld";
       })) amount = "withheld";
-      var boundsSealed = truthy(or(str3(get(authorityBody, "bounds_commitment")), str3(get(intent, "bounds_commitment"))));
+      var boundsSealed = truthy(or(str4(get(authorityBody, "bounds_commitment")), str4(get(intent, "bounds_commitment"))));
       var floor;
       if (truthy(get(raw, "bounds_openings"))) floor = "committed";
       else if (boundsSealed || withheld("task_authority").length || withheld("open").length) floor = "withheld";
@@ -17450,7 +17584,7 @@ body.cv-kit { margin: 0; }
       var addressSteps = [];
       iter(get(raw, "told")).map(map).forEach(function(t) {
         if (!iter(get(t, "fields")).some(isAddress)) return;
-        iter(get(t, "steps")).map(str3).forEach(function(cid) {
+        iter(get(t, "steps")).map(str4).forEach(function(cid) {
           if (cid !== null && kindOf.get(cid) === "disclosure") addressSteps.push(cid);
         });
       });
@@ -17466,7 +17600,7 @@ body.cv-kit { margin: 0; }
       var authorityId = authorities.length ? authorities[0][0] : null;
       var authority = [
         truthy(get(authorityBody, "allowed_actions")) ? withSrc(fact("allowed_actions", iter(authorityBody.allowed_actions).map(pyStr).join(", ")), { derived: "join", from: [bodyAt(authorityId, "/allowed_actions")] }) : null,
-        truthy(str3(get(authorityBody, "outcome_id"))) ? withSrc(fact("outcome_id", authorityBody.outcome_id), bodyAt(authorityId, "/outcome_id")) : null
+        truthy(str4(get(authorityBody, "outcome_id"))) ? withSrc(fact("outcome_id", authorityBody.outcome_id), bodyAt(authorityId, "/outcome_id")) : null
       ].filter(function(f) {
         return f !== null;
       });
@@ -17681,14 +17815,14 @@ body.cv-kit { margin: 0; }
       }) || {};
       if (member.outcome === "refusal") {
         var body = map(get(raw, "refusal"));
-        var issued = str3(get(body, "issued_at")), reason = str3(get(body, "reason"));
+        var issued = str4(get(body, "issued_at")), reason = str4(get(body, "reason"));
         if (issued === null || reason !== "policy_declined" || member.refusal_signature !== "verified") {
           throw new Unavailable("the refusal member " + pyRepr(member.id) + " is not a verified policy_declined refusal");
         }
         return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [issued, issued], kind: "refusal", reason }, composition, member, observer, block, "/refusal/issued_at", "/refusal/issued_at", "/refusal/reason");
       }
       var win = map(get(map(get(raw, "absence")), "window"));
-      var start = str3(get(win, "from")), end = str3(get(win, "to"));
+      var start = str4(get(win, "from")), end = str4(get(win, "to"));
       if (start === null || end === null) throw new Unavailable("the absence member " + pyRepr(member.id) + " carries no window");
       return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [start, end], kind: "absence", reason: null }, composition, member, observer, block, "/absence/window/from", "/absence/window/to", null);
     }
@@ -18071,7 +18205,7 @@ body.cv-kit { margin: 0; }
       },
       // An offer's price, from its terms ({price_minor, currency}), in the offer's own currency, never converted.
       price: function(v) {
-        var minor = int(get(v, "price_minor")), currency = str3(get(v, "currency"));
+        var minor = int(get(v, "price_minor")), currency = str4(get(v, "currency"));
         return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
       },
       // A fixed word of the kit, by its name.
@@ -18127,15 +18261,15 @@ body.cv-kit { margin: 0; }
     var MK2 = { word: "\uFDD0", sep: "\uFDD1", wordEnd: "\uFDD2", ph: "\uFDD3", phEnd: "\uFDD4", val: "\uFDD5", valEnd: "\uFDD6", ptr: "\uFDD7", list: "\uFDD8", listEnd: "\uFDD9", when: "\uFDDA" };
     var MARK_CHARS2 = /[\uFDD0-\uFDDB]/;
     function stripMarks2(text3) {
-      var str4 = String(text3), out = "", i = 0;
+      var str5 = String(text3), out = "", i = 0;
       function skipTo(ch, times) {
         for (var n = 0; n < times; n++) {
-          var at2 = str4.indexOf(ch, i);
-          i = at2 < 0 ? str4.length : at2 + 1;
+          var at2 = str5.indexOf(ch, i);
+          i = at2 < 0 ? str5.length : at2 + 1;
         }
       }
-      while (i < str4.length) {
-        var c = str4.charAt(i++);
+      while (i < str5.length) {
+        var c = str5.charAt(i++);
         if (c === MK2.word || c === MK2.ph || c === MK2.list) skipTo(MK2.sep, 1);
         else if (c === MK2.val) skipTo(MK2.sep, 3);
         else if (c === MK2.sep || c === MK2.wordEnd || c === MK2.phEnd || c === MK2.valEnd || c === MK2.listEnd || c === MK2.ptr || c === MK2.when) continue;
@@ -18248,12 +18382,12 @@ body.cv-kit { margin: 0; }
       if (!marking || at2 === "") return shown2;
       return MK2.val + (src ? sourceRef(src) : "") + MK2.sep + "second" + MK2.sep + (shown2 !== at2 ? at2 : "") + MK2.sep + stripMarks2(shown2) + MK2.valEnd;
     }
-    function parseMarks(doc, str4) {
+    function parseMarks(doc, str5) {
       var pos = 0;
       function readTo(ch) {
-        var at2 = str4.indexOf(ch, pos);
-        var out = at2 < 0 ? str4.slice(pos) : str4.slice(pos, at2);
-        pos = at2 < 0 ? str4.length : at2 + 1;
+        var at2 = str5.indexOf(ch, pos);
+        var out = at2 < 0 ? str5.slice(pos) : str5.slice(pos, at2);
+        pos = at2 < 0 ? str5.length : at2 + 1;
         return out;
       }
       function seq2(end) {
@@ -18264,8 +18398,8 @@ body.cv-kit { margin: 0; }
             text3 = "";
           }
         }
-        while (pos < str4.length) {
-          var ch = str4.charAt(pos);
+        while (pos < str5.length) {
+          var ch = str5.charAt(pos);
           if (ch === end) break;
           if (ch === MK2.word) {
             pos++;
@@ -18342,8 +18476,8 @@ body.cv-kit { margin: 0; }
       });
       return frag;
     }
-    function plainMarked(doc, str4) {
-      return parseMarks(doc, str4).textContent;
+    function plainMarked(doc, str5) {
+      return parseMarks(doc, str5).textContent;
     }
     function expandMarks(doc, node2) {
       if (node2.nodeType === 1) {
@@ -18611,7 +18745,8 @@ body.cv-kit { margin: 0; }
       if (model.report.scope) parts2.push(this.p(tagging !== null ? this.val(model.report.scope, inRecord(model.report.capsule_id, "/agent_input/report/scope")) : VS(model.report.scope, model.report.sources && model.report.sources.scope), { "data-sealed-text": "scope" }));
       if (model.counterparty_named) parts2 = parts2.concat(this.counterpartyNamed(model.counterparty_named));
       if (!this.core) parts2.push(this.p(this.witness(model), { "data-rung": "witness" }));
-      if (model.counterparty_half === "verified") parts2.push(this.p(w("counterparty_half.verified"), { "data-rung": "counterparty-half" }));
+      if (model.counterparty_half_page === "fail") parts2.push(this.p(w("counterparty_half.failed.here"), { class: "cv-tone--caution", "data-rung": "counterparty-half" }));
+      else if (model.counterparty_half === "verified") parts2.push(this.p(w(model.counterparty_half_page === "pass" ? "counterparty_half.verified.here" : "counterparty_half.verified"), { "data-rung": "counterparty-half" }));
       if (model.countersign_reported) parts2 = parts2.concat(this.countersignReported(model.countersign_reported));
       else parts2.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
       if (model.after_yes) parts2.push(this.p(this.afterYes(model, model.after_yes), { "data-rung": "after-yes", "data-after-yes": model.after_yes.state }));
@@ -19617,7 +19752,7 @@ body.cv-kit { margin: 0; }
         if (money === null || !isMap(money)) return;
         var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
         if (!own2(payments, key)) payments[key] = { readings: [] };
-        payments[key].readings.push({ value: String(get(money, "value")), unit: str3(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
+        payments[key].readings.push({ value: String(get(money, "value")), unit: str4(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
       });
       var minorScale = function(currency) {
         return currency === "BTC" ? 11 : own2(EXPONENT, currency) ? EXPONENT[currency] : currency === null ? null : 2;
@@ -19764,7 +19899,7 @@ body.cv-kit { margin: 0; }
       return model.role === null ? w(key + ".report", values) : this.say(model, key, values);
     };
     function moneyOf(a) {
-      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (code2 === "BTC" && value !== null && /^\d+$/.test(value) && (scale === 11 || scale === 8) && Number.isSafeInteger(Number(value))) {
         var n = Number(value);
         return groupThousands(n) + (scale === 11 ? " msat" : n === 1 ? " sat" : " sats");
@@ -19772,7 +19907,7 @@ body.cv-kit { margin: 0; }
       return legAmount(a);
     }
     function otherUnitOf(a) {
-      var value = str3(get(a, "value")), code2 = str3(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (code2 !== "BTC" || value === null || !/^\d+$/.test(value) || scale !== 11 && scale !== 8 || !Number.isSafeInteger(Number(value))) return "";
       var n = Number(value);
       if (scale === 8) return Number.isSafeInteger(n * 1e3) ? groupThousands(n * 1e3) + " msat" : "";
@@ -19915,9 +20050,16 @@ body.cv-kit { margin: 0; }
     };
     P3.bothSides = function(model) {
       var half = model.counterparty_half;
+      if (model.counterparty_half_page === "fail") return { state: "failed" };
       if (half === "verified") return { state: "filled" };
       if (half === "failed") return { state: "failed" };
       return { state: model.checks === null ? "not_checked" : "open" };
+    };
+    P3.halfState = function(model) {
+      var half = model.counterparty_half;
+      if (model.counterparty_half_page === "fail" || half === "failed") return "failed";
+      if (half === "verified") return model.counterparty_half_page === "pass" ? "passed" : "reported";
+      return "not_checked";
     };
     P3.countersigned = function(model) {
       var S = model.sources;
@@ -20101,13 +20243,13 @@ body.cv-kit { margin: 0; }
       var book = vof(step.book);
       var otherRole = adjudicatorRole(model, "other");
       var node2 = book === "holder" ? this.say(model, "deal.book.holder") : book === "other" && otherRole !== null ? w("deal.book.other.adjudicator." + otherRole) : w("deal.book." + book);
-      var agree2 = model.sealed_steps.find(function(s) {
+      var agree3 = model.sealed_steps.find(function(s) {
         return vof(s.kind) === "agree";
       });
-      if (agree2 && node2 && typeof node2 === "object") {
+      if (agree3 && node2 && typeof node2 === "object") {
         var path2 = book === "holder" ? "/record/key_id" : book === "other" ? "/payload/body/counterparty_key" : "/payload/body/adjudicator/key_id";
         node2.setAttribute("data-derive", "book");
-        node2.setAttribute("data-ptr", [sourceRef(step.book.src), sourceRef(inRecord(agree2.record, path2))].join(" "));
+        node2.setAttribute("data-ptr", [sourceRef(step.book.src), sourceRef(inRecord(agree3.record, path2))].join(" "));
       }
       return node2;
     };
@@ -20199,7 +20341,7 @@ body.cv-kit { margin: 0; }
       halves.sort(function(a, b) {
         return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1);
       });
-      var state = model.counterparty_half === "verified" ? "reported" : model.counterparty_half === "failed" ? "failed" : null;
+      var state = this.halfState(model) === "not_checked" ? null : this.halfState(model);
       var lines = halves.map(function(h) {
         return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
       });
@@ -20242,7 +20384,7 @@ body.cv-kit { margin: 0; }
       var d = this.d, self = this;
       if (this.mode(model) !== "keep") return null;
       var steps = model.sealed_steps;
-      var agree2 = steps.find(function(s) {
+      var agree3 = steps.find(function(s) {
         return s.keys !== null;
       });
       var chip = function(book, key, nameWords) {
@@ -20250,7 +20392,7 @@ body.cv-kit { margin: 0; }
           return vof(s.book) === book;
         });
         if (!mine.length) return null;
-        var keyNode = agree2 && agree2.keys ? self.val(agree2.keys[key].value, agree2.keys[key].src, "tail") : null;
+        var keyNode = agree3 && agree3.keys ? self.val(agree3.keys[key].value, agree3.keys[key].src, "tail") : null;
         var count3 = derivedNode(d, "count", mine.length, mine.map(function(s) {
           return idSrc(s.record);
         }));
@@ -20445,7 +20587,7 @@ body.cv-kit { margin: 0; }
       var own3 = this.ownPage(model);
       var lede = own3 ? "deal.book_records.lede" : "deal.book_records.lede.shared";
       return [this.kit.section(w("deal.section.book_records"), [this.note(w(lede))].concat(extra.map(function(r) {
-        var id = or(str3(get(r.value, "capsule_id")), "");
+        var id = or(str4(get(r.value, "capsule_id")), "");
         return d.el("details", { class: "cv-rcpt-id", "data-book-record": id, "data-ptr": r.src.bundle }, [
           d.el("summary", {}, [d.el("span", { class: "cv-mono", title: id }, [self.val(id, idSrc(id), "short")])]),
           d.el("pre", { class: "cv-mono cv-rcpt-raw" }, [self.val(r.value, r.src, own3 ? "json" : "json_timeless")])
@@ -20512,8 +20654,7 @@ body.cv-kit { margin: 0; }
         return status3 === "pass" ? "reported" : status3 === "fail" ? "failed" : "not_checked";
       };
       var out = [];
-      var half = model.counterparty_half;
-      out.push({ key: "counterparty_half", by: "capsulectl", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: half === "verified" ? "reported" : half === "failed" ? "failed" : "not_checked", text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
+      out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
       var stamp = this.timeStamp(model);
       var stampState = stamp.state === "filled" ? "reported" : stamp.state === "failed" ? "failed" : "not_checked";
       var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
@@ -21450,7 +21591,7 @@ body.cv-kit { margin: 0; }
         if (!settles) return false;
         var extensions2 = map(get(map(map(context).bundle), "extensions"));
         if (!own2(extensions2, EXTENSION2)) return false;
-        if (str3(get(map(get(extensions2, EXTENSION2)), "sealed_report")) !== null) return false;
+        if (str4(get(map(get(extensions2, EXTENSION2)), "sealed_report")) !== null) return false;
         return view(context, e).verified === true;
       };
       var build = function(context) {
@@ -21950,7 +22091,7 @@ body.cv-kit { margin: 0; }
   var BUILTIN_SECTION_MANIFESTS = Object.freeze([BUILTIN_MANIFEST_COMPOSED]);
 
   // src/chart-spec.ts
-  var isObj3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObj4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   var ChartRefusal = class extends Error {
     reason;
     pointer;
@@ -22000,7 +22141,7 @@ body.cv-kit { margin: 0; }
     );
   }
   function readDay(value, at) {
-    if (isObj3(value)) {
+    if (isObj4(value)) {
       onlyKeys(value, ["year", "month", "date", "utc"], at);
       const { year, month, date, utc } = value;
       if (utc === true && Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(date)) {
@@ -22016,7 +22157,7 @@ body.cv-kit { margin: 0; }
     );
   }
   function readPredicate(value, at) {
-    need(isObj3(value), void 0, at, "a predicate object");
+    need(isObj4(value), void 0, at, "a predicate object");
     const p = value;
     for (const kind of ["and", "or"])
       if (Object.hasOwn(p, kind)) {
@@ -22102,7 +22243,7 @@ body.cv-kit { margin: 0; }
   function resolveField(header, path2) {
     let at = header;
     for (const name of path2.split(".")) {
-      if (!isObj3(at) || !Object.hasOwn(at, name)) return MISSING;
+      if (!isObj4(at) || !Object.hasOwn(at, name)) return MISSING;
       at = at[name];
     }
     return at;
@@ -22141,7 +22282,7 @@ body.cv-kit { margin: 0; }
     }
   }
   function readChannel(value, at) {
-    need(isObj3(value), void 0, at, "an encoding object");
+    need(isObj4(value), void 0, at, "an encoding object");
     const c = value;
     onlyKeys(c, ["field", "type", "aggregate", "timeUnit", "title"], at);
     const type = need(
@@ -22194,7 +22335,7 @@ body.cv-kit { margin: 0; }
     return out;
   }
   function readWindow(value, at) {
-    need(isObj3(value), void 0, at, "{field, from, to}");
+    need(isObj4(value), void 0, at, "{field, from, to}");
     const w = value;
     onlyKeys(w, ["field", "from", "to"], at);
     const field = readField(w.field, pointerOf(at, "field"));
@@ -22219,11 +22360,11 @@ body.cv-kit { margin: 0; }
     return { field, from, to };
   }
   function readStatement(value, at) {
-    need(isObj3(value), void 0, at, "an object");
+    need(isObj4(value), void 0, at, "an object");
     const s = value;
     onlyKeys(s, ["population", "window", "runs", "values"], at);
     const pop = s.population;
-    need(isObj3(pop), void 0, pointerOf(at, "population"), "{count}");
+    need(isObj4(pop), void 0, pointerOf(at, "population"), "{count}");
     onlyKeys(pop, ["count"], pointerOf(at, "population"));
     const count3 = pop.count;
     need(
@@ -22238,7 +22379,7 @@ body.cv-kit { margin: 0; }
     if (Object.hasOwn(s, "runs")) {
       const r = s.runs;
       const rat = pointerOf(at, "runs");
-      need(isObj3(r), void 0, rat, "{filter, field}");
+      need(isObj4(r), void 0, rat, "{filter, field}");
       onlyKeys(r, ["filter", "field"], rat);
       out.runs = {
         filter: readPredicate(r.filter, pointerOf(rat, "filter")),
@@ -22254,7 +22395,7 @@ body.cv-kit { margin: 0; }
     );
     values.forEach((v, i) => {
       const vat = pointerOf(pointerOf(at, "values"), i);
-      need(isObj3(v), void 0, vat, "a group object");
+      need(isObj4(v), void 0, vat, "a group object");
       onlyKeys(v, [...CHANNELS, "not_run"], vat);
       if (Object.hasOwn(v, "not_run"))
         need(
@@ -22277,7 +22418,7 @@ body.cv-kit { margin: 0; }
       }
       return void 0;
     }
-    if (isObj3(value))
+    if (isObj4(value))
       for (const [k, v] of Object.entries(value)) {
         const found = inexactNumber(v, pointerOf(at, k));
         if (found !== void 0) return found;
@@ -22285,7 +22426,7 @@ body.cv-kit { margin: 0; }
     return void 0;
   }
   function readChartSpec(value) {
-    need(isObj3(value), void 0, "", "a Vega-Lite object");
+    need(isObj4(value), void 0, "", "a Vega-Lite object");
     const inexact = inexactNumber(value, "");
     if (inexact !== void 0)
       refuse(
@@ -22310,11 +22451,11 @@ body.cv-kit { margin: 0; }
     );
     need(spec.$schema === SCHEMA, void 0, "/$schema", SCHEMA);
     const data = spec.data;
-    need(isObj3(data), void 0, "/data", '{"name": "dataset"}');
+    need(isObj4(data), void 0, "/data", '{"name": "dataset"}');
     onlyKeys(data, ["name"], "/data");
     need(data.name === "dataset", void 0, "/data/name", '"dataset"');
     let mark2;
-    if (isObj3(spec.mark)) {
+    if (isObj4(spec.mark)) {
       onlyKeys(spec.mark, ["type"], "/mark");
       mark2 = need(
         MARKS.includes(spec.mark.type),
@@ -22339,7 +22480,7 @@ body.cv-kit { margin: 0; }
       );
       spec.transform.forEach((t, i) => {
         const at = pointerOf("/transform", i);
-        need(isObj3(t), void 0, at, "{filter: predicate}");
+        need(isObj4(t), void 0, at, "{filter: predicate}");
         onlyKeys(t, ["filter"], at);
         need(
           Object.hasOwn(t, "filter"),
@@ -22351,7 +22492,7 @@ body.cv-kit { margin: 0; }
       });
     }
     const encoding = spec.encoding;
-    need(isObj3(encoding), void 0, "/encoding", "an object");
+    need(isObj4(encoding), void 0, "/encoding", "an object");
     onlyKeys(encoding, CHANNELS, "/encoding");
     const channels = {};
     for (const name of CHANNELS)
@@ -22361,7 +22502,7 @@ body.cv-kit { margin: 0; }
           pointerOf("/encoding", name)
         );
     const usermeta = spec.usermeta;
-    need(isObj3(usermeta), void 0, "/usermeta", "{capsule: statement}");
+    need(isObj4(usermeta), void 0, "/usermeta", "{capsule: statement}");
     onlyKeys(usermeta, ["capsule"], "/usermeta");
     const statement = readStatement(
       usermeta.capsule,
@@ -22438,9 +22579,9 @@ body.cv-kit { margin: 0; }
       refuse("chart-dataset-invalid", "the dataset plan has no nodes");
     const out = [];
     for (const node2 of nodes) {
-      if (!isObj3(node2) || node2.operator !== "traditional.window") continue;
+      if (!isObj4(node2) || node2.operator !== "traditional.window") continue;
       const p = node2.params;
-      if (!isObj3(p) || typeof p.field !== "string" || !isCalendarDate(p.from) || !isCalendarDate(p.to))
+      if (!isObj4(p) || typeof p.field !== "string" || !isCalendarDate(p.from) || !isCalendarDate(p.to))
         refuse(
           "chart-dataset-invalid",
           "a window node of the dataset plan has no {field, from, to}"
@@ -22726,12 +22867,12 @@ body.cv-kit { margin: 0; }
   }
 
   // src/report-view.ts
-  var isObj4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObj5 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   var refuse2 = (reason, message, pointer3) => {
     throw new ChartRefusal(reason, message, pointer3);
   };
   var ID = /^[a-z][a-z0-9_]{0,31}$/u;
-  var isView = (value) => isObj4(value) && Object.hasOwn(value, "view");
+  var isView = (value) => isObj5(value) && Object.hasOwn(value, "view");
   var keyChannel = (chart) => chart.keys.find((k) => k !== "x");
   function onlyKeys2(value, allowed, at) {
     for (const key of Object.keys(value))
@@ -22745,7 +22886,7 @@ body.cv-kit { margin: 0; }
   var ROLES = ["activity", "judgment", "adjudication"];
   var CLASSES = ["good", "bad", "open"];
   function readEntry(value, at, seen, lane = false) {
-    if (!isObj4(value))
+    if (!isObj5(value))
       return refuse2("view-unsupported-member", `${at} must be an object`, at);
     onlyKeys2(
       value,
@@ -22785,7 +22926,7 @@ body.cv-kit { margin: 0; }
     }
     if (value.classes !== void 0) {
       const c = value.classes;
-      if (!isObj4(c) || Object.keys(c).length === 0)
+      if (!isObj5(c) || Object.keys(c).length === 0)
         refuse2(
           "view-unsupported-member",
           `${at}/classes must be a non-empty object`,
@@ -22963,7 +23104,7 @@ body.cv-kit { margin: 0; }
     };
   }
   function checkView(value, dataset) {
-    if (!isObj4(value))
+    if (!isObj5(value))
       return refuse2("view-unsupported-member", "a view must be an object", "");
     const kind = value.view;
     const checkOne = (id, spec, at) => {
@@ -23138,26 +23279,26 @@ body.cv-kit { margin: 0; }
   }
 
   // src/chart-dataset.ts
-  var isObj5 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObj6 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   var RECORD_HEADER_MEMBER = "evidence_record_header";
   var DATASET_VERSION = "evidence-dataset-v0";
-  var HEX642 = /^[0-9a-f]{64}$/u;
+  var HEX643 = /^[0-9a-f]{64}$/u;
   var invalid = (message) => {
     throw new ChartRefusal("chart-dataset-invalid", message);
   };
   function digestRef(value, what) {
     if (value === void 0) return void 0;
-    if (!isObj5(value) || value.digest_alg !== "SHA-256" || typeof value.digest !== "string" || !HEX642.test(value.digest))
+    if (!isObj6(value) || value.digest_alg !== "SHA-256" || typeof value.digest !== "string" || !HEX643.test(value.digest))
       return invalid(`${what} is not {digest_alg: "SHA-256", digest: <64-hex>}`);
     return value.digest;
   }
   function resultDocument2(context, result2) {
     const member = disclosureOf(context, result2.capsuleId, result2.member);
-    if (member.state !== "disclosed" || !isObj5(member.payload)) return void 0;
+    if (member.state !== "disclosed" || !isObj6(member.payload)) return void 0;
     const document2 = result2.form === "book" ? member.payload.statement : member.payload;
-    return isObj5(document2) ? document2 : void 0;
+    return isObj6(document2) ? document2 : void 0;
   }
-  async function digestOf(value) {
+  async function digestOf2(value) {
     try {
       return await jsonDigest(value);
     } catch (err) {
@@ -23169,9 +23310,9 @@ body.cv-kit { margin: 0; }
   async function documentsByDigest(context) {
     const found = /* @__PURE__ */ new Map();
     const consider = async (value) => {
-      if (!isObj5(value) || value.dataset_version === void 0 && !(isObj5(value.header) && value.header.ir_version !== void 0))
+      if (!isObj6(value) || value.dataset_version === void 0 && !(isObj6(value.header) && value.header.ir_version !== void 0))
         return;
-      const digest2 = await digestOf(value);
+      const digest2 = await digestOf2(value);
       if (digest2 !== void 0) found.set(digest2, value);
     };
     for (const record of context.records) {
@@ -23179,10 +23320,10 @@ body.cv-kit { margin: 0; }
         const disclosed = disclosureOf(context, record.capsule_id, member);
         if (disclosed.state !== "disclosed") continue;
         await consider(disclosed.payload);
-        if (isObj5(disclosed.payload)) await consider(disclosed.payload.statement);
+        if (isObj6(disclosed.payload)) await consider(disclosed.payload.statement);
       }
       const inline = record[RECORD_HEADER_MEMBER];
-      if (isObj5(inline)) await consider(inline.statement);
+      if (isObj6(inline)) await consider(inline.statement);
     }
     return found;
   }
@@ -23190,15 +23331,15 @@ body.cv-kit { margin: 0; }
     const found = /* @__PURE__ */ new Map();
     for (const record of context.records) {
       const inline = record[RECORD_HEADER_MEMBER];
-      if (isObj5(inline)) {
-        const digest3 = await digestOf(inline);
+      if (isObj6(inline)) {
+        const digest3 = await digestOf2(inline);
         if (digest3 !== void 0)
           found.set(digest3, { header: inline, recordId: record.capsule_id });
         continue;
       }
       const digest2 = committedDigest(record, "agent_input");
       const disclosed = disclosureOf(context, record.capsule_id, "agent_input");
-      if (digest2 !== void 0 && disclosed.state === "disclosed" && isObj5(disclosed.payload))
+      if (digest2 !== void 0 && disclosed.state === "disclosed" && isObj6(disclosed.payload))
         found.set(digest2, {
           header: disclosed.payload,
           recordId: record.capsule_id
@@ -23229,7 +23370,7 @@ body.cv-kit { margin: 0; }
     const rows = [];
     let last = -1;
     for (const raw of dataset.rows) {
-      if (!isObj5(raw) || Object.keys(raw).sort().join(",") !== "digest,digest_alg,record_type,seq" || !Number.isSafeInteger(raw.seq) || raw.seq <= last || typeof raw.record_type !== "string" || raw.digest_alg !== "SHA-256" || typeof raw.digest !== "string" || !HEX642.test(raw.digest))
+      if (!isObj6(raw) || Object.keys(raw).sort().join(",") !== "digest,digest_alg,record_type,seq" || !Number.isSafeInteger(raw.seq) || raw.seq <= last || typeof raw.record_type !== "string" || raw.digest_alg !== "SHA-256" || typeof raw.digest !== "string" || !HEX643.test(raw.digest))
         return invalid(
           "a dataset row is not {seq, record_type, digest_alg, digest}, in seq order"
         );
@@ -25197,7 +25338,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     if (type === "recomputed_determination") return "recomputed";
     return "not stated";
   }
-  function agree(values, none2, mixed) {
+  function agree2(values, none2, mixed) {
     const distinct = new Set(values.filter((v) => v !== none2));
     if (distinct.size === 0) return none2;
     return distinct.size === 1 ? [...distinct][0] : mixed;
@@ -25368,7 +25509,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       name: mapping?.name ?? readableId(criterionId.slice(criterionId.indexOf(".") + 1)),
       producerName: mapping !== void 0,
       wording,
-      tier: agree(tiers, "not stated", "mixed"),
+      tier: agree2(tiers, "not stated", "mixed"),
       ...mapping?.notEvaluableNote === void 0 ? {} : { notEvaluableNote: mapping.notEvaluableNote },
       ...mapping?.finding === void 0 ? {} : { finding: mapping.finding },
       metCount: byVerdict.get("met").length,
@@ -25651,28 +25792,28 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 `;
 
   // src/subject-history.ts
-  var HEX643 = /^[0-9a-f]{64}$/u;
+  var HEX644 = /^[0-9a-f]{64}$/u;
   var BAND = /^e\+(\d{1,2})$/u;
   var MAX_LABELS = 8;
   var MAX_LABEL = 60;
   var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
-  var isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  function str(value, max) {
+  var isObj7 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function str2(value, max) {
     return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
   }
   function readScope(value) {
-    if (!isObj6(value)) return void 0;
-    const pack = str(value.pack, 120);
-    const salting = str(value.salting, 60);
-    const saltId = str(value.salt_id, 120);
+    if (!isObj7(value)) return void 0;
+    const pack = str2(value.pack, 120);
+    const salting = str2(value.salting, 60);
+    const saltId = str2(value.salt_id, 120);
     if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
       return void 0;
     return { pack, tier: value.tier, salting, saltId };
   }
   function readEntry2(value, grouped2) {
-    if (!isObj6(value)) return void 0;
+    if (!isObj7(value)) return void 0;
     const labels = value.request_labels;
-    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str(l, MAX_LABEL) === void 0))
+    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str2(l, MAX_LABEL) === void 0))
       return void 0;
     let bandExponent;
     if (value.usd_band !== void 0) {
@@ -25683,7 +25824,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     let halves;
     if (value.halves !== void 0) {
       const h = value.halves;
-      if (!isObj6(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
+      if (!isObj7(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
         return void 0;
       halves = { present: h.present, of: h.of };
     }
@@ -25691,12 +25832,12 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     let followUpOf;
     if (grouped2) {
       if (value.customer_handle !== void 0) {
-        if (typeof value.customer_handle !== "string" || !HEX643.test(value.customer_handle))
+        if (typeof value.customer_handle !== "string" || !HEX644.test(value.customer_handle))
           return void 0;
         handle = value.customer_handle;
       }
       if (value.follow_up_of !== void 0) {
-        followUpOf = str(value.follow_up_of, 200);
+        followUpOf = str2(value.follow_up_of, 200);
         if (followUpOf === void 0) return void 0;
       }
     }
@@ -25709,13 +25850,13 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     };
   }
   function readSubjectHistory(document2) {
-    if (!isObj6(document2)) return void 0;
+    if (!isObj7(document2)) return void 0;
     const found = Object.entries(document2).filter(
-      ([key, member]) => EXTENSION.test(key) && isObj6(member) && isObj6(member.subject_history)
+      ([key, member]) => EXTENSION.test(key) && isObj7(member) && isObj7(member.subject_history)
     );
     if (found.length !== 1) return void 0;
     const block = found[0][1].subject_history;
-    if (!isObj6(block.conversations)) return void 0;
+    if (!isObj7(block.conversations)) return void 0;
     const scope = readScope(block.handle_scope);
     const operator = scope?.tier === "operator";
     const grouped2 = operator || scope?.tier === "shared" && scope.salting === "per-share";
@@ -26306,7 +26447,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("62c5fb64e5ee59e7f5ec4726196076b2b21327dd");
+    return commitPrefix("77c33b1af6588fb876ea824c5d7b938ae3420ef1");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -35298,18 +35439,18 @@ details.cv-checked--card[open]>summary{margin-bottom:8px}
     return block;
   }
   function backfillOnly(document2) {
-    const isObj10 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-    if (!isObj10(document2) || !isObj10(document2["coverage_report"])) return false;
+    const isObj11 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+    if (!isObj11(document2) || !isObj11(document2["coverage_report"])) return false;
     const requirements = document2["coverage_report"]["requirements"];
     if (!Array.isArray(requirements)) return false;
     let records = 0;
     for (const requirement of requirements) {
-      if (!isObj10(requirement)) return false;
+      if (!isObj11(requirement)) return false;
       const list2 = requirement["sources"];
       if (list2 === void 0) continue;
       if (!Array.isArray(list2)) return false;
       for (const source of list2) {
-        if (!isObj10(source)) return false;
+        if (!isObj11(source)) return false;
         const { contemporaneous_count: live, backfilled_count: back } = source;
         const total = source["record_count"];
         if (live !== 0 || !Number.isSafeInteger(total) || total < 0 || back !== total)
@@ -35464,7 +35605,7 @@ ${pad.repeat(depth)}`;
   function object12(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
   }
-  function str2(value) {
+  function str3(value) {
     return typeof value === "string" ? value : void 0;
   }
   function strArray(value) {
@@ -35473,28 +35614,28 @@ ${pad.repeat(depth)}`;
   var COMPLIANCE_KEY_V1 = "eu-ai-act-compliance/v1";
   var COMPLIANCE_KEY_V2 = "eu-ai-act-obligations-report/v2";
   function readFinding(value, key) {
-    const obj5 = object12(value);
-    const id = str2(obj5?.id);
-    const ownerDue = str2(obj5?.owner_due);
+    const obj6 = object12(value);
+    const id = str3(obj6?.id);
+    const ownerDue = str3(obj6?.owner_due);
     if (key === COMPLIANCE_KEY_V2) {
-      const observed = str2(obj5?.observed);
+      const observed = str3(obj6?.observed);
       if (id === void 0 || observed === void 0 || ownerDue === void 0)
         return void 0;
       return { id, observed, ownerDue };
     }
-    const severity = str2(obj5?.severity);
-    const recommendation = str2(obj5?.recommendation);
+    const severity = str3(obj6?.severity);
+    const recommendation = str3(obj6?.recommendation);
     if (id === void 0 || severity === void 0 || recommendation === void 0 || ownerDue === void 0)
       return void 0;
     return { id, severity, recommendation, ownerDue };
   }
   function readRow(value, key) {
-    const obj5 = object12(value);
-    const criterionId = str2(obj5?.criterion_id);
-    const name = str2(obj5?.name);
+    const obj6 = object12(value);
+    const criterionId = str3(obj6?.criterion_id);
+    const name = str3(obj6?.name);
     if (criterionId === void 0 || name === void 0) return void 0;
-    const notEvaluableNote = str2(obj5?.not_evaluable_note);
-    const finding = obj5?.finding === void 0 ? void 0 : readFinding(obj5.finding, key);
+    const notEvaluableNote = str3(obj6?.not_evaluable_note);
+    const finding = obj6?.finding === void 0 ? void 0 : readFinding(obj6.finding, key);
     return {
       criterionId,
       name,
@@ -35503,23 +35644,23 @@ ${pad.repeat(depth)}`;
     };
   }
   function readApplicability(value) {
-    const obj5 = object12(value);
-    const status3 = obj5?.status === "in_force" || obj5?.status === "future" ? obj5.status : void 0;
-    const note = str2(obj5?.note);
+    const obj6 = object12(value);
+    const status3 = obj6?.status === "in_force" || obj6?.status === "future" ? obj6.status : void 0;
+    const note = str3(obj6?.note);
     if (status3 === void 0 || note === void 0) return void 0;
     return { status: status3, note };
   }
   function readObligation(value, extension) {
-    const obj5 = object12(value);
-    const key = str2(obj5?.key);
-    const article = str2(obj5?.article);
-    const title = str2(obj5?.title);
-    const plain2 = str2(obj5?.plain);
-    const method = str2(obj5?.method);
-    const applicability = readApplicability(obj5?.applicability);
+    const obj6 = object12(value);
+    const key = str3(obj6?.key);
+    const article = str3(obj6?.article);
+    const title = str3(obj6?.title);
+    const plain2 = str3(obj6?.plain);
+    const method = str3(obj6?.method);
+    const applicability = readApplicability(obj6?.applicability);
     if (key === void 0 || article === void 0 || title === void 0 || plain2 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
-    const rows = Array.isArray(obj5?.rows) ? obj5.rows.flatMap((r) => {
+    const rows = Array.isArray(obj6?.rows) ? obj6.rows.flatMap((r) => {
       const row2 = readRow(r, extension);
       return row2 === void 0 ? [] : [row2];
     }) : [];
@@ -35528,18 +35669,18 @@ ${pad.repeat(depth)}`;
       article,
       title,
       plain: plain2,
-      judgedTerms: strArray(obj5?.judged_terms),
+      judgedTerms: strArray(obj6?.judged_terms),
       applicability,
       method,
       rows
     };
   }
   function readQualityProtocol(value) {
-    const obj5 = object12(value);
-    if (obj5 === void 0) return void 0;
-    const protocol = str2(obj5.protocol);
-    const cadence = str2(obj5.cadence);
-    const note = str2(obj5.note);
+    const obj6 = object12(value);
+    if (obj6 === void 0) return void 0;
+    const protocol = str3(obj6.protocol);
+    const cadence = str3(obj6.cadence);
+    const note = str3(obj6.note);
     if (protocol === void 0 && cadence === void 0 && note === void 0)
       return void 0;
     return {
@@ -35553,7 +35694,7 @@ ${pad.repeat(depth)}`;
     const extensions2 = object12(top?.extensions);
     const block = object12(extensions2?.[key]);
     if (block === void 0 || block.enabled !== true) return void 0;
-    const regulation = str2(block.regulation) ?? "Regulation (EU) 2024/1689";
+    const regulation = str3(block.regulation) ?? "Regulation (EU) 2024/1689";
     const obligations = Array.isArray(block.obligations) ? block.obligations.flatMap((o) => {
       const obligation = readObligation(o, key);
       return obligation === void 0 ? [] : [obligation];
@@ -35935,15 +36076,15 @@ ${pad.repeat(depth)}`;
     unclear: "The steps don't line up: one may be missing or changed.",
     next: "Ask for the file again and open it here."
   });
-  var obj4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
+  var obj5 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
   function isDealReceipt(bundle) {
-    return "x-deal-v1" in obj4(obj4(bundle)["extensions"]);
+    return "x-deal-v1" in obj5(obj5(bundle)["extensions"]);
   }
   function dealHolderRole(bundle) {
-    const agreement = obj4(
-      obj4(obj4(obj4(bundle)["extensions"])["x-deal-v1"])["book"]
+    const agreement = obj5(
+      obj5(obj5(obj5(bundle)["extensions"])["x-deal-v1"])["book"]
     )["agreement"];
-    const role = obj4(obj4(obj4(agreement)["payload"])["body"])["role"];
+    const role = obj5(obj5(obj5(agreement)["payload"])["body"])["role"];
     return role === "buyer" || role === "seller" ? role : null;
   }
   function otherCheck(words) {
@@ -38512,13 +38653,15 @@ ${pad.repeat(depth)}`;
       context.countersigners
     );
     const countersignedCopy = reading?.kind === "pass" && options.countersignedCopy !== void 0 ? await checkCountersignedCopy(context, options.countersignedCopy) : null;
+    const counterpartyHalfPage = reading?.kind === "pass" ? await checkCounterpartyHalf(context) : null;
     const moduleContext = reading?.kind === "pass" ? withVerifierReport(
       context,
       reading,
       options.verifyCommand,
       countersignedStamps(stamps),
       countersignedCopy ?? void 0,
-      options.dealOffer
+      options.dealOffer,
+      counterpartyHalfPage ?? void 0
     ) : context;
     const verdictLine = reading?.kind === "fail" && reading.why === "verdict" ? reading.verdict : void 0;
     const { bundle, verification } = context;
@@ -39779,12 +39922,12 @@ ${pad.repeat(depth)}`;
   }
   var MARK_TAG = "data";
   var node = (tag, attrs, children) => ({ tag, attrs, children });
-  function expandMarked(str3) {
+  function expandMarked(str4) {
     let pos = 0;
     const readTo = (m) => {
-      const at = str3.indexOf(m, pos);
+      const at = str4.indexOf(m, pos);
       if (at < 0) return "";
-      const out = str3.slice(pos, at);
+      const out = str4.slice(pos, at);
       pos = at + m.length;
       return out;
     };
@@ -39797,11 +39940,11 @@ ${pad.repeat(depth)}`;
           text3 = "";
         }
       };
-      while (pos < str3.length) {
-        const role = roleAt(str3, pos);
+      while (pos < str4.length) {
+        const role = roleAt(str4, pos);
         if (role !== void 0 && role === end) break;
         if (role === void 0) {
-          text3 += str3.charAt(pos++);
+          text3 += str4.charAt(pos++);
           continue;
         }
         pos += MK[role].length;
@@ -40374,7 +40517,7 @@ ${pad.repeat(depth)}`;
   }
   var BAND_KEYS = ["currency", "decade"];
   var MAX_COUNT = 9007199254740991;
-  var HEX644 = /^[0-9a-f]{64}$/u;
+  var HEX645 = /^[0-9a-f]{64}$/u;
   var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
   var TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/u;
   var VALUE = /^(?:0|[1-9][0-9]*)$/u;
@@ -40387,7 +40530,7 @@ ${pad.repeat(depth)}`;
   };
   var InputError = StandardHistoryInputError;
   var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  var isObj7 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   var isNumber = (v) => typeof v === "number";
   var has = (list2, v) => list2.indexOf(v) >= 0;
   var keys = (o) => Object.keys(o);
@@ -40401,8 +40544,8 @@ ${pad.repeat(depth)}`;
   function equal2(a, b) {
     if (Array.isArray(a) || Array.isArray(b))
       return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => equal2(x, b[i]));
-    if (isObj7(a) || isObj7(b))
-      return isObj7(a) && isObj7(b) && sameSet(keys(a), keys(b)) && keys(a).every((k) => equal2(a[k], b[k]));
+    if (isObj8(a) || isObj8(b))
+      return isObj8(a) && isObj8(b) && sameSet(keys(a), keys(b)) && keys(a).every((k) => equal2(a[k], b[k]));
     return a === b;
   }
   var DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -40476,7 +40619,7 @@ ${pad.repeat(depth)}`;
   }
   function checkRow(ref, row2) {
     const bad2 = (what) => new InputError(`deal ${ref}: ${what} ${JSON.stringify(row2)}`);
-    if (!isObj7(row2) || !subset(keys(row2), ROW_MEMBERS))
+    if (!isObj8(row2) || !subset(keys(row2), ROW_MEMBERS))
       throw bad2("malformed row result");
     if (!has(OWED_BY, row2.owed_by) || !has(ROW_STATUSES, row2.status))
       throw bad2("malformed row result");
@@ -40489,7 +40632,7 @@ ${pad.repeat(depth)}`;
     if (own(row2, "local") && row2.local !== true) throw bad2("row local");
   }
   function checkEntry(deal, derivation) {
-    if (!isObj7(deal)) throw new InputError("a deal entry is not an object");
+    if (!isObj8(deal)) throw new InputError("a deal entry is not an object");
     if (typeof deal.deal !== "string" || !deal.deal)
       throw new InputError("deal entry without a deal reference");
     const v3 = shelf(derivation);
@@ -40530,14 +40673,14 @@ ${pad.repeat(depth)}`;
     }
     if (own(deal, "amount") || derivation === DERIVATION) {
       const amount = deal.amount;
-      if (!isObj7(amount) || typeof amount.assetCode !== "string" || !CURRENCY.test(amount.assetCode))
+      if (!isObj8(amount) || typeof amount.assetCode !== "string" || !CURRENCY.test(amount.assetCode))
         throw new InputError(`deal ${deal.deal}: amount without an SR assetCode`);
       decade(amount);
     }
     if (!Array.isArray(deal.disputes))
       throw new InputError(`deal ${deal.deal}: disputes is not an array`);
     for (const d of deal.disputes)
-      if (!isObj7(d) || !has(SIDES, d.side) || !has(DISPUTE_OUTCOMES, d.outcome) || !has(FORUMS, d.forum))
+      if (!isObj8(d) || !has(SIDES, d.side) || !has(DISPUTE_OUTCOMES, d.outcome) || !has(FORUMS, d.forum))
         throw new InputError(
           `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`
         );
@@ -40673,7 +40816,7 @@ ${pad.repeat(depth)}`;
     return t;
   }
   function windowForm(w) {
-    if (!isObj7(w)) return false;
+    if (!isObj8(w)) return false;
     if (sameSet(keys(w), ["all"])) return w.all === true;
     return sameSet(keys(w), ["months"]) && isNumber(w.months) && w.months >= 1;
   }
@@ -40681,19 +40824,19 @@ ${pad.repeat(depth)}`;
     return windowForm(w) && (own(w, "all") || Number.isInteger(w.months) && w.months <= MAX_COUNT);
   }
   function tallyForm(t, parts2) {
-    if (!isObj7(t)) return false;
+    if (!isObj8(t)) return false;
     const k = keys(t);
     if (!subset(parts2, k) || !subset(k, parts2.concat(["of"]))) return false;
     return k.every((x) => isNumber(t[x]));
   }
   function cardForm(card2, derivation) {
-    if (!isObj7(card2) || !sameSet(keys(card2), membersOf(derivation))) return false;
+    if (!isObj8(card2) || !sameSet(keys(card2), membersOf(derivation))) return false;
     if (card2.derivation !== derivation || !has(HOLDER_KINDS, card2.holder_kind))
       return false;
     if (card2.controller_class !== CONTROLLER_CLASSES[card2.holder_kind])
       return false;
     if (!["anchor", "policy"].every(
-      (m) => typeof card2[m] === "string" && HEX644.test(card2[m])
+      (m) => typeof card2[m] === "string" && HEX645.test(card2[m])
     ))
       return false;
     if (typeof card2.since !== "string" || !MONTH.test(card2.since)) return false;
@@ -40712,7 +40855,7 @@ ${pad.repeat(depth)}`;
     if (!Array.isArray(bands)) return false;
     for (let i = 0; i < bands.length; i += 1) {
       const band = bands[i];
-      if (!isObj7(band) || !subset(BAND_KEYS, keys(band))) return false;
+      if (!isObj8(band) || !subset(BAND_KEYS, keys(band))) return false;
       if (typeof band.currency !== "string" || !CURRENCY.test(band.currency))
         return false;
       if (band.decade !== null && !isNumber(band.decade)) return false;
@@ -40722,10 +40865,10 @@ ${pad.repeat(depth)}`;
       if (i > 0 && bandOrder(bands[i - 1], band) >= 0) return false;
     }
     const disputes = card2.disputes;
-    if (!isObj7(disputes) || !sameSet(keys(disputes), SIDES)) return false;
+    if (!isObj8(disputes) || !sameSet(keys(disputes), SIDES)) return false;
     return SIDES.every((side) => {
       const d = disputes[side];
-      if (!isObj7(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"]))
+      if (!isObj8(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"]))
         return false;
       if (own(d, "of") && !isNumber(d.of)) return false;
       return tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS);
@@ -40733,7 +40876,7 @@ ${pad.repeat(depth)}`;
   }
   function numbers(v, out) {
     if (Array.isArray(v)) for (const x of v) numbers(x, out);
-    else if (isObj7(v)) for (const k of keys(v)) numbers(v[k], out);
+    else if (isObj8(v)) for (const k of keys(v)) numbers(v[k], out);
     else if (isNumber(v)) out.push(v);
     return out;
   }
@@ -40743,11 +40886,11 @@ ${pad.repeat(depth)}`;
   function countsIntegral(card2) {
     const decades = [];
     let rest = card2;
-    if (isObj7(card2) && Array.isArray(card2.bands)) {
+    if (isObj8(card2) && Array.isArray(card2.bands)) {
       rest = /* @__PURE__ */ Object.create(null);
       for (const k of keys(card2)) rest[k] = card2[k];
       rest.bands = card2.bands.map((band) => {
-        if (!isObj7(band) || !own(band, "decade")) return band;
+        if (!isObj8(band) || !own(band, "decade")) return band;
         decades.push(band.decade);
         const copy = /* @__PURE__ */ Object.create(null);
         for (const k of keys(band)) if (k !== "decade") copy[k] = band[k];
@@ -40818,14 +40961,14 @@ ${pad.repeat(depth)}`;
           `not a policy window: ${JSON.stringify(policy.window)}`
         );
       p.window_from_policy = status2(
-        isObj7(card2) && windowForm(card2.window) && equal2(card2.window, policy.window) && card2.policy === policy.digest
+        isObj8(card2) && windowForm(card2.window) && equal2(card2.window, policy.window) && card2.policy === policy.digest
       );
     }
     if (asOf === null || asOf === void 0) {
       p.as_of = "NOT_CHECKED";
     } else {
       time(asOf.first_checkpoint_time);
-      let ok3 = isObj7(card2) && card2.anchor === asOf.anchor && card2.since === asOf.first_checkpoint_time.slice(0, 7);
+      let ok3 = isObj8(card2) && card2.anchor === asOf.anchor && card2.since === asOf.first_checkpoint_time.slice(0, 7);
       if (shelf(derivation)) {
         time(asOf.coverage_start_time);
         time(asOf.anchor_time);
@@ -40855,28 +40998,28 @@ ${pad.repeat(depth)}`;
     );
   }
   function cardBundleVerified(v) {
-    const obj5 = (x) => isObj7(x) ? x : {};
+    const obj6 = (x) => isObj8(x) ? x : {};
     const claim = (c) => ({
-      status: obj5(c).status,
-      findings: Array.isArray(obj5(c).findings) ? obj5(c).findings : []
+      status: obj6(c).status,
+      findings: Array.isArray(obj6(c).findings) ? obj6(c).findings : []
     });
-    if (!isObj7(v)) return false;
+    if (!isObj8(v)) return false;
     const m = claim(v.perRecordMembership);
-    const results = obj5(v.capsuleResults);
+    const results = obj6(v.capsuleResults);
     const unbound = (f) => typeof f === "string" && f.indexOf("membership_record_unbound:") === 0;
-    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj5(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
-      (d) => obj5(d).status === "disclosure_match" || obj5(d).status === "withheld"
+    return claim(v.graphClosure).status === "pass" && claim(v.intervalCoverage).status === "pass" && (m.status === "pass" || m.status === "fail" && m.findings.length > 0 && m.findings.every(unbound)) && keys(results).every((k) => obj6(results[k]).ok === true) && Array.isArray(v.disclosures) && v.disclosures.every(
+      (d) => obj6(d).status === "disclosure_match" || obj6(d).status === "withheld"
     );
   }
   function rootCovered(context) {
-    const m = isObj7(context.verification) && isObj7(context.verification.perRecordMembership) ? context.verification.perRecordMembership : {};
+    const m = isObj8(context.verification) && isObj8(context.verification.perRecordMembership) ? context.verification.perRecordMembership : {};
     if (m.status === "pass") return true;
     return (Array.isArray(m.findings) ? m.findings : []).indexOf(
       `membership_record_unbound:${context.root}`
     ) < 0;
   }
   function standardHistoryBlock(bundle) {
-    const ext = isObj7(bundle) && isObj7(bundle["extensions"]) ? bundle["extensions"] : {};
+    const ext = isObj8(bundle) && isObj8(bundle["extensions"]) ? bundle["extensions"] : {};
     return own(ext, STANDARD_HISTORY_EXTENSION) ? ext[STANDARD_HISTORY_EXTENSION] : void 0;
   }
   var HEX_OCTETS = /^(?:[0-9a-f]{2})+$/u;
@@ -40884,19 +41027,19 @@ ${pad.repeat(depth)}`;
     return typeof v === "string" && HEX_OCTETS.test(v);
   }
   function readBlock(b) {
-    if (!isObj7(b))
+    if (!isObj8(b))
       throw new InputError(
         `the ${STANDARD_HISTORY_EXTENSION} block is not an object`
       );
     for (const k of keys(b))
       if (!has(BLOCK_MEMBERS, k))
         throw new InputError(`the block carries an unknown member: ${k}`);
-    if (own(b, "policy") && (!isObj7(b.policy) || !sameSet(keys(b.policy), ["digest", "window"]) || typeof b.policy.digest !== "string"))
+    if (own(b, "policy") && (!isObj8(b.policy) || !sameSet(keys(b.policy), ["digest", "window"]) || typeof b.policy.digest !== "string"))
       throw new InputError("the block's policy is not {digest, window}");
     if (own(b, "as_of")) {
       const a = b.as_of;
       const base = ["anchor", "anchor_time", "first_checkpoint_time"];
-      if (!isObj7(a) || !base.every((k) => own(a, k)) || keys(a).some(
+      if (!isObj8(a) || !base.every((k) => own(a, k)) || keys(a).some(
         (k) => !has(base.concat(AS_OF_WITNESS, ["coverage_start_time"]), k)
       ) || typeof a.anchor !== "string")
         throw new InputError(
@@ -40939,9 +41082,9 @@ ${pad.repeat(depth)}`;
   }
   function readStandardHistory(context) {
     const ctx = context;
-    const bundle = isObj7(ctx) ? ctx.bundle : void 0;
+    const bundle = isObj8(ctx) ? ctx.bundle : void 0;
     const b = standardHistoryBlock(bundle);
-    const ownCopy = isObj7(b) && own(b, "deals");
+    const ownCopy = isObj8(b) && own(b, "deals");
     if (!cardBundleVerified(ctx && ctx.verification))
       return { state: "unverified", own: ownCopy, properties: noneChecked() };
     let inputs;
@@ -40952,7 +41095,7 @@ ${pad.repeat(depth)}`;
     try {
       inputs = readBlock(b);
       card2 = rootCard(ctx);
-      derivation = isObj7(card2) && shelf(card2["derivation"]) ? card2["derivation"] : DERIVATION;
+      derivation = isObj8(card2) && shelf(card2["derivation"]) ? card2["derivation"] : DERIVATION;
       properties = checkCard(
         card2,
         inputs.policy,
@@ -41365,7 +41508,7 @@ ${pad.repeat(depth)}`;
     };
   }
   function readRow2(r, v, path2, ownerPage) {
-    if (isObj8(v) && v["kind"] === "checkpoint") {
+    if (isObj9(v) && v["kind"] === "checkpoint") {
       r.refuse(
         `${path2}.kind`,
         "a checkpoint is not a row: a History page lists deals, and the checkpoint chain goes in `chain`"
@@ -41647,10 +41790,10 @@ ${pad.repeat(depth)}`;
   ];
   var FILE_JSON = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/u;
   var FILE_HTML = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.html$/u;
-  var HEX645 = /^[0-9a-f]{64}$/u;
+  var HEX646 = /^[0-9a-f]{64}$/u;
   var DIGITS = /^(0|[1-9][0-9]{0,299})$/u;
   var CURRENCY2 = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
-  function isObj8(v) {
+  function isObj9(v) {
     return typeof v === "object" && v !== null && !Array.isArray(v);
   }
   function count2(v) {
@@ -41721,45 +41864,45 @@ ${pad.repeat(depth)}`;
       r.refuse("input.machine.text", why);
       return void 0;
     };
-    if (!isObj8(doc)) return bad2("is not a bundle");
+    if (!isObj9(doc)) return bad2("is not a bundle");
     const records = doc["records"];
     const root2 = Array.isArray(records) ? records[0] : void 0;
-    if (!isObj8(root2)) return bad2("has no root record");
+    if (!isObj9(root2)) return bad2("has no root record");
     const cid = root2["capsule_id"];
     const disclosures2 = doc["disclosures"];
-    const disclosed = typeof cid === "string" && isObj8(disclosures2) ? disclosures2[cid] : void 0;
-    const card2 = isObj8(disclosed) ? disclosed["agent_input"] : void 0;
-    if (!isObj8(card2)) return bad2("discloses no card on its root record");
+    const disclosed = typeof cid === "string" && isObj9(disclosures2) ? disclosures2[cid] : void 0;
+    const card2 = isObj9(disclosed) ? disclosed["agent_input"] : void 0;
+    if (!isObj9(card2)) return bad2("discloses no card on its root record");
     const derivation = card2["derivation"];
     if (typeof derivation !== "string" || !/^standard_history\/[1-4]$/u.test(derivation))
       return bad2("its card is not a standard_history card");
     const oc = card2["outcomes"];
-    if (isObj8(oc) && Object.keys(oc).some(
+    if (isObj9(oc) && Object.keys(oc).some(
       (k) => !["of", "held", "did_not_hold", "undecided"].includes(k)
     ))
       return bad2("its card's outcomes carry a member SH \xA74 does not have");
-    const of = isObj8(oc) ? count2(oc["of"]) : void 0;
-    const held2 = isObj8(oc) ? count2(oc["held"]) : void 0;
-    const didNotHold = isObj8(oc) ? count2(oc["did_not_hold"]) : void 0;
-    const undecided = isObj8(oc) ? count2(oc["undecided"]) : void 0;
+    const of = isObj9(oc) ? count2(oc["of"]) : void 0;
+    const held2 = isObj9(oc) ? count2(oc["held"]) : void 0;
+    const didNotHold = isObj9(oc) ? count2(oc["did_not_hold"]) : void 0;
+    const undecided = isObj9(oc) ? count2(oc["undecided"]) : void 0;
     if (of === void 0 || held2 === void 0 || didNotHold === void 0 || undecided === void 0 || held2 + didNotHold + undecided !== of)
       return bad2("its card's outcomes are not a tally");
     const nc = card2["not_counted"];
-    const waiting = isObj8(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
+    const waiting = isObj9(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
     const keyId = typeof root2["key_id"] === "string" ? root2["key_id"] : "";
     const signedAt = typeof root2["timestamp"] === "string" ? atCard(parseInstant(root2["timestamp"]), "/records/0/timestamp") : void 0;
     const cardP = `/disclosures/${seg(cid)}/agent_input`;
     const extP = "/extensions/x-standard-history~1v0";
-    const ext = isObj8(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
-    const asOf = isObj8(ext) && isObj8(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? atCard(
+    const ext = isObj9(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
+    const asOf = isObj9(ext) && isObj9(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? atCard(
       parseInstant(ext["as_of"]["anchor_time"]),
       `${extP}/as_of/anchor_time`
     ) : void 0;
-    const policyWindow2 = isObj8(ext) && isObj8(ext["policy"]) ? ext["policy"]["window"] : void 0;
+    const policyWindow2 = isObj9(ext) && isObj9(ext["policy"]) ? ext["policy"]["window"] : void 0;
     const windowFrom = derivation === "standard_history/1" ? policyWindow2 : card2["window"];
-    const anchorTime = isObj8(ext) && isObj8(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
+    const anchorTime = isObj9(ext) && isObj9(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
     const countedBy = (d) => {
-      if (!isObj8(windowFrom) || typeof anchorTime !== "string") return true;
+      if (!isObj9(windowFrom) || typeof anchorTime !== "string") return true;
       try {
         return dealCounted(
           d,
@@ -41773,13 +41916,13 @@ ${pad.repeat(depth)}`;
       }
     };
     let deals;
-    if (isObj8(ext) && "deals" in ext) {
+    if (isObj9(ext) && "deals" in ext) {
       deals = [];
       const list2 = ext["deals"];
       if (!Array.isArray(list2)) return bad2("its deals are not a list");
       for (const [i, d] of list2.entries()) {
         const path2 = `input.machine.text deals[${i}]`;
-        if (!isObj8(d)) {
+        if (!isObj9(d)) {
           r.refuse(path2, "is not a deal entry");
           continue;
         }
@@ -41801,10 +41944,10 @@ ${pad.repeat(depth)}`;
         if (Array.isArray(d["rows"])) {
           terms = [];
           for (const row2 of d["rows"]) {
-            const status3 = isObj8(row2) ? row2["status"] : void 0;
-            const value = isObj8(row2) ? row2["value"] : void 0;
-            const remedy = isObj8(row2) ? row2["remedy"] : void 0;
-            if (!isObj8(row2) || row2["owed_by"] !== "holder" && row2["owed_by"] !== "counterparty" || typeof status3 !== "string" || !ROW_STATUSES2.includes(status3) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
+            const status3 = isObj9(row2) ? row2["status"] : void 0;
+            const value = isObj9(row2) ? row2["value"] : void 0;
+            const remedy = isObj9(row2) ? row2["remedy"] : void 0;
+            if (!isObj9(row2) || row2["owed_by"] !== "holder" && row2["owed_by"] !== "counterparty" || typeof status3 !== "string" || !ROW_STATUSES2.includes(status3) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
               r.refuse(path2, "has a row that is not an SH \xA711.2 row result");
               continue;
             }
@@ -41949,7 +42092,7 @@ ${pad.repeat(depth)}`;
       "INVALID"
     ]) : void 0;
     const digest2 = vo ? r.string(vo["bundle_digest"], "input.machine.verify.bundle_digest", 64) : void 0;
-    if (digest2 !== void 0 && !HEX645.test(digest2))
+    if (digest2 !== void 0 && !HEX646.test(digest2))
       r.refuse("input.machine.verify.bundle_digest", "is not 64 lowercase hex");
     if (text3 !== void 0 && digest2 !== void 0 && sha256Hex2(text3) !== digest2)
       r.refuse(
@@ -41994,13 +42137,13 @@ ${pad.repeat(depth)}`;
         "input.machine.verify.witness",
         "is only for a passed witness check"
       );
-    const obj5 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
-    if (obj5 && reader === "recipient" && obj5.deals !== void 0)
+    const obj6 = text3 !== void 0 ? readCardObject(r, text3) : void 0;
+    if (obj6 && reader === "recipient" && obj6.deals !== void 0)
       r.refuse(
         "input.machine.text",
         "carries the holder's deal entries; a card someone was sent never does"
       );
-    if (obj5 && reader === "owner" && obj5.deals === void 0)
+    if (obj6 && reader === "owner" && obj6.deals === void 0)
       r.refuse(
         "input.machine.text",
         "carries no deal entries; the holder's own page is drawn from its own copy"
@@ -42012,7 +42155,7 @@ ${pad.repeat(depth)}`;
       const dm = r.object(
         o["deals"],
         "input.deals",
-        obj5?.deals?.map((d) => d.id) ?? [],
+        obj6?.deals?.map((d) => d.id) ?? [],
         []
       );
       if (dm)
@@ -42041,7 +42184,7 @@ ${pad.repeat(depth)}`;
           ) : void 0;
           const settleRecord = settleObj ? r.string(settleObj["record"], `${path2}.settle.record`, 200) : void 0;
           const settleDigest = settleObj ? r.string(settleObj["digest"], `${path2}.settle.digest`, 64) : void 0;
-          if (settleDigest !== void 0 && !HEX645.test(settleDigest))
+          if (settleDigest !== void 0 && !HEX646.test(settleDigest))
             r.refuse(
               `${path2}.settle.digest`,
               "is not a SHA-256 in lower-case hex"
@@ -42087,9 +42230,9 @@ ${pad.repeat(depth)}`;
           });
         }
     }
-    if (obj5 && sample !== void 0 && sampleSplit && (sample > obj5.outcomes.of || sampleSplit.held > obj5.outcomes.held || sampleSplit.didNotHold > obj5.outcomes.didNotHold || sampleSplit.undecided > obj5.outcomes.undecided))
+    if (obj6 && sample !== void 0 && sampleSplit && (sample > obj6.outcomes.of || sampleSplit.held > obj6.outcomes.held || sampleSplit.didNotHold > obj6.outcomes.didNotHold || sampleSplit.undecided > obj6.outcomes.undecided))
       r.refuse("input.sample_outcomes", "is more than the card counts");
-    if (r.reasons.length > 0 || !obj5 || name === void 0)
+    if (r.reasons.length > 0 || !obj6 || name === void 0)
       return {
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
@@ -42098,7 +42241,7 @@ ${pad.repeat(depth)}`;
       owner: reader === "owner",
       words,
       name,
-      obj: obj5,
+      obj: obj6,
       extras,
       sample,
       sampleSplit,
@@ -42145,15 +42288,15 @@ ${pad.repeat(depth)}`;
     return { ok: true, tree };
   }
   function drawCardParts(f) {
-    const { owner, words, name, obj: obj5, extras, sample, failed: failed3 } = f;
+    const { owner, words, name, obj: obj6, extras, sample, failed: failed3 } = f;
     const sampleN = sample ?? 0;
     const unsplit = sampleN > 0 && f.sampleSplit === void 0;
     const real = f.sampleSplit ? {
-      of: obj5.outcomes.of - sampleN,
-      held: obj5.outcomes.held - f.sampleSplit.held,
-      didNotHold: obj5.outcomes.didNotHold - f.sampleSplit.didNotHold,
-      undecided: obj5.outcomes.undecided - f.sampleSplit.undecided
-    } : obj5.outcomes;
+      of: obj6.outcomes.of - sampleN,
+      held: obj6.outcomes.held - f.sampleSplit.held,
+      didNotHold: obj6.outcomes.didNotHold - f.sampleSplit.didNotHold,
+      undecided: obj6.outcomes.undecided - f.sampleSplit.undecided
+    } : obj6.outcomes;
     const m = f.machine;
     const mod3 = f.module;
     const proof = m?.proof ?? {};
@@ -42165,7 +42308,7 @@ ${pad.repeat(depth)}`;
     const nameV = name === void 0 ? "" : inputText("/holder/name", name);
     const cnt = (k, n) => {
       const text3 = grouped(String(n));
-      const ref = obj5.refs?.[k];
+      const ref = obj6.refs?.[k];
       if (ref === void 0) return text3;
       if (f.sampleSplit === void 0)
         return markedDerived("grouped", [ref], text3);
@@ -42177,7 +42320,7 @@ ${pad.repeat(depth)}`;
       String(s.through[which])
     );
     const slotBy = (s) => s?.by === void 0 ? "" : s.src === void 0 ? s.by : inputText(`${s.src.slice("input:".length)}/by`, s.by);
-    const keyV = (key) => mod3 === void 0 && obj5.refs?.["keyId"] !== void 0 && key === obj5.keyId ? markedDerived("short8_4", [obj5.refs["keyId"]], short2(key)) : short2(key);
+    const keyV = (key) => mod3 === void 0 && obj6.refs?.["keyId"] !== void 0 && key === obj6.keyId ? markedDerived("short8_4", [obj6.refs["keyId"]], short2(key)) : short2(key);
     const amountV = (a) => a.at === void 0 ? amountText(a) : markedDerived("amount", [a.at], amountText(a));
     const say2 = (key, values = {}, ptr, when2) => {
       const t = words[key] ?? BASE[key];
@@ -42267,34 +42410,34 @@ ${pad.repeat(depth)}`;
         { class: "cvh-hero-note" },
         owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name: nameV })
       ),
-      obj5.waiting > 0 ? el15(
+      obj6.waiting > 0 ? el15(
         "p",
         { class: "cvh-hero-note" },
         plural2(
           "card.waiting",
-          obj5.waiting,
+          obj6.waiting,
           {},
-          obj5.refs?.["waiting"] === void 0 ? void 0 : markedDerived(
+          obj6.refs?.["waiting"] === void 0 ? void 0 : markedDerived(
             "grouped",
-            [obj5.refs["waiting"]],
-            grouped(String(obj5.waiting))
+            [obj6.refs["waiting"]],
+            grouped(String(obj6.waiting))
           )
         )
       ) : null,
-      mod3 !== void 0 && obj5.asOf !== void 0 ? el15(
+      mod3 !== void 0 && obj6.asOf !== void 0 ? el15(
         "p",
         { class: "cvh-hero-note" },
         say2("card.as_of.before"),
-        time2(obj5.asOf),
+        time2(obj6.asOf),
         say2("card.as_of.after")
       ) : null
     ];
-    const asOfBar = m === void 0 || failed3 || obj5.asOf === void 0 ? null : el15(
+    const asOfBar = m === void 0 || failed3 || obj6.asOf === void 0 ? null : el15(
       "p",
       { class: "cvh-asof", "data-history": "as-of" },
       say2(owner ? "card.asof.owner" : "card.asof.shared"),
       " ",
-      time2(obj5.asOf),
+      time2(obj6.asOf),
       " \xB7 ",
       say2("card.asof.newer")
     );
@@ -42311,7 +42454,7 @@ ${pad.repeat(depth)}`;
           time2(witnessAt)
         );
       })() : [say22(sealedKey)];
-      const deals = obj5.deals;
+      const deals = obj6.deals;
       const verified = m !== void 0 && ["producer_signatures", "graph_closure", "per_record_membership"].every(
         (c) => proof[c] === "pass"
       );
@@ -42335,7 +42478,7 @@ ${pad.repeat(depth)}`;
         as_offered: unsplit ? { state: "neutral", text: [say2("card.trust.as_offered.sample")] } : oc2.didNotHold > 0 ? { state: "not_met", text: [say22("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : oc2.of === 0 ? (
           // An empty tally says no term came due only when nothing was left out of it: deals still waiting
           // for a time-stamp are not counted, and may have had terms fall due.
-          obj5.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
+          obj6.waiting > 0 ? { state: "neutral", text: [say22("trust.as_offered.open")] } : {
             state: "neutral",
             text: [say22("trust.as_offered.none_due")]
           }
@@ -42426,7 +42569,7 @@ ${pad.repeat(depth)}`;
         "graph_closure",
         "per_record_membership"
       ].map((c) => proof[c]);
-      const dl = obj5.deals;
+      const dl = obj6.deals;
       return {
         signed: m === void 0 ? "absent" : sigChecks.includes("fail") ? "fail" : sigChecks.every((c) => c === "pass") && dl !== void 0 && dl.length > 0 && dl.every((d) => d.bothHalves) ? "reported" : "absent",
         witnessed: proof["witnesses"] === "pass" ? "reported" : proof["witnesses"] === "fail" ? "fail" : "absent",
@@ -42462,8 +42605,8 @@ ${pad.repeat(depth)}`;
       ...trustWarnings
     );
     let rowList = null;
-    if (owner && !failed3 && obj5.deals !== void 0 && obj5.deals.length > 0) {
-      const sorted = [...obj5.deals].sort(
+    if (owner && !failed3 && obj6.deals !== void 0 && obj6.deals.length > 0) {
+      const sorted = [...obj6.deals].sort(
         (a, b) => b.agreed.ms - a.agreed.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
       const stamp = (nameKey, state, line, reportOnly = false) => roundStamp(
@@ -42717,7 +42860,7 @@ ${pad.repeat(depth)}`;
       );
     }
     const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod3?.signature.status === "PASS" ? "pass" : mod3?.signature.status === "FAIL" ? "fail" : mod3?.signature.status === "NOT_PRESENT" ? "none" : "absent";
-    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj5.keyId;
+    const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj6.keyId;
     const signed = el15(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
@@ -42732,7 +42875,7 @@ ${pad.repeat(depth)}`;
           (sig === "pass" ? "card.signed.by" : "card.signed.claimed") + (owner ? ".owner" : name === void 0 ? ".unnamed" : ""),
           name === void 0 ? { key: keyV(signerKey) } : { name: nameV, key: keyV(signerKey) }
         ),
-        ...obj5.signedAt !== void 0 ? [" \xB7 ", time2(obj5.signedAt)] : []
+        ...obj6.signedAt !== void 0 ? [" \xB7 ", time2(obj6.signedAt)] : []
       ),
       // What the signature shows is said only when the check passed.
       el15(
@@ -42794,7 +42937,7 @@ ${pad.repeat(depth)}`;
       if (badgeChecks[k] !== "absent") return void 0;
       if (!verifierRan) return say2("card.proof.reason.withheld");
       if (k === "signed") {
-        const deals = obj5.deals ?? [];
+        const deals = obj6.deals ?? [];
         const without2 = deals.filter((d) => !d.bothHalves).length;
         return without2 === deals.length ? say2("card.proof.reason.signed") : plural2(
           "card.proof.reason.signed_some",
@@ -42802,13 +42945,13 @@ ${pad.repeat(depth)}`;
           {
             total: markedDerived(
               "len",
-              [obj5.refs?.["deals"] ?? ""],
+              [obj6.refs?.["deals"] ?? ""],
               String(deals.length)
             )
           },
           markedDerived(
             "bothhalves_without",
-            [obj5.refs?.["deals"] ?? ""],
+            [obj6.refs?.["deals"] ?? ""],
             grouped(String(without2))
           )
         );
@@ -42970,7 +43113,7 @@ ${pad.repeat(depth)}`;
           el15(
             "code",
             null,
-            obj5.refs?.["derivation"] === void 0 ? obj5.derivation : markedDerived("text", [obj5.refs["derivation"]], obj5.derivation)
+            obj6.refs?.["derivation"] === void 0 ? obj6.derivation : markedDerived("text", [obj6.refs["derivation"]], obj6.derivation)
           )
         ),
         el15("dt", null, say2("card.technical.key")),
@@ -42980,7 +43123,7 @@ ${pad.repeat(depth)}`;
           el15(
             "code",
             null,
-            obj5.refs?.["keyId"] === void 0 ? obj5.keyId : markedDerived("text", [obj5.refs["keyId"]], obj5.keyId)
+            obj6.refs?.["keyId"] === void 0 ? obj6.keyId : markedDerived("text", [obj6.refs["keyId"]], obj6.keyId)
           )
         ),
         ...m ? [
@@ -42995,12 +43138,12 @@ ${pad.repeat(depth)}`;
             )
           )
         ] : [],
-        ...owner && obj5.deals !== void 0 ? [
+        ...owner && obj6.deals !== void 0 ? [
           el15("dt", null, say2("card.technical.deals")),
           el15(
             "dd",
             null,
-            ...obj5.deals.map(
+            ...obj6.deals.map(
               (d) => el15(
                 "code",
                 { class: "cvh-id" },
@@ -43114,11 +43257,11 @@ ${pad.repeat(depth)}`;
     const card2 = mc.card ?? {};
     const byRows = card2["derivation"] === "standard_history/3" || card2["derivation"] === "standard_history/4";
     const num = (v) => typeof v === "number" ? v : 0;
-    const oc = isObj8(card2["outcomes"]) ? card2["outcomes"] : {};
-    const nc = isObj8(card2["not_counted"]) ? card2["not_counted"] : {};
+    const oc = isObj9(card2["outcomes"]) ? card2["outcomes"] : {};
+    const nc = isObj9(card2["not_counted"]) ? card2["not_counted"] : {};
     const asOf = mc.asOf?.["anchor_time"];
-    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj8).map((d) => {
-      const amount = isObj8(d["amount"]) ? d["amount"] : void 0;
+    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj9).map((d) => {
+      const amount = isObj9(d["amount"]) ? d["amount"] : void 0;
       const outcome = byRows ? void 0 : d["outcome"];
       return {
         id: typeof d["deal"] === "string" ? d["deal"] : "",
@@ -43133,7 +43276,7 @@ ${pad.repeat(depth)}`;
           scale: num(amount["assetScale"])
         },
         outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
-        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj8).map((row2) => ({
+        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj9).map((row2) => ({
           holder: row2["owed_by"] === "holder",
           status: row2["status"],
           value: row2["value"] === "met" || row2["value"] === "not_met" ? row2["value"] : void 0,
@@ -43159,7 +43302,7 @@ ${pad.repeat(depth)}`;
   }
   function historyModuleCardParts(mc) {
     const failed3 = mc.frame.state !== "card" || mc.card === void 0;
-    const obj5 = moduleCardObject(mc);
+    const obj6 = moduleCardObject(mc);
     const say0 = (key) => {
       const t = BASE[key];
       if (t === void 0) throw new Error(`history-view: no words for ${key}`);
@@ -43169,7 +43312,7 @@ ${pad.repeat(depth)}`;
       owner: mc.own,
       words: {},
       name: void 0,
-      obj: obj5,
+      obj: obj6,
       extras: /* @__PURE__ */ new Map(),
       sample: void 0,
       failed: failed3,
@@ -43245,7 +43388,7 @@ ${pad.repeat(depth)}`;
   ];
   function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader2();
-    if (isObj8(input) && "machine" in input) {
+    if (isObj9(input) && "machine" in input) {
       if (input["view"] !== HISTORY_VIEW)
         r.refuse("input.view", `is not ${HISTORY_VIEW}`);
       return buildCardPage(r, input, overlay);
@@ -44928,7 +45071,7 @@ ${pad.repeat(depth)}`;
       );
     }
     const note = container.querySelector('[data-history="times"]');
-    const words = isObj8(overlay) && isObj8(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
+    const words = isObj9(overlay) && isObj9(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
     if (note) {
       const word = container.ownerDocument.createElement("data");
       word.setAttribute("data-src", "pack");
@@ -45042,7 +45185,7 @@ ${pad.repeat(depth)}`;
     "NOT_CHECKED"
   ];
   var statusOf = (v) => STATUSES.includes(v) ? v : "NOT_CHECKED";
-  var HEX646 = /^[0-9a-f]{64}$/u;
+  var HEX647 = /^[0-9a-f]{64}$/u;
   var BLOCK = `/extensions/${STANDARD_HISTORY_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   var pointer = (k) => k.replace(/~/gu, "~0").replace(/\//gu, "~1");
   var checked = (check, value) => ({ value, src: { checked: check } });
@@ -45050,7 +45193,7 @@ ${pad.repeat(depth)}`;
     try {
       const r = await readerCardSignature(context);
       let status3 = statusOf(r.status);
-      if (status3 === "PASS" && !(typeof r.key_id === "string" && HEX646.test(r.key_id)))
+      if (status3 === "PASS" && !(typeof r.key_id === "string" && HEX647.test(r.key_id)))
         status3 = "NOT_CHECKED";
       return { status: status3, key: status3 === "PASS" ? r.key_id : null };
     } catch {
@@ -45338,7 +45481,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
 @media (prefers-color-scheme:dark){[data-hs="page"]{--h-ink:#e7e9ee;--h-mut:#a0a7b3;--h-line:#38383d;--h-card:#1d1d21}[data-hs="chips"] span{background:#26262b}details[data-hs="proof"] code{background:#26262b;color:#c4cbe0}}
 `;
   var DEAL_ID = /^deal-[0-9a-f]{16}$/u;
-  var HEX647 = /^[0-9a-f]{64}$/u;
+  var HEX648 = /^[0-9a-f]{64}$/u;
   var BLOCK2 = `/extensions/${HISTORY_SELECTION_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   var MONTHS3 = [
     "Jan",
@@ -45383,15 +45526,15 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
       ]
     }
   });
-  var isObj9 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  var has2 = (o, k) => isObj9(o) && Object.prototype.hasOwnProperty.call(o, k);
+  var isObj10 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var has2 = (o, k) => isObj10(o) && Object.prototype.hasOwnProperty.call(o, k);
   var isCount2 = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
   var pointer2 = (k) => k.replace(/~/gu, "~0").replace(/\//gu, "~1");
   var text2 = (v) => new TextDecoder().decode(jcs(v));
-  var timeOf2 = (r) => isObj9(r) && typeof r["timestamp"] === "string" && !Number.isNaN(Date.parse(r["timestamp"])) ? r["timestamp"] : void 0;
+  var timeOf2 = (r) => isObj10(r) && typeof r["timestamp"] === "string" && !Number.isNaN(Date.parse(r["timestamp"])) ? r["timestamp"] : void 0;
   var payloadDisclosed = (copy) => {
-    const d = isObj9(copy["disclosures"]) ? copy["disclosures"] : {};
-    return Object.values(d).some((v) => isObj9(v) && Object.keys(v).length > 0);
+    const d = isObj10(copy["disclosures"]) ? copy["disclosures"] : {};
+    return Object.values(d).some((v) => isObj10(v) && Object.keys(v).length > 0);
   };
   function sealedPick(context) {
     if (typeof context.root !== "string") return void 0;
@@ -45407,20 +45550,20 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
       const ext = context.bundle["extensions"];
       const block = has2(ext, HISTORY_SELECTION_EXTENSION) ? ext[HISTORY_SELECTION_EXTENSION] : void 0;
       const sealed = sealedPick(context);
-      if (!isObj9(block) || !isObj9(sealed) || sealed["type"] !== "history_selection" || sealed["profile"] !== HISTORY_SELECTION_EXTENSION || block["selection_record"] !== context.root || sealed["audience"] !== "history" || !Array.isArray(sealed["selection"]) || sealed["selection"].length === 0 || text2(block["selection"]) !== text2(sealed["selection"]))
+      if (!isObj10(block) || !isObj10(sealed) || sealed["type"] !== "history_selection" || sealed["profile"] !== HISTORY_SELECTION_EXTENSION || block["selection_record"] !== context.root || sealed["audience"] !== "history" || !Array.isArray(sealed["selection"]) || sealed["selection"].length === 0 || text2(block["selection"]) !== text2(sealed["selection"]))
         return refused;
-      const carried = isObj9(block["deals"]) ? block["deals"] : {};
+      const carried = isObj10(block["deals"]) ? block["deals"] : {};
       const seen = /* @__PURE__ */ new Set();
       const rows = [];
       for (const [i, entry] of sealed["selection"].entries()) {
-        if (!isObj9(entry) || !DEAL_ID.test(String(entry["deal_id"])) || !HEX647.test(String(entry["bundle_digest"])) || !isCount2(entry["steps_after_checkpoint"]) || seen.has(entry["deal_id"]))
+        if (!isObj10(entry) || !DEAL_ID.test(String(entry["deal_id"])) || !HEX648.test(String(entry["bundle_digest"])) || !isCount2(entry["steps_after_checkpoint"]) || seen.has(entry["deal_id"]))
           return refused;
         const id = entry["deal_id"];
         seen.add(id);
         const copy = carried[id];
-        if (!isObj9(copy) || copy["bundle_kind"] !== "evidence-bundle/v2" || copy["bundle_version"] !== "2" || await jsonDigest(copy) !== entry["bundle_digest"] || payloadDisclosed(copy))
+        if (!isObj10(copy) || copy["bundle_kind"] !== "evidence-bundle/v2" || copy["bundle_version"] !== "2" || await jsonDigest(copy) !== entry["bundle_digest"] || payloadDisclosed(copy))
           return refused;
-        const records = Array.isArray(copy["records"]) ? copy["records"].filter(isObj9) : [];
+        const records = Array.isArray(copy["records"]) ? copy["records"].filter(isObj10) : [];
         const times = records.map(timeOf2).filter((t) => t !== void 0).sort((a, b) => Date.parse(a) - Date.parse(b));
         const at = times[0];
         rows.push({
@@ -45439,7 +45582,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
           },
           recorded: records.length > 0,
           failed: records.some(
-            (r) => isObj9(r["effect"]) && r["effect"]["status"] === "failed"
+            (r) => isObj10(r["effect"]) && r["effect"]["status"] === "failed"
           ),
           later: entry["steps_after_checkpoint"] > 0
         });
