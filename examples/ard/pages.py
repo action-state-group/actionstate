@@ -247,7 +247,8 @@ def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
 
 def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None,
                   listing: list[dict] | None = None, sample_before: float | None = None,
-                  countersigns: dict[str, dict] | None = None, v5: dict | None = None) -> dict:
+                  countersigns: dict[str, dict] | None = None, v5: dict | None = None,
+                  deal_reports: dict[str, bool] | None = None) -> dict:
     """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
     ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
     party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
@@ -263,7 +264,11 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     ``v5`` is the optional members of the owner page that only a capsule-viewer built from main knows (#627, capsule-viewer
     #692); the released 0.29.0 script refuses them, so a caller passes it only for a main viewer, and the model is then the
     0.29.0 one. It carries ``site`` (a seller's own address; the page never infers a demo) and ``disputes``
-    (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696)."""
+    (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696).
+
+    ``deal_reports`` is capsulectl's own ``deal verify`` result per card entry's deal (:func:`_deal_reports`: True for VALID,
+    False for any other verdict; a deal whose copy could not be read is absent). It makes the ``deal_report`` check: ``pass``
+    when every read deal verified, ``fail`` when any did not, ``not_run`` when none was read (evidencebook-skills#713)."""
     countersigns = countersigns or {}
     times = _deal_times(deals, listing or [])
     oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
@@ -297,6 +302,8 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
               {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}]
     if counted:  # a check that ran: capsulectl's own stamp, read for each deal the card joins to one book deal
         checks.append({"id": "second_signature", "status": "pass"})
+    read = list((deal_reports or {}).values())
+    checks.append({"id": "deal_report", "status": "not_run" if not read else "pass" if all(read) else "fail"})
     holder = {"name": name}
     out = {
         "view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "owner",
@@ -309,13 +316,11 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
             holder.update(site=v5["site"], demo=True)
         if v5.get("disputes") is not None:
             out["disputes"] = v5["disputes"]
-        for c in checks:  # who ran a check and when is said only for a check that passed
-            # The witness check stays unnamed, so the page draws it "reported, not checked here" as the receipt does. Under
-            # capsule-viewer's legend (#724: a tick means this page ran the check, a half circle means your verifier's
-            # answer) the stamp is a half circle because it is capsulectl's answer, not the page's: do not name it to make it
-            # a tick because the book holds the witness receipt. A page saying "passed" for the same stamp the receipt reports
-            # made a person read the two as opposite findings (evidencebook-skills#656; Sherlock2 on PR 662).
-            if c["status"] == "pass" and c["id"] != "witness":
+        for c in checks:  # who ran a check and when, for every check that ran (pass or fail); a check not run names no one
+            # The owner's own capsulectl ran each check over the holder's own book, so the page counts it as passed and names
+            # who and when (Steven, capsule-viewer#790, evidencebook-skills#713; this reverses #656, which left the witness
+            # check unnamed). Countersign "none" is a fact on the row's slot, never a check.
+            if c["status"] != "not_run":
                 # card_page verifies the card it has just cut and reads each deal's report in this build, so built_at is when
                 # those ran; the countersign check says the stamp's own time (the latest of the rows')
                 at = max((r["second_signature"].get("at", "") for r in rows), default="") if c["id"] == "second_signature" else ""
@@ -393,6 +398,23 @@ def _countersigns(p: pt.Party, entries: list[dict], listing: list[dict], sample_
             out[deal] = p.countersigned(listed["deal_id"])
         except pt.Refused as exc:
             p.log(f"countersign of {listed['deal_id']} for the History page: {exc!r}")
+    return out
+
+
+def _deal_reports(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, bool]:
+    """capsulectl's ``deal verify`` of the party's own copy of each card entry that joins one book deal (:func:`_joined`), the
+    pair the receipt runs (receipt.py ``_proof``): True when the verdict is VALID, False for any other verdict (verify's report
+    is kept, so an INVALID copy is a failed check, not an unread one). A sample deal is skipped, as in :func:`_countersigns`,
+    and a copy that cannot be made or read is left out and logged, never guessed (evidencebook-skills#713)."""
+    out = {}
+    for deal, listed in _joined(entries, listing).items():
+        entry = next(e for e in entries if e["deal"] == deal)
+        if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
+            continue
+        try:
+            out[deal] = p.verify(p.bundle(listed["deal_id"]), report_on_fail=True).get("verdict") == "VALID"
+        except pt.Refused as exc:
+            p.log(f"deal verify of {listed['deal_id']} for the History page: {exc!r}")
     return out
 
 
@@ -500,6 +522,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                          listing=listing, sample_before=before,
                          countersigns=_countersigns(p, entries, listing, before),
+                         deal_reports=_deal_reports(p, entries, listing, before),
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse

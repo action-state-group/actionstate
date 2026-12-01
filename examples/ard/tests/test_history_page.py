@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import json
 import os
+from pathlib import Path
 import shutil
 
 import pytest
@@ -328,8 +329,18 @@ class Maya:
         path.write_text(json.dumps(doc))
         return path
 
+    verdicts: dict = {}  # per deal id: a verdict word, or an exception for a copy that cannot be made
+
+    def bundle(self, deal_id):
+        verdict = self.verdicts.get(deal_id, "VALID")
+        if isinstance(verdict, Exception):
+            raise verdict
+        return self.tmp_path / f"{deal_id}.json"
+
     def verify(self, bundle, report_on_fail=False):
-        return {"verdict": "VALID", "witness": "pass"}
+        assert report_on_fail  # an INVALID copy is a failed check, never an unread one (#713)
+        return {"verdict": self.verdicts.get(Path(bundle).stem, "VALID") if Path(bundle).stem.startswith("deal-") else "VALID",
+                "witness": "pass"}
 
 
 @pytest.fixture
@@ -340,10 +351,11 @@ def maya_page(monkeypatch, tmp_path):
     monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
     monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
 
-    def make(stamps, main=False):
+    def make(stamps, main=False, verdicts=None):
         monkeypatch.setattr(pages, "main_viewer_dir", lambda: tmp_path if main else None)
         monkeypatch.setattr(pages, "viewer_script", lambda: "")  # the members are read from the model, not drawn here
         p = Maya(tmp_path, stamps)
+        p.verdicts = verdicts or {}
         page = pages.card_page(p, "Maya", rail="simulated", seller=False).read_text()
         return p, json.loads(page.split('id="history-input">')[1].split("</script>")[0])
     return make
@@ -374,13 +386,26 @@ def test_a_page_for_the_main_viewer_sends_the_raw_members_and_no_words(maya_page
     for r in got["rows"]:
         assert r["value_band"] == {"currency": "BTC", "decade": -6} and "money" not in r  # 100 sat, one of them, never both
         assert r["other_side"] == {"side": "seller", "result": "met", "record": r["record"]}
-    for c in got["checks"]:
-        named = c["status"] == "pass" and c["id"] != "witness"
-        assert ("by", "at") == tuple(k for k in c if k in ("by", "at")) if named else "by" not in c
-    # the witness stamp is never drawn "passed" on the page: the receipt reports it, so this page does too (#656)
-    assert {c["id"] for c in got["checks"] if "by" in c} == {"both_sides_signed", "second_signature"}
-    assert next(c for c in got["checks"] if c["id"] == "witness") == {"id": "witness", "status": "pass"}
+    for c in got["checks"]:  # every check that ran names capsulectl and its time (#713, capsule-viewer#790)
+        assert c["status"] == "pass" and c["by"] == "capsulectl" and c["at"]
+    # the witness check is named now: the owner's own capsulectl ran it (reverses #656); both checks reach the viewer
+    assert {c["id"] for c in got["checks"]} == {"both_sides_signed", "witness", "second_signature", "deal_report"}
+    assert next(c for c in got["checks"] if c["id"] == "witness")["by"] == "capsulectl"
+    assert next(c for c in got["checks"] if c["id"] == "deal_report")["by"] == "capsulectl"
     assert next(c for c in got["checks"] if c["id"] == "second_signature")["at"] == STAMP["recomputed_at"]  # the stamp's own time
+
+
+def test_the_deal_report_check_is_the_per_deal_verify_and_a_failed_one_is_failed_not_unread(maya_page):
+    stamps = {"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP}
+    _, bad = maya_page(stamps, main=True, verdicts={"deal-0000000000000001": "INVALID"})
+    report = next(c for c in bad["checks"] if c["id"] == "deal_report")
+    assert report["status"] == "fail" and report["by"] == "capsulectl" and report["at"]
+    p, none = maya_page(stamps, main=True, verdicts={"deal-0000000000000001": pages.pt.Refused("no copy"),
+                                                       "deal-0000000000000002": pages.pt.Refused("no copy")})
+    report = next(c for c in none["checks"] if c["id"] == "deal_report")
+    assert report == {"id": "deal_report", "status": "not_run"} and any("deal verify" in line for line in p.logged)
+    _, part = maya_page(stamps, main=True, verdicts={"deal-0000000000000001": pages.pt.Refused("no copy")})
+    assert next(c for c in part["checks"] if c["id"] == "deal_report")["status"] == "pass"  # the one read, verified
 
 
 def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_without_band_or_side():
