@@ -77,6 +77,12 @@ export const parsed = (html: string): string => {
   return holder.innerHTML;
 };
 
+// A report page names the time its checks ran (#756), which differs between
+// two renders of one bundle: compared as a placeholder.
+const RAN_AT = /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\./gu;
+export const unclocked = (text: string): string =>
+  text.replace(RAN_AT, "The checks ran on <time>.");
+
 export function snapshot(root: Element): Snapshot {
   const values = (name: string): (string | null)[] =>
     [...root.querySelectorAll(`[${name}]`)].map((e) => e.getAttribute(name));
@@ -88,8 +94,8 @@ export function snapshot(root: Element): Snapshot {
     evidence_ids: [
       ...new Set(root.innerHTML.match(/[0-9a-f]{64}/gu) ?? []),
     ].sort(),
-    text: (root.textContent ?? "").replace(/\s+/gu, " ").trim(),
-    html: parsed(root.innerHTML),
+    text: unclocked((root.textContent ?? "").replace(/\s+/gu, " ").trim()),
+    html: unclocked(parsed(root.innerHTML)),
   };
 }
 

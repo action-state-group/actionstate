@@ -12,8 +12,17 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { buildEvidenceGraph } from "@action-state-group/agent-action-capsule";
+import {
+  buildEvidenceGraph,
+  buildVerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
+import {
+  axisCounts,
+  mmrLeafCount,
+  reportRowCountLine,
+} from "../src/evidence-graph-view.js";
+import { VIEWER_BUILD } from "../src/viewer-build.js";
 import { openToggle } from "../src/report-levels.js";
 import { derivedFixture } from "./helpers/derived-fixtures.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -439,7 +448,9 @@ it("renders a report/v1 bundle as generic rows, never the evaluation-graph view"
     (button) => button.dataset.rowId === "art-26-6",
   )!;
   notPresentButton.click();
-  expect(page!.textContent).toContain("no citation");
+  expect(page!.textContent).toContain(
+    "The report cites no record for this row.",
+  );
 
   const verificationPage = root.querySelector('[data-page="verification"]');
   expect(verificationPage).not.toBeNull();
@@ -590,7 +601,9 @@ it("renders a tile for a report that carries date and no day", async () => {
   const tiles = root.querySelectorAll<HTMLElement>("[data-report-date]");
   expect(tiles).toHaveLength(1);
   expect(tiles[0]!.dataset.reportDate).toBe("2026-09-14");
-  expect(tiles[0]!.textContent).toBe("2026-09-14: met rate 1/1");
+  expect(tiles[0]!.textContent).toBe(
+    "2026-09-14: met rate 1/1 · open this day's detail",
+  );
   tiles[0]!.click();
   root.querySelector<HTMLElement>("[data-case-id]")!.click();
   expect(root.textContent).toContain("date-only report act");
@@ -637,13 +650,15 @@ it("prints a naive report timestamp verbatim with a timezone-not-stated marker, 
   expect(tiles).toHaveLength(2);
   const [zulu, naive] = Array.from(tiles);
   expect(zulu!.dataset.reportDate).toBe("2026-08-26T03:00:00Z");
-  expect(zulu!.textContent).toBe("2026-08-26T03:00:00Z: met rate 0/1");
+  expect(zulu!.textContent).toBe(
+    "2026-08-26T03:00:00Z: met rate 0/1 · open this day's detail",
+  );
   expect(zulu!.querySelector('[data-tz="stated"]')).not.toBeNull();
   expect(zulu!.querySelector("[data-tz-marker]")).toBeNull();
 
   expect(naive!.dataset.reportDate).toBe("2026-08-26T20:15:00.123456");
   expect(naive!.textContent).toBe(
-    "2026-08-26T20:15:00.123456 (timezone not stated): met rate 1/1",
+    "2026-08-26T20:15:00.123456 (timezone not stated): met rate 1/1 · open this day's detail",
   );
   expect(naive!.querySelector('[data-tz="not-stated"]')).not.toBeNull();
   expect(naive!.querySelector("[data-tz-marker]")?.textContent).toBe(
@@ -1088,4 +1103,393 @@ it("evaluation graph: an uncheckpointed act shows its own status and its checkpo
   expect(backfilled.textContent).not.toContain("sequence");
   // the neighbour's coordinates never leak into the uncheckpointed panel
   expect(backfilled.textContent).not.toContain(ids["act-zulu"]!);
+});
+
+// ---------------------------------------------------------------------------
+// The report page's own explanations (capsule-viewer #756-#762).
+
+async function sealedRows(): Promise<{
+  root: HTMLElement;
+  ids: Record<string, string>;
+}> {
+  const { bundle, ids } = await sealEvidenceBundle(
+    (await fixture("report-rows-bundle.json")) as Record<string, unknown>,
+  );
+  const root = document.createElement("main");
+  document.body.replaceChildren(root);
+  await renderEvidenceGraph(bundle, root);
+  return { root, ids };
+}
+
+it("#756: each of the ten checks says what it tests, the page says who checked and when, and each identifier what it identifies", async () => {
+  const { root } = await sealedRows();
+  const items = [
+    ...root.querySelectorAll<HTMLElement>("ol > li[data-check-status]"),
+  ];
+  expect(items).toHaveLength(10);
+  for (const item of items)
+    expect(item.querySelector("[data-check-what]")?.textContent).toMatch(
+      /^[A-Z].+\.$/u,
+    );
+  const by = root.querySelector<HTMLElement>("[data-checked-by]")!;
+  expect(by.dataset.checkedBy).toBe("time");
+  // The verifier and its version (#756): the build this page ran.
+  expect(by.textContent).toContain(
+    `verifier @action-state-group/agent-action-capsule ${VIEWER_BUILD.verifierVersion}`,
+  );
+  expect(by.textContent).toMatch(
+    /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\.$/u,
+  );
+  const dl = root.querySelector('[data-page="verification"] dl')!;
+  const digest = [...dl.querySelectorAll("dt")].find(
+    (dt) => dt.textContent === "bundle digest",
+  )!.nextElementSibling!;
+  expect(digest.firstChild!.textContent).toMatch(/^[0-9a-f]{64}$/u);
+  expect(digest.querySelector("[data-hint]")?.textContent).toContain(
+    "SHA-256 fingerprint",
+  );
+  for (const hint of [
+    "hash.checkpoint-root",
+    "hash.checkpoint-size",
+    "hash.capsule-id",
+  ])
+    expect(root.querySelector(`[data-hint="${hint}"]`)).not.toBeNull();
+  // No identifier on the report page is printed as a JSON string.
+  const page = root.querySelector('[data-page="report-rows"]')!;
+  expect(page.textContent).not.toMatch(/"[0-9a-f]{64}"/u);
+});
+
+it("#756: a page drawn from a supplied verified context with no time omits the time, never the render time", async () => {
+  const { bundle } = await sealEvidenceBundle(
+    (await fixture("report-rows-bundle.json")) as Record<string, unknown>,
+  );
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await buildVerifiedBundleContext(bundle), root);
+  const by = root.querySelector<HTMLElement>("[data-checked-by]")!;
+  expect(by.dataset.checkedBy).toBe("no-time");
+  expect(by.textContent).toContain("The time of the check is not stated.");
+  const at = new Date("2026-11-30T08:00:00Z");
+  const timed = document.createElement("main");
+  await renderEvidenceGraph(
+    await buildVerifiedBundleContext(bundle),
+    timed,
+    undefined,
+    { trust: { checkedAt: at } },
+  );
+  expect(timed.querySelector("[data-checked-by]")!.textContent).toContain(
+    "The checks ran on 2026-11-30T08:00:00Z.",
+  );
+});
+
+it("#757: by the headline, the checks' scope, what passed means, and what the file does not carry", async () => {
+  const { root } = await sealedRows();
+  const scope = root.querySelector<HTMLElement>("[data-report-scope]")!;
+  // Right under the banner, before the module's content.
+  expect(
+    scope.compareDocumentPosition(root.querySelector(".cv-shell-bar")!),
+  ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  expect(
+    scope.compareDocumentPosition(root.querySelector('[data-region="L1"]')!),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(scope.querySelector('[data-scope="checks"]')?.textContent).toBe(
+    "The ten checks cover the records' integrity and their place in the log only. No rule result follows from them.",
+  );
+  const missing = [
+    ...scope.querySelectorAll<HTMLElement>("li[data-not-shown]"),
+  ].map((li) => li.dataset.notShown);
+  // The sealed fixture: no witness receipt, no countersignature, no producer signature.
+  expect(missing).toEqual([
+    "witness.none",
+    "countersign.none",
+    "signature.unchecked",
+  ]);
+  expect(scope.textContent).not.toMatch(/nobody|no one/iu);
+});
+
+it("#757: a one-line count of the row statuses, in the order they first appear", async () => {
+  const { root } = await sealedRows();
+  expect(root.querySelector("[data-row-counts]")?.textContent).toBe(
+    "3 rows: 1 established, 1 not checked, 1 not present",
+  );
+  const row = (status: string) => ({
+    rowId: status,
+    label: status,
+    status,
+    citations: [],
+  });
+  expect(reportRowCountLine([row("context")])).toBe("1 row: 1 context");
+  expect(reportRowCountLine([])).toBe("This report has no rows.");
+});
+
+it("#757: a page that did not verify carries no scope note and no record content", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("report-rows-bundle.json"), root);
+  expect(root.querySelector("[data-report-scope]")).toBeNull();
+  expect(root.querySelector("[data-checked-by]")).toBeNull();
+  expect(root.querySelector('[data-records="not-shown"]')).not.toBeNull();
+});
+
+it("#758: a range or membership line that holds only against an unauthenticated checkpoint is qualified under the list, in the ten checks' words", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
+  const unanchored = root.querySelectorAll('[data-check-status="unanchored"]');
+  expect(unanchored).toHaveLength(2);
+  const page = root.querySelector('ul[data-checks="page"]')!;
+  expect(
+    [...page.querySelectorAll<HTMLElement>("li[data-checkpoint]")].map(
+      (li) => li.dataset.check,
+    ),
+  ).toEqual(["range", "membership"]);
+  const note = page.nextElementSibling as HTMLElement;
+  expect(note.dataset.checks).toBe("unanchored");
+  expect(note.textContent).toBe(
+    "Interval coverage and Per-record membership: hold only against a checkpoint this page could not authenticate.",
+  );
+  // The words the ten checks use.
+  expect(unanchored[0]!.textContent).toContain(
+    "holds only against a checkpoint this page could not authenticate",
+  );
+});
+
+it("#759: a row's detail opens directly under the row clicked, names its records or says none, and closes again", async () => {
+  const { root, ids } = await sealedRows();
+  const button = (id: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-row-id="${id}"]`)!;
+  button("art-50").click();
+  const detail = () => root.querySelector<HTMLElement>("tr[data-row-detail]");
+  expect(detail()!.previousElementSibling).toBe(button("art-50").closest("tr"));
+  expect(button("art-50").getAttribute("aria-expanded")).toBe("true");
+  const judged = detail()!.querySelector<HTMLElement>("[data-judged-on]")!;
+  expect(judged.textContent).toContain(ids["act-established"]);
+  expect(judged.querySelector("a")!.getAttribute("href")).toBe(
+    `#record-${ids["act-established"]}`,
+  );
+  // Another row moves the detail under it.
+  button("art-26-6").click();
+  expect(root.querySelectorAll("tr[data-row-detail]")).toHaveLength(1);
+  expect(detail()!.previousElementSibling).toBe(
+    button("art-26-6").closest("tr"),
+  );
+  expect(button("art-50").getAttribute("aria-expanded")).toBe("false");
+  expect(detail()!.querySelector("[data-judged-on]")!.textContent).toBe(
+    "The report cites no record for this row.",
+  );
+  button("art-26-6").click();
+  expect(detail()).toBeNull();
+});
+
+it("#760: the page says which status set gives the rule's outcome, in Sherlock2's words, and heads the column with whose status it is", async () => {
+  const { root } = await sealedRows();
+  const legend = root.querySelector('[data-legend="statuses"]')!;
+  expect(
+    [...legend.querySelectorAll<HTMLElement>("li")].map(
+      (li) => li.dataset.legend,
+    ),
+  ).toEqual(["rows", "not-checked", "checks", "ladder"]);
+  expect(legend.textContent).toContain(
+    "Of the three kinds of status on this page, it is the only one that says whether a requirement was met.",
+  );
+  expect(
+    [...root.querySelectorAll('[data-page="report-rows"] th')].map(
+      (th) => th.textContent,
+    ),
+  ).toEqual(["Requirement", "Status (as the report states it)"]);
+});
+
+it("#761: per-axis results are a labelled table, counts are words, met rate is defined, and days open under the day", async () => {
+  const root = document.createElement("main");
+  document.body.replaceChildren(root);
+  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
+  const L1 = root.querySelector('[data-region="L1"]')!;
+  expect(L1.textContent).not.toMatch(/[{}]/u);
+  const axes = [...root.querySelectorAll<HTMLElement>("tr[data-axis]")];
+  expect(axes.map((row) => row.dataset.axis).sort()).toEqual([
+    "grounded_communication",
+    "policy_compliance",
+    "task_resolution",
+  ]);
+  const grounded = axes.find(
+    (row) => row.dataset.axis === "grounded_communication",
+  )!;
+  expect([...grounded.children].map((cell) => cell.textContent)).toEqual([
+    "grounded communication",
+    "6",
+    "3",
+    "0",
+    "0",
+    "6/9",
+  ]);
+  expect(root.querySelector("[data-counts]")?.textContent).toBe(
+    "3 daily reports, 9 cases.",
+  );
+  expect(root.querySelector('[data-note="axes.rate.unstated"]')).not.toBeNull();
+  expect(root.querySelector('[data-met-rate="defined"]')?.textContent).toMatch(
+    /^Met rate: /u,
+  );
+  const tiles = [
+    ...root.querySelectorAll<HTMLButtonElement>("[data-report-date]"),
+  ];
+  tiles[1]!.click();
+  const detail = root.querySelector<HTMLElement>("[data-day-detail]")!;
+  expect(detail.previousElementSibling).toBe(tiles[1]);
+  expect(tiles[1]!.dataset.judge).toBe("tau2-airline-eval");
+  expect(detail.querySelector('[data-judged-by="day"]')?.textContent).toBe(
+    "Judged by tau2-airline-eval.",
+  );
+  expect(root.querySelector('[data-judged-by="1"]')?.textContent).toBe(
+    "Judged by tau2-airline-eval.",
+  );
+  // A case opens directly under its own button.
+  const caseButton = detail.querySelector<HTMLButtonElement>("[data-case-id]")!;
+  caseButton.click();
+  expect(caseButton.nextElementSibling).toBe(
+    detail.querySelector("[data-case-detail]"),
+  );
+});
+
+it("#761: per_axis is read defensively: nothing invented for a missing or malformed block or count", () => {
+  expect(axisCounts(undefined)).toEqual([]);
+  expect(axisCounts("x")).toEqual([]);
+  expect(axisCounts([1, 2])).toEqual([]);
+  expect(
+    axisCounts({ a: { pass: 2, unjudgeable: 1 }, b: "nope", c: { pass: -1 } }),
+  ).toEqual([{ axis: "a", pass: 2, unjudgeable: 1 }, { axis: "c" }]);
+});
+
+it("#762: a bundle with no aggregate lists its records (action, time, status) and links each to its entry", async () => {
+  const { bundle, ids } = await sealEvidenceBundle({
+    root: "only",
+    records: [
+      {
+        capsule_id: "only",
+        action_type: "fyi",
+        action_id: "order-1",
+        timestamp: "2026-11-29T12:00:00Z",
+      },
+    ],
+  });
+  const root = document.createElement("main");
+  document.body.replaceChildren(root);
+  await renderEvidenceGraph(bundle, root);
+  const note = root.querySelector('[data-notice="no-aggregate"]')!;
+  expect(note.textContent).not.toContain("below");
+  const item = root.querySelector<HTMLElement>(
+    '[data-records="listed"] li[data-capsule-id]',
+  )!;
+  expect(item.dataset.capsuleId).toBe(ids["only"]);
+  expect(item.textContent).toContain("fyi · order-1");
+  expect(item.textContent).toContain("2026-11-29T12:00:00Z");
+  expect(item.querySelector("[data-seal]")?.textContent).toBe("checkpointed");
+  const href = item.querySelector("a")!.getAttribute("href")!;
+  expect(root.querySelector(href)).not.toBeNull();
+});
+
+it("the report page's additions stay off a contract report page", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("compliance-bundle.json"), root);
+  for (const mark of [
+    "[data-report-scope]",
+    "[data-checked-by]",
+    "[data-check-what]",
+    "[data-hint]",
+    "[data-report-page-css]",
+    '[data-checks="unanchored"]',
+  ])
+    expect(root.querySelector(mark), mark).toBeNull();
+});
+
+it("#757: a checkpoint witnessed through a parent log and verified here is not listed as unwitnessed; one not verified is", async () => {
+  const vectors = JSON.parse(
+    await readFile(
+      resolve(
+        process.cwd(),
+        "test",
+        "testdata",
+        "aac-parent-log-witness",
+        "vectors.json",
+      ),
+      "utf8",
+    ),
+  ) as {
+    witness_directory: unknown;
+    cases: { id: string; bundle: unknown }[];
+  };
+  const notShown = async (id: string, directory: boolean) => {
+    const bundle = vectors.cases.find((c) => c.id === id)!.bundle;
+    const root = document.createElement("main");
+    await renderEvidenceGraph(
+      await buildVerifiedBundleContext(bundle, {
+        ...(directory ? { witnessDirectory: vectors.witness_directory } : {}),
+      }),
+      root,
+    );
+    return [
+      ...root.querySelectorAll<HTMLElement>(
+        "[data-report-scope] li[data-not-shown]",
+      ),
+    ].map((li) => li.dataset.notShown);
+  };
+  for (const id of ["pos-witnessed-whole", "pos-witnessed-part"])
+    expect(
+      (await notShown(id, true)).filter((k) => k!.startsWith("witness")),
+      id,
+    ).toEqual([]);
+  expect(
+    (await notShown("pos-no-directory", false)).filter((k) =>
+      k!.startsWith("witness"),
+    ),
+  ).toEqual(["witness.unchecked"]);
+});
+
+it("#756: the checkpoint size is shown as tree nodes and the log entries they hold, which differ", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
+  const size = [
+    ...root.querySelectorAll('[data-page="verification"] dl > dt'),
+  ].find((dt) => dt.textContent === "checkpoint size")!.nextElementSibling!;
+  // AAC's checkpointSize is the MMR size: 321 nodes hold the 162 records.
+  expect(size.firstChild!.textContent).toBe("321 tree nodes (162 log entries)");
+  expect(size.querySelector("[data-hint]")!.textContent).toContain(
+    "counted in tree nodes, and the number of entries the log held then",
+  );
+});
+
+it("#756: an MMR size gives its leaf count, and a size no MMR has gives none", () => {
+  // n leaves make 2n - popcount(n) nodes.
+  for (const n of [0, 1, 2, 3, 4, 5, 7, 8, 162, 1000])
+    expect(mmrLeafCount(2 * n - n.toString(2).replaceAll("0", "").length)).toBe(
+      n,
+    );
+  for (const size of [2, 5, 6, 9, -1, 1.5])
+    expect(mmrLeafCount(size)).toBeUndefined();
+});
+
+it("#756/#758: each check says what it tests, not that it held, so an unanchored check's description claims nothing", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
+  for (const what of root.querySelectorAll("[data-check-what]"))
+    expect(what.textContent).toMatch(/^Tests that /u);
+});
+
+it("#761: the summary's own disclosed notes are shown as written", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
+  const notes = root.querySelector<HTMLElement>("[data-summary-notes]");
+  expect(notes).not.toBeNull();
+  expect(notes!.querySelectorAll("li").length).toBe(
+    Number(notes!.dataset.summaryNotes),
+  );
+});
+
+it("#756: a one-entry checkpoint reads in the singular", async () => {
+  const { bundle } = await sealEvidenceBundle({
+    root: "only",
+    records: [{ capsule_id: "only", action_type: "fyi", action_id: "a" }],
+  });
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root);
+  const size = [
+    ...root.querySelectorAll('[data-page="verification"] dl > dt'),
+  ].find((dt) => dt.textContent === "checkpoint size")!.nextElementSibling!;
+  expect(size.firstChild!.textContent).toBe("1 tree node (1 log entry)");
 });

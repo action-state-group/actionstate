@@ -146,10 +146,13 @@ import {
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
 import {
+  verifierLine,
   WITNESS_NOTICE_LINES,
   witnessNotice,
   type WitnessNotice,
 } from "./report-provenance.js";
+import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
+import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import {
   deferBody,
   recordAddress,
@@ -236,6 +239,79 @@ function element(tag: string, text?: string): HTMLElement {
   const value = document.createElement(tag);
   if (text !== undefined) value.textContent = text;
   return value;
+}
+
+/**
+ * The report page's own words (#756-#762): what each of the ten checks
+ * tests, what each identifier identifies, the scope of the checks, what the
+ * file does not carry, and how to read the row, axis and day views. Drawn
+ * only on this view's own pages (report rows, the evaluation graph, the
+ * no-aggregate page), never on a receipt or a contract report.
+ */
+const REPORT_PAGE_ENTRIES = readWordingPack(REPORT_PAGE_PACK).entries;
+const REPORT_PAGE_WORDS = {
+  /** Entry `key`, its `{placeholders}` filled from `vars`; a missing entry or value throws, so no page shows a raw key. */
+  t(key: string, vars: Readonly<Record<string, string | number>> = {}): string {
+    const text = REPORT_PAGE_ENTRIES[key];
+    if (text === undefined)
+      throw new Error(`report page wording: no entry ${key}`);
+    return text.replace(
+      /\{([a-zA-Z][a-zA-Z0-9_]*)\}/gu,
+      (_whole, name: string) => {
+        if (!Object.hasOwn(vars, name))
+          throw new Error(
+            `report page wording: ${key} has no value for {${name}}`,
+          );
+        return String(vars[name]);
+      },
+    );
+  },
+  /** `key.one` when `count` is 1, else `key.other`. */
+  p(
+    key: string,
+    n: number,
+    vars: Readonly<Record<string, string | number>> = {},
+  ): string {
+    return this.t(`${key}.${n === 1 ? "one" : "other"}`, vars);
+  },
+};
+
+/** The pack key of each of AAC's ten check names; a name it does not list gets no description. */
+const CHECK_DESCRIPTION_KEY: Readonly<Record<string, string>> = Object.freeze({
+  "Required fields": "check.required-fields",
+  "Capsule ID matches contents": "check.capsule-id-matches-contents",
+  "Effect consistency": "check.effect-consistency",
+  "Verdict conflict": "check.verdict-conflict",
+  "Chain parent": "check.chain-parent",
+  "Assurance claims": "check.assurance-claims",
+  "Bundle digest": "check.bundle-digest",
+  "Graph closure": "check.graph-closure",
+  "Interval coverage": "check.interval-coverage",
+  "Per-record membership": "check.per-record-membership",
+});
+
+/**
+ * An identifier or count on a report page: the value as written (a string
+ * without JSON's quote marks), with a line saying what it identifies.
+ */
+function appendLabelled(
+  parent: HTMLElement,
+  label: string,
+  value: unknown,
+  hintKey: string,
+): void {
+  parent.append(element("dt", label));
+  const cell = element(
+    "dd",
+    typeof value === "string" || typeof value === "number"
+      ? String(value)
+      : display(value),
+  );
+  const hint = element("span", REPORT_PAGE_WORDS.t(hintKey));
+  hint.className = "cv-hint";
+  hint.dataset.hint = hintKey;
+  cell.append(document.createElement("br"), hint);
+  parent.append(cell);
 }
 
 function display(value: unknown): string {
@@ -1291,6 +1367,7 @@ function renderChecks(
     readonly status: string;
     readonly result: string;
   }[],
+  explain = false,
 ): void {
   host.append(element("h4", "The ten checks"));
   const list = element("ol");
@@ -1299,6 +1376,15 @@ function renderChecks(
     item.dataset.checkStatus = check.status;
     item.append(element("strong", check.name));
     item.append(element("span", `: ${check.result}`));
+    // What the check tests, in one sentence (#756); a name this page does
+    // not know gets none rather than a guess.
+    const key = CHECK_DESCRIPTION_KEY[check.name];
+    if (explain && key !== undefined) {
+      const what = element("span", REPORT_PAGE_WORDS.t(key));
+      what.className = "cv-hint";
+      what.dataset.checkWhat = "";
+      item.append(document.createElement("br"), what);
+    }
     list.append(item);
   });
   host.append(list);
@@ -1438,6 +1524,7 @@ function renderCheckLists(
   verdict?: string,
   reported: readonly ReportedRow[] = [],
   labelHint = false,
+  unanchored: ReadonlySet<string> = new Set(),
 ): void {
   const groups = [
     ["page", CHECKED_ON_THIS_PAGE, lists.page as readonly string[]],
@@ -1497,9 +1584,26 @@ function renderCheckLists(
             ),
       );
       item.dataset.check = id;
+      if (which === "page" && unanchored.has(id))
+        item.dataset.checkpoint = UNANCHORED;
       list.append(item);
     }
     host.append(list);
+    // A range or membership line whose check passed only against a
+    // checkpoint this page could not authenticate is qualified right under
+    // the list, in the words the ten checks and the banner use (#758). The
+    // lines themselves stay the core text vectors' words.
+    const qualified = UNANCHORED_LIST_IDS.filter(([, listId]) =>
+      unanchored.has(listId),
+    ).map(([name]) => name);
+    if (which === "page" && qualified.length > 0) {
+      const note = element(
+        "p",
+        `${qualified.join(" and ")}: ${qualified.length === 1 ? "holds" : "hold"} only against a checkpoint this page could not authenticate.`,
+      );
+      note.dataset.checks = UNANCHORED;
+      host.append(note);
+    }
     if (which === "not-checked") {
       const pointer = element("p", FULL_VERIFIER_LINE);
       pointer.dataset.checks = "full-verifier";
@@ -1583,11 +1687,16 @@ async function renderVerificationPage(
   verdict?: string,
   receipt?: ReceiptCore,
   shared = false,
+  /** This view's own report pages (#756-#762): the explanations around the checks; never a receipt or contract report. */
+  explain = false,
+  checkedAt?: Date,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
   /** The check counts the first screen shows (#605). */
   readonly counts: ReturnType<typeof checkCounts>;
+  /** On a report page, the scope of the checks and what the file does not carry, for under the banner (#757). */
+  readonly scope?: HTMLElement;
 }> {
   const { bundle, verification: verified } = context;
   // The bundle's own checks passed but its standalone report did not: the
@@ -1603,6 +1712,23 @@ async function renderVerificationPage(
     section.append(page);
   }
   page.append(element("h2", "Verification"));
+  // Who ran the checks and when (#756): this page's own code and the
+  // verifier it runs, and the time the checks ran when the page has it (a
+  // supplied verified context with no time omits it, never the render time).
+  if (explain) {
+    const by = element("p");
+    by.dataset.checkedBy = checkedAt === undefined ? "no-time" : "time";
+    by.append(
+      element("strong", `${REPORT_PAGE_WORDS.t("checked-by.label")}: `),
+      `${verifierLine(bundle).text} `,
+      checkedAt === undefined
+        ? REPORT_PAGE_WORDS.t("checked-by.no-time")
+        : REPORT_PAGE_WORDS.t("checked-by.at", {
+            at: checkedAt.toISOString().replace(/\.\d{3}Z$/u, "Z"),
+          }),
+    );
+    page.append(by);
+  }
   // The strict result too, so these lists are the ones the banner's line
   // points at (verificationBanner reads the same lists).
   const model = buildVerificationPageModel(
@@ -1626,9 +1752,54 @@ async function renderVerificationPage(
     refused,
   );
   const summary = element("dl");
-  appendValue(summary, "bundle digest", model.bundleDigest ?? "uncomputable");
-  appendValue(summary, "checkpoint root", model.checkpointRoot ?? "absent");
-  appendValue(summary, "checkpoint size", model.checkpointSize ?? "absent");
+  // On a report page each identifier says what it identifies, without
+  // JSON's quote marks (#756); a value that is not there says so plainly.
+  const identifier = (
+    label: string,
+    value: string | number | undefined,
+    absent: string,
+    hint: string,
+  ): void => {
+    if (!explain) appendValue(summary, label, value ?? absent);
+    else if (value === undefined) {
+      summary.append(element("dt", label), element("dd", absent));
+    } else appendLabelled(summary, label, value, hint);
+  };
+  identifier(
+    "bundle digest",
+    model.bundleDigest,
+    "uncomputable",
+    "hash.bundle-digest",
+  );
+  identifier(
+    "checkpoint root",
+    model.checkpointRoot,
+    "absent",
+    "hash.checkpoint-root",
+  );
+  // The checkpoint's size is its MMR size in tree nodes (AAC reads
+  // `checkpoint.mmr_size`); a report page also gives the entries it holds.
+  const entries =
+    model.checkpointSize === undefined
+      ? undefined
+      : mmrLeafCount(model.checkpointSize);
+  identifier(
+    "checkpoint size",
+    explain && model.checkpointSize !== undefined && entries !== undefined
+      ? REPORT_PAGE_WORDS.t("checkpoint-size.value", {
+          nodes: REPORT_PAGE_WORDS.p(
+            "checkpoint-size.nodes",
+            model.checkpointSize,
+            { n: model.checkpointSize },
+          ),
+          entries: REPORT_PAGE_WORDS.p("checkpoint-size.entries", entries, {
+            n: entries,
+          }),
+        })
+      : model.checkpointSize,
+    "absent",
+    "hash.checkpoint-size",
+  );
   // Each chart spec the page was built with, by the SHA-256 of its JCS, and
   // whether it was drawn (docs/design/chart-spec.md section 1).
   charts.forEach((chart, i) =>
@@ -1717,7 +1888,12 @@ async function renderVerificationPage(
       read,
       kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
       build: (id, record) => {
-        const body = renderRecordEntry(id, record, receipt?.shared === true);
+        const body = renderRecordEntry(
+          id,
+          record,
+          receipt?.shared === true,
+          explain,
+        );
         // The lowest level: this record's envelope, its capsule JSON and the
         // ladder of proofs, in the entry every link to the record lands on.
         // On a receipt page the ladder is drawn once, after the records.
@@ -1771,7 +1947,7 @@ async function renderVerificationPage(
   renderCompletenessStatement(page, model.completeness);
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
-  if (receipt === undefined) renderChecks(page, pageChecks);
+  if (receipt === undefined) renderChecks(page, pageChecks, explain);
   renderExtensions(page, extensions, presentationRefusalNotices(refused));
   renderCheckLists(
     page,
@@ -1783,6 +1959,7 @@ async function renderVerificationPage(
       ? []
       : reportedRows(receipt, model.checkLists, shared),
     receipt === undefined,
+    explain ? unanchoredListIds(pageChecks) : new Set(),
   );
   page.append(element("p", model.verifyIndependentlyLine));
   // Folded into one section, closed for a bundle that verified; its summary
@@ -1850,7 +2027,121 @@ async function renderVerificationPage(
       ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
       : line,
     counts: checkCounts(summaryModel),
+    ...(explain && passed
+      ? {
+          scope: reportScope(
+            model.checkLists,
+            model.receipts.length > 0 || model.parentWitness !== undefined,
+            stamps,
+          ),
+        }
+      : {}),
   };
+}
+
+/**
+ * Under a report page's banner (#757): what the checks cover, what
+ * "passed" means, and what this file does not carry, each from this page's
+ * own check lists and classified stamps. It says what the file carries and
+ * what this page verified, never that nobody reviewed the report elsewhere
+ * (plan review, finding 1).
+ */
+function reportScope(
+  lists: VerificationCheckLists,
+  carriesWitness: boolean,
+  stamps: readonly CountersignatureStamp[],
+): HTMLElement {
+  const W = REPORT_PAGE_WORDS;
+  const ran = (id: string): boolean =>
+    (lists.page as readonly string[]).includes(id);
+  const listed = (id: string): boolean =>
+    ran(id) ||
+    (lists.failed as readonly string[]).includes(id) ||
+    (lists.notChecked as readonly string[]).includes(id);
+  const scope = element("section");
+  scope.className = "cv-report-scope";
+  scope.dataset.reportScope = "";
+  for (const key of ["scope.checks", "scope.passed"]) {
+    const line = element("p", W.t(key));
+    line.dataset.scope = key.slice("scope.".length);
+    scope.append(line);
+  }
+  const missing: string[] = [];
+  // A witness this page verified, over the checkpoint itself or through a
+  // parent log, is said by the verification section; only a missing or
+  // unverified one is listed here.
+  if (ran("witness-receipts") || ran("parent-log-witness")) {
+    // witnessed, and verified here
+  } else if (
+    carriesWitness ||
+    listed("witness-receipts") ||
+    listed("parent-log-witness")
+  )
+    missing.push("not-shown.witness.unchecked");
+  else missing.push("not-shown.witness.none");
+  const present = stamps.filter((stamp) => stamp.kind !== "hollow");
+  if (present.length === 0) missing.push("not-shown.countersign.none");
+  else if (
+    present.every(
+      (stamp) => stamp.kind === "unverified" || stamp.kind === "invalid",
+    )
+  )
+    missing.push("not-shown.countersign.unverified");
+  // Absent from every list says only that this page checked none: AAC lists
+  // a signature from a record's own field or the strict claim, so absence is
+  // no proof that no record is signed.
+  if (!ran("producer-signatures"))
+    missing.push("not-shown.signature.unchecked");
+  if (missing.length > 0) {
+    scope.append(element("h2", W.t("not-shown.title")));
+    const list = element("ul");
+    list.dataset.notShown = "";
+    for (const key of missing) {
+      const item = element("li", W.t(key));
+      item.dataset.notShown = key.slice("not-shown.".length);
+      list.append(item);
+    }
+    scope.append(list);
+  }
+  return scope;
+}
+
+/** The two checks that can hold only against an unauthenticated checkpoint, by their name and their check-list id. */
+const UNANCHORED_LIST_IDS: readonly (readonly [string, string])[] = [
+  ["Interval coverage", "range"],
+  ["Per-record membership", "membership"],
+];
+
+/**
+ * The number of leaves (log entries) in a Merkle Mountain Range of `size`
+ * nodes: the sum of its peaks' leaves, each peak a perfect tree of
+ * 2^h - 1 nodes taken largest first. Undefined for a size no MMR has.
+ */
+export function mmrLeafCount(size: number): number | undefined {
+  if (!Number.isSafeInteger(size) || size < 0) return undefined;
+  let left = size;
+  let leaves = 0;
+  let peak = 1;
+  while (peak * 2 + 1 <= left) peak = peak * 2 + 1;
+  for (; peak >= 1; peak = (peak - 1) / 2)
+    if (peak <= left) {
+      left -= peak;
+      leaves += (peak + 1) / 2;
+    }
+  return left === 0 ? leaves : undefined;
+}
+
+/** The check-list ids of the range and membership checks that hold only against an unauthenticated checkpoint (#758). */
+function unanchoredListIds(
+  checks: readonly { readonly name: string; readonly status: string }[],
+): ReadonlySet<string> {
+  const ids = new Map(UNANCHORED_LIST_IDS);
+  return new Set(
+    checks.flatMap((check) => {
+      const id = ids.get(check.name);
+      return id !== undefined && check.status === UNANCHORED ? [id] : [];
+    }),
+  );
 }
 
 /**
@@ -1934,11 +2225,14 @@ function renderProvenance(
   coordinates: ActNode["logCoordinates"],
   times: RecordTimes,
   timesWithheld = false,
+  explain = false,
 ): HTMLElement {
   const panel = element("section");
   panel.append(element("h4", "Provenance"));
   const details = element("dl");
-  appendValue(details, "capsule ID", capsuleId);
+  if (explain)
+    appendLabelled(details, "capsule ID", capsuleId, "hash.capsule-id");
+  else appendValue(details, "capsule ID", capsuleId);
   if (times.provenanceMode !== undefined)
     appendValue(details, "provenance", times.provenanceMode);
   // A shared receipt copy shows neither (u239, #482): the records section
@@ -1964,7 +2258,11 @@ function renderProvenance(
     coordinates === undefined ? "uncheckpointed" : "checkpointed";
   seal.className = `seal-${seal.dataset.seal}`;
   details.append(seal);
-  if (coordinates !== undefined) {
+  if (coordinates !== undefined && explain) {
+    appendLabelled(details, "log ID", coordinates.logId, "hash.log-id");
+    appendLabelled(details, "sequence", coordinates.seq, "hash.sequence");
+    appendLabelled(details, "leaf", coordinates.leafIndex, "hash.leaf");
+  } else if (coordinates !== undefined) {
     appendValue(details, "log ID", coordinates.logId);
     appendValue(details, "sequence", coordinates.seq);
     appendValue(details, "leaf", coordinates.leafIndex);
@@ -1988,7 +2286,9 @@ function renderAct(act: ActNode): HTMLElement {
     section.append(element("pre", display(act.agentInput)));
   if (act.agentOutput !== undefined)
     section.append(element("pre", display(act.agentOutput)));
-  section.append(renderProvenance(act.capsuleId, act.logCoordinates, act));
+  section.append(
+    renderProvenance(act.capsuleId, act.logCoordinates, act, false, true),
+  );
   return section;
 }
 
@@ -2068,20 +2368,40 @@ function renderReport(
 
   const cases = element("section");
   const detail = element("section");
+  detail.dataset.caseDetail = "";
+  let open: HTMLElement | undefined;
   report.cases.forEach((caseNode) => {
     const item = element(
       "button",
       `${caseNode.taskId}, trial ${caseNode.trial}: ${caseNode.aggregate ?? "unrated"}`,
     );
     item.setAttribute("type", "button");
+    item.setAttribute("aria-expanded", "false");
     item.dataset.caseId = caseNode.caseId;
-    item.addEventListener("click", () => renderCase(caseNode, detail));
+    // The case's detail opens directly under the case clicked (#759).
+    item.addEventListener("click", () => {
+      open?.setAttribute("aria-expanded", "false");
+      if (open === item) {
+        open = undefined;
+        detail.remove();
+        return;
+      }
+      open = item;
+      item.setAttribute("aria-expanded", "true");
+      renderCase(caseNode, detail);
+      item.after(detail);
+    });
     cases.append(item);
   });
   host.append(
     cases,
-    detail,
-    renderProvenance(report.capsuleId, report.logCoordinates, report),
+    renderProvenance(
+      report.capsuleId,
+      report.logCoordinates,
+      report,
+      false,
+      true,
+    ),
   );
 }
 
@@ -2092,7 +2412,13 @@ function renderReport(
 function renderCitation(citation: ReportRowCitation): HTMLElement {
   const section = element("section");
   section.append(
-    renderProvenance(citation.capsuleId, citation.logCoordinates, citation),
+    renderProvenance(
+      citation.capsuleId,
+      citation.logCoordinates,
+      citation,
+      false,
+      true,
+    ),
   );
   if (citation.disclosure === "disclosed") {
     section.append(element("pre", display(citation.disclosedPayload)));
@@ -2116,14 +2442,70 @@ function renderReportRow(row: ReportRow, host: HTMLElement): void {
   status.dataset.rowStatus = row.status;
   host.append(status);
   if (row.reason !== undefined) host.append(element("p", row.reason));
-  host.append(element("h4", "Evidence"));
-  if (row.citations.length === 0) {
-    host.append(element("p", "no citation"));
-  } else {
-    row.citations.forEach((citation) => host.append(renderCitation(citation)));
+  // The records the row was judged on, by capsule ID, or that it cites none
+  // (#759): the reader sees what the row rests on before its evidence.
+  const judged = element("p");
+  judged.dataset.judgedOn = String(row.citations.length);
+  if (row.citations.length === 0)
+    judged.textContent = REPORT_PAGE_WORDS.t("rows.judged-on.none");
+  else {
+    judged.append(
+      element("strong", REPORT_PAGE_WORDS.t("rows.judged-on")),
+      document.createTextNode(": "),
+    );
+    row.citations.forEach((citation, i) => {
+      if (i > 0) judged.append(", ");
+      const link = element("a", citation.capsuleId);
+      link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
+      link.addEventListener("click", () =>
+        revealRecord(host.ownerDocument, citation.capsuleId),
+      );
+      judged.append(link);
+    });
   }
+  host.append(judged);
+  host.append(element("h4", "Evidence"));
+  row.citations.forEach((citation) => host.append(renderCitation(citation)));
 }
 
+/** "11 rows: 2 established, 8 not checked, 1 context": the row statuses, counted in first-seen order (#757). */
+export function reportRowCountLine(rows: readonly ReportRow[]): string {
+  if (rows.length === 0) return REPORT_PAGE_WORDS.t("rows.count.none");
+  const counts = new Map<string, number>();
+  for (const row of rows)
+    counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+  return REPORT_PAGE_WORDS.p("rows.count", rows.length, {
+    n: rows.length,
+    counts: [...counts]
+      .map(([status, n]) => `${n} ${status.replaceAll("_", " ")}`)
+      .join(", "),
+  });
+}
+
+/** The three status sets a report/v1 page shows, and which one gives the rule's outcome (#760, Sherlock2's what answer). */
+function renderReportLegend(): HTMLElement {
+  const legend = element("section");
+  legend.dataset.legend = "statuses";
+  legend.className = "cv-legend";
+  legend.append(element("h2", REPORT_PAGE_WORDS.t("legend.title")));
+  const list = element("ul");
+  for (const key of [
+    "legend.rows",
+    "legend.not-checked",
+    "legend.checks",
+    "legend.ladder",
+  ]) {
+    const item = element("li", REPORT_PAGE_WORDS.t(key));
+    item.dataset.legend = key.slice("legend.".length);
+    list.append(item);
+  }
+  legend.append(list);
+  return legend;
+}
+
+// A row opens its detail in a table row of its own directly under it
+// (#759): opening another row moves the detail there, and opening the same
+// row again closes it. The button says which row is open (aria-expanded).
 function renderReportRowsTable(
   reportRows: ReportRows,
   root: HTMLElement,
@@ -2131,28 +2513,59 @@ function renderReportRowsTable(
   const section = element("section");
   section.dataset.page = "report-rows";
   section.append(element("h1", reportRows.title ?? "Report"));
+  const count = element("p", reportRowCountLine(reportRows.rows));
+  count.dataset.rowCounts = String(reportRows.rows.length);
+  section.append(count, renderReportLegend());
   const table = document.createElement("table");
+  table.className = "cv-rows";
+  const head = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  for (const key of ["rows.heading.requirement", "rows.heading.status"])
+    headRow.append(element("th", REPORT_PAGE_WORDS.t(key)));
+  head.append(headRow);
+  const body = document.createElement("tbody");
+  table.append(head, body);
+  const detailRow = document.createElement("tr");
+  detailRow.dataset.rowDetail = "";
+  const detailCell = document.createElement("td");
+  detailCell.colSpan = 2;
   const detail = element("section");
+  detailCell.append(detail);
+  detailRow.append(detailCell);
+  let open: HTMLButtonElement | undefined;
   reportRows.rows.forEach((row) => {
     const tr = document.createElement("tr");
     const labelCell = document.createElement("td");
-    const button = element("button", row.label);
+    const button = element("button", row.label) as HTMLButtonElement;
     button.setAttribute("type", "button");
+    button.setAttribute("aria-expanded", "false");
     button.dataset.rowId = row.rowId;
-    button.addEventListener("click", () => renderReportRow(row, detail));
+    button.addEventListener("click", () => {
+      open?.setAttribute("aria-expanded", "false");
+      if (open === button) {
+        open = undefined;
+        detailRow.remove();
+        return;
+      }
+      open = button;
+      button.setAttribute("aria-expanded", "true");
+      renderReportRow(row, detail);
+      tr.after(detailRow);
+    });
     labelCell.append(button);
     const statusCell = element("td", row.status.replaceAll("_", " "));
     statusCell.dataset.rowStatus = row.status;
     tr.append(labelCell, statusCell);
-    table.append(tr);
+    body.append(tr);
   });
   section.append(
     table,
-    detail,
     renderProvenance(
       reportRows.capsuleId,
       reportRows.logCoordinates,
       reportRows,
+      false,
+      true,
     ),
   );
   root.append(section);
@@ -2282,11 +2695,18 @@ function renderRecordEntry(
   capsuleId: string,
   record: CitedRecord,
   timesWithheld = false,
+  explain = false,
 ): HTMLElement {
   const body = element("div");
   body.className = "cv-record-body";
   body.append(
-    renderProvenance(capsuleId, record.logCoordinates, record, timesWithheld),
+    renderProvenance(
+      capsuleId,
+      record.logCoordinates,
+      record,
+      timesWithheld,
+      explain,
+    ),
   );
   renderCitedMember(
     body,
@@ -2795,22 +3215,174 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   root.append(section);
 }
 
+/** One axis of an evaluation summary's `per_axis`, as the summary states it; undefined for an entry that is not one. */
+interface AxisCounts {
+  readonly axis: string;
+  readonly pass?: number;
+  readonly fail?: number;
+  readonly notApplicable?: number;
+  readonly unjudgeable?: number;
+  readonly rate?: string;
+}
+
+const count = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
+
+/**
+ * The summary's `per_axis`, one entry per axis, read defensively (#761): a
+ * missing or malformed block gives no axes, and a count the summary does
+ * not state stays unstated, never zero.
+ */
+export function axisCounts(perAxis: unknown): AxisCounts[] {
+  if (perAxis === null || typeof perAxis !== "object" || Array.isArray(perAxis))
+    return [];
+  return Object.entries(perAxis as Record<string, unknown>).flatMap(
+    ([axis, value]) => {
+      if (value === null || typeof value !== "object" || Array.isArray(value))
+        return [];
+      const v = value as Record<string, unknown>;
+      const counts = {
+        pass: count(v.pass),
+        fail: count(v.fail),
+        notApplicable: count(v.not_applicable),
+        unjudgeable: count(v.unjudgeable),
+        rate:
+          typeof v.pass_rate === "string" || typeof v.pass_rate === "number"
+            ? String(v.pass_rate)
+            : undefined,
+      };
+      return [
+        Object.fromEntries(
+          Object.entries({ axis, ...counts }).filter(
+            ([, x]) => x !== undefined,
+          ),
+        ) as unknown as AxisCounts,
+      ];
+    },
+  );
+}
+
+/** Per-axis results as a table: one labelled row per axis, its counts and its rate as the summary reports it (#761). */
+function renderAxes(
+  perAxis: unknown,
+  counts: unknown,
+  judges: readonly string[],
+  notes: readonly string[] = [],
+): HTMLElement {
+  const W = REPORT_PAGE_WORDS;
+  const section = element("section");
+  section.dataset.axes = "";
+  section.append(element("h2", W.t("axes.title")));
+  const axes = axisCounts(perAxis);
+  const c = object(counts);
+  const reports = count(c.reports);
+  const cases = count(c.uniqueCases ?? c.unique_cases);
+  if (reports !== undefined && cases !== undefined) {
+    const line = element("p", W.t("axes.counts", { reports, cases }));
+    line.dataset.counts = "";
+    section.append(line);
+  }
+  if (axes.length > 0) {
+    section.append(element("p", W.t("axes.lede")));
+    const table = document.createElement("table");
+    table.className = "cv-axes";
+    const head = document.createElement("tr");
+    for (const key of [
+      "axes.heading.axis",
+      "axes.heading.pass",
+      "axes.heading.fail",
+      "axes.heading.not-applicable",
+      "axes.heading.unjudgeable",
+      "axes.heading.rate",
+    ])
+      head.append(element("th", W.t(key)));
+    const thead = document.createElement("thead");
+    thead.append(head);
+    const body = document.createElement("tbody");
+    for (const axis of axes) {
+      const row = document.createElement("tr");
+      row.dataset.axis = axis.axis;
+      const name = document.createElement("th");
+      name.setAttribute("scope", "row");
+      name.textContent = axis.axis.replaceAll("_", " ");
+      row.append(name);
+      for (const value of [
+        axis.pass,
+        axis.fail,
+        axis.notApplicable,
+        axis.unjudgeable,
+      ])
+        row.append(element("td", value === undefined ? "—" : String(value)));
+      row.append(element("td", axis.rate ?? "—"));
+      body.append(row);
+    }
+    table.append(thead, body);
+    // Six columns do not fit a phone: the table scrolls in its own box,
+    // never the page.
+    const scroll = element("div");
+    scroll.className = "cv-axes-scroll";
+    scroll.append(table);
+    section.append(scroll);
+    // No summary this page reads states which cases a rate counts, so the
+    // page names no formula (plan review, finding 3).
+    for (const key of ["axes.rate.unstated", "axes.definition.none"]) {
+      const note = element("p", W.t(key));
+      note.dataset.note = key;
+      section.append(note);
+    }
+  }
+  // The summary's own disclosed notes (its `limitations`), as written: they
+  // may say what its rates count, which this page does not state itself.
+  if (notes.length > 0) {
+    const said = element("section");
+    said.dataset.summaryNotes = String(notes.length);
+    said.append(element("p", W.t("axes.notes")));
+    const list = element("ul");
+    for (const note of notes) list.append(element("li", note));
+    said.append(list);
+    section.append(said);
+  }
+  const judged = element(
+    "p",
+    judges.length === 0
+      ? W.t("axes.judged-by.none")
+      : W.t("axes.judged-by", { judges: judges.join(", ") }),
+  );
+  judged.dataset.judgedBy = String(judges.length);
+  section.append(judged);
+  return section;
+}
+
 function renderGraph(
   graph: EvidenceGraph,
   root: HTMLElement,
   records: unknown[],
+  judges: ReadonlyMap<string, string> = new Map(),
+  notes: readonly string[] = [],
 ): void {
+  const W = REPORT_PAGE_WORDS;
   const aggregate = element("section");
   aggregate.append(element("h1", "Evidence graph"));
-  const metrics = element("dl");
-  appendValue(metrics, "per-axis", graph.aggregate.perAxis);
-  appendValue(metrics, "counts", graph.aggregate.counts);
-  aggregate.append(metrics);
+  aggregate.append(
+    renderAxes(
+      graph.aggregate.perAxis,
+      graph.aggregate.counts,
+      [...new Set(judges.values())],
+      notes,
+    ),
+  );
   root.append(aggregate, renderCalibration(graph.calibration));
 
   const calendar = element("section");
-  calendar.append(element("h2", "Daily reports"));
+  calendar.append(element("h2", W.t("days.title")));
+  const defined = element("p", W.t("days.met-rate"));
+  defined.dataset.metRate = "defined";
+  calendar.append(defined);
   const detail = element("section");
+  detail.dataset.dayDetail = "";
+  let open: HTMLElement | undefined;
   [...graph.reports]
     .sort((left, right) => left.date.localeCompare(right.date))
     .forEach((report) => {
@@ -2818,15 +3390,36 @@ function renderGraph(
       // day stays a day, a timestamp stays a timestamp, and one that states
       // no zone is marked so rather than tiled under an assigned one.
       const tile = element("button");
-      tile.append(renderTime(report.date), `: ${metRate(report)}`);
+      const opens = element("span", ` · ${W.t("days.open")}`);
+      opens.className = "cv-opens";
+      tile.append(renderTime(report.date), `: ${metRate(report)}`, opens);
+      const judge = judges.get(report.capsuleId);
+      if (judge !== undefined) tile.dataset.judge = judge;
       tile.setAttribute("type", "button");
+      tile.setAttribute("aria-expanded", "false");
       tile.dataset.reportDate = report.date;
-      tile.addEventListener("click", () =>
-        renderReport(report, detail, records),
-      );
+      // The day's detail opens directly under the day clicked (#759).
+      tile.addEventListener("click", () => {
+        open?.setAttribute("aria-expanded", "false");
+        if (open === tile) {
+          open = undefined;
+          detail.remove();
+          return;
+        }
+        open = tile;
+        tile.setAttribute("aria-expanded", "true");
+        renderReport(report, detail, records);
+        // Who judged this day, from its own report, beside its cases.
+        if (judge !== undefined) {
+          const by = element("p", W.t("axes.judged-by", { judges: judge }));
+          by.dataset.judgedBy = "day";
+          detail.firstElementChild?.after(by);
+        }
+        tile.after(detail);
+      });
       calendar.append(tile);
     });
-  root.append(calendar, detail);
+  root.append(calendar);
 }
 
 // ---------------------------------------------------------------------------
@@ -2874,6 +3467,13 @@ function defined<T>(value: T | undefined, id: string): T {
     throw new Error(`${id}: buildModel called although canRender was false`);
   return value;
 }
+
+/** The modules whose pages carry the report page's explanations (#756-#762). */
+const REPORT_PAGE_MODULES: ReadonlySet<string> = new Set([
+  BUILTIN_MANIFEST_REPORT_ROWS.id,
+  BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id,
+  BUILTIN_MANIFEST_NO_AGGREGATE.id,
+]);
 
 const reportRowsModule: PresentationModule<ReportRows> = {
   manifest: BUILTIN_MANIFEST_REPORT_ROWS,
@@ -3163,35 +3763,145 @@ const resultModule: PresentationModule<ResultRoot> = {
 const evaluationSummaryGraphModule: PresentationModule<{
   readonly graph: EvidenceGraph;
   readonly records: unknown[];
+  readonly judges: ReadonlyMap<string, string>;
+  readonly notes: readonly string[];
 }> = {
   manifest: BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH,
   canRender: async (context) => (await evidenceGraphOf(context)) !== undefined,
   buildModel: async (context) => {
     const records = object(context.bundle).records;
+    const graph = defined(
+      await evidenceGraphOf(context),
+      BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id,
+    );
+    // Who judged each day: its own report's disclosed evaluation_identity
+    // (#761), read through the verified context, by the report's capsule ID.
+    const judges = new Map<string, string>();
+    for (const report of graph.reports) {
+      const input = disclosureOf(context, report.capsuleId, "agent_input");
+      if (input.state !== "disclosed") continue;
+      const evaluator = object(
+        object(input.payload).evaluation_identity,
+      ).evaluator;
+      if (typeof evaluator === "string" && evaluator !== "")
+        judges.set(report.capsuleId, evaluator);
+    }
+    // The summary's own notes, from its disclosed payload.
+    const summary = disclosureOf(
+      context,
+      graph.aggregate.capsuleId,
+      "agent_input",
+    );
+    const limitations =
+      summary.state === "disclosed"
+        ? object(summary.payload).limitations
+        : undefined;
+    const notes = Array.isArray(limitations)
+      ? limitations.filter(
+          (note): note is string => typeof note === "string" && note !== "",
+        )
+      : [];
     return {
-      graph: defined(
-        await evidenceGraphOf(context),
-        BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id,
-      ),
+      graph,
       records: Array.isArray(records) ? records : [],
+      judges,
+      notes,
     };
   },
-  render: (model, host) => renderGraph(model.graph, host.L1, model.records),
+  render: (model, host) =>
+    renderGraph(model.graph, host.L1, model.records, model.judges, model.notes),
 };
 
 // The evaluation-summary/v1 aggregate is optional: a verified bundle whose
 // root is none of the other families (a deal root, for example) renders
 // without the aggregate panel and says so, instead of rendering nothing.
-const noAggregateModule: PresentationModule<null> = {
+/** A top-level record as the no-aggregate page lists it (#762): its action, its time and whether it sits under the checkpoint. */
+interface ListedRecord {
+  readonly capsuleId: string;
+  readonly action: string;
+  readonly time?: string;
+  readonly checkpointed: boolean;
+}
+
+/** The records the no-aggregate page lists, in bundle order, one per capsule ID. */
+function listedRecords(context: VerifiedBundleContext): ListedRecord[] {
+  const seen = new Set<string>();
+  return context.records.flatMap((raw) => {
+    const id = raw.capsule_id;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const r = object(raw);
+    const action = [r.action_type, r.action_id]
+      .filter((x): x is string => typeof x === "string" && x !== "")
+      .join(" · ");
+    const time = recordTimes(raw).sealTime;
+    return [
+      {
+        capsuleId: id,
+        action: action === "" ? id : action,
+        ...(time === undefined ? {} : { time }),
+        checkpointed:
+          logCoordinates(context.completeness.memberships, id) !== undefined,
+      },
+    ];
+  });
+}
+
+// The evaluation-summary/v1 aggregate is optional: a verified bundle whose
+// root is none of the other families (a deal root, for example) renders
+// without the aggregate panel and says so, instead of rendering nothing.
+// It lists the bundle's records (#762): what each did, when it was sealed
+// and whether it sits under the checkpoint, each linking to its full entry
+// under "How this page was checked", so no sentence points at a record the
+// page does not show.
+const noAggregateModule: PresentationModule<readonly ListedRecord[]> = {
   manifest: BUILTIN_MANIFEST_NO_AGGREGATE,
   canRender: () => true,
-  buildModel: () => null,
-  render: (_model, host) => {
+  buildModel: (context) => listedRecords(context),
+  render: (records, host) => {
+    const W = REPORT_PAGE_WORDS;
     const note = document.createElement("p");
     note.setAttribute("data-notice", "no-aggregate");
-    note.textContent =
-      "This bundle carries no evaluation summary, so there is no aggregate view. The records and their verification are below.";
+    note.textContent = W.t("no-aggregate.lede");
     host.L1.append(note);
+    if (records.length === 0) return;
+    const section = element("section");
+    section.dataset.records = "listed";
+    section.append(
+      element(
+        "p",
+        W.p("no-aggregate.records", records.length, { n: records.length }),
+      ),
+    );
+    const list = element("ul");
+    for (const record of records) {
+      const item = element("li");
+      item.dataset.capsuleId = record.capsuleId;
+      const status = record.checkpointed ? "checkpointed" : "uncheckpointed";
+      const seal = element("span", status);
+      seal.className = `seal-${status}`;
+      seal.dataset.seal = status;
+      item.append(
+        element("strong", record.action),
+        " · ",
+        record.time === undefined
+          ? W.t("no-aggregate.time.none")
+          : `${W.t("no-aggregate.sealed")} `,
+        ...(record.time === undefined ? [] : [renderTime(record.time)]),
+        " · ",
+        seal,
+        " · ",
+      );
+      const link = element("a", W.t("no-aggregate.record.details"));
+      link.setAttribute("href", `#${recordAddress(record.capsuleId)}`);
+      link.addEventListener("click", () =>
+        revealRecord(item, record.capsuleId),
+      );
+      item.append(link);
+      list.append(item);
+    }
+    section.append(list, element("p", W.t("no-aggregate.more")));
+    host.L1.append(section);
   },
 };
 
@@ -5220,6 +5930,15 @@ async function renderVerifiedContext(
     receipt === undefined
       ? null
       : regions.L2.querySelector<HTMLElement>("[data-core-slot]");
+  // This view's own report pages explain their checks and identifiers
+  // (#756-#762); a receipt, a contract report or a host's module is drawn
+  // exactly as before.
+  const explain =
+    verified &&
+    refusal === undefined &&
+    receipt === undefined &&
+    selected !== undefined &&
+    REPORT_PAGE_MODULES.has(selected.module.manifest.id);
   const checked = await renderVerificationPage(
     regions.core,
     context,
@@ -5258,8 +5977,23 @@ async function renderVerifiedContext(
       ? { ...receipt, inline: true }
       : receipt,
     copyOf(options) === "shared",
+    explain,
+    options.trust?.checkedAt instanceof Date
+      ? options.trust.checkedAt
+      : undefined,
   );
   if (coreSlot !== null) coreSlot.append(regions.core);
+  // A report page's scope note sits right under the banner, before the
+  // module's content, beside the check result it qualifies (#757).
+  if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
+  // Its styles go before the module's content too: the verification
+  // section stays the page's last element.
+  if (explain) {
+    const style = element("style");
+    style.dataset.reportPageCss = "";
+    style.textContent = REPORT_PAGE_CSS;
+    root.insertBefore(style, regions.L0);
+  }
   // The page is assembled: the one place that decides how the witness is
   // named says it, first mention in full, later ones "the witness" (#607).
   RECEIPT_CORE.nameWitnesses(root);

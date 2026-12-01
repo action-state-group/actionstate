@@ -20,6 +20,7 @@ import {
 } from "../src/presentation-builder.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { unclocked } from "./helpers/presentation-harness.js";
 
 // The static packaging renders at build time; in node it needs a document.
 const host = new JSDOM();
@@ -180,9 +181,10 @@ describe.skipIf(executablePath === undefined)(
         document: pathToFileURL(path).href,
         violations: shown.violations,
         verify: shown.verify,
-        page: shown.page,
-        parsed: shown.parsed,
-        text: shown.text,
+        // Two renders run the checks at different times (#756).
+        page: unclocked(shown.page),
+        parsed: unclocked(shown.parsed),
+        text: unclocked(shown.text),
         probeColor: shown.probeColor,
       };
     }
