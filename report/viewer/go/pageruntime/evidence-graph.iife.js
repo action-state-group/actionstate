@@ -5125,6 +5125,7 @@ var EvidenceGraph = (() => {
     buildHistoryViewModel: () => buildHistoryViewModel,
     buildResultRoot: () => buildResultRoot,
     buildVerifiedBundleContext: () => buildVerifiedBundleContext,
+    checkCounts: () => checkCounts,
     checkWordingPackInput: () => checkWordingPackInput,
     checkedSummaryLine: () => checkedSummaryLine,
     citesOneContract: () => citesOneContract,
@@ -26686,7 +26687,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("3b865ba36903f649a8326f586759668727b99af1");
+    return commitPrefix("3393ad252068c1832d5653fbb0c0cf4ed6d2571a");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27246,6 +27247,11 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.excluded": "{excluded} excluded as not applicable",
       "front.agg.bucket.met": "Met",
       "front.agg.bucket.not_met": "Not met",
+      "front.counts.label": "Checks:",
+      "front.counts.passed": "passed",
+      "front.counts.failed": "failed",
+      "front.counts.not_checked": "not checked",
+      "front.counts.sep": " \xB7 ",
       "front.agg.bucket.not_evaluable": "Could not decide",
       "front.agg.bucket.out_of_scope": "Out of scope",
       "front.agg.of": "of {n} evaluations",
@@ -27889,6 +27895,11 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.excluded": "{excluded} excluded as not applicable",
       "front.agg.bucket.met": "Met",
       "front.agg.bucket.not_met": "Not met",
+      "front.counts.label": "Checks:",
+      "front.counts.passed": "passed",
+      "front.counts.failed": "failed",
+      "front.counts.not_checked": "not checked",
+      "front.counts.sep": " \xB7 ",
       "front.agg.bucket.not_evaluable": "Could not decide",
       "front.agg.bucket.out_of_scope": "Out of scope",
       "front.agg.of": "of {n} evaluations",
@@ -28352,6 +28363,11 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.excluded": "{excluded} excluded as not applicable",
       "front.agg.bucket.met": "Met",
       "front.agg.bucket.not_met": "Not met",
+      "front.counts.label": "Checks:",
+      "front.counts.passed": "passed",
+      "front.counts.failed": "failed",
+      "front.counts.not_checked": "not checked",
+      "front.counts.sep": " \xB7 ",
       "front.agg.bucket.not_evaluable": "Could not decide",
       "front.agg.bucket.out_of_scope": "Out of scope",
       "front.agg.of": "of {n} evaluations",
@@ -29087,6 +29103,15 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "tier.judged": "the judged tier"
   };
   var LOCKED_ENTRIES = /* @__PURE__ */ new Set([
+    // The first screen's check counts (capsule-viewer#605): the words that say
+    // how many of the page's own checks passed, failed and were not checked,
+    // and what the counts are of. They state the page's own checking, so a
+    // pack cannot make a check that was not run read as passed.
+    "front.counts.label",
+    "front.counts.passed",
+    "front.counts.failed",
+    "front.counts.not_checked",
+    "front.counts.sep",
     // contract-report/v1 section 3: the assurance words each claim shows (its
     // carrier status, grade and sufficiency). They state what the sealed claim
     // says about its own evidence, so a pack cannot make WITHHELD read as
@@ -29778,9 +29803,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "a535d04ca3d61969c16fd1497544fe79e60b3b1279e2c3c3d71ae7292f067793",
-    groups: "4c97038ca46dbfa0f8d1f3facbb48012cfadd7d20fc47422f12ce2eefa4f4aea",
-    generic: "fccda348c948ef2e7ceae11de451acee2d496248d3a1946c49a95903e811194a"
+    lines: "f9fb190e307036b34ff43fb1d86a7417a735cf2e0e1e0db9c5df9528ccc9a3ae",
+    groups: "81154f864aa91836973b0cd107905c0076f3dcc7df0ac0587e3000fee9d56dbf",
+    generic: "fbd1320b601f3ea43966cef75809941efa5f802cc0585fbf752264ca2c49b797"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -30377,97 +30402,6 @@ ${key}`);
     }
   }
 
-  // src/report-calibration.ts
-  function element3(tag, text3) {
-    const node2 = document.createElement(tag);
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function el7(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function calibrationOf(result2) {
-    try {
-      return buildOutcomeReportModel(result2, { percentages: false }).calibration;
-    } catch {
-      return [];
-    }
-  }
-  function renderHumanChecks(host, calibration, w) {
-    const section = el7("section", "sec");
-    section.dataset.section = "human-checks";
-    section.append(el7("h2", "", w.t("front.cal.h")));
-    section.append(el7("p", "lede", w.t("front.cal.lede")));
-    if (calibration.length === 0) {
-      section.append(el7("p", "", w.t("front.cal.none")));
-      host.append(section);
-      return;
-    }
-    for (const reading of calibration) {
-      if (reading.state !== "read") {
-        const note = el7(
-          "p",
-          "",
-          w.t(
-            reading.state === "ambiguous" ? "front.cal.ambiguous" : "front.cal.not-matching"
-          )
-        );
-        note.dataset.calibration = reading.state;
-        section.append(note);
-        continue;
-      }
-      const table3 = document.createElement("table");
-      table3.className = "hct";
-      table3.dataset.calibration = "read";
-      table3.dataset.clauses = String(reading.clauses.length);
-      const thead = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      headRow.append(
-        element3("th", w.t("front.cal.col.clause")),
-        el7("th", "n", w.t("front.cal.col.agreed")),
-        el7("th", "n", w.t("front.cal.col.drift")),
-        element3("th", w.t("front.cal.col.recount"))
-      );
-      thead.append(headRow);
-      table3.append(thead);
-      const tbody = document.createElement("tbody");
-      for (const clause of reading.clauses) {
-        const tr = document.createElement("tr");
-        tr.dataset.clause = clause.clauseRef;
-        tr.dataset.k = String(clause.agreement.k);
-        tr.dataset.n = String(clause.agreement.n);
-        tr.dataset.agreementCheck = clause.agreementCheck;
-        tr.append(
-          el7("td", "", clause.clauseRef),
-          el7(
-            "td",
-            "n",
-            w.t("front.cal.agreed", {
-              k: String(clause.agreement.k),
-              n: String(clause.agreement.n)
-            })
-          ),
-          el7(
-            "td",
-            "n",
-            w.t("front.cal.drift", {
-              k: String(clause.drift.k),
-              n: String(clause.drift.n)
-            })
-          ),
-          el7("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`))
-        );
-        tbody.append(tr);
-      }
-      table3.append(tbody);
-      section.append(table3);
-    }
-    host.append(section);
-  }
-
   // src/for-checkers.ts
   var FOR_CHECKERS_HEADING = "For checkers";
   var forCheckersToolLine = (tool) => `The verifier is ${tool}, the command that checks this file.`;
@@ -30543,7 +30477,7 @@ ${key}`);
       });
     return checks;
   }
-  function el8(tag, className, text3) {
+  function el7(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -30585,15 +30519,15 @@ ${key}`);
     })}${tail}`;
   }
   function renderTrustSection(checks, bundle, w, options = {}, claims = []) {
-    const section = el8("section", "trust front-card");
+    const section = el7("section", "trust front-card");
     section.dataset.section = "trust";
-    section.append(el8("h2", "", w.t("front.trust.h")));
-    const pills = el8("div", "trust-pills");
+    section.append(el7("h2", "", w.t("front.trust.h")));
+    const pills = el7("div", "trust-pills");
     for (const state of CHECK_STATES) {
       const n = checks.filter((check) => check.state === state).length;
       if (n === 0) continue;
       const [symbol = "", ...rest] = w.t(`front.trust.state.${state}`).split(" ");
-      const pill = el8(
+      const pill = el7(
         "span",
         `trust-pill ${state}`,
         w.t("front.trust.pill", {
@@ -30606,24 +30540,24 @@ ${key}`);
       pills.append(pill);
     }
     section.append(pills);
-    const list2 = el8("div", "trust-rows");
+    const list2 = el7("div", "trust-rows");
     for (const check of checks) {
       const row2 = levelToggle(
         1,
         (() => {
-          const head2 = el8("span", "trust-head");
-          const state = el8(
+          const head2 = el7("span", "trust-head");
+          const state = el7(
             "span",
             `trust-state ${check.state}`,
             w.t(`front.trust.state.${check.state}`)
           );
           state.dataset.state = check.state;
-          head2.append(el8("span", "trust-label", check.label), " ", state);
+          head2.append(el7("span", "trust-label", check.label), " ", state);
           return head2;
         })(),
         () => {
           const body = document.createDocumentFragment();
-          const text3 = el8("p", "trust-text", check.text);
+          const text3 = el7("p", "trust-text", check.text);
           if (check.prov !== void 0) {
             text3.dataset.prov = check.prov.key;
             text3.dataset.state = check.prov.state;
@@ -30670,18 +30604,18 @@ ${key}`);
     );
     if ((hint === void 0 || hint.trim() === "") && ran.length === 0)
       return void 0;
-    const block = el8("section", "for-checkers");
+    const block = el7("section", "for-checkers");
     block.dataset.section = "for-checkers";
-    block.append(el8("h4", "", FOR_CHECKERS_HEADING));
+    block.append(el7("h4", "", FOR_CHECKERS_HEADING));
     if (tool !== void 0)
-      block.append(el8("p", "trust-text", forCheckersToolLine(tool)));
+      block.append(el7("p", "trust-text", forCheckersToolLine(tool)));
     if (hint !== void 0 && hint.trim() !== "") {
-      const pre = el8("pre", "", hint);
+      const pre = el7("pre", "", hint);
       pre.dataset.verifierHint = "";
       block.append(pre);
     }
     for (const line of ran) {
-      const p = el8("p", "trust-text", line.text);
+      const p = el7("p", "trust-text", line.text);
       p.dataset.prov = line.key;
       p.dataset.state = line.state;
       block.append(p);
@@ -30691,7 +30625,7 @@ ${key}`);
   function renderClosingLine(checks, w, options = {}) {
     const records = checks.find((check) => check.key === "records");
     const recordsCheck = records?.state ?? "not-checked";
-    const closing = el8(
+    const closing = el7(
       "p",
       "trust-close",
       closingLine(w, options, recordsCheck, records?.partial === true)
@@ -30701,18 +30635,483 @@ ${key}`);
     return closing;
   }
 
-  // src/spot-check.ts
+  // src/core-strip.ts
+  var CORE_STRIP_ATTRIBUTE = "data-core-strip";
+  var CORE_STRIP_CSS = `
+.cv-strip{${OUTCOME_FRAME_VARS}position:relative;max-width:1080px;margin:0 auto 16px;padding:14px 16px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cv-strip:before{content:"\\25A0";content:"\\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
+.cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
+.cv-strip .mockmark{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #F0D7A8;background:var(--gold-l);color:#8A5A0B;border-radius:8px;font-weight:600;font-size:13px;line-height:1.45}
+.cv-strip .agg-line{font-size:14px;margin:0 0 12px}
+.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cv-strip .agg-bucket{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
+.cv-strip .agg-bucket b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
+.cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
+.cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
+.cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+.cv-strip .agg-bucket.met b{color:var(--ok)}
+.cv-strip .agg-bucket.not_met b{color:var(--bad)}
+.cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
+.cv-counts{max-width:1080px;margin:-4px auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
+.cv-counts p{margin:0 0 6px}
+.cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,#B3261E)}
+.cv-counts .counts-line b{font-variant-numeric:tabular-nums}
+.cv-counts .counts-notmet:empty{margin:0}
+.cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
+.cv-counts .counts-failed:empty{padding:0}
+.cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
+@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
+@media print{.cv-strip,.cv-counts{break-inside:avoid}}
+`;
+  var CORE_COUNTS_ATTRIBUTE = "data-core-counts";
+  function renderCoreCounts(words) {
+    const node2 = el8("section", "cv-counts");
+    node2.setAttribute(CORE_COUNTS_ATTRIBUTE, "");
+    node2.dataset.section = "check-counts";
+    node2.dataset.notMetWord = words.t("front.agg.bucket.not_met");
+    const line = el8("p", "counts-line");
+    const part = (key) => {
+      const span2 = el8("span", "");
+      const figure = el8("b", "");
+      figure.dataset.count = key;
+      const word = key === "notChecked" ? "not_checked" : key;
+      span2.append(
+        figure,
+        document.createTextNode(` ${words.t(`front.counts.${word}`)}`)
+      );
+      return span2;
+    };
+    const sep = () => document.createTextNode(words.t("front.counts.sep"));
+    line.append(
+      document.createTextNode(`${words.t("front.counts.label")} `),
+      part("passed"),
+      sep(),
+      part("failed"),
+      sep(),
+      part("notChecked")
+    );
+    node2.append(line);
+    const label = el8("p", "counts-notmet");
+    const list2 = el8("ul", "counts-failed");
+    list2.dataset.failedRows = "";
+    const first = document.createElement("li");
+    first.append(el8("a", ""));
+    list2.append(first);
+    node2.append(label, list2);
+    return node2;
+  }
+  var NOT_MET_ROW_ATTRIBUTE = "data-not-met-row";
+  function markNotMetRow(row2, name, count3) {
+    row2.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(count3));
+    row2.dataset.rowName = name;
+  }
+  function fillCoreCounts(node2, counts2, failedRows) {
+    node2.dataset.passed = String(counts2.passed);
+    node2.dataset.failed = String(counts2.failed);
+    node2.dataset.notChecked = String(counts2.notChecked);
+    for (const key of ["passed", "failed", "notChecked"])
+      node2.querySelector(`[data-count="${key}"]`).textContent = fmt4(
+        counts2[key]
+      );
+    const label = node2.querySelector(".counts-notmet");
+    const list2 = node2.querySelector(".counts-failed");
+    if (failedRows.length === 0) {
+      label.remove();
+      list2.remove();
+      return;
+    }
+    label.textContent = node2.dataset.notMetWord ?? "";
+    failedRows.forEach((row2, at) => {
+      const item = at === 0 ? list2.firstElementChild : document.createElement("li");
+      const link = at === 0 ? item.querySelector("a") : item.appendChild(el8("a", ""));
+      link.textContent = row2.text;
+      link.setAttribute("href", `#${row2.id}`);
+      link.addEventListener("click", row2.open);
+      if (at > 0) list2.append(item);
+    });
+  }
+  function el8(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var fmt4 = (n) => n.toLocaleString("en-US");
+  var CALIBRATION_CLAIM2 = "calibration";
+  var isCalibration = (claim) => claim.type === CALIBRATION_CLAIM2;
+  function fieldCount(result2, field, sealed, bucketIds) {
+    const mismatch = result2.countMismatches.find((e) => e.field === field);
+    const recomputed = mismatch === void 0 ? sealed : mismatch.recomputed;
+    const calibration = result2.claims.filter((c) => isCalibration(c) && !c.later);
+    const counted2 = (c) => field === "evaluated_population" ? true : field === "unknown_count" ? c.sufficiency === "UNKNOWN" : field !== "not_yet_in_force" && c.verdict === field.slice("buckets.".length);
+    const sealedSide = calibration.filter(
+      (c) => field === "evaluated_population" || (bucketIds === void 0 ? counted2(c) : bucketIds.includes(c.id))
+    ).length;
+    const claimsSide = calibration.filter(
+      (c) => (field === "evaluated_population" || !c.failed) && counted2(c)
+    ).length;
+    return {
+      drawn: sealed >= sealedSide ? sealed - sealedSide : sealed,
+      recomputed: recomputed >= claimsSide ? recomputed - claimsSide : recomputed,
+      gap: sealed - sealedSide !== recomputed - claimsSide
+    };
+  }
+  function mismatchMarker(count3, field, w) {
+    if (!count3.gap) return void 0;
+    const marker = el8(
+      "span",
+      "count mismatch",
+      w.t("front.agg.mismatch", { recomputed: fmt4(count3.recomputed) })
+    );
+    marker.dataset.countMismatch = field;
+    marker.dataset.stated = String(count3.drawn);
+    marker.dataset.recomputed = String(count3.recomputed);
+    return marker;
+  }
+  function renderAggregate(result2, w) {
+    const out = document.createDocumentFragment();
+    const sealed = result2.statedCoverage;
+    const calibrationInForce = result2.claims.filter(
+      (c) => isCalibration(c) && !c.later
+    );
+    const population2 = fieldCount(
+      result2,
+      "evaluated_population",
+      sealed.evaluatedPopulation
+    );
+    const unknown = fieldCount(result2, "unknown_count", sealed.unknownCount);
+    const laterCount = fieldCount(
+      result2,
+      "not_yet_in_force",
+      sealed.notYetInForce ?? 0
+    );
+    const stated = {
+      evaluatedPopulation: population2.drawn,
+      excludedNotApplicable: sealed.excludedNotApplicable
+    };
+    const requirements = new Set(
+      result2.claims.filter((claim) => !claim.later && !isCalibration(claim)).map(
+        (claim) => JSON.stringify([claim.contractRef, claim.requirementRef])
+      )
+    ).size;
+    const line = el8("p", "agg-line");
+    const marked = (text3, field, figure) => {
+      line.append(text3);
+      const marker = mismatchMarker(figure, field, w);
+      if (marker !== void 0) line.append(" ", marker);
+    };
+    marked(
+      w.t("front.agg.evaluated", {
+        evaluations: w.p("front.agg.evaluations", stated.evaluatedPopulation, {
+          n: fmt4(stated.evaluatedPopulation)
+        }),
+        requirements: w.p("front.agg.requirements", requirements, {
+          n: fmt4(requirements)
+        })
+      }),
+      "evaluated_population",
+      population2
+    );
+    line.append(
+      " \xB7 ",
+      w.t("front.agg.excluded", {
+        excluded: fmt4(stated.excludedNotApplicable)
+      }),
+      " \xB7 "
+    );
+    marked(
+      w.p("front.agg.unknown", unknown.drawn, {
+        n: fmt4(unknown.drawn)
+      }),
+      "unknown_count",
+      unknown
+    );
+    const later = sealed.notYetInForce;
+    if (later !== void 0 || result2.countMismatches.some((m) => m.field === "not_yet_in_force")) {
+      line.append(" \xB7 ");
+      marked(
+        w.p("front.agg.later", laterCount.drawn, { n: fmt4(laterCount.drawn) }),
+        "not_yet_in_force",
+        laterCount
+      );
+      line.dataset.notYetInForce = String(laterCount.drawn);
+    }
+    line.dataset.evaluated = String(stated.evaluatedPopulation);
+    line.dataset.requirements = String(requirements);
+    line.dataset.excluded = String(stated.excludedNotApplicable);
+    line.dataset.unknown = String(unknown.drawn);
+    out.append(line);
+    if (calibrationInForce.length > 0) {
+      const calibration = el8(
+        "p",
+        "agg-calibration",
+        w.p("front.agg.calibration", calibrationInForce.length, {
+          n: fmt4(calibrationInForce.length)
+        })
+      );
+      calibration.dataset.calibration = String(calibrationInForce.length);
+      out.append(calibration);
+    }
+    const buckets = el8("div", "agg-buckets");
+    const of = w.t("front.agg.of", { n: fmt4(stated.evaluatedPopulation) });
+    const entries = [
+      ["met", result2.buckets.met, "buckets.met"],
+      ["not_met", result2.buckets.notMet, "buckets.not_met"],
+      ["not_evaluable", result2.buckets.notEvaluable, "buckets.not_evaluable"],
+      ["out_of_scope", result2.buckets.outOfScope, "buckets.out_of_scope"]
+    ];
+    for (const [verdict2, ids, field] of entries) {
+      if (ids === void 0) continue;
+      const figure = fieldCount(result2, field, ids.length, ids);
+      const box = el8("div", `agg-bucket ${verdict2}`);
+      box.dataset.bucket = verdict2;
+      box.dataset.count = String(figure.drawn);
+      box.dataset.of = String(stated.evaluatedPopulation);
+      box.append(el8("b", "", fmt4(figure.drawn)));
+      const caption = el8("div", "agg-cap");
+      caption.append(
+        tagSource(el8("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
+        document.createTextNode(" \xB7 "),
+        el8("span", "agg-of", of)
+      );
+      box.append(caption);
+      if (verdict2 === "out_of_scope") {
+        const fact = el8("div", "agg-fact", contractFactNote(w));
+        fact.dataset.contractFact = "out-of-scope";
+        box.append(fact);
+      }
+      const marker = mismatchMarker(figure, field, w);
+      if (marker !== void 0) box.append(marker);
+      buckets.append(box);
+    }
+    out.append(buckets);
+    const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
+    if (dated) {
+      const copied = el8("p", "agg-note");
+      if (dated) {
+        const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
+        const word = w.section3("applicability.as_of");
+        copied.append(
+          word !== void 0 && word.split("{date}").length === 2 ? word.replace("{date}", date) : date,
+          " "
+        );
+        copied.dataset.asOf = date;
+      }
+      copied.append(contractFactNote(w));
+      copied.dataset.copiedFacts = "contract";
+      out.append(copied);
+    }
+    return out;
+  }
+  function contractFactNote(w) {
+    return w.section3("contract_fact.note") ?? DEFAULT_PACKS.lines.entries["contract_fact.note"];
+  }
+  var shortDigest = (digest2) => digest2.length > 12 ? `${digest2.slice(0, 4)}\u2026${digest2.slice(-4)}` : digest2;
+  function renderCoreIdentity(model) {
+    const { result: result2, words: w } = model;
+    const refs = [
+      ...new Set(result2.claims.filter((c) => !c.later).map((c) => c.contractRef))
+    ];
+    const kicker = [w.t("front.core.label")];
+    if (refs.length === 1) {
+      const at2 = refs[0].lastIndexOf("@");
+      kicker.push(
+        at2 > 0 ? w.t("front.core.pack", {
+          id: refs[0].slice(0, at2),
+          version: refs[0].slice(at2 + 1)
+        }) : refs[0]
+      );
+    } else if (refs.length > 1)
+      kicker.push(w.t("front.core.packs", { n: fmt4(refs.length) }));
+    const at = new Date(result2.generatedAt);
+    if (utcDateOf(result2.generatedAt) !== void 0 && !Number.isNaN(at.getTime()))
+      kicker.push(
+        w.t("front.core.generated", { time: copyTime(at, model.copy) })
+      );
+    const facts = [
+      w.t("front.core.result", { digest: shortDigest(result2.capsuleId) })
+    ];
+    if (model.pins.length === 1)
+      facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]) }));
+    else if (model.pins.length > 1)
+      facts.push(w.t("front.core.pins", { n: fmt4(model.pins.length) }));
+    const block = el8("div", "core-id");
+    block.dataset.section = "core-identity";
+    const top = tagSource(
+      el8("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
+      "core"
+    );
+    top.dataset.coreKicker = "";
+    const rest = tagSource(
+      el8("p", "agg-note core-facts", facts.join(" \xB7 ")),
+      "core"
+    );
+    rest.dataset.coreFacts = "";
+    block.append(top, rest);
+    return block;
+  }
+  function backfillOnly(document2) {
+    const isObj11 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+    if (!isObj11(document2) || !isObj11(document2["coverage_report"])) return false;
+    const requirements = document2["coverage_report"]["requirements"];
+    if (!Array.isArray(requirements)) return false;
+    let records = 0;
+    for (const requirement of requirements) {
+      if (!isObj11(requirement)) return false;
+      const list2 = requirement["sources"];
+      if (list2 === void 0) continue;
+      if (!Array.isArray(list2)) return false;
+      for (const source of list2) {
+        if (!isObj11(source)) return false;
+        const { contemporaneous_count: live, backfilled_count: back } = source;
+        const total = source["record_count"];
+        if (live !== 0 || !Number.isSafeInteger(total) || total < 0 || back !== total)
+          return false;
+        records += total;
+      }
+    }
+    return records > 0;
+  }
+  async function coreStripModel(result2, words, document2, copy = "private") {
+    const tally2 = await tallyJudges(result2.records, result2.claims);
+    return {
+      result: result2,
+      imported: backfillOnly(document2),
+      words,
+      mock: judgedByMock(tally2),
+      pins: tally2.pins.map((pin) => pin.digest),
+      copy
+    };
+  }
+  function renderCoreStrip(model) {
+    const strip = el8("section", "cv-strip");
+    strip.setAttribute(CORE_STRIP_ATTRIBUTE, "");
+    strip.dataset.section = "aggregate";
+    const style = document.createElement("style");
+    style.textContent = CORE_STRIP_CSS;
+    strip.append(style);
+    if (model.mock) {
+      const mark2 = el8("p", "mockmark", model.words.t("front.mock"));
+      mark2.dataset.section = "mock-judge";
+      strip.append(mark2);
+    }
+    if (model.imported) {
+      const note = tagSource(
+        el8("p", "agg-note imported", model.words.t("front.agg.imported")),
+        "core"
+      );
+      note.dataset.imported = "";
+      strip.append(note);
+    }
+    strip.append(renderCoreIdentity(model));
+    strip.append(renderAggregate(model.result, model.words));
+    return strip;
+  }
+
+  // src/report-calibration.ts
+  function element3(tag, text3) {
+    const node2 = document.createElement(tag);
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
   function el9(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  function calibrationOf(result2) {
+    try {
+      return buildOutcomeReportModel(result2, { percentages: false }).calibration;
+    } catch {
+      return [];
+    }
+  }
+  function renderHumanChecks(host, calibration, w) {
+    const section = el9("section", "sec");
+    section.dataset.section = "human-checks";
+    section.append(el9("h2", "", w.t("front.cal.h")));
+    section.append(el9("p", "lede", w.t("front.cal.lede")));
+    if (calibration.length === 0) {
+      section.append(el9("p", "", w.t("front.cal.none")));
+      host.append(section);
+      return;
+    }
+    for (const reading of calibration) {
+      if (reading.state !== "read") {
+        const note = el9(
+          "p",
+          "",
+          w.t(
+            reading.state === "ambiguous" ? "front.cal.ambiguous" : "front.cal.not-matching"
+          )
+        );
+        note.dataset.calibration = reading.state;
+        section.append(note);
+        continue;
+      }
+      const table3 = document.createElement("table");
+      table3.className = "hct";
+      table3.dataset.calibration = "read";
+      table3.dataset.clauses = String(reading.clauses.length);
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      headRow.append(
+        element3("th", w.t("front.cal.col.clause")),
+        el9("th", "n", w.t("front.cal.col.agreed")),
+        el9("th", "n", w.t("front.cal.col.drift")),
+        element3("th", w.t("front.cal.col.recount"))
+      );
+      thead.append(headRow);
+      table3.append(thead);
+      const tbody = document.createElement("tbody");
+      for (const clause of reading.clauses) {
+        const tr = document.createElement("tr");
+        tr.dataset.clause = clause.clauseRef;
+        tr.dataset.k = String(clause.agreement.k);
+        tr.dataset.n = String(clause.agreement.n);
+        tr.dataset.agreementCheck = clause.agreementCheck;
+        tr.append(
+          el9("td", "", clause.clauseRef),
+          el9(
+            "td",
+            "n",
+            w.t("front.cal.agreed", {
+              k: String(clause.agreement.k),
+              n: String(clause.agreement.n)
+            })
+          ),
+          el9(
+            "td",
+            "n",
+            w.t("front.cal.drift", {
+              k: String(clause.drift.k),
+              n: String(clause.drift.n)
+            })
+          ),
+          el9("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`))
+        );
+        tbody.append(tr);
+      }
+      table3.append(tbody);
+      section.append(table3);
+    }
+    host.append(section);
+  }
+
+  // src/spot-check.ts
+  function el10(tag, className, text3) {
     const value = document.createElement(tag);
     value.className = className;
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
   function cell(kind, heading, rule) {
-    const col = el9("div", `sc-col sc-${kind}`);
+    const col = el10("div", `sc-col sc-${kind}`);
     col.dataset.column = kind;
     if (rule !== void 0) col.dataset.spotRule = rule;
-    col.append(el9("h5", "sc-h", heading));
+    col.append(el10("h5", "sc-h", heading));
     return col;
   }
   function happened(s, w) {
@@ -30732,26 +31131,26 @@ ${key}`);
       const record = s.transcript.transcriptRecordId;
       if (record !== void 0) {
         col.dataset.record = record;
-        const link = el9("a", "chat-static", w.t("chat.read"));
+        const link = el10("a", "chat-static", w.t("chat.read"));
         link.setAttribute("href", `#${recordAddress(record)}`);
         link.hidden = true;
         col.append(link);
       }
-      col.append(el9("p", "sc-gap", w.t("spot.gap.produced")));
+      col.append(el10("p", "sc-gap", w.t("spot.gap.produced")));
     }
     return col;
   }
   function criterion(r, w) {
     const col = cell("criterion", w.t("spot.col.criterion"), r.ref);
-    col.append(el9("div", "sc-name", r.name));
-    const term = el9("div", "sc-box");
+    col.append(el10("div", "sc-name", r.name));
+    const term = el10("div", "sc-box");
     term.dataset.wording = r.wording.source;
     if (r.wording.source === "sealed") {
-      term.append(tagSource(el9("div", "sc-k", w.t("spot.term")), "pack"));
-      term.append(el9("blockquote", "sc-q", r.wording.text));
+      term.append(tagSource(el10("div", "sc-k", w.t("spot.term")), "pack"));
+      term.append(el10("blockquote", "sc-q", r.wording.text));
     } else
       term.append(
-        el9(
+        el10(
           "p",
           "sc-gap",
           w.t(
@@ -30764,19 +31163,19 @@ ${key}`);
   }
   function verdictCell(r, w) {
     const col = cell("verdict", w.t("spot.col.verdict"), r.ref);
-    const head2 = el9("div", `sc-box sc-v ${r.worded.tone}`);
+    const head2 = el10("div", `sc-box sc-v ${r.worded.tone}`);
     head2.append(wordPill(r.worded, r.verdict));
     if (r.rationale !== void 0) {
-      head2.append(tagSource(el9("div", "sc-k", w.t("spot.says")), "pack"));
-      head2.append(el9("p", "sc-q", judgeNote(r.rationale, r.drawnVerdict, w)));
-    } else head2.append(el9("p", "sc-gap", r.noNote));
+      head2.append(tagSource(el10("div", "sc-k", w.t("spot.says")), "pack"));
+      head2.append(el10("p", "sc-q", judgeNote(r.rationale, r.drawnVerdict, w)));
+    } else head2.append(el10("p", "sc-gap", r.noNote));
     col.append(head2);
     const parsed = r.rationale === void 0 ? {} : parseJudgeProbabilities(r.rationale);
     const facts = [];
     if (parsed.confidence !== void 0)
       facts.push(
         tagSource(
-          el9(
+          el10(
             "span",
             "",
             w.t("spot.confidence", { c: parsed.confidence.toFixed(2) })
@@ -30785,7 +31184,7 @@ ${key}`);
         )
       );
     if (facts.length > 0) {
-      const line = el9("p", "sc-facts");
+      const line = el10("p", "sc-facts");
       facts.forEach(
         (fact, i) => line.append(...i > 0 ? [" \xB7 ", fact] : [fact])
       );
@@ -30795,9 +31194,9 @@ ${key}`);
     return col;
   }
   function spotCheckCard(s, w) {
-    const card2 = el9("article", "sc-card");
+    const card2 = el10("article", "sc-card");
     card2.dataset.spotCheck = "";
-    const grid = el9("div", "sc-grid");
+    const grid = el10("div", "sc-grid");
     grid.append(happened(s, w));
     s.rules.forEach((rule, index) => {
       const row2 = index + 1;
@@ -30808,10 +31207,10 @@ ${key}`);
       grid.append(c, v);
     });
     card2.append(grid);
-    const gaps = el9("div", "sc-gaps");
+    const gaps = el10("div", "sc-gaps");
     gaps.append(
-      el9("p", "sc-gap", w.t("spot.gap.when")),
-      el9("p", "sc-gap", w.t("spot.gap.adjudication"))
+      el10("p", "sc-gap", w.t("spot.gap.when")),
+      el10("p", "sc-gap", w.t("spot.gap.adjudication"))
     );
     card2.append(gaps);
     return card2;
@@ -30819,7 +31218,7 @@ ${key}`);
   function spotCheckToggle(s, w) {
     if (s.rules.length === 0) return void 0;
     const toggle = levelToggle(2, w.t("spot.toggle"), () => {
-      const body = el9("div", "sc-body");
+      const body = el10("div", "sc-body");
       body.append(spotCheckCard(s, w));
       return body;
     });
@@ -30902,7 +31301,7 @@ ${key}`);
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el10(tag, className, text3) {
+  function el11(tag, className, text3) {
     const value = element4(tag, text3);
     value.className = className;
     return value;
@@ -30983,7 +31382,7 @@ ${key}`);
   function editedBadge(model, ref, w) {
     const edited = model.options.editedCriteria?.find((e) => e.criterion === ref);
     if (edited === void 0) return void 0;
-    const badge = el10("span", "edited", edited.badge);
+    const badge = el11("span", "edited", edited.badge);
     badge.dataset.edited = ref;
     badge.title = w.t("lines.edited.title");
     return badge;
@@ -30991,14 +31390,14 @@ ${key}`);
   function renderProducerNote(host, model, w) {
     const note = model.options.producerNote;
     if (note === void 0) return;
-    const box = el10("aside", "pnote");
+    const box = el11("aside", "pnote");
     box.dataset.producerNote = "true";
-    box.append(el10("div", "pn-k", w.t("lines.producer-note.kicker")));
-    box.append(el10("h2", "pn-t", note.title));
-    const list2 = tagSource(el10("ul", "pn-l"), "producer");
+    box.append(el11("div", "pn-k", w.t("lines.producer-note.kicker")));
+    box.append(el11("h2", "pn-t", note.title));
+    const list2 = tagSource(el11("ul", "pn-l"), "producer");
     for (const line of note.lines) list2.append(element4("li", line));
     box.append(list2);
-    box.append(el10("p", "pn-src", w.t("lines.producer-note.source")));
+    box.append(el11("p", "pn-src", w.t("lines.producer-note.source")));
     host.append(box);
   }
   var fmtP = (p) => p.toFixed(2);
@@ -31022,7 +31421,7 @@ ${key}`);
     return gating2?.counted.get(conversation) ?? conversation;
   }
   function tierChip(tier, w) {
-    const chip = el10("span", "rtier", w.t(`requirement_tier.${tier}`));
+    const chip = el11("span", "rtier", w.t(`requirement_tier.${tier}`));
     chip.dataset.requirementTier = tier;
     return chip;
   }
@@ -31171,15 +31570,15 @@ ${key}`);
   }
   function renderConversation(conversation, model, runInfo, w) {
     const status3 = conversationStatus(conversation, model.gating);
-    const item = el10("article", "conv");
+    const item = el11("article", "conv");
     item.dataset.conversation = conversation.conversationId;
     item.dataset.case = conversation.conversationId;
     const inAnswer = counted(conversation, model.gating);
     item.dataset.conversationVerdict = inAnswer.verdict;
     item.dataset.status = status3;
-    const head2 = el10("div", "conv-h");
+    const head2 = el11("div", "conv-h");
     const parts2 = caseParts(conversation.conversationId, w);
-    head2.append(el10("span", "cid", parts2.label));
+    head2.append(el11("span", "cid", parts2.label));
     head2.append(
       wordPill(statusWord(status3, conversation, w, model.gating), status3)
     );
@@ -31192,7 +31591,7 @@ ${key}`);
       (c) => c.verdict === "out_of_scope"
     );
     head2.append(
-      el10(
+      el11(
         "span",
         "cwhy",
         status3 === "missed" ? w.t("lines.why.missed", { names: names(model, misses, w) }) : status3 === "unverified" ? w.t("lines.why.unverified", { names: names(model, unverified, w) }) : status3 === "undecided" ? undecided.length === 0 ? w.t("lines.why.undecided.none") : w.t("lines.why.undecided", {
@@ -31207,29 +31606,29 @@ ${key}`);
         )
       )
     );
-    head2.append(el10("span", "cmodel", parts2.model ?? ""));
+    head2.append(el11("span", "cmodel", parts2.model ?? ""));
     item.append(head2);
-    const body = el10("div", "conv-slot");
+    const body = el11("div", "conv-slot");
     item.append(body);
     lazyBody(body, () => conversationBody(conversation, model, runInfo, w));
     return item;
   }
   function conversationBody(conversation, model, runInfo, w) {
-    const body = el10("div", "conv-b");
-    const sentence = el10(
+    const body = el11("div", "conv-b");
+    const sentence = el11(
       "p",
       "verdict-line",
       resultSentence(conversation, model, w)
     );
     sentence.dataset.why = conversationStatus(conversation, model.gating);
     body.append(sentence);
-    body.append(el10("h4", "", w.t("lines.h.rule-by-rule")));
+    body.append(el11("h4", "", w.t("lines.h.rule-by-rule")));
     const hasNotes = conversation.criteria.some((c) => c.rationale !== void 0);
     const wordings = conversation.criteria.map(
       (c) => criterionLabel(model, c.checkId, c.criterionId, w).source
     );
     const anyWording = wordings.some((source) => source === "sealed");
-    const table3 = el10("table", "crit");
+    const table3 = el11("table", "crit");
     table3.dataset.criteriaTable = conversation.conversationId;
     const head2 = element4("thead");
     const headRow = element4("tr");
@@ -31252,8 +31651,8 @@ ${key}`);
         criterion2.criterionId,
         w
       );
-      const nameCell = el10("td", "cn");
-      nameCell.append(el10("b", "", label.label));
+      const nameCell = el11("td", "cn");
+      nameCell.append(el11("b", "", label.label));
       const rowBadge = editedBadge(model, ref, w);
       if (rowBadge !== void 0) nameCell.append(rowBadge);
       const tier = criterionTier(criterion2, model.gating);
@@ -31262,11 +31661,11 @@ ${key}`);
         nameCell.append(tierChip(tier, w));
       }
       if (label.source === "sealed") {
-        const wording = tagSource(el10("small", "", label.text), "producer");
+        const wording = tagSource(el11("small", "", label.text), "producer");
         wording.dataset.wording = label.source;
         nameCell.append(wording);
       } else if (anyWording) {
-        const wording = el10("small", "wsrc", wordingFallback(label.source, w));
+        const wording = el11("small", "wsrc", wordingFallback(label.source, w));
         wording.dataset.wording = label.source;
         nameCell.append(wording);
       }
@@ -31280,12 +31679,12 @@ ${key}`);
         tbody.append(tr);
         continue;
       }
-      const noteCell = el10("td", "rat");
+      const noteCell = el11("td", "rat");
       if (criterion2.verdict === "not_applicable")
-        noteCell.append(el10("span", "muted", w.t("lines.note.not-applicable")));
+        noteCell.append(el11("span", "muted", w.t("lines.note.not-applicable")));
       else if (criterion2.rationale !== void 0)
         noteCell.append(
-          el10(
+          el11(
             "span",
             "sealed",
             judgeNote(
@@ -31295,12 +31694,12 @@ ${key}`);
             )
           )
         );
-      else noteCell.append(el10("span", "muted", noNoteText(criterion2, w)));
+      else noteCell.append(el11("span", "muted", noNoteText(criterion2, w)));
       tr.append(noteCell);
       tbody.append(tr);
     }
     table3.append(tbody);
-    const scroll = el10("div", "tscroll");
+    const scroll = el11("div", "tscroll");
     scroll.append(table3);
     body.append(scroll);
     const gaps = [];
@@ -31320,7 +31719,7 @@ ${key}`);
         )
       );
     if (gaps.length > 0) {
-      const gap = el10("p", "small", gaps.join(" "));
+      const gap = el11("p", "small", gaps.join(" "));
       gap.dataset.gaps = "true";
       body.append(gap);
     }
@@ -31399,14 +31798,14 @@ ${key}`);
     );
   }
   function renderConversationProofs(host, model, runInfo, w) {
-    const part = el10("div", "rp-s");
+    const part = el11("div", "rp-s");
     part.dataset.section = "conversation-proofs";
-    part.append(el10("h3", "", w.t("card.proofs.toggle")));
+    part.append(el11("h3", "", w.t("card.proofs.toggle")));
     for (const conversation of model.conversations) {
-      const box = el10("div", "cp");
+      const box = el11("div", "cp");
       box.dataset.conversationProofs = conversation.conversationId;
       box.append(
-        el10("h5", "", caseParts(conversation.conversationId, w).label),
+        el11("h5", "", caseParts(conversation.conversationId, w).label),
         conversationProofs(conversation, model, runInfo, w)
       );
       part.append(box);
@@ -31414,7 +31813,7 @@ ${key}`);
     host.append(part);
   }
   function conversationProofs(conversation, model, runInfo, w) {
-    const box = el10("div", "pf-b");
+    const box = el11("div", "pf-b");
     box.dataset.proofsFor = conversation.conversationId;
     const rows = [];
     rows.push([w.t("lines.pf.case"), conversation.conversationId]);
@@ -31449,14 +31848,14 @@ ${key}`);
     const dl = proofList(rows);
     dl.dataset.checkIt = conversation.conversationId;
     box.append(dl);
-    box.append(el10("h5", "", w.t("lines.pf.h.each-report")));
-    const table3 = el10("table", "crit pft");
+    box.append(el11("h5", "", w.t("lines.pf.h.each-report")));
+    const table3 = el11("table", "crit pft");
     const head2 = element4("thead");
     const headRow = element4("tr");
     headRow.append(
       element4("th", w.t("lines.pf.col.rule")),
       element4("th", w.t("lines.pf.col.verdict")),
-      el10("th", "n", w.t("lines.pf.col.p")),
+      el11("th", "n", w.t("lines.pf.col.p")),
       element4("th", w.t("lines.pf.col.report")),
       element4("th", w.t("lines.pf.col.rationale")),
       element4("th", w.t("card.pf.assurance"))
@@ -31476,51 +31875,51 @@ ${key}`);
         element4("td", verdictText(criterion2.verdict, w))
       );
       const p = verdictProbability(criterion2);
-      const pCell = el10("td", "n", p === void 0 ? "\u2013" : fmtP(p));
+      const pCell = el11("td", "n", p === void 0 ? "\u2013" : fmtP(p));
       if (p !== void 0) pCell.dataset.p = fmtP(p);
       tr.append(pCell);
       tr.append(
-        el10(
+        el11(
           "td",
           "mono",
           criterion2.claim === void 0 ? w.t("lines.pf.no-claim") : `${criterion2.reportCapsuleId ?? w.t("lines.pf.not-cited")}${criterion2.reportRecordId === void 0 ? "" : ` (${criterion2.reportRecordId})`}`
         )
       );
-      const rationale = el10("td", "rat");
+      const rationale = el11("td", "rat");
       if (criterion2.rationale !== void 0) {
-        const sealed = el10("code", "sealed", criterion2.rationale);
+        const sealed = el11("code", "sealed", criterion2.rationale);
         sealed.dataset.rationale = "sealed";
         rationale.append(sealed);
-      } else rationale.append(el10("span", "muted", "\u2013"));
+      } else rationale.append(el11("span", "muted", "\u2013"));
       tr.append(rationale);
-      if (criterion2.claim === void 0) tr.append(el10("td", "muted", "\u2013"));
+      if (criterion2.claim === void 0) tr.append(el11("td", "muted", "\u2013"));
       else {
         const [, text3, data] = assuranceRow(criterion2.claim, w);
         const cell2 = element4("td", text3);
         for (const [key, value] of Object.entries(data))
           cell2.dataset[key] = value;
         const mark2 = withheldMark(criterion2.claim, w);
-        if (mark2 !== void 0) cell2.append(el10("br", ""), mark2);
+        if (mark2 !== void 0) cell2.append(el11("br", ""), mark2);
         tr.append(cell2);
       }
       tbody.append(tr);
     }
     table3.append(tbody);
-    const scroll = el10("div", "tscroll");
+    const scroll = el11("div", "tscroll");
     scroll.append(table3);
     box.append(scroll);
     const rationales = conversation.criteria.map((c) => c.rationale).filter((r) => r !== void 0);
     if (rationales.length > 0 && rationales.every((r) => /^jev choice:/u.test(r))) {
-      const derived = el10("p", "", w.t("lines.pf.derived"));
+      const derived = el11("p", "", w.t("lines.pf.derived"));
       derived.dataset.rationaleLabel = "derived";
       box.append(derived);
     } else if (rationales.length > 0) {
-      const shown2 = el10("p", "", w.t("lines.pf.sealed-rationale"));
+      const shown2 = el11("p", "", w.t("lines.pf.sealed-rationale"));
       shown2.dataset.rationaleLabel = "sealed";
       box.append(shown2);
     }
     box.append(
-      el10(
+      el11(
         "p",
         "",
         w.t("lines.pf.recompute", {
@@ -31554,11 +31953,11 @@ ${key}`);
     return pinAbsence(runInfo, w) ?? w.t("lines.pin.not-stated");
   }
   function renderConversationList(conversations, model, runInfo, key, w) {
-    const list2 = el10("div", "convs");
+    const list2 = el11("div", "convs");
     list2.dataset.conversationsFor = key;
     list2.dataset.conversationCount = String(conversations.length);
     if (conversations.length === 0)
-      list2.append(el10("p", "small", w.t("lines.list.empty")));
+      list2.append(el11("p", "small", w.t("lines.list.empty")));
     for (const conversation of conversations)
       list2.append(renderConversation(conversation, model, runInfo, w));
     return list2;
@@ -31617,11 +32016,11 @@ ${key}`);
     })).sort((a, b) => b.conversations.length - a.conversations.length);
   }
   function whyMissed(missed, model, runInfo, w) {
-    const box = el10("div", "why-missed");
+    const box = el11("div", "why-missed");
     box.dataset.section = "why-missed";
     const groups = groupMissedReasons(missed, model.terms, w, model.gating);
     box.dataset.reasons = String(groups.length);
-    box.append(el10("h5", "", w.t("lines.why-missed.h")));
+    box.append(el11("h5", "", w.t("lines.why-missed.h")));
     const table3 = element4("table");
     const tbody = element4("tbody");
     for (const group of groups) {
@@ -31631,7 +32030,7 @@ ${key}`);
       tr.dataset.count = String(group.conversations.length);
       tr.append(
         element4("td", group.label),
-        el10("td", "n", fmtCount(group.conversations.length))
+        el11("td", "n", fmtCount(group.conversations.length))
       );
       tbody.append(tr);
     }
@@ -31639,7 +32038,7 @@ ${key}`);
     box.append(table3);
     const anyStructured = groups.some((g) => g.structured);
     box.append(
-      el10(
+      el11(
         "p",
         "small",
         w.t(
@@ -31648,7 +32047,7 @@ ${key}`);
       )
     );
     for (const group of groups) {
-      const head2 = el10(
+      const head2 = el11(
         "div",
         "rsn-h",
         w.t("lines.why-missed.reason", {
@@ -31728,20 +32127,20 @@ ${key}`);
     });
   }
   function renderMeta(host, model, w, notes) {
-    const section = el10("section", "");
+    const section = el11("section", "");
     section.dataset.section = "meta";
-    const row1 = el10("div", "ih-row");
-    const bill = el10("div", "party");
-    bill.append(el10("div", "k", w.t("lines.meta.pack")));
-    bill.append(el10("div", "v", packLine(model, w)));
+    const row1 = el11("div", "ih-row");
+    const bill = el11("div", "party");
+    bill.append(el11("div", "k", w.t("lines.meta.pack")));
+    bill.append(el11("div", "v", packLine(model, w)));
     row1.append(bill);
-    const title = el10("div", "ih-title");
-    title.append(el10("h1", "inv-title", reportTitle(model, w)));
+    const title = el11("div", "ih-title");
+    title.append(el11("h1", "inv-title", reportTitle(model, w)));
     const summary = reportSummary(w);
     if (summary !== void 0) title.append(summary);
     if (model.terms.pack.locked !== NOT_STATED)
       title.append(
-        el10(
+        el11(
           "div",
           "inv-sub",
           w.t("lines.meta.locked", { locked: model.terms.pack.locked })
@@ -31749,8 +32148,8 @@ ${key}`);
       );
     row1.append(title);
     section.append(row1);
-    const row2 = el10("div", "ih-row");
-    const details = el10("div", "meta");
+    const row2 = el11("div", "ih-row");
+    const details = el11("div", "meta");
     const first = model.days[0]?.date;
     const last = model.days[model.days.length - 1]?.date;
     const metaRow = (label, value) => {
@@ -31768,11 +32167,11 @@ ${key}`);
       details.lastElementChild.setAttribute("data-sealed", "");
     }
     metaRow(w.t("lines.meta.conversations"), fmtCount(model.totalCount));
-    const checked2 = el10("div", "party");
+    const checked2 = el11("div", "party");
     const rules = model.terms.checks.reduce((n, c) => n + c.criteria.length, 0);
-    checked2.append(el10("div", "k", w.t("lines.meta.what-checked")));
+    checked2.append(el11("div", "k", w.t("lines.meta.what-checked")));
     const groups = model.terms.checks.length;
-    const what = el10(
+    const what = el11(
       "div",
       "d",
       w.t("lines.meta.what-checked.text", {
@@ -31783,7 +32182,7 @@ ${key}`);
     );
     what.dataset.whatChecked = String(rules);
     checked2.append(what);
-    const covers = el10(
+    const covers = el11(
       "div",
       "d",
       w.t("lines.meta.covers", {
@@ -31798,7 +32197,7 @@ ${key}`);
     row2.append(checked2, details);
     section.append(row2);
     if (note !== void 0) {
-      const label = el10("p", "date-note", note);
+      const label = el11("p", "date-note", note);
       label.dataset.dateNote = model.dating.basis;
       notes.append(label);
     }
@@ -31810,19 +32209,19 @@ ${key}`);
     );
   }
   function renderLines(host, model, runInfo, w, notes) {
-    const section = el10("section", "");
+    const section = el11("section", "");
     section.dataset.section = "lines";
     const table3 = document.createElement("table");
     table3.className = "lines";
     table3.dataset.rows = "report-lines";
-    const headline = el10("p", "headline");
+    const headline = el11("p", "headline");
     headline.dataset.headline = "lines";
     section.append(headline);
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     headRow.append(
       element4("th", w.t("lines.col.result")),
-      el10("th", "n", w.t("lines.lines.col.conversations"))
+      el11("th", "n", w.t("lines.lines.col.conversations"))
     );
     thead.append(headRow);
     table3.append(thead);
@@ -31895,9 +32294,9 @@ ${key}`);
       const tr = document.createElement("tr");
       tr.dataset.line = line2.key;
       tr.dataset.count = String(line2.count);
-      const desc = el10("td", "desc");
-      desc.append(el10("b", "", line2.label));
-      desc.append(el10("small", "", line2.help));
+      const desc = el11("td", "desc");
+      desc.append(el11("b", "", line2.label));
+      desc.append(el11("small", "", line2.help));
       if (line2.behind !== void 0 && line2.behind.length > 0) {
         const label = w.p("lines.drill.show", line2.behind.length, {
           n: fmtCount(line2.behind.length)
@@ -31925,12 +32324,12 @@ ${key}`);
           );
         desc.append(details);
       }
-      tr.append(desc, el10("td", "n", line2.shown));
+      tr.append(desc, el11("td", "n", line2.shown));
       tbody.append(tr);
     }
     table3.append(tbody);
     section.append(table3);
-    const na = el10(
+    const na = el11(
       "p",
       "na-note",
       w.p("lines.na-note", model.notApplicableCount, {
@@ -31941,7 +32340,7 @@ ${key}`);
     na.dataset.count = String(model.notApplicableCount);
     notes.append(na);
     if (model.outOfScopeCount > 0) {
-      const oos = el10(
+      const oos = el11(
         "p",
         "na-note",
         w.p("lines.oos-note", model.outOfScopeCount, {
@@ -31961,28 +32360,28 @@ ${key}`);
     ].filter((e) => e.later.length > 0);
     if (entries.length === 0) return;
     const total = entries.reduce((sum2, e) => sum2 + e.later.length, 0);
-    const section = el10("section", "sec");
+    const section = el11("section", "sec");
     section.dataset.section = "not-yet-in-force";
     section.dataset.count = String(total);
     section.append(
-      el10(
+      el11(
         "h2",
         "",
         w.t("applicability.not_yet_in_force.title", { n: fmtCount(total) })
       ),
-      el10("p", "lede", w.t("applicability.not_yet_in_force.note"))
+      el11("p", "lede", w.t("applicability.not_yet_in_force.note"))
     );
-    const list2 = el10("ul", "later-list");
+    const list2 = el11("ul", "later-list");
     for (const { c, later } of entries) {
       for (const cr of later) {
         const label = criterionLabel(model, cr.checkId, cr.criterionId, w);
-        const item = el10("li", "later-item");
+        const item = el11("li", "later-item");
         item.dataset.conversation = c.conversationId;
         item.dataset.rule = `${cr.checkId}.${cr.criterionId}`;
         item.append(
-          el10("b", "", label.label),
+          el11("b", "", label.label),
           document.createTextNode(` \xB7 ${c.conversationId} \xB7 `),
-          el10(
+          el11(
             "span",
             "readiness",
             `${w.t("lines.later.readiness")}: ${w.enumWord("verdict", cr.verdict)}`
@@ -31990,7 +32389,7 @@ ${key}`);
         );
         if (cr.claim !== void 0) {
           const [, line, data] = assuranceRow(cr.claim, w);
-          const assurance = el10("small", "assurance", ` \xB7 ${line}`);
+          const assurance = el11("small", "assurance", ` \xB7 ${line}`);
           Object.assign(assurance.dataset, data);
           item.append(assurance);
         }
@@ -32002,11 +32401,11 @@ ${key}`);
   }
   function renderRules(host, model, runInfo, result2, w) {
     const tierOf = model.gating?.tierOf;
-    const section = el10("section", "sec");
+    const section = el11("section", "sec");
     section.dataset.section = "rules";
-    section.append(el10("h2", "", w.t("lines.rules.h")));
-    section.append(el10("p", "lede", w.t("lines.rules.lede")));
-    const ofNote = el10(
+    section.append(el11("h2", "", w.t("lines.rules.h")));
+    section.append(el11("p", "lede", w.t("lines.rules.lede")));
+    const ofNote = el11(
       "p",
       "lede",
       w.p("lines.rules.of.note", model.totalCount, {
@@ -32015,7 +32414,7 @@ ${key}`);
     );
     ofNote.dataset.note = "rule-counts";
     section.append(ofNote);
-    const table3 = el10("table", "rules");
+    const table3 = el11("table", "rules");
     table3.dataset.rows = "rules";
     const thead = element4("thead");
     const headRow = element4("tr");
@@ -32028,16 +32427,16 @@ ${key}`);
     };
     headRow.append(
       element4("th", w.t("lines.col.rule")),
-      el10("th", "n", columnWord.not_met),
-      el10("th", "n", columnWord.met),
-      el10("th", "n", columnWord.undecided)
+      el11("th", "n", columnWord.not_met),
+      el11("th", "n", columnWord.met),
+      el11("th", "n", columnWord.undecided)
     );
     const anyUnverified = model.conversations.some(
       (c) => c.criteria.some((cr) => isUnverified(cr.verdict))
     );
-    if (anyUnverified) headRow.append(el10("th", "n", columnWord.unverified));
+    if (anyUnverified) headRow.append(el11("th", "n", columnWord.unverified));
     const anyOutOfScope = model.outOfScopeCount > 0;
-    if (anyOutOfScope) headRow.append(el10("th", "n", columnWord.out_of_scope));
+    if (anyOutOfScope) headRow.append(el11("th", "n", columnWord.out_of_scope));
     const columns = String(4 + (anyUnverified ? 1 : 0) + (anyOutOfScope ? 1 : 0));
     thead.append(headRow);
     table3.append(thead);
@@ -32065,13 +32464,13 @@ ${key}`);
     for (const tier of sections) {
       if (tier !== void 0) {
         const inTier = [...tiers.values()].filter((t) => t === tier).length;
-        const heading = el10("tr", "tier");
+        const heading = el11("tr", "tier");
         heading.dataset.requirementTier = tier;
-        const cell2 = el10("td", "");
+        const cell2 = el11("td", "");
         cell2.setAttribute("colspan", columns);
         cell2.append(
-          el10("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
-          el10("small", "", w.t(`lines.rtier.${tier}.note`))
+          el11("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
+          el11("small", "", w.t(`lines.rtier.${tier}.note`))
         );
         heading.append(cell2);
         tbody.append(heading);
@@ -32081,12 +32480,12 @@ ${key}`);
           (criterion2) => tiers.has(`${check.id}.${criterion2.id}`) && tiers.get(`${check.id}.${criterion2.id}`) === tier
         );
         if (criteria.length === 0) continue;
-        const group = el10("tr", "grp");
+        const group = el11("tr", "grp");
         group.dataset.checkId = check.id;
         group.dataset.passCount = String(
           model.checkPassCounts.get(check.id) ?? 0
         );
-        const cell2 = el10("td", "", groupTitle(check, w));
+        const cell2 = el11("td", "", groupTitle(check, w));
         cell2.setAttribute("colspan", columns);
         group.append(cell2);
         tbody.append(group);
@@ -32112,11 +32511,11 @@ ${key}`);
           const undecided = of(picks.undecided);
           const countCell = (className, column, counted2) => {
             const pick = picks[column];
-            const cell4 = el10("td", className);
+            const cell4 = el11("td", className);
             cell4.dataset.column = column;
             cell4.append(
-              el10("span", "nv", fmtCount(counted2.length)),
-              el10(
+              el11("span", "nv", fmtCount(counted2.length)),
+              el11(
                 "span",
                 "nof",
                 ` ${w.t("lines.rules.of", { total: fmtCount(model.totalCount) })}`
@@ -32136,12 +32535,18 @@ ${key}`);
             if (action !== void 0) cell4.append(action);
             return cell4;
           };
-          const tr = el10("tr", "rule");
+          const tr = el11("tr", "rule");
           tr.dataset.rule = ref;
+          if (notMet.length > 0)
+            markNotMetRow(
+              tr,
+              criterionLabel(model, check.id, criterion2.id, w).label,
+              notMet.length
+            );
           tr.dataset.tier = model.criterionTiers.get(ref) ?? "unknown";
           const label = criterionLabel(model, check.id, criterion2.id, w);
-          const nameCell = el10("td", "cn");
-          const ruleName = el10("b", "", label.label);
+          const nameCell = el11("td", "cn");
+          const ruleName = el11("b", "", label.label);
           nameCell.append(ruleName);
           const badge = editedBadge(model, ref, w);
           if (badge !== void 0) nameCell.append(badge);
@@ -32151,12 +32556,12 @@ ${key}`);
           }
           const how = model.criterionTiers.get(ref);
           if (how === "judged" || how === "recomputed") {
-            const chip = el10("span", "rtier", w.t(`lines.rules.kind.${how}`));
+            const chip = el11("span", "rtier", w.t(`lines.rules.kind.${how}`));
             chip.dataset.kind = how;
             nameCell.append(" ", chip);
           }
           if (na.length > 0) {
-            const gap = el10(
+            const gap = el11(
               "small",
               "rdet",
               w.t("lines.rules.not_applied", { k: fmtCount(na.length) })
@@ -32170,7 +32575,7 @@ ${key}`);
             )
           );
           if (laterHere.length > 0) {
-            const later = el10(
+            const later = el11(
               "small",
               "rdet",
               w.t("lines.rules.not_in_force", { k: fmtCount(laterHere.length) })
@@ -32179,16 +32584,16 @@ ${key}`);
             nameCell.append(later);
           }
           if (label.source === "sealed")
-            nameCell.append(el10("small", "", label.text));
+            nameCell.append(el11("small", "", label.text));
           const detail = w.row(ref, "detail");
           if (detail !== void 0) {
-            const line = el10("small", "rdet", detail);
+            const line = el11("small", "rdet", detail);
             line.dataset.wording = "pack";
             nameCell.append(line);
           }
           const undecidedNote = w.row(ref, "not_evaluable");
           if (undecidedNote !== void 0 && undecided.length > 0) {
-            const line = el10("small", "rdet", undecidedNote);
+            const line = el11("small", "rdet", undecidedNote);
             line.dataset.wording = "pack";
             line.dataset.note = "not-evaluable";
             nameCell.append(line);
@@ -32212,13 +32617,13 @@ ${key}`);
             tr.append(countCell("n", "out_of_scope", outOfScopeHere));
           tbody.append(tr);
           if (problems.length === 0 && na.length === 0) continue;
-          const drillRow = el10("tr", "drill-row");
+          const drillRow = el11("tr", "drill-row");
           drillRow.dataset.drillFor = ref;
           const cell3 = element4("td");
           cell3.setAttribute("colspan", columns);
           drillRow.append(cell3);
           if (na.length > 0) {
-            const naLine = el10(
+            const naLine = el11(
               "p",
               "rule-na",
               w.p("lines.rules.expand.na", na.length, {
@@ -32251,59 +32656,59 @@ ${key}`);
       }
     }
     if (model.notRun.length > 0) {
-      const group = el10("tr", "grp");
+      const group = el11("tr", "grp");
       group.dataset.group = "not-run";
-      const heading = el10("td", "", w.t("lines.rules.not-run.h"));
+      const heading = el11("td", "", w.t("lines.rules.not-run.h"));
       heading.setAttribute("colspan", columns);
       group.append(heading);
       tbody.append(group);
       for (const ref of model.notRun) {
         const [checkId = "", ...rest] = ref.split(".");
         const label = criterionLabel(model, checkId, rest.join("."), w);
-        const tr = el10("tr", "rule not-run");
+        const tr = el11("tr", "rule not-run");
         tr.dataset.rule = ref;
         tr.dataset.notRun = "true";
-        const nameCell = el10("td", "cn");
-        nameCell.append(el10("b", "", label.label));
-        const status3 = el10("td", "nr", w.t("lines.rules.not-run"));
+        const nameCell = el11("td", "cn");
+        nameCell.append(el11("b", "", label.label));
+        const status3 = el11("td", "nr", w.t("lines.rules.not-run"));
         status3.setAttribute("colspan", String(Number(columns) - 1));
         tr.append(nameCell, status3);
         tbody.append(tr);
       }
     }
     table3.append(tbody);
-    const scroll = el10("div", "tscroll");
+    const scroll = el11("div", "tscroll");
     scroll.append(table3);
     section.append(scroll);
     host.append(section);
   }
   function renderCalendar2(host, model, w) {
-    const section = el10("section", "sec");
+    const section = el11("section", "sec");
     section.dataset.section = "calendar";
-    section.append(el10("h2", "", w.t("lines.cal.h")));
+    section.append(el11("h2", "", w.t("lines.cal.h")));
     const note = datingNote(model, w);
     section.append(
-      el10(
+      el11(
         "p",
         "lede",
         w.t(note === void 0 ? "lines.cal.lede" : "lines.cal.lede.dated")
       )
     );
-    const list2 = el10("div", "cal");
+    const list2 = el11("div", "cal");
     list2.dataset.days = String(model.days.length);
     for (const day of model.days) {
       const resolved = day.conversations.filter(
         (c) => conversationStatus(c, model.gating) === "resolved"
       ).length;
-      const item = el10("div", "day");
+      const item = el11("div", "day");
       item.dataset.day = day.date;
       item.dataset.resolved = String(resolved);
       item.dataset.total = String(day.conversations.length);
-      item.append(el10("div", "dn", day.date));
+      item.append(el11("div", "dn", day.date));
       if (note !== void 0) {
         const bases = new Set(day.conversations.map((c) => c.dated.basis));
         if (bases.has("source")) {
-          const chip = el10("div", "src-says", w.t("lines.cal.source-says"));
+          const chip = el11("div", "src-says", w.t("lines.cal.source-says"));
           chip.dataset.sourceSays = String(
             day.conversations.filter((c) => c.dated.basis === "source").length
           );
@@ -32313,13 +32718,13 @@ ${key}`);
           (c) => c.dated.zone === "not-stated"
         ).length;
         if (notStated > 0) {
-          const tz = el10("div", "tz", w.t("lines.cal.tz"));
+          const tz = el11("div", "tz", w.t("lines.cal.tz"));
           tz.dataset.tzMarker = "not-stated";
           item.append(tz);
         }
       }
       item.append(
-        el10(
+        el11(
           "div",
           "v",
           fmtShare(
@@ -32330,14 +32735,14 @@ ${key}`);
           )
         )
       );
-      const mini = el10("div", "mini");
+      const mini = el11("div", "mini");
       const share = day.conversations.length === 0 ? 0 : resolved / day.conversations.length;
       const fill2 = element4("i");
       fill2.style.width = `${Math.round(share * 100)}%`;
       mini.append(fill2);
       item.append(mini);
       if (note !== void 0) {
-        const sealed = el10(
+        const sealed = el11(
           "div",
           "sealed",
           w.t("lines.cal.sealed", { span: span(day.judgedDays, w) })
@@ -32346,7 +32751,7 @@ ${key}`);
         item.append(sealed);
       }
       if (day.policyChanged !== null) {
-        const flag = el10("div", "flag", w.t("lines.cal.policy-changed"));
+        const flag = el11("div", "flag", w.t("lines.cal.policy-changed"));
         flag.dataset.policyChanged = day.policyChanged;
         item.append(flag);
       }
@@ -32356,10 +32761,10 @@ ${key}`);
     host.append(section);
   }
   function renderTerms(host, model, w) {
-    const section = el10("div", "rp-s");
+    const section = el11("div", "rp-s");
     section.dataset.section = "terms";
-    section.append(el10("h3", "", w.t("lines.terms.h")));
-    const lede = el10(
+    section.append(el11("h3", "", w.t("lines.terms.h")));
+    const lede = el11(
       "p",
       "lede",
       model.terms.pack.agreement === NOT_STATED ? w.t("lines.terms.lede") : w.t("lines.terms.lede.agreed", {
@@ -32368,10 +32773,10 @@ ${key}`);
     );
     lede.dataset.termsSource = "bundle";
     section.append(lede);
-    const pack = el10("div", "pack");
+    const pack = el11("div", "pack");
     const packField = (label, value) => {
-      const box = el10("div", "pk");
-      box.append(el10("div", "k", label), el10("div", "v", value));
+      const box = el11("div", "pk");
+      box.append(el11("div", "k", label), el11("div", "v", value));
       pack.append(box);
     };
     packField(w.t("lines.meta.pack"), model.terms.pack.id);
@@ -32384,28 +32789,28 @@ ${key}`);
     if (model.terms.pack.locked !== NOT_STATED)
       packField(w.t("lines.terms.locked"), model.terms.pack.locked);
     section.append(pack);
-    const outcome = el10("div", "outcome");
-    const outcomeIcon = el10("div", "oic");
+    const outcome = el11("div", "outcome");
+    const outcomeIcon = el11("div", "oic");
     const target = icon("target");
     if (target !== void 0) outcomeIcon.append(target);
     outcome.append(outcomeIcon);
     const outcomeBody = element4("div");
-    outcomeBody.append(el10("div", "t", w.t("lines.terms.outcome")));
-    outcomeBody.append(el10("div", "v", model.terms.pack.outcomeStatement));
+    outcomeBody.append(el11("div", "t", w.t("lines.terms.outcome")));
+    outcomeBody.append(el11("div", "v", model.terms.pack.outcomeStatement));
     outcome.append(outcomeBody);
     section.append(outcome);
-    const checks = el10("div", "checks");
+    const checks = el11("div", "checks");
     checks.dataset.checks = String(model.terms.checks.length);
     for (const check of model.terms.checks) {
-      const card2 = el10("section", "check");
+      const card2 = el11("section", "check");
       card2.dataset.checkId = check.id;
-      const checkIcon = el10("div", "ic");
+      const checkIcon = el11("div", "ic");
       const drawn = icon(check.icon);
       if (drawn !== void 0) checkIcon.append(drawn);
       card2.append(checkIcon);
-      card2.append(el10("div", "q", groupTitle(check, w)));
-      card2.append(el10("div", "d", check.description));
-      const criteria = el10("ul", "subs");
+      card2.append(el11("div", "q", groupTitle(check, w)));
+      card2.append(el11("div", "d", check.description));
+      const criteria = el11("ul", "subs");
       for (const criterion2 of check.criteria) {
         const ref = `${check.id}.${criterion2.id}`;
         const tier = model.criterionTiers.get(ref) ?? "unknown";
@@ -32417,7 +32822,7 @@ ${key}`);
           source: "unstated"
         };
         item.dataset.wording = wording.source;
-        const label = el10("b", "", w.row(ref, "label") ?? criterion2.label);
+        const label = el11("b", "", w.row(ref, "label") ?? criterion2.label);
         const termsBadge = editedBadge(model, ref, w);
         if (termsBadge !== void 0) label.append(termsBadge);
         item.append(label);
@@ -32431,32 +32836,32 @@ ${key}`);
           )
         );
         if (wording.source !== "sealed")
-          item.append(el10("small", "wsrc", wordingFallback(wording.source, w)));
+          item.append(el11("small", "wsrc", wordingFallback(wording.source, w)));
         criteria.append(item);
       }
       card2.append(criteria);
       checks.append(card2);
     }
     section.append(checks);
-    const note = el10("p", "small", wordingNote(model, w));
+    const note = el11("p", "small", wordingNote(model, w));
     note.dataset.wordingNote = "true";
     section.append(note);
-    section.append(el10("div", "rule", model.terms.pack.resolutionRule));
+    section.append(el11("div", "rule", model.terms.pack.resolutionRule));
     host.append(section);
   }
   function renderWhatRan(host, runInfo, w) {
-    const section = el10("div", "rp-s");
+    const section = el11("div", "rp-s");
     section.dataset.section = "what-ran";
-    section.append(el10("h3", "", w.t("lines.ran.h")));
-    const ran = el10("div", "ran");
+    section.append(el11("h3", "", w.t("lines.ran.h")));
+    const ran = el11("div", "ran");
     ran.dataset.pinned = String(runInfo.pinned);
     if (runInfo.judgePinRecomputes !== void 0)
       ran.dataset.pinRecomputes = String(runInfo.judgePinRecomputes);
     const box = (label, value, key) => {
-      const item = el10("div", "it");
+      const item = el11("div", "it");
       item.dataset.ran = key;
-      item.append(el10("div", "k", label));
-      item.append(el10("div", "v", value));
+      item.append(el11("div", "k", label));
+      item.append(el11("div", "v", value));
       ran.append(item);
     };
     const pin = runInfo.judgePinRecomputes === true ? runInfo.judgePin : void 0;
@@ -32487,32 +32892,32 @@ ${key}`);
     box(w.t("lines.ran.agent"), w.t("lines.ran.agent.value"), "agent");
     section.append(ran);
     if (runInfo.judgePinRecomputes === false) {
-      const warning = el10("p", "", w.t("lines.ran.components-mismatch"));
+      const warning = el11("p", "", w.t("lines.ran.components-mismatch"));
       warning.dataset.pinComponentsMismatch = "true";
       section.append(warning);
     }
-    const lock = el10("div", "lock", w.t("lines.ran.lock"));
+    const lock = el11("div", "lock", w.t("lines.ran.lock"));
     section.append(lock);
     if (!runInfo.pinned) {
-      const warning = el10("p", "", w.t("lines.ran.pin-mismatch"));
+      const warning = el11("p", "", w.t("lines.ran.pin-mismatch"));
       warning.dataset.pinMismatch = "true";
       section.append(warning);
     }
     host.append(section);
   }
   function renderVerificationDetails(host, bundle, verified, w) {
-    const section = el10("div", "rp-s");
+    const section = el11("div", "rp-s");
     section.dataset.section = "verification-details";
-    section.append(el10("h3", "", w.t("card.vd.h")));
-    section.append(el10("p", "lede", w.t("lines.vd.lede")));
+    section.append(el11("h3", "", w.t("card.vd.h")));
+    section.append(el11("p", "lede", w.t("lines.vd.lede")));
     const model = buildVerificationPageModel(bundle, verified);
-    const tech = el10("div", "tech");
+    const tech = el11("div", "tech");
     const field = (label, value) => {
-      tech.append(el10("div", "k", label), el10("div", "v", value));
+      tech.append(el11("div", "k", label), el11("div", "v", value));
     };
     for (const [label, value] of verificationRows(model, w)) field(label, value);
     section.append(tech);
-    const note = el10("p", "note", w.t("lines.vd.note"));
+    const note = el11("p", "note", w.t("lines.vd.note"));
     note.dataset.checkpointKind = "mmr";
     section.append(note);
     host.append(section);
@@ -32554,13 +32959,13 @@ ${key}`);
     ];
   }
   function renderReportProofs(host, model, runInfo, bundle, verified, w) {
-    const section = el10("section", "sec rp");
+    const section = el11("section", "sec rp");
     section.dataset.section = "report-proofs";
     const toggle = levelToggle(
       2,
       w.t("lines.rp.toggle"),
       () => {
-        const box = el10("div", "pf-b");
+        const box = el11("div", "pf-b");
         renderConversationProofs(box, model, runInfo, w);
         const ids = proofList([
           [w.t("card.pf.result-capsule"), model.capsuleId],
@@ -32572,7 +32977,7 @@ ${key}`);
         renderTerms(box, model, w);
         renderWhatRan(box, runInfo, w);
         renderVerificationDetails(box, bundle, verified, w);
-        const tamper = el10("p", "tamper-note", w.t("lines.rp.tamper"));
+        const tamper = el11("p", "tamper-note", w.t("lines.rp.tamper"));
         tamper.dataset.tamperNote = "verify-first";
         box.append(tamper);
         return box;
@@ -32639,7 +33044,7 @@ ${key}`);
   function renderCanvasNotes(notes, model, bundle, w) {
     const records = bundle?.records;
     const note = (key, text3) => {
-      const p = el10("p", "", text3);
+      const p = el11("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -32675,9 +33080,9 @@ ${key}`);
       (c) => c.criteria.flatMap((cr) => cr.claim === void 0 ? [] : [cr.claim])
     );
     levels.L0.append(renderLegend(w));
-    const sheet = el10("div", "sheet");
-    const pad = el10("div", "pad");
-    const notes = el10("aside", "footnotes");
+    const sheet = el11("div", "sheet");
+    const pad = el11("div", "pad");
+    const notes = el11("aside", "footnotes");
     notes.dataset.section = "footnotes";
     renderMeta(pad, model, w, notes);
     renderLines(pad, model, runInfo, w, notes);
@@ -32717,7 +33122,7 @@ ${key}`);
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el11(tag, className, text3) {
+  function el12(tag, className, text3) {
     const value = element5(tag, text3);
     value.className = className;
     return value;
@@ -32730,13 +33135,13 @@ ${key}`);
     return value;
   }
   function maybeProducer(w, tag, className, text3, producer) {
-    if (!producer) return el11(tag, className, text3);
-    const value = el11(tag, className);
+    if (!producer) return el12(tag, className, text3);
+    const value = el12(tag, className);
     value.append(producerText(w, text3));
     return value;
   }
-  var fmt4 = (n) => n.toLocaleString();
-  var count = (w, noun, n) => w.p(`groups.count.${noun}`, n, { n: fmt4(n) });
+  var fmt5 = (n) => n.toLocaleString();
+  var count = (w, noun, n) => w.p(`groups.count.${noun}`, n, { n: fmt5(n) });
   var SEVERITY_CLASS = {
     High: "high",
     Medium: "medium",
@@ -32744,13 +33149,13 @@ ${key}`);
   };
   function severityPill(severity, w) {
     const cls = Object.hasOwn(SEVERITY_CLASS, severity) ? SEVERITY_CLASS[severity] : void 0;
-    const pill = el11("span", cls === void 0 ? "sev" : `sev ${cls}`);
+    const pill = el12("span", cls === void 0 ? "sev" : `sev ${cls}`);
     pill.append(producerText(w, severity));
     return pill;
   }
   function tierBadge(tier, w) {
     const key = tier === "judged" || tier === "recomputed" || tier === "mixed" ? tier : "unstated";
-    const badge = el11(
+    const badge = el12(
       "span",
       `kind ${tier === "judged" || tier === "recomputed" ? tier : "unstated"}`,
       w.t(`groups.tier.${key}`)
@@ -32760,10 +33165,10 @@ ${key}`);
     return badge;
   }
   function statusPill(statusClass, text3) {
-    return el11("span", `st ${statusClass}`, text3);
+    return el12("span", `st ${statusClass}`, text3);
   }
   function packWord(tag, className, text3) {
-    const value = el11(tag, className, text3);
+    const value = el12(tag, className, text3);
     value.dataset.wording = "pack";
     return value;
   }
@@ -32824,17 +33229,17 @@ ${key}`);
     const by = (status3) => model.sessions.filter((s) => sessionStatus(s, tierOf) === status3).length;
     const parts2 = [
       w.p("groups.headline", model.totalSessions, {
-        met: fmt4(by("met")),
-        n: fmt4(model.totalSessions)
+        met: fmt5(by("met")),
+        n: fmt5(model.totalSessions)
       }),
-      w.t("groups.headline.missed", { n: fmt4(by("missed")) })
+      w.t("groups.headline.missed", { n: fmt5(by("missed")) })
     ];
     for (const [status3, key] of [
       ["unverified", "groups.headline.unverified"],
       ["undecided", "groups.headline.undecided"],
       ["nothing-applied", "groups.headline.nothing-applied"]
     ])
-      if (by(status3) > 0) parts2.push(w.t(key, { n: fmt4(by(status3)) }));
+      if (by(status3) > 0) parts2.push(w.t(key, { n: fmt5(by(status3)) }));
     return parts2.join(" ");
   }
   function obligationWorst(obligation, totalSessions, w) {
@@ -32855,7 +33260,7 @@ ${key}`);
       return {
         kind,
         text: w.t(key, {
-          n: fmt4(countOf2(row2)),
+          n: fmt5(countOf2(row2)),
           sessions: count(w, "session", population(row2, totalSessions))
         })
       };
@@ -32864,9 +33269,9 @@ ${key}`);
     return { kind: "clean", text: w.t("groups.ob.worst.clean") };
   }
   function renderHeader(host, model, w, tierOf) {
-    const hd = el11("div", "hd");
+    const hd = el12("div", "hd");
     hd.dataset.section = "header";
-    hd.append(el11("h1", "", w.t("groups.kicker")));
+    hd.append(el12("h1", "", w.t("groups.kicker")));
     const summary = reportSummary(w);
     if (summary !== void 0) hd.append(summary);
     const pack = model.pack.id === NOT_STATED ? w.t("groups.pack.not-stated") : w.t("groups.pack", { id: model.pack.id, version: model.pack.version });
@@ -32877,7 +33282,7 @@ ${key}`);
       sessions: count(w, "session", model.totalSessions)
     };
     hd.append(
-      el11(
+      el12(
         "div",
         "sub",
         period === void 0 ? w.t("groups.sub", vars) : w.t(
@@ -32888,7 +33293,7 @@ ${key}`);
     );
     const sentence = headlineSentence(model, w, tierOf);
     if (sentence !== "") {
-      const headline = el11("p", "sub headline", sentence);
+      const headline = el12("p", "sub headline", sentence);
       headline.dataset.headline = "groups";
       hd.append(headline);
     }
@@ -32918,7 +33323,7 @@ ${key}`);
     );
     const total = inForce.length;
     const uncheckedText = unchecked > 0 ? w.t("groups.ob.unchecked-of", {
-      unchecked: fmt4(unchecked),
+      unchecked: fmt5(unchecked),
       total: count(w, "test", total)
     }) : "";
     if (exceptions > 0)
@@ -32944,15 +33349,15 @@ ${key}`);
       return {
         cls: "na",
         text: w.t("groups.row.later"),
-        note: w.t("groups.row.later-note", { n: fmt4(row2.notYetInForceCount) })
+        note: w.t("groups.row.later-note", { n: fmt5(row2.notYetInForceCount) })
       };
     if (nothingChecked(row2))
       return { cls: "ne", text: w.t("groups.row.nothing") };
     if (noneDecided(row2)) {
       const packNotEvaluable = row2.notEvaluableCount > 0 ? w.row(row2.criterionId, "not_evaluable") : void 0;
       const moduleNotes = [
-        ...row2.unverifiedCount > 0 ? [w.t("groups.row.unverified-note", { n: fmt4(row2.unverifiedCount) })] : [],
-        ...row2.notYetInForceCount > 0 ? [w.t("groups.row.later-note", { n: fmt4(row2.notYetInForceCount) })] : []
+        ...row2.unverifiedCount > 0 ? [w.t("groups.row.unverified-note", { n: fmt5(row2.unverifiedCount) })] : [],
+        ...row2.notYetInForceCount > 0 ? [w.t("groups.row.later-note", { n: fmt5(row2.notYetInForceCount) })] : []
       ];
       if (packNotEvaluable !== void 0)
         return {
@@ -32974,17 +33379,17 @@ ${key}`);
       };
     }
     const notes = [
-      ...row2.notEvaluableCount > 0 ? [w.t("groups.row.undecided-note", { n: fmt4(row2.notEvaluableCount) })] : [],
-      ...row2.unverifiedCount > 0 ? [w.t("groups.row.unverified-note", { n: fmt4(row2.unverifiedCount) })] : [],
-      ...row2.outOfScopeCount > 0 ? [w.t("groups.row.out-of-scope-note", { n: fmt4(row2.outOfScopeCount) })] : [],
-      ...row2.notYetInForceCount > 0 ? [w.t("groups.row.later-note", { n: fmt4(row2.notYetInForceCount) })] : []
+      ...row2.notEvaluableCount > 0 ? [w.t("groups.row.undecided-note", { n: fmt5(row2.notEvaluableCount) })] : [],
+      ...row2.unverifiedCount > 0 ? [w.t("groups.row.unverified-note", { n: fmt5(row2.unverifiedCount) })] : [],
+      ...row2.outOfScopeCount > 0 ? [w.t("groups.row.out-of-scope-note", { n: fmt5(row2.outOfScopeCount) })] : [],
+      ...row2.notYetInForceCount > 0 ? [w.t("groups.row.later-note", { n: fmt5(row2.notYetInForceCount) })] : []
     ];
     const undecided = notes.length > 0 ? { note: notes.join("; ") } : {};
     if (row2.notMetCount > 0)
       return {
         cls: "exc",
         text: w.p("groups.row.exceptions", row2.notMetCount, {
-          n: fmt4(row2.notMetCount)
+          n: fmt5(row2.notMetCount)
         }),
         ...undecided
       };
@@ -33026,7 +33431,7 @@ ${key}`);
       const ids = row2.sessionsByVerdict.get(bucket) ?? [];
       const action = evidenceAction(
         `test:${row2.criterionId}:${bucket}`,
-        `${row2.name} \xB7 ${word}: ${fmt4(ids.length)}`,
+        `${row2.name} \xB7 ${word}: ${fmt5(ids.length)}`,
         ids.map((id) => claimOf(model, id, row2.criterionId)),
         result2,
         w,
@@ -33047,14 +33452,14 @@ ${key}`);
     return model.sessions.filter((s) => !outside.has(s.conversationId)).map((s) => s.tests.find((t) => t.criterionId === row2.criterionId)?.claim);
   }
   function renderSummary(host, model, presentation, result2, w, tierOf) {
-    const section = el11("section", "");
+    const section = el12("section", "");
     section.dataset.section = "summary";
     const regulation = maybeProducer(w, "p", "kicker", model.regulation, true);
     regulation.dataset.regulation = "";
-    section.append(regulation, el11("h2", "", w.t("groups.summary.h")));
+    section.append(regulation, el12("h2", "", w.t("groups.summary.h")));
     const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
     section.append(
-      el11(
+      el12(
         "p",
         "lede",
         w.t("groups.summary.lede", {
@@ -33068,9 +33473,9 @@ ${key}`);
     );
     if (failing.length > 0) {
       const names2 = testNames(model, w);
-      const box = el11("section", "exceptions");
+      const box = el12("section", "exceptions");
       box.dataset.section = "exceptions";
-      box.append(el11("h3", "", w.t("groups.exceptions.h")));
+      box.append(el12("h3", "", w.t("groups.exceptions.h")));
       const list2 = document.createElement("ul");
       for (const row2 of failing) {
         const item = document.createElement("li");
@@ -33096,7 +33501,7 @@ ${key}`);
     const headRow = document.createElement("tr");
     headRow.append(
       element5("th", w.t("groups.summary.col.test")),
-      el11("th", "n", w.t("groups.summary.col.checked-in")),
+      el12("th", "n", w.t("groups.summary.col.checked-in")),
       element5("th", w.t("groups.summary.col.result"))
     );
     thead.append(headRow);
@@ -33114,19 +33519,19 @@ ${key}`);
       if (tier !== void 0 && !later) {
         const head2 = document.createElement("tbody");
         head2.dataset.requirementTier = tier;
-        const tr = el11("tr", "tier");
+        const tr = el12("tr", "tier");
         tr.dataset.requirementTier = tier;
-        const cell2 = el11("td", "");
+        const cell2 = el12("td", "");
         cell2.setAttribute("colspan", "3");
         cell2.append(
-          el11(
+          el12(
             "b",
             "",
             w.t(`groups.rtier.${tier}.title`, {
-              n: fmt4(allRows.filter((r) => tierOfRow(r) === tier).length)
+              n: fmt5(allRows.filter((r) => tierOfRow(r) === tier).length)
             })
           ),
-          el11("small", "", w.t(`groups.rtier.${tier}.note`))
+          el12("small", "", w.t(`groups.rtier.${tier}.note`))
         );
         tr.append(cell2);
         head2.append(tr);
@@ -33142,26 +33547,26 @@ ${key}`);
         if (obligation.rows.length === 0) continue;
         const tbody = document.createElement("tbody");
         tbody.dataset.obligationGroup = obligation.key;
-        const row2 = el11("tr", "ob");
+        const row2 = el12("tr", "ob");
         row2.dataset.obligation = obligation.key;
-        const title = el11("td", "");
+        const title = el12("td", "");
         title.setAttribute("colspan", "3");
-        const name = el11("b", "obn");
+        const name = el12("b", "obn");
         name.append(
-          ...obligationName(w, obligation, el11("span", "art", obligation.article))
+          ...obligationName(w, obligation, el12("span", "art", obligation.article))
         );
         title.append(name);
         const worst = obligationWorst(obligation, model.totalSessions, w);
         if (worst !== void 0) {
-          const line = el11("div", "applic worst", worst.text);
+          const line = el12("div", "applic worst", worst.text);
           line.dataset.worst = worst.kind;
           title.append(line);
         }
         row2.append(title);
         tbody.append(row2);
-        const about = el11("tr", "drill-row ob-about");
+        const about = el12("tr", "drill-row ob-about");
         about.dataset.aboutFor = obligation.key;
-        const aboutCell = el11("td", "");
+        const aboutCell = el12("td", "");
         aboutCell.setAttribute("colspan", "3");
         about.append(aboutCell);
         expandableRow(
@@ -33169,7 +33574,7 @@ ${key}`);
           name,
           about,
           () => {
-            const body = el11("div", "ob-x");
+            const body = el12("div", "ob-x");
             if (obligation.plain !== NOT_STATED)
               body.append(
                 maybeProducer(w, "div", "plain", obligation.plain, true)
@@ -33190,7 +33595,7 @@ ${key}`);
         );
         tbody.append(about);
         for (const test of obligation.rows) {
-          const tr = el11("tr", "test");
+          const tr = el12("tr", "test");
           tr.dataset.criterion = test.criterionId;
           const counted2 = population(test, model.totalSessions);
           tr.dataset.population = String(counted2);
@@ -33199,14 +33604,20 @@ ${key}`);
           tr.dataset.exceptions = String(test.notMetCount);
           tr.dataset.notEvaluable = String(test.notEvaluableCount);
           tr.dataset.unverified = String(test.unverifiedCount);
-          const nameCell = el11("td", "tn");
-          const head2 = el11("div", "tnh");
+          const nameCell = el12("td", "tn");
+          const head2 = el12("div", "tnh");
           const testName = rowName2(w, "b", "", test);
           head2.append(testName, tierBadge(test.tier, w));
+          if (test.notMetCount > 0)
+            markNotMetRow(
+              tr,
+              testName.textContent ?? test.criterionId,
+              test.notMetCount
+            );
           const rowTier2 = tier ?? (later ? tierOfRow(test) : void 0);
           if (rowTier2 !== void 0) {
             tr.dataset.requirementTier = rowTier2;
-            const chip = el11("span", "rtier", w.t(`requirement_tier.${rowTier2}`));
+            const chip = el12("span", "rtier", w.t(`requirement_tier.${rowTier2}`));
             chip.dataset.requirementTier = rowTier2;
             head2.append(chip);
           }
@@ -33219,9 +33630,9 @@ ${key}`);
             ...test.sessionsByVerdict.get("unverified") ?? [],
             ...test.sessionsByVerdict.get("not_evaluable") ?? []
           ];
-          const checkedIn = el11("td", "n");
+          const checkedIn = el12("td", "n");
           checkedIn.dataset.column = "checked-in";
-          checkedIn.append(el11("span", "nv", count(w, "session", counted2)));
+          checkedIn.append(el12("span", "nv", count(w, "session", counted2)));
           const action = evidenceAction(
             `test:${test.criterionId}:checked-in`,
             `${test.name} \xB7 ${w.t("groups.summary.col.checked-in")}: ${count(w, "session", counted2)}`,
@@ -33233,7 +33644,7 @@ ${key}`);
           tr.append(nameCell, checkedIn, rowResult(test, model, result2, w));
           tbody.append(tr);
           if (sessionIds.length > 0) {
-            const drillRow = el11("tr", "drill-row");
+            const drillRow = el12("tr", "drill-row");
             drillRow.dataset.drillFor = test.criterionId;
             const cell2 = document.createElement("td");
             cell2.setAttribute("colspan", "3");
@@ -33258,18 +33669,18 @@ ${key}`);
     if (laterRows.length > 0) {
       const head2 = document.createElement("tbody");
       head2.dataset.section = "not-yet-in-force";
-      const tr = el11("tr", "tier later");
-      const cell2 = el11("td", "");
+      const tr = el12("tr", "tier later");
+      const cell2 = el12("td", "");
       cell2.setAttribute("colspan", "3");
       cell2.append(
-        el11(
+        el12(
           "b",
           "",
           w.t("applicability.not_yet_in_force.title", {
-            n: fmt4(laterRows.length)
+            n: fmt5(laterRows.length)
           })
         ),
-        el11("small", "", w.t("applicability.not_yet_in_force.note"))
+        el12("small", "", w.t("applicability.not_yet_in_force.note"))
       );
       tr.append(cell2);
       head2.append(tr);
@@ -33277,9 +33688,9 @@ ${key}`);
       drawSection(void 0, true);
     }
     section.append(table3);
-    const notes = el11("aside", "footnotes");
+    const notes = el12("aside", "footnotes");
     notes.dataset.section = "footnotes";
-    const basis = el11(
+    const basis = el12(
       "p",
       "",
       w.t(
@@ -33292,10 +33703,10 @@ ${key}`);
     host.append(section);
   }
   function renderCanvasNotes2(host, model, bundle, w, tiered) {
-    const notes = el11("aside", "footnotes");
+    const notes = el12("aside", "footnotes");
     notes.dataset.section = "canvas-notes";
     const note = (key, text3) => {
-      const p = el11("p", "", text3);
+      const p = el12("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -33316,21 +33727,21 @@ ${key}`);
   }
   function renderFindings(host, model, w) {
     if (model.findings.length === 0) return;
-    const section = el11("section", "findings");
+    const section = el12("section", "findings");
     section.dataset.section = "findings";
     section.dataset.producer = "";
     section.append(
-      el11("div", "plabel", w.t("front.findings.label")),
-      el11("h2", "", w.t("front.findings.h"))
+      el12("div", "plabel", w.t("front.findings.label")),
+      el12("h2", "", w.t("front.findings.h"))
     );
     for (const finding of model.findings)
       section.append(renderFinding(finding, w));
     host.append(section);
   }
   function renderFinding(finding, w) {
-    const box = el11("div", "fnd");
+    const box = el12("div", "fnd");
     box.dataset.finding = finding.id;
-    const fh = el11("div", "fh");
+    const fh = el12("div", "fh");
     fh.append(
       maybeProducer(w, "b", "", w.t("groups.finding", { id: finding.id }), true),
       ...finding.severity === void 0 ? [] : [severityPill(finding.severity, w)],
@@ -33340,20 +33751,20 @@ ${key}`);
     const statement = finding.observed ?? finding.recommendation;
     if (statement !== void 0)
       box.append(maybeProducer(w, "div", "rec", statement, true));
-    const own2 = el11("div", "own", w.t("groups.finding.owner"));
+    const own2 = el12("div", "own", w.t("groups.finding.owner"));
     own2.append(producerText(w, finding.ownerDue));
     box.append(own2);
     return box;
   }
   function renderSessionList(conversationIds, model, presentation, w, drawn) {
     const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
-    const list2 = el11("div", "convs");
+    const list2 = el12("div", "convs");
     list2.dataset.sessionCount = String(conversationIds.length);
     for (const id of conversationIds) {
       const session = byId.get(id);
       if (session === void 0) continue;
       if (drawn.has(id)) {
-        const ref = el11("p", "conv-ref");
+        const ref = el12("p", "conv-ref");
         ref.dataset.sessionRef = id;
         ref.append(
           sessionLink(
@@ -33370,7 +33781,7 @@ ${key}`);
     return list2;
   }
   function laterNote(test, w, tag) {
-    const note = el11(
+    const note = el12(
       tag,
       "applic",
       w.t("groups.later.note", { date: test.claim?.appliesFrom ?? "" })
@@ -33394,11 +33805,11 @@ ${key}`);
     const unverified = session.tests.filter(isUnverified2);
     const undecided = session.tests.filter((t) => t.verdict === "not_evaluable");
     const parts2 = caseParts(session.conversationId, w);
-    const item = el11("article", "conv session");
+    const item = el12("article", "conv session");
     item.dataset.session = session.conversationId;
     item.dataset.case = session.conversationId;
-    const head2 = el11("div", "conv-h");
-    head2.append(el11("span", "cid", parts2.label));
+    const head2 = el12("div", "conv-h");
+    head2.append(el12("span", "cid", parts2.label));
     head2.append(
       exceptions.length > 0 ? wordPill(
         { word: count(w, "exception", exceptions.length), tone: "bad" },
@@ -33414,28 +33825,28 @@ ${key}`);
         "none"
       )
     );
-    const why = el11("span", "cwhy");
+    const why = el12("span", "cwhy");
     (exceptions.length > 0 ? exceptions : unverified.length > 0 ? unverified : undecided).forEach((t, i) => {
       if (i > 0) why.append(", ");
       why.append(names2(t.criterionId, "span", ""));
     });
     head2.append(why);
-    head2.append(el11("span", "cmodel", parts2.model ?? session.day));
+    head2.append(el12("span", "cmodel", parts2.model ?? session.day));
     item.append(head2);
-    const body = el11("div", "conv-slot");
+    const body = el12("div", "conv-slot");
     item.append(body);
     lazyBody(body, () => sessionBody(session, model, presentation, w));
     return item;
   }
   function sessionBody(session, model, presentation, w) {
     const names2 = testNames(model, w);
-    const body = el11("div", "conv-b");
-    body.append(el11("h4", "", w.t("groups.h.test-by-test")));
+    const body = el12("div", "conv-b");
+    body.append(el12("h4", "", w.t("groups.h.test-by-test")));
     for (const test of session.tests) {
-      const box = el11("div", "ck");
+      const box = el12("div", "ck");
       box.dataset.crit = test.criterionId;
       box.dataset.critVerdict = test.verdict;
-      const h = el11("div", "h");
+      const h = el12("div", "h");
       h.append(
         wordPill(
           ruleWord(
@@ -33450,13 +33861,13 @@ ${key}`);
       if (test.verdict !== "not_applicable" && test.verdict !== "not_yet_in_force")
         h.append(tierBadge(test.tier, w));
       if (test.verdict === "failed" || test.verdict === "unsupported")
-        h.append(el11("span", "applic", w.t("groups.unverified-note")));
+        h.append(el12("span", "applic", w.t("groups.unverified-note")));
       if (test.verdict === "not_yet_in_force")
         h.append(laterNote(test, w, "span"));
       box.append(h);
       if (test.rationale !== void 0)
         box.append(
-          el11(
+          el12(
             "div",
             "why",
             judgeNote(test.rationale, test.claim?.verdict ?? test.verdict, w)
@@ -33465,7 +33876,7 @@ ${key}`);
       body.append(box);
     }
     if (session.tests.every((t) => t.rationale === void 0)) {
-      const gap = el11(
+      const gap = el12(
         "p",
         "small",
         notesGap(
@@ -33520,7 +33931,7 @@ ${key}`);
   }
   function sessionProofs(session, model, w) {
     const names2 = testNames(model, w);
-    const box = el11("div", "pf-b");
+    const box = el12("div", "pf-b");
     box.dataset.proofsFor = session.conversationId;
     const dated = session.dated;
     const dating = dated.basis === "judged" ? [] : [
@@ -33549,9 +33960,9 @@ ${key}`);
     const dl = proofList(rows);
     dl.dataset.checkIt = session.conversationId;
     box.append(dl);
-    box.append(el11("h5", "", w.t("groups.pf.h.each-report")));
+    box.append(el12("h5", "", w.t("groups.pf.h.each-report")));
     for (const test of session.tests) {
-      const ev = el11("div", "ev");
+      const ev = el12("div", "ev");
       ev.dataset.proofCrit = test.criterionId;
       const label = names2(test.criterionId, "b", "");
       label.append(": ");
@@ -33573,7 +33984,7 @@ ${key}`);
             )
           );
         if (test.rationale !== void 0) {
-          const sealed = el11(
+          const sealed = el12(
             "div",
             "sealed",
             w.t("groups.pf.rationale", { rationale: test.rationale })
@@ -33600,14 +34011,14 @@ ${key}`);
     return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
   }
   function renderReportProofs2(host, model, bundle, verified, w) {
-    const section = el11("section", "rp");
+    const section = el12("section", "rp");
     section.dataset.section = "report-proofs";
     section.append(
       levelToggle(
         2,
         w.t("groups.rp.toggle"),
         () => {
-          const box = el11("div", "pf-b");
+          const box = el12("div", "pf-b");
           renderSessionProofs(box, model, w);
           renderObligationDetails(box, model, w);
           renderQuality(box, model, w);
@@ -33621,14 +34032,14 @@ ${key}`);
     host.append(section);
   }
   function renderSessionProofs(host, model, w) {
-    const part = el11("div", "rp-s");
+    const part = el12("div", "rp-s");
     part.dataset.section = "session-proofs";
-    part.append(el11("h3", "", w.t("card.proofs.toggle")));
+    part.append(el12("h3", "", w.t("card.proofs.toggle")));
     for (const session of model.sessions) {
-      const box = el11("div", "sp");
+      const box = el12("div", "sp");
       box.dataset.sessionProofs = session.conversationId;
       box.append(
-        el11("h5", "", caseParts(session.conversationId, w).label),
+        el12("h5", "", caseParts(session.conversationId, w).label),
         sessionProofs(session, model, w)
       );
       part.append(box);
@@ -33636,11 +34047,11 @@ ${key}`);
     host.append(part);
   }
   function renderObligationDetails(host, model, w) {
-    const part = el11("div", "rp-s");
+    const part = el12("div", "rp-s");
     part.dataset.section = "obligation-detail";
-    part.append(el11("h3", "", w.t("groups.od.h")));
+    part.append(el12("h3", "", w.t("groups.od.h")));
     for (const obligation of model.obligations) {
-      const box = el11("div", "obd");
+      const box = el12("div", "obd");
       box.dataset.obligationDetail = obligation.key;
       box.dataset.mapped = String(obligation.mapped);
       const heading = element5("h5");
@@ -33649,7 +34060,7 @@ ${key}`);
       );
       box.append(heading);
       box.append(
-        el11(
+        el12(
           "p",
           "na",
           w.t(
@@ -33658,19 +34069,19 @@ ${key}`);
         )
       );
       if (obligation.judgedTerms.length > 0) {
-        const terms = el11("p", "applic", w.t("groups.od.judged-terms"));
+        const terms = el12("p", "applic", w.t("groups.od.judged-terms"));
         terms.append(producerText(w, obligation.judgedTerms.join(", ")));
         box.append(terms);
       }
       box.append(maybeProducer(w, "p", "", obligation.method, obligation.mapped));
       for (const row2 of obligation.rows) {
-        const rowBox = el11("div", "ck");
+        const rowBox = el12("div", "ck");
         rowBox.dataset.wording = row2.wording.source;
-        const h = el11("div", "h");
+        const h = el12("div", "h");
         h.append(rowName2(w, "span", "", row2), tierBadge(row2.tier, w));
         rowBox.append(h);
         rowBox.append(
-          el11(
+          el12(
             "div",
             "why",
             row2.wording.source === "sealed" ? w.t("groups.od.wording.sealed", { text: row2.wording.text }) : w.t(
@@ -33692,16 +34103,16 @@ ${key}`);
     host.append(part);
   }
   function renderQuality(host, model, w) {
-    const part = el11("div", "rp-s");
+    const part = el12("div", "rp-s");
     part.dataset.section = "quality";
-    part.append(el11("h3", "", w.t("groups.q.h")));
+    part.append(el12("h3", "", w.t("groups.q.h")));
     const protocol = model.qualityProtocol;
     if (protocol === void 0) {
-      part.append(el11("p", "", w.t("groups.q.none")));
+      part.append(el12("p", "", w.t("groups.q.none")));
       host.append(part);
       return;
     }
-    const line = el11("p", "", w.t("groups.q.protocol"));
+    const line = el12("p", "", w.t("groups.q.protocol"));
     line.append(
       protocol.protocol === void 0 ? w.t("groups.q.unspecified") : producerText(w, protocol.protocol)
     );
@@ -33714,9 +34125,9 @@ ${key}`);
     host.append(part);
   }
   function renderWhatRan2(host, model, w) {
-    const part = el11("div", "rp-s");
+    const part = el12("div", "rp-s");
     part.dataset.section = "methodology";
-    part.append(el11("h3", "", w.t("groups.ran.h")));
+    part.append(el12("h3", "", w.t("groups.ran.h")));
     const dl = proofList([
       [
         w.t("groups.ran.contract"),
@@ -33725,7 +34136,7 @@ ${key}`);
         )
       ],
       [w.t("groups.ran.judge-pin"), pinText(model, w)],
-      [w.t("groups.ran.sessions"), fmt4(model.totalSessions)],
+      [w.t("groups.ran.sessions"), fmt5(model.totalSessions)],
       ...model.dating.from === void 0 || model.dating.to === void 0 ? [] : [
         [
           w.t("groups.ran.period"),
@@ -33747,19 +34158,19 @@ ${key}`);
     part.append(dl);
     const note = datingStatement(model.dating, model.totalSessions, w);
     if (note !== void 0) {
-      const p = el11("p", "na", note);
+      const p = el12("p", "na", note);
       p.dataset.dateNote = model.dating.basis;
       part.append(p);
     }
     host.append(part);
   }
   function renderVerificationDetails2(host, bundle, verified, w) {
-    const part = el11("div", "rp-s");
+    const part = el12("div", "rp-s");
     part.dataset.section = "verification-details";
-    part.append(el11("h3", "", w.t("card.vd.h")));
+    part.append(el12("h3", "", w.t("card.vd.h")));
     const model = buildVerificationPageModel(bundle, verified);
     part.append(proofList(verificationRows(model, w)));
-    part.append(el11("p", "", w.t("groups.vd.note")));
+    part.append(el12("p", "", w.t("groups.vd.note")));
     host.append(part);
   }
   var GROUPS_FRAME = {
@@ -33774,7 +34185,7 @@ ${key}`);
       (s) => s.tests.flatMap((t) => t.claim === void 0 ? [] : [t.claim])
     );
     levels.L0.append(renderLegend(w));
-    const sheet = el11("div", "l0-card");
+    const sheet = el12("div", "l0-card");
     renderHeader(sheet, model, w, tierOf);
     levels.L0.append(sheet);
     renderSummary(levels.L1, model, presentation, result2, w, tierOf);
@@ -33837,7 +34248,7 @@ ${key}`);
     if (claim.failed) return "failed";
     return claim.support === "supported" ? claim.verdict : "unsupported";
   }
-  function el12(tag, className, text3) {
+  function el13(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -33878,9 +34289,9 @@ ${key}`);
       const verdict2 = shownVerdict(claim);
       counts2.set(verdict2, (counts2.get(verdict2) ?? 0) + 1);
     }
-    const box = el12("div", "tally");
+    const box = el13("div", "tally");
     for (const [verdict2, n] of counts2) {
-      const part = el12("span", "");
+      const part = el13("span", "");
       part.dataset.tally = verdict2;
       if (later) part.append(w.t("generic.later.readiness"), " ");
       part.append(verdictPill(verdict2, w), " ");
@@ -33895,7 +34306,7 @@ ${key}`);
     return box;
   }
   function claimProofs(claim, w) {
-    const body = el12("div", "pf-b");
+    const body = el13("div", "pf-b");
     const rows = [
       [w.t("generic.claim.contract"), claim.contractRef],
       [w.t("generic.claim.requirement"), claim.requirementRef],
@@ -33920,7 +34331,7 @@ ${key}`);
     const packText = found.keyable ? w.reason(claim.requirementRef, code2) : void 0;
     const coreText = packText === void 0 && found.core ? w.t(`generic.reason.token.${code2}`) : void 0;
     const text3 = packText ?? coreText;
-    const line = el12("p", "rreason");
+    const line = el13("p", "rreason");
     line.dataset.reasonCode = code2;
     line.dataset.reasonKind = found.kind;
     line.dataset.tone = found.kind === "finding" ? "warn" : "note";
@@ -33932,7 +34343,7 @@ ${key}`);
       );
     line.append(
       tagSource(
-        el12(
+        el13(
           "span",
           "",
           text3 !== void 0 ? w.t("generic.reason.says", { text: text3 }) : w.t("generic.reason.unworded", { code: code2 })
@@ -33983,12 +34394,12 @@ ${key}`);
   function receiptLine(claim, w, receipts2) {
     const deal = dealOf(claim, receipts2);
     if (deal === void 0) return [];
-    const line = el12("div", "rcpt");
+    const line = el13("div", "rcpt");
     line.dataset.receiptDeal = deal;
     const text3 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
     if (typeof text3 !== "string") {
       const kind = text3 === null ? "withheld" : text3 !== void 0 && text3.state === "not-closed" ? "not-closed" : "not-carried";
-      const note = el12(
+      const note = el13(
         "p",
         "rcpt-note",
         w.t(
@@ -34000,12 +34411,12 @@ ${key}`);
       return [line];
     }
     if (receipts2.different?.has(claim.id) === true) {
-      const note = el12("p", "rcpt-note", w.t("generic.receipt.different"));
+      const note = el13("p", "rcpt-note", w.t("generic.receipt.different"));
       note.dataset.receipt = "different";
       line.append(note);
       return [line];
     }
-    const button = el12(
+    const button = el13(
       "button",
       "",
       w.t("generic.receipt.open")
@@ -34013,7 +34424,7 @@ ${key}`);
     button.setAttribute("type", "button");
     button.setAttribute("aria-expanded", "false");
     button.dataset.receipt = "open";
-    const panel = el12("div", "rcpt-panel");
+    const panel = el13("div", "rcpt-panel");
     panel.hidden = true;
     let state = "closed";
     button.addEventListener("click", () => {
@@ -34038,7 +34449,7 @@ ${key}`);
         panel.dataset.receiptState = outcome;
         if (outcome === "opened") return;
         panel.replaceChildren(
-          el12(
+          el13(
             "p",
             "rcpt-note",
             w.t(
@@ -34053,13 +34464,13 @@ ${key}`);
     return [line];
   }
   function claimItem(claim, w, reasons, receipts2) {
-    const item = el12("li", "");
+    const item = el13("li", "");
     item.dataset.claimRef = claim.id;
-    const head2 = el12("span", "");
-    const id = tagSource(el12("code", "cid", claim.id), "producer");
+    const head2 = el13("span", "");
+    const id = tagSource(el13("code", "cid", claim.id), "producer");
     head2.append(id, " ", verdictPill(shownVerdict(claim), w));
-    const claimBox = el12("div", "claim");
-    claimBox.append(el12("div", "claim-head", ""), claimProofs(claim, w));
+    const claimBox = el13("div", "claim");
+    claimBox.append(el13("div", "claim-head", ""), claimProofs(claim, w));
     claimBox.firstElementChild.append(head2);
     item.append(
       claimBox,
@@ -34070,22 +34481,22 @@ ${key}`);
   }
   function rowItem(row2, w, later, tierOf, reasons, receipts2) {
     const label = w.row(row2.requirementRef, "label");
-    const name = el12("span", "rname");
+    const name = el13("span", "rname");
     if (label !== void 0)
-      name.append(tagSource(el12("span", "", label), "pack"));
-    else name.append(tagSource(el12("code", "", row2.requirementRef), "producer"));
-    const summary = el12("span", "");
+      name.append(tagSource(el13("span", "", label), "pack"));
+    else name.append(tagSource(el13("code", "", row2.requirementRef), "producer"));
+    const summary = el13("span", "");
     summary.append(name);
     const tier = tierOf?.(row2.contractRef, row2.requirementRef);
     if (tier !== void 0) {
-      const chip = el12("span", "rtier", w.t(`requirement_tier.${tier}`));
+      const chip = el13("span", "rtier", w.t(`requirement_tier.${tier}`));
       chip.dataset.requirementTier = tier;
       summary.append(" ", chip);
     }
     summary.append(tally(row2, w, later));
     const given = row2.claims.filter((claim) => reasons?.has(claim.id));
     if (given.length > 0) {
-      const flag = el12("span", "rflag", w.p("generic.reason.flag", given.length));
+      const flag = el13("span", "rflag", w.p("generic.reason.flag", given.length));
       flag.dataset.tone = given.some(
         (claim) => reasons.get(claim.id).kind === "finding"
       ) ? "warn" : "note";
@@ -34095,35 +34506,37 @@ ${key}`);
       1,
       summary,
       () => {
-        const body = el12("div", "row-b");
+        const body = el13("div", "row-b");
         const detail = w.row(row2.requirementRef, "detail");
-        if (detail !== void 0) body.append(el12("p", "", detail));
+        if (detail !== void 0) body.append(el13("p", "", detail));
         const undecided = row2.claims.some(
           (claim) => !claim.failed && claim.verdict === "not_evaluable"
         );
         const note = w.row(row2.requirementRef, "not_evaluable");
-        if (undecided && note !== void 0) body.append(el12("p", "rnote", note));
+        if (undecided && note !== void 0) body.append(el13("p", "rnote", note));
         if (later)
           for (const date of new Set(
             row2.claims.flatMap(
               (claim) => claim.appliesFrom === void 0 ? [] : [claim.appliesFrom]
             )
           ))
-            body.append(el12("p", "rnote", w.t("generic.later.note", { date })));
-        const list2 = el12("ul", "claims");
+            body.append(el13("p", "rnote", w.t("generic.later.note", { date })));
+        const list2 = el13("ul", "claims");
         for (const claim of row2.claims)
           list2.append(claimItem(claim, w, reasons, receipts2));
-        body.append(el12("h3", "", w.t("generic.claims.h")), list2);
+        body.append(el13("h3", "", w.t("generic.claims.h")), list2);
         return body;
       },
       { className: "row" }
     );
     toggle.dataset.row = row2.requirementRef;
     toggle.dataset.contract = row2.contractRef;
+    const notMet = later ? 0 : row2.claims.filter((claim) => shownVerdict(claim) === "not_met").length;
+    if (notMet > 0) markNotMetRow(toggle, label ?? row2.requirementRef, notMet);
     return toggle;
   }
   function groupedRows(rows, w, later, tierOf, reasons, receipts2) {
-    const box = el12("div", "groups");
+    const box = el13("div", "groups");
     const order = [];
     const byGroup = /* @__PURE__ */ new Map();
     for (const row2 of rows) {
@@ -34136,13 +34549,13 @@ ${key}`);
     }
     order.sort((a, b) => Number(a === void 0) - Number(b === void 0));
     for (const group of order) {
-      const part = el12("div", "group");
+      const part = el13("div", "group");
       if (group !== void 0) {
         part.dataset.group = group;
         const title = w.group(group);
-        const heading = el12("h3", "");
+        const heading = el13("h3", "");
         heading.append(
-          title !== void 0 ? tagSource(el12("span", "", title), "pack") : tagSource(el12("span", "", group), "producer")
+          title !== void 0 ? tagSource(el13("span", "", title), "pack") : tagSource(el13("span", "", group), "producer")
         );
         part.append(heading);
       }
@@ -34153,17 +34566,17 @@ ${key}`);
     return box;
   }
   function contractHeading(contract, w) {
-    const heading = el12("h2", "", w.t("generic.contract.h"));
-    heading.append(" ", tagSource(el12("code", "", contract), "producer"));
+    const heading = el13("h2", "", w.t("generic.contract.h"));
+    heading.append(" ", tagSource(el13("code", "", contract), "producer"));
     return heading;
   }
   function byContract(rows, w, later, tierOf, reasons, receipts2) {
     const contracts = [...new Set(rows.map((row2) => row2.contractRef))];
     if (contracts.length <= 1)
       return groupedRows(rows, w, later, tierOf, reasons, receipts2);
-    const box = el12("div", "contracts");
+    const box = el13("div", "contracts");
     for (const contract of contracts) {
-      const part = el12("div", "contract");
+      const part = el13("div", "contract");
       part.dataset.contract = contract;
       part.append(
         contractHeading(contract, w),
@@ -34188,11 +34601,11 @@ ${key}`);
     const counted2 = inForce.filter(
       (claim) => !(tierOf !== void 0 && tierFor(claim) === "informational")
     );
-    const sheet = el12("div", "l0-card front-card");
-    sheet.append(el12("h1", "", w.t("generic.title")));
+    const sheet = el13("div", "l0-card front-card");
+    sheet.append(el13("h1", "", w.t("generic.title")));
     const summary = reportSummary(w);
     if (summary !== void 0) sheet.append(summary);
-    const counts2 = el12(
+    const counts2 = el13(
       "p",
       "counts",
       `${w.p("generic.counts.claims", counted2.length)} \xB7 ${w.p(
@@ -34203,7 +34616,7 @@ ${key}`);
     counts2.dataset.counts = "";
     sheet.append(counts2);
     levels.L0.append(sheet);
-    const section = el12("section", "front-card");
+    const section = el13("section", "front-card");
     section.dataset.section = "rows";
     const rows = rowsOf(inForce);
     if (tierOf === void 0)
@@ -34214,27 +34627,27 @@ ${key}`);
           (row2) => tierOf(row2.contractRef, row2.requirementRef) === tier
         );
         if (inTier.length === 0) continue;
-        const part = el12("div", "tier-section");
+        const part = el13("div", "tier-section");
         part.dataset.tierSection = tier;
         part.append(
-          el12(
+          el13(
             "h2",
             "",
             w.t(`generic.rtier.${tier}.title`, {
               n: inTier.length.toLocaleString()
             })
           ),
-          el12("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
+          el13("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
           byContract(inTier, w, false, tierOf, reasons, receipts2)
         );
         section.append(part);
       }
     if (later.length > 0) {
-      const part = el12("div", "later-section");
+      const part = el13("div", "later-section");
       part.dataset.section = "not-yet-in-force";
       const laterRows = rowsOf(later);
       part.append(
-        el12(
+        el13(
           "h2",
           "",
           w.t("generic.later.title", { n: later.length.toLocaleString() })
@@ -34244,7 +34657,7 @@ ${key}`);
       section.append(part);
     }
     section.append(
-      tagSource(el12("p", "rnote", w.t("generic.producer.note")), "core")
+      tagSource(el13("p", "rnote", w.t("generic.producer.note")), "core")
     );
     levels.L1.append(section);
     renderHumanChecks(levels.L1, calibrationOf(result2), w);
@@ -35087,7 +35500,7 @@ ${key}`);
     );
     return rungs;
   }
-  function el13(tag, className, text3) {
+  function el14(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== void 0) node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -35100,36 +35513,36 @@ ${key}`);
     const { context, capsuleId } = input;
     const voice = input.voice;
     const raw = object11(context.recordIndex.get(capsuleId));
-    const card2 = el13("section", "l3-card");
+    const card2 = el14("section", "l3-card");
     card2.dataset.l3 = "envelope";
-    card2.append(el13("h4", "l3-k", w.t("record.envelope.title")));
+    card2.append(el14("h4", "l3-k", w.t("record.envelope.title")));
     const hex6 = typeof raw.signature === "string" ? raw.signature : void 0;
     const view = hex6 === void 0 ? void 0 : readEnvelope(hex6);
     if (hex6 === void 0) {
-      const none2 = el13("p", "l3-note", w.t("record.envelope.none"));
+      const none2 = el14("p", "l3-note", w.t("record.envelope.none"));
       none2.dataset.l3 = "no-envelope";
       card2.append(none2);
     } else if (view === void 0) {
-      const bad2 = el13("p", "l3-note", w.t("record.envelope.unreadable"));
+      const bad2 = el14("p", "l3-note", w.t("record.envelope.unreadable"));
       bad2.dataset.l3 = "unreadable-envelope";
       card2.append(bad2);
     } else {
       const covered = (cls, tag) => {
-        const chip = el13("span", `l3-chip ${cls}`, tag);
+        const chip = el14("span", `l3-chip ${cls}`, tag);
         return chip;
       };
-      const prot = el13("div", "l3-box l3-prot");
+      const prot = el14("div", "l3-box l3-prot");
       prot.dataset.l3 = "protected";
-      const ph = el13("p", "l3-h");
+      const ph = el14("p", "l3-h");
       ph.append(
-        el13("b", "", w.t("record.env.protected")),
+        el14("b", "", w.t("record.env.protected")),
         " ",
         covered("l3-green", w.t("record.env.covered"))
       );
       prot.append(ph);
-      const dl = el13("dl", "l3-kv");
+      const dl = el14("dl", "l3-kv");
       const row2 = (k, v) => {
-        dl.append(el13("dt", "", k), el13("dd", "", v));
+        dl.append(el14("dt", "", k), el14("dd", "", v));
       };
       if (view.alg !== void 0)
         row2(
@@ -35147,17 +35560,17 @@ ${key}`);
           })
         );
       prot.append(dl);
-      const un = el13("div", "l3-box l3-unprot");
+      const un = el14("div", "l3-box l3-unprot");
       un.dataset.l3 = "unprotected";
-      const uh = el13("p", "l3-h");
+      const uh = el14("p", "l3-h");
       uh.append(
-        el13("b", "", w.t("record.env.unprotected")),
+        el14("b", "", w.t("record.env.unprotected")),
         " ",
         covered("l3-grey", w.t("record.env.not-signed"))
       );
       un.append(
         uh,
-        el13(
+        el14(
           "p",
           "",
           view.unprotectedEntries === 0 ? w.t("record.env.unprotected.empty") : w.t("record.env.unprotected.entries", {
@@ -35165,17 +35578,17 @@ ${key}`);
           })
         )
       );
-      const pay = el13("div", "l3-box l3-payload");
+      const pay = el14("div", "l3-box l3-payload");
       pay.dataset.l3 = "payload";
-      const yh = el13("p", "l3-h");
+      const yh = el14("p", "l3-h");
       yh.append(
-        el13("b", "", w.t("record.env.payload")),
+        el14("b", "", w.t("record.env.payload")),
         " ",
         covered("l3-green", w.t("record.env.covered"))
       );
       pay.append(
         yh,
-        el13(
+        el14(
           "p",
           "",
           view.payloadHex !== void 0 && view.payloadHex === capsuleId ? w.t("record.env.payload.is-id", {
@@ -35183,14 +35596,14 @@ ${key}`);
           }) : w.t("record.env.payload.other")
         )
       );
-      const sig = el13("div", "l3-box l3-sig");
+      const sig = el14("div", "l3-box l3-sig");
       sig.dataset.l3 = "signature";
       sig.append(
-        el13("p", "", w.t("record.env.signature", { bytes: view.signatureBytes }))
+        el14("p", "", w.t("record.env.signature", { bytes: view.signatureBytes }))
       );
       card2.append(prot, un, pay, sig);
     }
-    card2.append(el13("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
+    card2.append(el14("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
     return card2;
   }
   function tagWord(tag, w) {
@@ -35201,18 +35614,18 @@ ${key}`);
     const raw = object11(
       input.timesWithheld === true ? withoutRecordTimes(stored) : stored
     );
-    const card2 = el13("section", "l3-card");
+    const card2 = el14("section", "l3-card");
     card2.dataset.l3 = "capsule";
-    card2.append(el13("h4", "l3-k", w.t("record.capsule.title")));
-    const dl = el13("dl", "l3-fields");
+    card2.append(el14("h4", "l3-k", w.t("record.capsule.title")));
+    const dl = el14("dl", "l3-fields");
     for (const row2 of fieldRows(raw)) {
-      const dt = el13("dt", "", row2.label);
-      const dd = el13("dd");
+      const dt = el14("dt", "", row2.label);
+      const dd = el14("dd");
       dd.append(row2.value);
       if (row2.note === "recomputed")
         dd.append(" \xB7 ", w.t("record.capsule.recomputed"));
       for (const tag of row2.tags) {
-        const chip = el13("span", `l3-chip l3-tag-${tag}`, tagWord(tag, w));
+        const chip = el14("span", `l3-chip l3-tag-${tag}`, tagWord(tag, w));
         chip.dataset.tag = tag;
         dd.append(" ", chip);
       }
@@ -35223,11 +35636,11 @@ ${key}`);
   }
   function ladderCard(input, w) {
     const voice = input.voice;
-    const card2 = el13("section", "l3-card l3-ladder");
+    const card2 = el14("section", "l3-card l3-ladder");
     card2.dataset.l3 = "ladder";
-    card2.append(el13("h3", "l3-title", w.t("record.ladder.title")));
-    const table3 = el13("table", "l3-table");
-    const head2 = el13("tr");
+    card2.append(el14("h3", "l3-title", w.t("record.ladder.title")));
+    const table3 = el14("table", "l3-table");
+    const head2 = el14("tr");
     for (const key of [
       "record.ladder.col.n",
       "record.ladder.col.proof",
@@ -35235,28 +35648,28 @@ ${key}`);
       "record.ladder.col.status",
       "record.ladder.col.check"
     ])
-      head2.append(el13("th", "", w.t(key)));
-    const thead = el13("thead");
+      head2.append(el14("th", "", w.t(key)));
+    const thead = el14("thead");
     thead.append(head2);
     table3.append(thead);
-    const body = el13("tbody");
+    const body = el14("tbody");
     for (const rung of ladder(input, w)) {
-      const tr = el13("tr");
+      const tr = el14("tr");
       tr.dataset.rung = String(rung.n);
       tr.dataset.rungStatus = rung.status;
-      tr.append(el13("td", "l3-n", String(rung.n)));
-      const name = el13("td");
+      tr.append(el14("td", "l3-n", String(rung.n)));
+      const name = el14("td");
       name.append(
-        el13("b", "", w.t(`record.rung.${rung.n}.title`)),
-        el13("div", "l3-sub", rung.sub)
+        el14("b", "", w.t(`record.rung.${rung.n}.title`)),
+        el14("div", "l3-sub", rung.sub)
       );
-      tr.append(name, el13("td", "", w.t(`record.rung.${rung.n}.proves.${voice}`)));
-      const status3 = el13("td");
-      const chip = el13("span", `l3-status l3-s-${rung.status}`, rung.status);
+      tr.append(name, el14("td", "", w.t(`record.rung.${rung.n}.proves.${voice}`)));
+      const status3 = el14("td");
+      const chip = el14("span", `l3-status l3-s-${rung.status}`, rung.status);
       chip.dataset.status = rung.status;
       status3.append(chip);
       if (rung.note !== void 0) status3.append(" ", rung.note);
-      tr.append(status3, el13("td", "l3-cmd", w.t(`record.rung.${rung.n}.check`)));
+      tr.append(status3, el14("td", "l3-cmd", w.t(`record.rung.${rung.n}.check`)));
       body.append(tr);
     }
     table3.append(body);
@@ -35264,12 +35677,12 @@ ${key}`);
     return card2;
   }
   function footer(w) {
-    const foot = el13("section", "l3-card l3-foot");
+    const foot = el14("section", "l3-card l3-foot");
     foot.dataset.l3 = "foot";
     for (const key of ["order", "status", "sdk"]) {
-      const col = el13("p");
+      const col = el14("p");
       col.append(
-        el13("b", "", w.t(`record.foot.${key}.k`)),
+        el14("b", "", w.t(`record.foot.${key}.k`)),
         ` ${w.t(`record.foot.${key}`)}`
       );
       foot.append(col);
@@ -35278,19 +35691,19 @@ ${key}`);
   }
   function renderRecordPage(input, w, options = {}) {
     const raw = object11(input.context.recordIndex.get(input.capsuleId));
-    const page = el13("div", "cv-l3");
+    const page = el14("div", "cv-l3");
     page.dataset.level = "3";
     page.dataset.recordPage = input.capsuleId;
     page.dataset.voice = input.voice;
     const actionId = typeof raw.action_id === "string" ? raw.action_id : "";
     page.append(
-      el13(
+      el14(
         "p",
         "l3-banner",
         w.t(`record.banner.${input.voice}`, { action: actionId })
       )
     );
-    const cols = el13("div", "l3-cols");
+    const cols = el14("div", "l3-cols");
     cols.append(envelopeCard(input, w), capsuleCard(input, w));
     page.append(cols);
     if (options.ladder !== false) page.append(ladderCard(input, w), footer(w));
@@ -35309,16 +35722,16 @@ ${key}`);
       capsuleId,
       rungs: ladder({ ...input, capsuleId }, w)
     }));
-    const page = el13("div", "cv-l3");
+    const page = el14("div", "cv-l3");
     page.dataset.pageLadder = "";
-    const card2 = el13("section", "l3-card l3-ladder");
+    const card2 = el14("section", "l3-card l3-ladder");
     card2.dataset.l3 = "ladder";
     card2.append(
-      el13("h3", "l3-title", w.t("record.ladder.title")),
-      el13("p", "l3-note", words.lede(n))
+      el14("h3", "l3-title", w.t("record.ladder.title")),
+      el14("p", "l3-note", words.lede(n))
     );
-    const table3 = el13("table", "l3-table");
-    const head2 = el13("tr");
+    const table3 = el14("table", "l3-table");
+    const head2 = el14("tr");
     for (const key of [
       "record.ladder.col.n",
       "record.ladder.col.proof",
@@ -35326,11 +35739,11 @@ ${key}`);
       "record.ladder.col.status",
       "record.ladder.col.check"
     ])
-      head2.append(el13("th", "", w.t(key)));
-    const thead = el13("thead");
+      head2.append(el14("th", "", w.t(key)));
+    const thead = el14("thead");
     thead.append(head2);
     table3.append(thead);
-    const body = el13("tbody");
+    const body = el14("tbody");
     const rungCount = per[0]?.rungs.length ?? 0;
     for (let i = 0; i < rungCount; i++) {
       const number = per[0].rungs[i].n;
@@ -35339,14 +35752,14 @@ ${key}`);
         const status4 = record.rungs[i].status;
         by.set(status4, [...by.get(status4) ?? [], record.capsuleId]);
       }
-      const tr = el13("tr");
+      const tr = el14("tr");
       tr.dataset.rung = String(number);
       tr.dataset.rungStatus = [...by.keys()].sort().join(" ");
-      tr.append(el13("td", "l3-n", String(number)));
-      const name = el13("td");
+      tr.append(el14("td", "l3-n", String(number)));
+      const name = el14("td");
       name.append(
-        el13("b", "", w.t(`record.rung.${number}.title`)),
-        el13(
+        el14("b", "", w.t(`record.rung.${number}.title`)),
+        el14(
           "div",
           "l3-sub",
           // A rung's line names one record's parent or log position on a
@@ -35356,15 +35769,15 @@ ${key}`);
       );
       tr.append(
         name,
-        el13("td", "", w.t(`record.rung.${number}.proves.${input.voice}`))
+        el14("td", "", w.t(`record.rung.${number}.proves.${input.voice}`))
       );
-      const status3 = el13("td");
+      const status3 = el14("td");
       for (const state of STATUS_ORDER) {
         const ids = by.get(state);
         if (ids === void 0) continue;
-        const line = el13("div");
+        const line = el14("div");
         line.dataset.status = state;
-        const chip = el13("span", `l3-status l3-s-${state}`, state);
+        const chip = el14("span", `l3-status l3-s-${state}`, state);
         chip.dataset.status = state;
         line.append(chip, " ", words.count(ids.length, n));
         if (ids.length < n)
@@ -35381,7 +35794,7 @@ ${key}`);
               notes.set(note, [...notes.get(note) ?? [], record.capsuleId]);
           }
         for (const [note, about] of notes) {
-          const said = el13("div", "l3-sub", note);
+          const said = el14("div", "l3-sub", note);
           said.dataset.rungNote = "";
           if (about.length < ids.length)
             said.append(
@@ -35391,7 +35804,7 @@ ${key}`);
           status3.append(said);
         }
       }
-      tr.append(status3, el13("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
+      tr.append(status3, el14("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
       body.append(tr);
     }
     table3.append(body);
@@ -35435,305 +35848,6 @@ details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,tra
 details.cv-checked--card>summary{cursor:pointer}
 details.cv-checked--card[open]>summary{margin-bottom:8px}
 `;
-
-  // src/core-strip.ts
-  var CORE_STRIP_ATTRIBUTE = "data-core-strip";
-  var CORE_STRIP_CSS = `
-.cv-strip{${OUTCOME_FRAME_VARS}position:relative;max-width:1080px;margin:0 auto 16px;padding:14px 16px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.cv-strip:before{content:"\\25A0";content:"\\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
-.cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
-.cv-strip .mockmark{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #F0D7A8;background:var(--gold-l);color:#8A5A0B;border-radius:8px;font-weight:600;font-size:13px;line-height:1.45}
-.cv-strip .agg-line{font-size:14px;margin:0 0 12px}
-.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.cv-strip .agg-bucket{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
-.cv-strip .agg-bucket b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
-.cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
-.cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
-.cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
-.cv-strip .agg-bucket.met b{color:var(--ok)}
-.cv-strip .agg-bucket.not_met b{color:var(--bad)}
-.cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
-@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
-@media print{.cv-strip{break-inside:avoid}}
-`;
-  function el14(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  var fmt5 = (n) => n.toLocaleString("en-US");
-  var CALIBRATION_CLAIM2 = "calibration";
-  var isCalibration = (claim) => claim.type === CALIBRATION_CLAIM2;
-  function fieldCount(result2, field, sealed, bucketIds) {
-    const mismatch = result2.countMismatches.find((e) => e.field === field);
-    const recomputed = mismatch === void 0 ? sealed : mismatch.recomputed;
-    const calibration = result2.claims.filter((c) => isCalibration(c) && !c.later);
-    const counted2 = (c) => field === "evaluated_population" ? true : field === "unknown_count" ? c.sufficiency === "UNKNOWN" : field !== "not_yet_in_force" && c.verdict === field.slice("buckets.".length);
-    const sealedSide = calibration.filter(
-      (c) => field === "evaluated_population" || (bucketIds === void 0 ? counted2(c) : bucketIds.includes(c.id))
-    ).length;
-    const claimsSide = calibration.filter(
-      (c) => (field === "evaluated_population" || !c.failed) && counted2(c)
-    ).length;
-    return {
-      drawn: sealed >= sealedSide ? sealed - sealedSide : sealed,
-      recomputed: recomputed >= claimsSide ? recomputed - claimsSide : recomputed,
-      gap: sealed - sealedSide !== recomputed - claimsSide
-    };
-  }
-  function mismatchMarker(count3, field, w) {
-    if (!count3.gap) return void 0;
-    const marker = el14(
-      "span",
-      "count mismatch",
-      w.t("front.agg.mismatch", { recomputed: fmt5(count3.recomputed) })
-    );
-    marker.dataset.countMismatch = field;
-    marker.dataset.stated = String(count3.drawn);
-    marker.dataset.recomputed = String(count3.recomputed);
-    return marker;
-  }
-  function renderAggregate(result2, w) {
-    const out = document.createDocumentFragment();
-    const sealed = result2.statedCoverage;
-    const calibrationInForce = result2.claims.filter(
-      (c) => isCalibration(c) && !c.later
-    );
-    const population2 = fieldCount(
-      result2,
-      "evaluated_population",
-      sealed.evaluatedPopulation
-    );
-    const unknown = fieldCount(result2, "unknown_count", sealed.unknownCount);
-    const laterCount = fieldCount(
-      result2,
-      "not_yet_in_force",
-      sealed.notYetInForce ?? 0
-    );
-    const stated = {
-      evaluatedPopulation: population2.drawn,
-      excludedNotApplicable: sealed.excludedNotApplicable
-    };
-    const requirements = new Set(
-      result2.claims.filter((claim) => !claim.later && !isCalibration(claim)).map(
-        (claim) => JSON.stringify([claim.contractRef, claim.requirementRef])
-      )
-    ).size;
-    const line = el14("p", "agg-line");
-    const marked = (text3, field, figure) => {
-      line.append(text3);
-      const marker = mismatchMarker(figure, field, w);
-      if (marker !== void 0) line.append(" ", marker);
-    };
-    marked(
-      w.t("front.agg.evaluated", {
-        evaluations: w.p("front.agg.evaluations", stated.evaluatedPopulation, {
-          n: fmt5(stated.evaluatedPopulation)
-        }),
-        requirements: w.p("front.agg.requirements", requirements, {
-          n: fmt5(requirements)
-        })
-      }),
-      "evaluated_population",
-      population2
-    );
-    line.append(
-      " \xB7 ",
-      w.t("front.agg.excluded", {
-        excluded: fmt5(stated.excludedNotApplicable)
-      }),
-      " \xB7 "
-    );
-    marked(
-      w.p("front.agg.unknown", unknown.drawn, {
-        n: fmt5(unknown.drawn)
-      }),
-      "unknown_count",
-      unknown
-    );
-    const later = sealed.notYetInForce;
-    if (later !== void 0 || result2.countMismatches.some((m) => m.field === "not_yet_in_force")) {
-      line.append(" \xB7 ");
-      marked(
-        w.p("front.agg.later", laterCount.drawn, { n: fmt5(laterCount.drawn) }),
-        "not_yet_in_force",
-        laterCount
-      );
-      line.dataset.notYetInForce = String(laterCount.drawn);
-    }
-    line.dataset.evaluated = String(stated.evaluatedPopulation);
-    line.dataset.requirements = String(requirements);
-    line.dataset.excluded = String(stated.excludedNotApplicable);
-    line.dataset.unknown = String(unknown.drawn);
-    out.append(line);
-    if (calibrationInForce.length > 0) {
-      const calibration = el14(
-        "p",
-        "agg-calibration",
-        w.p("front.agg.calibration", calibrationInForce.length, {
-          n: fmt5(calibrationInForce.length)
-        })
-      );
-      calibration.dataset.calibration = String(calibrationInForce.length);
-      out.append(calibration);
-    }
-    const buckets = el14("div", "agg-buckets");
-    const of = w.t("front.agg.of", { n: fmt5(stated.evaluatedPopulation) });
-    const entries = [
-      ["met", result2.buckets.met, "buckets.met"],
-      ["not_met", result2.buckets.notMet, "buckets.not_met"],
-      ["not_evaluable", result2.buckets.notEvaluable, "buckets.not_evaluable"],
-      ["out_of_scope", result2.buckets.outOfScope, "buckets.out_of_scope"]
-    ];
-    for (const [verdict2, ids, field] of entries) {
-      if (ids === void 0) continue;
-      const figure = fieldCount(result2, field, ids.length, ids);
-      const box = el14("div", `agg-bucket ${verdict2}`);
-      box.dataset.bucket = verdict2;
-      box.dataset.count = String(figure.drawn);
-      box.dataset.of = String(stated.evaluatedPopulation);
-      box.append(el14("b", "", fmt5(figure.drawn)));
-      const caption = el14("div", "agg-cap");
-      caption.append(
-        tagSource(el14("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
-        document.createTextNode(" \xB7 "),
-        el14("span", "agg-of", of)
-      );
-      box.append(caption);
-      if (verdict2 === "out_of_scope") {
-        const fact = el14("div", "agg-fact", contractFactNote(w));
-        fact.dataset.contractFact = "out-of-scope";
-        box.append(fact);
-      }
-      const marker = mismatchMarker(figure, field, w);
-      if (marker !== void 0) box.append(marker);
-      buckets.append(box);
-    }
-    out.append(buckets);
-    const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
-    if (dated) {
-      const copied = el14("p", "agg-note");
-      if (dated) {
-        const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
-        const word = w.section3("applicability.as_of");
-        copied.append(
-          word !== void 0 && word.split("{date}").length === 2 ? word.replace("{date}", date) : date,
-          " "
-        );
-        copied.dataset.asOf = date;
-      }
-      copied.append(contractFactNote(w));
-      copied.dataset.copiedFacts = "contract";
-      out.append(copied);
-    }
-    return out;
-  }
-  function contractFactNote(w) {
-    return w.section3("contract_fact.note") ?? DEFAULT_PACKS.lines.entries["contract_fact.note"];
-  }
-  var shortDigest = (digest2) => digest2.length > 12 ? `${digest2.slice(0, 4)}\u2026${digest2.slice(-4)}` : digest2;
-  function renderCoreIdentity(model) {
-    const { result: result2, words: w } = model;
-    const refs = [
-      ...new Set(result2.claims.filter((c) => !c.later).map((c) => c.contractRef))
-    ];
-    const kicker = [w.t("front.core.label")];
-    if (refs.length === 1) {
-      const at2 = refs[0].lastIndexOf("@");
-      kicker.push(
-        at2 > 0 ? w.t("front.core.pack", {
-          id: refs[0].slice(0, at2),
-          version: refs[0].slice(at2 + 1)
-        }) : refs[0]
-      );
-    } else if (refs.length > 1)
-      kicker.push(w.t("front.core.packs", { n: fmt5(refs.length) }));
-    const at = new Date(result2.generatedAt);
-    if (utcDateOf(result2.generatedAt) !== void 0 && !Number.isNaN(at.getTime()))
-      kicker.push(
-        w.t("front.core.generated", { time: copyTime(at, model.copy) })
-      );
-    const facts = [
-      w.t("front.core.result", { digest: shortDigest(result2.capsuleId) })
-    ];
-    if (model.pins.length === 1)
-      facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]) }));
-    else if (model.pins.length > 1)
-      facts.push(w.t("front.core.pins", { n: fmt5(model.pins.length) }));
-    const block = el14("div", "core-id");
-    block.dataset.section = "core-identity";
-    const top = tagSource(
-      el14("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
-      "core"
-    );
-    top.dataset.coreKicker = "";
-    const rest = tagSource(
-      el14("p", "agg-note core-facts", facts.join(" \xB7 ")),
-      "core"
-    );
-    rest.dataset.coreFacts = "";
-    block.append(top, rest);
-    return block;
-  }
-  function backfillOnly(document2) {
-    const isObj11 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-    if (!isObj11(document2) || !isObj11(document2["coverage_report"])) return false;
-    const requirements = document2["coverage_report"]["requirements"];
-    if (!Array.isArray(requirements)) return false;
-    let records = 0;
-    for (const requirement of requirements) {
-      if (!isObj11(requirement)) return false;
-      const list2 = requirement["sources"];
-      if (list2 === void 0) continue;
-      if (!Array.isArray(list2)) return false;
-      for (const source of list2) {
-        if (!isObj11(source)) return false;
-        const { contemporaneous_count: live, backfilled_count: back } = source;
-        const total = source["record_count"];
-        if (live !== 0 || !Number.isSafeInteger(total) || total < 0 || back !== total)
-          return false;
-        records += total;
-      }
-    }
-    return records > 0;
-  }
-  async function coreStripModel(result2, words, document2, copy = "private") {
-    const tally2 = await tallyJudges(result2.records, result2.claims);
-    return {
-      result: result2,
-      imported: backfillOnly(document2),
-      words,
-      mock: judgedByMock(tally2),
-      pins: tally2.pins.map((pin) => pin.digest),
-      copy
-    };
-  }
-  function renderCoreStrip(model) {
-    const strip = el14("section", "cv-strip");
-    strip.setAttribute(CORE_STRIP_ATTRIBUTE, "");
-    strip.dataset.section = "aggregate";
-    const style = document.createElement("style");
-    style.textContent = CORE_STRIP_CSS;
-    strip.append(style);
-    if (model.mock) {
-      const mark2 = el14("p", "mockmark", model.words.t("front.mock"));
-      mark2.dataset.section = "mock-judge";
-      strip.append(mark2);
-    }
-    if (model.imported) {
-      const note = tagSource(
-        el14("p", "agg-note imported", model.words.t("front.agg.imported")),
-        "core"
-      );
-      note.dataset.imported = "";
-      strip.append(note);
-    }
-    strip.append(renderCoreIdentity(model));
-    strip.append(renderAggregate(model.result, model.words));
-    return strip;
-  }
 
   // src/record-content.ts
   var isObject6 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -36504,7 +36618,7 @@ ${pad.repeat(depth)}`;
     block.append(command);
     root2.append(element7("p", UNABLE_TO_VERIFY_LINES2.command), block);
   }
-  function checkedSummaryLine(verified, model) {
+  function countChecks(model) {
     const total = model.checks.length;
     const failed3 = model.checks.filter((c) => c.status === "fail").length;
     const passed = model.checks.filter((c) => c.status === "pass").length;
@@ -36513,6 +36627,18 @@ ${pad.repeat(depth)}`;
     const pageFailed = model.checkLists.failed.filter(
       (id) => !NUMBERED_CHECK_GROUND.has(id)
     ).length;
+    return { total, failed: failed3, passed, unanchored: unanchored2, notRun, pageFailed };
+  }
+  function checkCounts(model) {
+    const c = countChecks(model);
+    return {
+      passed: c.passed,
+      failed: c.failed + c.pageFailed,
+      notChecked: c.notRun + c.unanchored.length + model.checkLists.notChecked.length
+    };
+  }
+  function checkedSummaryLine(verified, model) {
+    const { total, failed: failed3, passed, unanchored: unanchored2, notRun, pageFailed } = countChecks(model);
     const unanchoredNote = unanchored2.length > 0 ? `, ${unanchored2.length} hold${unanchored2.length === 1 ? "s" : ""} only against a checkpoint this page could not authenticate (${unanchored2.map((c) => c.name ?? "unnamed check").join(", ")})` : "";
     const notRunNote = (notRun > 0 ? `, ${notRun} not run` : "") + unanchoredNote;
     const leads = [];
@@ -37309,8 +37435,31 @@ ${pad.repeat(depth)}`;
     );
     folded.append(heading, section);
     root2.append(folded);
-    if (receipt?.dealV1 === true) return "";
-    return styled ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true }) : line;
+    if (receipt?.dealV1 === true)
+      return { line: "", counts: checkCounts(summaryModel) };
+    return {
+      line: styled ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true }) : line,
+      counts: checkCounts(summaryModel)
+    };
+  }
+  function notMetRowLinks(root2, base) {
+    const doc = root2.ownerDocument;
+    return [
+      ...root2.querySelectorAll(`[${NOT_MET_ROW_ATTRIBUTE}]`)
+    ].map((row2, at) => {
+      if (row2.id === "") {
+        let id = `${base}-notmet-${at + 1}`;
+        for (let n = 2; doc.getElementById(id) !== null; n++)
+          id = `${base}-notmet-${at + 1}-${n}`;
+        row2.id = id;
+      }
+      return {
+        text: row2.dataset.rowName ?? row2.id,
+        id: row2.id,
+        // The row itself, not a lookup by id: another render's row may share it.
+        open: () => openWithAncestors(row2)
+      };
+    });
   }
   function metRate(report) {
     const required = report.outcomes.filter(
@@ -37888,7 +38037,7 @@ ${pad.repeat(depth)}`;
     // ER section 4.2: drawn only when the Result carries the fourth bucket.
     ["outOfScope", "out of scope", "buckets.out_of_scope"]
   ];
-  var RESULT_COUNT_MARKS = `[${CORE_STRIP_ATTRIBUTE}], .cv-strip, [data-bucket], [data-bucket-count], [data-count-mismatch]`;
+  var RESULT_COUNT_MARKS = `[${CORE_STRIP_ATTRIBUTE}], .cv-strip, [${CORE_COUNTS_ATTRIBUTE}], .cv-counts, [data-bucket], [data-bucket-count], [data-count-mismatch]`;
   var CARD_UNFIT_NOTE = "This Result's claims don't fit the report layout, so every claim is listed below instead.";
   function renderResultPage(result2, root2) {
     const section = element7("section");
@@ -39018,6 +39167,7 @@ ${pad.repeat(depth)}`;
     };
     let bar;
     let stripNode;
+    let countsNode;
     const receipt = verified ? receiptCoreOf(selected?.module, context, reading, root2, countersignedCopy) : void 0;
     const bannerBook = receipt?.bookWitness?.status === "verified" ? receipt.bookWitness : void 0;
     let receiptQuiet = receipt?.dealV1 === true;
@@ -39048,9 +39198,16 @@ ${pad.repeat(depth)}`;
       if (verified) {
         regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
         stripNode = strip === void 0 ? void 0 : renderCoreStrip(strip);
-        if (stripNode !== void 0) regions.L0.append(stripNode);
+        countsNode = void 0;
+        if (stripNode !== void 0) {
+          countsNode = renderCoreCounts(strip.words);
+          regions.L0.append(stripNode, countsNode);
+        }
         if (chartsNode !== void 0) regions.L1.append(chartsNode);
-        root2.append(regions.L0, regions.L1, L2);
+        if (stripNode !== void 0) {
+          root2.insertBefore(regions.L0, bar);
+          root2.append(regions.L1, L2);
+        } else root2.append(regions.L0, regions.L1, L2);
       } else {
         regions = { L0: root2, L1: root2, L2: L2module, core };
         root2.append(L2);
@@ -39129,8 +39286,8 @@ ${pad.repeat(depth)}`;
         if (style?.position === "fixed") fixed = true;
       }
       const words = readable(parts2, root2);
-      const strip2 = parts2.length > 0 ? parts2[parts2.length - 1] : void 0;
-      const below = jsdom || strip2 === void 0 || strip2 !== stripNode ? 0 : strip2.getBoundingClientRect().top - box.top;
+      const strip2 = parts2.find((part) => part === stripNode);
+      const below = jsdom || strip2 === void 0 ? 0 : strip2.getBoundingClientRect().top - regions.L0.getBoundingClientRect().top;
       const clips = jsdom ? [] : elements.flatMap((element8) => {
         const style = view2.getComputedStyle(element8);
         if (style.overflowX === "visible" && style.overflowY === "visible" && !/paint|strict|content/.test(style.contain) && style.contentVisibility !== "auto")
@@ -39165,11 +39322,16 @@ ${pad.repeat(depth)}`;
         const next = parts2[parts2.length - 1].nextElementSibling;
         if (next?.hasAttribute(mark2)) parts2.push(next);
       }
-      const held2 = [...parts2, ...stripNode === void 0 ? [] : [stripNode]];
+      const held2 = [
+        ...parts2,
+        ...stripNode === void 0 ? [] : [stripNode],
+        ...countsNode === void 0 ? [] : [countsNode]
+      ];
       return {
         parts: parts2,
         held: held2,
-        header: bar.previousElementSibling,
+        // What comes before the page's first part: the header chrome, or none.
+        header: stripNode === void 0 ? bar.previousElementSibling : regions.L0.previousElementSibling,
         words: snapshot(held2),
         looks: {
           plain: looks(held2, false),
@@ -39178,15 +39340,14 @@ ${pad.repeat(depth)}`;
       };
     };
     let frame2 = selected !== void 0 || section !== void 0 ? frameOf() : void 0;
-    const stripIntact = (last) => {
+    const stripIntact = (header) => {
       if (stripNode === void 0)
         return root2.querySelector(RESULT_COUNT_MARKS) === null;
-      return regions.L0.parentNode === root2 && regions.L0.previousSibling === last && regions.L0.firstChild === stripNode && !stripNode.hidden && root2.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1;
+      return regions.L0.parentNode === root2 && regions.L0.previousSibling === header && regions.L0.firstChild === stripNode && stripNode.nextSibling === countsNode && !stripNode.hidden && root2.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1 && root2.querySelectorAll(`[${CORE_COUNTS_ATTRIBUTE}], .cv-counts`).length === 1;
     };
     const assertFrameIntact = () => {
       const at = frame2;
       const [top, ...below] = at.parts;
-      const last = at.parts[at.parts.length - 1];
       const pill = top.querySelector("[data-verify]");
       const banners = root2.querySelectorAll(
         "[data-verify], [data-banner-detail], [data-witness-notice]"
@@ -39194,7 +39355,7 @@ ${pad.repeat(depth)}`;
       const expected = [pill, ...below];
       if (pill === null || banners.length !== expected.length || expected.some((part, i) => banners[i] !== part) || // Nodes, not elements: a bare text node before the banner is words
       // too. The core draws no text node at the root.
-      root2.firstChild !== (at.header ?? top) || top.previousSibling !== at.header || at.header !== null && at.header.parentNode !== root2 || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || top.parentNode !== root2 || top.hidden || !stripIntact(last) || snapshot(at.held) !== at.words || !sameLook(
+      root2.firstChild !== (at.header ?? (stripNode === void 0 ? top : regions.L0)) || top.previousSibling !== (stripNode === void 0 ? at.header : regions.L0) || at.header !== null && at.header.parentNode !== root2 || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || top.parentNode !== root2 || top.hidden || !stripIntact(at.header) || snapshot(at.held) !== at.words || !sameLook(
         looks(at.held, root2.classList.contains("cv-shell-chrome")),
         root2.classList.contains("cv-shell-chrome") ? at.looks.chrome : at.looks.plain
       ))
@@ -39345,7 +39506,7 @@ ${pad.repeat(depth)}`;
             applied.add(id);
     }
     const coreSlot = receipt === void 0 ? null : regions.L2.querySelector("[data-core-slot]");
-    const checkedLine = await renderVerificationPage(
+    const checked2 = await renderVerificationPage(
       regions.core,
       context,
       chrome === OUTCOME_CHROME,
@@ -39377,7 +39538,13 @@ ${pad.repeat(depth)}`;
     if (coreSlot !== null) coreSlot.append(regions.core);
     RECEIPT_CORE.nameWitnesses(root2);
     const summary = root2.querySelector("[data-verify-summary]");
-    if (summary !== null) summary.textContent = checkedLine;
+    if (summary !== null) summary.textContent = checked2.line;
+    if (countsNode !== void 0)
+      fillCoreCounts(
+        countsNode,
+        checked2.counts,
+        notMetRowLinks(root2, checkedSectionId(root2))
+      );
     if (receipt !== void 0) {
       const checkedId = checkedSectionId(root2);
       for (const link of root2.querySelectorAll(
