@@ -96,7 +96,7 @@ def _script(tmp_path):
 
 
 def test_the_terminal_run_countersigns_deal_2_and_says_the_receipts_line(tmp_path, monkeypatch, capsys):
-    """The RUNBOOK's run without Goose (Fallbacks 2) has the same upgrade step as Maya's tool."""
+    """`demo.py run` (the run without Goose) has the same upgrade step as Maya's tool."""
     monkeypatch.delenv("ARD_COUNTERSIGN_DIR", raising=False)
     monkeypatch.setattr(cs, "env", lambda d: SERVICE)
     s = _script(tmp_path)

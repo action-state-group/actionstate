@@ -11,19 +11,18 @@ import screens
 RUNBOOK = (Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text()
 
 
-def _step(n: int, section: str = "## The run") -> str:
-    """Step ``n`` of a section, up to the next step or section."""
-    body = RUNBOOK.split(section, 1)[1].split("\n## ", 1)[0]
-    m = re.search(rf"^{n}\. (.*?)(?=^\d+\. |\Z)", body, re.M | re.S)
-    assert m, f"no step {n} under {section!r}"
-    return m.group(1)
+def _run(n: int) -> str:
+    """Run ``n`` of "The steps": its section, up to the next heading."""
+    m = re.search(rf"^### Run {n}\. .*?(?=^### |^## |\Z)", RUNBOOK, re.M | re.S)
+    assert m, f"no Run {n}"
+    return m.group(0)
 
 
 def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again():
-    """#411: after the adjudicator's not-met ruling (step 10) and its entry (step 11), Maya opens her receipt as a page
+    """#411: after the adjudicator's not-met ruling (Run 10) and its entry (Run 11), Maya opens her receipt as a page
     while her latest deal is Kestrel's, so the seal shows; then the second order."""
-    assert "Show the ruling." in _step(10) and "Against Kestrel Print." in _step(10)  # ruled with no person (#416)
-    step = _step(13)
+    assert "Show the ruling." in _run(10) and "against Kestrel Print" in _run(10)  # ruled with no person (#416)
+    step = _run(13)
     page, order = step.index("Open your receipt as a page."), step.index("Order 200 more badges.")
     assert page < order
     assert "Didn't go as agreed" in step and "Ruled: Delivery not met" in step
@@ -31,41 +30,20 @@ def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again()
 
 def test_the_limit_question_comes_after_the_search_and_one_yes_sets_only_the_limit():
     """#413."""
-    step = _step(2)
+    step = _run(2)
     assert "no History card and no assessment yet" in step
     assert "your yes sets the limit and nothing more" in step
 
 
-def test_dont_buy_quotes_the_holds_sentence_and_the_order_again_statement(monkeypatch):
-    """#412, #414 and #584: the spending-limit section quotes what Maya says after Don't buy, from the code's own words,
-    on the simulated rail the RUNBOOK's run uses (Codex on #415: not the caller's ARD_RAIL). She says a statement, never
-    a question: the next payment's dialog is the one confirmation."""
-    import desktop_server as ds
-
-    monkeypatch.setenv("ARD_RAIL", "fake")
-
-    reasons = ["over your 7-day limit: 3,000 msat with this order, limit 2,000 msat",
-               "no earlier payment to this merchant from this profile", "the payment is not refundable"]
-    step = _step(3, "## The spending limit: an order over it")
-    assert f'"{screens.rules_held(reasons)}"' in step
-    statement = re.search(r'"(Say if you want to order from [^"]*)"', ds.declined_next("Alder Print Co.", reasons)).group(1)
-    assert f'"{statement}"' in step
-    assert "does not offer to change your spending limit" in step
-    assert "Yes, pay it." not in step
-    assert _step(4, "## The spending limit: an order over it").startswith("Ask for the order again:")
-
-
-def test_scenarios_section_names_three_runs_by_steps_that_exist():
-    """#484: the Scenarios section sits between "What you will see" and "What you need", names the happy path, the short
-    delivery and the seller who goes dark, and every "Steps N to M" it cites is a step of "The run"."""
+def test_the_dark_seller_variant_closes_kestrels_window_before_the_dispute():
+    """#484: the one variant kept, the seller who goes dark, closes Kestrel's window before Run 7 (a window that is open
+    answers within seconds), shows the no-answer lines the hand run read, and rejoins the main path at Run 13."""
     heads = re.findall(r"^## (.*)$", RUNBOOK, re.M)
-    assert heads.index("What you will see") + 1 == heads.index("Scenarios") == heads.index("What you need") - 1
-    section = RUNBOOK.split("\n## Scenarios\n", 1)[1].split("\n## ", 1)[0]
-    for name in ("Happy path", "The seller who admits a short delivery", "The seller who goes dark"):
-        assert f"**{name}" in section
-    run = RUNBOOK.split("## The run", 1)[1].split("\n## ", 1)[0]
-    last = max(int(n) for n in re.findall(r"^(\d+)\. ", run, re.M))
-    cited = [int(n) for m in re.findall(r"[Ss]teps? (\d+)(?: to (\d+))?", section) for n in m if n]
-    assert cited and max(cited) <= last
-    # scenario 3 closes Kestrel's window before the dispute (step 7), the Expect lines are the ones the hand run read
+    assert heads.index("Variant: the seller who goes dark") == heads.index("Troubleshooting") - 1
+    section = RUNBOOK.split("\n## Variant: the seller who goes dark\n", 1)[1].split("\n## ", 1)[0]
     assert "close Kestrel's window" in section and "Kestrel Print: no answer yet" in section
+    assert "before Run 7, close Kestrel's window" in section
+    assert "Runs 13 to 16" in section
+    last = max(int(n) for n in re.findall(r"^### Run (\d+)\.", RUNBOOK, re.M))
+    cited = [int(n) for m in re.findall(r"\bRuns? (\d+)(?: to (\d+))?", section) for n in m if n]
+    assert cited and max(cited) <= last

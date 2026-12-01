@@ -190,11 +190,9 @@ def test_the_seller_activity_waits_for_the_rulings_stamp_to_arrive(monkeypatch):
 
 def test_the_runbook_steps_8_to_11_never_tell_the_presenter_to_ask_again():
     """The closed-Kestrel scenario's deadline wait (two minutes after the request) is its own demonstration, not
-    recovery typing, so only the steps 8 to 11 text is read."""
+    recovery typing, so only the Runs 8 to 11 text is read."""
     text = (ROOT / "RUNBOOK.md").read_text()
-    parts = [text[text.index("### Run 8."):text.index("### Run 12.")],
-             text[text.index("Then type `What happened with the buyer since then?`. Its card line"):
-                  text.index("12. In Kestrel's window, type `Show my History card.`")]]
+    parts = [text[text.index("### Run 8."):text.index("### Run 12.")]]
     for part in parts:
         # "when you ask again" (the seller list does not update on its own) is how the window works, not a retry
         assert not re.search(r"wait a minute|ask the same question again|ask `Show my History card\.` again|"
