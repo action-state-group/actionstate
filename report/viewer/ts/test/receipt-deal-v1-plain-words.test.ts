@@ -61,7 +61,11 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         depth: "L2",
       });
       expect(result.kind, fixture.name).toBe("checked");
-      const text = host.textContent ?? "";
+      // The witness note's claim is the one under test; the seller line's closed sentence on a copy with no seller name
+      // also says what a History card shows (#741), which is not about a witness time stamp.
+      const rest = host.cloneNode(true) as HTMLElement;
+      rest.querySelectorAll("[data-party-more]").forEach((e) => e.remove());
+      const text = rest.textContent ?? "";
       expect(text, fixture.name).not.toMatch(
         /History card's checkpoint may carry it/,
       );

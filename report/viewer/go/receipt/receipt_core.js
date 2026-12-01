@@ -6074,6 +6074,14 @@
       if (model.seller.domain === null) return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named", { name: name })]);
       return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named_domain", { name: name, domain: this.val(model.seller.domain.value, model.seller.domain.src, "text") })]);
     }
+    // A buyer's keep copy with no name the buyer sealed (x-deal-v1 PROFILE: the name exists only as the opening of a
+    // commitment in the buyer's own intent) names the seller by the one thing its agreement holds, their key (#741).
+    var other = mode === "keep" && model.role === "buyer" && model.parties !== null ? model.parties.find(function (p) { return !p.holder; }) : null;
+    // The face says only that; how to learn who holds the key sits inside, closed (Sherlock2, #741).
+    if (other) return d.el("details", { class: "cv-rcpt-party", "data-surface": "party" }, [
+      d.el("summary", {}, [w("deal.party.line.keep.buyer.key", { key: this.val(other.key.value, other.key.src, "short", { class: "cv-mono", title: other.key.value }) })]),
+      d.el("p", { class: "cv-rcpt-sub", "data-party-more": "" }, [w("deal.party.line.keep.buyer.key.more")]),
+    ]);
     var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : "deal.party.line.shared";
     return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w(key)]);
   };
@@ -6199,6 +6207,11 @@
     out.push({ key: "key_owner", by: "page", badge: null, state: "not_checked", text: w("deal.row.key_owner"), note: w("deal.row.key_owner.note"), stated: true });
     // The rows that explain themselves are decided now that every row is here.
     out.forEach(applyExtras);
+    // Wherever the witness row's note names a History card, the row's opened part says what one and its checkpoint are, and
+    // how to get one (#743); the note itself stays one sentence, since a row not checked here shows its note on the face.
+    out.forEach(function (c) {
+      if (c.key === "witnesses" && c.note) c.explain = (c.explain || []).concat([self.note(w("deal.proof.witness.card"), { "data-gloss": "history-card" })]);
+    });
     return out;
   };
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
@@ -6229,7 +6242,7 @@
         srWord("deal.trust.state." + c.state),
         srWord("deal.badge.tip"),
       ]);
-      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [typeof c.text === "string" ? c.text : c.text.cloneNode(true)])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : []));
+      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [typeof c.text === "string" ? c.text : c.text.cloneNode(true)])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [w("deal.proof.witness.card")])] : []));
       button.addEventListener("click", function () {
         var open = button.getAttribute("aria-expanded") !== "true";
         tips.forEach(function (t) { t.button.setAttribute("aria-expanded", "false"); t.tip.setAttribute("hidden", ""); });
@@ -6383,7 +6396,7 @@
     // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
-    if (closing !== null && !failed) tiles.push({ key: "challenge", label: w(rows.some(function (r) { return r.status === "ruled"; }) ? (ended ? "deal.tile.challenge.ended" : "deal.tile.challenge") : (ended ? "deal.tile.problems.ended" : "deal.tile.problems")), value: this.timeEl(closing.end, closing.src), sub: w("deal.tile.challenge.sub") });
+    if (closing !== null && !failed) tiles.push({ key: "challenge", label: w(rows.some(function (r) { return r.status === "ruled"; }) ? (ended ? "deal.tile.challenge.ended" : "deal.tile.challenge") : (ended ? "deal.tile.problems.ended" : "deal.tile.problems")), value: this.timeEl(closing.end, closing.src), sub: null });
     return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
       if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
@@ -6399,12 +6412,34 @@
       // Every ruled term is read, not the first, and a ruling of no known value is never "met" (#538).
       var notMet = ruled.some(function (r) { return r.ruling.value === "not_met"; });
       var allMet = ruled.every(function (r) { return r.ruling.value === "met"; });
-      var remedied = ruled.find(function (r) { return r.remedy !== null; });
-      var remedy = remedied ? this.d.el("span", { "data-remedy": remedied.remedy }, [w("deal.row.remedy", { remedy: this.token("deal.remedy", remedied.remedy, at(remedied.src, "/remedy")) })]) : null;
-      return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: remedy };
+      var self = this;
+      // Each term the shown word was ruled of, by name, with its own remedy beside it (#744): with any ruling of not met, those
+      // terms; with every ruling met, all. A ruling of no known value names no term and shows only the first recorded remedy.
+      var remedyOf = function (r) { return self.d.el("span", { "data-remedy": r.remedy }, [w("deal.row.remedy", { remedy: self.token("deal.remedy", r.remedy, at(r.src, "/remedy")) })]); };
+      var sub = null;
+      // With one ruled term ruled not met the top line ("Ruled: Delivery not met") already names it, so the grey line is only its
+      // remedy (Sherlock2, #744 and the #713 face budget); a ruling of met has no such headline, and with more than one ruled
+      // term each is named beside its own remedy.
+      if (ruled.length === 1 && notMet) {
+        sub = ruled[0].remedy !== null ? remedyOf(ruled[0]) : null;
+      } else if (notMet || allMet) {
+        var parts = ruled.filter(function (r) { return r.ruling.value === (notMet ? "not_met" : "met"); }).map(function (r) {
+          var term = self.token("deal.term", r.id, at(r.src, "/id"));
+          return r.remedy !== null ? self.d.el("span", { "data-tile-term": r.id }, [term, w("deal.sep.list"), remedyOf(r)]) : self.d.el("span", { "data-tile-term": r.id }, [term]);
+        });
+        sub = this.joined(parts, "dot");
+      } else {
+        var remedied = ruled.find(function (r) { return r.remedy !== null; });
+        sub = remedied ? remedyOf(remedied) : null;
+      }
+      return { key: "state", label: w("deal.tile.ruled"), value: notMet ? w("deal.tile.ruled.value.not_met") : allMet ? w("deal.tile.ruled.value.met") : this.dash(), sub: sub };
     }
     // Met only when every listed term's value is met: a settled deal may hold a term not met (conceded and remedied, or uncontested).
-    if (verdict.line === "settled" && rows.length && rows.every(function (r) { return r.value === "met"; })) return { key: "state", label: w("deal.tile.met"), value: this.statusWord(model, verdict), sub: null };
+    // The outcome word and what it was said of, the terms by name; the settled line above already says "Settled" (#744).
+    if (verdict.line === "settled" && rows.length && rows.every(function (r) { return r.value === "met"; })) {
+      var self = this;
+      return { key: "state", label: w("deal.tile.outcome"), value: w("deal.tile.outcome.met"), sub: this.joined(rows.map(function (r) { return self.token("deal.term", r.id, at(r.src, "/id")); }), "comma") };
+    }
     // A settled deal has nothing still to come due.
     if (model.settled) return null;
     // Due is the earliest term still to come due: never a term the copy records as settled (the payment, once paid), and

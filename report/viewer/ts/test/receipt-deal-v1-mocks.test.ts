@@ -378,22 +378,22 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(lede?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("the clean copy says Problems until and has Raise a problem with a real command", async () => {
+  it("the clean copy says Either side can dispute until and has Raise a problem with a real command", async () => {
     const root = await drawPage(run("alder-clean"), null);
     expect(
       text(root.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
-    ).toBe("Problems until");
+    ).toBe("Either side can dispute until");
     const row = root.querySelector('[data-surface="problem"]');
     expect(text(row)).toContain("Raise a problem");
     expect(text(row?.querySelector("[data-command]") ?? null)).toMatch(
       /^capsulectl deal dispute --deal deal-[0-9a-f]{16} --row \S+$/u,
     );
     expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
-    // A ruled copy keeps Challenge the ruling and the tile's word.
+    // A ruled copy keeps Challenge the ruling and says who may challenge it until when (#744).
     const ruled = await drawPage(run("kestrel-ruled"), null);
     expect(
       text(ruled.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
-    ).toBe("Challenge until");
+    ).toBe("Either side can challenge until");
     expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
   });
 

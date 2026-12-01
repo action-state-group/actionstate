@@ -19,7 +19,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "e1c9b6e9b3b6bc94270dc6653a4ccebaec5f422e6287bb4ca071f11fc6698135"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e1c9b6e9…8135"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=not_as_agreed",
@@ -66,15 +81,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z",
     "text": "@2026-12-04T14:49:14Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -2388,15 +2399,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
     "text": "@2026-12-04T14:49:14Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -2506,6 +2513,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -3226,6 +3237,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -4552,15 +4567,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
     "text": "@2026-12-04T14:49:14Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -4670,6 +4681,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -5390,6 +5405,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -6681,7 +6700,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "50e9d9099502404332408713e0355d45d73f4b636d70babed0083d31f31926e6"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "50e9d909…26e6"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -6708,15 +6742,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -6826,6 +6856,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -7177,6 +7211,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -8127,15 +8165,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -8245,6 +8279,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -8584,6 +8622,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -9464,15 +9506,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -9582,6 +9620,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -9921,6 +9963,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -10817,15 +10863,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
     "text": "@2026-11-25T14:36:25Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -10935,6 +10977,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -11502,6 +11548,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -12703,15 +12753,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
     "text": "@2026-11-25T14:36:25Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -12821,6 +12867,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -13388,6 +13438,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -14589,15 +14643,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
     "text": "@2026-11-25T14:36:25Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -14707,6 +14757,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -15274,6 +15328,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -16440,7 +16498,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9cd55daf…3c38"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -16467,15 +16540,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -16585,6 +16654,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -16993,6 +17066,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -18048,15 +18125,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -18166,6 +18239,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -18562,6 +18639,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -19543,15 +19624,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -19661,6 +19738,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -20057,6 +20138,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -21019,7 +21104,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9cd55daf…3c38"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -21058,15 +21158,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -21176,6 +21272,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -21592,6 +21692,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -22647,15 +22751,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -22765,6 +22865,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -23161,6 +23265,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -24142,15 +24250,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -24260,6 +24364,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -24656,6 +24764,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -25618,7 +25730,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "763ea563…9a7b"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -25645,15 +25772,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -25763,6 +25886,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -26171,6 +26298,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -27226,15 +27357,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -27344,6 +27471,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -27740,6 +27871,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -28721,15 +28856,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -28839,6 +28970,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -29235,6 +29370,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -30197,7 +30336,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "763ea563…9a7b"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -30216,15 +30370,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -30334,6 +30484,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -30800,6 +30954,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -31926,15 +32084,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -32044,6 +32198,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -32494,6 +32652,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -33538,15 +33700,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -33656,6 +33814,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -34106,6 +34268,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -35131,7 +35297,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "36de3b53…554c"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=done",
@@ -35170,23 +35351,23 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Met"
+    "text": "Outcome"
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "Settled"
+    "text": "Met"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Payment as agreed"
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -35296,6 +35477,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -35871,6 +36056,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -37123,15 +37312,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -37241,6 +37426,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -37788,6 +37977,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -38977,15 +39170,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -39095,6 +39284,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -39642,6 +39835,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -40946,6 +41143,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -41352,6 +41553,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -42368,6 +42573,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -42774,6 +42983,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -43790,6 +44003,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -44196,6 +44413,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -45212,6 +45433,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -45665,6 +45890,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -46728,6 +46957,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -47181,6 +47414,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -48244,6 +48481,10 @@
     "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
    },
    {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+   },
+   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -48697,6 +48938,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -49614,7 +49859,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "36de3b53…554c"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=done",
@@ -49653,23 +49913,23 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Met"
+    "text": "Outcome"
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "Settled"
+    "text": "Met"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Payment as agreed"
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -49779,6 +50039,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -50354,6 +50618,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -51598,15 +51866,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -51716,6 +51980,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -52263,6 +52531,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -53444,15 +53716,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -53562,6 +53830,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -54109,6 +54381,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -55259,7 +55535,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "c5a9f96829a1ebce23acb4d4f7a0be579569b4b85db2a791c84778bce67cf898"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "c5a9f968…f898"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=done",
@@ -55298,23 +55589,23 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Met"
+    "text": "Outcome"
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "Settled"
+    "text": "Met"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Payment as agreed"
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -55424,6 +55715,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -55999,6 +56294,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -57243,15 +57542,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -57361,6 +57656,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -57908,6 +58207,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -59089,15 +59392,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -59207,6 +59506,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -59754,6 +60057,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -60904,7 +61211,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "e6aad5cbffb56af4df8a7f92cc4f8f638495849b62f892fbae27344a5326bd33"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e6aad5cb…bd33"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=done",
@@ -60943,23 +61265,23 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Met"
+    "text": "Outcome"
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "Settled"
+    "text": "Met"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Payment as agreed"
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -61069,6 +61391,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -61644,6 +61970,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -62888,15 +63218,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -63006,6 +63332,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -63553,6 +63883,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -64734,15 +65068,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -64852,6 +65182,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -65399,6 +65733,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -66549,7 +66887,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "9d78ea9ecd12dbd7fda050b85403d3f5e56e654fe7fe7666dede9adc2190c574"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9d78ea9e…c574"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=not_as_agreed",
@@ -66580,15 +66933,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -66698,6 +67047,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -67311,6 +67664,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -68543,15 +68900,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -68661,6 +69014,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -69250,6 +69607,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -70392,15 +70753,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -70510,6 +70867,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -71099,6 +71460,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -72222,7 +72587,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "12bf40b4b16b0fd07540ec76244761cf161f7ff56d81dd1274104452fdbe3cc7"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "12bf40b4…3cc7"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=not_as_agreed",
@@ -72253,15 +72633,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -72371,6 +72747,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -72984,6 +73364,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -74216,15 +74600,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -74334,6 +74714,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -74923,6 +75307,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -76065,15 +76453,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -76183,6 +76567,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -76772,6 +77160,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -77895,7 +78287,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "e2bb14def895e88965175cad1054e3a0cfe91d2ce54cb324f2935d2796a7ce67"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2bb14de…ce67"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=done",
@@ -77938,23 +78345,23 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Met"
+    "text": "Outcome"
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "Settled"
+    "text": "Met"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Payment as agreed"
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -78064,6 +78471,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -78643,6 +79054,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -79887,15 +80302,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -80005,6 +80416,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -80552,6 +80967,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -81733,15 +82152,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -81851,6 +82266,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -82398,6 +82817,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -83610,15 +84033,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -85255,15 +85674,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -86900,15 +87315,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -88537,15 +88948,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -90166,15 +90573,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -91795,15 +92198,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems window ended"
+    "text": "Either side could dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -93439,15 +93838,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -95204,15 +95599,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -96969,15 +97360,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -98754,15 +99141,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
     "text": "@2026-12-08T12:17:04Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -100977,15 +101360,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
     "text": "@2026-12-08T12:17:04Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -103200,15 +103579,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Challenge until"
+    "text": "Either side can challenge until"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
     "text": "@2026-12-08T12:17:04Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -105334,7 +105709,22 @@
    },
    {
     "at": ".cv-rcpt-party data-surface=party",
-    "text": "Seller: not named in this copy"
+    "text": "Seller: not named in this copy, only by their key, "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "763ea563…9a7b"
+   },
+   {
+    "at": ".cv-rcpt-sub data-party-more=",
+    "text": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are."
    },
    {
     "at": ".cv-rcpt-seal data-seal=waiting",
@@ -105361,15 +105751,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -105479,6 +105865,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -105926,6 +106316,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -106958,15 +107352,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -107076,6 +107466,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -107511,6 +107905,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -108469,15 +108867,11 @@
    },
    {
     "at": ".cv-rcpt-card__label",
-    "text": "Problems until"
+    "text": "Either side can dispute until"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
     "text": "@2026-11-04T23:59:59Z"
-   },
-   {
-    "at": ".cv-rcpt-card__note",
-    "text": "either side"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -108587,6 +108981,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+   },
+   {
+    "at": ".cv-rcpt-sub data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -109022,6 +109420,10 @@
    {
     "at": ".cv-muted",
     "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-muted data-gloss=history-card",
+    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
    },
    {
     "at": ".cv-rcpt-proof__note",

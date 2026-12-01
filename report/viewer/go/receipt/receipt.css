@@ -73,6 +73,11 @@
  */
 [data-receipt-module] .cv-rcpt-asof, [data-receipt-module] .cv-rcpt-party { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-party { color: inherit; font-weight: 600; }
+/* A party line that opens to how to learn who holds the key (#741): its summary is the line, with the page's one chevron. */
+[data-receipt-module] details.cv-rcpt-party > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; list-style: none; cursor: pointer; }
+[data-receipt-module] details.cv-rcpt-party > summary::-webkit-details-marker { display: none; }
+[data-receipt-module] details.cv-rcpt-party > summary::after { content: "\203A"; content: "\203A" / ""; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; font-weight: 400; transition: transform 0.15s; }
+[data-receipt-module] details.cv-rcpt-party > .cv-rcpt-sub { margin: 0.25rem 0 0; font-weight: 400; }
 [data-receipt-module] .cv-rcpt-hero { display: block; }
 [data-receipt-module] .cv-rcpt-seal { width: 48px; height: 48px; }
 [data-receipt-module] .cv-rcpt-headline--done { color: var(--cv-color-positive-fg); }

@@ -17,10 +17,12 @@ const LADDERS = [
   join(here, "goldens", "record-page", "signed-whole-log.own.html"),
   join(here, "goldens", "receipt", "both-sides-checked.html"),
 ];
-// The face counts at main 3b865ba3 (#713 step 7 fixes merged); the v3 targets are 287 and 342.
+// The face counts at main 3b865ba3 (#713 step 7 fixes merged); the v3 targets are 287 and 342. ard-clean takes one
+// word more for #744's window tile, which says who can act until when ("Either side can dispute until", against
+// "Problems until" + "either side"), and ard-ruled to Steven's u679 "~420": Sherlock2, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=e00f203ef9f3d451fb1032bfdce229f3dcedb00ef2aab723f04c7a1fab0ab6a7&thread=7d06f9ddb635dd828735107956bed41e170fd1fbc6fe01de1e687d481a8cabed
 const FACE = {
-  "receipt-deal-v1-ard-clean.html": 345,
-  "receipt-deal-v1-ard-ruled.html": 419,
+  "receipt-deal-v1-ard-clean.html": 346,
+  "receipt-deal-v1-ard-ruled.html": 420,
 };
 
 function chromePath(): string | undefined {

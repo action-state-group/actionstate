@@ -152,6 +152,14 @@ describe("the header and the top line", () => {
     it("every ruled term's ruling met: 'Ruled met'", async () => {
       expect(await card(ruledWith({ final: true, value: "met", against: null }))).toBe("Ruled Met");
     });
+    // The grey line names the terms the shown word was ruled of, then the remedy (#744).
+    const note = async (edit) => q((await draw(bundleOf(SELLER, edit))).host.L0, '[data-tile="state"] .cv-rcpt-card__note').textContent;
+    it("one ruled term: the grey line is its remedy alone, since the top line names the term; more than one: each term with its own remedy", async () => {
+      expect(await note(ruledWith({ final: true, value: "not_met", against: "seller" }))).toBe("Remedy: none ordered");
+      // A ruling of met has no headline that names its term, so the grey line keeps the name.
+      expect(await note(ruledWith({ final: true, value: "met", against: null }))).toBe("Delivery; Remedy: none ordered");
+      expect(await note(ruledWith({ final: true, value: "met", against: null }, { remedy: null }))).toBe("Delivery");
+    });
     it("a ruling that is neither met nor not met: plain 'Ruled', never 'Agreement: started'", async () => {
       expect(await card(ruledWith({ final: true, value: "", against: null }))).toBe("Ruled -");
     });
@@ -172,6 +180,20 @@ describe("the header and the top line", () => {
     const NOT_MET = { final: true, value: "not_met", against: "seller" };
     it("two ruled terms, met then not met: 'Ruled not met'", async () => {
       expect(await card(twoRuled(MET, NOT_MET))).toBe("Ruled Not met");
+      // Mixed rulings: the grey line names only the term ruled not met, beside the word it shows (#744).
+      expect(await note(twoRuled(MET, NOT_MET))).toBe("Delivery; Remedy: none ordered");
+      // Each named term carries its own remedy, never another term's: payment met (none ordered), delivery not met (due).
+      const ownRemedy = (c) => ({
+        ...asKeep(c), settled: false,
+        rows: [{ ...c.rows[0], status: "ruled", remedy: "none", ruling: MET }, { ...c.rows[1], status: "ruled", remedy: "due", ruling: NOT_MET }],
+      });
+      expect(await note(ownRemedy)).toBe("Delivery; Remedy: due");
+      // Two terms with the shown word, each with its own remedy.
+      const both = (c) => ({
+        ...asKeep(c), settled: false,
+        rows: [{ ...c.rows[0], status: "ruled", remedy: "made", ruling: NOT_MET }, { ...c.rows[1], status: "ruled", remedy: null, ruling: NOT_MET }],
+      });
+      expect(await note(both)).toBe("Payment as agreed; Remedy: recorded as made · Delivery");
     });
     it("two ruled terms, both met: 'Ruled met'", async () => {
       expect(await card(twoRuled(MET, MET))).toBe("Ruled Met");
@@ -251,8 +273,9 @@ describe("the tiles and the badges", () => {
     const own = await draw(bundleOf(SELLER, asKeep));
     expect(tile(own.host, "item")).toBeNull();
     expect(tile(own.host, "challenge")).not.toBeNull();
-    expect(q(tile(own.host, "challenge"), ".cv-rcpt-card__label").textContent).toBe("Problems window ended");
-    expect(q(tile(own.host, "challenge"), ".cv-rcpt-card__note").textContent).toBe("either side");
+    // Who could do what until when, in the label itself; no grey line repeats "either side" (#744).
+    expect(q(tile(own.host, "challenge"), ".cv-rcpt-card__label").textContent).toBe("Either side could dispute until");
+    expect(q(tile(own.host, "challenge"), ".cv-rcpt-card__note")).toBeNull();
     const shared = await draw(bundleOf(SELLER));
     expect(tile(shared.host, "state")).toBeNull();
   });
@@ -949,7 +972,11 @@ describe("the paid buyer's own receipt (#512)", () => {
     expect(paid.querySelector(".cv-rcpt-card__value").textContent).toBe("45.00 USD");
     expect(paid.querySelector(".cv-rcpt-card__note").textContent).toBe("Recorded as settled");
     // The seller is named only from a sealed record (u659 rec 1, evidencebook#1031): none seals it yet.
-    expect(q(host.L0, '[data-surface="party"]').textContent).toBe("Seller: not named in this copy");
+    // No sealed record names the seller (u659 rec 1, evidencebook#1031): the line says so and identifies them by the agreement's key (#741).
+    expect(q(host.L0, '[data-surface="party"] summary').textContent).toBe("Seller: not named in this copy, only by their key, e2bb14de…ce67");
+    // How to learn who holds the key sits inside the line, closed on the face (Sherlock2, #741).
+    expect(q(host.L0, '[data-surface="party"]').tagName).toBe("DETAILS");
+    expect(q(host.L0, '[data-surface="party"] [data-party-more]').textContent).toMatch(/^To learn who holds this key, ask where you made the deal/);
     expect(q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The seller's half matches yours");
   });
 });
@@ -1128,12 +1155,18 @@ describe("#461: the item from the holder's sealed offer, in the module", () => {
     }
   });
 
-  it("names nothing about the seller: no key id, no name", async () => {
+  it("names no seller: the key is drawn only as a key, in the party line, never as a name or in the tiles (#384, #741)", async () => {
     const real = await item(structuredClone(KEEP), OFFER);
-    const hero = q(real.host.L0, '[data-surface="party"]').textContent + q(real.host.L0, '[data-surface="tiles"]').textContent;
+    const line = q(real.host.L0, '[data-surface="party"]');
+    const tiles = q(real.host.L0, '[data-surface="tiles"]').textContent;
     const counterparty = KEEP.extensions["x-deal-v1"].book.agreement.payload.body.counterparty_key;
-    expect(hero).not.toContain(counterparty.slice(0, 8));
-    expect(hero.replace(ITEM, "")).not.toMatch(/seller:|from [A-Z]/);
+    expect(tiles).not.toContain(counterparty.slice(0, 8));
+    expect(tiles.replace(ITEM, "")).not.toMatch(/seller:|from [A-Z]/);
+    expect(line.textContent).toMatch(/^Seller: not named in this copy, only by their key, /);
+    // The key is its own value node, the full key on hover, pointing at the agreement it came from.
+    const key = q(line, ".cv-mono");
+    expect(key.getAttribute("title")).toBe(counterparty);
+    expect(key.textContent).toBe(`${counterparty.slice(0, 8)}…${counterparty.slice(-4)}`);
   });
 });
 
@@ -1145,7 +1178,10 @@ describe("#461: the item from the holder's sealed offer, in the module", () => {
 describe("#461: the seller's name from the keep copy's opening", () => {
   const KEEP = JSON.parse(readFileSync(join(DATA, "offer", "keep-copy.bundle.json"), "utf8"));
   const NONCE_N = "1".repeat(64), NONCE_D = "2".repeat(64);
-  const party = (host) => q(host.L0, '[data-surface="party"]').textContent;
+  // The party line's face: its summary when the line opens to more (#741), else the line.
+  const party = (host) => { const el = q(host.L0, '[data-surface="party"]'); return (el.querySelector("summary") || el).textContent; };
+  // With no name the line identifies the seller by the agreement's counterparty key, labelled as a key (#741).
+  const UNNAMED = `Seller: not named in this copy, only by their key, ${KEEP.extensions["x-deal-v1"].book.agreement.payload.body.counterparty_key.slice(0, 8)}…${KEEP.extensions["x-deal-v1"].book.agreement.payload.body.counterparty_key.slice(-4)}`;
   // A keep copy whose agreement cites the intent built by *editIntent*, carrying *opening* (built from the intent).
   async function copy({ domain = false, name = "Alder Goods", editIntent = () => {}, editOpening = () => {}, cite = true } = {}) {
     const { lib } = await draw(structuredClone(KEEP));
@@ -1194,7 +1230,7 @@ describe("#461: the seller's name from the keep copy's opening", () => {
   it("a copy with no opening says the seller is not named, and fills nothing in", async () => {
     const { host, model } = await draw(structuredClone(KEEP));
     expect(model.seller).toBeNull();
-    expect(party(host)).toBe("Seller: not named in this copy");
+    expect(party(host)).toBe(UNNAMED);
   });
 
   it("draws no name when the opening fails any check: wrong text, bad nonce, an intent the agreement does not cite, an empty name, no commitment", async () => {
@@ -1207,7 +1243,7 @@ describe("#461: the seller's name from the keep copy's opening", () => {
     ]) {
       const { host, model } = await draw(bad);
       expect(model.seller).toBeNull();
-      expect(party(host)).toBe("Seller: not named in this copy");
+      expect(party(host)).toBe(UNNAMED);
     }
     // An intent edited after the agreement cited it no longer has the cited digest.
     const edited = await copy();
@@ -1221,7 +1257,7 @@ describe("#461: the seller's name from the keep copy's opening", () => {
       b.extensions["x-deal-v1"].book.opening = value;
       const { host, model } = await draw(b);
       expect(model.seller).toBeNull();
-      expect(party(host)).toBe("Seller: not named in this copy");
+      expect(party(host)).toBe(UNNAMED);
     }
   });
 
@@ -1344,9 +1380,9 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
 
   it("each mode's tiles: keep has the state tile, a shared copy and an adjudicator's do not; the amount's label follows the side", async () => {
     const labels = (host) => [...host.L0.querySelectorAll('[data-surface="tiles"] .cv-rcpt-card__label')].map((e) => e.textContent);
-    expect(labels((await draw(bundleOf(SELLER, asKeep))).host)).toEqual(["Received", "Met", "Problems window ended"]);
-    expect(labels((await draw(BUYER_PAID(), { assurance: BUYER_OFFER() })).host)).toEqual(["Item", "Payment", "Met", "Problems window ended"]);
-    expect(labels((await draw(bundleOf(SELLER))).host)).toEqual(["Amount", "Problems window ended"]);
+    expect(labels((await draw(bundleOf(SELLER, asKeep))).host)).toEqual(["Received", "Outcome", "Either side could dispute until"]);
+    expect(labels((await draw(BUYER_PAID(), { assurance: BUYER_OFFER() })).host)).toEqual(["Item", "Payment", "Outcome", "Either side could dispute until"]);
+    expect(labels((await draw(bundleOf(SELLER))).host)).toEqual(["Amount", "Either side could dispute until"]);
   });
 
   it("the main action is 'Save proof' in the main column, with the mode's line under it", async () => {
@@ -1389,9 +1425,23 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(adj.host.L0.textContent).not.toMatch(/\bholder\b/i);
   });
 
+  it("#743: where the witness note names a History card, the row's opened part and the Witnessed tip say what one and its checkpoint are, and how to get one; the face keeps the one-sentence note", async () => {
+    const { host } = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
+    const row = q(host.L0, '[data-trust-row="witnesses"]');
+    const gloss = q(row, '[data-gloss="history-card"]');
+    expect(gloss.textContent).toMatch(/^A History card is a signed summary .*, and a witness can time-stamp it\. If you have one, open it in this viewer to check it\.$/);
+    // Inside the row's closed part, never in its summary line.
+    expect(q(row, "summary").contains(gloss)).toBe(false);
+    expect(q(row, ".cv-rcpt-proof__more").contains(gloss)).toBe(true);
+    expect(q(host.L0, '[data-tip-for="witnesses"] [data-gloss="history-card"]').textContent).toBe(gloss.textContent);
+    // A stamped witness row names no History card, so it carries no gloss.
+    const stamped = await draw(BUYER_PAID(), { assurance: { ...BUYER_OFFER(), book_witnessed: { status: "verified", witness: "W", at: "2026-11-25T14:31:31Z" } } });
+    expect(q(stamped.host.L0, '[data-gloss="history-card"]')).toBeNull();
+  });
+
   it("the party line: a keep copy says the other side is not named until a sealed record names them; a shared copy leaves names out", async () => {
     expect(q((await draw(bundleOf(SELLER, asKeep))).host.L0, '[data-surface="party"]').textContent).toBe("Buyer: not named in this copy");
-    expect(q((await draw(BUYER_PAID(), { assurance: BUYER_OFFER() })).host.L0, '[data-surface="party"]').textContent).toBe("Seller: not named in this copy");
+    expect(q((await draw(BUYER_PAID(), { assurance: BUYER_OFFER() })).host.L0, '[data-surface="party"] summary').textContent).toBe("Seller: not named in this copy, only by their key, e2bb14de…ce67");
     expect(q((await draw(bundleOf(SELLER))).host.L0, '[data-surface="party"]').textContent).toBe("Names are left out of this copy.");
   });
 
@@ -1474,7 +1524,10 @@ describe("#556 step 2: review round 1 (Codex)", () => {
   const witnessedOk = { book_witnessed: { status: "verified", witness: "W", at: "2026-11-25T14:31:31Z" } };
   it("the state tile says Met only when every listed term's value is met: a settled deal holding a term not met says nothing", async () => {
     const ok = await draw(bundleOf(SELLER, asKeep));
-    expect(q(ok.host.L0, '[data-tile="state"] .cv-rcpt-card__label').textContent).toBe("Met");
+    // The outcome word and what was met, by name; never "Settled" again under the settled line (#744).
+    expect(q(ok.host.L0, '[data-tile="state"] .cv-rcpt-card__label').textContent).toBe("Outcome");
+    expect(q(ok.host.L0, '[data-tile="state"] .cv-rcpt-card__value').textContent).toBe("Met");
+    expect(q(ok.host.L0, '[data-tile="state"] .cv-rcpt-card__note').textContent).toBe("Payment as agreed, Delivery");
     const uncontestedNotMet = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), settled: true, rows: c.rows.map((r, i) => (i === 0 ? { ...r, status: "uncontested", value: "not_met" } : { ...r, status: "agreed", value: "met" })) })));
     expect(q(uncontestedNotMet.host.L0, '[data-tile="state"]')).toBeNull();
     const remedied = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), rows: [{ ...c.rows[0], value: "not_met", remedy: "made", remedy_made: true }, c.rows[1]] })));
@@ -1601,11 +1654,11 @@ describe("#564: the challenge window tile reads against the status time", () => 
     const host = renderInto(lib, module, model, "L0");
     return q(host.L0, '[data-tile="challenge"] .cv-rcpt-card__label').textContent;
   };
-  it("says 'Problems until' while the window is open at the status time and 'Problems window ended' once it closed (nothing ruled; a ruled copy says Challenge)", async () => {
+  it("says 'can dispute until' while the window is open at the status time and 'could' once it closed (nothing ruled; a ruled copy says challenge the ruling)", async () => {
     // The fixture's window closed (2026-11-25T14:36:25Z) before its status time (17:49:56Z).
-    expect(await tileOf(() => {})).toBe("Problems window ended");
-    expect(await tileOf((m) => { m.as_of = "2026-11-25T14:00:00Z"; })).toBe("Problems until");
-    expect(await tileOf((m) => { m.as_of = "2026-11-25T14:36:25Z"; })).toBe("Problems window ended");
+    expect(await tileOf(() => {})).toBe("Either side could dispute until");
+    expect(await tileOf((m) => { m.as_of = "2026-11-25T14:00:00Z"; })).toBe("Either side can dispute until");
+    expect(await tileOf((m) => { m.as_of = "2026-11-25T14:36:25Z"; })).toBe("Either side could dispute until");
   });
 });
 
