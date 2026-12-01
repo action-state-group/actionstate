@@ -353,6 +353,9 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
         def log(self, line):
             logged.append(line)
 
+        def wait_checkpoint(self, seconds=0, say=None):
+            return {}
+
         def card_bundle(self, shared):
             return "card.json"
     s = Seller(tmp_path).agent

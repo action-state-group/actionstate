@@ -212,7 +212,8 @@ class _Agent(flow.SellerAgent):
     def __init__(self, tmp_path):  # no binary: its log and its party only
         self.log, self._lock, self.label, self.name, self.home = [], threading.Lock(), "Kestrel Print", "kestrel", tmp_path
         self.party = type("P", (), {"log": lambda self, line: None, "notes": lambda self, kind: [],
-                                    "card_bundle": lambda self, shared: "card.json", "dir": tmp_path / "kestrel"})()
+                                    "card_bundle": lambda self, shared: "card.json", "dir": tmp_path / "kestrel",
+                                    "wait_checkpoint": lambda self, seconds=0, say=None: {}})()
 
 
 @pytest.mark.parametrize("opened", [True, False])
@@ -274,8 +275,8 @@ def test_a_sellers_ruling_lines_and_help_line_say_none_of_the_words():
         assert not clean(line), clean(line)
 
 
-LAG = ("A ruling above was entered after that checkpoint, so this card does not count it yet. A card from a later "
-       "checkpoint will.")
+LAG = ("A ruling above was entered after that checkpoint, and Action State's witness has not taken a later one, so "
+       "this card does not count it yet.")
 
 
 @pytest.mark.parametrize("entered,stamped,lags", [

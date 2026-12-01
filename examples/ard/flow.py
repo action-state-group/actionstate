@@ -819,6 +819,13 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
             "after asking, on the answers in by then."]
 
 
+def entries_settled(rows: list[dict]) -> bool:
+    """Both parties' books are back, the ruling has its stamp and each party's entry is stamped: nothing more is
+    coming, so a tool that reads them need not wait (evidencebook-skills#630)."""
+    return (bool(rows) and {r.get("party") for r in rows} >= {"buyer", "seller"}
+            and any(r.get("ruling_witnessed_at") for r in rows) and all(r.get("state") == "entered" for r in rows))
+
+
 def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[str]:
     """Whether each party entered the adjudicator's ruling, from ``deal ruling entries`` (``rows``), saying which record
     a missing stamp is on (evidencebook-skills#328): first the ruling's own stamp (its witnessed time, which capsulectl
@@ -826,8 +833,8 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
     every state capsulectl tells apart (evidencebook ``xdealv1`` entry states, ``deal_v1_entries.go``)."""
     short = deal_id[5:13]
     if not rows:
-        return [f"deal {short}: no party has sent its book back yet; the ruling's time-stamp and each entry show once "
-                "one has"]
+        return [f"deal {short}: no party has sent its book back yet; the ruling's time-stamp and each entry are not "
+                "known yet"]
     at = next((r["ruling_witnessed_at"] for r in rows if r.get("ruling_witnessed_at")), "")
     out = [f"deal {short}: the ruling was time-stamped by {pt.WITNESS_NAME} at {screens.local_time(at, date=True)}"
            if at else f"deal {short}: the ruling is not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"]
@@ -840,7 +847,7 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
             out.append(f"  {who}: entered it; the entry is time-stamped by {pt.WITNESS_NAME}")
         elif state == "entered_unwitnessed":
             out.append(f"  {who}: entered it; the entry is not time-stamped yet (its book's stamp has not reached "
-                       f"{pt.WITNESS_NAME}; it sends the stamp once it has)")
+                       f"{pt.WITNESS_NAME})")
         elif state == "not_entered":
             out.append(f"  {who}: had not entered it as of its book's checkpoint at "
                        f"{screens.local_time(r.get('checkpoint_at', ''), date=True)}")

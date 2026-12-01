@@ -174,7 +174,7 @@ def test_every_entry_state_stays_apart(row, want):
 
 def test_no_book_back_yet_says_so():
     assert flow.entry_lines(DEAL, [], NAMES) == [
-        "deal 01234567: no party has sent its book back yet; the ruling's time-stamp and each entry show once one has"]
+        "deal 01234567: no party has sent its book back yet; the ruling's time-stamp and each entry are not known yet"]
 
 
 class Book:
