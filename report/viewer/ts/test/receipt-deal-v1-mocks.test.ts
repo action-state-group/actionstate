@@ -388,14 +388,22 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
   });
 
-  it("steps carry an icon, the legend names each book, and the ruling's step is tinted", async () => {
+  it("steps carry an icon as their mark, no step number and no legend, the books' chips sit under Technical details, and the ruling's step is tinted", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const icons = [...root.querySelectorAll(".cv-rcpt-step__icon")].map(
       (e) => e.textContent,
     );
     expect(icons).toHaveLength(7);
     expect(new Set(icons).size).toBeGreaterThan(3);
-    expect(root.querySelectorAll("[data-legend]")).toHaveLength(3);
+    // #713 step 4: no number, no legend in the steps panel; the chips moved into Technical details.
+    expect(root.querySelectorAll(".cv-rcpt-step__n")).toHaveLength(0);
+    expect(root.querySelectorAll("[data-legend]")).toHaveLength(0);
+    expect(
+      root.querySelectorAll('[data-surface="steps"] [data-book-chip]'),
+    ).toHaveLength(0);
+    expect(
+      root.querySelectorAll('[data-level="L2"] [data-book-chip]').length,
+    ).toBeGreaterThan(0);
     expect(root.querySelectorAll(".cv-rcpt-step--ruling")).toHaveLength(1);
   });
 

@@ -5803,10 +5803,7 @@
     var count = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
     var head = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
     head.push(this.note(w(steps.length === 1 ? "deal.steps.lede.one" : "deal.steps.lede", { count: count })));
-    var chips = this.bookChips(model);
-    if (chips !== null) head.push(chips);
-    var legend = this.legend(model);
-    if (legend !== null) head.push(legend);
+    // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
     var list = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function (step, i) {
       var who = self.whoOf(model, step);
@@ -5815,7 +5812,6 @@
       return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
         d.el("details", {}, [
           d.el("summary", {}, [
-            d.el("span", { class: "cv-rcpt-step__n", "aria-hidden": "true" }, [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)])]),
             d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [w("deal.step.icon." + self.iconKind(step))]),
             d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])])),
             d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own ? self.v1Time(vof(step.time), step.time.src) : ""]),
@@ -6551,8 +6547,11 @@
       dr.paymentNote(model),
       dr.closing(model, checks, verdict),
     ]))];
+    var bookChips = dr.bookChips(model);
     var technical = [dr.elseHere(model),
       dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model).slice(1), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
+      // Whose books the steps are in, moved here from the steps panel (#713 step 4).
+      bookChips,
       // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
       // detail: the core moves its card into this slot, right after "For checkers" (#549).
       dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,

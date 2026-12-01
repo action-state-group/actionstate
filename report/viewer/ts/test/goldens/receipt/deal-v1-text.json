@@ -206,47 +206,6 @@
     "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "5 records · your key …b112"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -371,17 +330,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -431,17 +379,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -515,17 +452,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -616,17 +542,6 @@
     "text": " · your book, entry 4 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -699,17 +614,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "6"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -1737,6 +1641,14 @@
     "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "5 records · your key …b112"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 5 top-level records"
    },
@@ -2588,39 +2500,6 @@
     "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -2725,17 +2604,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -2781,17 +2649,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2861,17 +2718,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2958,17 +2804,6 @@
     "text": " · the holder's book, entry 4 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -3037,17 +2872,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "6"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4808,39 +4632,6 @@
     "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -4945,17 +4736,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -5001,17 +4781,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -5081,17 +4850,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -5178,17 +4936,6 @@
     "text": " · the holder's book, entry 4 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -5257,17 +5004,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "6"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -7020,25 +6756,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …ea7d"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -7774,6 +7491,14 @@
     "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 record · your key …ea7d"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 1 top-level record"
    },
@@ -8416,17 +8141,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -9732,17 +9446,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11066,39 +10769,6 @@
     "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -11144,17 +10814,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11208,17 +10867,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -11256,17 +10904,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11336,17 +10973,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 4 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12993,39 +12619,6 @@
     "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -13071,17 +12664,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -13135,17 +12717,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -13183,17 +12754,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -13263,17 +12823,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 4 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14920,39 +14469,6 @@
     "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -14998,17 +14514,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -15062,17 +14567,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -15110,17 +14604,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -15190,17 +14673,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 4 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "5"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -16839,25 +16311,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …45ed"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -17743,6 +17196,14 @@
     "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 record · your key …45ed"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 1 top-level record"
    },
@@ -18397,17 +17858,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -19871,17 +19321,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -21367,25 +20806,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …45ed"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -22279,6 +21699,14 @@
     "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 record · your key …45ed"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 1 top-level record"
    },
@@ -22933,17 +22361,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -24407,17 +23824,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -25891,25 +25297,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -26795,6 +26182,14 @@
     "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 record · your key …62a4"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 1 top-level record"
    },
@@ -27449,17 +26844,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -28925,17 +28309,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -30399,25 +29772,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 records · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -30532,17 +29886,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -31396,6 +30739,14 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "2 records · your key …62a4"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 2 top-level records"
    },
@@ -32099,17 +31450,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -32212,17 +31552,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -33701,17 +33030,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -33814,17 +33132,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35331,55 +34638,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …da0e"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 2 records is in your copy · key …554c"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -35500,17 +34758,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -35556,17 +34803,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35625,17 +34861,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -36533,6 +35758,22 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …da0e"
+   },
+   {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
+    "text": "The seller's book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 of its 2 records is in your copy · key …554c"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -37306,39 +36547,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -37443,17 +36651,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -37495,17 +36692,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -37560,17 +36746,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -39190,39 +38365,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -39327,17 +38469,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -39379,17 +38510,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -39444,17 +38564,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -41069,17 +40178,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -41125,17 +40223,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the buyer's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -42477,17 +41564,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -42533,17 +41609,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the buyer's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -43885,17 +42950,6 @@
     "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -43941,17 +42995,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the buyer's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -45293,39 +44336,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The buyer"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -45373,17 +44383,6 @@
     "text": " · the buyer's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -45429,17 +44428,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the seller's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -46828,39 +45816,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The buyer"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -46908,17 +45863,6 @@
     "text": " · the buyer's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -46964,17 +45908,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the seller's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -48363,39 +47296,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The buyer"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -48443,17 +47343,6 @@
     "text": " · the buyer's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -48499,17 +47388,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the seller's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49919,55 +48797,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …da0e"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 2 records is in your copy · key …554c"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -50088,17 +48917,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -50144,17 +48962,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -50213,17 +49020,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51113,6 +49909,22 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …da0e"
+   },
+   {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
+    "text": "The seller's book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 of its 2 records is in your copy · key …554c"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -51886,39 +50698,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -52023,17 +50802,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -52075,17 +50843,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -52140,17 +50897,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -53762,39 +52508,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -53899,17 +52612,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -53951,17 +52653,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -54016,17 +52707,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55654,55 +54334,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …c4ec"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 2 records is in your copy · key …f898"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -55823,17 +54454,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -55879,17 +54499,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55948,17 +54557,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56848,6 +55446,22 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …c4ec"
+   },
+   {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
+    "text": "The seller's book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 of its 2 records is in your copy · key …f898"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -57621,39 +56235,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -57758,17 +56339,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -57810,17 +56380,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -57875,17 +56434,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -59497,39 +58045,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -59634,17 +58149,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -59686,17 +58190,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -59751,17 +58244,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -61389,55 +59871,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …1718"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 2 records is in your copy · key …bd33"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -61558,17 +59991,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -61614,17 +60036,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -61683,17 +60094,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62583,6 +60983,22 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …1718"
+   },
+   {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
+    "text": "The seller's book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 of its 2 records is in your copy · key …bd33"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -63356,39 +61772,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -63493,17 +61876,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -63545,17 +61917,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -63610,17 +61971,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -65232,39 +63582,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -65369,17 +63686,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -65421,17 +63727,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -65486,17 +63781,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67108,47 +65392,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …60f6"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -67265,17 +65508,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -67347,17 +65579,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67432,17 +65653,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -68340,6 +66550,14 @@
     "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …60f6"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -69101,39 +67319,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -69238,17 +67423,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -69316,17 +67490,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69397,17 +67560,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -70980,39 +69132,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -71117,17 +69236,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -71195,17 +69303,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71276,17 +69373,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -72871,47 +70957,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …d512"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -73028,17 +71073,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -73110,17 +71144,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73195,17 +71218,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -74103,6 +72115,14 @@
     "text": "These terms rest on deal records, none of them a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …d512"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -74864,39 +72884,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -75001,17 +72988,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -75079,17 +73055,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -75160,17 +73125,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76743,39 +74697,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -76880,17 +74801,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -76958,17 +74868,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -77039,17 +74938,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78654,55 +76542,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …f386"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 2 records is in your copy · key …ce67"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "You (buyer)"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The seller"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -78827,17 +76666,6 @@
     "text": " · your book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -78883,17 +76711,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78952,17 +76769,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · your book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -79852,6 +77658,22 @@
     "text": "These terms rest only on what the sides say, not on a payment record, so this section shows none."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "3 records · your key …f386"
+   },
+   {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
+    "text": "The seller's book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 of its 2 records is in your copy · key …ce67"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 3 top-level records"
    },
@@ -80625,39 +78447,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -80762,17 +78551,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -80814,17 +78592,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80879,17 +78646,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -82501,39 +80257,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -82638,17 +80361,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -82690,17 +80402,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -82755,17 +80456,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 3 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -84404,39 +82094,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -84492,17 +82149,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -84555,17 +82201,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86068,39 +83703,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -86156,17 +83758,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -86219,17 +83810,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -87732,39 +85312,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -87820,17 +85367,6 @@
     "text": " · the holder's book, entry 1 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -87883,17 +85419,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89388,39 +86913,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -89466,17 +86958,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89531,17 +87012,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91036,39 +88506,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -91114,17 +88551,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91179,17 +88605,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -92684,39 +90099,6 @@
     "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--other data-legend=other",
-    "text": "The other side"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -92762,17 +90144,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -92827,17 +90198,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 2 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94347,39 +91707,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -94429,17 +91756,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94511,17 +91827,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -94590,17 +91895,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96142,39 +93436,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -96224,17 +93485,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96306,17 +93556,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -96385,17 +93624,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97937,39 +95165,6 @@
     "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--holder data-legend=holder",
-    "text": "The holder"
-   },
-   {
-    "at": ".cv-rcpt-legend__dot",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-legend__item cv-rcpt-legend__item--adjudicator data-legend=adjudicator",
-    "text": "The adjudicator"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -98019,17 +95214,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the holder's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "2"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -98101,17 +95285,6 @@
     "text": " · the holder's book, entry 2 · full words in this copy"
    },
    {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "3"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -98180,17 +95353,6 @@
    {
     "at": ".cv-rcpt-record data-step-record-line=",
     "text": " · the adjudicator's book, entry 1 · full words in this copy"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "4"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99698,25 +96860,6 @@
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
    },
    {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
-   },
-   {
     "at": ".cv-rcpt-step__icon",
     "text": "",
     "attrs": {
@@ -100606,6 +97749,14 @@
     "text": "No term's status rests on any record yet, so this section has no payment record to show."
    },
    {
+    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "1 record · your key …62a4"
+   },
+   {
     "at": ".cv-checked cv-checked--card data-checked=",
     "text": "How this page was checked · 10 of 10 checks passed · 1 top-level record"
    },
@@ -101272,17 +98423,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -102762,17 +99902,6 @@
    {
     "at": ".cv-muted",
     "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-step__n",
-    "text": "1"
    },
    {
     "at": ".cv-rcpt-step__icon",

@@ -229,3 +229,22 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { content: ""; position: absolute; top: calc(2rem - 1px); left: calc(-50% - 0.5rem); width: calc(100% + 0.5rem); border-top: 2px dashed var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle.cv-rcpt-circle--joined::before { border-top-style: solid; border-top-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }
+
+/* A timeline rail through the who-marks (#713 step 4): the step's icon is its mark (filled for you, outlined for the other
+   side, violet for the adjudicator, dashed for a signer the copy cannot place), with no step number; one rail segment per step
+   runs from its mark's centre to the next one's, so it stays true when a title wraps or a drawer is open. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step { border: 0; padding-left: 0; position: relative; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: start; padding: 0.5rem 0; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__icon { grid-column: 1; grid-row: 1; box-sizing: border-box; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--cv-color-text); background: var(--cv-color-surface); font-size: 1rem; position: relative; z-index: 1; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder .cv-rcpt-step__icon { background: var(--cv-color-text); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--adjudicator .cv-rcpt-step__icon { border-color: var(--cv-color-judged-fg); background: var(--cv-color-judged-bg); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
+@media (max-width: 720px) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__time { grid-column: 2; grid-row: 2; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step > details > summary::after { grid-column: 3; grid-row: 1; }
+  /* the drawer keeps the rail's gutter at a phone width too: the rail runs through an open step */
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
+}
