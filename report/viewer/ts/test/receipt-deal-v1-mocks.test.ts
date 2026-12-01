@@ -359,11 +359,12 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     }
   });
 
-  it("one chip for what held and what was reported, one line under the chips", async () => {
+  it("one fold for what held, no tally pills, the long line hidden (#713 step 5)", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
-    expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(3);
-    expect(text(root.querySelector(".cv-rcpt-pill--passed"))).toMatch(
-      /^✓ \d+ passed ◐ \d+ reported, not checked here$/u,
+    expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
+    expect(root.querySelectorAll("[data-trust-fold]")).toHaveLength(1);
+    expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
+      /^✓ \d+ passed$/u,
     );
     const lede = root.querySelector(".cv-rcpt-lede");
     expect(lede?.hasAttribute("hidden")).toBe(true);

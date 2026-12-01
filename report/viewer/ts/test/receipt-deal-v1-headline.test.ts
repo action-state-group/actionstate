@@ -420,15 +420,11 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(root.querySelector("[data-verify-summary]")?.textContent ?? "").toBe(
       "",
     );
-    const pills = [...root.querySelectorAll(".cv-rcpt-pill")].map((p) =>
-      text(p),
+    // No tally pills (#713 step 5): the passed rows fold into one row that counts them; the rest stay rows.
+    expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
+    expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
+      /^✓ \d+ passed$/u,
     );
-    // What held and what was only reported share one chip (v14 has three chips; #691).
-    expect(pills[0]).toMatch(
-      /^✓ \d+ passed( ◐ \d+ reported, not checked here)?$/u,
-    );
-    expect(pills).toContain("✗ 0 failed");
-    expect(root.querySelector(".cv-rcpt-pill--zero")).not.toBeNull();
     // The line says which is which and does not say the page re-checked nothing.
     const lede = text(root.querySelector("[data-proof]"));
     expect(lede).toMatch(/A ✓ is a test this page ran itself too/u);
@@ -439,9 +435,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const title = (key: string) =>
       text(
-        root.querySelector(
-          `[data-trust-row="${key}"] summary .cv-rcpt-proof__label`,
-        ),
+        root.querySelector(`[data-trust-row="${key}"] .cv-rcpt-proof__label`),
       );
     expect(title("counterparty_half")).toMatch(/^.+'s half matches yours$/u);
     expect(title("checkpoint")).toBe("Nothing was changed after sealing");

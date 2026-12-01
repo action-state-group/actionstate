@@ -6081,7 +6081,6 @@
   // because what a page may say depends on the page it is drawn on (a shared page never carries the holder's witness
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
   // the row), reported (said by a verifier but not independent of the parties), not_checked, failed (#542).
-  var CHECK_STATES = ["passed", "reported", "not_checked", "failed"];
   // A word only a screen reader reads: the pack's node itself carries the class, so no visible box is left to measure.
   function srWord(key) { var node = w(key); node.setAttribute("class", "cv-rcpt-sr"); return node; }
   P.checkList = function (model) {
@@ -6240,34 +6239,26 @@
     // is ordered so: the three status circles keep their own order whatever their states.
     var rank = function (c) { return c.state === "failed" ? 0 : c.state === "not_checked" ? 2 : 1; };
     shown = shown.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (e) { return e.c; });
-    var counts = CHECK_STATES.map(function (s) { return shown.filter(function (c) { return c.state === s; }).length; });
-    // What held and what was only reported by the verifier share one chip (v14 has three chips: passed, not checked, none failed).
-    var both = counts[0] > 0 && counts[1] > 0;
-    var pills = CHECK_STATES.map(function (s, i) {
-      if (both && s === "reported") return null;
-      if (both && s === "passed") {
-        var tally = function (n, st) { return w("deal.trust.pill." + st, { n: derivedNode(d, "tally", n, [{ pack: "id" }], { "data-where": "state=" + st }) }); };
-        return d.el("li", { class: "cv-rcpt-pill cv-rcpt-pill--passed", "data-pill": "passed" }, [tally(counts[0], "passed"), " ", d.el("span", { class: "cv-rcpt-pill__also", "data-pill": "reported" }, [tally(counts[1], "reported")])]);
-      }
-      // "0 failed" is said, as the mocks do: a reader sees that nothing failed, not only that nothing is listed.
-      return counts[i] || s === "failed" ? d.el("li", { class: "cv-rcpt-pill cv-rcpt-pill--" + (counts[i] ? s : "zero"), "data-pill": s }, [w("deal.trust.pill." + s, { n: derivedNode(d, "tally", counts[i], [{ pack: "id" }], { "data-where": "state=" + s }) })]) : null;
-    }).filter(function (p) { return p !== null; });
     var rows = shown.map(function (c) {
       // A row opens to its note, else to its state in words ("Tap any line for more"). A row whose note is its reason for "not checked
       // here" (c.stated) shows that reason in the summary itself, so the state stays where a reader and a screen reader meet it first
       // (Sherlock2, #631, #661); its toggle opens to the state in words.
       var inSummary = c.title ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.sub])] : c.stated && c.note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.note])] : c.line ? [d.el("span", { class: "cv-rcpt-proof__note", "data-row-detail": "" }, [c.line])] : [];
-      var parts = [d.el("details", { class: "cv-rcpt-proof__details" }, [
-        d.el("summary", { class: "cv-rcpt-proof__summary" }, [
-          d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
-          d.el("span", { class: "cv-rcpt-proof__text" }, [
-            // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
-            c.stated ? "" : srWord("deal.trust.state." + c.state),
-            d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
-          ].concat(inSummary)),
-        ]),
-        d.el("div", { class: "cv-rcpt-proof__more" }, (c.explain || []).concat(c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w("deal.trust.state." + c.state)])])),
-      ])];
+      // A passed row sits inside the fold, which already opened to it: it shows its title and its limit at once, not a second drawer
+      // to open (#713 step 5). Every other row opens to its note as before.
+      var flat = c.state === "passed";
+      var head = [
+        d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+        d.el("span", { class: "cv-rcpt-proof__text" }, [
+          // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
+          c.stated ? "" : srWord("deal.trust.state." + c.state),
+          d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
+        ].concat(inSummary)),
+      ];
+      var more = (c.explain || []).concat(c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w("deal.trust.state." + c.state)])]);
+      var parts = flat
+        ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
+        : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];
       // A row that is also a stamp (the witness, the countersignature, the checkpoint) keeps its detailed state beside the contract's four.
       var attrs = { class: "cv-rcpt-proof__row", "data-check-state": c.state, "data-trust-row": c.key, "data-state": dashed(c.state), "data-by": c.by };
       if (c.stamp) { attrs["data-stamp"] = c.stamp; attrs["data-stamp-state"] = c.detail; }
@@ -6276,6 +6267,20 @@
       if (c.pageRan) attrs["data-page-ran"] = "";
       return d.el("li", attrs, parts);
     });
+    // Rows that are not passed stay as rows; the passed ones fold into one row that opens to them (#713 step 5). The fold's
+    // label is the pill's own words ("✓ n passed"), so no sentence is new; every row keeps its hooks inside the fold.
+    var folded = rows.filter(function (r, i) { return shown[i].state === "passed"; });
+    var rowItems = rows.filter(function (r, i) { return shown[i].state !== "passed"; });
+    if (folded.length) {
+      var fold = d.el("li", { class: "cv-rcpt-proof__fold", "data-trust-fold": "" }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
+        d.el("summary", { class: "cv-rcpt-proof__summary" }, [
+          d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label", "data-pill": "passed" }, [w("deal.trust.pill.passed", { n: derivedNode(d, "tally", folded.length, [{ pack: "id" }], { "data-where": "state=passed" }) })])]),
+        ]),
+        d.el("ul", { class: "cv-rcpt-proof cv-rcpt-proof--folded" }, folded),
+      ])]);
+      // After the failed rows, before the rest.
+      rowItems.splice(shown.filter(function (c) { return c.state === "failed"; }).length, 0, fold);
+    }
     // The summary names the verifier whose answers the rows show, and says the page did not re-check them (V12).
     var checks = model.checks;
     var statuses = PROOF_ROWS.map(function (name) { return checks !== null && own(checks, name) ? checks[name].status : null; });
@@ -6293,15 +6298,15 @@
     if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
-      this.note(w("deal.trust.sub"), { "data-trust-sub": "" }),
-      d.el("ul", { class: "cv-rcpt-pills" }, pills),
-      // The plain case (the verifier passed what it ran) is said by the chips and the one line below; the longer sentence stays for the
+      // One legend line for the marks the rows carry (Sherlock2's ruling on #724); a failed copy lists only failed rows, which say it themselves.
+      failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
+      // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
       this.p(w(lede), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     if (!failedPage) parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }));
-    parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rows));
+    parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "trust", "data-section": "trust" }, parts);

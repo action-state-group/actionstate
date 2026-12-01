@@ -248,3 +248,9 @@
   /* the drawer keeps the rail's gutter at a phone width too: the rail runs through an open step */
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
 }
+
+/* Checks (#713 step 5): the passed rows fold into one row that opens to them; the rows that did not pass stay rows. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold { border-top: 1px solid var(--cv-color-border); padding-top: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof--folded { margin-top: 0.5rem; padding-left: 1.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold > details > summary { grid-template-columns: minmax(0, 1fr) auto; }

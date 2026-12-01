@@ -675,27 +675,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed "
-   },
-   {
-    "at": ".cv-rcpt-pill__also data-pill=reported",
-    "text": "◐ 1 reported, not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 3 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -704,6 +688,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -731,45 +719,6 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "Both sides signed the agreement, not its outcome."
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "",
-    "attrs": {
-     "aria-hidden": "true"
-    }
-   },
-   {
-    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
-    "text": "◐"
-   },
-   {
-    "at": ".cv-rcpt-sr",
-    "text": "◐ reported, not checked here"
-   },
-   {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Time-stamped by Action State's witness"
-   },
-   {
-    "at": "data-time=2026-11-27T14:51:23Z",
-    "text": "@2026-11-27T14:51:23Z"
-   },
-   {
-    "at": "data-cites-core=witness",
-    "text": ", on your own book"
-   },
-   {
-    "at": ".cv-muted",
-    "text": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time."
-   },
-   {
-    "at": "data-command=row",
-    "text": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM"
-   },
-   {
-    "at": ".cv-rcpt-proof__note",
-    "text": "◐ reported, not checked here"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -984,6 +933,45 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--reported",
+    "text": "◐"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "◐ reported, not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Time-stamped by Action State's witness"
+   },
+   {
+    "at": "data-time=2026-11-27T14:51:23Z",
+    "text": "@2026-11-27T14:51:23Z"
+   },
+   {
+    "at": "data-cites-core=witness",
+    "text": ", on your own book"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time."
+   },
+   {
+    "at": "data-command=row",
+    "text": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "◐ reported, not checked here"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -2929,23 +2917,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -2954,6 +2930,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -5061,23 +5041,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -5086,6 +5054,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -6816,23 +6788,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -6841,6 +6801,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -8191,23 +8155,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -8216,6 +8168,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -9496,23 +9452,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -9521,6 +9465,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -11045,23 +10993,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -11070,6 +11006,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -12895,23 +12835,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -12920,6 +12848,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -14745,23 +14677,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -14770,6 +14690,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -16428,23 +16352,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -16453,6 +16365,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -17965,23 +17881,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -17990,6 +17894,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -19428,23 +19336,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -19453,6 +19349,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -20931,23 +20831,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -20956,6 +20844,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -22468,23 +22360,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -22493,6 +22373,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -23931,23 +23815,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -23956,6 +23828,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -25414,23 +25290,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -25439,6 +25303,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -26951,23 +26819,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -26976,6 +26832,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -28414,23 +28274,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -28439,6 +28287,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -29947,23 +29799,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -29972,6 +29812,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -31609,23 +31453,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -31634,6 +31466,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -33189,23 +33025,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -33214,6 +33038,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -34922,23 +34750,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -34947,6 +34763,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -36803,23 +36623,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -36828,6 +36636,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -38621,23 +38433,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -38646,6 +38446,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -40295,23 +40099,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -40320,6 +40112,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -41681,23 +41477,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -41706,6 +41490,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -43067,23 +42855,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -43092,6 +42868,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -44500,23 +44280,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -44525,6 +44293,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -45980,23 +45752,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -46005,6 +45765,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -47460,23 +47224,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -47485,6 +47237,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -49081,23 +48837,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -49106,6 +48850,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -50954,23 +50702,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -50979,6 +50715,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -52764,23 +52504,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -52789,6 +52517,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -54618,23 +54350,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -54643,6 +54363,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -56491,23 +56215,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -56516,6 +56228,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -58301,23 +58017,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -58326,6 +58030,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -60155,23 +59863,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -60180,6 +59876,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -62028,23 +61728,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -62053,6 +61741,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -63838,23 +63530,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -63863,6 +63543,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -65714,23 +65398,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -65739,6 +65411,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -67617,23 +67293,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -67642,6 +67306,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -69430,23 +69098,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -69455,6 +69111,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -71279,23 +70939,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -71304,6 +70952,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -73182,23 +72834,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -73207,6 +72847,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -74995,23 +74639,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -75020,6 +74652,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -76830,23 +76466,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -76855,6 +76479,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -78703,23 +78331,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -78728,6 +78344,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -80513,23 +80133,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 7 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 4 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -80538,6 +80146,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 7 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -82258,23 +81870,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -82283,6 +81883,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -83867,23 +83471,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -83892,6 +83484,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -85476,23 +85072,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -85501,6 +85085,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -87069,23 +86657,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -87094,6 +86670,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -88662,23 +88242,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -88687,6 +88255,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -90255,23 +89827,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -90280,6 +89840,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -91952,23 +91516,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -91977,6 +91529,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -93681,23 +93237,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -93706,6 +93250,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -95410,23 +94958,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 6 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 5 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -95435,6 +94971,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -96977,23 +96517,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 8 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 3 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -97002,6 +96530,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -98530,23 +98062,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 8 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 3 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -98555,6 +98075,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -100009,23 +99533,11 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "How you can trust this receipt"
+    "text": "Checks"
    },
    {
-    "at": ".cv-muted data-trust-sub=",
-    "text": "Every check in plain words, and who ran it. Tap any line for more."
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--passed data-pill=passed",
-    "text": "✓ 8 passed"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--not_checked data-pill=not_checked",
-    "text": "○ 3 not checked here"
-   },
-   {
-    "at": ".cv-rcpt-pill cv-rcpt-pill--zero data-pill=failed",
-    "text": "✗ 0 failed"
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -100034,6 +99546,10 @@
    {
     "at": ".cv-muted data-trust-disclaimer=",
     "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 8 passed"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",

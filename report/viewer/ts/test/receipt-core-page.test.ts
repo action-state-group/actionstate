@@ -95,7 +95,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     // list stays the checker's, in Technical details.
     expect(root.querySelector(".cv-rcpt-proof")).not.toBeNull();
     expect(root.querySelector('[data-cv="verification-details"]')).toBeNull();
-    expect(root.querySelector("[data-trust-sub]")).not.toBeNull();
+    expect(root.querySelector("[data-trust-legend]")).not.toBeNull();
     // The panel's own summary stays, and so does the banner's count, which
     // is the section's.
     expect(root.querySelector("[data-proof]")?.getAttribute("data-proof")).toBe(
@@ -161,7 +161,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       verifierReport: json("keep-copy.verify.json"),
       depth: "L2",
     });
-    expect(host.querySelectorAll(".cv-rcpt-proof li")).toHaveLength(11);
+    expect(host.querySelectorAll("[data-trust-row]")).toHaveLength(11);
     expect(host.querySelector("[data-cites-core]")).toBeNull();
     expect(host.querySelector('[data-rung="witness"]')).not.toBeNull();
   });

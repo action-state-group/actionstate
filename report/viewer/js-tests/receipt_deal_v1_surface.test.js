@@ -330,7 +330,7 @@ describe("the tiles and the badges", () => {
   it("a failed check makes the failed first screen (#557) and its row and pill, never the amber callout", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
     expect(q(host.L0, '[data-trust-row="graph_closure"]').getAttribute("data-check-state")).toBe("failed");
-    expect(q(host.L0, '[data-pill="failed"]')).not.toBeNull();
+    expect(q(host.L0, '[data-trust-row="graph_closure"]').closest("[data-trust-fold]")).toBeNull();
     expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
     expect(q(host.L0, '[data-surface="callout"]')).toBeNull();
   });
@@ -435,15 +435,18 @@ describe("is this record intact, and check it yourself", () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     const shown = [...host.L0.querySelectorAll('[data-surface="trust"] [data-trust-row]')].map((r) => [r.getAttribute("data-trust-row"), r.getAttribute("data-check-state")]);
     expect(shown).toEqual([
-      ["counterparty_half", "reported"], ["checkpoint", "reported"],
-      ["words_sealed", "passed"], ["producer_signatures", "reported"], ["interval_coverage", "reported"], ["graph_closure", "reported"],
+      // The passed rows fold into one row ahead of the rest (#713 step 5), so the one passed row leads.
+      ["words_sealed", "passed"], ["counterparty_half", "reported"], ["checkpoint", "reported"],
+      ["producer_signatures", "reported"], ["interval_coverage", "reported"], ["graph_closure", "reported"],
       ["per_record_membership", "reported"], ["witnesses", "not_checked"], ["countersigned", "not_checked"], ["history", "not_checked"], ["key_owner", "not_checked"],
     ]);
     // The long sentence is kept for the cases that need it; here the chips and the one line say it (Sherlock2 on #699).
     expect(q(host.L0, "[data-proof]").hasAttribute("hidden")).toBe(true);
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
-    // The pills count the rows by state, never an unrun check as passed (#542).
-    expect([...host.L0.querySelectorAll(".cv-rcpt-pill")].map((p) => p.textContent)).toEqual(["✓ 1 passed ◐ 6 reported, not checked here", "○ 4 not checked here", "✗ 0 failed"]);
+    // No tally pills (#713 step 5): the one fold counts the passed rows, never an unrun check as passed (#542); the rows that did not pass stay rows.
+    expect(host.L0.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
+    expect([...host.L0.querySelectorAll("[data-trust-fold] > details > summary")].map((p) => p.textContent)).toEqual(["✓ 1 passed"]);
+    expect(host.L0.querySelectorAll("[data-trust-fold] details")).toHaveLength(1);
   });
 
   it("no answer from capsulectl: every row is not checked here and the page says so; a failed check says no", async () => {
@@ -451,8 +454,8 @@ describe("is this record intact, and check it yourself", () => {
     expect([...none.host.L0.querySelectorAll("[data-check-state]:not([data-page-ran])")].every((r) => r.getAttribute("data-check-state") === "not_checked")).toBe(true);
     expect(q(none.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("none");
     // Only what the page ran itself is passed (the words sealed, #691); nothing capsulectl said is.
-    expect(q(none.host.L0, ".cv-rcpt-pill--reported")).toBeNull();
-    expect([...none.host.L0.querySelectorAll(".cv-rcpt-pill--passed")].map((p) => p.textContent)).toEqual(["✓ 1 passed"]);
+    expect(q(none.host.L0, '[data-check-state="reported"]')).toBeNull();
+    expect([...none.host.L0.querySelectorAll('[data-trust-fold] [data-pill="passed"]')].map((p) => p.textContent)).toEqual(["✓ 1 passed"]);
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
     expect(q(failed.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
   });
@@ -1224,7 +1227,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ["header", "asof", "cv-rcpt-card-top", "action", "steps", "trust", "payment-note", "closing"]);
     // The card holds the seller, the verdict, the tiles and the three circles, in that order (the v14 and v11 mocks, #682).
     expect([...host.L0.querySelector(".cv-rcpt-card-top").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(["party", "cv-rcpt-hero", "tiles", "badges"]);
-    expect(q(host.L0, '[data-surface="trust"] h3').textContent).toBe("How you can trust this receipt");
+    expect(q(host.L0, '[data-surface="trust"] h3').textContent).toBe("Checks");
     // One level of rows: a step's drawer and a check list row are the toggles on L0, and each holds none (V2).
     const toggles = [...host.L0.querySelectorAll("details")];
     expect(toggles.every((d) => d.closest("details") === d && d.querySelector("details") === null)).toBe(true);
@@ -1357,11 +1360,16 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     // has none (#682).
     expect(host.L0.querySelectorAll("[data-trust-gloss]")).toHaveLength(0);
     expect(q(trust, "[data-trust-disclaimer]").textContent).toBe("Intact, not true: the seal says the records are unchanged, not that what they say is true.");
-    expect(q(trust, "[data-trust-sub]").textContent).toBe("Every check in plain words, and who ran it. Tap any line for more.");
-    for (const state of ["reported", "not_checked"]) {
-      const n = Number(q(trust, `[data-pill="${state}"] [data-derive="tally"]`).textContent);
-      expect(n).toBe(trust.querySelectorAll(`[data-check-state="${state}"]`).length);
-    }
+    expect(trust.querySelector("[data-trust-sub]")).toBeNull();
+    expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ this page ran it · ◐ your verifier's answer · ○ not checked here");
+    // The legend says a ✓ is a test this page ran: every passed row of every fixture is the page's own (Sherlock2, #724).
+    for (const r of trust.querySelectorAll('[data-check-state="passed"]')) expect(r.getAttribute("data-by") === "page" || r.hasAttribute("data-page-ran"), r.getAttribute("data-trust-row")).toBe(true);
+    // The passed rows fold into one row that counts them (#713 step 5); the rows that did not pass stay rows, outside it.
+    const fold = q(trust, "[data-trust-fold]");
+    expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent)).toBe(trust.querySelectorAll('[data-check-state="passed"]').length);
+    expect(fold.querySelectorAll('[data-trust-row]:not([data-check-state="passed"])')).toHaveLength(0);
+    for (const r of trust.querySelectorAll('[data-trust-row]')) expect(!!r.closest("[data-trust-fold]")).toBe(r.getAttribute("data-check-state") === "passed");
+    expect(trust.querySelectorAll("[data-pill]:not([data-pill=passed])")).toHaveLength(0);
   });
 
   it("a failed check says it on the failed first screen only, and a check not run is never listed as passed (#542, #557)", async () => {
@@ -1422,7 +1430,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
   it("the trust summary says a test failed when any row fails, a countersignature included", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [{ kind: "invalid", name: null, at: null }] } });
     expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
-    expect(q(host.L0, ".cv-rcpt-pill--failed")).not.toBeNull();
+    expect(q(host.L0, '[data-trust-row="countersigned"]').getAttribute("data-check-state")).toBe("failed");
   });
 
   it("an offer with a quantity and a price but no item still shows them, under an Item tile with no item", async () => {
