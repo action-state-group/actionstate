@@ -2212,10 +2212,10 @@ var EvidenceGraph = (() => {
   }
   function leafCount(size) {
     if (size < 0n || size > BigInt(Number.MAX_SAFE_INTEGER)) return void 0;
-    const count3 = (n) => 2n * n - BigInt(n.toString(2).replaceAll("0", "").length);
+    const count4 = (n) => 2n * n - BigInt(n.toString(2).replaceAll("0", "").length);
     let lo = 0n, hi = size + 1n;
     while (lo <= hi) {
-      const n = lo + hi >> 1n, c = count3(n);
+      const n = lo + hi >> 1n, c = count4(n);
       if (c === size) return n;
       if (c < size) lo = n + 1n;
       else hi = n - 1n;
@@ -5121,6 +5121,7 @@ var EvidenceGraph = (() => {
     UNANCHORED_RESULT: () => UNANCHORED_RESULT,
     WORDING_PACK_VERSION: () => WORDING_PACK_VERSION,
     WordingPackError: () => WordingPackError,
+    axisCounts: () => axisCounts,
     buildHistorySelectionModel: () => buildHistorySelectionModel,
     buildHistoryViewModel: () => buildHistoryViewModel,
     buildResultRoot: () => buildResultRoot,
@@ -5144,6 +5145,7 @@ var EvidenceGraph = (() => {
     historyViewModule: () => historyViewModule,
     historyViewStyles: () => historyViewStyles,
     markWords: () => markWords,
+    mmrLeafCount: () => mmrLeafCount,
     mountPresentation: () => mountPresentation,
     mountPresentationFragment: () => mountPresentationFragment,
     mustHaveTotals: () => mustHaveTotals,
@@ -5166,6 +5168,7 @@ var EvidenceGraph = (() => {
     renderHistoryView: () => renderHistoryView,
     renderOutcomeReportPage: () => renderOutcomeReportPage,
     renderUnableToVerify: () => renderUnableToVerify,
+    reportRowCountLine: () => reportRowCountLine,
     resolvePresentation: () => resolvePresentation,
     rowStatus: () => rowStatus,
     setReaderWitnessPolicy: () => setReaderWitnessPolicy,
@@ -7431,16 +7434,16 @@ var EvidenceGraph = (() => {
     return k;
   }
   function expectedPathLength(size, index) {
-    let count3 = 0;
+    let count4 = 0;
     while (size > 1n) {
       const k = largestPowerOfTwoBelow(size);
       if (index < k)
         size = k;
       else
         [size, index] = [size - k, index - k];
-      count3 += 1;
+      count4 += 1;
     }
-    return count3;
+    return count4;
   }
   async function rootFromInclusion(entry, index, size, path2) {
     const siblings = [...path2];
@@ -9654,7 +9657,7 @@ ${body}
   var MAX_ANCHOR_TREE_SIZE = 1n << 62n;
   var PRIVATE_LABEL = -65536n;
   function anchorPathLength(size, index) {
-    let count3 = 0;
+    let count4 = 0;
     while (size > 1n) {
       let k = 1n;
       while (k * 2n < size)
@@ -9663,9 +9666,9 @@ ${body}
         size = k;
       else
         [size, index] = [size - k, index - k];
-      count3 += 1;
+      count4 += 1;
     }
-    return count3;
+    return count4;
   }
   function parseAnchorReceipt(receipt) {
     try {
@@ -11768,11 +11771,11 @@ ${body}
     for (const [id, verdict2] of verdictById) {
       if (later.has(id))
         continue;
-      const count3 = appearances.get(id) ?? 0;
-      if (count3 === 0)
+      const count4 = appearances.get(id) ?? 0;
+      if (count4 === 0)
         findings.push(`aggregate.buckets: ${id} (${verdict2}) appears in no bucket`);
-      else if (count3 > 1)
-        findings.push(`aggregate.buckets: ${id} appears ${count3} times across the buckets`);
+      else if (count4 > 1)
+        findings.push(`aggregate.buckets: ${id} appears ${count4} times across the buckets`);
     }
     const inForce = verdictById.size - later.size;
     if (entries !== inForce)
@@ -13402,7 +13405,7 @@ ${body}
     noCommand: "To check this file, open it from a secure (https) page, or check it with a verifier outside this viewer."
   };
   var UNVERIFIED_BUNDLE_REFUSAL = "This bundle did not verify. Its records, rows and payloads are not shown; the verification page below lists which checks failed.";
-  var recordsWord = (count3) => `${count3} ${count3 === 1 ? "record" : "records"}`;
+  var recordsWord = (count4) => `${count4} ${count4 === 1 ? "record" : "records"}`;
   var fields = (value) => object9(value) ?? {};
   var CLAIM_WORDS = {
     records: "each record's identity",
@@ -13493,9 +13496,9 @@ ${body}
         if (strict2.witnesses?.status === "fail") {
           const carried = fields(fields(bundle).checkpoint).witnesses;
           const total = Array.isArray(carried) ? carried.length : 0;
-          const count3 = (prefix) => strict2.witnesses.findings.filter((f) => f.startsWith(prefix)).length;
+          const count4 = (prefix) => strict2.witnesses.findings.filter((f) => f.startsWith(prefix)).length;
           const receipts2 = (n, plural2, single) => total === 1 ? `the witness receipt ${single}` : `${n} of ${total} witness receipts ${plural2}`;
-          const malformed = count3("witness_receipt_malformed:"), invalid2 = count3("witness_receipt_invalid:");
+          const malformed = count4("witness_receipt_malformed:"), invalid2 = count4("witness_receipt_invalid:");
           if (malformed > 0)
             named.push(`${receipts2(malformed, "are malformed", "is malformed")} (witness_receipt_malformed)`);
           if (invalid2 > 0)
@@ -20580,12 +20583,12 @@ body.cv-kit { margin: 0; }
         });
         if (!mine.length) return null;
         var keyNode = agree3 && agree3.keys ? self.val(agree3.keys[key].value, agree3.keys[key].src, "tail") : null;
-        var count3 = derivedNode(d, "count", mine.length, mine.map(function(s) {
+        var count4 = derivedNode(d, "count", mine.length, mine.map(function(s) {
           return idSrc(s.record);
         }));
         return d.el("div", { class: "cv-rcpt-chip cv-rcpt-chip--" + book, "data-book-chip": book }, [
           d.el("strong", {}, [nameWords]),
-          d.el("span", { class: "cv-rcpt-sub" }, [book === "holder" ? w(mine.length === 1 ? "deal.happened.chip.mine.one" : "deal.happened.chip.mine", { n: count3, key: keyNode }) : model.rests_on.counterparty !== null && model.rests_on.counterparty.counted !== null ? w(mine.length === 1 ? "deal.happened.chip.other.one" : "deal.happened.chip.other", { n: count3, total: self.val(model.rests_on.counterparty.counted, model.sources.counted), key: keyNode }) : w("deal.happened.chip.other.nototal", { n: count3, key: keyNode })])
+          d.el("span", { class: "cv-rcpt-sub" }, [book === "holder" ? w(mine.length === 1 ? "deal.happened.chip.mine.one" : "deal.happened.chip.mine", { n: count4, key: keyNode }) : model.rests_on.counterparty !== null && model.rests_on.counterparty.counted !== null ? w(mine.length === 1 ? "deal.happened.chip.other.one" : "deal.happened.chip.other", { n: count4, total: self.val(model.rests_on.counterparty.counted, model.sources.counted), key: keyNode }) : w("deal.happened.chip.other.nototal", { n: count4, key: keyNode })])
         ]);
       };
       var other = model.role === "buyer" && model.seller !== null ? w("deal.happened.book.other.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.say(model, "deal.happened.book.other");
@@ -20615,11 +20618,11 @@ body.cv-kit { margin: 0; }
       var d = this.d, self = this;
       var steps = model.sealed_steps;
       var own3 = this.ownPage(model);
-      var count3 = derivedNode(d, "count", steps.length, steps.map(function(s) {
+      var count4 = derivedNode(d, "count", steps.length, steps.map(function(s) {
         return idSrc(s.record);
       }));
       var head2 = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
-      head2.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count3 })));
+      head2.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count4 })));
       if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head2.concat([this.note(w("deal.steps.none"))]));
       var list2 = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function(step, i) {
         var who = self.whoOf(model, step);
@@ -22611,14 +22614,14 @@ body.cv-kit { margin: 0; }
     const pop = s.population;
     need(isObj4(pop), void 0, pointerOf(at, "population"), "{count}");
     onlyKeys(pop, ["count"], pointerOf(at, "population"));
-    const count3 = pop.count;
+    const count4 = pop.count;
     need(
-      Number.isInteger(count3) && count3 >= 0,
+      Number.isInteger(count4) && count4 >= 0,
       void 0,
       pointerOf(pointerOf(at, "population"), "count"),
       "a non-negative integer"
     );
-    const out = { population: count3, values: [] };
+    const out = { population: count4, values: [] };
     if (Object.hasOwn(s, "window"))
       out.window = readWindow(s.window, pointerOf(at, "window"));
     if (Object.hasOwn(s, "runs")) {
@@ -23452,8 +23455,8 @@ body.cv-kit { margin: 0; }
     }
     if (kind === "co-failure") {
       onlyKeys2(value, ["view", "count", "subject"], "");
-      const count3 = readEntry(value.count, "/count", seen);
-      const part = checkOne(count3.id, count3.spec, "/count/chart");
+      const count4 = readEntry(value.count, "/count", seen);
+      const part = checkOne(count4.id, count4.spec, "/count/chart");
       checkFit(
         part.id,
         part.chart,
@@ -23472,9 +23475,9 @@ body.cv-kit { margin: 0; }
     }
     if (kind === "by-period") {
       onlyKeys2(value, ["view", "count", "columns"], "");
-      const count3 = readEntry(value.count, "/count", seen);
+      const count4 = readEntry(value.count, "/count", seen);
       const columns = (value.columns === void 0 ? [] : list(value.columns, "/columns", 0)).map((raw, i) => readEntry(raw, `/columns/${String(i)}`, seen));
-      const all = [count3, ...columns].map(
+      const all = [count4, ...columns].map(
         (e, i) => checkOne(
           e.id,
           e.spec,
@@ -26468,7 +26471,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     const block = el5("article", "sh-cust");
     block.dataset.handle = handle;
     const n = rows.length;
-    const count3 = (s) => rows.filter((r) => r.status === s).length;
+    const count4 = (s) => rows.filter((r) => r.status === s).length;
     const core = el5("p", "sh-core");
     core.append(
       el5(
@@ -26516,22 +26519,22 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       ),
       tile(
         "ok",
-        of(count3("resolved")),
+        of(count4("resolved")),
         w.t(`lines.subject.tile.resolved${tiered ? ".tiered" : ""}`)
       ),
       tile(
         "bad",
-        of(count3("missed")),
+        of(count4("missed")),
         w.t(`lines.subject.tile.missed${tiered ? ".tiered" : ""}`)
       ),
-      tile("ne", of(count3("undecided")), w.t("lines.subject.tile.undecided"))
+      tile("ne", of(count4("undecided")), w.t("lines.subject.tile.undecided"))
     );
     block.append(tiles);
-    const unverified = count3("unverified");
+    const unverified = count4("unverified");
     const keptOut = rows.filter(
       (r) => r.status === "nothing-applied" && r.keptOut === true
     ).length;
-    const nothing = count3("nothing-applied") - keptOut;
+    const nothing = count4("nothing-applied") - keptOut;
     if (unverified + nothing + keptOut > 0) {
       const rest = [
         ...unverified > 0 ? [
@@ -26962,7 +26965,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("9fcedf9dbbe43d001e202c981f4d29b27cf234c9");
+    return commitPrefix("68438cd8deb1abbeb9ba94be5510ae6b6d0080fc");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30111,8 +30114,8 @@ ${key}`);
     return {
       entries,
       t,
-      p: (key, count3, vars = {}) => t(`${key}.${count3 === 1 ? "one" : "other"}`, {
-        n: count3.toLocaleString(),
+      p: (key, count4, vars = {}) => t(`${key}.${count4 === 1 ? "one" : "other"}`, {
+        n: count4.toLocaleString(),
         ...vars
       }),
       section3,
@@ -30181,8 +30184,8 @@ ${key}`);
       ...w,
       marked: true,
       t: word,
-      p: (key, count3, vars = {}) => word(`${key}.${count3 === 1 ? "one" : "other"}`, {
-        n: count3.toLocaleString(),
+      p: (key, count4, vars = {}) => word(`${key}.${count4 === 1 ? "one" : "other"}`, {
+        n: count4.toLocaleString(),
         ...vars
       }),
       section3: (key) => raw(key, w.section3(key)),
@@ -30308,7 +30311,7 @@ ${key}`);
       pins: counted2,
       withheld,
       unread,
-      checkers: [...checkers].map(([ref, count3]) => ({ ref, count: count3 })).sort((a, b) => b.count - a.count || (a.ref < b.ref ? -1 : 1)),
+      checkers: [...checkers].map(([ref, count4]) => ({ ref, count: count4 })).sort((a, b) => b.count - a.count || (a.ref < b.ref ? -1 : 1)),
       recomputedUnnamed,
       unnamed
     };
@@ -31094,8 +31097,8 @@ ${key}`);
     return node2;
   }
   var NOT_MET_ROW_ATTRIBUTE = "data-not-met-row";
-  function markNotMetRow(row2, name, count3) {
-    row2.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(count3));
+  function markNotMetRow(row2, name, count4) {
+    row2.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(count4));
     row2.dataset.rowName = name;
   }
   function fillCoreCounts(node2, counts2, failedRows) {
@@ -31149,16 +31152,16 @@ ${key}`);
       gap: sealed - sealedSide !== recomputed - claimsSide
     };
   }
-  function mismatchMarker(count3, field, w) {
-    if (!count3.gap) return void 0;
+  function mismatchMarker(count4, field, w) {
+    if (!count4.gap) return void 0;
     const marker = el8(
       "span",
       "count mismatch",
-      w.t("front.agg.mismatch", { recomputed: fmt4(count3.recomputed) })
+      w.t("front.agg.mismatch", { recomputed: fmt4(count4.recomputed) })
     );
     marker.dataset.countMismatch = field;
-    marker.dataset.stated = String(count3.drawn);
-    marker.dataset.recomputed = String(count3.recomputed);
+    marker.dataset.stated = String(count4.drawn);
+    marker.dataset.recomputed = String(count4.recomputed);
     return marker;
   }
   function renderAggregate(result2, w) {
@@ -31742,12 +31745,12 @@ ${key}`);
     return svg2;
   }
   var fmtCount = (n) => n.toLocaleString();
-  function fmtShare(count3, total, percentages, w) {
+  function fmtShare(count4, total, percentages, w) {
     if (percentages)
       return total === 0 ? "\u2013" : w.t("lines.share.percent", {
-        p: String(Math.round(count3 / total * 100))
+        p: String(Math.round(count4 / total * 100))
       });
-    return w.t("lines.share", { count: fmtCount(count3), total: fmtCount(total) });
+    return w.t("lines.share", { count: fmtCount(count4), total: fmtCount(total) });
   }
   var tierLabel = (tier, w) => w.t(`lines.tier.${tier}`);
   function criterionLabel(model, checkId, criterionId, w) {
@@ -32626,11 +32629,11 @@ ${key}`);
     const unverified = byStatus("unverified");
     const undecided = [...byStatus("undecided"), ...byStatus("nothing-applied")];
     const share = (n) => fmtShare(n, model.totalCount, model.options.percentages, w);
-    const line = (key, count3, shown2, behind) => ({
+    const line = (key, count4, shown2, behind) => ({
       key,
       label: w.t(`lines.line.${key}`),
       help: w.t(`lines.line.${key}.help`),
-      count: count3,
+      count: count4,
       shown: shown2,
       ...behind === void 0 ? {} : { behind }
     });
@@ -33637,8 +33640,8 @@ ${key}`);
   function obligationWorst(obligation, totalSessions, w) {
     const inForce = obligation.rows.filter((r) => !nothingChecked(r));
     if (inForce.length === 0) return void 0;
-    const most = (count3) => inForce.reduce(
-      (best, r) => count3(r) > (best === void 0 ? 0 : count3(best)) ? r : best,
+    const most = (count4) => inForce.reduce(
+      (best, r) => count4(r) > (best === void 0 ? 0 : count4(best)) ? r : best,
       void 0
     );
     const picks = [
@@ -36401,6 +36404,110 @@ ${pad.repeat(depth)}`;
 .cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}
 `;
 
+  // src/wording/report-page.en.json
+  var report_page_en_default = {
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "capsuleviewer.report-page.wording/v0",
+    locale: "en",
+    entries: {
+      "check.required-fields": "Tests that each record has every field its format requires, each of the right type.",
+      "check.capsule-id-matches-contents": "Tests that each record's contents still hash to the capsule ID it was sealed with.",
+      "check.effect-consistency": "Tests that each record's stated effect agrees with the response and effect attestation it carries.",
+      "check.verdict-conflict": "Tests that no record's verdict contradicts the effect it records.",
+      "check.chain-parent": "Tests that each record naming a parent record names it in the right form, and that the parent is present.",
+      "check.assurance-claims": "Tests that no record claims a stronger assurance than this page derives from the record itself.",
+      "check.bundle-digest": "Tests that this page can compute the bundle's fingerprint, the value a countersignature over this file signs.",
+      "check.graph-closure": "Tests that every record the root cites, to the stated depth, is in this file or listed as missing.",
+      "check.interval-coverage": "Tests that no record is missing from the stretch of the log this file covers.",
+      "check.per-record-membership": "Tests that each record bound to a log position sits at that position.",
+      "checked-by.label": "Checked by",
+      "checked-by.at": "The checks ran on {at}.",
+      "checked-by.no-time": "The time of the check is not stated.",
+      "hash.bundle-digest": "The SHA-256 fingerprint of this bundle. A countersignature over this file signs this value.",
+      "hash.checkpoint-root": "The log's Merkle root at its checkpoint: one value that stands for every entry the log held then.",
+      "hash.checkpoint-size": "The size of the log's Merkle tree at that checkpoint, counted in tree nodes, and the number of entries the log held then. The log can hold entries that are not in this file, so that number can be more than the records shown.",
+      "hash.capsule-id": "The record's identifier: the SHA-256 of its canonical contents, so it changes if any of them does. Its signatures are checked separately.",
+      "hash.log-id": "The log the record was appended to.",
+      "hash.sequence": "The record's position number in that log.",
+      "hash.leaf": "The record's position in the checkpoint's Merkle tree.",
+      "scope.checks": "The ten checks cover the records' integrity and their place in the log only. No rule result follows from them.",
+      "scope.passed": '"Passed" means the file is internally consistent and unchanged since it was sealed, nothing more.',
+      "not-shown.title": "What this report does not show",
+      "not-shown.witness.none": "This file carries no witness receipt: no transparency service's record of its checkpoint is included.",
+      "not-shown.witness.unchecked": "This file carries a witness receipt this page did not verify.",
+      "not-shown.countersign.none": "This file carries no countersignature.",
+      "not-shown.countersign.unverified": "This file carries countersignatures, and this page verified none of them.",
+      "not-shown.signature.unchecked": "This page checked no record's producer signature.",
+      "rows.heading.requirement": "Requirement",
+      "rows.heading.status": "Status (as the report states it)",
+      "rows.count.one": "{n} row: {counts}",
+      "rows.count.other": "{n} rows: {counts}",
+      "rows.count.none": "This report has no rows.",
+      "rows.judged-on": "Judged on",
+      "rows.judged-on.none": "The report cites no record for this row.",
+      "legend.title": "How to read this page",
+      "legend.rows": "Each row's status is the outcome the report's author gives for that requirement. Of the three kinds of status on this page, it is the only one that says whether a requirement was met. This page shows it as written and does not check it against the records.",
+      "legend.checks": "The ten checks under Verification say whether the records are intact and in the log; they give no rule result.",
+      "legend.ladder": "The proof ladder says, for each record, which proofs this page checked and what it found (PASS, FAIL), or why it could not check one (NOT_PRESENT: the material is not in the bundle; NOT_CHECKED: this page does not check it).",
+      "legend.not-checked": "A row marked 'not checked' means the report's author did not check it. That is separate from NOT_CHECKED in the proof ladder.",
+      "axes.title": "Results by axis",
+      "axes.lede": "Each axis is one question the judge answered about the cases. An answer is pass, fail, not applicable or could not be judged.",
+      "axes.heading.axis": "Axis",
+      "axes.heading.pass": "Pass",
+      "axes.heading.fail": "Fail",
+      "axes.heading.not-applicable": "Not applicable",
+      "axes.heading.unjudgeable": "Could not be judged",
+      "axes.heading.rate": "Rate, as reported",
+      "axes.rate.unstated": "The summary does not say how it computed each rate. This page shows the rate as reported and does not recompute it.",
+      "axes.definition.none": "This page has no definition of these axes to show.",
+      "axes.judged-by": "Judged by {judges}.",
+      "axes.judged-by.none": "The day reports do not name who judged them.",
+      "axes.counts": "{reports} daily reports, {cases} cases.",
+      "days.title": "Daily reports",
+      "days.met-rate": "Met rate: of a day's required outcomes, how many its report marks met. The report decides each outcome over the day's cases as a whole, while the results by axis above count each axis in each case separately, so an axis can pass in cases whose outcome is not met.",
+      "days.open": "open this day's detail",
+      "days.met-rate.label": "met rate {rate}",
+      "no-aggregate.lede": "This bundle carries no evaluation summary, so there is no aggregate view.",
+      "no-aggregate.records.one": "The record in this bundle:",
+      "no-aggregate.records.other": "The {n} records in this bundle:",
+      "no-aggregate.more": "Each record's full entry and the checks this page ran are under How this page was checked, below.",
+      "no-aggregate.record.details": "details",
+      "no-aggregate.time.none": "time not stated",
+      "no-aggregate.sealed": "sealed",
+      "axes.notes": "The summary's own notes:",
+      "checkpoint-size.value": "{nodes} ({entries})",
+      "checkpoint-size.nodes.one": "{n} tree node",
+      "checkpoint-size.nodes.other": "{n} tree nodes",
+      "checkpoint-size.entries.one": "{n} log entry",
+      "checkpoint-size.entries.other": "{n} log entries"
+    }
+  };
+
+  // src/report-page-styles.ts
+  var REPORT_PAGE_CSS = `
+.cv-hint { color: var(--aac-muted, #6b7482); font-size: 0.875em; }
+.cv-report-scope { margin: 0 0 1rem; padding: 12px 16px; border: 1px solid var(--aac-line, #e3ded3); border-radius: var(--aac-radius, 10px); }
+.cv-report-scope p { margin: 0 0 0.5rem; }
+.cv-report-scope h2 { font-size: 1rem; margin: 12px 0 4px; }
+.cv-report-scope ul { margin: 0; padding-inline-start: 1.25rem; }
+.cv-legend { margin: 0 0 1rem; padding: 12px 16px; background: var(--aac-page-bg, #eef0f3); border-radius: var(--aac-radius, 10px); }
+.cv-legend h2 { font-size: 1rem; margin: 0 0 0.25rem; }
+.cv-legend ul { margin: 0; padding-inline-start: 1.25rem; }
+table.cv-rows, table.cv-axes { border-collapse: collapse; width: 100%; }
+table.cv-rows th, table.cv-rows td, table.cv-axes th, table.cv-axes td { text-align: start; vertical-align: top; padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--aac-line, #e3ded3); }
+table.cv-rows { table-layout: fixed; }
+table.cv-rows th:last-child, table.cv-rows td[data-row-status] { width: 34%; }
+table.cv-rows button { text-align: start; max-width: 100%; }
+table.cv-rows td, [data-records="listed"] li, [data-page="verification"] dd { overflow-wrap: anywhere; }
+table.cv-rows tr[data-row-detail] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3); }
+.cv-axes-scroll { overflow-x: auto; }
+[data-page="report-rows"] button[aria-expanded="true"], [data-report-date][aria-expanded="true"], [data-case-id][aria-expanded="true"] { font-weight: 600; }
+[data-report-date] { display: block; margin: 0.25rem 0; text-align: start; }
+[data-report-date] .cv-opens { color: var(--aac-muted, #6b7482); }
+[data-records="listed"] ul { padding-inline-start: 1.25rem; }
+`;
+
   // src/compliance-presentation.ts
   function object12(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
@@ -36925,6 +37032,53 @@ ${pad.repeat(depth)}`;
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
+  var REPORT_PAGE_ENTRIES = readWordingPack(report_page_en_default).entries;
+  var REPORT_PAGE_WORDS = {
+    /** Entry `key`, its `{placeholders}` filled from `vars`; a missing entry or value throws, so no page shows a raw key. */
+    t(key, vars = {}) {
+      const text3 = REPORT_PAGE_ENTRIES[key];
+      if (text3 === void 0)
+        throw new Error(`report page wording: no entry ${key}`);
+      return text3.replace(
+        /\{([a-zA-Z][a-zA-Z0-9_]*)\}/gu,
+        (_whole, name) => {
+          if (!Object.hasOwn(vars, name))
+            throw new Error(
+              `report page wording: ${key} has no value for {${name}}`
+            );
+          return String(vars[name]);
+        }
+      );
+    },
+    /** `key.one` when `count` is 1, else `key.other`. */
+    p(key, n, vars = {}) {
+      return this.t(`${key}.${n === 1 ? "one" : "other"}`, vars);
+    }
+  };
+  var CHECK_DESCRIPTION_KEY = Object.freeze({
+    "Required fields": "check.required-fields",
+    "Capsule ID matches contents": "check.capsule-id-matches-contents",
+    "Effect consistency": "check.effect-consistency",
+    "Verdict conflict": "check.verdict-conflict",
+    "Chain parent": "check.chain-parent",
+    "Assurance claims": "check.assurance-claims",
+    "Bundle digest": "check.bundle-digest",
+    "Graph closure": "check.graph-closure",
+    "Interval coverage": "check.interval-coverage",
+    "Per-record membership": "check.per-record-membership"
+  });
+  function appendLabelled(parent2, label, value, hintKey) {
+    parent2.append(element7("dt", label));
+    const cell2 = element7(
+      "dd",
+      typeof value === "string" || typeof value === "number" ? String(value) : display(value)
+    );
+    const hint = element7("span", REPORT_PAGE_WORDS.t(hintKey));
+    hint.className = "cv-hint";
+    hint.dataset.hint = hintKey;
+    cell2.append(document.createElement("br"), hint);
+    parent2.append(cell2);
+  }
   function display(value) {
     try {
       return JSON.stringify(value);
@@ -36958,8 +37112,8 @@ ${pad.repeat(depth)}`;
     }
     parent2.append(cell2);
   }
-  var recordsWord2 = (count3) => `${count3} ${count3 === 1 ? "record" : "records"}`;
-  var topLevelRecordsWord = (count3) => `${count3} top-level ${count3 === 1 ? "record" : "records"}`;
+  var recordsWord2 = (count4) => `${count4} ${count4 === 1 ? "record" : "records"}`;
+  var topLevelRecordsWord = (count4) => `${count4} top-level ${count4 === 1 ? "record" : "records"}`;
   function copyOf(options) {
     return options.trust?.copy ?? "private";
   }
@@ -37328,13 +37482,13 @@ ${pad.repeat(depth)}`;
   function renderCheckpointCoverage(host, records, uncheckpointed, coverage, entries) {
     host.append(element7("h4", "Checkpoint coverage"));
     if (coverage.status === "established") {
-      const count3 = element7(
+      const count4 = element7(
         "p",
         `${recordsWord2(uncheckpointed)} uncheckpointed of ${recordsWord2(records.length)} supplied`
       );
-      count3.dataset.coverage = "uncheckpointed";
-      count3.dataset.count = String(uncheckpointed);
-      host.append(count3);
+      count4.dataset.coverage = "uncheckpointed";
+      count4.dataset.count = String(uncheckpointed);
+      host.append(count4);
     } else {
       const line = element7("p", `coverage not established: ${coverage.reason}`);
       line.dataset.coverage = "not-established";
@@ -37354,10 +37508,10 @@ ${pad.repeat(depth)}`;
         ...listings.get(record.capsuleId) ?? [],
         record
       ]);
-    const count3 = listings.size === records.length ? recordsWord2(listings.size) : `${recordsWord2(listings.size)} (${records.length} listings)`;
+    const count4 = listings.size === records.length ? recordsWord2(listings.size) : `${recordsWord2(listings.size)} (${records.length} listings)`;
     const summary = element7(
       "h5",
-      `Records in this bundle: ${count3}, by capsule id`
+      `Records in this bundle: ${count4}, by capsule id`
     );
     details.append(summary);
     if (!entries.verified) {
@@ -37493,14 +37647,14 @@ ${pad.repeat(depth)}`;
     const list2 = element7("ul");
     list2.dataset.records = "coverage-summary";
     for (const status3 of Object.keys(COVERAGE_LABEL)) {
-      const count3 = counts2.get(status3) ?? 0;
-      if (count3 === 0) continue;
+      const count4 = counts2.get(status3) ?? 0;
+      if (count4 === 0) continue;
       const item = element7(
         "li",
-        `${recordsWord2(count3)} ${COVERAGE_LABEL[status3]}`
+        `${recordsWord2(count4)} ${COVERAGE_LABEL[status3]}`
       );
       item.dataset.coverageStatus = status3;
-      item.dataset.count = String(count3);
+      item.dataset.count = String(count4);
       list2.append(item);
     }
     return list2;
@@ -37526,7 +37680,7 @@ ${pad.repeat(depth)}`;
     );
     host.append(details);
   }
-  function renderChecks(host, checks) {
+  function renderChecks(host, checks, explain = false) {
     host.append(element7("h4", "The ten checks"));
     const list2 = element7("ol");
     checks.forEach((check) => {
@@ -37534,6 +37688,13 @@ ${pad.repeat(depth)}`;
       item.dataset.checkStatus = check.status;
       item.append(element7("strong", check.name));
       item.append(element7("span", `: ${check.result}`));
+      const key = CHECK_DESCRIPTION_KEY[check.name];
+      if (explain && key !== void 0) {
+        const what = element7("span", REPORT_PAGE_WORDS.t(key));
+        what.className = "cv-hint";
+        what.dataset.checkWhat = "";
+        item.append(document.createElement("br"), what);
+      }
       list2.append(item);
     });
     host.append(list2);
@@ -37607,7 +37768,7 @@ ${pad.repeat(depth)}`;
       () => verdict2 ?? "not valid"
     )
   );
-  function renderCheckLists(host, lists, verifierHint, reportFailed = [], verdict2, reported = [], labelHint = false) {
+  function renderCheckLists(host, lists, verifierHint, reportFailed = [], verdict2, reported = [], labelHint = false, unanchored2 = /* @__PURE__ */ new Set()) {
     const groups = [
       ["page", CHECKED_ON_THIS_PAGE, lists.page],
       [
@@ -37657,9 +37818,22 @@ ${pad.repeat(depth)}`;
           )
         );
         item.dataset.check = id;
+        if (which === "page" && unanchored2.has(id))
+          item.dataset.checkpoint = UNANCHORED;
         list2.append(item);
       }
       host.append(list2);
+      const qualified = UNANCHORED_LIST_IDS.filter(
+        ([, listId]) => unanchored2.has(listId)
+      ).map(([name]) => name);
+      if (which === "page" && qualified.length > 0) {
+        const note = element7(
+          "p",
+          `${qualified.join(" and ")}: ${qualified.length === 1 ? "holds" : "hold"} only against a checkpoint this page could not authenticate.`
+        );
+        note.dataset.checks = UNANCHORED;
+        host.append(note);
+      }
       if (which === "not-checked") {
         const pointer3 = element7("p", FULL_VERIFIER_LINE);
         pointer3.dataset.checks = "full-verifier";
@@ -37692,7 +37866,7 @@ ${pad.repeat(depth)}`;
       for (const ref of claim.evidence) cited.add(ref.digest);
     return records.every((r) => cited.has(r.capsuleId));
   }
-  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false) {
+  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt) {
     const { bundle, verification: verified } = context;
     const passed = bundleVerified(verified) && reportFailed.length === 0;
     const section = element7("section");
@@ -37705,6 +37879,18 @@ ${pad.repeat(depth)}`;
       section.append(page);
     }
     page.append(element7("h2", "Verification"));
+    if (explain) {
+      const by = element7("p");
+      by.dataset.checkedBy = checkedAt === void 0 ? "no-time" : "time";
+      by.append(
+        element7("strong", `${REPORT_PAGE_WORDS.t("checked-by.label")}: `),
+        `${verifierLine(bundle).text} `,
+        checkedAt === void 0 ? REPORT_PAGE_WORDS.t("checked-by.no-time") : REPORT_PAGE_WORDS.t("checked-by.at", {
+          at: checkedAt.toISOString().replace(/\.\d{3}Z$/u, "Z")
+        })
+      );
+      page.append(by);
+    }
     const model = buildVerificationPageModel(
       bundle,
       verified,
@@ -37720,9 +37906,40 @@ ${pad.repeat(depth)}`;
       refused
     );
     const summary = element7("dl");
-    appendValue(summary, "bundle digest", model.bundleDigest ?? "uncomputable");
-    appendValue(summary, "checkpoint root", model.checkpointRoot ?? "absent");
-    appendValue(summary, "checkpoint size", model.checkpointSize ?? "absent");
+    const identifier = (label, value, absent, hint) => {
+      if (!explain) appendValue(summary, label, value ?? absent);
+      else if (value === void 0) {
+        summary.append(element7("dt", label), element7("dd", absent));
+      } else appendLabelled(summary, label, value, hint);
+    };
+    identifier(
+      "bundle digest",
+      model.bundleDigest,
+      "uncomputable",
+      "hash.bundle-digest"
+    );
+    identifier(
+      "checkpoint root",
+      model.checkpointRoot,
+      "absent",
+      "hash.checkpoint-root"
+    );
+    const entries = model.checkpointSize === void 0 ? void 0 : mmrLeafCount(model.checkpointSize);
+    identifier(
+      "checkpoint size",
+      explain && model.checkpointSize !== void 0 && entries !== void 0 ? REPORT_PAGE_WORDS.t("checkpoint-size.value", {
+        nodes: REPORT_PAGE_WORDS.p(
+          "checkpoint-size.nodes",
+          model.checkpointSize,
+          { n: model.checkpointSize }
+        ),
+        entries: REPORT_PAGE_WORDS.p("checkpoint-size.entries", entries, {
+          n: entries
+        })
+      }) : model.checkpointSize,
+      "absent",
+      "hash.checkpoint-size"
+    );
     charts.forEach(
       (chart, i) => appendValue(
         summary,
@@ -37789,7 +38006,12 @@ ${pad.repeat(depth)}`;
         read,
         kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
         build: (id, record) => {
-          const body = renderRecordEntry(id, record, receipt?.shared === true);
+          const body = renderRecordEntry(
+            id,
+            record,
+            receipt?.shared === true,
+            explain
+          );
           if (l3 !== void 0 && context.recordIndex.has(id))
             body.append(
               renderRecordPage(
@@ -37835,7 +38057,7 @@ ${pad.repeat(depth)}`;
     renderStamps(page, stamps, receipt?.countersignedCopy, shared);
     renderCompletenessStatement(page, model.completeness);
     const pageChecks = withUnanchoredChecks(model.checks, verified);
-    if (receipt === void 0) renderChecks(page, pageChecks);
+    if (receipt === void 0) renderChecks(page, pageChecks, explain);
     renderExtensions(page, extensions2, presentationRefusalNotices(refused));
     renderCheckLists(
       page,
@@ -37844,7 +38066,8 @@ ${pad.repeat(depth)}`;
       reportFailed,
       verdict2,
       receipt === void 0 ? [] : reportedRows(receipt, model.checkLists, shared),
-      receipt === void 0
+      receipt === void 0,
+      explain ? unanchoredListIds(pageChecks) : /* @__PURE__ */ new Set()
     );
     page.append(element7("p", model.verifyIndependentlyLine));
     const inline = receipt?.inline === true;
@@ -37886,8 +38109,79 @@ ${pad.repeat(depth)}`;
       return { line: "", counts: checkCounts(summaryModel) };
     return {
       line: styled ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true }) : line,
-      counts: checkCounts(summaryModel)
+      counts: checkCounts(summaryModel),
+      ...explain && passed ? {
+        scope: reportScope(
+          model.checkLists,
+          model.receipts.length > 0 || model.parentWitness !== void 0,
+          stamps
+        )
+      } : {}
     };
+  }
+  function reportScope(lists, carriesWitness, stamps) {
+    const W2 = REPORT_PAGE_WORDS;
+    const ran = (id) => lists.page.includes(id);
+    const listed = (id) => ran(id) || lists.failed.includes(id) || lists.notChecked.includes(id);
+    const scope = element7("section");
+    scope.className = "cv-report-scope";
+    scope.dataset.reportScope = "";
+    for (const key of ["scope.checks", "scope.passed"]) {
+      const line = element7("p", W2.t(key));
+      line.dataset.scope = key.slice("scope.".length);
+      scope.append(line);
+    }
+    const missing = [];
+    if (ran("witness-receipts") || ran("parent-log-witness")) {
+    } else if (carriesWitness || listed("witness-receipts") || listed("parent-log-witness"))
+      missing.push("not-shown.witness.unchecked");
+    else missing.push("not-shown.witness.none");
+    const present = stamps.filter((stamp) => stamp.kind !== "hollow");
+    if (present.length === 0) missing.push("not-shown.countersign.none");
+    else if (present.every(
+      (stamp) => stamp.kind === "unverified" || stamp.kind === "invalid"
+    ))
+      missing.push("not-shown.countersign.unverified");
+    if (!ran("producer-signatures"))
+      missing.push("not-shown.signature.unchecked");
+    if (missing.length > 0) {
+      scope.append(element7("h2", W2.t("not-shown.title")));
+      const list2 = element7("ul");
+      list2.dataset.notShown = "";
+      for (const key of missing) {
+        const item = element7("li", W2.t(key));
+        item.dataset.notShown = key.slice("not-shown.".length);
+        list2.append(item);
+      }
+      scope.append(list2);
+    }
+    return scope;
+  }
+  var UNANCHORED_LIST_IDS = [
+    ["Interval coverage", "range"],
+    ["Per-record membership", "membership"]
+  ];
+  function mmrLeafCount(size) {
+    if (!Number.isSafeInteger(size) || size < 0) return void 0;
+    let left = size;
+    let leaves = 0;
+    let peak = 1;
+    while (peak * 2 + 1 <= left) peak = peak * 2 + 1;
+    for (; peak >= 1; peak = (peak - 1) / 2)
+      if (peak <= left) {
+        left -= peak;
+        leaves += (peak + 1) / 2;
+      }
+    return left === 0 ? leaves : void 0;
+  }
+  function unanchoredListIds(checks) {
+    const ids = new Map(UNANCHORED_LIST_IDS);
+    return new Set(
+      checks.flatMap((check) => {
+        const id = ids.get(check.name);
+        return id !== void 0 && check.status === UNANCHORED ? [id] : [];
+      })
+    );
   }
   function notMetRowLinks(root2, base) {
     const doc = root2.ownerDocument;
@@ -37937,18 +38231,20 @@ ${pad.repeat(depth)}`;
     section.append(details);
     return section;
   }
-  function appendCount(parent2, label, count3) {
+  function appendCount(parent2, label, count4) {
     parent2.append(element7("dt", label));
-    const cell2 = element7("dd", `${count3.k} of ${count3.n}`);
-    cell2.dataset.k = String(count3.k);
-    cell2.dataset.n = String(count3.n);
+    const cell2 = element7("dd", `${count4.k} of ${count4.n}`);
+    cell2.dataset.k = String(count4.k);
+    cell2.dataset.n = String(count4.n);
     parent2.append(cell2);
   }
-  function renderProvenance(capsuleId, coordinates, times, timesWithheld = false) {
+  function renderProvenance(capsuleId, coordinates, times, timesWithheld = false, explain = false) {
     const panel = element7("section");
     panel.append(element7("h4", "Provenance"));
     const details = element7("dl");
-    appendValue(details, "capsule ID", capsuleId);
+    if (explain)
+      appendLabelled(details, "capsule ID", capsuleId, "hash.capsule-id");
+    else appendValue(details, "capsule ID", capsuleId);
     if (times.provenanceMode !== void 0)
       appendValue(details, "provenance", times.provenanceMode);
     if (!timesWithheld) {
@@ -37968,7 +38264,11 @@ ${pad.repeat(depth)}`;
     seal.dataset.seal = coordinates === void 0 ? "uncheckpointed" : "checkpointed";
     seal.className = `seal-${seal.dataset.seal}`;
     details.append(seal);
-    if (coordinates !== void 0) {
+    if (coordinates !== void 0 && explain) {
+      appendLabelled(details, "log ID", coordinates.logId, "hash.log-id");
+      appendLabelled(details, "sequence", coordinates.seq, "hash.sequence");
+      appendLabelled(details, "leaf", coordinates.leafIndex, "hash.leaf");
+    } else if (coordinates !== void 0) {
       appendValue(details, "log ID", coordinates.logId);
       appendValue(details, "sequence", coordinates.seq);
       appendValue(details, "leaf", coordinates.leafIndex);
@@ -37990,7 +38290,9 @@ ${pad.repeat(depth)}`;
       section.append(element7("pre", display(act.agentInput)));
     if (act.agentOutput !== void 0)
       section.append(element7("pre", display(act.agentOutput)));
-    section.append(renderProvenance(act.capsuleId, act.logCoordinates, act));
+    section.append(
+      renderProvenance(act.capsuleId, act.logCoordinates, act, false, true)
+    );
     return section;
   }
   function object13(value) {
@@ -38057,26 +38359,51 @@ ${pad.repeat(depth)}`;
     renderWithheldActs(report.withheldActs, host);
     const cases = element7("section");
     const detail = element7("section");
+    detail.dataset.caseDetail = "";
+    let open;
     report.cases.forEach((caseNode) => {
       const item = element7(
         "button",
         `${caseNode.taskId}, trial ${caseNode.trial}: ${caseNode.aggregate ?? "unrated"}`
       );
       item.setAttribute("type", "button");
+      item.setAttribute("aria-expanded", "false");
       item.dataset.caseId = caseNode.caseId;
-      item.addEventListener("click", () => renderCase(caseNode, detail));
+      item.addEventListener("click", () => {
+        open?.setAttribute("aria-expanded", "false");
+        if (open === item) {
+          open = void 0;
+          detail.remove();
+          return;
+        }
+        open = item;
+        item.setAttribute("aria-expanded", "true");
+        renderCase(caseNode, detail);
+        item.after(detail);
+      });
       cases.append(item);
     });
     host.append(
       cases,
-      detail,
-      renderProvenance(report.capsuleId, report.logCoordinates, report)
+      renderProvenance(
+        report.capsuleId,
+        report.logCoordinates,
+        report,
+        false,
+        true
+      )
     );
   }
   function renderCitation(citation) {
     const section = element7("section");
     section.append(
-      renderProvenance(citation.capsuleId, citation.logCoordinates, citation)
+      renderProvenance(
+        citation.capsuleId,
+        citation.logCoordinates,
+        citation,
+        false,
+        true
+      )
     );
     if (citation.disclosure === "disclosed") {
       section.append(element7("pre", display(citation.disclosedPayload)));
@@ -38097,39 +38424,116 @@ ${pad.repeat(depth)}`;
     status3.dataset.rowStatus = row2.status;
     host.append(status3);
     if (row2.reason !== void 0) host.append(element7("p", row2.reason));
-    host.append(element7("h4", "Evidence"));
-    if (row2.citations.length === 0) {
-      host.append(element7("p", "no citation"));
-    } else {
-      row2.citations.forEach((citation) => host.append(renderCitation(citation)));
+    const judged = element7("p");
+    judged.dataset.judgedOn = String(row2.citations.length);
+    if (row2.citations.length === 0)
+      judged.textContent = REPORT_PAGE_WORDS.t("rows.judged-on.none");
+    else {
+      judged.append(
+        element7("strong", REPORT_PAGE_WORDS.t("rows.judged-on")),
+        document.createTextNode(": ")
+      );
+      row2.citations.forEach((citation, i) => {
+        if (i > 0) judged.append(", ");
+        const link = element7("a", citation.capsuleId);
+        link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
+        link.addEventListener(
+          "click",
+          () => revealRecord(host.ownerDocument, citation.capsuleId)
+        );
+        judged.append(link);
+      });
     }
+    host.append(judged);
+    host.append(element7("h4", "Evidence"));
+    row2.citations.forEach((citation) => host.append(renderCitation(citation)));
+  }
+  function reportRowCountLine(rows) {
+    if (rows.length === 0) return REPORT_PAGE_WORDS.t("rows.count.none");
+    const counts2 = /* @__PURE__ */ new Map();
+    for (const row2 of rows)
+      counts2.set(row2.status, (counts2.get(row2.status) ?? 0) + 1);
+    return REPORT_PAGE_WORDS.p("rows.count", rows.length, {
+      n: rows.length,
+      counts: [...counts2].map(([status3, n]) => `${n} ${status3.replaceAll("_", " ")}`).join(", ")
+    });
+  }
+  function renderReportLegend() {
+    const legend = element7("section");
+    legend.dataset.legend = "statuses";
+    legend.className = "cv-legend";
+    legend.append(element7("h2", REPORT_PAGE_WORDS.t("legend.title")));
+    const list2 = element7("ul");
+    for (const key of [
+      "legend.rows",
+      "legend.not-checked",
+      "legend.checks",
+      "legend.ladder"
+    ]) {
+      const item = element7("li", REPORT_PAGE_WORDS.t(key));
+      item.dataset.legend = key.slice("legend.".length);
+      list2.append(item);
+    }
+    legend.append(list2);
+    return legend;
   }
   function renderReportRowsTable(reportRows, root2) {
     const section = element7("section");
     section.dataset.page = "report-rows";
     section.append(element7("h1", reportRows.title ?? "Report"));
+    const count4 = element7("p", reportRowCountLine(reportRows.rows));
+    count4.dataset.rowCounts = String(reportRows.rows.length);
+    section.append(count4, renderReportLegend());
     const table3 = document.createElement("table");
+    table3.className = "cv-rows";
+    const head2 = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const key of ["rows.heading.requirement", "rows.heading.status"])
+      headRow.append(element7("th", REPORT_PAGE_WORDS.t(key)));
+    head2.append(headRow);
+    const body = document.createElement("tbody");
+    table3.append(head2, body);
+    const detailRow = document.createElement("tr");
+    detailRow.dataset.rowDetail = "";
+    const detailCell = document.createElement("td");
+    detailCell.colSpan = 2;
     const detail = element7("section");
+    detailCell.append(detail);
+    detailRow.append(detailCell);
+    let open;
     reportRows.rows.forEach((row2) => {
       const tr = document.createElement("tr");
       const labelCell = document.createElement("td");
       const button = element7("button", row2.label);
       button.setAttribute("type", "button");
+      button.setAttribute("aria-expanded", "false");
       button.dataset.rowId = row2.rowId;
-      button.addEventListener("click", () => renderReportRow(row2, detail));
+      button.addEventListener("click", () => {
+        open?.setAttribute("aria-expanded", "false");
+        if (open === button) {
+          open = void 0;
+          detailRow.remove();
+          return;
+        }
+        open = button;
+        button.setAttribute("aria-expanded", "true");
+        renderReportRow(row2, detail);
+        tr.after(detailRow);
+      });
       labelCell.append(button);
       const statusCell = element7("td", row2.status.replaceAll("_", " "));
       statusCell.dataset.rowStatus = row2.status;
       tr.append(labelCell, statusCell);
-      table3.append(tr);
+      body.append(tr);
     });
     section.append(
       table3,
-      detail,
       renderProvenance(
         reportRows.capsuleId,
         reportRows.logCoordinates,
-        reportRows
+        reportRows,
+        false,
+        true
       )
     );
     root2.append(section);
@@ -38207,11 +38611,17 @@ ${pad.repeat(depth)}`;
       timesWithheld
     );
   }
-  function renderRecordEntry(capsuleId, record, timesWithheld = false) {
+  function renderRecordEntry(capsuleId, record, timesWithheld = false, explain = false) {
     const body = element7("div");
     body.className = "cv-record-body";
     body.append(
-      renderProvenance(capsuleId, record.logCoordinates, record, timesWithheld)
+      renderProvenance(
+        capsuleId,
+        record.logCoordinates,
+        record,
+        timesWithheld,
+        explain
+      )
     );
     renderCitedMember(
       body,
@@ -38498,9 +38908,9 @@ ${pad.repeat(depth)}`;
     for (const [key, label, field] of BUCKETS) {
       const ids = result2.buckets[key];
       if (ids === void 0) continue;
-      const count3 = result2.bucketCounts[key] ?? 0;
-      const heading = element7("h3", `${label}: ${count3 === 0 ? "none" : count3}`);
-      heading.dataset.bucketCount = String(count3);
+      const count4 = result2.bucketCounts[key] ?? 0;
+      const heading = element7("h3", `${label}: ${count4 === 0 ? "none" : count4}`);
+      heading.dataset.bucketCount = String(count4);
       heading.dataset.bucketOf = key;
       const marker = countMismatchMarker(result2, field);
       if (marker !== void 0) heading.append(" ", marker);
@@ -38608,29 +39018,159 @@ ${pad.repeat(depth)}`;
     );
     root2.append(section);
   }
-  function renderGraph(graph2, root2, records) {
+  var count2 = (value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : void 0;
+  function axisCounts(perAxis) {
+    if (perAxis === null || typeof perAxis !== "object" || Array.isArray(perAxis))
+      return [];
+    return Object.entries(perAxis).flatMap(
+      ([axis, value]) => {
+        if (value === null || typeof value !== "object" || Array.isArray(value))
+          return [];
+        const v = value;
+        const counts2 = {
+          pass: count2(v.pass),
+          fail: count2(v.fail),
+          notApplicable: count2(v.not_applicable),
+          unjudgeable: count2(v.unjudgeable),
+          rate: typeof v.pass_rate === "string" || typeof v.pass_rate === "number" ? String(v.pass_rate) : void 0
+        };
+        return [
+          Object.fromEntries(
+            Object.entries({ axis, ...counts2 }).filter(
+              ([, x]) => x !== void 0
+            )
+          )
+        ];
+      }
+    );
+  }
+  function renderAxes(perAxis, counts2, judges, notes = []) {
+    const W2 = REPORT_PAGE_WORDS;
+    const section = element7("section");
+    section.dataset.axes = "";
+    section.append(element7("h2", W2.t("axes.title")));
+    const axes = axisCounts(perAxis);
+    const c = object13(counts2);
+    const reports = count2(c.reports);
+    const cases = count2(c.uniqueCases ?? c.unique_cases);
+    if (reports !== void 0 && cases !== void 0) {
+      const line = element7("p", W2.t("axes.counts", { reports, cases }));
+      line.dataset.counts = "";
+      section.append(line);
+    }
+    if (axes.length > 0) {
+      section.append(element7("p", W2.t("axes.lede")));
+      const table3 = document.createElement("table");
+      table3.className = "cv-axes";
+      const head2 = document.createElement("tr");
+      for (const key of [
+        "axes.heading.axis",
+        "axes.heading.pass",
+        "axes.heading.fail",
+        "axes.heading.not-applicable",
+        "axes.heading.unjudgeable",
+        "axes.heading.rate"
+      ])
+        head2.append(element7("th", W2.t(key)));
+      const thead = document.createElement("thead");
+      thead.append(head2);
+      const body = document.createElement("tbody");
+      for (const axis of axes) {
+        const row2 = document.createElement("tr");
+        row2.dataset.axis = axis.axis;
+        const name = document.createElement("th");
+        name.setAttribute("scope", "row");
+        name.textContent = axis.axis.replaceAll("_", " ");
+        row2.append(name);
+        for (const value of [
+          axis.pass,
+          axis.fail,
+          axis.notApplicable,
+          axis.unjudgeable
+        ])
+          row2.append(element7("td", value === void 0 ? "\u2014" : String(value)));
+        row2.append(element7("td", axis.rate ?? "\u2014"));
+        body.append(row2);
+      }
+      table3.append(thead, body);
+      const scroll = element7("div");
+      scroll.className = "cv-axes-scroll";
+      scroll.append(table3);
+      section.append(scroll);
+      for (const key of ["axes.rate.unstated", "axes.definition.none"]) {
+        const note = element7("p", W2.t(key));
+        note.dataset.note = key;
+        section.append(note);
+      }
+    }
+    if (notes.length > 0) {
+      const said = element7("section");
+      said.dataset.summaryNotes = String(notes.length);
+      said.append(element7("p", W2.t("axes.notes")));
+      const list2 = element7("ul");
+      for (const note of notes) list2.append(element7("li", note));
+      said.append(list2);
+      section.append(said);
+    }
+    const judged = element7(
+      "p",
+      judges.length === 0 ? W2.t("axes.judged-by.none") : W2.t("axes.judged-by", { judges: judges.join(", ") })
+    );
+    judged.dataset.judgedBy = String(judges.length);
+    section.append(judged);
+    return section;
+  }
+  function renderGraph(graph2, root2, records, judges = /* @__PURE__ */ new Map(), notes = []) {
+    const W2 = REPORT_PAGE_WORDS;
     const aggregate = element7("section");
     aggregate.append(element7("h1", "Evidence graph"));
-    const metrics = element7("dl");
-    appendValue(metrics, "per-axis", graph2.aggregate.perAxis);
-    appendValue(metrics, "counts", graph2.aggregate.counts);
-    aggregate.append(metrics);
+    aggregate.append(
+      renderAxes(
+        graph2.aggregate.perAxis,
+        graph2.aggregate.counts,
+        [...new Set(judges.values())],
+        notes
+      )
+    );
     root2.append(aggregate, renderCalibration(graph2.calibration));
     const calendar = element7("section");
-    calendar.append(element7("h2", "Daily reports"));
+    calendar.append(element7("h2", W2.t("days.title")));
+    const defined2 = element7("p", W2.t("days.met-rate"));
+    defined2.dataset.metRate = "defined";
+    calendar.append(defined2);
     const detail = element7("section");
+    detail.dataset.dayDetail = "";
+    let open;
     [...graph2.reports].sort((left, right) => left.date.localeCompare(right.date)).forEach((report) => {
       const tile2 = element7("button");
-      tile2.append(renderTime(report.date), `: ${metRate(report)}`);
+      const opens = element7("span", ` \xB7 ${W2.t("days.open")}`);
+      opens.className = "cv-opens";
+      tile2.append(renderTime(report.date), `: ${metRate(report)}`, opens);
+      const judge = judges.get(report.capsuleId);
+      if (judge !== void 0) tile2.dataset.judge = judge;
       tile2.setAttribute("type", "button");
+      tile2.setAttribute("aria-expanded", "false");
       tile2.dataset.reportDate = report.date;
-      tile2.addEventListener(
-        "click",
-        () => renderReport(report, detail, records)
-      );
+      tile2.addEventListener("click", () => {
+        open?.setAttribute("aria-expanded", "false");
+        if (open === tile2) {
+          open = void 0;
+          detail.remove();
+          return;
+        }
+        open = tile2;
+        tile2.setAttribute("aria-expanded", "true");
+        renderReport(report, detail, records);
+        if (judge !== void 0) {
+          const by = element7("p", W2.t("axes.judged-by", { judges: judge }));
+          by.dataset.judgedBy = "day";
+          detail.firstElementChild?.after(by);
+        }
+        tile2.after(detail);
+      });
       calendar.append(tile2);
     });
-    root2.append(calendar, detail);
+    root2.append(calendar);
   }
   function memo(build) {
     const cache = /* @__PURE__ */ new WeakMap();
@@ -38660,6 +39200,11 @@ ${pad.repeat(depth)}`;
       throw new Error(`${id}: buildModel called although canRender was false`);
     return value;
   }
+  var REPORT_PAGE_MODULES = /* @__PURE__ */ new Set([
+    BUILTIN_MANIFEST_REPORT_ROWS.id,
+    BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id,
+    BUILTIN_MANIFEST_NO_AGGREGATE.id
+  ]);
   var reportRowsModule = {
     manifest: BUILTIN_MANIFEST_REPORT_ROWS,
     canRender: async (context) => await reportRowsOf(context) !== void 0,
@@ -38831,25 +39376,104 @@ ${pad.repeat(depth)}`;
     canRender: async (context) => await evidenceGraphOf(context) !== void 0,
     buildModel: async (context) => {
       const records = object13(context.bundle).records;
+      const graph2 = defined(
+        await evidenceGraphOf(context),
+        BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id
+      );
+      const judges = /* @__PURE__ */ new Map();
+      for (const report of graph2.reports) {
+        const input = disclosureOf(context, report.capsuleId, "agent_input");
+        if (input.state !== "disclosed") continue;
+        const evaluator = object13(
+          object13(input.payload).evaluation_identity
+        ).evaluator;
+        if (typeof evaluator === "string" && evaluator !== "")
+          judges.set(report.capsuleId, evaluator);
+      }
+      const summary = disclosureOf(
+        context,
+        graph2.aggregate.capsuleId,
+        "agent_input"
+      );
+      const limitations = summary.state === "disclosed" ? object13(summary.payload).limitations : void 0;
+      const notes = Array.isArray(limitations) ? limitations.filter(
+        (note) => typeof note === "string" && note !== ""
+      ) : [];
       return {
-        graph: defined(
-          await evidenceGraphOf(context),
-          BUILTIN_MANIFEST_EVALUATION_SUMMARY_GRAPH.id
-        ),
-        records: Array.isArray(records) ? records : []
+        graph: graph2,
+        records: Array.isArray(records) ? records : [],
+        judges,
+        notes
       };
     },
-    render: (model, host) => renderGraph(model.graph, host.L1, model.records)
+    render: (model, host) => renderGraph(model.graph, host.L1, model.records, model.judges, model.notes)
   };
+  function listedRecords(context) {
+    const seen = /* @__PURE__ */ new Set();
+    return context.records.flatMap((raw) => {
+      const id = raw.capsule_id;
+      if (seen.has(id)) return [];
+      seen.add(id);
+      const r = object13(raw);
+      const action = [r.action_type, r.action_id].filter((x) => typeof x === "string" && x !== "").join(" \xB7 ");
+      const time2 = recordTimes(raw).sealTime;
+      return [
+        {
+          capsuleId: id,
+          action: action === "" ? id : action,
+          ...time2 === void 0 ? {} : { time: time2 },
+          checkpointed: logCoordinates(context.completeness.memberships, id) !== void 0
+        }
+      ];
+    });
+  }
   var noAggregateModule = {
     manifest: BUILTIN_MANIFEST_NO_AGGREGATE,
     canRender: () => true,
-    buildModel: () => null,
-    render: (_model, host) => {
+    buildModel: (context) => listedRecords(context),
+    render: (records, host) => {
+      const W2 = REPORT_PAGE_WORDS;
       const note = document.createElement("p");
       note.setAttribute("data-notice", "no-aggregate");
-      note.textContent = "This bundle carries no evaluation summary, so there is no aggregate view. The records and their verification are below.";
+      note.textContent = W2.t("no-aggregate.lede");
       host.L1.append(note);
+      if (records.length === 0) return;
+      const section = element7("section");
+      section.dataset.records = "listed";
+      section.append(
+        element7(
+          "p",
+          W2.p("no-aggregate.records", records.length, { n: records.length })
+        )
+      );
+      const list2 = element7("ul");
+      for (const record of records) {
+        const item = element7("li");
+        item.dataset.capsuleId = record.capsuleId;
+        const status3 = record.checkpointed ? "checkpointed" : "uncheckpointed";
+        const seal = element7("span", status3);
+        seal.className = `seal-${status3}`;
+        seal.dataset.seal = status3;
+        item.append(
+          element7("strong", record.action),
+          " \xB7 ",
+          record.time === void 0 ? W2.t("no-aggregate.time.none") : `${W2.t("no-aggregate.sealed")} `,
+          ...record.time === void 0 ? [] : [renderTime(record.time)],
+          " \xB7 ",
+          seal,
+          " \xB7 "
+        );
+        const link = element7("a", W2.t("no-aggregate.record.details"));
+        link.setAttribute("href", `#${recordAddress(record.capsuleId)}`);
+        link.addEventListener(
+          "click",
+          () => revealRecord(item, record.capsuleId)
+        );
+        item.append(link);
+        list2.append(item);
+      }
+      section.append(list2, element7("p", W2.t("no-aggregate.more")));
+      host.L1.append(section);
     }
   };
   var BUILTIN_MODULE_INTERPRETERS = Object.freeze({
@@ -39953,6 +40577,7 @@ ${pad.repeat(depth)}`;
             applied.add(id);
     }
     const coreSlot = receipt === void 0 ? null : regions.L2.querySelector("[data-core-slot]");
+    const explain = verified && refusal === void 0 && receipt === void 0 && selected !== void 0 && REPORT_PAGE_MODULES.has(selected.module.manifest.id);
     const checked2 = await renderVerificationPage(
       regions.core,
       context,
@@ -39980,9 +40605,18 @@ ${pad.repeat(depth)}`;
       reportFailed,
       verdictLine,
       receipt !== void 0 && coreSlot !== null ? { ...receipt, inline: true } : receipt,
-      copyOf(options) === "shared"
+      copyOf(options) === "shared",
+      explain,
+      options.trust?.checkedAt instanceof Date ? options.trust.checkedAt : void 0
     );
     if (coreSlot !== null) coreSlot.append(regions.core);
+    if (checked2.scope !== void 0) root2.insertBefore(checked2.scope, regions.L0);
+    if (explain) {
+      const style = element7("style");
+      style.dataset.reportPageCss = "";
+      style.textContent = REPORT_PAGE_CSS;
+      root2.insertBefore(style, regions.L0);
+    }
     RECEIPT_CORE.nameWitnesses(root2);
     const summary = root2.querySelector("[data-verify-summary]");
     if (summary !== null) summary.textContent = checked2.line;
@@ -42611,7 +43245,7 @@ ${pad.repeat(depth)}`;
   function isObj10(v) {
     return typeof v === "object" && v !== null && !Array.isArray(v);
   }
-  function count2(v) {
+  function count3(v) {
     return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : void 0;
   }
   function readAmount(r, v, path2, at) {
@@ -42696,14 +43330,14 @@ ${pad.repeat(depth)}`;
       (k) => !["of", "held", "did_not_hold", "undecided"].includes(k)
     ))
       return bad2("its card's outcomes carry a member SH \xA74 does not have");
-    const of = isObj10(oc) ? count2(oc["of"]) : void 0;
-    const held2 = isObj10(oc) ? count2(oc["held"]) : void 0;
-    const didNotHold = isObj10(oc) ? count2(oc["did_not_hold"]) : void 0;
-    const undecided = isObj10(oc) ? count2(oc["undecided"]) : void 0;
+    const of = isObj10(oc) ? count3(oc["of"]) : void 0;
+    const held2 = isObj10(oc) ? count3(oc["held"]) : void 0;
+    const didNotHold = isObj10(oc) ? count3(oc["did_not_hold"]) : void 0;
+    const undecided = isObj10(oc) ? count3(oc["undecided"]) : void 0;
     if (of === void 0 || held2 === void 0 || didNotHold === void 0 || undecided === void 0 || held2 + didNotHold + undecided !== of)
       return bad2("its card's outcomes are not a tally");
     const nc = card2["not_counted"];
-    const waiting = isObj10(nc) ? count2(nc["no_witness_time"]) ?? 0 : 0;
+    const waiting = isObj10(nc) ? count3(nc["no_witness_time"]) ?? 0 : 0;
     const keyId = typeof root2["key_id"] === "string" ? root2["key_id"] : "";
     const signedAt = typeof root2["timestamp"] === "string" ? atCard(parseInstant(root2["timestamp"]), "/records/0/timestamp") : void 0;
     const cardP = `/disclosures/${seg2(cid)}/agent_input`;
@@ -44677,7 +45311,7 @@ ${pad.repeat(depth)}`;
           else if (Array.isArray(so["own_witnesses"]))
             for (const [i, w] of so["own_witnesses"].entries()) {
               const at = `input.sharing.own_witnesses[${i}]`;
-              const place = count2(w);
+              const place = count3(w);
               if (place === void 0 || place >= witnesses.length)
                 r.refuse(at, "is not a place in the witnesses list");
               else if (ownWitnesses.includes(place))
@@ -45271,7 +45905,7 @@ ${pad.repeat(depth)}`;
     const signedBoth = countOf2((x) => signedOf(x).state);
     const stamped = countOf2((x) => x.witness.state);
     const countersigned = countOf2((x) => x.second.state);
-    const badgeState = (check, count3, slotOf, partial = false) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && (count3 === nRows || partial && count3 > 0) && statusOf2(check) === "pass" ? stateWord("pass", check) : "not-checked";
+    const badgeState = (check, count4, slotOf, partial = false) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && (count4 === nRows || partial && count4 > 0) && statusOf2(check) === "pass" ? stateWord("pass", check) : "not-checked";
     const badgeStates = {
       signed: badgeState("both_sides_signed", signedBoth, signedOf),
       witnessed: badgeState("witness", stamped, (x) => x.witness),
