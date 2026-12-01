@@ -115,13 +115,14 @@ describe("the strip opens L0 on every Result page", () => {
       const root = await render(source);
       const s = strip(root)!;
       expect(s).not.toBeNull();
-      // First in L0, and L0 right after the banner.
+      // First in L0, then the check counts; L0 right after the header
+      // chrome and the banner after L0 (#605).
       expect(L0(root).firstChild).toBe(s);
+      expect(s.nextElementSibling?.hasAttribute("data-core-counts")).toBe(true);
       expect(
-        (L0(root).previousElementSibling as HTMLElement).matches(
-          "[data-banner-detail], .cv-shell-bar",
-        ),
+        L0(root).nextElementSibling!.classList.contains("cv-shell-bar"),
       ).toBe(true);
+      expect(L0(root).previousElementSibling).toBeNull();
       // The CORE identity line (as the Terms Pack canvas opens), coverage,
       // then the buckets.
       const kids = [...s.children].filter((c) => c.tagName !== "STYLE");
@@ -251,6 +252,48 @@ describe("a module or layout that writes above the strip, or changes it, is disc
       },
     ],
     [
+      "a second check-counts section drawn in L1 (#605)",
+      (host) => {
+        const fake = document.createElement("section");
+        fake.className = "cv-counts";
+        fake.setAttribute("data-core-counts", "");
+        fake.textContent = "9 passed · 0 failed · 0 not checked";
+        host.L1.append(fake);
+      },
+    ],
+    [
+      "an unscoped module rule that hides list items other than the module's own (#605)",
+      (host) => {
+        const style = document.createElement("style");
+        style.textContent = "li:not(.active){display:none}";
+        host.L1.append(style);
+      },
+    ],
+    [
+      "an unscoped module rule that hides links (#605)",
+      (host) => {
+        const style = document.createElement("style");
+        style.textContent = "a{visibility:hidden}";
+        host.L1.append(style);
+      },
+    ],
+    [
+      "the check counts' links list hidden by a module stylesheet (#605)",
+      (host) => {
+        const style = document.createElement("style");
+        style.textContent = ".cv-counts ul{display:none}";
+        host.L1.append(style);
+      },
+    ],
+    [
+      "the check counts' line hidden by a module stylesheet (#605)",
+      (host) => {
+        const style = document.createElement("style");
+        style.textContent = ".counts-line{display:none}";
+        host.L1.append(style);
+      },
+    ],
+    [
       "a second strip drawn in L1",
       (host) => {
         const fake = document.createElement("section");
@@ -287,7 +330,11 @@ describe("a module or layout that writes above the strip, or changes it, is disc
     expect(refused(root)).toBe(false);
     const kids = [...L0(root).childNodes];
     expect(kids[0]).toBe(strip(root));
-    expect((kids[1] as HTMLElement).dataset.testModule).toBe("");
+    // The core's check counts come next, then the module's node.
+    expect((kids[1] as HTMLElement).hasAttribute("data-core-counts")).toBe(
+      true,
+    );
+    expect((kids[2] as HTMLElement).dataset.testModule).toBe("");
   });
 });
 
@@ -316,6 +363,15 @@ describe("on a page with no Result, a module that draws the Result's counts is r
         const fake = document.createElement("section");
         fake.setAttribute("data-core-strip", "");
         fake.textContent = "12 Met";
+        host.L0.prepend(fake);
+      },
+    ],
+    [
+      "a forged check-counts section (#605)",
+      (host) => {
+        const fake = document.createElement("section");
+        fake.setAttribute("data-core-counts", "");
+        fake.textContent = "9 passed · 0 failed · 0 not checked";
         host.L0.prepend(fake);
       },
     ],

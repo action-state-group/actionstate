@@ -51,9 +51,132 @@ export const CORE_STRIP_CSS = `
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
 .cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
+.cv-counts{max-width:1080px;margin:-4px auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
+.cv-counts p{margin:0 0 6px}
+.cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,#B3261E)}
+.cv-counts .counts-line b{font-variant-numeric:tabular-nums}
+.cv-counts .counts-notmet:empty{margin:0}
+.cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
+.cv-counts .counts-failed:empty{padding:0}
+.cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
-@media print{.cv-strip{break-inside:avoid}}
+@media print{.cv-strip,.cv-counts{break-inside:avoid}}
 `;
+
+/** The check counts' marker attribute: the core's alone, like the strip's. */
+export const CORE_COUNTS_ATTRIBUTE = "data-core-counts";
+
+/**
+ * The first screen's check counts (#605), drawn by the core right under the
+ * strip: how many of the page's checks passed, failed and were not checked,
+ * and, when any failed, a link to each failed row. The line's elements and
+ * words are drawn here, with empty numbers, so the frame guard measures the
+ * line a reader will see; `fillCoreCounts` writes the numbers once the
+ * verification section's rows exist, the way the banner's summary line is.
+ */
+export function renderCoreCounts(words: Words): HTMLElement {
+  const node = el("section", "cv-counts");
+  node.setAttribute(CORE_COUNTS_ATTRIBUTE, "");
+  node.dataset.section = "check-counts";
+  // The strip's own caption for the Not met bucket, which the links go to.
+  node.dataset.notMetWord = words.t("front.agg.bucket.not_met");
+  const line = el("p", "counts-line");
+  const part = (key: "passed" | "failed" | "notChecked"): HTMLElement => {
+    const span = el("span", "");
+    const figure = el("b", "");
+    figure.dataset.count = key;
+    const word = key === "notChecked" ? "not_checked" : key;
+    span.append(
+      figure,
+      document.createTextNode(` ${words.t(`front.counts.${word}`)}`),
+    );
+    return span;
+  };
+  const sep = (): Text => document.createTextNode(words.t("front.counts.sep"));
+  line.append(
+    document.createTextNode(`${words.t("front.counts.label")} `),
+    part("passed"),
+    sep(),
+    part("failed"),
+    sep(),
+    part("notChecked"),
+  );
+  node.append(line);
+  // The Not met label and the links' list are drawn empty too, for the same
+  // reason; `fillCoreCounts` fills them, or removes them when no row is marked.
+  const label = el("p", "counts-notmet");
+  const list = el("ul", "counts-failed");
+  list.dataset.failedRows = "";
+  // One item with its link, the first row's own, so a stylesheet aimed at the
+  // list's items or links is measured too.
+  const first = document.createElement("li");
+  first.append(el("a", ""));
+  list.append(first);
+  node.append(label, list);
+  return node;
+}
+
+/** A requirement row with Not met results: a module marks it, and the core's counts link to it (#605). */
+export const NOT_MET_ROW_ATTRIBUTE = "data-not-met-row";
+
+/**
+ * Mark `row` as a requirement row with `count` Not met results, named `name`
+ * (the row's own label). The first-screen counts link to every marked row;
+ * a module marks a row only from the verdicts it drew, never from a guess.
+ */
+export function markNotMetRow(
+  row: HTMLElement,
+  name: string,
+  count: number,
+): void {
+  row.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(count));
+  row.dataset.rowName = name;
+}
+
+/** A failed row the counts link to: the row's words and its element's id. */
+export interface FailedRowLink {
+  readonly text: string;
+  readonly id: string;
+  /** Opens the verification section around the row, as the banner's link does. */
+  readonly open: () => void;
+}
+
+/** Fill `node` (from `renderCoreCounts`) with the counts and the failed rows' links. */
+export function fillCoreCounts(
+  node: HTMLElement,
+  counts: {
+    readonly passed: number;
+    readonly failed: number;
+    readonly notChecked: number;
+  },
+  failedRows: readonly FailedRowLink[],
+): void {
+  node.dataset.passed = String(counts.passed);
+  node.dataset.failed = String(counts.failed);
+  node.dataset.notChecked = String(counts.notChecked);
+  for (const key of ["passed", "failed", "notChecked"] as const)
+    node.querySelector<HTMLElement>(`[data-count="${key}"]`)!.textContent = fmt(
+      counts[key],
+    );
+  const label = node.querySelector<HTMLElement>(".counts-notmet")!;
+  const list = node.querySelector<HTMLElement>(".counts-failed")!;
+  if (failedRows.length === 0) {
+    label.remove();
+    list.remove();
+    return;
+  }
+  label.textContent = node.dataset.notMetWord ?? "";
+  failedRows.forEach((row, at) => {
+    const item =
+      at === 0 ? list.firstElementChild! : document.createElement("li");
+    const link =
+      at === 0 ? item.querySelector("a")! : item.appendChild(el("a", ""));
+    link.textContent = row.text;
+    link.setAttribute("href", `#${row.id}`);
+    link.addEventListener("click", row.open);
+    if (at > 0) list.append(item);
+  });
+}
 
 function el(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);

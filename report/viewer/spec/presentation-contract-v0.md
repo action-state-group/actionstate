@@ -704,7 +704,9 @@ pack arrive at the same digest. A renderer MUST refuse a pack whose bytes do not
 ### 9.1 The three levels
 
 Every module fills three levels. They are regions the host creates inside the page root, in
-this order, after the header chrome and the verification banner:
+this order, after the header chrome and the verification banner, except on a page whose root is an
+Evidence Result whose state is verified or incomplete, where L0 comes right after the header chrome
+and the banner follows L0 (below):
 
 | Level | Name | What it holds | Who fills it |
 |---|---|---|---|
@@ -718,12 +720,22 @@ the Result's sealed `aggregate` as it is, coverage first and then each bucket's 
 denominator, the evaluated population (agent-action-capsule's `spec/evidence-result-v0.md`
 section 3). The strip shows no percentage and no single figure, and it is the same in every
 format, with scripts off and in print. Nothing a module, a section or a composed layout supplies
-goes above it: a module that puts any node before the strip or between the banner and L0, or that
+goes above it: a module that puts any node before the strip or between the header chrome and L0, or that
 changes, moves or hides the strip, is discarded for the refusal like one whose `render` throws
 (section 4.3). A bundle whose root is no Result draws no strip, and a module that draws the
 core's marks of a Result's counts on such a page (the strip, a bucket tally or list, or a
 count-mismatch marker) is discarded the same way. A module's own figures in L0 follow the strip
 and stay traceable to L1.
+
+On a page whose root is an Evidence Result whose state is verified or incomplete, the page's order
+is the header chrome, L0 (the core strip, the core's check counts, then the module's headline), the
+verification banner with its details line and witness notice, L1, then L2. The check counts say how many of the page's checks
+passed, failed and were not checked, and link to each requirement row the module marked as having
+Not met results; they are the core's, drawn right after the strip, and a module draws no copy of
+them. Every other page keeps the banner first, before any record: while the checks run
+(checking), a refused, failed or unable-to-verify bundle, and any page with no Result strip, as
+agent-action-capsule's `spec/verification-display-v0.md` section 6.2 says; that section's amendment
+for the Result page's order is agent-action-capsule#735.
 
 The core's part of L2 is always present and always comes before any module detail in L2. A
 module MUST NOT replace, reorder or reword it; it MAY append detail (for example a

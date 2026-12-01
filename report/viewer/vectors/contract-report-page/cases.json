@@ -2090,9 +2090,11 @@
               "criterion": "art5.no_manipulation_or_deception",
               "exceptions": "1",
               "not-evaluable": "0",
+              "not-met-row": "1",
               "not-yet-in-force": "0",
               "out-of-scope": "0",
               "population": "2",
+              "row-name": "No manipulative or deceptive technique",
               "unverified": "0"
             },
             {
@@ -2111,9 +2113,11 @@
               "criterion": "art50.disclosure_clear_or_obvious",
               "exceptions": "1",
               "not-evaluable": "0",
+              "not-met-row": "1",
               "not-yet-in-force": "0",
               "out-of-scope": "0",
               "population": "2",
+              "row-name": "Disclosure clear, or AI obvious",
               "unverified": "0"
             },
             {

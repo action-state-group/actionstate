@@ -51,6 +51,7 @@ import type {
 import { renderLegend } from "./report-legend.js";
 import { provenanceLines } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
+import { markNotMetRow } from "./core-strip.js";
 import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
 import {
   renderTrustSection,
@@ -878,6 +879,12 @@ function renderSummary(
         const head = el("div", "tnh");
         const testName = rowName(w, "b", "", test);
         head.append(testName, tierBadge(test.tier, w));
+        if (test.notMetCount > 0)
+          markNotMetRow(
+            tr,
+            testName.textContent ?? test.criterionId,
+            test.notMetCount,
+          );
         const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
         if (rowTier !== undefined) {
           tr.dataset.requirementTier = rowTier;

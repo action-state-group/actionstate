@@ -208,6 +208,22 @@ function historyModes(): Mode[] {
   });
 }
 
+/**
+ * V1 for a contract report (#605, Steven's ruling u1629): the first phone
+ * screen holds the sealed aggregate, the check counts (passed / failed / not
+ * checked) and the first link to a requirement row with Not met results,
+ * directly under the counts. Every report fixture has Not met rows; a fixture
+ * without any would not list the link (#556 V1: a field a fixture lacks is
+ * not listed). The banner and "How this page was checked" follow below.
+ */
+const REPORT_FIRST_SCREEN: Record<string, MustSee> = {
+  aggregate: { selector: "[data-core-strip] .agg-buckets" },
+  counts: { selector: "[data-core-counts] .counts-line" },
+  "not-met-link": {
+    selector: "[data-core-counts] [data-failed-rows] li:first-child a",
+  },
+};
+
 function reportModes(): Mode[] {
   const cases = (
     read("vectors", "contract-report-page", "cases.json") as {
@@ -218,10 +234,7 @@ function reportModes(): Mode[] {
     name: `C ${c.name}`,
     template: "C" as const,
     audience: "either" as const,
-    // #556 builds C from the trust section down: no headline, tiles or other
-    // first-screen field is ruled for the report, so V1 has nothing to require
-    // (the core's banner may fill the first phone screen).
-    mustSee: {},
+    mustSee: REPORT_FIRST_SCREEN,
     html: () =>
       modulePage("contract report", c.name, c.bundle, null, {
         depth: "L0",
@@ -236,7 +249,7 @@ function outcomeModes(): Mode[] {
       name: "C outcome report (50 conversations)",
       template: "C",
       audience: "either",
-      mustSee: {},
+      mustSee: REPORT_FIRST_SCREEN,
       html: async () => {
         const source = JSON.parse(
           readFileSync(

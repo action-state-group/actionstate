@@ -55,7 +55,9 @@ describe("the page shell", () => {
     // Nothing in this bundle is signed, so its checks pass but some were
     // not run: incomplete, never verified (presentation contract 6.2).
     const root = await render(bundle());
-    const bar = root.firstElementChild as HTMLElement;
+    // On a Result page the banner follows L0 (#605); the bar is still the
+    // first thing of the banner, with its details line right after it.
+    const bar = root.querySelector<HTMLElement>(".cv-shell-bar")!;
     expect(bar.className).toBe("cv-shell-bar cv-incomplete");
     const pill = bar.querySelector<HTMLElement>("[data-verify]")!;
     expect(pill.dataset.verify).toBe("incomplete");
@@ -74,7 +76,9 @@ describe("the page shell", () => {
 
   it("says the verification section's counts beside the pill and links down to that section", async () => {
     const root = await render(bundle());
-    const bar = root.firstElementChild as HTMLElement;
+    // On a Result page the banner follows L0 (#605); the bar is still the
+    // first thing of the banner, with its details line right after it.
+    const bar = root.querySelector<HTMLElement>(".cv-shell-bar")!;
     const folded =
       root.querySelector<HTMLDetailsElement>("details.cv-checked")!;
     expect(

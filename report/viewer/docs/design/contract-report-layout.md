@@ -89,6 +89,21 @@ and appends to L2 after the core.
 
 **L0, what matters.** One screen. Every figure traces to L1.
 
+Page order (capsule-viewer#605, Steven's ruling u1629): header chrome, L0, the
+core's verification banner with its details line and witness notice, L1, L2.
+The banner no longer comes first on a report, so a phone's first screen (393
+px) holds the result before the checks. L0 opens with the core strip, then
+the core's check counts, then the module's items below. The counts are one
+line, "Checks: N passed · N failed · N not checked" (wording-pack entries `front.counts.*`, locked), read from the same count as the
+folded "How this page was checked" summary, and under it, when the module
+drew any, the Not met label and one link to each requirement row with Not met
+results (a module marks such a row with `markNotMetRow`; Sherlock2 ruled that
+"failed rows" means these rows, not failed checks). A link opens the toggles
+around its row. A refused or failed bundle has no strip and no L0, so its
+banner stays first. The V1 check (`ts/test/helpers/layout-modes.ts`) requires
+the aggregate, the counts and the first link on the first phone screen of
+every report mode.
+
 1. The sealed aggregate, as is, in the core's strip, first in L0
    (capsule-viewer#81): "216 evaluations of 9 requirements · 54
    excluded as not applicable · 0 evaluations with an unknown result", then

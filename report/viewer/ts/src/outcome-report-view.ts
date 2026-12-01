@@ -42,6 +42,7 @@ import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
 import { provenanceLines } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
+import { markNotMetRow } from "./core-strip.js";
 import { renderHumanChecks } from "./report-calibration.js";
 import {
   renderTrustSection,
@@ -1904,6 +1905,12 @@ function renderRules(
         };
         const tr = el("tr", "rule");
         tr.dataset.rule = ref;
+        if (notMet.length > 0)
+          markNotMetRow(
+            tr,
+            criterionLabel(model, check.id, criterion.id, w).label,
+            notMet.length,
+          );
         tr.dataset.tier = model.criterionTiers.get(ref) ?? "unknown";
         const label = criterionLabel(model, check.id, criterion.id, w);
         const nameCell = el("td", "cn");

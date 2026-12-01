@@ -644,6 +644,15 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  * file does, changes nothing and passes).
  */
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  // The first screen's check counts (capsule-viewer#605): the words that say
+  // how many of the page's own checks passed, failed and were not checked,
+  // and what the counts are of. They state the page's own checking, so a
+  // pack cannot make a check that was not run read as passed.
+  "front.counts.label",
+  "front.counts.passed",
+  "front.counts.failed",
+  "front.counts.not_checked",
+  "front.counts.sep",
   // contract-report/v1 section 3: the assurance words each claim shows (its
   // carrier status, grade and sufficiency). They state what the sealed claim
   // says about its own evidence, so a pack cannot make WITHHELD read as
@@ -1509,9 +1518,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "a535d04ca3d61969c16fd1497544fe79e60b3b1279e2c3c3d71ae7292f067793",
-  groups: "4c97038ca46dbfa0f8d1f3facbb48012cfadd7d20fc47422f12ce2eefa4f4aea",
-  generic: "fccda348c948ef2e7ceae11de451acee2d496248d3a1946c49a95903e811194a",
+  lines: "f9fb190e307036b34ff43fb1d86a7417a735cf2e0e1e0db9c5df9528ccc9a3ae",
+  groups: "81154f864aa91836973b0cd107905c0076f3dcc7df0ac0587e3000fee9d56dbf",
+  generic: "fbd1320b601f3ea43966cef75809941efa5f802cc0585fbf752264ca2c49b797",
 });
 
 export interface Words {

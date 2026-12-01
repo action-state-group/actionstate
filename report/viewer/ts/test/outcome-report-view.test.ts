@@ -788,7 +788,7 @@ it("renders verification details: bundle digest, checkpoint root/size, and names
   expect(note.textContent).toContain("not a month-level RFC 6962 tree");
 });
 
-it("draws the verification banner and the verification page in the card's look -- banner first, verification page still last", async () => {
+it("draws the verification banner and the verification page in the card's look -- the card first, then the banner (#605), verification page still last", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   const root = await render(bundle);
   const banner = root.querySelector<HTMLElement>('[data-verify="incomplete"]')!;
@@ -797,8 +797,10 @@ it("draws the verification banner and the verification page in the card's look -
   expect(banner.className).toBe("cv-pill");
   expect(root.classList.contains("cv-shell-chrome")).toBe(true);
   const card = root.querySelector('[data-page="outcome-report"]')!;
+  // The report's first screen is its result: the card (the strip, the counts,
+  // the statement) comes before the banner (#605).
   expect(
-    banner.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+    card.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   const verification = root.querySelector<HTMLElement>(
     '[data-page="verification"]',

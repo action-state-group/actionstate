@@ -134,10 +134,15 @@ import {
   type RecordVoice,
 } from "./record-page.js";
 import {
+  CORE_COUNTS_ATTRIBUTE,
   CORE_STRIP_ATTRIBUTE,
   coreStripModel,
+  fillCoreCounts,
+  NOT_MET_ROW_ATTRIBUTE,
+  renderCoreCounts,
   renderCoreStrip,
   type CoreStripModel,
+  type FailedRowLink,
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
 import {
@@ -490,6 +495,63 @@ export function renderUnableToVerify(
   root.append(element("p", UNABLE_TO_VERIFY_LINES.command), block);
 }
 
+/** What `countChecks` reads: the page's numbered checks and its own check lists. */
+interface CheckedModel {
+  readonly checks: readonly {
+    readonly status: string;
+    readonly name?: string;
+  }[];
+  readonly checkLists: {
+    readonly failed: readonly string[];
+    readonly notChecked: readonly string[];
+  };
+}
+
+/**
+ * The one count of the page's checks, read by the folded section's summary
+ * line and by the first screen's counts (#605): never recomputed from either
+ * one's words.
+ */
+function countChecks(model: CheckedModel) {
+  const total = model.checks.length;
+  const failed = model.checks.filter((c) => c.status === "fail").length;
+  const passed = model.checks.filter((c) => c.status === "pass").length;
+  const unanchored = model.checks.filter((c) => c.status === UNANCHORED);
+  const notRun = total - failed - passed - unanchored.length;
+  // A failure can sit outside the numbered checks (a disclosure that does not
+  // match its digest, say, or a provenance error outside both counts): a
+  // bundle that did not verify never reads as passed.
+  // The page's own lists repeat the numbered checks' ground (digests,
+  // record rules, closure, range, membership); a failure there is counted
+  // only once, as the numbered check it shows up in.
+  const pageFailed = model.checkLists.failed.filter(
+    (id) => !NUMBERED_CHECK_GROUND.has(id),
+  ).length;
+  return { total, failed, passed, unanchored, notRun, pageFailed };
+}
+
+/**
+ * The first screen's three counts (#605): checks that passed, checks that
+ * failed, and checks not checked here, meaning the numbered checks that did
+ * not run, the ones that hold only against a checkpoint this page could not
+ * authenticate (#542: never a pass), and each check the page lists as not
+ * checked here. Failed counts the numbered checks and the page's own
+ * failures once each.
+ */
+export function checkCounts(model: CheckedModel): {
+  readonly passed: number;
+  readonly failed: number;
+  readonly notChecked: number;
+} {
+  const c = countChecks(model);
+  return {
+    passed: c.passed,
+    failed: c.failed + c.pageFailed,
+    notChecked:
+      c.notRun + c.unanchored.length + model.checkLists.notChecked.length,
+  };
+}
+
 /**
  * The one line a closed "How this page was checked" section shows, so what
  * this page did not check stays in view with it folded: how many of the
@@ -522,22 +584,8 @@ export function checkedSummaryLine(
     readonly omitRecords?: boolean;
   },
 ): string {
-  const total = model.checks.length;
-  const failed = model.checks.filter((c) => c.status === "fail").length;
-  const passed = model.checks.filter((c) => c.status === "pass").length;
-  const unanchored = model.checks.filter((c) => c.status === UNANCHORED);
-  const notRun = total - failed - passed - unanchored.length;
-  // A failure can sit outside the numbered checks (a disclosure that does not
-  // match its digest, say, or a provenance error outside both counts): a
-  // bundle that did not verify never reads as passed.
-  // The page's own lists repeat the numbered checks' ground (digests,
-  // record rules, closure, range, membership); a failure there is counted
-  // only once, as the numbered check it shows up in.
-  const pageFailed = model.checkLists.failed.filter(
-    (id) => !NUMBERED_CHECK_GROUND.has(id),
-  ).length;
-  // Numbered checks that did not run are always said, so none reads as
-  // passed or failed.
+  const { total, failed, passed, unanchored, notRun, pageFailed } =
+    countChecks(model);
   // A check that ran but holds only against a checkpoint the page could not
   // authenticate is not a pass (#542): counted apart and named.
   const unanchoredNote =
@@ -1535,7 +1583,12 @@ async function renderVerificationPage(
   verdict?: string,
   receipt?: ReceiptCore,
   shared = false,
-): Promise<string> {
+): Promise<{
+  /** The banner's summary line. */
+  readonly line: string;
+  /** The check counts the first screen shows (#605). */
+  readonly counts: ReturnType<typeof checkCounts>;
+}> {
   const { bundle, verification: verified } = context;
   // The bundle's own checks passed but its standalone report did not: the
   // page refuses it (#412), and says so wherever it says the bundle verified.
@@ -1790,10 +1843,42 @@ async function renderVerificationPage(
   // A deal receipt's first screen carries no count at all (#682): its check list counts what ran, by who ran it, and the banner's
   // pill says only that the file is unchanged; a number here would be a second count that the list does not show. The
   // section's own line keeps the full count.
-  if (receipt?.dealV1 === true) return "";
-  return styled
-    ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
-    : line;
+  if (receipt?.dealV1 === true)
+    return { line: "", counts: checkCounts(summaryModel) };
+  return {
+    line: styled
+      ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+      : line,
+    counts: checkCounts(summaryModel),
+  };
+}
+
+/**
+ * The requirement rows a module marked as having Not met results
+ * (`markNotMetRow`), as the links the first screen's counts carry: each gets
+ * an id of this render's (a render nested in another keeps its own), and a
+ * click opens every toggle around the row, as the banner's link does.
+ */
+function notMetRowLinks(root: HTMLElement, base: string): FailedRowLink[] {
+  const doc = root.ownerDocument;
+  return [
+    ...root.querySelectorAll<HTMLElement>(`[${NOT_MET_ROW_ATTRIBUTE}]`),
+  ].map((row, at) => {
+    // Unique in the document: a second report mounted beside this one keeps
+    // its own ids, so its links reach its own rows.
+    if (row.id === "") {
+      let id = `${base}-notmet-${at + 1}`;
+      for (let n = 2; doc.getElementById(id) !== null; n++)
+        id = `${base}-notmet-${at + 1}-${n}`;
+      row.id = id;
+    }
+    return {
+      text: row.dataset.rowName ?? row.id,
+      id: row.id,
+      // The row itself, not a lookup by id: another render's row may share it.
+      open: () => openWithAncestors(row),
+    };
+  });
 }
 
 function metRate(report: ReportNode): string {
@@ -2560,7 +2645,7 @@ const BUCKETS: ReadonlyArray<
  * shows none of them; a module that draws one there is discarded for the
  * refusal (renderVerifiedContext).
  */
-const RESULT_COUNT_MARKS = `[${CORE_STRIP_ATTRIBUTE}], .cv-strip, [data-bucket], [data-bucket-count], [data-count-mismatch]`;
+const RESULT_COUNT_MARKS = `[${CORE_STRIP_ATTRIBUTE}], .cv-strip, [${CORE_COUNTS_ATTRIBUTE}], .cv-counts, [data-bucket], [data-bucket-count], [data-count-mismatch]`;
 
 /** Said above the generic Result page when a Result opted into a card whose layout cannot hold its claims (`claimsFitCard`). */
 export const CARD_UNFIT_NOTE =
@@ -3633,7 +3718,7 @@ type FrameLook = {
   readonly look: string;
   readonly offsets: readonly number[];
   readonly place: readonly [number, number];
-  /** How far below the bar's top the core strip starts, in viewport px; 0 with no strip. */
+  /** How far below the top of L0 the core strip starts, in viewport px; 0 with no strip. */
   readonly below: number;
   readonly readable: "yes" | "no" | "unseen";
   readonly clips: readonly {
@@ -4604,6 +4689,8 @@ async function renderVerifiedContext(
   };
   let bar!: HTMLElement;
   let stripNode: HTMLElement | undefined;
+  // The first screen's check counts, right under the strip (#605).
+  let countsNode: HTMLElement | undefined;
   // A receipt page's core (#489): capsulectl's answers in its one check
   // list, its witness line, one ladder and the receipt pack's words.
   const receipt = verified
@@ -4651,10 +4738,23 @@ async function renderVerifiedContext(
     if (verified) {
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
       stripNode = strip === undefined ? undefined : renderCoreStrip(strip);
-      if (stripNode !== undefined) regions.L0.append(stripNode);
+      countsNode = undefined;
+      if (stripNode !== undefined) {
+        countsNode = renderCoreCounts(strip!.words);
+        regions.L0.append(stripNode, countsNode);
+      }
       // The charts open L1, in the order the build gave them (chart-view.ts).
       if (chartsNode !== undefined) regions.L1.append(chartsNode);
-      root.append(regions.L0, regions.L1, L2);
+      // A Result page opens with its result: L0 (the strip, the counts, then
+      // the module's headline) comes before the banner, so a phone's first
+      // screen holds the result and not the checks (#605, presentation
+      // contract section 9.1). Every other page keeps the banner first: while
+      // the checks run (checking), a refused, failed or unable-to-verify
+      // bundle, and any page with no Result strip.
+      if (stripNode !== undefined) {
+        root.insertBefore(regions.L0, bar);
+        root.append(regions.L1, L2);
+      } else root.append(regions.L0, regions.L1, L2);
     } else {
       regions = { L0: root, L1: root, L2: L2module, core };
       root.append(L2);
@@ -4775,13 +4875,16 @@ async function renderVerifiedContext(
     // Every word of the banner and the strip: a module's content laid over
     // the strip is caught as one laid over the banner is.
     const words = readable(parts, root);
-    // The strip stays where the banner puts it: nothing a module draws, laid
-    // out ahead of it (a flex or grid `order`, a float), pushes it down.
-    const strip = parts.length > 0 ? parts[parts.length - 1]! : undefined;
+    // The strip stays at the top of L0, where the core puts it: nothing a
+    // module draws, laid out ahead of it (a flex or grid `order`, a float),
+    // pushes it down. (The banner follows L0 on a Result page, #605, so the
+    // strip is measured against its region, not against the bar.)
+    const strip = parts.find((part) => part === stripNode);
     const below =
-      jsdom || strip === undefined || strip !== stripNode
+      jsdom || strip === undefined
         ? 0
-        : strip.getBoundingClientRect().top - box.top;
+        : strip.getBoundingClientRect().top -
+          regions.L0.getBoundingClientRect().top;
     // The visible size of every box that clips the banner, from <html> down
     // to the banner's own elements: a module that shrinks one (a scrolling
     // host's height set to 0) clips the banner wherever the reader has
@@ -4857,11 +4960,19 @@ async function renderVerifiedContext(
       const next = parts[parts.length - 1]!.nextElementSibling;
       if (next?.hasAttribute(mark)) parts.push(next);
     }
-    const held = [...parts, ...(stripNode === undefined ? [] : [stripNode])];
+    const held = [
+      ...parts,
+      ...(stripNode === undefined ? [] : [stripNode]),
+      ...(countsNode === undefined ? [] : [countsNode]),
+    ];
     return {
       parts,
       held,
-      header: bar.previousElementSibling,
+      // What comes before the page's first part: the header chrome, or none.
+      header:
+        stripNode === undefined
+          ? bar.previousElementSibling
+          : regions.L0.previousElementSibling,
       words: snapshot(held),
       looks: {
         plain: looks(held, false),
@@ -4872,26 +4983,30 @@ async function renderVerifiedContext(
   // Measured only when a module will render: it lays out the page.
   let frame =
     selected !== undefined || section !== undefined ? frameOf() : undefined;
-  // The strip is L0's first node and L0 follows the banner directly; no
+  // The strip is L0's first node and L0 follows the header chrome directly,
+  // before the banner (#605); no
   // other node on the page carries the strip's marker. On a page with no
   // Result, nothing on it may carry the marks of the Result's counts
   // (RESULT_COUNT_MARKS): a module or layout there draws no claim counts,
   // tallies or coverage (the 2026-10-25 ruling on #81, condition 2).
-  const stripIntact = (last: Element): boolean => {
+  const stripIntact = (header: Element | null): boolean => {
     if (stripNode === undefined)
       return root.querySelector(RESULT_COUNT_MARKS) === null;
     return (
       regions.L0.parentNode === root &&
-      regions.L0.previousSibling === last &&
+      regions.L0.previousSibling === header &&
       regions.L0.firstChild === stripNode &&
+      stripNode.nextSibling === countsNode &&
       !stripNode.hidden &&
-      root.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1
+      root.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length ===
+        1 &&
+      root.querySelectorAll(`[${CORE_COUNTS_ATTRIBUTE}], .cv-counts`).length ===
+        1
     );
   };
   const assertFrameIntact = (): void => {
     const at = frame!;
     const [top, ...below] = at.parts as [HTMLElement, ...Element[]];
-    const last = at.parts[at.parts.length - 1]!;
     const pill = top.querySelector("[data-verify]");
     const banners = root.querySelectorAll(
       "[data-verify], [data-banner-detail], [data-witness-notice]",
@@ -4903,13 +5018,15 @@ async function renderVerifiedContext(
       expected.some((part, i) => banners[i] !== part) ||
       // Nodes, not elements: a bare text node before the banner is words
       // too. The core draws no text node at the root.
-      root.firstChild !== (at.header ?? top) ||
-      top.previousSibling !== at.header ||
+      root.firstChild !==
+        (at.header ?? (stripNode === undefined ? top : regions.L0)) ||
+      top.previousSibling !==
+        (stripNode === undefined ? at.header : regions.L0) ||
       (at.header !== null && at.header.parentNode !== root) ||
       below.some((part, i) => part.previousElementSibling !== at.parts[i]) ||
       top.parentNode !== root ||
       top.hidden ||
-      !stripIntact(last) ||
+      !stripIntact(at.header) ||
       snapshot(at.held) !== at.words ||
       !sameLook(
         looks(at.held, root.classList.contains("cv-shell-chrome")),
@@ -5103,7 +5220,7 @@ async function renderVerifiedContext(
     receipt === undefined
       ? null
       : regions.L2.querySelector<HTMLElement>("[data-core-slot]");
-  const checkedLine = await renderVerificationPage(
+  const checked = await renderVerificationPage(
     regions.core,
     context,
     chrome === OUTCOME_CHROME,
@@ -5148,7 +5265,14 @@ async function renderVerifiedContext(
   RECEIPT_CORE.nameWitnesses(root);
   // The banner says the same counts as the section it links to.
   const summary = root.querySelector<HTMLElement>("[data-verify-summary]");
-  if (summary !== null) summary.textContent = checkedLine;
+  if (summary !== null) summary.textContent = checked.line;
+  // The first screen's counts, and a link to every Not met row (#605).
+  if (countsNode !== undefined)
+    fillCoreCounts(
+      countsNode,
+      checked.counts,
+      notMetRowLinks(root, checkedSectionId(root)),
+    );
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
   if (receipt !== undefined) {

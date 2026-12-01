@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { markNotMetRow } from "./core-strip.js";
 import {
   subjectBundleBinding,
   type BundleVerificationResult,
@@ -535,6 +536,11 @@ function rowItem(
   );
   toggle.dataset.row = row.requirementRef;
   toggle.dataset.contract = row.contractRef;
+  // A later claim's verdict is readiness only, never a Not met result.
+  const notMet = later
+    ? 0
+    : row.claims.filter((claim) => shownVerdict(claim) === "not_met").length;
+  if (notMet > 0) markNotMetRow(toggle, label ?? row.requirementRef, notMet);
   return toggle;
 }
 

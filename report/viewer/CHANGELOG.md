@@ -9,6 +9,12 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## Unreleased
+
+### Changed
+
+- A contract report's first phone screen holds the result before the checks (#605, Steven's ruling u1629; Sherlock2 for the order and the words): on a page whose root is an Evidence Result in the verified or incomplete state the core draws the header chrome, then the sealed aggregate, then one line "Checks: N passed · N failed · N not checked" (the words are wording-pack entries, locked against an audience pack) with a link to each requirement row that has Not met results (the report views mark those rows with `markNotMetRow`), then the module's headline, and only then the verification banner, L1 and L2; "How this page was checked" stays folded below. Every other page keeps the banner first: while the checks run (checking), a refused, failed or unable-to-verify bundle, and any page with no Result strip; receipt and History pages are unchanged. Presentation contract 9.1 states the order (agent-action-capsule#735 amends verification-display 6.2 to match), the layout check (V1) requires the aggregate, the counts and the first link on every report mode's first screen, and the strip's position guard measures the strip against L0. The check counts read the same count as the folded section's summary line.
+
 ## ts 0.29.0 (2026-11-30)
 
 Everything merged to main after ts 0.28.1. The pull requests in this release:

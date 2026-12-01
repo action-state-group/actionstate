@@ -356,6 +356,39 @@ CONTRACT = Move(
             "The core's part of L2 is always present and always comes before any module detail in L2.",
             "capsule-viewer#81: the core strip",
         ),
+        # Section 9.1: a Result page opens with its result, before the banner
+        # (capsule-viewer#605, Steven's ruling u1629).
+        (
+            "this order, after the header chrome and the verification banner:",
+            "this order, after the header chrome and the verification banner, except on a page whose root is an\n"
+            "Evidence Result whose state is verified or incomplete, where L0 comes right after the header chrome\n"
+            "and the banner follows L0 (below):",
+            "capsule-viewer#605: a Result page's order",
+        ),
+        (
+            "goes above it: a module that puts any node before the strip or between the banner and L0, or that",
+            "goes above it: a module that puts any node before the strip or between the header chrome and L0, or that",
+            "capsule-viewer#605: a Result page's order",
+        ),
+        (
+            "and stay traceable to L1.\n"
+            "\n"
+            "The core's part of L2 is always present",
+            "and stay traceable to L1.\n"
+            "\n"
+            "On a page whose root is an Evidence Result whose state is verified or incomplete, the page's order\n"
+            "is the header chrome, L0 (the core strip, the core's check counts, then the module's headline), the\n"
+            "verification banner with its details line and witness notice, L1, then L2. The check counts say how many of the page's checks\n"
+            "passed, failed and were not checked, and link to each requirement row the module marked as having\n"
+            "Not met results; they are the core's, drawn right after the strip, and a module draws no copy of\n"
+            "them. Every other page keeps the banner first, before any record: while the checks run\n"
+            "(checking), a refused, failed or unable-to-verify bundle, and any page with no Result strip, as\n"
+            "agent-action-capsule's `spec/verification-display-v0.md` section 6.2 says; that section's amendment\n"
+            "for the Result page's order is agent-action-capsule#735.\n"
+            "\n"
+            "The core's part of L2 is always present",
+            "capsule-viewer#605: a Result page's order",
+        ),
     ],
 )
 
