@@ -69,7 +69,16 @@ def test_a_partys_own_card_says_its_own_side():
         "11 deals · you fell short on 1. Disputes others raised about you: 1 decided against you, of 1 decided; 0 open.")
     # both: one ruled against the holder and one still open
     both = screens.card_line(card(of=3, held=1, dnh=1, undecided=1, against=1), own=True)
-    assert both.startswith("3 deals · you fell short on 1 · 1 still open to dispute. ")
+    assert both.startswith("3 deals · you fell short on 1 of the 2 decided · 1 still open to dispute. ")
+    # #703: beside an open deal the shortfall says it counts the decided deals only, so Kestrel's agent cannot set
+    # "you fell short on none" against its open deal's "states the delivery not met" as a contradiction
+    assert screens.card_line(card(of=11, held=10, undecided=1), own=True).startswith(
+        "11 deals · you fell short on none of the 10 decided · 1 still open to dispute. ")
+    # exactly one decided deal: never "none of the 1 decided" (Sherlock2 on #704)
+    assert screens.card_line(card(of=2, held=1, undecided=1), own=True).startswith(
+        "2 deals · you did not fall short on the 1 decided deal · 1 still open to dispute. ")
+    assert screens.card_line(card(of=2, held=0, dnh=1, undecided=1, against=1), own=True).startswith(
+        "2 deals · you fell short on the 1 decided deal · 1 still open to dispute. ")
     # every deal held
     assert screens.card_line(card(), own=True).startswith("12 deals · you fell short on none. Disputes others raised "
                                                           "about you:")

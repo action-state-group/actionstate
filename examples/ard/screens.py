@@ -156,7 +156,15 @@ def card_line(card: dict, own: bool = False) -> str:
     decided = sum(b.get(k, 0) for k in ("for", "against", "split", "no_finding"))
     if own:
         short = o["did_not_hold"] or "none"
-        went = f"you fell short on {short}" + (f" · {o['undecided']} still open to dispute" if o.get("undecided") else "")
+        # beside an open deal the shortfall says what it counts over (#703: an agent set "you fell short on none" beside
+        # the open deal's "states the delivery not met" as if they disagreed); none decided yet keeps #455's words
+        decided_deals = o["of"] - o.get("undecided", 0)
+        if o.get("undecided") and decided_deals == 1:  # never "none of the 1 decided" (Sherlock2 on #704)
+            went = "you " + ("fell short on" if o["did_not_hold"] else "did not fall short on") + " the 1 decided deal"
+        else:
+            over = f" of the {decided_deals} decided" if o.get("undecided") and decided_deals > 0 else ""
+            went = f"you fell short on {short}{over}"
+        went += f" · {o['undecided']} still open to dispute" if o.get("undecided") else ""
     else:
         # Steven's words (#272 item 4): "didn't go as agreed", "every one went as agreed"; never "failed" or "did not hold"
         still = f", {o['undecided']} not final yet" if o.get("undecided") else ""
