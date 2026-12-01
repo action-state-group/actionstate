@@ -5,10 +5,12 @@
 #
 #   scripts/check.sh          every job but the three tests.yml runs after merge
 #                             (ard-demo, tau2-live, viewer-drift): the pull
-#                             request set (fast.yml), the checks of
-#                             contracts.yml and neutrality.yml, and the unit
-#                             tests tests.yml's ard-demo and tau2-live jobs run
-#                             (ard-demo-unit, tau2-live-unit)
+#                             request set (fast.yml, all but its `report`
+#                             job; hosted-image only for a change CI's own
+#                             rule would check, hosted_changed below), the
+#                             checks of contracts.yml and neutrality.yml, and
+#                             the unit tests tests.yml's ard-demo and tau2-live
+#                             jobs run (ard-demo-unit, tau2-live-unit)
 #   scripts/check.sh --full   every job, ard-demo, tau2-live and viewer-drift
 #                             (tests.yml) included
 #   scripts/check.sh --plan   print which jobs a run would take and run none
@@ -43,7 +45,8 @@
 # reads that shebang.
 #
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
-# Chrome (the report pages' check), openssl, and network: ard-demo's end-to-end
+# Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
+# demo/ard; without it the job fails), and network: ard-demo's end-to-end
 # test stamps on a capsule-anchor witness it starts on this machine (never the
 # hosted one, evidencebook-skills#371) and viewer-drift reads capsule-viewer's
 # release tags. No secret: nothing here calls a model.
@@ -72,20 +75,38 @@ cd "$root"
 # (demo_homes below).
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
-jobs=(unit admission-engine live-engine report-grades obligations-report contracts neutrality ard-demo-unit
-  tau2-live-unit ard-demo tau2-live viewer-drift)
+jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report contracts neutrality
+  ard-demo-unit tau2-live-unit ard-demo tau2-live viewer-drift)
 
 # The jobs tests.yml runs after merge (the two end-to-end runs and viewer-drift, #500), run only with --full.
 e2e=(ard-demo tau2-live viewer-drift)
 
-# runs JOB: whether this run takes JOB.
-runs() {
-  ((full)) || [[ " ${e2e[*]} " != *" $1 "* ]]
+# hosted_changed: whether this tree changes what fast.yml's hosted-image job checks, by CI's own rule (its "Did this
+# change touch demo/ard/hosted?" step): a path under demo/ard outside demo/ard/tests, or fast.yml itself, differs from
+# the merge base with origin/main. Committed, uncommitted and untracked (not ignored) changes all count, so an edit
+# not yet committed is checked too. A base or diff that cannot be read counts as a change, as in CI.
+hosted_changed() {
+  local base changed paths=(demo/ard ':!demo/ard/tests' .github/workflows/fast.yml)
+  base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
+  changed=$(git diff --name-only "$base" -- "${paths[@]}" 2>/dev/null) || return 0
+  [[ -z "$changed" ]] || return 0
+  changed=$(git ls-files --others --exclude-standard -- "${paths[@]}" 2>/dev/null) || return 0
+  [[ -n "$changed" ]]
+}
+
+# skip JOB: why this run does not take JOB; prints nothing when it does.
+skip() {
+  if ((!full)) && [[ " ${e2e[*]} " == *" $1 "* ]]; then
+    echo "scripts/check.sh --full runs it"
+  elif [[ "$1" == hosted-image ]] && ! hosted_changed; then
+    echo "no change under demo/ard outside its tests, as in CI"
+  fi
 }
 
 if ((plan)); then
   for job in "${jobs[@]}"; do
-    if runs "$job"; then printf '%s: runs\n' "$job"; else printf '%s: skipped (scripts/check.sh --full runs it)\n' "$job"; fi
+    why=$(skip "$job")
+    if [[ -z "$why" ]]; then printf '%s: runs\n' "$job"; else printf '%s: skipped (%s)\n' "$job" "$why"; fi
   done
   exit 0
 fi
@@ -214,6 +235,66 @@ job_unit() {
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   py=$(venv "$req" -r requirements.txt)
   AAC_CHECKOUT=$aac PATH="$py/bin:$PATH" python -m unittest discover -s tests -p 'test_*.py'
+}
+
+# fast.yml's hosted-unit: the hosted sellers' own tests, with ARD_EVIDENCEBOOK at evidencebook's current main.
+job_hosted_unit() {
+  local eb py
+  eb=$(checkout evidencebook "$(main_sha evidencebook)")
+  py=$(venv hosted pytest cryptography pyyaml rfc8785 "mcp==2.3.0")
+  ARD_EVIDENCEBOOK="$eb" PATH="$py/bin:$PATH" python -m pytest -q demo/ard/hosted/tests
+}
+
+# fast.yml's hosted-image: the hosted sellers' image built with --no-cache (it resolves the latest releases) and
+# smoke-checked by demo/ard/hosted/smoke.sh, on a free port. It builds for this machine's architecture (arm64 on a
+# Mac; install_release.sh takes either), where CI builds amd64. Taken only when hosted_changed says CI would (skip).
+# Its image, the containers smoke.sh ran from it and smoke.sh's volume are removed when the job ends, a stopped run's
+# too; nothing else in Docker is touched.
+job_hosted_image() {
+  local sha tag py port
+  command -v docker >/dev/null || { echo "hosted-image: docker is not on PATH; this change touches demo/ard, so the image must be checked" >&2; return 1; }
+  docker info >/dev/null 2>&1 || { echo "hosted-image: the Docker daemon does not answer (docker info failed)" >&2; return 1; }
+  sha=$(git rev-parse HEAD)
+  tag=ard-hosted-check-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+  py=$(venv hosted-smoke cryptography "mcp==2.3.0")
+  port=$(stage_port)
+  # The job runs in its own subshell, so this trap fires when the job ends, a TERM from the runner included; the
+  # names are written into it now. A cleanup that leaves any of it fails the job.
+  trap "hosted_image_cleanup '$tag' '$TMPDIR' || exit 1" EXIT
+  # The build's log is kept for the cleanup: it names the image of each step, the first stage's last one included.
+  # --force-rm: a failed step's container goes too, which no image tag would lead the cleanup to.
+  docker build --no-cache --force-rm --build-arg "DEMO_SHA=$sha" -f demo/ard/hosted/Dockerfile -t "$tag" . | tee "$TMPDIR/build.log"
+  # smoke.sh names its volume after its own process id: kept for the cleanup.
+  PATH="$py/bin:$PATH" SMOKE_PORT="$port" demo/ard/hosted/smoke.sh "$tag" "$sha" &
+  echo $! >"$TMPDIR/smoke.pid"
+  wait $!
+}
+
+# hosted_image_cleanup TAG DIR: remove what job_hosted_image made, by what it left in DIR: the containers run from image
+# TAG, smoke.sh's volume (named by the process id in DIR/smoke.pid), the image, and the untagged image the build's first
+# stage left (Docker's classic builder keeps it; it is any image DIR/build.log names that is untagged now, so a base
+# image such as golang:1.27 stays). Then the two files, so the job leaves its TMPDIR empty. Fails, naming it, when any
+# of these is still there.
+hosted_image_cleanup() {
+  local c pid vol="" id dangling stage=() left=()
+  c=$(docker container ls -aq --filter "ancestor=$1" 2>/dev/null || true)
+  [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1 || true
+  [[ -z "$(docker container ls -aq --filter "ancestor=$1" 2>/dev/null)" ]] || left+=("the containers of $1")
+  if pid=$(cat "$2/smoke.pid" 2>/dev/null); then
+    vol=ard-hosted-smoke-vol-$pid
+    docker volume rm "$vol" >/dev/null 2>&1 || true
+    ! docker volume inspect "$vol" >/dev/null 2>&1 || left+=("volume $vol")
+  fi
+  docker image rm -f "$1" >/dev/null 2>&1 || true
+  ! docker image inspect "$1" >/dev/null 2>&1 || left+=("image $1")
+  dangling=" $(docker images -q --filter dangling=true 2>/dev/null | tr '\n' ' ') "
+  for id in $(sed -n 's/^ ---> \([0-9a-f]\{12\}\)$/\1/p' "$2/build.log" 2>/dev/null | sort -u); do
+    [[ "$dangling" == *" $id "* ]] || continue
+    docker image rm "$id" >/dev/null 2>&1 || true
+    ! docker image inspect "$id" >/dev/null 2>&1 || left+=("image $id")
+  done
+  rm -f "$2/smoke.pid" "$2/build.log"
+  ((${#left[@]} == 0)) || { echo "hosted-image: could not remove ${left[*]}" >&2; return 1; }
 }
 
 # stage_port: a free ARD_STAGE_PORT for the demo's end-to-end test. It serves the registry on that port and the
@@ -526,8 +607,9 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 set -m
 for job in "${jobs[@]}"; do
-  if ! runs "$job"; then
-    result[$job]="skipped (scripts/check.sh --full runs it)"
+  why=$(skip "$job")
+  if [[ -n "$why" ]]; then
+    result[$job]="skipped ($why)"
     continue
   fi
   start_of[$job]=$SECONDS

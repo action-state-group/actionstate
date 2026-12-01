@@ -1,5 +1,6 @@
 """scripts/check.sh: its job selection (evidencebook-skills#425: the end-to-end jobs, ard-demo and tau2-live, run only
-with --full, asked through `--plan`, which runs no job) and its runner (#419).
+with --full, asked through `--plan`, which runs no job; #682: hosted-image only for a change CI's own rule would check)
+and its runner (#419).
 
 Needs bash 4.4 or later first on PATH, as check.sh itself does (macOS: brew install bash).
 
@@ -17,8 +18,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
-FAST = ["unit", "admission-engine", "live-engine", "report-grades", "obligations-report", "contracts", "neutrality",
-        "ard-demo-unit", "tau2-live-unit"]
+FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
+        "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
+HOSTED_SKIP = "hosted-image: skipped (no change under demo/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live", "viewer-drift"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
@@ -30,7 +32,9 @@ class Selection(unittest.TestCase):
         run = subprocess.run([str(CHECK), "--plan", *args], capture_output=True, text=True, stdin=subprocess.DEVNULL,
                              timeout=60)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        return run.stdout.splitlines()
+        # Whether hosted-image runs depends on this checkout's changes (HostedGate tests that): either answer is read
+        # here as "runs".
+        return ["hosted-image: runs" if line == HOSTED_SKIP else line for line in run.stdout.splitlines()]
 
     def test_the_default_skips_the_end_to_end_jobs(self):
         self.assertEqual(self.plan(), [f"{job}: runs" for job in FAST] +
@@ -38,6 +42,15 @@ class Selection(unittest.TestCase):
 
     def test_full_runs_every_job(self):
         self.assertEqual(self.plan("--full"), [f"{job}: runs" for job in FAST + E2E])
+
+    def test_every_pull_request_job_is_a_job_here(self):
+        # fast.yml's jobs, all but `report` (it opens the ci-red issue for a red run on main), are the pull request's
+        # checks: a recorded local pass must cover each (#682).
+        workflow = (ROOT / ".github" / "workflows" / "fast.yml").read_text()
+        jobs = re.findall(r"(?m)^  ([a-z0-9-]+):$", workflow.split("\njobs:\n", 1)[1])
+        self.assertIn("hosted-image", jobs)
+        planned = [line.split(":", 1)[0] for line in self.plan()]
+        self.assertEqual([j for j in jobs if j != "report"], [j for j in planned if j in jobs])
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
@@ -50,6 +63,7 @@ class Stubbed(unittest.TestCase):
     cleanup run, nothing else does."""
 
     STUBS = ""
+    HOSTED = "hosted_changed() { true; }\n"
 
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
@@ -59,7 +73,8 @@ class Stubbed(unittest.TestCase):
         text = CHECK.read_text()
         marker = "# Every job starts at once"
         self.assertIn(marker, text)
-        (repo / "scripts" / "check.sh").write_text(text.replace(marker, self.STUBS + marker, 1))
+        # hosted-image runs whatever the repository holds, so the runner's tests see every job.
+        (repo / "scripts" / "check.sh").write_text(text.replace(marker, self.HOSTED + self.STUBS + marker, 1))
         (repo / "scripts" / "check.sh").chmod(0o755)
         tools = self.dir / "tools"
         tools.mkdir()
@@ -242,6 +257,159 @@ fi
         failed = run.stderr.split("check.sh: FAILED: ", 1)[1]
         for name in ("unit", "contracts", "(outside the jobs)"):
             self.assertIn(name, failed)
+
+
+class HostedGate(Stubbed):
+    """hosted-image runs only when CI's hosted-image job would check the change (fast.yml, "Did this change touch
+    demo/ard/hosted?"): a path under demo/ard outside demo/ard/tests, or fast.yml, differs from the merge base with
+    origin/main. Here uncommitted and untracked changes count too, and a base that cannot be found runs it (#682)."""
+
+    HOSTED = ""
+
+    def setUp(self):
+        super().setUp()
+        for path in ("demo/ard/hosted/server.py", "demo/ard/tests/test_x.py", ".github/workflows/fast.yml", "README.md"):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("v1\n")
+        (self.repo / ".gitignore").write_text("*.seed\n")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "files")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.repo, env=GIT_ENV, check=True)
+
+    def hosted(self):
+        run = subprocess.run([str(self.repo / "scripts" / "check.sh"), "--plan"], cwd=self.repo, env=self.env,
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        line = [line for line in run.stdout.splitlines() if line.startswith("hosted-image:")]
+        self.assertEqual(len(line), 1, run.stdout)
+        self.assertIn(line[0], ("hosted-image: runs", HOSTED_SKIP))
+        return line[0] == "hosted-image: runs"
+
+    def commit(self, path, text="v2\n"):
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(text)
+        self.git("add", path)
+        self.git("commit", "-q", "-m", path)
+
+    def test_no_change_skips_it(self):
+        self.assertFalse(self.hosted())
+
+    def test_a_change_outside_demo_ard_or_only_to_its_tests_skips_it(self):
+        self.commit("README.md")
+        self.commit("demo/ard/tests/test_x.py")
+        (self.repo / "demo/ard/tests/test_new.py").write_text("x\n")
+        (self.repo / "demo/ard/hosted/signing.seed").write_text("ignored\n")
+        self.assertFalse(self.hosted())
+
+    def test_a_committed_change_under_demo_ard_runs_it(self):
+        self.commit("demo/ard/hosted/server.py")
+        self.assertTrue(self.hosted())
+
+    def test_a_change_to_fast_yml_runs_it(self):
+        self.commit(".github/workflows/fast.yml")
+        self.assertTrue(self.hosted())
+
+    def test_an_uncommitted_change_runs_it(self):
+        (self.repo / "demo/ard/hosted/server.py").write_text("edited\n")
+        self.assertTrue(self.hosted())
+
+    def test_an_untracked_file_under_demo_ard_runs_it(self):
+        (self.repo / "demo/ard/hosted/new.py").write_text("x\n")
+        self.assertTrue(self.hosted())
+
+    def test_a_change_merged_on_main_since_the_branch_does_not_run_it(self):
+        # main moves on (a demo/ard change of someone else's); this branch changes nothing there
+        self.git("checkout", "-q", "-b", "side")
+        self.commit("demo/ard/hosted/server.py", "main's\n")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("checkout", "-q", "main")
+        self.assertFalse(self.hosted())
+
+    def test_no_origin_main_runs_it(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.assertTrue(self.hosted())
+
+
+class HostedImageNeedsDocker(Stubbed):
+    """A change that needs hosted-image fails the check when Docker cannot run it: never a pass (#682)."""
+
+    STUBS = r"""
+for j in "${jobs[@]}"; do [[ $j == hosted-image ]] || eval "job_${j//-/_}() { :; }"; done
+"""
+
+    def test_a_daemon_that_does_not_answer_fails_the_job(self):
+        docker = self.dir / "tools" / "docker"
+        docker.write_text("#!/bin/sh\necho \"docker $*\" >>\"$OUT/docker-calls\"\nexit 1\n")
+        docker.chmod(0o755)
+        run = subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env=self.env,
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("hosted-image: the Docker daemon does not answer (docker info failed)", run.stdout)
+        self.assertRegex(run.stdout, r"(?m)^=== hosted-image: FAIL ")
+        self.assertIn("check.sh: FAILED: hosted-image", run.stderr)
+        # it stopped at `docker info`: nothing was built
+        self.assertNotIn("docker build", (self.dir / "docker-calls").read_text())
+
+
+class HostedImageCleanup(Stubbed):
+    """hosted-image removes what it made, and fails when it could not (#682), against a docker that only logs its calls:
+    a build that leaves a first-stage image, a smoke.sh that passes."""
+
+    # uv is a stub here: the smoke check's Python environment is an empty folder
+    STUBS = HostedImageNeedsDocker.STUBS + 'venv() { mkdir -p "$deps/venv/stub/bin"; echo "$deps/venv/stub"; }\n'
+    DOCKER = r"""#!/bin/sh
+echo "docker $*" >>"$OUT/docker-calls"
+case "$1 $2" in
+  "info "*) exit 0 ;;
+  "build "*) echo " ---> 0123456789ab"; echo " ---> fedcba987654"; exit 0 ;;
+  "images "*) echo 0123456789ab ;;  # the first stage's image is untagged; fedcba987654 (a base image) is not
+  "image rm") [ -z "$FAIL_RM" ] || exit 1 ;;
+  "image inspect" | "volume inspect") [ -n "$FAIL_RM" ] || exit 1 ;;
+esac
+exit 0
+"""
+
+    def setUp(self):
+        super().setUp()
+        docker = self.dir / "tools" / "docker"
+        docker.write_text(self.DOCKER)
+        docker.chmod(0o755)
+        smoke = self.repo / "demo" / "ard" / "hosted" / "smoke.sh"
+        smoke.parent.mkdir(parents=True)
+        smoke.write_text("#!/bin/sh\necho \"SMOKE OK: $1 $2 on port $SMOKE_PORT\"\n")
+        smoke.chmod(0o755)
+
+    def run_check(self, **env):
+        return subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env={**self.env, **env},
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+
+    def calls(self):
+        return (self.dir / "docker-calls").read_text().splitlines()
+
+    def test_it_removes_its_image_the_stage_image_and_smokes_volume(self):
+        run = self.run_check()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertRegex(run.stdout, r"(?m)^SMOKE OK: ard-hosted-check-[0-9a-f]{12} [0-9a-f]{40} on port \d+$")
+        self.assertRegex(run.stdout, r"(?m)^=== hosted-image: pass  \d+s$")
+        calls = self.calls()
+        build = [c for c in calls if c.startswith("docker build ")]
+        self.assertEqual(len(build), 1, calls)
+        self.assertIn(" --no-cache --force-rm ", build[0])
+        tag = re.search(r"-t (ard-hosted-check-[0-9a-f]{12}) ", build[0]).group(1)
+        self.assertIn(f"docker image rm -f {tag}", calls)
+        self.assertIn("docker image rm 0123456789ab", calls)
+        self.assertNotIn("docker image rm fedcba987654", calls)  # a base image stays
+        self.assertTrue(any(re.fullmatch(r"docker volume rm ard-hosted-smoke-vol-\d+", c) for c in calls), calls)
+
+    def test_what_it_could_not_remove_fails_the_job(self):
+        run = self.run_check(FAIL_RM="1")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertRegex(run.stdout, r"hosted-image: could not remove volume ard-hosted-smoke-vol-\d+ image "
+                                     r"ard-hosted-check-[0-9a-f]{12} image 0123456789ab")
+        self.assertRegex(run.stdout, r"(?m)^=== hosted-image: FAIL  \d+s$")
 
 
 class CIStillRunsIt(unittest.TestCase):
