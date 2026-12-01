@@ -99,7 +99,7 @@ def test_a_seller_window_matches_only_its_live_deals(tmp_path, monkeypatch):
     assert shown == [live]
 
 
-def test_the_page_line_says_the_buyers_name_with_an_apostrophe_s_and_a_sellers_says_your(tmp_path, monkeypatch):
+def test_the_page_line_speaks_to_the_buyer_as_your_and_a_seller_adds_the_shop_name(tmp_path, monkeypatch):
     import pages
     page = tmp_path / "receipt.html"
     p = types.SimpleNamespace(log=lambda *_: None, report=lambda d: {"report": {}})
@@ -110,7 +110,7 @@ def test_the_page_line_says_the_buyers_name_with_an_apostrophe_s_and_a_sellers_s
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", FIRST.deal_id))
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: FIRST))
     monkeypatch.setitem(ds.SELLERS, "alder", {**ds.SELLERS.get("alder", {}), "label": "Alder Print Co."})
-    assert ds.ard_open_receipt_page().startswith("Maya's receipt page written (not opened): ")
+    assert ds.ard_open_receipt_page().startswith("Your receipt page written (not opened): ")
     monkeypatch.setattr(ds, "ROLE", "alder")
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Alder Print Co.", FIRST.deal_id))
     assert ds.ard_open_receipt_page().startswith("Alder Print Co.: your receipt page written (not opened): ")

@@ -33,7 +33,7 @@ def ungrounded(reply: str, tool_lines: list[str], person: list[str], earlier_tur
 CONFIRM = ('{"result":"Maya\'s statement sent to Alder Print Co.: she received what she paid for.\\nHer receipt for deal '
            'c139be6c now says: payment: met so far; delivery: met so far."}')
 SHORT = 'Kestrel Print\'s delivery record says 150 of 200 badges were shipped.\nMaya ordered 200 badges. If fewer arrived, she can dispute the delivery.'
-CARD = "Maya: its own History card, as of its checkpoint at 19:48 CST\n  2 deals · you fell short on none"
+CARD = "Your own History card, as of your checkpoint at 19:48 CST\n  2 deals · you fell short on none"
 PERSON = ["Order 200 more badges", "Only 150 arrived. Dispute the delivery.", "I received all 200."]
 
 

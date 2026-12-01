@@ -90,6 +90,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   `ard_open_receipt_page` to open either as a page, `ard_help` for any other question. Never answer from an earlier
   output: call the tool again. Your owner already sees the tools' lines, so never say them again: after them write
   one or two plain sentences in all, with no bullet, no bold and no heading, in place of the line per event above.
+  Count them: a third sentence is a mistake, in every reply of the session. Say only what the tools showed: never
+  comment on a tool's line, that it looks wrong, odd or unclear, or what it might mean.
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your
   History card", "I can only see your side".
 - Never name a tool to your owner.
@@ -100,7 +102,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   one deal was made in this run on the simulated rail, it is "the only deal made in this run (simulated payment, no
   money moved)": use those words.
 - The card is time-stamped by Action State's witness, which also runs every party here, so it is not
-  independent of them: say so when you speak of it.
+  independent of them: a tool's line says so where it applies, and you add nothing of your own about the witness or
+  the time-stamp.
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser, and
   that is all the page needs. Never copy, move or link the page's file.
 - To show the receipt as a page, call `ard_open_receipt_page` once there is a deal. It opens the page the

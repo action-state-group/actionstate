@@ -44,7 +44,8 @@ PARTIES = {
                  "as your tools do: sample history, or made in this run.",
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
-                  "and no heading.",
+                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
+                  "wrong, odd or unclear): say only what the tools showed.",
     },
     "kestrel": {
         "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
@@ -53,7 +54,8 @@ PARTIES = {
                  "as your tools do: sample history, or made in this run.",
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
-                  "and no heading.",
+                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
+                  "wrong, odd or unclear): say only what the tools showed.",
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
@@ -62,10 +64,12 @@ PARTIES = {
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
         "prompt": "Show me the case. In every reply of this session, answer in your own words, after the tools' lines: "
-                  "at most two plain sentences that say what they show, and give the ruling id when a tool printed one; "
+                  "at most two plain sentences that say what they show; name a ruling id only when a tool printed one, and when "
+                  "none was printed say nothing about an id, not even that there is none; "
                   "never type any of the tools' lines yourself, not in a code block and not quoted, and no list, no bold, "
                   "no heading and no mention of these instructions. Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
-                  "witness or the time-stamps, even when asked: only what a tool printed.",
+                  "witness or the time-stamps, even when asked, and never restate a time-stamp or the independence line: "
+                  "only what a tool printed.",
     },
     "maya": {
         "title": "Maya buys conference badges (buyer)", "skill": "buy-with-evidence",

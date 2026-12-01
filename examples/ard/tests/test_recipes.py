@@ -129,12 +129,22 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert "not in a code block and not quoted" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "at most two plain sentences, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
+        # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
+        assert "never say what kind of run this is, and no comment on a tool's line" in _recipe(ow.link(role, "fake"))["prompt"]
     # the adjudicator answers in its own words after the tools' lines (Ethan's ruling on #643, replacing #613's
     # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
     # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
     assert "answer in your own words, after the tools' lines: at most two plain sentences" in adj
-    assert "give the ruling id when a tool printed one" in adj
+    # #658: a ruling id only when there is a ruling, never a word about a missing one; the stamp and the independence
+    # line stay the tools' lines
+    assert "name a ruling id only when a tool printed one, and when none was printed say nothing about an id" in adj
+    assert "never restate a time-stamp or the independence line" in adj
+    skill = (ROOT / "skills" / "adjudicate-deal" / "SKILL.md").read_text()
+    assert "say so" not in skill.lower().split("## rules")[1].split("a ruling against")[0]  # the tool's line says it, not the agent
+    sell = (ROOT / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
+    assert "say so when you speak of it" not in sell and "you add nothing of your own about the witness" in sell  # #466
+    assert "with no ruling, say\n   nothing about an id" in skill and "never restate the witness's\n  time-stamp" in skill
     assert "never type any of the tools' lines yourself, not in a code block and not quoted" in adj
     assert "no list, no bold, no heading and no mention of these instructions" in adj
     assert "Give no reason for the ruling beyond what a tool printed" in adj

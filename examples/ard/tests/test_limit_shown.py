@@ -221,7 +221,7 @@ def test_the_buyers_card_shows_her_limit_even_when_the_witness_takes_no_stamp(mo
     monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 0, "held": 0, "did_not_hold": 0}},
                                                       {"anchor_time": "2026-11-25T22:00:00Z"}, "k"))
     out = ds.ard_show_card()
-    assert out.startswith("Rin: its own History card, as of its checkpoint at") and want in out and "REFUSED" not in out
+    assert out.startswith("Your own History card, as of your checkpoint at") and "Rin" not in out.splitlines()[0] and want in out and "REFUSED" not in out
     assert "slow" in logged[0]
 
 
@@ -587,7 +587,7 @@ def test_a_report_that_fails_after_the_page_opened_says_no_ruling_and_no_error(t
     monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: tmp_path / "page.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     out = ds.ard_open_receipt_page()
-    assert "Maya's receipt page opened in the browser" in out and "REFUSED" not in out
+    assert "Your receipt page opened in the browser" in out and "Maya" not in out and "REFUSED" not in out
     assert "Ruled" not in out and "busy" not in out and any("busy" in line for line in logged)
 
 

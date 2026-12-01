@@ -58,7 +58,7 @@ def test_the_card_is_read_after_the_witness_took_the_stamp(monkeypatch):
     p = Maya(lambda: {"state": "ticked"})
     out = _tool(monkeypatch, p).ard_show_card()
     assert p.calls == [("wait_checkpoint", pt.STAMP_WAIT_S), ("card_bundle", True)], p.calls
-    assert "ask again" not in out and "Maya: its own History card" in out
+    assert "ask again" not in out and "Your own History card, as of your checkpoint at" in out and "Maya" not in out
 
 
 def test_a_witness_that_takes_no_stamp_in_time_still_shows_the_card_and_the_log_says_why(monkeypatch):

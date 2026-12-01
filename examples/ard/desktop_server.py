@@ -1555,9 +1555,8 @@ def ard_show_card() -> None:
         p.log(f"stamp for the card: {exc!r}")
     card, as_of, _ = flow.read_card(p.card_bundle(shared=True))
     when = screens.local_time(as_of["anchor_time"], date=True)
-    # a seller's owner types in its window (Sherlock2 on #456), so its lines say "your" and name no shop (u263)
-    print(f"Your own History card, as of your checkpoint at {when}" if ROLE in SELLERS
-          else f"{name}: its own History card, as of its checkpoint at {when}")
+    # the person types in its window (Sherlock2 on #456, #659), so its lines say "your" and name no one (u263)
+    print(f"Your own History card, as of your checkpoint at {when}")
     print("  " + screens.card_line(card, own=True))
     if ROLE in SELLERS:
         print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real()))
@@ -1655,7 +1654,7 @@ def ard_open_receipt_page() -> None:
         print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU if ROLE in SELLERS else name))}.")
         return
     opened = pages.open_page(path)
-    head = f"{name}: your" if ROLE in SELLERS else f"{name}'s"
+    head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
     print(f"{head} receipt page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
     if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
         d = session().latest()
@@ -1685,8 +1684,7 @@ def _open_card_page(seller: str) -> None:
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
-    head = "Your" if ROLE in SELLERS else f"{name}: its"
-    print(f"{head} History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
+    print("Your History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
 
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)

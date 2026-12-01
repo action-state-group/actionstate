@@ -172,7 +172,7 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent answers in its own words (at most two sentences, with the ruling id), and it already shows its ruling against Kestrel Print made without a person (if it still says "Not ruled yet" or "no answer yet": [Troubleshooting 3](#troubleshooting)).
+**Expect:** Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent answers in its own words (at most two sentences, naming a ruling id only when the tool printed one), and it already shows its ruling against Kestrel Print made without a person (if it still says "Not ruled yet" or "no answer yet": [Troubleshooting 3](#troubleshooting)).
 
 ### Run 10. Adjudicator's window: the ruling
 
@@ -180,7 +180,7 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no dialog; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, with the ruling id.
+**Expect:** no dialog; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, naming the ruling id the tool printed.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
