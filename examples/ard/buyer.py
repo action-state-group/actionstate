@@ -499,8 +499,8 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
         maya.log(f"{label(seller)}'s image was built from evidencebook {theirs}, this computer's capsulectl-deal from {mine}: payment not started")
         return ("This demo seller and your copy of the deal software are not the same build, so a payment made by yours may be refused. "
                 "Nothing was sent and nothing was paid. Either side may need updating: if you installed from main, install the release instead "
-                "(the set-up without --main); if you are on the release, check that it is the latest, and otherwise try again later while the "
-                "demo seller is updated.")
+                "(the set-up without --main); if you are on the release, check that it is the latest; if it is, the demo seller needs "
+                "updating, and nothing you do here changes that.")
     answer = link.allowance(maya.name, seller)
     if isinstance(answer, dict):  # the seller's own count: exact
         if (refusal := answer.get("refusal")):

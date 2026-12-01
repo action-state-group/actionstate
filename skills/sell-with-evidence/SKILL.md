@@ -95,6 +95,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your
   History card", "I can only see your side".
 - Never name a tool to your owner.
+- Write amounts, units and names exactly as the tools' lines write them ("2,000 msat", never "millisatoshis"), and
+  never speak of "the selling process" or "your selling process": say what the tool's line says happened.
 - Your owner's shop is a fixed demo merchant: the demo operator published its commitment and listing in advance,
   from its file (`demo/ard/sellers/<name>.yaml`) but without your owner's yes, and it shares by default with no setup
   notice or opt-out.

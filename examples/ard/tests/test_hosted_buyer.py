@@ -441,6 +441,8 @@ def test_a_buyer_on_another_capsulectl_than_the_hosted_seller_is_told_before_any
     maya = SimpleNamespace(name="maya", log=logged.append)
     text = buyer.hosted_problem(tmp_path, maya, "kestrel")
     assert "not the same build" in text and "Nothing was sent and nothing was paid" in text and "Either side may need updating" in text and "install the release" in text
+    # #701 review (u276): the line promises no update nothing checks
+    assert "the demo seller needs updating, and nothing you do here changes that." in text and "try again later" not in text
     assert "capsulectl" not in text and "af2a845" not in text and "af2a845" in logged[0] and "3d22026" in logged[0]  # no tool name or ids in a person's line
     monkeypatch.setattr(buyer, "seller_build_commit", lambda origin: mine)  # the same build: no problem
     assert buyer.hosted_problem(tmp_path, maya, "kestrel") is None
@@ -696,6 +698,7 @@ def test_a_seller_that_does_not_answer_its_count_is_never_said_to_be_at_its_limi
     maya = SimpleNamespace(name="maya", log=logged.append)
     said = buyer.hosted_problem(tmp_path, maya, "kestrel", "k")
     assert said == screens.HOSTED_ALLOWANCE_UNREAD and "nothing was sent and nothing was paid" in said and "3 deals" not in said
+    assert said.endswith("You can try again.") and "minute" not in said  # #701 review (u276): no time nothing makes true
     assert "did not answer the allowance read" in logged[-1]
     monkeypatch.setattr(buyer, "deals_from_notes", lambda m: [])  # the estimate has room: on to the question, as before
     assert buyer.hosted_problem(tmp_path, maya, "kestrel", "k") is None

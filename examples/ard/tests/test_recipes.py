@@ -162,3 +162,11 @@ def test_every_sentence_of_an_agent_reply_is_held_to_25_words():
     # the limit a person reads. 25 words is about a line and a half of a Goose window, so a reply is at most about 50.
     for role in ("alder", "kestrel", "adjudicator"):
         assert "each of at most 25 words" in _recipe(ow.link(role, "fake"))["prompt"], role
+
+
+def test_a_seller_writes_amounts_and_names_as_the_tools_do():
+    # #639 (coordinator's hand run at e0f4897e, Run 8): Kestrel's agent wrote "millisatoshis" and "your selling process"
+    # where the tools' lines say "msat" and what happened.
+    for role in ("alder", "kestrel"):
+        facts = _recipe(ow.link(role, "fake"))["instructions"]
+        assert 'never "millisatoshis"' in facts and 'never speak of "the selling process"' in facts, role

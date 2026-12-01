@@ -1038,6 +1038,12 @@ def ard_pick(seller: str, said: str = "") -> None:
             print(f"Going with {SELLERS[key]['label']}.")
         print(screens.limit_outcome(a))
         return
+    # A hosted seller that will refuse this payment (another build, or its deal allowance used up) says so here, in
+    # place of the pick line: the line promises the payment question, and a refusal never asks it (#701). ard_pay keeps
+    # the same check, since the allowance can change before it runs. A pick from earlier is dropped, so ard_pay refuses.
+    if (problem := buyer.hosted_problem(s.home, s.maya, key, s.keys[key])):
+        s.picked.pop(key, None)
+        raise pt.Refused(problem)
     s.picked[key] = said
     # One line, one plain statement and no question: the payment's own dialog is the one confirmation, never a chat
     # question first (evidencebook-skills#584; Sherlock2's what answer, buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e, which also merge the misspelling's "Going with X." of
@@ -1091,7 +1097,8 @@ def ard_pay(seller: str) -> None:
     s = session()
     key = _seller_key(seller)
     if key not in s.picked:
-        raise RuntimeError(f"no sealed pick of {SELLERS[key]['label']} within its limit: call ard_pick first")
+        # said to the person as it stands, so it names no tool (Sherlock2 on #702)
+        raise RuntimeError(f"No pick of {SELLERS[key]['label']} can be paid now, so nothing was paid. Pick a seller first.")
     a, name = s.assessed[key], SELLERS[key]["label"]
     shared = f"{SELLERS['alder']['label']} and {SELLERS['kestrel']['label']}"
     words = _RAIL_WORDS[0].format(shared=shared) if _real() else _RAIL_WORDS[1]
