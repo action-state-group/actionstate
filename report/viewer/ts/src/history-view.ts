@@ -1897,6 +1897,8 @@ function buildCardPage(
       "data-surface": surface,
       "data-perspective": owner ? "yours" : "theirs",
       "data-verdict": parts.failed ? "failed" : "pass",
+      // The card page wears the owner page's look (#713 step 8b): paper, one column, the outcome as a centred card.
+      "data-layout": "card",
     },
     parts.header,
     parts.asOfBar,
@@ -1906,9 +1908,18 @@ function buildCardPage(
     el(
       "div",
       { class: "cvh-main" },
-      parts.hero,
-      parts.tiles,
-      parts.badges,
+      // The outcome card (8a's): the seal above the count line, then the tiles and the stamps inside the same card.
+      el(
+        "section",
+        { class: "cvh-outcome" },
+        parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
+        parts.moodWords !== null
+          ? el("p", { class: "cvh-sr" }, parts.moodWords)
+          : null,
+        parts.hero,
+        parts.tiles,
+        parts.badges,
+      ),
       parts.rows,
       parts.trust,
       parts.notProven,
@@ -2002,6 +2013,10 @@ interface CardParts {
   readonly notProven: HistoryElement;
   readonly technical: HistoryElement;
   readonly footer: HistoryElement | null;
+  /** The seal's mood from the card's own counts ("" draws no seal), the rule step 8a's owner page uses (#713 step 8b). */
+  readonly mood: string;
+  /** The seal's meaning for a reader who cannot see it (null with no seal, or on a failed card, as the owner page's failed branch). */
+  readonly moodWords: HistoryElement | string | null;
 }
 
 function drawCardParts(f: CardFrame): CardParts {
@@ -2547,17 +2562,28 @@ function drawCardParts(f: CardFrame): CardParts {
           ...(["signed", "witnessed", "countersigned"] as const)
             .map((k) => [k, badgeChecks[k]] as const)
             .map(([k, c]) => [k, c === "absent" ? "not_checked" : c] as const)
-            .map(([k, st]) =>
+            .map(([k, st], i, all) =>
               el(
                 "li",
                 {
-                  class: "cvh-badge-item",
+                  // The line between stamps is solid only while every stamp so far is reached (a card stamp is at most reported), as on the
+                  // receipt and the owner page (#713 step 3, 8a); the name and the state word are their own lines.
+                  class:
+                    "cvh-badge-item" +
+                    (i > 0 &&
+                    all.slice(0, i + 1).every(([, x]) => x === "reported")
+                      ? " cvh-badge-joined"
+                      : ""),
                   "data-badge": k,
                   "data-state": STATE_WORD[st] ?? "not-checked",
                 },
-                say(`card.badge.${k}`),
+                el("span", { class: "cvh-stamp-name" }, say(`card.badge.${k}`)),
                 " ",
-                say(`card.badge.state.${st}`),
+                el(
+                  "span",
+                  { class: "cvh-stamp-state" },
+                  say(`card.badge.state.${st}`),
+                ),
               ),
             ),
         );
@@ -3366,6 +3392,21 @@ function drawCardParts(f: CardFrame): CardParts {
         ),
       );
 
+  // The card's mood (#713 step 8b, the owner page's rule): no seal where the card shows no outcome split (samples it cannot
+  // separate, V9) or counts no deal (docs/design/history-view.md, "no real deal, no seal"); a failed card wears the
+  // not-as-agreed seal as the owner page's failed branch does; otherwise any deal that did not hold, else any still open, else done.
+  // A card someone was sent draws no seal: Steven's Q3 ruling, a sent card is counts only (docs/design/history-view.md, Their History).
+  const mood = !owner
+    ? ""
+    : failed
+      ? "not_as_agreed"
+      : unsplit || real.of === 0
+        ? ""
+        : real.didNotHold > 0
+          ? "not_as_agreed"
+          : real.undecided > 0
+            ? "waiting"
+            : "done";
   return {
     failed,
     header,
@@ -3378,6 +3419,8 @@ function drawCardParts(f: CardFrame): CardParts {
     notProven,
     technical,
     footer,
+    mood,
+    moodWords: mood !== "" && !failed ? say(`deals.seal.${mood}`) : null,
   };
 }
 
@@ -6233,8 +6276,10 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 @media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 /* The v3 owner page (#713 step 8): one narrow centred column on paper edge to edge, a header of title then tag and time, the outcome as one centred card with its seal at 96 px, the three stamps as big circles on a line, one card per deal with a 44 px seal, the sample deals as one chevron card. */
-.cv-history[data-layout=deals]{max-width:none;margin:0;padding:16px 16px 32px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:start;background:var(--cv-color-paper)}
-.cv-history[data-layout=deals] .cvh-header,.cv-history[data-layout=deals] .cvh-wide{grid-column:auto}
+.cv-history:is([data-layout=deals],[data-layout=card]){max-width:none;margin:0;padding:16px 16px 32px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:start;background:var(--cv-color-paper)}
+.cv-history:is([data-layout=deals],[data-layout=card]) :is(.cvh-header,.cvh-wide,.cvh-main){grid-column:auto}
+/* The card page (#713 step 8b): the outcome as 8a's centred card; the SHARED mark a small chip beside the tag; Download a text link; the sample count one quiet line. */
+.cv-history[data-layout=card] .cvh-main{display:grid;gap:12px;min-width:0}.cv-history[data-layout=card] .cvh-outcome{display:grid;gap:12px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:20px 16px}.cv-history[data-layout=card] .cvh-outcome>.cvh-seal-art{width:96px;height:96px;justify-self:center}.cv-history[data-layout=card] .cvh-outcome>.cvh-hero{border:0;box-shadow:none;background:transparent;padding:0;margin:0;display:grid;justify-items:center;text-align:center}.cv-history[data-layout=card] .cvh-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 0}.cv-history[data-layout=card] .cvh-shared-stamp{width:auto;height:auto;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-pill);padding:2px 10px;font-size:11px;letter-spacing:.12em;transform:none;box-shadow:none}.cv-history[data-layout=card] .cvh-button{background:none;border:0;padding:0;color:var(--cv-color-link);text-decoration:underline;font-size:13px;font-weight:400}.cv-history[data-layout=card] .cvh-stamp-name::after{content:none}.cv-history[data-layout=card] .cvh-outcome .cvh-tiles{gap:1px;background:var(--cvh-line)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile{background:var(--cv-color-surface)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile+.cvh-tile{border-left:0}.cv-history[data-layout=card] .cvh-tile[data-tile=sample]{grid-column:1/-1;border:0;border-top:1px solid var(--cvh-line);border-radius:0;background:transparent;padding:10px 2px 0;color:var(--cvh-slate)}
 .cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:13px}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" · "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:13px;font-weight:400;color:var(--cvh-slate)}
 .cvh-outcome{text-align:center;justify-items:center}.cvh-outcome .cvh-hero{flex-direction:column;text-align:center}.cvh-outcome .cvh-hero-text{justify-items:center}.cvh-outcome .cvh-seal-art{width:96px;height:96px}.cvh-outcome .cvh-tiles{width:100%;text-align:left}
 .cvh-outcome .cvh-tiles{gap:0;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);overflow:hidden}.cvh-outcome .cvh-tile{border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px 14px}.cvh-outcome .cvh-tile+.cvh-tile{border-left:1px solid var(--cvh-line)}

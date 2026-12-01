@@ -157,7 +157,7 @@ describe.skipIf(executablePath === undefined)(
       await context.close();
     });
 
-    it("the as-of bar spans the page above the content at 1440, in both modes", async () => {
+    it("the as-of bar spans the one column above the content at 1440, in both modes (#713 step 8b)", async () => {
       for (const name of ["card-yours", "card-theirs"]) {
         const url = write(`asof-${name}.html`, scriptedPage(iife, cases[name]));
         const context = await browser.newContext({
@@ -173,7 +173,9 @@ describe.skipIf(executablePath === undefined)(
           .locator('[data-history="top-line"]')
           .boundingBox())!;
         expect(bar.y + bar.height, name).toBeLessThanOrEqual(head.y);
-        expect(bar.width, name).toBeGreaterThan(1000);
+        // The card page is one centred 480 px column (8a's look, #713 step 8b); the bar spans it.
+        expect(bar.width, name).toBeGreaterThan(400);
+        expect(bar.width, name).toBeLessThanOrEqual(480);
         await context.close();
       }
     });

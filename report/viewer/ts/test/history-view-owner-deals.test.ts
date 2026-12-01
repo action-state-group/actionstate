@@ -146,13 +146,13 @@ describe("the owner page's v3 look (#713 step 8)", () => {
     expect(moodFor(undefined)).toBe("");
   });
 
-  it("the paper is the owner page's only: the root says its layout, and a card page does not", () => {
+  it("the paper is the owner page's and the card page's: each root says its layout, and other History pages have none", () => {
     expect(
       pageOf(run()).querySelector(".cv-history")!.getAttribute("data-layout"),
     ).toBe("deals");
     const css = readFileSync(join(here, "../src/history-view.ts"), "utf8");
     expect(css).toMatch(
-      /\.cv-history\[data-layout=deals\]\{[^}]*background:var\(--cv-color-paper\)\}/u,
+      /\.cv-history:is\(\[data-layout=deals\],\[data-layout=card\]\)\{[^}]*background:var\(--cv-color-paper\)\}/u,
     );
     expect(css).not.toMatch(
       /\n\.cv-history\{background:var\(--cv-color-paper\)\}/u,

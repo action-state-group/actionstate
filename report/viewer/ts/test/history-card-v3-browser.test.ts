@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: Apache-2.0
+// The History card page in step 8a's look (capsule-viewer#713 step 8b), read in Chromium over every card-* golden at 393 and
+// 1280: the paper background and one column of at most 480 px; the outcome as one card holding the count line, the tiles and
+// the stamps; an owner's card wears a 96 px seal whose mood follows its counts (no seal without an outcome split or a deal),
+// a card someone was sent wears none (Steven's Q3 ruling: counts only); the stamps are 56 px circles; the SHARED mark is a
+// small chip, not the 104 px round stamp.
+import { existsSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { chromium, type Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const DIR = join(here, "goldens", "history-view");
+const CARDS = readdirSync(DIR)
+  .filter((f) => /^card-.*\.html$/u.test(f))
+  .map((f) => join(DIR, f));
+
+function chromePath(): string | undefined {
+  return [
+    process.env.CHROME_PATH,
+    process.env.AAC_CHROMIUM_PATH,
+    chromium.executablePath(),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find((c) => c !== undefined && c !== "" && existsSync(c));
+}
+const executablePath = chromePath();
+
+const READ = `(() => {
+  const root = document.querySelector(".cv-history");
+  const out = document.querySelector(".cvh-outcome");
+  const seal = out && out.querySelector(":scope > svg");
+  const stamps = [...document.querySelectorAll(".cvh-outcome .cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state") }; });
+  const chip = document.querySelector('[data-stamp="shared"]');
+  const n = (k) => { const e = document.querySelector('[data-tile="' + k + '"] .cvh-tile-n'); return e ? Number(e.textContent.replace(/,/g, "")) : null; };
+  return {
+    layout: root.getAttribute("data-layout"), perspective: root.getAttribute("data-perspective"), verdict: root.getAttribute("data-verdict"),
+    bg: getComputedStyle(root).backgroundColor, width: root.querySelector(".cvh-main").getBoundingClientRect().width,
+    inCard: !!(out && out.querySelector('[data-history="top-line"]')), tilesInCard: !!(out && out.querySelector('[data-history="tiles"]')),
+    seal: seal ? { mood: seal.getAttribute("data-seal"), w: seal.getBoundingClientRect().width } : null,
+    stamps, chip: chip ? chip.getBoundingClientRect().height : null,
+    counts: { of: n("counted"), didNotHold: n("did_not_hold"), undecided: n("undecided"), sample: n("sample") },
+  };
+})()`;
+
+type Read = {
+  layout: string;
+  perspective: string;
+  verdict: string;
+  bg: string;
+  width: number;
+  inCard: boolean;
+  tilesInCard: boolean;
+  seal: { mood: string; w: number } | null;
+  stamps: { w: number; state: string }[];
+  chip: number | null;
+  counts: {
+    of: number | null;
+    didNotHold: number | null;
+    undecided: number | null;
+    sample: number | null;
+  };
+};
+
+/** The mood the card's own counts give, drawn only on the owner's card (Steven's Q3: a sent card is counts only). */
+function expectedMood(r: Read): string | null {
+  if (r.perspective !== "yours") return null;
+  if (r.verdict === "failed") return "not_as_agreed";
+  const { of, didNotHold, undecided } = r.counts;
+  if (of === null || of === 0) return null; // no outcome split shown (samples unsplit) or no deal
+  if ((didNotHold ?? 0) > 0) return "not_as_agreed";
+  if ((undecided ?? 0) > 0) return "waiting";
+  return "done";
+}
+
+describe.skipIf(executablePath === undefined)(
+  "the History card page in step 8a's look (#713 step 8b)",
+  () => {
+    let browser: Browser;
+    beforeAll(async () => {
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+    });
+    afterAll(async () => {
+      await browser?.close();
+    });
+
+    it("finds the card goldens, owner's and received", () => {
+      expect(CARDS.some((f) => f.includes("card-yours"))).toBe(true);
+      expect(CARDS.some((f) => f.includes("card-theirs"))).toBe(true);
+    });
+
+    for (const width of [393, 1280])
+      it(`at ${width}px every card page: paper, one column, the outcome card, the seal by the counts, 56 px stamps, the chip`, async () => {
+        let seals = 0;
+        for (const file of CARDS) {
+          const tab = await browser.newPage({
+            viewport: { width, height: 900 },
+          });
+          try {
+            await tab.emulateMedia({ media: "screen" });
+            await tab.goto(pathToFileURL(file).href);
+            const r = (await tab.evaluate(READ)) as Read;
+            const name = file.split("/").pop()!;
+            expect(r.layout, name).toBe("card");
+            expect(r.bg, name).toBe("rgb(250, 249, 246)");
+            expect(r.width, name).toBeLessThanOrEqual(480);
+            expect(r.inCard, name).toBe(true);
+            const mood = expectedMood(r);
+            if (mood === null) expect(r.seal, name).toBeNull();
+            else {
+              seals++;
+              expect(r.seal?.mood, name).toBe(mood);
+              expect(r.seal?.w, name).toBe(96);
+            }
+            if (r.verdict !== "failed") {
+              expect(r.tilesInCard, name).toBe(true);
+              expect(r.stamps.length, name).toBe(3);
+              for (const s of r.stamps) expect(s.w, name).toBe(56);
+            }
+            if (r.perspective === "theirs") {
+              expect(r.chip, name).not.toBeNull();
+              expect(r.chip!, name).toBeLessThan(30);
+            } else expect(r.chip, name).toBeNull();
+          } finally {
+            await tab.close();
+          }
+        }
+        expect(seals).toBeGreaterThan(0);
+      });
+
+    it("the mood rule sees a card that did not hold and one still open (negative control on the rule)", () => {
+      const base: Read = {
+        layout: "card",
+        perspective: "yours",
+        verdict: "pass",
+        bg: "",
+        width: 0,
+        inCard: true,
+        tilesInCard: true,
+        seal: null,
+        stamps: [],
+        chip: null,
+        counts: { of: 2, didNotHold: 0, undecided: 0, sample: null },
+      };
+      expect(expectedMood(base)).toBe("done");
+      expect(
+        expectedMood({ ...base, counts: { ...base.counts, didNotHold: 1 } }),
+      ).toBe("not_as_agreed");
+      expect(
+        expectedMood({ ...base, counts: { ...base.counts, undecided: 1 } }),
+      ).toBe("waiting");
+      expect(expectedMood({ ...base, perspective: "theirs" })).toBeNull();
+      expect(
+        expectedMood({ ...base, counts: { ...base.counts, of: null } }),
+      ).toBeNull();
+    });
+  },
+);
