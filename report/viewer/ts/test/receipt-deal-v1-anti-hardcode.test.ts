@@ -376,6 +376,9 @@ describe("no literal from a fixture is in the receipt's code or its pack", () =>
   it("names, items, ids and amounts the deal fixtures hold appear in none of go/receipt, ts/src or the pack", () => {
     const ROOT = resolvePath(process.cwd(), "..");
     const literals = new Set<string>();
+    // A row id is the profile's term vocabulary, which the page keys on; an act may name its row ("delivered", the
+    // ARD demo's perform act in audit/ard-ruled), and that is no fixture literal.
+    const rowIds = new Set<string>();
     const walk = (v: unknown, key: string | null): void => {
       if (Array.isArray(v)) v.forEach((x) => walk(x, key));
       else if (v !== null && typeof v === "object") {
@@ -395,12 +398,15 @@ describe("no literal from a fixture is in the receipt's code or its pack", () =>
         ["item", "name", "witness", "deal_id", "forum", "act"].includes(key)
       )
         literals.add(v);
+      else if (typeof v === "string" && key === "row") rowIds.add(v);
     };
     const dir = resolvePath(ROOT, "tests", "testdata", "deal-v1");
     for (const file of readdirSync(dir, { recursive: true }) as string[]) {
       if (file.endsWith(".json") && !file.includes("vectors"))
         walk(JSON.parse(readFileSync(resolvePath(dir, file), "utf8")), null);
     }
+    expect(rowIds).toContain("delivered");
+    for (const id of rowIds) literals.delete(id);
     expect(literals.size).toBeGreaterThan(10);
     const sources = [
       resolvePath(ROOT, "go", "receipt", "receipt_core.js"),
@@ -587,11 +593,12 @@ const textOf = (root: HTMLElement): string =>
   (root.textContent ?? "").replace(/\s+/g, " ");
 
 describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
-  it("covers a clean deal, an offer that names an ask and a ruled dispute", () => {
+  it("covers a clean deal, an offer that names an ask, a ruled dispute and the ARD demo's paid, ruled deal", () => {
     expect(AUDIT.map((f) => f.name)).toEqual([
       "audit/clean",
       "audit/ask",
       "audit/ruled",
+      "audit/ard-ruled",
     ]);
     for (const f of AUDIT) {
       const content = (
@@ -696,6 +703,28 @@ describe("an audit copy's page (note section 5 and evidencebook#1058)", () => {
       expect(root.querySelector('[data-surface="audit"]'), name).toBeNull();
       expect(textOf(root)).not.toContain("outside reader");
     }
+  });
+  it("draws a paid deal's payment leg, which the copy carries whole (evidencebook#1120)", async () => {
+    type Leg = {
+      settlement?: { payment_ref?: { type: string; value: string } };
+    };
+    const refsOf = (b: Obj): { type: string; value: string }[] =>
+      ((b["records"] as Leg[] | undefined) ?? []).flatMap((r) =>
+        r.settlement?.payment_ref ? [r.settlement.payment_ref] : [],
+      );
+    const paid = AUDIT.filter((f) => refsOf(f.bundle()).length > 0);
+    expect(paid.map((f) => f.name)).toEqual(["audit/ard-ruled"]);
+    for (const f of paid)
+      for (const carrier of CARRIERS) {
+        const { root } = await drawn(f, carrier);
+        const region = moduleRegions(root)[0]!;
+        expect(
+          region.querySelector('[data-surface="payment-note"]'),
+          `${f.name} ${carrier}`,
+        ).not.toBeNull();
+        for (const ref of refsOf(f.bundle()))
+          expect(textOf(root), `${f.name} ${carrier}`).toContain(ref.value);
+      }
   });
   it("refuses a party's role hardcoded against its source, and a key text that is not its source's", async () => {
     const clean = AUDIT[0]!;

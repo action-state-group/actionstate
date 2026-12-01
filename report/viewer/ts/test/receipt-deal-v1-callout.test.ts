@@ -82,6 +82,7 @@ describe("the amber callout", () => {
       "view-model/pair/ruled-a",
       "view-model/pair/ruled-b",
       "audit/ruled",
+      "audit/ard-ruled",
     ])
       for (const carrier of [null, "report", "page"] as const)
         expect(

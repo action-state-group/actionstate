@@ -98645,6 +98645,6675 @@
    }
   ]
  ],
+ "audit/ard-ruled / own": [
+  [
+   {
+    "at": ".cv-rcpt-title data-receipt-title=deal",
+    "text": "Deal receipt"
+   },
+   {
+    "at": ".cv-rcpt-tag data-banner=audit",
+    "text": "Audit copy"
+   },
+   {
+    "at": ".cv-rcpt-asof data-surface=asof",
+    "text": "This copy as of  · A newer copy may show more."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-rcpt-lede data-audit=notice",
+    "text": "Copy made for an outside reader: personal details removed"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The two parties, by role and key"
+   },
+   {
+    "at": "data-party=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546…b364"
+   },
+   {
+    "at": "data-party=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f0425…7aba"
+   },
+   {
+    "at": "data-audit=left-out",
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+   },
+   {
+    "at": "data-audit=limit",
+    "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
+   },
+   {
+    "at": ".cv-rcpt-seal data-seal=not_as_agreed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-headline cv-rcpt-headline--against data-headline= data-outcome=ruled not met data-top-line=ruled_not_met",
+    "text": "Ruled: Delivery not met"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=not_as_agreed",
+    "text": "Didn't go as agreed"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Item"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Total: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Amount"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Recorded as settled · test money"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Challenge until"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "either side"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-1"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-2"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Witnessed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-3"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Countersigned"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=witnesses",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=countersigned",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What happened"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "7 steps"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "↔"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A sealed agreement, in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Item200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Price1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Side"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A payment record, sealed in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Payment1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 2 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "S"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The other side"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The other side's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Observed150 of 200"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the other side's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The holder's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A dispute, sealed in the book of the side that raised it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Adjudicator key"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b31fc822…b1c0"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Statement it cites"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 4 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "✦"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The adjudicator"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The adjudicator's ruling, sealed in its own case book."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Rulednot met"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Against"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Finalyes"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "This record names another record, shown by its fingerprint."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Ruling received"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 5 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-lede data-proof=passed",
+    "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 other checks passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Nothing was changed after sealing"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "All 5 records in this copy match their seals"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record's fingerprint was recomputed from its contents and matched."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that what a record says is true."
+   },
+   {
+    "at": "data-command=row",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The words you see are the words sealed"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every quoted line above matches its record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each “Sealed words” box is checked against the fingerprint the record committed to. Anything left out of a copy shows as “not in this copy”."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that nothing else was said elsewhere."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Signed by the keys named in the deal"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every record in this copy is signed by a key the deal names"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record carries an Ed25519 signature over its fingerprint."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "No step missing from first to last"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "5 records, none missing between the first and the last"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The copy is complete from the first record to the last of the stretch it covers."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Records it points to are here"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every reference is in this copy or listed as missing"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record a sealed record points to is in this copy, or the copy lists it as missing."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every step is in this deal's log"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Each record has its place in the book"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record has a proof of its place in the book."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that the book wasn't rewritten before this copy (see “History”)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A countersignature is a separate signature over the whole copy by the countersigner's key. This copy carries none."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "History"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this copy carries no earlier copy to compare with"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Who owns each key"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: the page shows which key signed, not the person or company behind it"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "i"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "About the adjudicator and the money"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "simulated payment rail"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "The payment record names the simulated rail. No real money moved."
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Next"
+   },
+   {
+    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "For your bank, support or a challenge."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=closing",
+    "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What else is in this receipt"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=problems",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Whose records these are"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=whose",
+    "text": "Only the holder's side's records are here."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl verify, the command that checks this file."
+   },
+   {
+    "at": ".cv-rcpt-h4",
+    "text": "Check it yourself"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "On the downloaded proof file:"
+   },
+   {
+    "at": "data-verify-command=download",
+    "text": "capsulectl deal verify --bundle deal-caf9ab2698387685.bundle.json"
+   },
+   {
+    "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
+    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+   },
+   {
+    "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Log"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/cd4a0d6bf34be647a658957bb2d8c500"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Proof fingerprint"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Profile checked against"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "x-deal-v1"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Producer versionnot recorded"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Wording pack"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "capsuleviewer.receipt.wording.en/v1"
+   },
+   {
+    "at": ".cv-table",
+    "text": "RecordPaymentPayment reference"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Payment",
+    "text": "payer_observed · settled"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ln.payment_hash d78c4083763c8ee6c0b9cfd8eda856e3ef033ad4541b34f34fa8e74a85c52960"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Where it stands · "
+   },
+   {
+    "at": "data-deal-state=started",
+    "text": "Agreement: in place"
+   },
+   {
+    "at": "data-deal-terms=true",
+    "text": "Terms: Ruled (1 of 2); Payment recorded (1 of 2)"
+   },
+   {
+    "at": ".cv-muted data-start-by=acceptor_named",
+    "text": "Started by: the acceptor, as named."
+   },
+   {
+    "at": ".cv-muted data-as-of=2026-12-01T12:18:14Z",
+    "text": "As the holder computed it at . This is not a time any witness attests."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-muted data-sealed=x-deal-report",
+    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Terms"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermOwed byStatusDueContest window endsDetail"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": "data-row-shown=payment_recorded data-row-status=waiting data-row-term=paid_as_agreed",
+    "text": "Payment recorded"
+   },
+   {
+    "at": "data-label=Due",
+    "text": "-"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": "data-row-shown=ruled data-row-status=ruled data-row-term=delivered",
+    "text": "Ruled"
+   },
+   {
+    "at": "data-time=2026-12-02T12:17:04Z data-zone=utc",
+    "text": "@2026-12-02T12:17:04Z"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Payment records the terms' statuses rest on"
+   },
+   {
+    "at": ".cv-muted data-legs=none",
+    "text": "No payment record is among the records the terms' statuses rest on."
+   },
+   {
+    "at": ".cv-muted data-legs-why=mixed",
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "≡"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every sealed record"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "7 records · 3 books · fingerprints"
+   },
+   {
+    "at": ".cv-table",
+    "text": "StepWhatKindPlace in the log (entry · checkpoint position)RecordShown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "1"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "agree"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · 0"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "2"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "settle"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2 · 1"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "3"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "perform"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "4"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · 2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "5"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "dispute"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4 · 3"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "6"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ruling"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "7"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "5 · 4"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": ".cv-checked cv-checked--card data-checked=",
+    "text": "How this page was checked · 10 of 10 checks passed · 5 top-level records"
+   },
+   {
+    "at": "data-page=verification",
+    "text": "Verificationbundle digest\"a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f\"checkpoint root\"435ca11e889931cecbfc53f236a83f646fa9ea241e2870736e890177e23f28a8\"checkpoint size8\n.cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}\n.cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}\n.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}\n.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}\n.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}\n.cv-content .chat li.turn.assistant{justify-self:start}\n.cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}\n.cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}\n.cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}\n.cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}\n.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}\n\n.cv-l3{display:grid;gap:12px;margin:8px 0}\n.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}\n.cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}\n.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}\n.cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}\n.cv-l3 .l3-title{margin:0 0 8px;font-size:20px}\n.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}\n.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}\n.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}\n.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}\n.cv-l3 .l3-h{margin:0 0 4px}\n.cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}\n.cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}\n.cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}\n.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}\n.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}\n.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}\n.cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}\n.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}\n.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}\n.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}\n.cv-l3 .l3-table th:first-child{white-space:nowrap}\n.cv-l3 .l3-proof{width:12.5rem}\n.cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}\n.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}\n.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}\n.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}\n.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}\n.cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}\n.cv-l3 .l3-foot p{margin:0}\n@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}\n/* A receipt page's checked section, as a card (capsule-viewer#489). */\ndetails.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}\ndetails.cv-checked--card>summary{cursor:pointer}\ndetails.cv-checked--card[open]>summary{margin-bottom:8px}\nCheckpoint coverageCountersignaturesCompleteness statementclosure depth2records mode\"complete\"payloads mode\"all\"suppressed fields[]ExtensionsChecked on this pageReported by the verifierverify independently at verify.agentactioncapsule.org or with a full verifier"
+   },
+   {
+    "at": "data-witness=self",
+    "text": "self-witnessed: no transparency-service receipt"
+   },
+   {
+    "at": "data-times=withheld",
+    "text": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out."
+   },
+   {
+    "at": "data-count=0 data-coverage=uncheckpointed",
+    "text": "0 records uncheckpointed of 5 records supplied"
+   },
+   {
+    "at": "data-count=5 data-coverage-status=checkpointed",
+    "text": "5 records checkpointed"
+   },
+   {
+    "at": "data-records=coverage-detail",
+    "text": "Records in this bundle: 5 records, by capsule id"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".l3-title",
+    "text": "The ladder: what each proof proves, and its status on this page"
+   },
+   {
+    "at": ".l3-note",
+    "text": "One ladder for every record in this file: each rung's status, and how many of the 5 records have it."
+   },
+   {
+    "at": ".l3-table",
+    "text": "RungProofWhat it proves · what it does notStatus hereCheck it yourself"
+   },
+   {
+    "at": ".l3-n",
+    "text": "1"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "capsule_id recomputed"
+   },
+   {
+    "at": "data-rung=1 data-rung-status=PASS",
+    "text": "The capsule JSON in this file is the one this id names. Not: that its contents are true."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "2"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Content digests"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "agent_input and agent_output"
+   },
+   {
+    "at": "data-rung=2 data-rung-status=PASS",
+    "text": "The turns and tool bodies this page shows are the ones the capsule committed to. Not: that they are complete; absent content shows as withheld."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 committed members disclosed"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "sha256 over the disclosed body = the field"
+   },
+   {
+    "at": ".l3-n",
+    "text": "3"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Producer envelope"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "Ed25519 over the id"
+   },
+   {
+    "at": "data-rung=3 data-rung-status=PASS",
+    "text": "Whoever holds the key in the header signed this id. Not: that the key may act for the operator (rung 8)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "4"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Chain"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "parent_capsule_id · relation"
+   },
+   {
+    "at": "data-rung=4 data-rung-status=NOT_PRESENT",
+    "text": "This record names a parent that is a record in this bundle. Not: how the two are ordered in the log, that no record supersedes it, or anything about other books (that is references[])."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --store DIR"
+   },
+   {
+    "at": ".l3-n",
+    "text": "5"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Inclusion"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "each record's place in the log"
+   },
+   {
+    "at": "data-rung=5 data-rung-status=PASS",
+    "text": "This record is in the book at that position, under the checkpoint root. Not: that the book was not rewritten before the checkpoint (rung 6)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "6"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Checkpoint consistency"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "retained head → this root"
+   },
+   {
+    "at": "data-rung=6 data-rung-status=NOT_CHECKED",
+    "text": "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it: a bundle carries no earlier head to compare against"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#513)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "7"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Witness receipt · registration"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "SCITT Signed Statement + Receipt"
+   },
+   {
+    "at": "data-rung=7 data-rung-status=NOT_PRESENT",
+    "text": "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this bundle carries no witness receipt"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM"
+   },
+   {
+    "at": ".l3-n",
+    "text": "8"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Controller binding"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "key → controller"
+   },
+   {
+    "at": "data-rung=8 data-rung-status=NOT_CHECKED",
+    "text": "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is the reader's trust root or a registry)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it yet: it reads no controller binding record"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#514)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "9"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "References · the other side"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "cited records"
+   },
+   {
+    "at": "data-rung=9 data-rung-status=NOT_PRESENT PASS",
+    "text": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 1 of 5 records · records 21dc…4418"
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 4 of 5 records · records b27e…f18d, 23bd…b1b7, 1950…9531, 847d…0827"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 cited records are in this bundle"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "ask for subject: record with proof material"
+   },
+   {
+    "at": ".l3-n",
+    "text": "10"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Judgment and adjudication"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a sealed Result (a receipt has none)"
+   },
+   {
+    "at": "data-rung=10 data-rung-status=NOT_PRESENT",
+    "text": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --bundle bundle.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "11"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Countersign"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a countersigner's signature over this file"
+   },
+   {
+    "at": "data-rung=11 data-rung-status=NOT_PRESENT",
+    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".l3-card l3-foot data-l3=foot",
+    "text": "Why the order. Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.What a status means here. PASS the check ran and held · FAIL it ran and did not · NOT_PRESENT the material is not in the bundle · NOT_CHECKED the page did not run it (offline, no key, no adapter) · INCONCLUSIVE it ran and could not decide.Who else checks this. Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus."
+   },
+   {
+    "at": "data-stamp-kind=hollow",
+    "text": "Countersigned: none"
+   },
+   {
+    "at": "data-extensions=",
+    "text": "extensionintegritysemantics"
+   },
+   {
+    "at": "data-extension-id=evidencebook/payloads data-integrity=covered data-semantics=uninterpreted",
+    "text": "evidencebook/payloadscoveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-report/v0 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-report/v0coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-v1 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-v1coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-check=record-digests",
+    "text": "Each record's contents against the capsule ID it was sealed with."
+   },
+   {
+    "at": "data-check=record-rules",
+    "text": "Each record's required fields, effects, verdict, chain parent and assurance claims."
+   },
+   {
+    "at": "data-check=closure",
+    "text": "That every record the root cites, to the stated depth, is in this file or listed as missing."
+   },
+   {
+    "at": "data-check=range",
+    "text": "That no record is missing from the stretch of the log this file covers."
+   },
+   {
+    "at": "data-check=membership",
+    "text": "That each record bound to a log position sits at that position."
+   },
+   {
+    "at": "data-check=checkpoint-signature",
+    "text": "The signature on the log's checkpoint, and the fields it signs."
+   },
+   {
+    "at": "data-check=disclosures",
+    "text": "Each disclosed value against the digest its record committed to."
+   },
+   {
+    "at": "data-check=producer-signatures",
+    "text": "The producer signature on every record."
+   },
+   {
+    "at": "data-check=capsulectl-producer_signatures data-check-status=pass",
+    "text": "Signed by the agent's device: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-interval_coverage data-check-status=pass",
+    "text": "No step missing from first to last: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-graph_closure data-check-status=pass",
+    "text": "Each step links to the one before: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-per_record_membership data-check-status=pass",
+    "text": "Every step is in this deal's log: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-checkpoint data-check-status=pass",
+    "text": "The log's summary adds up: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-witnesses data-check-status=withheld",
+    "text": "Witness time stamp: not checked here: the verifier did not run this test on this copy."
+   },
+   {
+    "at": "data-checks=scope",
+    "text": "None of these checks says who produced the records, or that this file is the most recent copy."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this copy carries"
+   },
+   {
+    "at": "data-rung=countersign",
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The parties' full keys"
+   },
+   {
+    "at": "data-party-key=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+   },
+   {
+    "at": "data-party-key=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+   },
+   {
+    "at": ".cv-drilldown__body",
+    "text": "The verifier's report is for the bundle with digest "
+   },
+   {
+    "at": ".cv-mono data-bundle-digest=true",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The records each term's status rests on"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermRecordSide"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+   },
+   {
+    "at": ".cv-receipt-word data-side=adjudicator",
+    "text": "adjudicator"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this report rests on"
+   },
+   {
+    "at": ".cv-muted data-pack=true",
+    "text": "The terms pack the agreement cites, by digest:"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The holder's own log held 5 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side's log was counted to 3 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side keeps its own record of this deal."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Other records in this file"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy."
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"deal/7722a1b0436e6bfd73675b048e300fb0#3\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"4b0e4dde1b579d5edc74a271b7aeb067ed901cd0cee69ad422447b10a35b90af\"\n    }\n  },\n  \"operator\": \"ard-kestrel\",\n  \"references\": [\n    {\n      \"digest\": \"a43779677ecca3a9774f48aef7a5b936e349eece9b3a504faaebae790d82170c\",\n      \"digest_alg\": \"SHA-256\",\n      \"type\": \"agent-action-capsule\"\n    }\n  ],\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba0127a0582078ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b5840df563bd4bbe0fc0d42303f414ab073ce6d627b7888ec637b68d6c9288fdb65c120d1e008ac951cfa3a397b2fe90f935dbdd5a1dcd7d9016dbf642e3644378d01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"case/2bd871dfb46af31db444b300c684c12f#1\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"09ccc104bd76b3ef024af45605513ebbecfa962111a9cdd54447084a50384b4b\"\n    }\n  },\n  \"operator\": \"ard-adjudicator\",\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c00127a05820ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e809275840e4ec34ef92d9b07880c8c8f7a5cb0ed17dd5d157618713428a5398851d2cc32eb2f6e75baa48ccbe850c28f5abf9e09d66a2fb84518ba2cae55db9d81d998b01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   }
+  ]
+ ],
+ "audit/ard-ruled / report": [
+  [
+   {
+    "at": ".cv-rcpt-title data-receipt-title=deal",
+    "text": "Deal receipt"
+   },
+   {
+    "at": ".cv-rcpt-tag data-banner=audit",
+    "text": "Audit copy"
+   },
+   {
+    "at": ".cv-rcpt-asof data-surface=asof",
+    "text": "This copy as of  · A newer copy may show more."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-rcpt-lede data-audit=notice",
+    "text": "Copy made for an outside reader: personal details removed"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The two parties, by role and key"
+   },
+   {
+    "at": "data-party=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546…b364"
+   },
+   {
+    "at": "data-party=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f0425…7aba"
+   },
+   {
+    "at": "data-audit=left-out",
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+   },
+   {
+    "at": "data-audit=limit",
+    "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
+   },
+   {
+    "at": ".cv-rcpt-seal data-seal=not_as_agreed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-headline cv-rcpt-headline--against data-headline= data-outcome=ruled not met data-top-line=ruled_not_met",
+    "text": "Ruled: Delivery not met"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=not_as_agreed",
+    "text": "Didn't go as agreed"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Item"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Total: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Amount"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Recorded as settled · test money"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Challenge until"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "either side"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-1"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-2"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Witnessed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-3"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Countersigned"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=witnesses",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=countersigned",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What happened"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "7 steps"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "↔"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A sealed agreement, in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Item200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Price1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Side"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A payment record, sealed in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Payment1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 2 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "S"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The other side"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The other side's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Observed150 of 200"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the other side's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The holder's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A dispute, sealed in the book of the side that raised it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Adjudicator key"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b31fc822…b1c0"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Statement it cites"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 4 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "✦"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The adjudicator"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The adjudicator's ruling, sealed in its own case book."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Rulednot met"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Against"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Finalyes"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "This record names another record, shown by its fingerprint."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Ruling received"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 5 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-lede data-proof=passed",
+    "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 other checks passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Nothing was changed after sealing"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "All 5 records in this copy match their seals"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record's fingerprint was recomputed from its contents and matched."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that what a record says is true."
+   },
+   {
+    "at": "data-command=row",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The words you see are the words sealed"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every quoted line above matches its record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each “Sealed words” box is checked against the fingerprint the record committed to. Anything left out of a copy shows as “not in this copy”."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that nothing else was said elsewhere."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Signed by the keys named in the deal"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every record in this copy is signed by a key the deal names"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record carries an Ed25519 signature over its fingerprint."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "No step missing from first to last"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "5 records, none missing between the first and the last"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The copy is complete from the first record to the last of the stretch it covers."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Records it points to are here"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every reference is in this copy or listed as missing"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record a sealed record points to is in this copy, or the copy lists it as missing."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every step is in this deal's log"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Each record has its place in the book"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record has a proof of its place in the book."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that the book wasn't rewritten before this copy (see “History”)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A countersignature is a separate signature over the whole copy by the countersigner's key. This copy carries none."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "History"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this copy carries no earlier copy to compare with"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Who owns each key"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: the page shows which key signed, not the person or company behind it"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "i"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "About the adjudicator and the money"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "simulated payment rail"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "The payment record names the simulated rail. No real money moved."
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Next"
+   },
+   {
+    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "For your bank, support or a challenge."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=closing",
+    "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What else is in this receipt"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=problems",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Whose records these are"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=whose",
+    "text": "Only the holder's side's records are here."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl verify, the command that checks this file."
+   },
+   {
+    "at": ".cv-rcpt-h4",
+    "text": "Check it yourself"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "On the downloaded proof file:"
+   },
+   {
+    "at": "data-verify-command=download",
+    "text": "capsulectl deal verify --bundle deal-caf9ab2698387685.bundle.json"
+   },
+   {
+    "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
+    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+   },
+   {
+    "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Log"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/cd4a0d6bf34be647a658957bb2d8c500"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Proof fingerprint"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Profile checked against"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "x-deal-v1"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Producer versionnot recorded"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Wording pack"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "capsuleviewer.receipt.wording.en/v1"
+   },
+   {
+    "at": ".cv-table",
+    "text": "RecordPaymentPayment reference"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Payment",
+    "text": "payer_observed · settled"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ln.payment_hash d78c4083763c8ee6c0b9cfd8eda856e3ef033ad4541b34f34fa8e74a85c52960"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Where it stands · "
+   },
+   {
+    "at": "data-deal-state=started",
+    "text": "Agreement: in place"
+   },
+   {
+    "at": "data-deal-terms=true",
+    "text": "Terms: Ruled (1 of 2); Payment recorded (1 of 2)"
+   },
+   {
+    "at": ".cv-muted data-start-by=acceptor_named",
+    "text": "Started by: the acceptor, as named."
+   },
+   {
+    "at": ".cv-muted data-as-of=2026-12-01T12:18:14Z",
+    "text": "As the holder computed it at . This is not a time any witness attests."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-muted data-sealed=x-deal-report",
+    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Terms"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermOwed byStatusDueContest window endsDetail"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": "data-row-shown=payment_recorded data-row-status=waiting data-row-term=paid_as_agreed",
+    "text": "Payment recorded"
+   },
+   {
+    "at": "data-label=Due",
+    "text": "-"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": "data-row-shown=ruled data-row-status=ruled data-row-term=delivered",
+    "text": "Ruled"
+   },
+   {
+    "at": "data-time=2026-12-02T12:17:04Z data-zone=utc",
+    "text": "@2026-12-02T12:17:04Z"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Payment records the terms' statuses rest on"
+   },
+   {
+    "at": ".cv-muted data-legs=none",
+    "text": "No payment record is among the records the terms' statuses rest on."
+   },
+   {
+    "at": ".cv-muted data-legs-why=mixed",
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "≡"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every sealed record"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "7 records · 3 books · fingerprints"
+   },
+   {
+    "at": ".cv-table",
+    "text": "StepWhatKindPlace in the log (entry · checkpoint position)RecordShown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "1"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "agree"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · 0"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "2"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "settle"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2 · 1"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "3"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "perform"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "4"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · 2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "5"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "dispute"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4 · 3"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "6"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ruling"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "7"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "5 · 4"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": ".cv-checked cv-checked--card data-checked=",
+    "text": "How this page was checked · 10 of 10 checks passed · 5 top-level records"
+   },
+   {
+    "at": "data-page=verification",
+    "text": "Verificationbundle digest\"a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f\"checkpoint root\"435ca11e889931cecbfc53f236a83f646fa9ea241e2870736e890177e23f28a8\"checkpoint size8\n.cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}\n.cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}\n.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}\n.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}\n.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}\n.cv-content .chat li.turn.assistant{justify-self:start}\n.cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}\n.cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}\n.cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}\n.cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}\n.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}\n\n.cv-l3{display:grid;gap:12px;margin:8px 0}\n.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}\n.cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}\n.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}\n.cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}\n.cv-l3 .l3-title{margin:0 0 8px;font-size:20px}\n.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}\n.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}\n.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}\n.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}\n.cv-l3 .l3-h{margin:0 0 4px}\n.cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}\n.cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}\n.cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}\n.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}\n.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}\n.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}\n.cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}\n.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}\n.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}\n.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}\n.cv-l3 .l3-table th:first-child{white-space:nowrap}\n.cv-l3 .l3-proof{width:12.5rem}\n.cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}\n.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}\n.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}\n.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}\n.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}\n.cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}\n.cv-l3 .l3-foot p{margin:0}\n@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}\n/* A receipt page's checked section, as a card (capsule-viewer#489). */\ndetails.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}\ndetails.cv-checked--card>summary{cursor:pointer}\ndetails.cv-checked--card[open]>summary{margin-bottom:8px}\nCheckpoint coverageCountersignaturesCompleteness statementclosure depth2records mode\"complete\"payloads mode\"all\"suppressed fields[]ExtensionsChecked on this pageReported by the verifierverify independently at verify.agentactioncapsule.org or with a full verifier"
+   },
+   {
+    "at": "data-witness=self",
+    "text": "self-witnessed: no transparency-service receipt"
+   },
+   {
+    "at": "data-times=withheld",
+    "text": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out."
+   },
+   {
+    "at": "data-count=0 data-coverage=uncheckpointed",
+    "text": "0 records uncheckpointed of 5 records supplied"
+   },
+   {
+    "at": "data-count=5 data-coverage-status=checkpointed",
+    "text": "5 records checkpointed"
+   },
+   {
+    "at": "data-records=coverage-detail",
+    "text": "Records in this bundle: 5 records, by capsule id"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".l3-title",
+    "text": "The ladder: what each proof proves, and its status on this page"
+   },
+   {
+    "at": ".l3-note",
+    "text": "One ladder for every record in this file: each rung's status, and how many of the 5 records have it."
+   },
+   {
+    "at": ".l3-table",
+    "text": "RungProofWhat it proves · what it does notStatus hereCheck it yourself"
+   },
+   {
+    "at": ".l3-n",
+    "text": "1"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "capsule_id recomputed"
+   },
+   {
+    "at": "data-rung=1 data-rung-status=PASS",
+    "text": "The capsule JSON in this file is the one this id names. Not: that its contents are true."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "2"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Content digests"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "agent_input and agent_output"
+   },
+   {
+    "at": "data-rung=2 data-rung-status=PASS",
+    "text": "The turns and tool bodies this page shows are the ones the capsule committed to. Not: that they are complete; absent content shows as withheld."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 committed members disclosed"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "sha256 over the disclosed body = the field"
+   },
+   {
+    "at": ".l3-n",
+    "text": "3"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Producer envelope"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "Ed25519 over the id"
+   },
+   {
+    "at": "data-rung=3 data-rung-status=PASS",
+    "text": "Whoever holds the key in the header signed this id. Not: that the key may act for the operator (rung 8)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "4"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Chain"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "parent_capsule_id · relation"
+   },
+   {
+    "at": "data-rung=4 data-rung-status=NOT_PRESENT",
+    "text": "This record names a parent that is a record in this bundle. Not: how the two are ordered in the log, that no record supersedes it, or anything about other books (that is references[])."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --store DIR"
+   },
+   {
+    "at": ".l3-n",
+    "text": "5"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Inclusion"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "each record's place in the log"
+   },
+   {
+    "at": "data-rung=5 data-rung-status=PASS",
+    "text": "This record is in the book at that position, under the checkpoint root. Not: that the book was not rewritten before the checkpoint (rung 6)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "6"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Checkpoint consistency"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "retained head → this root"
+   },
+   {
+    "at": "data-rung=6 data-rung-status=NOT_CHECKED",
+    "text": "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it: a bundle carries no earlier head to compare against"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#513)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "7"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Witness receipt · registration"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "SCITT Signed Statement + Receipt"
+   },
+   {
+    "at": "data-rung=7 data-rung-status=NOT_PRESENT",
+    "text": "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this bundle carries no witness receipt"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM"
+   },
+   {
+    "at": ".l3-n",
+    "text": "8"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Controller binding"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "key → controller"
+   },
+   {
+    "at": "data-rung=8 data-rung-status=NOT_CHECKED",
+    "text": "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is the reader's trust root or a registry)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it yet: it reads no controller binding record"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#514)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "9"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "References · the other side"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "cited records"
+   },
+   {
+    "at": "data-rung=9 data-rung-status=NOT_PRESENT PASS",
+    "text": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 1 of 5 records · records 21dc…4418"
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 4 of 5 records · records b27e…f18d, 23bd…b1b7, 1950…9531, 847d…0827"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 cited records are in this bundle"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "ask for subject: record with proof material"
+   },
+   {
+    "at": ".l3-n",
+    "text": "10"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Judgment and adjudication"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a sealed Result (a receipt has none)"
+   },
+   {
+    "at": "data-rung=10 data-rung-status=NOT_PRESENT",
+    "text": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --bundle bundle.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "11"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Countersign"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a countersigner's signature over this file"
+   },
+   {
+    "at": "data-rung=11 data-rung-status=NOT_PRESENT",
+    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".l3-card l3-foot data-l3=foot",
+    "text": "Why the order. Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.What a status means here. PASS the check ran and held · FAIL it ran and did not · NOT_PRESENT the material is not in the bundle · NOT_CHECKED the page did not run it (offline, no key, no adapter) · INCONCLUSIVE it ran and could not decide.Who else checks this. Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus."
+   },
+   {
+    "at": "data-stamp-kind=hollow",
+    "text": "Countersigned: none"
+   },
+   {
+    "at": "data-extensions=",
+    "text": "extensionintegritysemantics"
+   },
+   {
+    "at": "data-extension-id=evidencebook/payloads data-integrity=covered data-semantics=uninterpreted",
+    "text": "evidencebook/payloadscoveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-report/v0 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-report/v0coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-v1 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-v1coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-check=record-digests",
+    "text": "Each record's contents against the capsule ID it was sealed with."
+   },
+   {
+    "at": "data-check=record-rules",
+    "text": "Each record's required fields, effects, verdict, chain parent and assurance claims."
+   },
+   {
+    "at": "data-check=closure",
+    "text": "That every record the root cites, to the stated depth, is in this file or listed as missing."
+   },
+   {
+    "at": "data-check=range",
+    "text": "That no record is missing from the stretch of the log this file covers."
+   },
+   {
+    "at": "data-check=membership",
+    "text": "That each record bound to a log position sits at that position."
+   },
+   {
+    "at": "data-check=checkpoint-signature",
+    "text": "The signature on the log's checkpoint, and the fields it signs."
+   },
+   {
+    "at": "data-check=disclosures",
+    "text": "Each disclosed value against the digest its record committed to."
+   },
+   {
+    "at": "data-check=producer-signatures",
+    "text": "The producer signature on every record."
+   },
+   {
+    "at": "data-check=capsulectl-producer_signatures data-check-status=pass",
+    "text": "Signed by the agent's device: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-interval_coverage data-check-status=pass",
+    "text": "No step missing from first to last: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-graph_closure data-check-status=pass",
+    "text": "Each step links to the one before: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-per_record_membership data-check-status=pass",
+    "text": "Every step is in this deal's log: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-checkpoint data-check-status=pass",
+    "text": "The log's summary adds up: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-witnesses data-check-status=withheld",
+    "text": "Witness time stamp: not checked here: the verifier did not run this test on this copy."
+   },
+   {
+    "at": "data-checks=scope",
+    "text": "None of these checks says who produced the records, or that this file is the most recent copy."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this copy carries"
+   },
+   {
+    "at": "data-rung=countersign",
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The parties' full keys"
+   },
+   {
+    "at": "data-party-key=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+   },
+   {
+    "at": "data-party-key=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+   },
+   {
+    "at": ".cv-drilldown__body",
+    "text": "The verifier's report is for the bundle with digest "
+   },
+   {
+    "at": ".cv-mono data-bundle-digest=true",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The records each term's status rests on"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermRecordSide"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+   },
+   {
+    "at": ".cv-receipt-word data-side=adjudicator",
+    "text": "adjudicator"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this report rests on"
+   },
+   {
+    "at": ".cv-muted data-pack=true",
+    "text": "The terms pack the agreement cites, by digest:"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The holder's own log held 5 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side's log was counted to 3 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side keeps its own record of this deal."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Other records in this file"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy."
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"deal/7722a1b0436e6bfd73675b048e300fb0#3\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"4b0e4dde1b579d5edc74a271b7aeb067ed901cd0cee69ad422447b10a35b90af\"\n    }\n  },\n  \"operator\": \"ard-kestrel\",\n  \"references\": [\n    {\n      \"digest\": \"a43779677ecca3a9774f48aef7a5b936e349eece9b3a504faaebae790d82170c\",\n      \"digest_alg\": \"SHA-256\",\n      \"type\": \"agent-action-capsule\"\n    }\n  ],\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba0127a0582078ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b5840df563bd4bbe0fc0d42303f414ab073ce6d627b7888ec637b68d6c9288fdb65c120d1e008ac951cfa3a397b2fe90f935dbdd5a1dcd7d9016dbf642e3644378d01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"case/2bd871dfb46af31db444b300c684c12f#1\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"09ccc104bd76b3ef024af45605513ebbecfa962111a9cdd54447084a50384b4b\"\n    }\n  },\n  \"operator\": \"ard-adjudicator\",\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c00127a05820ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e809275840e4ec34ef92d9b07880c8c8f7a5cb0ed17dd5d157618713428a5398851d2cc32eb2f6e75baa48ccbe850c28f5abf9e09d66a2fb84518ba2cae55db9d81d998b01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   }
+  ]
+ ],
+ "audit/ard-ruled / page": [
+  [
+   {
+    "at": ".cv-rcpt-title data-receipt-title=deal",
+    "text": "Deal receipt"
+   },
+   {
+    "at": ".cv-rcpt-tag data-banner=audit",
+    "text": "Audit copy"
+   },
+   {
+    "at": ".cv-rcpt-asof data-surface=asof",
+    "text": "This copy as of  · A newer copy may show more."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-rcpt-lede data-audit=notice",
+    "text": "Copy made for an outside reader: personal details removed"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "The two parties, by role and key"
+   },
+   {
+    "at": "data-party=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546…b364"
+   },
+   {
+    "at": "data-party=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f0425…7aba"
+   },
+   {
+    "at": "data-audit=left-out",
+    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+   },
+   {
+    "at": "data-audit=limit",
+    "text": "The parties' keys stay in the signed records, so a reader can link the same party across copies."
+   },
+   {
+    "at": ".cv-rcpt-seal data-seal=not_as_agreed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-headline cv-rcpt-headline--against data-headline= data-outcome=ruled not met data-top-line=ruled_not_met",
+    "text": "Ruled: Delivery not met"
+   },
+   {
+    "at": ".cv-rcpt-mood data-mood=not_as_agreed",
+    "text": "Didn't go as agreed"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Item"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Total: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Amount"
+   },
+   {
+    "at": ".cv-rcpt-card__value",
+    "text": "1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "Recorded as settled · test money"
+   },
+   {
+    "at": ".cv-rcpt-card__label",
+    "text": "Challenge until"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": ".cv-rcpt-card__note",
+    "text": "either side"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-1"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Both sides signed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-2"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Witnessed"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-circle__button",
+    "text": "",
+    "attrs": {
+     "aria-expanded": "false",
+     "aria-controls": "cv-rcpt-tip-3"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-circle__disc",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-circle__label",
+    "text": "Countersigned"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "What this check means"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=witnesses",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-rcpt-tip data-tip-for=countersigned",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What happened"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "7 steps"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "↔"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A sealed agreement, in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Item200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Price1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Side"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A payment record, sealed in the book of the side that made it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Payment1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 2 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "S"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The other side"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The other side's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Observed150 of 200"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the other side's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The holder's own sealed statement."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "not met"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "met"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 3 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "A dispute, sealed in the book of the side that raised it."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Adjudicator key"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b31fc822…b1c0"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Statement it cites"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 4 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "✦"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The adjudicator"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "The adjudicator's ruling, sealed in its own case book."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Term"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Rulednot met"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Against"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Finalyes"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-step__icon",
+    "text": "B"
+   },
+   {
+    "at": ".cv-rcpt-step__who",
+    "text": "The holder"
+   },
+   {
+    "at": ".cv-rcpt-step__title",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-rcpt-step__explain data-step-explain=",
+    "text": "This record names another record, shown by its fingerprint."
+   },
+   {
+    "at": ".cv-rcpt-sealed__label",
+    "text": "Sealed words"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Ruling received"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-rcpt-record__label",
+    "text": "Record"
+   },
+   {
+    "at": ".cv-mono data-step-digest=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": ".cv-rcpt-record data-step-record-line=",
+    "text": " · the holder's book, entry 5 · full words in this copy"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Checks"
+   },
+   {
+    "at": ".cv-muted data-trust-legend=",
+    "text": "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-lede data-proof=passed",
+    "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
+   },
+   {
+    "at": ".cv-rcpt-proof__label data-pill=passed",
+    "text": "✓ 6 other checks passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Nothing was changed after sealing"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "All 5 records in this copy match their seals"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record's fingerprint was recomputed from its contents and matched."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that what a record says is true."
+   },
+   {
+    "at": "data-command=row",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "The words you see are the words sealed"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every quoted line above matches its record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each “Sealed words” box is checked against the fingerprint the record committed to. Anything left out of a copy shows as “not in this copy”."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that nothing else was said elsewhere."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Signed by the keys named in the deal"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every record in this copy is signed by a key the deal names"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record carries an Ed25519 signature over its fingerprint."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "No step missing from first to last"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "5 records, none missing between the first and the last"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The copy is complete from the first record to the last of the stretch it covers."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Records it points to are here"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Every reference is in this copy or listed as missing"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record a sealed record points to is in this copy, or the copy lists it as missing."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
+    "text": "✓"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every step is in this deal's log"
+   },
+   {
+    "at": ".cv-rcpt-proof__note data-row-detail=",
+    "text": "Each record has its place in the book"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each record has a proof of its place in the book."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Doesn't prove: that the book wasn't rewritten before this copy (see “History”)."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "✓ passed"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "The other side's half matches the holder's"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Both sides signed the agreement, not its outcome."
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Witness time stamp: left out of this copy"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-sr",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Not countersigned"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A countersignature is a separate signature over the whole copy by the countersigner's key. This copy carries none."
+   },
+   {
+    "at": "data-command=row",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "History"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this copy carries no earlier copy to compare with"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
+    "text": "○"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Who owns each key"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: the page shows which key signed, not the person or company behind it"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet."
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "○ not checked here"
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "i"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "About the adjudicator and the money"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "simulated payment rail"
+   },
+   {
+    "at": ".cv-rcpt-sub",
+    "text": "The payment record names the simulated rail. No real money moved."
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "Next"
+   },
+   {
+    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "For your bank, support or a challenge."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=closing",
+    "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
+   }
+  ],
+  [],
+  [
+   {
+    "at": ".cv-drilldown data-cv=drilldown",
+    "text": "Technical details"
+   },
+   {
+    "at": ".cv-rcpt-h",
+    "text": "What else is in this receipt"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=problems",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-tile__label",
+    "text": "Whose records these are"
+   },
+   {
+    "at": ".cv-rcpt-tile data-else=whose",
+    "text": "Only the holder's side's records are here."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "For checkers: every sealed record"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The verifier is capsulectl verify, the command that checks this file."
+   },
+   {
+    "at": ".cv-rcpt-h4",
+    "text": "Check it yourself"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "On the downloaded proof file:"
+   },
+   {
+    "at": "data-verify-command=download",
+    "text": "capsulectl deal verify --bundle deal-caf9ab2698387685.bundle.json"
+   },
+   {
+    "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
+    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+   },
+   {
+    "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "text": "Save proof"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Log"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/cd4a0d6bf34be647a658957bb2d8c500"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Proof fingerprint"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Profile checked against"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "x-deal-v1"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Producer versionnot recorded"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Wording pack"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "capsuleviewer.receipt.wording.en/v1"
+   },
+   {
+    "at": ".cv-table",
+    "text": "RecordPaymentPayment reference"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Payment",
+    "text": "payer_observed · settled"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ln.payment_hash d78c4083763c8ee6c0b9cfd8eda856e3ef033ad4541b34f34fa8e74a85c52960"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Where it stands · "
+   },
+   {
+    "at": "data-deal-state=started",
+    "text": "Agreement: in place"
+   },
+   {
+    "at": "data-deal-terms=true",
+    "text": "Terms: Ruled (1 of 2); Payment recorded (1 of 2)"
+   },
+   {
+    "at": ".cv-muted data-start-by=acceptor_named",
+    "text": "Started by: the acceptor, as named."
+   },
+   {
+    "at": ".cv-muted data-as-of=2026-12-01T12:18:14Z",
+    "text": "As the holder computed it at . This is not a time any witness attests."
+   },
+   {
+    "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
+    "text": "@2026-12-01T12:18:14Z"
+   },
+   {
+    "at": ".cv-muted data-sealed=x-deal-report",
+    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Terms"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermOwed byStatusDueContest window endsDetail"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": "data-row-shown=payment_recorded data-row-status=waiting data-row-term=paid_as_agreed",
+    "text": "Payment recorded"
+   },
+   {
+    "at": "data-label=Due",
+    "text": "-"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Statement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": "data-row-shown=ruled data-row-status=ruled data-row-term=delivered",
+    "text": "Ruled"
+   },
+   {
+    "at": "data-time=2026-12-02T12:17:04Z data-zone=utc",
+    "text": "@2026-12-02T12:17:04Z"
+   },
+   {
+    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
+    "text": "@2026-12-08T12:17:04Z"
+   },
+   {
+    "at": "data-label=Detail",
+    "text": "Remedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Payment records the terms' statuses rest on"
+   },
+   {
+    "at": ".cv-muted data-legs=none",
+    "text": "No payment record is among the records the terms' statuses rest on."
+   },
+   {
+    "at": ".cv-muted data-legs-why=mixed",
+    "text": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none."
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-more-row__mark",
+    "text": "≡"
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Every sealed record"
+   },
+   {
+    "at": ".cv-rcpt-proof__note",
+    "text": "7 records · 3 books · fingerprints"
+   },
+   {
+    "at": ".cv-table",
+    "text": "StepWhatKindPlace in the log (entry · checkpoint position)RecordShown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "1"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Deal agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "agree"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · 0"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637…4418"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "2"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-muted cv-rcpt-unit",
+    "text": "1 sat"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "settle"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2 · 1"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb50…f18d"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "3"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "perform"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "4"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3 · 2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906…b1b7"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "5"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder disputed delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "dispute"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4 · 3"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d…9531"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "6"
+   },
+   {
+    "at": "data-label=What",
+    "text": "Final ruling on delivery: not met, against the seller"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ruling"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1 · -"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": "data-label=Step",
+    "text": "7"
+   },
+   {
+    "at": "data-label=What",
+    "text": "The holder recorded that the ruling on delivery reached them"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "statement"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "5 · 4"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-fullid data-inventory-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28…0827"
+   },
+   {
+    "at": "data-label=Shown",
+    "text": "Shown"
+   },
+   {
+    "at": ".cv-checked cv-checked--card data-checked=",
+    "text": "How this page was checked · 10 of 10 checks passed · 5 top-level records"
+   },
+   {
+    "at": "data-page=verification",
+    "text": "Verificationbundle digest\"a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f\"checkpoint root\"435ca11e889931cecbfc53f236a83f646fa9ea241e2870736e890177e23f28a8\"checkpoint size8\n.cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}\n.cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}\n.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}\n.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}\n.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}\n.cv-content .chat li.turn.assistant{justify-self:start}\n.cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}\n.cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}\n.cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}\n.cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}\n.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}\n\n.cv-l3{display:grid;gap:12px;margin:8px 0}\n.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}\n.cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}\n.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}\n.cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}\n.cv-l3 .l3-title{margin:0 0 8px;font-size:20px}\n.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}\n.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}\n.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}\n.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}\n.cv-l3 .l3-h{margin:0 0 4px}\n.cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}\n.cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}\n.cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}\n.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}\n.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}\n.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}\n.cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}\n.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}\n.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}\n.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}\n.cv-l3 .l3-table th:first-child{white-space:nowrap}\n.cv-l3 .l3-proof{width:12.5rem}\n.cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}\n.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}\n.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}\n.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}\n.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}\n.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}\n.cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}\n.cv-l3 .l3-foot p{margin:0}\n@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}\n/* A receipt page's checked section, as a card (capsule-viewer#489). */\ndetails.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}\ndetails.cv-checked--card>summary{cursor:pointer}\ndetails.cv-checked--card[open]>summary{margin-bottom:8px}\nCheckpoint coverageCountersignaturesCompleteness statementclosure depth2records mode\"complete\"payloads mode\"all\"suppressed fields[]ExtensionsChecked on this pageReported by the verifierverify independently at verify.agentactioncapsule.org or with a full verifier"
+   },
+   {
+    "at": "data-witness=self",
+    "text": "self-witnessed: no transparency-service receipt"
+   },
+   {
+    "at": "data-times=withheld",
+    "text": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out."
+   },
+   {
+    "at": "data-count=0 data-coverage=uncheckpointed",
+    "text": "0 records uncheckpointed of 5 records supplied"
+   },
+   {
+    "at": "data-count=5 data-coverage-status=checkpointed",
+    "text": "5 records checkpointed"
+   },
+   {
+    "at": "data-records=coverage-detail",
+    "text": "Records in this bundle: 5 records, by capsule id"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418",
+    "text": "21dc7637df3bb190a26f2756ef3ebda25a39ae9caacfe67782cee2ce622e4418 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d",
+    "text": "b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".cv-record data-body=pending data-record=847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827",
+    "text": "847d0a28470a9c89db20eca8c7013ab4de4c85a5c3092c4b34b7dfda3d620827 · deal_step · "
+   },
+   {
+    "at": ".seal-checkpointed data-record-status=checkpointed",
+    "text": "checkpointed"
+   },
+   {
+    "at": ".l3-title",
+    "text": "The ladder: what each proof proves, and its status on this page"
+   },
+   {
+    "at": ".l3-note",
+    "text": "One ladder for every record in this file: each rung's status, and how many of the 5 records have it."
+   },
+   {
+    "at": ".l3-table",
+    "text": "RungProofWhat it proves · what it does notStatus hereCheck it yourself"
+   },
+   {
+    "at": ".l3-n",
+    "text": "1"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "capsule_id recomputed"
+   },
+   {
+    "at": "data-rung=1 data-rung-status=PASS",
+    "text": "The capsule JSON in this file is the one this id names. Not: that its contents are true."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "2"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Content digests"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "agent_input and agent_output"
+   },
+   {
+    "at": "data-rung=2 data-rung-status=PASS",
+    "text": "The turns and tool bodies this page shows are the ones the capsule committed to. Not: that they are complete; absent content shows as withheld."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 committed members disclosed"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "sha256 over the disclosed body = the field"
+   },
+   {
+    "at": ".l3-n",
+    "text": "3"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Producer envelope"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "Ed25519 over the id"
+   },
+   {
+    "at": "data-rung=3 data-rung-status=PASS",
+    "text": "Whoever holds the key in the header signed this id. Not: that the key may act for the operator (rung 8)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --profile NAME --capsule capsule.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "4"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Chain"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "parent_capsule_id · relation"
+   },
+   {
+    "at": "data-rung=4 data-rung-status=NOT_PRESENT",
+    "text": "This record names a parent that is a record in this bundle. Not: how the two are ordered in the log, that no record supersedes it, or anything about other books (that is references[])."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --store DIR"
+   },
+   {
+    "at": ".l3-n",
+    "text": "5"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Inclusion"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "each record's place in the log"
+   },
+   {
+    "at": "data-rung=5 data-rung-status=PASS",
+    "text": "This record is in the book at that position, under the checkpoint root. Not: that the book was not rewritten before the checkpoint (rung 6)."
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl cll verify --profile NAME --proof PROOF.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "6"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Checkpoint consistency"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "retained head → this root"
+   },
+   {
+    "at": "data-rung=6 data-rung-status=NOT_CHECKED",
+    "text": "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it: a bundle carries no earlier head to compare against"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#513)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "7"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Witness receipt · registration"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "SCITT Signed Statement + Receipt"
+   },
+   {
+    "at": "data-rung=7 data-rung-status=NOT_PRESENT",
+    "text": "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this bundle carries no witness receipt"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM"
+   },
+   {
+    "at": ".l3-n",
+    "text": "8"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Controller binding"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "key → controller"
+   },
+   {
+    "at": "data-rung=8 data-rung-status=NOT_CHECKED",
+    "text": "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is the reader's trust root or a registry)."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_CHECKED data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
+   },
+   {
+    "at": "data-status=NOT_CHECKED",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "this page does not run it yet: it reads no controller binding record"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "not yet available (agent-action-capsule#514)"
+   },
+   {
+    "at": ".l3-n",
+    "text": "9"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "References · the other side"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "cited records"
+   },
+   {
+    "at": "data-rung=9 data-rung-status=NOT_PRESENT PASS",
+    "text": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 1 of 5 records · records 21dc…4418"
+   },
+   {
+    "at": ".l3-status l3-s-PASS data-status=PASS",
+    "text": "PASS"
+   },
+   {
+    "at": "data-status=PASS",
+    "text": " 4 of 5 records · records b27e…f18d, 23bd…b1b7, 1950…9531, 847d…0827"
+   },
+   {
+    "at": ".l3-sub data-rung-note=",
+    "text": "1 of 1 cited records are in this bundle"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "ask for subject: record with proof material"
+   },
+   {
+    "at": ".l3-n",
+    "text": "10"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Judgment and adjudication"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a sealed Result (a receipt has none)"
+   },
+   {
+    "at": "data-rung=10 data-rung-status=NOT_PRESENT",
+    "text": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl verify --bundle bundle.json"
+   },
+   {
+    "at": ".l3-n",
+    "text": "11"
+   },
+   {
+    "at": ".l3-proof",
+    "text": "Countersign"
+   },
+   {
+    "at": ".l3-sub",
+    "text": "a countersigner's signature over this file"
+   },
+   {
+    "at": "data-rung=11 data-rung-status=NOT_PRESENT",
+    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
+   },
+   {
+    "at": ".l3-status l3-s-NOT_PRESENT data-status=NOT_PRESENT",
+    "text": "NOT_PRESENT"
+   },
+   {
+    "at": "data-status=NOT_PRESENT",
+    "text": " 5 of 5 records"
+   },
+   {
+    "at": ".l3-cmd",
+    "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
+   },
+   {
+    "at": ".l3-card l3-foot data-l3=foot",
+    "text": "Why the order. Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.What a status means here. PASS the check ran and held · FAIL it ran and did not · NOT_PRESENT the material is not in the bundle · NOT_CHECKED the page did not run it (offline, no key, no adapter) · INCONCLUSIVE it ran and could not decide.Who else checks this. Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus."
+   },
+   {
+    "at": "data-stamp-kind=hollow",
+    "text": "Countersigned: none"
+   },
+   {
+    "at": "data-extensions=",
+    "text": "extensionintegritysemantics"
+   },
+   {
+    "at": "data-extension-id=evidencebook/payloads data-integrity=covered data-semantics=uninterpreted",
+    "text": "evidencebook/payloadscoveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-report/v0 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-report/v0coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-extension-id=x-deal-v1 data-integrity=covered data-semantics=uninterpreted",
+    "text": "x-deal-v1coveredCovered by the file's fingerprint; not interpreted by this page's checks"
+   },
+   {
+    "at": "data-check=record-digests",
+    "text": "Each record's contents against the capsule ID it was sealed with."
+   },
+   {
+    "at": "data-check=record-rules",
+    "text": "Each record's required fields, effects, verdict, chain parent and assurance claims."
+   },
+   {
+    "at": "data-check=closure",
+    "text": "That every record the root cites, to the stated depth, is in this file or listed as missing."
+   },
+   {
+    "at": "data-check=range",
+    "text": "That no record is missing from the stretch of the log this file covers."
+   },
+   {
+    "at": "data-check=membership",
+    "text": "That each record bound to a log position sits at that position."
+   },
+   {
+    "at": "data-check=checkpoint-signature",
+    "text": "The signature on the log's checkpoint, and the fields it signs."
+   },
+   {
+    "at": "data-check=disclosures",
+    "text": "Each disclosed value against the digest its record committed to."
+   },
+   {
+    "at": "data-check=producer-signatures",
+    "text": "The producer signature on every record."
+   },
+   {
+    "at": "data-check=capsulectl-producer_signatures data-check-status=pass",
+    "text": "Signed by the agent's device: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-interval_coverage data-check-status=pass",
+    "text": "No step missing from first to last: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-graph_closure data-check-status=pass",
+    "text": "Each step links to the one before: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-per_record_membership data-check-status=pass",
+    "text": "Every step is in this deal's log: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-checkpoint data-check-status=pass",
+    "text": "The log's summary adds up: passed, as the verifier reported it. This page also ran this check itself, in the list above."
+   },
+   {
+    "at": "data-check=capsulectl-witnesses data-check-status=withheld",
+    "text": "Witness time stamp: not checked here: the verifier did not run this test on this copy."
+   },
+   {
+    "at": "data-checks=scope",
+    "text": "None of these checks says who produced the records, or that this file is the most recent copy."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this copy carries"
+   },
+   {
+    "at": "data-rung=countersign",
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The parties' full keys"
+   },
+   {
+    "at": "data-party-key=buyer",
+    "text": "Buyer · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "f0be0546f47148f9b56002b3535aeb32b811afc2423e7b366d58e8df2532b364"
+   },
+   {
+    "at": "data-party-key=seller",
+    "text": "Seller · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba"
+   },
+   {
+    "at": ".cv-drilldown__body",
+    "text": "The verifier's report is for the bundle with digest "
+   },
+   {
+    "at": ".cv-mono data-bundle-digest=true",
+    "text": "a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "The records each term's status rests on"
+   },
+   {
+    "at": ".cv-table",
+    "text": "TermRecordSide"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "",
+    "attrs": {
+     "title": "paid_as_agreed"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=paid_as_agreed",
+    "text": "Payment as agreed"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "23bd8906b7aaa92a8220497950f5dc0b45eb5724591636918a36dd329d99b1b7"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+   },
+   {
+    "at": ".cv-receipt-word data-side=seller",
+    "text": "seller"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1950f05d178730100e7e8561a7c15a80ce8e12c6b2af46e09abf6529a6d89531"
+   },
+   {
+    "at": ".cv-receipt-word data-side=buyer",
+    "text": "buyer"
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "",
+    "attrs": {
+     "title": "delivered"
+    }
+   },
+   {
+    "at": ".cv-receipt-word data-row-id=delivered",
+    "text": "Delivery"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+   },
+   {
+    "at": ".cv-receipt-word data-side=adjudicator",
+    "text": "adjudicator"
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "What this report rests on"
+   },
+   {
+    "at": ".cv-muted data-pack=true",
+    "text": "The terms pack the agreement cites, by digest:"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The holder's own log held 5 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side's log was counted to 3 records."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "The other side keeps its own record of this deal."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
+   },
+   {
+    "at": ".cv-muted",
+    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 318fab35fc4c7f83aec7ec294460956d0751cccdfb0ae7c76d2c1fb71299350d."
+   },
+   {
+    "at": ".cv-section__title",
+    "text": "Other records in this file"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy."
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "78ff1c62…d33b"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"deal/7722a1b0436e6bfd73675b048e300fb0#3\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"78ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"4b0e4dde1b579d5edc74a271b7aeb067ed901cd0cee69ad422447b10a35b90af\"\n    }\n  },\n  \"operator\": \"ard-kestrel\",\n  \"references\": [\n    {\n      \"digest\": \"a43779677ecca3a9774f48aef7a5b936e349eece9b3a504faaebae790d82170c\",\n      \"digest_alg\": \"SHA-256\",\n      \"type\": \"agent-action-capsule\"\n    }\n  ],\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820240f04255268e0ca0626ed8dec5ea973f28ab1d9c418e567fa95a5f6ae517aba0127a0582078ff1c6234013708f7af556c75d94739d921393acaf1dd18d71c6bdc8f2dd33b5840df563bd4bbe0fc0d42303f414ab073ce6d627b7888ec637b68d6c9288fdb65c120d1e008ac951cfa3a397b2fe90f935dbdd5a1dcd7d9016dbf642e3644378d01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "",
+    "attrs": {
+     "title": "ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927"
+    }
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ecda794c…0927"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-raw",
+    "text": "{\n  \"action_id\": \"case/2bd871dfb46af31db444b300c684c12f#1\",\n  \"action_type\": \"fyi\",\n  \"assurance\": {\n    \"attestation_mode\": \"self_attested\",\n    \"effect_mode\": \"not_applicable\",\n    \"ledger_mode\": \"standalone\"\n  },\n  \"canonicalization_id\": \"jcs\",\n  \"capsule_id\": \"ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e80927\",\n  \"developer\": \"capsulectl-deal\",\n  \"format_version\": \"4\",\n  \"key_id\": \"b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c0\",\n  \"model_attestation\": {\n    \"compute_attestation\": {\n      \"agent_input_digest\": \"09ccc104bd76b3ef024af45605513ebbecfa962111a9cdd54447084a50384b4b\"\n    }\n  },\n  \"operator\": \"ard-adjudicator\",\n  \"signature\": \"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820b31fc822375501c292b05788ac1feac8db3bd3e075390a6d5f4d2223a785b1c00127a05820ecda794c37a2fef647c28215e56e7b638532b9de60410d7e0f900be898e809275840e4ec34ef92d9b07880c8c8f7a5cb0ed17dd5d157618713428a5398851d2cc32eb2f6e75baa48ccbe850c28f5abf9e09d66a2fb84518ba2cae55db9d81d998b01\",\n  \"spec_version\": \"draft-mih-scitt-agent-action-capsule-05\"\n}"
+   }
+  ]
+ ],
  "countersigned/same-checkpoint+copy / own": [
   [
    {
