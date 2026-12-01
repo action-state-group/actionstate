@@ -375,10 +375,12 @@ def test_a_page_for_the_main_viewer_sends_the_raw_members_and_no_words(maya_page
         assert r["value_band"] == {"currency": "BTC", "decade": -6} and "money" not in r  # 100 sat, one of them, never both
         assert r["other_side"] == {"side": "seller", "result": "met", "record": r["record"]}
     for c in got["checks"]:
-        assert ("by", "at") == tuple(k for k in c if k in ("by", "at")) if c["status"] == "pass" else "by" not in c
-    assert {c["id"] for c in got["checks"] if "by" in c} == {"both_sides_signed", "witness", "second_signature"}
+        named = c["status"] == "pass" and c["id"] != "witness"
+        assert ("by", "at") == tuple(k for k in c if k in ("by", "at")) if named else "by" not in c
+    # the witness stamp is never drawn "passed" on the page: the receipt reports it, so this page does too (#656)
+    assert {c["id"] for c in got["checks"] if "by" in c} == {"both_sides_signed", "second_signature"}
+    assert next(c for c in got["checks"] if c["id"] == "witness") == {"id": "witness", "status": "pass"}
     assert next(c for c in got["checks"] if c["id"] == "second_signature")["at"] == STAMP["recomputed_at"]  # the stamp's own time
-    assert next(c for c in got["checks"] if c["id"] == "witness")["at"] == got["built_at"]
 
 
 def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_without_band_or_side():

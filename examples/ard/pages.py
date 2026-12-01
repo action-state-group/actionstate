@@ -310,7 +310,12 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         if v5.get("disputes") is not None:
             out["disputes"] = v5["disputes"]
         for c in checks:  # who ran a check and when is said only for a check that passed
-            if c["status"] == "pass":
+            # The witness check stays unnamed, so the page draws it "reported, not checked here" as the receipt does. Under
+            # capsule-viewer's legend (#724: a tick means this page ran the check, a half circle means your verifier's
+            # answer) the stamp is a half circle because it is capsulectl's answer, not the page's: do not name it to make it
+            # a tick because the book holds the witness receipt. A page saying "passed" for the same stamp the receipt reports
+            # made a person read the two as opposite findings (evidencebook-skills#656; Sherlock2 on PR 662).
+            if c["status"] == "pass" and c["id"] != "witness":
                 # card_page verifies the card it has just cut and reads each deal's report in this build, so built_at is when
                 # those ran; the countersign check says the stamp's own time (the latest of the rows')
                 at = max((r["second_signature"].get("at", "") for r in rows), default="") if c["id"] == "second_signature" else ""
