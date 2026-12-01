@@ -184,7 +184,7 @@
 
 /* Layout of v14 (#691): chevrons on every opening row, an icon on each step, who each color is, the ruling's tint, one chip for what held. */
 [data-receipt-module] .cv-rcpt-proof__summary, [data-receipt-module] .cv-rcpt-more-row__summary { grid-template-columns: 1.25rem minmax(0, 1fr) auto; align-items: start; }
-[data-receipt-module] .cv-rcpt-proof__summary::after, [data-receipt-module] .cv-rcpt-more-row__summary::after, [data-receipt-module] .cv-rcpt-step > details > summary::after { content: "\203A"; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; transition: transform 0.15s; }
+[data-receipt-module] .cv-rcpt-proof__summary::after, [data-receipt-module] .cv-rcpt-more-row__summary::after, [data-receipt-module] .cv-rcpt-step > details > summary::after { content: "\203A"; content: "\203A" / ""; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; transition: transform 0.15s; }
 [data-receipt-module] details[open] > summary::after { transform: rotate(90deg); }
 [data-receipt-module] .cv-rcpt-step__icon { font-size: 1.125rem; line-height: 1; }
 [data-receipt-module] .cv-rcpt-step--ruling { background: var(--cv-color-judged-bg); border-radius: var(--cv-radius); }
@@ -210,9 +210,22 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] summary { list-style: none; cursor: pointer; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] summary::-webkit-details-marker { display: none; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 3rem; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name::after { content: "\203A"; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; font-weight: 400; margin-left: 0.25rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name::after { content: "\203A"; content: "\203A" / ""; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; font-weight: 400; margin-left: 0.25rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button[aria-expanded="true"] .cv-rcpt-circle__name::after { display: inline-block; transform: rotate(90deg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core] { text-decoration: underline; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core]::after { content: "\00a0\2192"; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback::before { content: "\2190\00a0"; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core]::after { content: "\00a0\2192"; content: "\00a0\2192" / ""; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback::before { content: "\2190\00a0"; content: "\2190\00a0" / ""; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tag, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-pill, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-badge, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-chip { cursor: default; }
+
+/* Stamps on a line (#713 step 3): 56px discs, a line from one disc's centre to the next behind them (the discs are opaque, so it
+   shows only between them), solid up to the last stamp reached and dashed after, and the state word under the name. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle { position: relative; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button { position: relative; z-index: 1; grid-template-columns: minmax(0, 1fr); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { justify-self: center; text-align: center; max-width: 100%; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__disc { width: 3.5rem; height: 3.5rem; background: var(--cv-color-surface); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle--passed .cv-rcpt-circle__disc { background: var(--cv-color-positive-bg); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle--failed .cv-rcpt-circle__disc { background: var(--cv-color-negative-bg); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { content: ""; position: absolute; top: calc(2rem - 1px); left: calc(-50% - 0.5rem); width: calc(100% + 0.5rem); border-top: 2px dashed var(--cv-color-border); z-index: 0; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle.cv-rcpt-circle--joined::before { border-top-style: solid; border-top-color: var(--cv-color-text-muted); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }

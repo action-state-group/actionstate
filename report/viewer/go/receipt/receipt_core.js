@@ -6205,7 +6205,11 @@
     if (verdict.line === "failed") list = list.filter(function (c) { return c.state === "failed"; });
     var shown = list.filter(function (c) { return c.badge !== null; });
     var tips = [];
-    var items = shown.map(function (c) {
+    // The line between stamps is solid only while every stamp so far is reached (passed or reported by the verifier): "solid
+    // up to the last stamp reached" (#713 step 3). A failed or not-checked stamp ends it, and nothing after it rejoins.
+    var reachedSoFar = true;
+    var items = shown.map(function (c, i) {
+      reachedSoFar = reachedSoFar && (c.state === "passed" || c.state === "reported");
       var id = "cv-rcpt-tip-" + (++self.tipCount);
       var button = d.el("button", { type: "button", class: "cv-rcpt-circle__button", "aria-expanded": "false", "aria-controls": id }, [
         d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
@@ -6223,7 +6227,7 @@
         if (open) { button.setAttribute("aria-expanded", "true"); tip.removeAttribute("hidden"); }
       });
       tips.push({ button: button, tip: tip });
-      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + c.state, "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": c.state, "data-state": dashed(c.state) }, [button]);
+      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + c.state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": c.state, "data-state": dashed(c.state) }, [button]);
     });
     return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges" }, items)].concat(tips.map(function (t) { return t.tip; })));
   };
