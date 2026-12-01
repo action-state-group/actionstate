@@ -48,14 +48,14 @@ def test_a_number_may_be_shorter_or_carry_the_deal_prefix_and_capitals(window):
 
 def test_an_unknown_number_shows_no_receipt_and_names_the_deals(window):
     out = ds.ard_show_receipt("deadbeef")
-    assert out == ("Maya: no deal is numbered deadbeef, so no receipt is shown; her deals are 71ccc09d (Alder Print Co.), "
+    assert out == ("Maya: no deal is numbered deadbeef, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.), "
                    "71ccc0ff (Kestrel Print), c139be6c (Alder Print Co.).")
     assert window == []
 
 
 def test_an_ambiguous_number_shows_no_receipt_and_names_the_deals(window):
     out = ds.ard_show_receipt("71ccc0")
-    assert out.startswith("Maya: more than one deal's number starts with 71ccc0, so no receipt is shown; her deals are 71ccc09d (Alder Print Co.)")
+    assert out.startswith("Maya: more than one deal's number starts with 71ccc0, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.)")
     assert window == []
 
 
@@ -66,7 +66,7 @@ def test_a_blank_number_is_no_number(window):
 @pytest.mark.parametrize("number", ["deal-", "71ccc09d please", "the 71ccc09d deal", "zz"])
 def test_an_empty_or_wordy_number_names_no_deal_and_never_falls_back_to_another(window, number):
     out = ds.ard_show_receipt(number)
-    assert out.endswith("so no receipt is shown; her deals are 71ccc09d (Alder Print Co.), 71ccc0ff (Kestrel Print), c139be6c (Alder Print Co.)."), out
+    assert out.endswith("so no receipt is shown; your deals are 71ccc09d (Alder Print Co.), 71ccc0ff (Kestrel Print), c139be6c (Alder Print Co.)."), out
     assert window == []
 
 

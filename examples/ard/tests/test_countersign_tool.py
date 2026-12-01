@@ -51,7 +51,7 @@ def test_it_countersigns_her_latest_deal_with_that_seller_and_says_the_receipts_
     out = ds.ard_countersign("Alder")
     assert maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
     assert maya.looked == [cs.default_dir(tmp_path)]
-    assert out.strip() == "Maya's deal aaaa3333 with Alder Print Co.: " + receipt.countersign_line(STAMP, "Maya",
+    assert out.strip() == "Your deal aaaa3333 with Alder Print Co.: " + receipt.countersign_line(STAMP, receipt.YOU,
                                                                                                     "Alder Print Co.")
 
 
@@ -70,7 +70,7 @@ def test_a_prefix_that_names_no_deal_or_two_is_refused(maya, deal, words):
 def test_no_deal_with_that_seller_is_refused(maya):
     maya.s.deals = [d for d in maya.s.deals if d.seller != "kestrel"]
     out = ds.ard_countersign("kestrel")
-    assert "Maya has no deal with" in out and maya.asked == []
+    assert "You have no deal with" in out and maya.asked == []
 
 
 def test_no_countersigner_running_says_how_to_start_it(maya, monkeypatch):

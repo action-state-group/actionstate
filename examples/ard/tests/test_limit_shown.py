@@ -268,7 +268,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
 
     def answer(how):
         return lambda title, text, yes, no="Cancel": dialogs.append((title, text, yes)) or how
-    for how, said in ((ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time")):
+    for how, said in ((ds.NO, "You chose Cancel"), (ds.NO_ANSWER, "You didn't answer in time")):
         monkeypatch.setattr(ds, "dialog_answer", answer(how))
         out = ds.ard_set_limit(4500)  # an amount with no period is the per-order limit (#562)
         assert out.startswith(f"REFUSED: {said}, so no per-order limit was set") and not limits.sealed(rin)
@@ -280,7 +280,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     # #572: with an amount passed and no limit set, the search opens the Set limit dialog itself; a no keeps the search
     # and is a line, not a refusal; the person's yes seals it
     dialogs.clear()
-    for how, said in ((ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time")):
+    for how, said in ((ds.NO, "You chose Cancel"), (ds.NO_ANSWER, "You didn't answer in time")):
         monkeypatch.setattr(ds, "dialog_answer", answer(how))
         out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
         assert "found: Seller Two" in out and f"{said}, so no per-order limit was set. {ds.no_limit_yet(s)}" in out
@@ -292,16 +292,16 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "LIMIT_LOCK_WAIT_S", 0.1)
     with s.pay_lock:
         out = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
-        assert "Another step is still running or waiting for Maya's answer, so no spending limit was asked." in out
+        assert "Another step is still running or waiting for your answer, so no spending limit was asked." in out
         assert "REFUSED" not in out
-        assert ds.ard_set_limit(4500).startswith("REFUSED: Another step is still running or waiting for Maya's answer")
+        assert ds.ard_set_limit(4500).startswith("REFUSED: Another step is still running or waiting for your answer")
     # a short step (the delivery loop) that lets go within the wait does not cost the person the question
     import threading as _th
     monkeypatch.setattr(ds, "LIMIT_LOCK_WAIT_S", 5.0)
     s.pay_lock.acquire()
     _th.Timer(0.3, s.pay_lock.release).start()
     monkeypatch.setattr(ds, "dialog_answer", answer(ds.NO))
-    assert "Maya chose Cancel, so no per-order limit was set" in ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
+    assert "You chose Cancel, so no per-order limit was set" in ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.", 4500)
 
     # her clicks: each limit sealed with the words she saw for it, and every tool reads them; never while a payment holds
     # the lock. Two amounts, two dialogs: her yes to the first and her no to the second set only the first (#562)
@@ -316,7 +316,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     assert [d[0] for d in dialogs] == ["Set your per-order limit", "Set your 7-day limit"]
     assert dialogs[1][1] == ("Set your 7-day limit to 4,800 msat? An order that would take your 7-day total past it "
                              "waits for your OK.")
-    assert out == ("Maya chose Cancel, so no 7-day limit was set.\n"
+    assert out == ("You chose Cancel, so no 7-day limit was set.\n"
                    "Your spending limit: 4,500 msat for any one order. You haven't set a 7-day limit, so your total over 7 days "
                    "isn't checked.")
     assert limits.sealed(rin) == limits.Limits(per_order=4500)
@@ -336,7 +336,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     ds.ard_find_sellers(s.ask, 9000, 9500)  # both are set: the search never asks again, and never changes them
     assert len(dialogs) == before and limits.sealed(rin) == limits.Limits(4500, 4800)
     # evidencebook-skills#589: a Cancel on a limit she already has changes nothing, and the line says which one stands
-    for how, said in ((ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time")):
+    for how, said in ((ds.NO, "You chose Cancel"), (ds.NO_ANSWER, "You didn't answer in time")):
         monkeypatch.setattr(ds, "dialog_answer", answer(how))
         out = ds.ard_set_limit(5000)  # per-order is set at 4,500: the one dialog is refused
         assert out.startswith(f"REFUSED: {said}, so your per-order limit stays at 4,500 msat") and "no per-order" not in out
@@ -443,9 +443,9 @@ def test_buy_anyway_on_a_held_order_has_maya_tell_every_reason_too(monkeypatch):
 
     out, held = _held_pay(monkeypatch, "yes", approved=True)
     assert screens.rules_approved(held.reasons, held.over_limit) in out
-    assert ("Tell Maya, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
+    assert ("Tell the person, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
             + "\n".join(screens.reason_lines(held.reasons))) in out
-    assert "REFUSED" not in out.split("Tell Maya, before")[0]
+    assert "REFUSED" not in out.split("Tell the person, before")[0]
 
 
 def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch):
@@ -457,7 +457,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
 
     out, held = _held_pay(monkeypatch, ds.NO)
     assert "agent.log" not in out
-    assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " Maya chose Don't buy, so nothing was "
+    assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " You chose Don't buy, so nothing was "
                           "sent to Alder Print Co. The reasons")  # one period after "Co." (the hand run of #415)
     assert "over your 7-day limit: 3,000 msat with this order, limit 2,000 msat" in out
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
@@ -470,7 +470,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert "Nothing was paid." not in out  # the hold's own sentence says it: not twice (Sherlock2 on #590)
     assert "Want me to order again" not in out and "Ask Maya" not in out
     # #642: what the agent does is ard_pay's description; the result carries no instruction it would repeat to Maya
-    for instruction in ("Never offer to change her spending limit", "call ard_pay again", "Do not retry", "Tell Maya"):
+    for instruction in ("Never offer to change her spending limit", "call ard_pay again", "Do not retry", "Tell the person"):
         assert instruction not in out
         assert instruction.lower() in ds._PAY.lower()
 
@@ -488,7 +488,7 @@ def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_cal
 
     out, _ = _held_pay(monkeypatch, ds.NO, hold=False)
     assert "agent.log" not in out and 'Say if you want to order from Alder Print Co. again, or choose the other seller."' in out
-    assert 'The statement: "Nothing was paid. Say if' in out and "Tell Maya" not in out  # no hold, no reasons to list
+    assert 'The statement: "Nothing was paid. Say if' in out and "Tell the person" not in out  # no hold, no reasons to list
     assert "?" not in out and "confirm with her first" not in out
     again = ds.ard_pay("alder")
     assert ds.session().asked == ["Approve this payment", "Approve this payment"]
@@ -511,7 +511,7 @@ def test_a_held_order_nobody_answered_is_never_called_a_decline(monkeypatch):
     import desktop_server as ds
 
     out, held = _held_pay(monkeypatch, ds.NO_ANSWER)
-    assert screens.rules_held(held.reasons) in out and "Maya did not answer in time" in out
+    assert screens.rules_held(held.reasons) in out and "You didn't answer in time" in out
     assert "\n".join(screens.reason_lines(held.reasons)) in out  # #591: the reasons too, none of it a decline
     assert "Never say she declined it." not in out and "order again" not in out
 

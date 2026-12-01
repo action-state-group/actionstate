@@ -513,7 +513,7 @@ def await_delivery(home: Path, maya: pt.Party, deal: Deal, seconds: float = flow
             return observed
         if time.monotonic() >= stop:
             raise pt.Refused(f"{label(deal.seller)} has not recorded the payment and the delivery yet "
-                             f"({label(deal.seller)}'s window may be closed). The payment is recorded on Maya's side; this window shows the delivery when it comes")
+                             f"({label(deal.seller)}'s window may be closed). The payment is recorded on your side; this window shows the delivery when it comes")
         time.sleep(0.5)
 
 
@@ -587,10 +587,10 @@ def after_delivery(seller: str, what: str, hosted: bool = False) -> str:
     for is her own answer (run finding F10, evidencebook-skills#304). With a hosted seller she is also told where the deal
     stands and what the guest run does not include (:data:`screens.HOSTED_AFTER_DEAL`)."""
     if what.startswith("200 of 200"):
-        text = (f"Nothing has been sent in Maya's name. If she received it, she can say so, and {label(seller)} gets "
-                "her statement that she received what she paid for.")
+        text = (f"Nothing has been sent in your name. If you received it, you can say so, and {label(seller)} gets "
+                "your statement that you received what you paid for.")
     else:
-        text = "Maya ordered 200 badges. If fewer arrived, she can dispute the delivery."
+        text = "You ordered 200 badges. If fewer arrived, you can dispute the delivery."
     return f"{text} {screens.HOSTED_AFTER_DEAL}" if hosted else text
 
 
@@ -613,10 +613,10 @@ def confirm_by_question(home: Path, maya: pt.Party, deal: Deal, seller_label: st
     """The run script's own receipt step: ask Maya, and only her yes sends her statement. True when it was sent."""
     if not ask(f"Did you receive what you paid for from {seller_label}? Choosing yes sends {seller_label} your "
                "statement that you received it."):
-        say("Nothing was sent in Maya's name.")
+        say("Nothing was sent in your name.")
         return False
     close_received(home, maya, deal)
-    say("Maya's statement sent: she received what she paid for.")
+    say("Your statement sent: you received what you paid for.")
     return True
 
 
@@ -627,7 +627,7 @@ def close_received(home: Path, maya: pt.Party, deal: Deal) -> None:
     if received_said(maya, deal):
         return
     if disputed(maya, deal):
-        raise pt.Refused("Maya disputed this delivery: her dispute stands, and nothing was sent")
+        raise pt.Refused("You disputed this delivery: your dispute stands, and nothing was sent")
     link.send(home, maya.name, deal.seller, deal.deal_id, "statement",
               maya.statement(deal.deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
     maya.note(RECEIVED_SAID, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)

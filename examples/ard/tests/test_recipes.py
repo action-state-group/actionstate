@@ -131,6 +131,8 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert "at most two plain sentences, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
         # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
         assert "never say what kind of run this is, and no comment on a tool's line" in _recipe(ow.link(role, "fake"))["prompt"]
+        # #665 (Sherlock2): the same session never answers a money or history question in its own words
+        assert "If you are asked whether money moved or whether the history is real, answer only with the tool's own line." in _recipe(ow.link(role, "fake"))["prompt"]
     # the adjudicator answers in its own words after the tools' lines (Ethan's ruling on #643, replacing #613's
     # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
     # independence

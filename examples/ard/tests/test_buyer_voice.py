@@ -74,7 +74,7 @@ def test_the_words_the_tools_keep_in_one_place_say_neither_word():
     for table in (ds.NOT_YES, ds.RECEIVED_NOT_YES, ds.HELD_NOT_YES, ds.DISPUTE_NOT_YES):
         for how, text in table.items():
             assert not clean(text), (how, clean(text))
-    assert ds.NOT_YES[ds.NO] == "Maya chose Cancel"
+    assert ds.NOT_YES[ds.NO] == "You chose Cancel"
     assert not clean(screens.ASSESSMENT_NOTE) and screens.ASSESSMENT_NOTE.startswith("the agent's assessment of each seller; your pick")
     # the module-level text of both files: the demo's own constants (comments are not text a tool says or reads)
     for file in ("desktop_server.py", "screens.py"):
@@ -103,3 +103,19 @@ def test_the_buyer_skill_text_says_neither_word():
         assert "the person's approval dialog" in text and "the person's screen" in text, name
         assert not clean(text), (name, clean(text))
     assert (SKILL_DIR / "SKILL.md").read_bytes() == (SKILL_DIR / "AGENTS.md").read_bytes()
+
+
+def test_no_tool_line_in_the_buyers_window_names_her_or_speaks_of_her_665():
+    """#665 (Sherlock2): every line Maya's own window shows speaks to the person in the second person."""
+    import ast
+    import re
+    from pathlib import Path
+    pat = re.compile(r"Maya chose|Maya did not|Maya's (statement|side|answer|deal|name|books)|Maya already|Maya disputed|Maya has|Maya ordered|"
+                     r"she can |she received|she paid|Her receipt|her deals|the buyer's wallet|this buyer's books")
+    for name in ("desktop_server.py", "buyer.py"):
+        tree = ast.parse((Path(__file__).parent.parent / name).read_text())
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef))
+                and n.body and isinstance(n.body[0], ast.Expr) and isinstance(getattr(n.body[0], "value", None), ast.Constant)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs:
+                assert not pat.search(n.value), (name, n.lineno, n.value)

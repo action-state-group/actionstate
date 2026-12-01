@@ -115,7 +115,7 @@ def dialog_text(text: str) -> str:
 #: How a dialog ended other than yes (#239 finding 11: a dialog nobody answered is never called a decline).
 NO, NO_ANSWER, NOT_SHOWN = "no", "no_answer", "not_shown"
 #: What the person is told when the dialog did not end in yes (Sherlock2's words for no answer, #239 finding 11).
-NOT_YES = {NO: "Maya chose Cancel",
+NOT_YES = {NO: "You chose Cancel",
            NO_ANSWER: "no answer in time",
            NOT_SHOWN: "the dialog could not be shown"}
 
@@ -480,7 +480,7 @@ class Session:
         """Maya's agent enters a ruling on her deals as soon as the adjudicator publishes it, as a seller's does."""
         while True:
             for what, step in (
-                    ("answering the adjudicator's request for this buyer's books",
+                    ("answering the adjudicator's request for your books",
                      lambda: adj.answer_requests(self.home, self.maya, BUYER, "buyer", self.say)),
                     ("entering the adjudicator's ruling",
                      lambda: flow.enter_rulings(self.home, self.maya, "buyer", buyer.seller_of(self.maya), self.say)),
@@ -935,7 +935,7 @@ def _ask_limit(s: Session, amounts: dict[str, int], after_search: bool = False) 
     # A step that only reads or pays (the delivery loop, ard_pay) lets go within seconds, so the lock is waited for that
     # long; a step that waits for her answer holds it for minutes, and this call then says so (Kimi's review on #572).
     if not s.pay_lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
-        busy = "Another step is still running or waiting for Maya's answer"
+        busy = "Another step is still running or waiting for your answer"
         if after_search:
             print(f"{busy}, so no spending limit was asked. {_limits_now(s)}")
             return
@@ -1040,7 +1040,7 @@ def ard_pick(seller: str, said: str = "") -> None:
 
 
 #: How a held order's question ended other than Buy anyway, in Maya's terms (evidencebook-skills#412).
-HELD_NOT_YES = {NO: "Maya chose Don't buy", NO_ANSWER: "Maya did not answer in time",
+HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time",
                 NOT_SHOWN: "the question could not be shown"}
 
 
@@ -1114,11 +1114,11 @@ def ard_pay(seller: str) -> None:
         if held is not None:
             print(screens.rules_approved(held.reasons, held.over_limit))
             # the skill asks for the reasons after an approval too, and without this line the agent left them out (#591)
-            print("Tell Maya, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
+            print("Tell the person, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
                   + "\n".join(screens.reason_lines(held.reasons)))
         deal, payment = made
         s.deals.append(deal)
-        who = ("the simulated rail paid it (no money moved)" if not _real() else "the buyer's wallet paid it")
+        who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")
         print(f"invoice {screens.msat(payment.invoice_msat)}; {who}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
         print(f"waiting for {name}'s delivery")
         try:  # still under the lock: Maya's agent does not take this delivery while the payment tool waits for it
@@ -1132,7 +1132,7 @@ def ard_pay(seller: str) -> None:
 
 
 #: How the receipt dialog ended other than Received, in Maya's terms (Sherlock2 on #304: "presenter" is our word).
-RECEIVED_NOT_YES = {NO: "Maya chose Cancel", NO_ANSWER: "Maya did not answer in time",
+RECEIVED_NOT_YES = {NO: "You chose Cancel", NO_ANSWER: "You didn't answer in time",
                     NOT_SHOWN: "the dialog could not be shown"}
 
 
@@ -1148,25 +1148,25 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
     name = SELLERS[key]["label"]
     mine = [d for d in s.deals if d.seller == key]
     if not mine:
-        raise RuntimeError(f"Maya has no deal with {name} in this run")
+        raise RuntimeError(f"You have no deal with {name} in this run")
     if deal:  # the deal she named, among all her deals with this seller
         found = [d for d in mine if d.deal_id.removeprefix("deal-").startswith(deal.removeprefix("deal-"))]
         if len(found) != 1:
-            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: her deals "
+            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: your deals "
                                "with it are " + ", ".join(d.deal_id[5:13] for d in mine))
         target = found[0]
     else:  # the one still to confirm; with none, her latest
         open_ = buyer.to_confirm(s.maya, mine)
         if len(open_) > 1:
-            raise RuntimeError(f"Maya has {len(open_)} deals with {name} still to confirm (" +
-                               ", ".join(d.deal_id[5:13] for d in open_) + "): ask her which, then pass it as deal")
+            raise RuntimeError(f"You have {len(open_)} deals with {name} still to confirm (" +
+                               ", ".join(d.deal_id[5:13] for d in open_) + "): ask which one, then pass it as deal")
         target = open_[0] if open_ else mine[-1]
     if buyer.received_said(s.maya, target):
-        print(f"Maya already said she received it: {name} has her statement for deal {target.deal_id[5:13]}.")
+        print(f"You already said you received it: {name} has your statement for deal {target.deal_id[5:13]}.")
         _deal_state(s.maya, target.deal_id)
         return
     if buyer.disputed(s.maya, target):
-        raise RuntimeError(f"Maya disputed her delivery from {name} (deal {target.deal_id[5:13]}): her dispute stands, "
+        raise RuntimeError(f"You disputed your delivery from {name} (deal {target.deal_id[5:13]}): your dispute stands, "
                            "and nothing was sent")
     with s.pay_lock:  # not while the payment tool or Maya's agent takes the same delivery
         observed = buyer.take_delivery(s.home, s.maya, target)
@@ -1176,10 +1176,10 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
             f"shipped. Choosing Received sends {name} your statement that you received it.")
     how = "yes" if gate_off() else dialog_answer("Confirm what you received", text, "Received")
     if how != "yes":
-        raise RuntimeError(f"{not_yes(how, RECEIVED_NOT_YES)}, so nothing was sent in Maya's name.")
+        raise RuntimeError(f"{not_yes(how, RECEIVED_NOT_YES)}, so nothing was sent in your name.")
     with s.pay_lock:
         buyer.close_received(s.home, s.maya, target)
-    print(f"Maya's statement sent to {name}: she received what she paid for.")
+    print(f"Your statement sent to {name}: you received what you paid for.")
     _deal_state(s.maya, target.deal_id)
 
 
@@ -1198,10 +1198,10 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
         rep = p.report(deal_id)
     except pt.Refused as exc:
         p.log(f"report of {deal_id} after her statement: {exc!r}")
-        print(f"Her receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
-              f"{receipt.unreadable(exc, receipt.whose('Maya'))}.")
+        print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
+              f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
-    print(f"Her receipt for deal {deal_id[5:13]} now says: " + "; ".join(receipt.row_lines(rep.get("report", rep))) + ".")
+    print(f"Your receipt for deal {deal_id[5:13]} now says: " + "; ".join(receipt.row_lines(rep.get("report", rep))) + ".")
 
 
 @_tool("maya")
@@ -1219,11 +1219,11 @@ def ard_countersign(seller: str, deal: str = "") -> None:
     name = SELLERS[key]["label"]
     mine = [d for d in s.deals if d.seller == key]
     if not mine:
-        raise RuntimeError(f"Maya has no deal with {name} in this run")
+        raise RuntimeError(f"You have no deal with {name} in this run")
     if deal:
         found = [d for d in mine if d.deal_id.removeprefix("deal-").startswith(deal.removeprefix("deal-"))]
         if len(found) != 1:
-            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: her deals "
+            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: your deals "
                                "with it are " + ", ".join(d.deal_id[5:13] for d in mine))
         target = found[0]
     else:
@@ -1234,7 +1234,7 @@ def ard_countersign(seller: str, deal: str = "") -> None:
         raise RuntimeError(str(exc)) from None
     with s.pay_lock:  # not while another of Maya's steps writes her book
         stamp = s.maya.countersign(target.deal_id, service)
-    print(f"Maya's deal {target.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, "Maya", name))
+    print(f"Your deal {target.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, receipt.YOU, name))
 
 
 #: One ard_confirm collects a step's outcome at a time.
@@ -1264,7 +1264,7 @@ def ard_confirm() -> None:
 
 
 #: How the dispute dialog ended other than Dispute, in Maya's terms (as RECEIVED_NOT_YES).
-DISPUTE_NOT_YES = {NO: "Maya chose Cancel", NO_ANSWER: "Maya did not answer in time",
+DISPUTE_NOT_YES = {NO: "You chose Cancel", NO_ANSWER: "You didn't answer in time",
                    NOT_SHOWN: "the dialog could not be shown"}
 
 
@@ -1285,23 +1285,23 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     # a payment can move money and still fail to reach the seller's records
     mine = [d for d in s.deals if d.seller == key and buyer.agreed(s.home, d)]
     if not mine:
-        raise RuntimeError(f"Maya has no deal with {name} that it agreed to in this run, so there is nothing to dispute")
+        raise RuntimeError(f"You have no deal with {name} that {name} agreed to in this run, so there is nothing to dispute")
     if deal:
         found = [d for d in mine if d.deal_id.removeprefix("deal-").startswith(deal.removeprefix("deal-"))]
         if len(found) != 1:
-            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: her deals "
+            raise RuntimeError(f"{'no' if not found else 'more than one'} deal with {name} matches {deal!r}: your deals "
                                "with it are " + ", ".join(d.deal_id[5:13] for d in mine))
         target = found[0]
     elif len(mine) > 1:  # never a guess between two orders that look the same in the dialog
-        raise RuntimeError(f"Maya has {len(mine)} deals with {name} (" + ", ".join(d.deal_id[5:13] for d in mine) +
-                           "): ask her which, then pass it as deal")
+        raise RuntimeError(f"You have {len(mine)} deals with {name} (" + ", ".join(d.deal_id[5:13] for d in mine) +
+                           "): ask which one, then pass it as deal")
     else:
         target = mine[0]
     if buyer.disputed(s.maya, target):
-        print(f"Maya already disputed this delivery: {name} and the adjudicator have it (deal {target.deal_id[5:13]}).")
+        print(f"You already disputed this delivery: {name} and the adjudicator have it (deal {target.deal_id[5:13]}).")
         return
     if buyer.received_said(s.maya, target):
-        raise RuntimeError(f"Maya already said she received what she paid for from {name} (deal "
+        raise RuntimeError(f"You already said you received what you paid for from {name} (deal "
                            f"{target.deal_id[5:13]}): nothing was sent")
     with s.pay_lock:  # not while the payment tool or Maya's agent takes the same delivery
         observed = buyer.take_delivery(s.home, s.maya, target)
@@ -1312,7 +1312,7 @@ def ard_dispute(seller: str, deal: str = "") -> None:
             "statement that the delivery was not met. It moves no money.")
     how = "yes" if gate_off() else dialog_answer("Dispute this delivery", text, "Dispute")
     if how != "yes":
-        raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in Maya's name.")
+        raise RuntimeError(f"{not_yes(how, DISPUTE_NOT_YES)}, so nothing was sent in your name.")
     buyer.dispute(s.home, s.maya, target, print)
     print(screens.DISPUTE_RAISED.format(seller=name))
     with s.pay_lock:  # read again: a delivery record can arrive while the dialog waits (Codex on #464)
@@ -1629,7 +1629,7 @@ def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
     said = number.strip()
     said = said if len(said) <= 24 else said[:24] + "..."
     why = f"no deal is numbered {said}" if not found else f"more than one deal's number starts with {said}"
-    print(f"{name}: {why}, so no receipt is shown; {'your' if ROLE in SELLERS else 'her'} deals are {have}.")
+    print(f"{name}: {why}, so no receipt is shown; your deals are {have}.")
     return None, ""
 
 
@@ -1651,7 +1651,7 @@ def ard_open_receipt_page() -> None:
         path = receipt.receipt_page(p, name, deal_id, rail=_rail_name(), seller=ROLE in SELLERS)
     except receipt.ReceiptError as exc:
         p.log(f"receipt page of {deal_id}: {exc!r}")
-        print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU if ROLE in SELLERS else name))}.")
+        print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)

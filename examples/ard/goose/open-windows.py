@@ -45,7 +45,8 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed.",
+                  "wrong, odd or unclear): say only what the tools showed. If you are asked whether money moved or whether the "
+                  "history is real, answer only with the tool's own line.",
     },
     "kestrel": {
         "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
@@ -55,7 +56,8 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed.",
+                  "wrong, odd or unclear): say only what the tools showed. If you are asked whether money moved or whether the "
+                  "history is real, answer only with the tool's own line.",
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",

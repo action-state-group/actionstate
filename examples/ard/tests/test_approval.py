@@ -587,7 +587,7 @@ def test_a_form_that_shows_is_used_not_the_typed_reply(monkeypatch, record):
 
 def test_not_yes_gives_the_tables_words(monkeypatch):
     # a typed reply that was not the exact answer never ends a dialog (#572), so NO is always the person's own decline
-    assert ds.not_yes(ds.NO, ds.DISPUTE_NOT_YES) == "Maya chose Cancel"
+    assert ds.not_yes(ds.NO, ds.DISPUTE_NOT_YES) == "You chose Cancel"
     assert ds.not_yes(ds.NO_ANSWER, ds.DISPUTE_NOT_YES) == ds.DISPUTE_NOT_YES[ds.NO_ANSWER]
 
 

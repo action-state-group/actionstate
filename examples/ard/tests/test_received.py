@@ -58,7 +58,7 @@ def test_a_full_delivery_picked_up_seals_nothing_in_mayas_name(tmp_path, monkeyp
     said = []
     assert buyer.pick_up_deliveries(tmp_path, maya, said.append) == [DEAL.deal_id]
     assert maya.statements == [] and sent == []
-    assert "Nothing has been sent in Maya's name" in said[-1]
+    assert "Nothing has been sent in your name" in said[-1]
 
 
 @pytest.fixture
@@ -75,12 +75,12 @@ def session(tmp_path, monkeypatch):
     return s
 
 
-@pytest.mark.parametrize("how,words", [(ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time"),
+@pytest.mark.parametrize("how,words", [(ds.NO, "You chose Cancel"), (ds.NO_ANSWER, "You didn't answer in time"),
                                        (ds.NOT_SHOWN, "the dialog could not be shown")])
 def test_no_yes_seals_no_received_statement(session, monkeypatch, sent, how, words):
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: how)
     out = ds.ard_confirm_received("alder")
-    assert f"REFUSED: {words}, so nothing was sent in Maya's name" in out and "presenter" not in out, out
+    assert f"REFUSED: {words}, so nothing was sent in your name" in out and "presenter" not in out, out
     # #642: the refusal ends at the fact; "do not retry on your own" is the tool's description
     assert "Do not retry" not in out and "ask Maya" not in out and "do not retry on your own" in " ".join(ds.ard_confirm_received.__doc__.split())
     assert session.maya.statements == [] and sent == []
@@ -90,13 +90,13 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     asked = []
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
     out = ds.ard_confirm_received("alder")
-    assert "Maya's statement sent to Alder Print Co." in out
+    assert "Your statement sent to Alder Print Co.: you received what you paid for." in out
     # the deal's state in her receipt's words, never "complete" (#457 F10)
-    assert ("Her receipt for deal 01234567 now says: payment: met so far, as both sides said; either side can raise a problem; "
+    assert ("Your receipt for deal 01234567 now says: payment: met so far, as both sides said; either side can raise a problem; "
             "delivery: met so far, as both sides said; either side can raise a problem.") in out
     assert session.maya.stamped == 1  # a checkpoint first: her statement came after the last one
     again = ds.ard_confirm_received("alder")
-    assert "already said she received it" in again and "either side can raise a problem" in again  # a second ask seals nothing more
+    assert "already said you received it" in again and "either side can raise a problem" in again  # a second ask seals nothing more
     assert session.maya.statements == [(DEAL.deal_id, {buyer.pt.PAID: "met", buyer.pt.DELIVERED: "met"})]
     assert sent == [("alder", DEAL.deal_id, "statement")] and len(asked) == 1
     assert asked[0] == ("Did you receive what you paid for from Alder Print Co.? Its delivery record says 200 of 200 badges "
@@ -107,7 +107,7 @@ def test_a_disputed_delivery_cannot_be_confirmed(session, monkeypatch, sent):
     session.maya.note(buyer.flow.CASE, {"deal_id": DEAL.deal_id})
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_confirm_received("alder")
-    assert "REFUSED:" in out and "her dispute stands" in out, out
+    assert "REFUSED:" in out and "your dispute stands" in out, out
     assert session.maya.statements == [] and sent == []
     with pytest.raises(buyer.pt.Refused, match="dispute stands"):
         buyer.close_received(session.home, session.maya, DEAL)
@@ -137,7 +137,7 @@ def test_the_payment_tool_seals_nothing_after_a_full_delivery(session, monkeypat
     monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **k: (DEAL, pay))
     monkeypatch.setattr(buyer, "await_delivery", lambda *a, **k: "delivered:badges_200_of_200")
     out = ds.ard_pay("alder")
-    assert "REFUSED" not in out and "Nothing has been sent in Maya's name" in out, out
+    assert "REFUSED" not in out and "Nothing has been sent in your name" in out, out
     assert session.maya.statements == [] and sent == []
 
 
@@ -146,7 +146,7 @@ def test_the_run_scripts_receipt_question(tmp_path, sent, yes):
     maya, said = FakeMaya(), []
     assert buyer.confirm_by_question(tmp_path, maya, DEAL, "Alder Print Co.", lambda q: yes, said.append) is yes
     assert len(maya.statements) == (1 if yes else 0) and len(sent) == (1 if yes else 0)
-    assert said == (["Maya's statement sent: she received what she paid for."] if yes else ["Nothing was sent in Maya's name."])
+    assert said == (["Your statement sent: you received what you paid for."] if yes else ["Nothing was sent in your name."])
 
 
 @pytest.mark.parametrize("named", ["", "deal-0123456789abcdef", "0123"])
@@ -154,7 +154,7 @@ def test_a_disputed_deal_named_or_not_is_reported_as_disputed(session, monkeypat
     session.maya.note(buyer.flow.CASE, {"deal_id": DEAL.deal_id})
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_confirm_received("alder", named)
-    assert "REFUSED:" in out and "her dispute stands" in out and "already said" not in out, out
+    assert "REFUSED:" in out and "your dispute stands" in out and "already said" not in out, out
     assert session.maya.statements == [] and sent == []
 
 
@@ -187,5 +187,15 @@ def test_a_receipt_not_ready_after_her_statement_says_so(session, monkeypatch, s
     monkeypatch.setattr(session.maya, "report", refused)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_confirm_received("alder")
-    assert ("Her receipt for deal 01234567 could not be read, so its state is not shown here: it has records newer than "
+    assert ("Your receipt for deal 01234567 could not be read, so its state is not shown here: it has records newer than "
             "its last stamp, and a new stamp could not be made.") in out, out
+
+
+def test_another_report_failure_after_her_statement_names_your_log_not_hers_665(session, monkeypatch, sent):
+    def refused(deal_id):
+        raise buyer.pt.Refused("deal book not found")
+    monkeypatch.setattr(session.maya, "report", refused)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    out = ds.ard_confirm_received("alder")
+    assert ("Your receipt for deal 01234567 could not be read, so its state is not shown here: the full reason is in "
+            "your agent log.") in out and "Maya" not in out, out

@@ -33,7 +33,7 @@ def maya(tmp_path, monkeypatch):
     return s
 
 
-@pytest.mark.parametrize("how,words", [(ds.NO, "Maya chose Cancel"), (ds.NO_ANSWER, "Maya did not answer in time"),
+@pytest.mark.parametrize("how,words", [(ds.NO, "You chose Cancel"), (ds.NO_ANSWER, "You didn't answer in time"),
                                        (ds.NOT_SHOWN, "the dialog could not be shown")])
 def test_no_yes_sends_no_dispute(maya, monkeypatch, sent, how, words):  # noqa: F811
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: "partial:badges_150_of_200")
@@ -41,7 +41,7 @@ def test_no_yes_sends_no_dispute(maya, monkeypatch, sent, how, words):  # noqa: 
     monkeypatch.setattr(buyer, "dispute", lambda *a: disputed.append(a))
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: how)
     out = ds.ard_dispute("kestrel")
-    assert f"REFUSED: {words}, so nothing was sent in Maya's name" in out
+    assert f"REFUSED: {words}, so nothing was sent in your name" in out
     assert "Do not retry" not in out and "do not retry on your own" in " ".join(ds.ard_dispute.__doc__.split())  # #642
     assert disputed == [] and sent == [] and maya.maya.statements == []
 
@@ -69,7 +69,7 @@ def test_her_yes_sends_the_dispute_once(maya, monkeypatch, observed, record):
 def test_a_deal_she_said_she_received_is_not_disputed(maya, monkeypatch):
     maya.maya.note(buyer.RECEIVED_SAID, {"deal_id": KESTREL.deal_id})
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: pytest.fail("no dialog"))
-    assert "REFUSED: Maya already said she received what she paid for" in ds.ard_dispute("kestrel")
+    assert "REFUSED: You already said you received what you paid for" in ds.ard_dispute("kestrel")
 
 
 def test_two_open_deals_with_one_seller_are_asked_which(maya, monkeypatch):
@@ -78,9 +78,9 @@ def test_two_open_deals_with_one_seller_are_asked_which(maya, monkeypatch):
     maya.deals.append(other)
     maya.paid.add(other.deal_id)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: pytest.fail("no dialog"))
-    assert "ask her which, then pass it as deal" in ds.ard_dispute("kestrel")
+    assert "ask which one, then pass it as deal" in ds.ard_dispute("kestrel")
     maya.maya.note(flow.CASE, {"deal_id": other.deal_id})  # one of them already disputed: still never a guess
-    assert "ask her which, then pass it as deal" in ds.ard_dispute("kestrel")
+    assert "ask which one, then pass it as deal" in ds.ard_dispute("kestrel")
 
 
 def test_an_offer_never_paid_is_no_deal_to_dispute(maya, monkeypatch):
@@ -89,7 +89,7 @@ def test_an_offer_never_paid_is_no_deal_to_dispute(maya, monkeypatch):
                            offer="o", rail="simulated", me="maya")
     maya.deals[:] = [withdrawn]
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: pytest.fail("no dialog"))
-    assert ("REFUSED: Maya has no deal with Kestrel Print that it agreed to in this run, so there is nothing to dispute"
+    assert ("REFUSED: You have no deal with Kestrel Print that Kestrel Print agreed to in this run, so there is nothing to dispute"
             in ds.ard_dispute("kestrel"))
     maya.deals.append(KESTREL)  # with a paid one too, the paid one is the only choice, and the dialog names it
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: None)

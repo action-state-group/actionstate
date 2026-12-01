@@ -93,7 +93,7 @@ def test_the_receipt_tool_gives_it_in_a_buyers_window(tmp_path, monkeypatch):
 def test_a_checkpoint_that_cannot_be_taken_says_why_and_promises_no_time(tmp_path):
     p = Maya(tmp_path, stamp_fails=True)
     out = _text(p)
-    assert ("Maya's receipt for deal 954bfe25 could not be read: it has records newer than its last stamp, and a new "
+    assert ("Your receipt for deal 954bfe25 could not be read: it has records newer than its last stamp, and a new "
             "stamp could not be made.") in out, out
     assert "minute" not in out and "not ready" not in out
     assert any("witness endpoint is down" in line for line in p.logged)  # the real cause is in the party's own log
@@ -105,7 +105,7 @@ def test_another_refusal_is_said_in_capsulectls_own_first_line(tmp_path):
             raise pt.Refused("deal book not found for " + deal_id + "\nmore")
     p = P(tmp_path)
     out = _text(p)
-    assert out.startswith("Maya's receipt for deal 954bfe25 could not be read: the full reason is in Maya's agent log.")
+    assert out.startswith("Your receipt for deal 954bfe25 could not be read: the full reason is in your agent log.")
     assert "deal book not found" not in out and "capsulectl" not in out  # the raw refusal stays in the log
     assert p.stamps == 0  # only the checkpoint refusal cuts a checkpoint
 
@@ -114,3 +114,14 @@ def test_a_countersign_read_that_refuses_says_why(tmp_path):
     line = receipt.countersign_line(receipt._countersigned(types.SimpleNamespace(
         countersigned=lambda d: (_ for _ in ()).throw(pt.Refused(REFUSAL)), log=lambda *_: None), DEAL), "Maya", "Alder")
     assert "could not be read: it has records newer than its last stamp" in line and "minute" not in line
+
+
+def test_the_buyers_receipt_and_the_countersign_answer_never_name_or_speak_of_her_665(tmp_path, monkeypatch):
+    """#665 (Sherlock2): a receipt read in its owner's own window says "your", title and body (over #581's "Maya's receipt")."""
+    import re
+    for p in (Maya(tmp_path), Maya(tmp_path, stamp_fails=True)):
+        out = _text(p)
+        assert out.startswith("Your receipt for deal 954bfe25"), out
+        assert not re.search(r"Maya|\bshe\b|\bher\b|\bHer\b", out), out
+    line = receipt.countersign_line(None, receipt.YOU, "Alder Print Co.")
+    assert not re.search(r"Maya|\bshe\b|\bher\b", line) and "your records" in line, line
