@@ -5792,7 +5792,7 @@
     if (book === "adjudicator") return w("deal.step.mark.adjudicator");
     if (book === "holder") return w("deal.step.mark.holder." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "none"));
     // A named seller whose initial is the holder buyer's own letter (B) is shown by role (S), so two sides never wear the same letter.
-    if (book === "other") return model.role === "buyer" && named !== null && named !== "B" ? named : w("deal.step.mark.other." + (model.role === "seller" ? "buyer" : model.role === "buyer" ? "seller" : "none"));
+    if (book === "other") return model.role === "buyer" && named !== null && named !== word("deal.step.mark.holder.buyer") ? named : w("deal.step.mark.other." + (model.role === "seller" ? "buyer" : model.role === "buyer" ? "seller" : "none"));
     return w("deal.step.mark.unknown");
   };
   // Who each color is (v14): one dot and name per book the steps are in.
@@ -6490,7 +6490,13 @@
     if (model_ok) {
       // The copy it makes is for the other side only (--share counterparty), so the row says who gets it.
       var shareTitle = model.role === "buyer" && model.seller !== null ? w("deal.share.title.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : w("deal.share.title.other");
-      out.push(row(w("deal.mark.share"), shareTitle, w("deal.share.sub"), cmd("deal.share.note", w("deal.share.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell") })), { "data-surface": "share" }));
+      // --to is who the copy is for, sealed in the disclosure record (capsulectl deal report --to): the name the row's title uses, else the
+      // other side's key from the agreement, one shell argument either way; never a placeholder, which a shell reads as a redirect (#713).
+      // A copy that gives neither offers no command to run, so it draws no share row.
+      var agreed = steps.find(function (s) { return s.keys !== null && s.keys !== undefined && vof(s.keys.other) !== null; });
+      var to = model.role === "buyer" && model.seller !== null ? this.val(model.seller.name.value, model.seller.name.src, "shell")
+        : agreed !== undefined ? this.val(agreed.keys.other.value, agreed.keys.other.src, "shell") : null;
+      if (to !== null) out.push(row(w("deal.mark.share"), shareTitle, w("deal.share.sub"), cmd("deal.share.note", w("deal.share.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), to: to })), { "data-surface": "share" }));
     }
     if (steps.length) {
       var table = this.recordTable(model, true)[0];

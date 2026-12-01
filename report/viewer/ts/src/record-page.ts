@@ -756,7 +756,7 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
     tr.dataset.rung = String(rung.n);
     tr.dataset.rungStatus = rung.status;
     tr.append(el("td", "l3-n", String(rung.n)));
-    const name = el("td");
+    const name = el("td", "l3-proof");
     name.append(
       el("b", "", w.t(`record.rung.${rung.n}.title`)),
       el("div", "l3-sub", rung.sub),
@@ -898,7 +898,7 @@ export function renderPageLadder(
     tr.dataset.rung = String(number);
     tr.dataset.rungStatus = [...by.keys()].sort().join(" ");
     tr.append(el("td", "l3-n", String(number)));
-    const name = el("td");
+    const name = el("td", "l3-proof");
     name.append(
       el("b", "", w.t(`record.rung.${number}.title`)),
       el(
@@ -985,15 +985,18 @@ export const RECORD_PAGE_CSS = `
 .cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}
 .cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}
 .cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}
-.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px}
+.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}
+.cv-l3 .l3-table th:first-child{white-space:nowrap}
+.cv-l3 .l3-proof{width:12.5rem}
+.cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}
 .cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}
-.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}
 .cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}
 .cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}
 .cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}
 .cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
 .cv-l3 .l3-foot p{margin:0}
-@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
 /* A receipt page's checked section, as a card (capsule-viewer#489). */
 details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
 details.cv-checked--card>summary{cursor:pointer}

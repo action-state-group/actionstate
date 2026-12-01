@@ -1146,7 +1146,7 @@
     "deal.share.title": "Show this deal to someone else",
     "deal.share.sub": "Makes a separate copy for them, not this file",
     "deal.share.note": "To make their copy:",
-    "deal.share.cmd": "capsulectl deal report --deal {deal} --bundle copy.json --share counterparty --to <who>",
+    "deal.share.cmd": "capsulectl deal report --deal {deal} --bundle copy.json --share counterparty --to {to}",
     "deal.next.title": "Next",
     "deal.every.title": "Every sealed record",
     "deal.every.sub": "{n} records · {books} books · fingerprints",
