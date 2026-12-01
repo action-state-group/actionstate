@@ -179,7 +179,7 @@
 /* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */
 [data-receipt-module] .cv-rcpt-halflink { display: inline-block; margin-top: 0.5rem; font-weight: 600; }
 [data-receipt-module] .cv-rcpt-halfpage { display: none; }
-[data-receipt-module] .cv-rcpt-halfpage:target { display: block; position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 1rem; background: var(--cv-color-surface); }
+[data-receipt-module] .cv-rcpt-halfpage:target { display: block; position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 1rem; background: var(--cv-color-paper); }
 [data-receipt-module] .cv-rcpt-halfback { display: inline-block; margin-bottom: 0.75rem; font-weight: 600; }
 
 /* Layout of v14 (#691): chevrons on every opening row, an icon on each step, who each color is, the ruling's tint, one chip for what held. */
@@ -254,3 +254,11 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof--folded { margin-top: 0.5rem; padding-left: 1.75rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold > details > summary { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Paper behind the cards and link ink (#713 step 6; the designer's pass on the run pages): the v3 page is warm paper with white cards, and a link
+   is slate ink with an underline, never the browser's blue. Dark mode keeps the surface as its paper: the paper is painted on the receipt, which holds the
+   dark tokens, not on the body, which does not. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] { background: var(--cv-color-paper); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] a { color: var(--cv-color-link); text-decoration: underline; text-underline-offset: 0.15em; }
+[data-receipt-module] .cv-rcpt-halfcard { max-width: 40rem; margin: 0 auto; }
+[data-receipt-module] .cv-rcpt-where dd { font-weight: 400; }

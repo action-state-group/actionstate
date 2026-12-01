@@ -137,9 +137,10 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
   });
   it("a source that names another value than the one shown", async () => {
     const p = await ruledPage();
-    const id = p.regions[0]!.querySelector(
-      "[data-inventory-record] [data-ptr]",
-    )!;
+    // The sealed-records table is in Technical details now (#713 step 6), a region of its own.
+    const id = p.regions
+      .map((r) => r.querySelector("[data-inventory-record] [data-ptr]"))
+      .find((n) => n !== null)!;
     id.setAttribute(
       "data-ptr",
       id

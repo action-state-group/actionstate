@@ -4811,13 +4811,16 @@
   P.sideWord = function (side, src) { return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]); };
   P.dealHeadline = function (model) {
     var d = this.d, S = model.sources;
-    var out = [this.kit.metricGrid([{ label: w("l0.state"), value: this.dealState(model) }])];
+    // One full-width label/value row in regular weight, not a tile: a sentence in a 190 px tile wrapped every two words (Sherlock2, #713 step 6).
+    var out = [d.el("dl", { class: "cv-rcpt-fields cv-rcpt-where", "data-where-it-stands": "" }, [d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [w("l0.state")]), d.el("dd", {}, [this.dealState(model)])])])];
     var start = vof(model.agreement);
     if (start.by !== null) out.push(this.note(w("deal.start.by", { by: this.token("deal.start.by", start.by, at(model.agreement.src, "/by")) }), { "data-start-by": start.by }));
     if (start.local) out.push(this.note(w(this.localKey(model)), { "data-local": "start" }));
     if (model.rows_state !== "listed") out.push(this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state }));
     // Times in the reader's own zone where the page has a script (#423); the data keeps UTC.
-    var asOf = !model.as_of ? w("deal.as_of", { at: w("deal.no_time") }) : validUtcTime(model.as_of) ? this.timed("deal.as_of", model.as_of, {}, S.as_of) : w("deal.as_of", { at: this.val(model.as_of, S.as_of) });
+    // On the holder's own page the line says "Your copy's own reading", and that no witness attests the time (Sherlock2, #713 step 6).
+    var asOfKey = this.ownPage(model) ? "deal.as_of.own" : "deal.as_of";
+    var asOf = !model.as_of ? w(asOfKey, { at: w("deal.no_time") }) : validUtcTime(model.as_of) ? this.timed(asOfKey, model.as_of, {}, S.as_of) : w(asOfKey, { at: this.val(model.as_of, S.as_of) });
     out.push(this.note(asOf, { "data-as-of": model.as_of }));
     return d.el("div", { "data-headline": "true" }, out);
   };
@@ -5712,9 +5715,11 @@
     var overall = this.halfState(model);
     return [["signature", "deal.drawer.half.signature"], ["keys", "deal.drawer.half.keys"], ["same", "deal.drawer.half.same"]].map(function (pair) {
       // What this page ran itself decides the line, whatever capsulectl said: passed or failed. A line the page did not
-      // run is failed where the page found the half wrong, as capsulectl reported where it did, and left out otherwise.
+      // run is failed where the page found the half wrong, as capsulectl reported where it did, and left out otherwise. A line
+      // only capsulectl answered (or one the page has no line result for, even where its overall result passed) is ◐ reported,
+      // never ✓: under the legend a ✓ is a test this page ran (#724, Sherlock2).
       var found = lines[pair[0]];
-      var state = found === "pass" ? "passed" : found === "fail" ? "failed" : model.counterparty_half_page === "fail" ? "failed" : overall === "not_checked" ? null : overall;
+      var state = found === "pass" ? "passed" : found === "fail" ? "failed" : model.counterparty_half_page === "fail" ? "failed" : overall === "not_checked" ? null : overall === "failed" ? "failed" : "reported";
       if (state === null) return null;
       return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord("deal.trust.state." + state), w(pair[1])]);
     }).filter(function (x) { return x !== null; });
@@ -5923,13 +5928,14 @@
     // The record's time only on the holder's own page: a copy made to send, or a page shown to others, never says it (R6, D1).
     if (rec.at !== null && this.ownPage(model)) line.push(w("deal.sep.dot"), this.timeEl(stepTime(null, String(rec.at.value)), rec.at.src));
     var link = d.el("a", { class: "cv-rcpt-halflink", id: id + "-link", href: "#" + id, "data-half-link": "" }, [w("deal.half.open")]);
-    var page = d.el("section", { class: "cv-rcpt-halfpage", id: id, "data-surface": "half-page" }, [
+    // The receipt's frame: paper behind, one card of a readable width, the back link in link ink (Sherlock2, #713 step 6).
+    var page = d.el("section", { class: "cv-rcpt-halfpage", id: id, "data-surface": "half-page" }, [d.el("div", { class: "cv-rcpt-panel cv-rcpt-halfcard" }, [
       // Back to the place the reader tapped, not the top of the receipt.
       d.el("a", { class: "cv-rcpt-halfback", href: "#" + id + "-link" }, [w("deal.half.back")]),
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.else.half")]),
       this.p(this.sideSay(model, "deal.else.half.checked"), {}),
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
-    ]);
+    ])]);
     return { link: link, page: page };
   };
   // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
@@ -6247,15 +6253,18 @@
       // A passed row sits inside the fold, which already opened to it: it shows its title and its limit at once, not a second drawer
       // to open (#713 step 5). Every other row opens to its note as before.
       var flat = c.state === "passed";
+      // The grey line under a row's title is inside the row, shown when it opens (Sherlock2, #713 step 6): the face keeps only the lines a
+      // reader must not have to tap to learn something is wrong: the reason of a failed row and of a row not checked here (#631, #661).
+      var onFace = flat || c.state === "failed" || (c.state === "not_checked" && c.stated);
       var head = [
         d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
           // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
           c.stated ? "" : srWord("deal.trust.state." + c.state),
           d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
-        ].concat(inSummary)),
+        ].concat(onFace ? inSummary : [])),
       ];
-      var more = (c.explain || []).concat(c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w("deal.trust.state." + c.state)])]);
+      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w("deal.trust.state." + c.state)])]);
       var parts = flat
         ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
         : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];
@@ -6434,9 +6443,10 @@
     ]);
   };
   // Rows after the trust list (v14/v11): the sealed records, challenging a ruling, sharing the deal.
+  // It returns the rows of the "Next" section ({ next }) and the sealed-records row that sits in Technical details ({ every }, #713 step 6).
   P.moreRows = function (model, verdict) {
-    var d = this.d, self = this, out = [];
-    if (verdict.line === "failed") return out;
+    var d = this.d, self = this, out = [], every = null;
+    if (verdict.line === "failed") return { next: out, every: every };
     var steps = model.sealed_steps;
     var books = [];
     steps.forEach(function (s) { var b = vof(s.book); if (b !== null && books.indexOf(b) < 0) books.push(b); });
@@ -6473,9 +6483,16 @@
       var table = this.recordTable(model, true)[0];
       var n = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
       var b = derivedNode(d, "count", books.length, books.map(function (bk) { return idSrc(steps.find(function (s) { return vof(s.book) === bk; }).record); }));
-      out.push(row(w("deal.mark.every"), w("deal.every.title"), w(books.length === 1 ? "deal.every.sub.one" : "deal.every.sub", { n: n, books: b }), [table], { "data-surface": "every-record" }));
+      every = row(w("deal.mark.every"), w("deal.every.title"), w(books.length === 1 ? "deal.every.sub.one" : "deal.every.sub", { n: n, books: b }), [table], { "data-surface": "every-record" });
     }
-    return out;
+    return { next: out, every: every };
+  };
+  // "Next" (#713 step 6): what the reader can do with this copy, after the checks: Save proof, then the rows that start a problem or a
+  // challenge or make the other side's copy. Drawn only when it has something to hold.
+  P.nextSection = function (model, rows) {
+    var parts = [this.mainAction(model)].concat(rows).filter(function (n) { return n; });
+    if (!parts.length) return null;
+    return this.d.el("section", { class: "cv-rcpt-panel", "data-surface": "next" }, [this.d.el("h3", { class: "cv-rcpt-h" }, [w("deal.next.title")])].concat(parts));
   };
 
   // The main action, full width in the main column (u659 rec 3): "Save proof", with a line per mode.
@@ -6531,6 +6548,7 @@
     ownRows = dr.ownPage(model);
     var verdict = dealVerdict(model);
     var checks = dr.checkList(model);
+    var more = dr.moreRows(model, verdict);
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
@@ -6545,9 +6563,9 @@
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
       ]),
-      dr.mainAction(model),
       dr.timeline(model),
-      dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)].concat(dr.moreRows(model, verdict))),
+      dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)]),
+      dr.nextSection(model, more.next),
     ].concat([
       dr.paymentNote(model),
       dr.closing(model, checks, verdict),
@@ -6557,6 +6575,8 @@
       dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model).slice(1), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
       // Whose books the steps are in, moved here from the steps panel (#713 step 4).
       bookChips,
+      // The one inventory of every sealed record, moved here from the trust card (#713 step 6).
+      more.every,
       // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
       // detail: the core moves its card into this slot, right after "For checkers" (#549).
       dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,

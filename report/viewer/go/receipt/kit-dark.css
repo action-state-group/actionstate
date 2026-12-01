@@ -18,6 +18,8 @@
     --cv-color-text-muted: light-dark(#5a6873, #c2cad1);
     --cv-color-surface: light-dark(#ffffff, #20272e);
     --cv-color-surface-sunken: light-dark(#f6f8f9, #2c353e);
+    --cv-color-paper: light-dark(#faf9f6, #20272e);
+    --cv-color-link: light-dark(#3b5162, #a9c4d8);
     --cv-color-border: light-dark(#dee3e7, #3d4954);
     --cv-color-accent: light-dark(#3d4954, #dee3e7);
     --cv-color-positive-fg: light-dark(#2f6b44, #7fd8a2);

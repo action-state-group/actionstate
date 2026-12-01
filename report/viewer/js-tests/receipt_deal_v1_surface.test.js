@@ -336,6 +336,20 @@ describe("the tiles and the badges", () => {
   });
 });
 
+describe("the half's check lines, ✓ only where this page ran the line (Sherlock2 on #724)", () => {
+  const halves = (host) => [...host.L0.querySelectorAll("[data-half-check]"), ...host.L2.querySelectorAll("[data-half-check]")].map((c) => [c.getAttribute("data-half-check"), c.getAttribute("data-check-state")]);
+  it("a line the page has no result for is reported (◐) even when its overall result passed; a line it ran stays passed", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "verified", counterparty_half_page: "pass", counterparty_half_lines: { signature: "pass", keys: null, same: null } } });
+    expect(halves(host)).toEqual([["signature", "passed"], ["keys", "reported"], ["same", "reported"]]);
+    const all = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "verified", counterparty_half_page: "pass", counterparty_half_lines: { signature: "pass", keys: "pass", same: "pass" } } });
+    expect(halves(all.host)).toEqual([["signature", "passed"], ["keys", "passed"], ["same", "passed"]]);
+  });
+  it("capsulectl alone (the page ran none of the lines): every line is reported, none passed", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "verified", counterparty_half_page: null, counterparty_half_lines: null } });
+    expect(halves(host).every(([, st]) => st === "reported")).toBe(true);
+  });
+});
+
 describe("what happened, step by step", () => {
   it("one step per record the copy carries, each once, in the copy's order, opening to what it records", async () => {
     const { host, model } = await draw(bundleOf(SELLER, asKeep));
@@ -361,7 +375,7 @@ describe("what happened, step by step", () => {
     expect(q(settle, ".cv-rcpt-fullid")).toBeNull();
     // The inventory is one table, the row "Every sealed record" on the first layer (the v14 and v11 mocks, #691), its ids short.
     const shortId = SELLER.records[1].capsule_id;
-    expect(q(host.L0, `[data-inventory-record="${shortId}"]`).textContent).toBe(shortId.slice(0, 8) + "…" + shortId.slice(-4));
+    expect(q(host.L2, `[data-inventory-record="${shortId}"]`).textContent).toBe(shortId.slice(0, 8) + "…" + shortId.slice(-4));
     expect(settle.querySelector(":scope > details details")).toBeNull();
     expect(settle.textContent).not.toContain("payee_observed");
     expect(host.L2.textContent).toContain("payee_observed");
@@ -624,7 +638,7 @@ describe("the technical layer stays, under For checkers and Technical details", 
     expect(q(host.L2, "summary").textContent).toBe("Technical details");
     expect(host.L1.textContent).toBe("");
     expect(host.L2.textContent).toContain("For checkers: every sealed record");
-    const ids = [...host.L0.querySelectorAll("[data-inventory-record]")].map((e) => e.getAttribute("data-inventory-record"));
+    const ids = [...host.L2.querySelectorAll("[data-inventory-record]")].map((e) => e.getAttribute("data-inventory-record"));
     // The bundle's records in their order, with the relied-on record the copy carries only in its book (#476).
     const bundled = SELLER.records.map((r) => r.capsule_id);
     expect(ids.filter((id) => bundled.includes(id))).toEqual(bundled);
@@ -682,7 +696,8 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
       // The seal is 48px on a phone beside the headline (u659 rec 2); the main action is full width in the main column.
       const seal = await tab.evaluate(`document.querySelector('.cv-rcpt-seal') ? document.querySelector('.cv-rcpt-seal').getBoundingClientRect().width : null`);
       expect(seal === null || seal === 48).toBe(true);
-      const action = await tab.evaluate(`(() => { const a = document.querySelector('.cv-rcpt-action .cv-rcpt-button'); const m = document.querySelector('[data-receipt-surface]'); return a ? [a.getBoundingClientRect().width, m.getBoundingClientRect().width] : null; })()`);
+      // ...inside the Next panel (#713 step 6), whose own box it fills.
+      const action = await tab.evaluate(`(() => { const a = document.querySelector('.cv-rcpt-action .cv-rcpt-button'); const m = document.querySelector('.cv-rcpt-action'); return a ? [a.getBoundingClientRect().width, m.getBoundingClientRect().width] : null; })()`);
       if (action !== null) expect(Math.abs(action[0] - action[1])).toBeLessThan(2);
     }, 60000);
   }
@@ -1219,12 +1234,12 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
   const BUYER_PAID = () => JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.bundle.json"), "utf8"));
   const BUYER_OFFER = () => ({ deal_offer: JSON.parse(readFileSync(join(DATA, "buyer-paid", "keep-copy.offer.json"), "utf8")) });
 
-  it("L0 is header, as-of bar, party line, verdict, four tiles, badges, the main action, the steps, the trust section and the closing line; Technical details is the one disclosure, collapsed", async () => {
+  it("L0 is header, as-of bar, party line, verdict, four tiles, badges, the steps, the checks, the Next section (the main action) and the closing line; Technical details is the one disclosure, collapsed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L0" });
-    const top = ["header", "asof", "party", "top", "tiles", "badges", "action", "steps", "trust", "payment-note", "closing"];
+    const top = ["header", "asof", "party", "top", "tiles", "badges", "steps", "trust", "next", "action", "payment-note", "closing"];
     expect(surfaces(host).filter((n) => top.includes(n))).toEqual(top);
     expect([...host.L0.querySelector(".cv-rcpt").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(
-      ["header", "asof", "cv-rcpt-card-top", "action", "steps", "trust", "payment-note", "closing"]);
+      ["header", "asof", "cv-rcpt-card-top", "steps", "trust", "next", "payment-note", "closing"]);
     // The card holds the seller, the verdict, the tiles and the three circles, in that order (the v14 and v11 mocks, #682).
     expect([...host.L0.querySelector(".cv-rcpt-card-top").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(["party", "cv-rcpt-hero", "tiles", "badges"]);
     expect(q(host.L0, '[data-surface="trust"] h3').textContent).toBe("Checks");

@@ -112,7 +112,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     expect(state.textContent).toBe("Agreement: in place");
     expect(state.querySelector("[data-deal-terms]")).toBeNull();
     expect(host.L2.querySelector("[data-deal-terms]").textContent).toBe("Terms: Both say the same so far (2 of 2)");
-    expect(host.L2.querySelector(".cv-metric__value").textContent).toBe("Agreement: in place · Terms: Both say the same so far (2 of 2)");
+    expect(host.L2.querySelector("[data-where-it-stands] dd").textContent).toBe("Agreement: in place · Terms: Both say the same so far (2 of 2)");
     expect(host.L2.querySelector("[data-settled]")).toBeNull();
     expect(host.L2.textContent).not.toMatch(/closed|close\b|done/i);
   });

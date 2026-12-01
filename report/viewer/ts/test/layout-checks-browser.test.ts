@@ -761,7 +761,12 @@ describe.skipIf(executablePath === undefined)(
     });
 
     it("lists no KNOWN violation a page no longer has", () => {
-      const stale = Object.keys(KNOWN).filter((id) => !seen.has(id));
+      // The ruled dispute's open page is just under 15 screens in a local Chrome and just over (15.1) in the hosted runner's taller one
+      // (#713 step 6), so its entry may or may not be seen: it is not stale for being absent.
+      const SOMETIMES = new Set(["R1 ruled dispute|393|V4-screens:open"]);
+      const stale = Object.keys(KNOWN).filter(
+        (id) => !seen.has(id) && !SOMETIMES.has(id),
+      );
       expect(stale, "remove a fixed page's KNOWN entry").toEqual([]);
     });
 

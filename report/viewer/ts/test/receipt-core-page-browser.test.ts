@@ -171,8 +171,10 @@ describe.skipIf(executablePath === undefined)(
           expect(await isOpen()).toBe(true);
           expect(await page.isVisible("#cv-checked")).toBe(true);
           // The witness row of the module's check list links to the core's line (#489); the check list's own "see the core"
-          // link is gone with the second list (#682). The row is in the first layer: a reader taps it without opening anything.
+          // link is gone with the second list (#682). The row is in the first layer; its grey line, which holds the link, is inside the row
+          // since #713 step 6, so a reader opens the row first.
           await closeTechnical();
+          await page.click('[data-trust-row="witnesses"] summary');
           await page.click(
             '[data-trust-row="witnesses"] a[data-cites-core="witness"]',
           );

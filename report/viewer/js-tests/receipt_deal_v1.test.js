@@ -128,7 +128,7 @@ describe("the deal/v1 receipt", () => {
     expect(withLate.text).toMatch(/Payment check: not recomputed/);
     // A time is shown as written for a page with no script (the reader's own
     // zone replaces it when the page draws), and the data keeps UTC (#423).
-    expect(without.text).toMatch(/As the holder computed it at Nov 10, 2026, 12:00 UTC\. This is not a time any witness attests\./);
+    expect(without.text).toMatch(/Your copy's own reading at Nov 10, 2026, 12:00 UTC\. No witness attests this time\./);
     const asOf = [without.host.L0, without.host.L2, without.host.L2].map((h) => h.querySelector("[data-as-of] [data-time]")).find(Boolean);
     expect(asOf.getAttribute("data-time")).toBe("2026-11-10T12:00:00Z");
   });

@@ -96,7 +96,8 @@ const stampText = (root: ParentNode): string => {
   const label = row?.querySelector(".cv-rcpt-stamp__text")?.textContent ?? "";
   const sub =
     row?.hasAttribute("data-row-titled") === true
-      ? (row.querySelector("summary .cv-rcpt-proof__note")?.textContent ?? "")
+      ? // The grey line under the title is inside the row, opened with it (#713 step 6).
+        (row.querySelector(".cv-rcpt-proof__note")?.textContent ?? "")
       : "";
   return sub === "" ? label : `${label} ${sub}`;
 };

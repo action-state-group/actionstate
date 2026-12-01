@@ -342,7 +342,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     }
   });
 
-  it("the rows that held come first and the not-checked ones last, all inside the trust card", async () => {
+  it("the rows that held come first and the not-checked ones last; what starts something sits under Next (#713 step 6)", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const states = [...root.querySelectorAll("[data-trust-row]")].map((r) =>
       r.getAttribute("data-check-state"),
@@ -351,12 +351,20 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(firstNot).toBeGreaterThan(0);
     expect(states.slice(firstNot).every((s) => s === "not_checked")).toBe(true);
     const card = root.querySelector('[data-surface="trust"]')!;
-    for (const surface of ["challenge", "share", "every-record"]) {
+    // The rows that start something sit under "Next", after the checks; the sealed records are in Technical details (#713 step 6).
+    expect(card.querySelector('[data-surface="challenge"]')).toBeNull();
+    const next = root.querySelector('[data-surface="next"]')!;
+    for (const surface of ["action", "challenge", "share"]) {
       expect(
-        card.querySelector(`[data-surface="${surface}"]`),
+        next.querySelector(`[data-surface="${surface}"]`),
         surface,
       ).not.toBeNull();
     }
+    expect(
+      root
+        .querySelector('[data-surface="every-record"]')!
+        .closest('[data-level="L2"]'),
+    ).not.toBeNull();
   });
 
   it("one fold for what held, no tally pills, the long line hidden (#713 step 5)", async () => {

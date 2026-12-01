@@ -215,7 +215,7 @@ async function ruledLines(edit: (m: Obj) => void) {
     ].join(" "),
     problems: text(host.L2, '[data-else="problems"] div:last-child'),
     // Technical details' "Where it stands" value (the deal-state line and the terms' tally beside it).
-    stands: text(host.L2, ".cv-metric__value"),
+    stands: text(host.L2, "[data-where-it-stands] dd"),
   };
 }
 

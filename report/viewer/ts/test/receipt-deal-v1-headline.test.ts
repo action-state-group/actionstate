@@ -443,9 +443,9 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
       "Signed by the keys named in the deal",
     );
     expect(title("witnesses")).toMatch(/^Time-stamped by .+witness/iu);
-    expect(
-      text(root.querySelector('[data-trust-row="witnesses"] summary a')),
-    ).toMatch(/, on your own book$/u);
+    expect(text(root.querySelector('[data-trust-row="witnesses"] a'))).toMatch(
+      /, on your own book$/u,
+    );
   });
 
   it("statements read as sentences, the caption naming the speaker", async () => {
