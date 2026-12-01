@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {
+  claimsDerived,
+  sourced,
+  sourcedDerived,
+  sourcedList,
+} from "./report-marks.js";
+import {
   asString,
   isObject,
   jcs,
@@ -277,10 +283,21 @@ export function judgedByMock(tally: JudgeTally): boolean {
 export function judgeLine(
   tally: JudgeTally,
   w: Words = DEFAULT_WORDS.lines,
+  /** The claims the tally counts: a figure on a marked card names them as its source (#533). */
+  claims?: readonly ResultClaim[],
+  /** Which of the Result's claims those are, by the card's own rule: the check recomputes the list from it. */
+  population = "all",
 ): ProvenanceLine {
   const label = w.t("prov.judge.label");
-  const of = (n: number): string =>
-    w.t("prov.of", { count: fmt(n), total: fmt(tally.cited) });
+  const t = (field: string, text: string): string =>
+    claims === undefined || w.marked !== true
+      ? text
+      : claimsDerived(w, `judge@${population}:${field}`, claims, text);
+  const of = (field: string, n: number): string =>
+    w.t("prov.of", {
+      count: t(field, fmt(n)),
+      total: t("cited", fmt(tally.cited)),
+    });
   if (tally.cited === 0)
     return {
       key: "judge",
@@ -290,9 +307,9 @@ export function judgeLine(
       state: "not-stated",
     };
   const parts: string[] = [];
-  for (const pin of tally.pins) {
+  for (const [i, pin] of tally.pins.entries()) {
     const model =
-      pin.model ??
+      (pin.model === undefined ? undefined : t(`pin.${i}.model`, pin.model)) ??
       w.t(
         pin.modelNotShown === "does_not_recompute"
           ? "prov.judge.model.does-not-recompute"
@@ -305,8 +322,8 @@ export function judgeLine(
     parts.push(
       w.t("prov.judge.pin", {
         model,
-        pin: short(pin.digest),
-        of: of(pin.count),
+        pin: t(`pin.${i}.digest`, short(pin.digest)),
+        of: of(`pin.${i}.count`, pin.count),
       }),
     );
   }
@@ -316,34 +333,39 @@ export function judgeLine(
         tally.withheld === tally.cited
           ? "prov.judge.all-withheld"
           : "prov.judge.some-withheld",
-        { of: of(tally.withheld) },
+        { of: of("withheld", tally.withheld) },
       ),
     );
   if (tally.notCarried > 0)
-    parts.push(w.t("prov.judge.not-carried", { of: of(tally.notCarried) }));
+    parts.push(
+      w.t("prov.judge.not-carried", { of: of("notCarried", tally.notCarried) }),
+    );
   if (tally.unread > 0)
-    parts.push(w.t("prov.judge.unread", { of: of(tally.unread) }));
+    parts.push(w.t("prov.judge.unread", { of: of("unread", tally.unread) }));
   const recomputed =
     tally.checkers.reduce((n, c) => n + c.count, 0) + tally.recomputedUnnamed;
   if (recomputed > 0) {
-    const by = tally.checkers.map((c) =>
+    const by = tally.checkers.map((c, i) =>
       w.t("prov.judge.checker", {
-        checker: quoted(c.ref),
-        count: fmt(c.count),
+        checker: t(`checker.${i}.ref`, quoted(c.ref)),
+        count: t(`checker.${i}.count`, fmt(c.count)),
       }),
     );
     if (tally.recomputedUnnamed > 0)
       by.push(
         w.t("prov.judge.checker-not-stated", {
-          count: fmt(tally.recomputedUnnamed),
+          count: t("recomputedUnnamed", fmt(tally.recomputedUnnamed)),
         }),
       );
     parts.push(
-      w.t("prov.judge.recomputed", { of: of(recomputed), by: by.join(", ") }),
+      w.t("prov.judge.recomputed", {
+        of: of("recomputed", recomputed),
+        by: sourcedList(w, by, ", "),
+      }),
     );
   }
   if (tally.unnamed > 0)
-    parts.push(w.t("prov.judge.unnamed", { of: of(tally.unnamed) }));
+    parts.push(w.t("prov.judge.unnamed", { of: of("unnamed", tally.unnamed) }));
   const judged = tally.pins.length;
   const state: ProvenanceState =
     tally.withheld === tally.cited
@@ -363,7 +385,7 @@ export function judgeLine(
   return {
     key: "judge",
     label,
-    text: parts.join("; "),
+    text: sourcedList(w, parts, "; "),
     // "mixed" with one pin means some results name no pin; only two or
     // more pins are "several".
     // A mock judge is said once, by the L0 mark (report-front.ts,
@@ -604,12 +626,40 @@ export function witnessLine(
   const page = buildVerificationPageModel(bundle, verified);
   const logId = isObject(checkpoint) ? asString(checkpoint.log_id) : undefined;
   const facts: string[] = [];
+  // The checkpoint's own members (#533): the page's model read them from the bundle's checkpoint.
   if (logId !== undefined)
-    facts.push(w.t("prov.witness.log", { log: quoted(logId) }));
+    facts.push(
+      w.t("prov.witness.log", {
+        log: sourcedDerived(
+          w,
+          "quoted",
+          ["bundle:/checkpoint/log_id"],
+          quoted(logId),
+        ),
+      }),
+    );
   if (page.checkpointSize !== undefined)
-    facts.push(w.t("prov.witness.size", { size: fmt(page.checkpointSize) }));
+    facts.push(
+      w.t("prov.witness.size", {
+        size: sourcedDerived(
+          w,
+          "number",
+          ["bundle:/checkpoint/mmr_size"],
+          fmt(page.checkpointSize),
+        ),
+      }),
+    );
   if (page.checkpointRoot !== undefined)
-    facts.push(w.t("prov.witness.root", { root: short(page.checkpointRoot) }));
+    facts.push(
+      w.t("prov.witness.root", {
+        root: sourcedDerived(
+          w,
+          "shortdigest",
+          ["bundle:/checkpoint/root"],
+          short(page.checkpointRoot),
+        ),
+      }),
+    );
   const unchecked = [
     verified.intervalCoverage,
     verified.perRecordMembership,
@@ -624,7 +674,7 @@ export function witnessLine(
                 ? "prov.witness.about.unchecked"
                 : "prov.witness.about"
               : "prov.witness.about.unsigned",
-            { facts: facts.join(", ") },
+            { facts: sourcedList(w, facts, ", ") },
           ),
         ];
   const label = w.t("prov.witness.label");
@@ -752,28 +802,31 @@ export function verifierLine(
   build: ViewerBuild | null = VIEWER_BUILD,
   w: Words = DEFAULT_WORDS.lines,
 ): ProvenanceLine {
+  const b = (field: string, text: string): string =>
+    build === VIEWER_BUILD ? sourced(w, `build:${field}`, text) : text;
   const ran =
     build === null
       ? w.t("prov.verifier.ran.not-stated")
       : w.t(
           `prov.verifier.ran${build.cllVersion === undefined ? "" : ".cll"}`,
           {
-            viewer: build.viewer,
+            // This page's own build (viewer-build.ts) when it draws with it; a host's build has no source here.
+            viewer: b("viewer", build.viewer),
             // A build with changes after its version is that version only
             // in name: the line says so rather than state the release.
             viewerVersion:
               build.unreleased === true
                 ? `${build.viewerVersion} plus unreleased changes`
-                : build.viewerVersion,
+                : b("viewerVersion", build.viewerVersion),
             commit:
               build.commit === undefined
                 ? w.t("prov.verifier.commit.not-stated")
-                : build.commit,
-            verifier: build.verifier,
-            verifierVersion: build.verifierVersion,
+                : b("commit", build.commit),
+            verifier: b("verifier", build.verifier),
+            verifierVersion: b("verifierVersion", build.verifierVersion),
             ...(build.cllVersion === undefined
               ? {}
-              : { cll: build.cllVersion }),
+              : { cll: b("cllVersion", build.cllVersion) }),
           },
         );
   const report =
@@ -787,11 +840,27 @@ export function verifierLine(
     producer === undefined
       ? w.t("prov.verifier.built.not-stated")
       : w.t("prov.verifier.built", {
-          producer: quoted(producer),
+          producer: sourcedDerived(
+            w,
+            "quoted",
+            ["bundle:/verification/producer"],
+            quoted(producer),
+          ),
           version:
             version === undefined
               ? w.t("prov.verifier.version.not-stated")
-              : w.t("prov.verifier.version", { version: quoted(version) }),
+              : w.t("prov.verifier.version", {
+                  version: sourcedDerived(
+                    w,
+                    "quoted",
+                    [
+                      asString(report?.version) !== undefined
+                        ? "bundle:/verification/version"
+                        : "bundle:/verification/producer_version",
+                    ],
+                    quoted(version),
+                  ),
+                }),
         });
   return {
     key: "verifier",
@@ -812,9 +881,16 @@ export async function provenanceLines(
   bundle: unknown,
   verified: BundleVerificationResult,
   w: Words = DEFAULT_WORDS.lines,
+  /** The card's rule for which claims these are (`all`: the Result's); a card that names none leaves its figures unsourced. */
+  population?: string,
 ): Promise<ProvenanceLine[]> {
   return [
-    judgeLine(await tallyJudges(records, claims), w),
+    judgeLine(
+      await tallyJudges(records, claims),
+      w,
+      population === undefined ? undefined : claims,
+      population,
+    ),
     witnessLine(bundle, verified, w),
     verifierLine(bundle, VIEWER_BUILD, w),
   ];

@@ -12,6 +12,7 @@
  * - The host's depth applied to the module's own toggles (presentation
  *   contract section 9.1). The core's section is never touched here.
  */
+import { sourced, sourcedDerived } from "./report-marks.js";
 import type { Words } from "./contract-report-wording.js";
 import { deferBody, openToggle, toggleGlyph } from "./report-levels.js";
 import { witnessEntries } from "./report-provenance.js";
@@ -53,6 +54,7 @@ export function renderCheckYourself(bundle: unknown, w: Words): HTMLElement {
   section.dataset.section = "check-yourself";
   section.append(el("h2", "", w.t("front.check.h")));
   const anchors = el("div", "anchors");
+  const v = (src: string, text: string): string => sourced(w, src, text);
   const cell = (label: string, value: string, key: string): void => {
     const box = el("div", "anchor");
     box.dataset.anchor = key;
@@ -62,21 +64,38 @@ export function renderCheckYourself(bundle: unknown, w: Words): HTMLElement {
   const extensions = bundleObject(b.extensions);
   const producerKey = bundleObject(extensions["producer-key/v1"]).public_key;
   if (typeof producerKey === "string")
-    cell(w.t("front.check.key"), producerKey, "producer-key");
+    cell(
+      w.t("front.check.key"),
+      v("bundle:/extensions/producer-key~1v1/public_key", producerKey),
+      "producer-key",
+    );
   const checkpoint = bundleObject(b.checkpoint);
   if (typeof checkpoint.log_id === "string")
-    cell(w.t("front.check.log"), checkpoint.log_id, "log");
+    cell(
+      w.t("front.check.log"),
+      v("bundle:/checkpoint/log_id", checkpoint.log_id),
+      "log",
+    );
   if (
     typeof checkpoint.root === "string" &&
     typeof checkpoint.mmr_size === "number"
   )
     cell(
       w.t("front.check.root"),
-      `${checkpoint.root} · ${fmt(checkpoint.mmr_size)}`,
+      `${v("bundle:/checkpoint/root", checkpoint.root)} · ${sourcedDerived(
+        w,
+        "number-en",
+        ["bundle:/checkpoint/mmr_size"],
+        fmt(checkpoint.mmr_size),
+      )}`,
       "checkpoint",
     );
   if (Array.isArray(b.records))
-    cell(w.t("front.check.records"), fmt(b.records.length), "records");
+    cell(
+      w.t("front.check.records"),
+      sourcedDerived(w, "len-en", ["bundle:/records"], fmt(b.records.length)),
+      "records",
+    );
   section.append(anchors);
 
   const receipts = witnessEntries(b.checkpoint).filter(

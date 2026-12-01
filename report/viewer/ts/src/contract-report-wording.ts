@@ -1560,6 +1560,8 @@ export interface Words {
   readonly source: WordingSource;
   /** Every entry after layering: the words this card may say (what the anti-hardcode check reads its keys against). */
   readonly entries: Readonly<Record<string, string>>;
+  /** True for `markWords`' words: values drawn beside them carry their sources too (#533). */
+  readonly marked?: boolean;
 }
 
 /** How the Result a card draws bears on its words: whether the per-contract keys (`row.*`, `group.*`) apply. */
@@ -1746,6 +1748,7 @@ export function markWords(w: Words): Words {
   const grouping = w.grouping;
   return {
     ...w,
+    marked: true,
     t: word,
     p: (key, count, vars = {}) =>
       word(`${key}.${count === 1 ? "one" : "other"}`, {

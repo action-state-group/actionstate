@@ -284,7 +284,11 @@ export function renderTrustSection(
       `trust-pill ${state}`,
       w.t("front.trust.pill", {
         symbol,
-        n: String(n),
+        // The rows below in this state, which the check counts on the page (#533).
+        n:
+          said === plain(said)
+            ? String(n)
+            : derivedText(`trustrows:${state}`, ["bundle:"], String(n)),
         word: part("restwords", rest.join(" ")),
       }),
     );

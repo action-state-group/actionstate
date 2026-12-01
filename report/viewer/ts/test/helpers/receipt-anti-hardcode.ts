@@ -298,6 +298,8 @@ export type Adapter<I = Inputs> = {
    * payload and producer classes on a container that holds no key or pointer): its children are checked.
    */
   container?(el: Element): boolean;
+  /** Selectors of a module's nodes that hold another owner's words, checked by that owner's own tests. */
+  exclude?: readonly string[];
   mention?(
     el: Element,
     tools: { visit(node: Node): void; fail(what: string, node: Node): void },
@@ -319,7 +321,7 @@ export function check<I = Inputs>(
     problems.push({ what, at: where(node) });
   };
   const excluded = new Set<Element>();
-  for (const sel of EXCLUDED)
+  for (const sel of [...EXCLUDED, ...(adapter?.exclude ?? [])])
     region.querySelectorAll(sel).forEach((e) => excluded.add(e));
 
   const lowerFirst = (t: string): string =>
@@ -339,6 +341,8 @@ export function check<I = Inputs>(
     if (node.nodeType !== 1) return;
     const el = node as Element;
     if (excluded.has(el)) return;
+    // A stylesheet or a script holds no text a reader reads.
+    if (el.tagName === "STYLE" || el.tagName === "SCRIPT") return;
     const src = el.getAttribute("data-src");
     const lowered = lower || el.getAttribute("data-case") === "lower-first";
     if (

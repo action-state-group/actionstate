@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { expandMarksIn } from "./report-marks.js";
+import { claimText, expandMarksIn, sourcedList } from "./report-marks.js";
 import {
   parseJudgeProbabilities,
   type ConversationTranscript,
@@ -1211,14 +1211,24 @@ export function withheldCitations(
     const item = el("li", "");
     item.dataset.cites = claim.id;
     item.append(
-      tagSource(el("code", "cid", claim.id), "producer"),
+      tagSource(
+        el("code", "cid", claimText(w, claim, "id", claim.id)),
+        "producer",
+      ),
       " ",
       tagSource(
         el(
           "span",
           "",
           w.t("card.mark.withheld.cited", {
-            digests: claim.evidence.map((e) => e.digest).join(", "),
+            // Each digest is the claim's own evidence entry (#533).
+            digests: sourcedList(
+              w,
+              claim.evidence.map((e, i) =>
+                claimText(w, claim, `evidence/${i}/digest`, e.digest),
+              ),
+              ", ",
+            ),
           }),
         ),
         "core",

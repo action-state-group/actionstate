@@ -14,6 +14,7 @@ import {
   expandMarked,
   hasMarks,
   markedDerived,
+  markedList,
   markedValue,
   stripMarks,
 } from "./history-marks.js";
@@ -73,3 +74,93 @@ export function expandMarksIn<T extends Node>(root: T): T {
   }
   return root;
 }
+
+/** A JSON pointer segment (RFC 6901). */
+export const seg = (k: string | number): string =>
+  String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Where each claim object the page draws sits in the bundle: the Result's own `claims` list, read once when the
+ * card draws (a lazily built body later reads the same claim objects). Keyed by the parsed claim, so a value read
+ * from it names the field of the claim it came from.
+ */
+const claimAt = new WeakMap<object, string>();
+
+/** Registers the claims of `claims` (parsed from the bundle's root Result) by their id. */
+export function registerClaims(
+  claims: readonly { readonly id: string }[],
+  bundle: unknown,
+): void {
+  if (!isObj(bundle) || typeof bundle["root"] !== "string") return;
+  const root = bundle["root"];
+  const disclosures = bundle["disclosures"];
+  const doc = isObj(disclosures) ? disclosures[root] : undefined;
+  const input = isObj(doc) ? doc["agent_input"] : undefined;
+  const raw = isObj(input) ? input["claims"] : undefined;
+  if (!Array.isArray(raw)) return;
+  const base = `/disclosures/${seg(root)}/agent_input/claims`;
+  const index = new Map<string, number>();
+  raw.forEach((c, i) => {
+    if (isObj(c) && typeof c["id"] === "string" && !index.has(c["id"]))
+      index.set(c["id"], i);
+  });
+  for (const claim of claims) {
+    const i = index.get(claim.id);
+    if (i !== undefined) claimAt.set(claim, `${base}/${i}`);
+  }
+}
+
+/** The bundle pointer of a registered claim, or undefined. */
+export const claimPointer = (claim: object): string | undefined =>
+  claimAt.get(claim);
+
+/** A field of a claim as the bundle holds it (`field` is its raw member, a pointer below the claim). */
+export function claimText(
+  w: { readonly marked?: boolean },
+  claim: object,
+  field: string,
+  text: string,
+): string {
+  const at = claimAt.get(claim);
+  return at === undefined || w.marked !== true
+    ? text
+    : valueText(`bundle:${at}/${field}`, text);
+}
+
+/** A value worked out from a list of claims (`how` names the rule the check recomputes from them). */
+export function claimsDerived(
+  w: { readonly marked?: boolean },
+  how: string,
+  claims: readonly object[],
+  text: string,
+): string {
+  const at = claims.map((c) => claimAt.get(c));
+  if (w.marked !== true || at.some((a) => a === undefined)) return text;
+  // A list of no claims still names its source: the Result's claim list, for a count of 0.
+  return derivedText(
+    how,
+    at.length === 0 ? ["bundle:"] : at.map((a) => `bundle:${a!}`),
+    text,
+  );
+}
+
+/** Marks only where the words are marked: a helper the core strip also calls with plain words leaves its text plain. */
+export const sourced = (
+  w: { readonly marked?: boolean },
+  src: string,
+  text: string,
+): string => (w.marked === true ? valueText(src, text) : text);
+export const sourcedDerived = (
+  w: { readonly marked?: boolean },
+  how: string,
+  srcs: readonly string[],
+  text: string,
+): string => (w.marked === true ? derivedText(how, srcs, text) : text);
+export const sourcedList = (
+  w: { readonly marked?: boolean },
+  items: readonly string[],
+  sep: string,
+): string => (w.marked === true ? markedList(items, sep) : items.join(sep));
