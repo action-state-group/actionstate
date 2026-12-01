@@ -5326,6 +5326,8 @@
     if (verdict.mood === "not_as_agreed") headlineAttrs["data-outcome"] = "ruled not met";
     else if (verdict.mood === "done") headlineAttrs["data-outcome"] = "met";
     var line = [d.el("h2", headlineAttrs, [text])];
+    // The Done line says only "recorded as settled" (#742, Sherlock2): "both sides say the same" read as a comparison this page never makes; the
+    // agreed/met rows already show what the holder's report says.
     if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
     var ruledLine = verdict.line === "ruled_not_met" ? this.ruledLine(model, verdict) : null;
     if (ruledLine !== null) line.push(ruledLine);

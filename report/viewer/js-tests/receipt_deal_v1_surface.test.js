@@ -102,7 +102,7 @@ describe("the header and the top line", () => {
     expect(q(host.L0, "svg[data-seal]").getAttribute("data-seal")).toBe("done");
     expect(q(host.L0, "svg[data-seal]").getAttribute("aria-hidden")).toBe("true");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Sale settled, as your records show");
-    expect(q(host.L0, "[data-mood]").textContent).toBe("Done: recorded as settled, and both sides say the same");
+    expect(q(host.L0, "[data-mood]").textContent).toBe("Done: recorded as settled");
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain("Not that what they say is true");
   });
 

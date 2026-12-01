@@ -640,7 +640,7 @@
     "deal.top.in_disagreement": "The two sides' statements differ",
     "deal.top.state.awaiting_agreement": "Awaiting agreement",
     "deal.top.state.not_started": "Not started",
-    "deal.seal.done": "Done: recorded as settled, and both sides say the same",
+    "deal.seal.done": "Done: recorded as settled",
     "deal.seal.not_as_agreed": "Didn't go as agreed",
     "deal.seal.waiting": "Waiting: this deal isn't settled yet",
     "deal.top.ruled.line.count.named": "{name}'s own record says it delivered {count}. The ruling records that. It doesn't move money.",
