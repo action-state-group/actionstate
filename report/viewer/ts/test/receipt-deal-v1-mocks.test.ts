@@ -397,14 +397,39 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
   });
 
+  it("the other side's mark is the seller's initial only where the page names the seller, and one whole code point", async () => {
+    const marks = (root: HTMLElement) =>
+      [...root.querySelectorAll(".cv-rcpt-step__icon")].map(
+        (e) => e.textContent,
+      );
+    // A page shown to others does not name the seller in the who line, so its mark carries no initial either.
+    const shown = marks(await drawPage(run("kestrel-ruled"), "page"));
+    expect(shown).not.toContain("K");
+    // A seller whose initial is the holder buyer's letter shows by role, never B twice.
+    const birch = marks(
+      (await edited("kestrel-ruled", (m) => {
+        m["seller"].name.value = "Birch Print";
+      })) as HTMLElement,
+    );
+    expect(birch).toContain("S");
+    expect(birch).not.toContain("K");
+    expect(birch.filter((t) => t === "B")).toHaveLength(4);
+    // A name opening with a non-BMP character is not cut into a lone surrogate.
+    const root = await edited("kestrel-ruled", (m) => {
+      m["seller"].name.value = "𠮷 Print";
+    });
+    const own = marks(root as HTMLElement);
+    expect(own).toContain("𠮷");
+  });
+
   it("steps carry a who-mark circle, no step number and no legend, the books' chips sit under Technical details, and the ruling's step is tinted", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
-    // The mark is the who-mark itself, a circle with no emoji or letter in it (#713 step 7).
+    // The mark is the who-mark itself, a circle with a letter or a star, never an emoji (v3 target; step 7 had blanked it): B for the buyer holder, the named seller's initial, a star for the adjudicator, the two-way arrow on the agreement both sides signed.
     const icons = [...root.querySelectorAll(".cv-rcpt-step__icon")].map(
       (e) => e.textContent,
     );
     expect(icons).toHaveLength(7);
-    expect(icons.every((t) => t === "")).toBe(true);
+    expect(icons).toEqual(["↔", "B", "K", "B", "B", "✦", "B"]);
     // #713 step 4: no number, no legend in the steps panel; the chips moved into Technical details.
     expect(root.querySelectorAll(".cv-rcpt-step__n")).toHaveLength(0);
     expect(root.querySelectorAll("[data-legend]")).toHaveLength(0);

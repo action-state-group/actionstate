@@ -123,12 +123,11 @@
 [data-receipt-module] .cv-rcpt-circle { border-radius: 0; padding: 0; background: none; font-weight: 400; text-align: center; }
 [data-receipt-module] .cv-rcpt-circle__button { display: grid; justify-items: center; gap: 0.25rem; width: 100%; background: none; border: 0; padding: 0.25rem; font: inherit; color: inherit; cursor: pointer; }
 [data-receipt-module] .cv-rcpt-circle__disc { box-sizing: border-box; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 2px dashed var(--cv-color-border); font-weight: 700; font-size: 1.25rem; line-height: 1; color: transparent; }
-/* The three states of the v14 and v11 mocks: a filled ring with a check (this page checked it), a ring with a dot (the verifier reported it), a dashed empty ring (not checked), a red ring with a cross (failed). */
+/* The three states of the v14 and v11 mocks: a filled ring with a check (this page checked it), a ring with ◐ (the verifier reported it), a dashed empty ring (not checked), a red ring with a cross (failed). */
 [data-receipt-module] .cv-rcpt-circle--passed .cv-rcpt-circle__disc { border: 2.5px solid var(--cv-color-positive-fg); color: var(--cv-color-positive-fg); background: var(--cv-color-positive-bg); }
-[data-receipt-module] .cv-rcpt-circle--reported .cv-rcpt-circle__disc { border: 2.5px solid var(--cv-color-text-muted); }
-[data-receipt-module] .cv-rcpt-circle--reported .cv-rcpt-circle__disc::after { content: ""; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--cv-color-text-muted); }
+[data-receipt-module] .cv-rcpt-circle--reported .cv-rcpt-circle__disc { border: 2.5px solid var(--cv-color-text-muted); color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-circle--not_checked .cv-rcpt-circle__disc { border-style: dashed; }
-[data-receipt-module] .cv-rcpt-circle--reported .cv-rcpt-circle__disc, [data-receipt-module] .cv-rcpt-circle--not_checked .cv-rcpt-circle__disc { font-size: 0; }
+[data-receipt-module] .cv-rcpt-circle--not_checked .cv-rcpt-circle__disc { font-size: 0; }
 [data-receipt-module] .cv-rcpt-circle--failed .cv-rcpt-circle__disc { border: 2.5px solid var(--cv-color-negative-fg); color: var(--cv-color-negative-fg); background: var(--cv-color-negative-bg); }
 /* A label never breaks inside a word: it wraps only between words, and its size follows the width so "Countersigned" fits a third of a 320 px window (#689). */
 [data-receipt-module] .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); font-weight: 600; line-height: 1.2; hyphens: manual; overflow-wrap: normal; word-break: normal; text-wrap: balance; font-size: clamp(0.625rem, 3.1vw, 0.75rem); }
@@ -236,8 +235,10 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step { border: 0; padding-left: 0; position: relative; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: start; padding: 0.5rem 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__icon { grid-column: 1; grid-row: 1; box-sizing: border-box; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--cv-color-text); background: var(--cv-color-surface); font-size: 1rem; position: relative; z-index: 1; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder .cv-rcpt-step__icon { background: var(--cv-color-text); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--adjudicator .cv-rcpt-step__icon { border-color: var(--cv-color-judged-fg); background: var(--cv-color-judged-bg); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__icon { font-size: 0.8125rem; font-weight: 700; line-height: 1; color: var(--cv-color-text); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder .cv-rcpt-step__icon { background: var(--cv-color-text); color: var(--cv-color-surface); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--joint .cv-rcpt-step__icon { border-color: var(--cv-color-action-bg); background: color-mix(in srgb, var(--cv-color-action-bg) 22%, var(--cv-color-surface)); color: var(--cv-color-text); font-size: 1.125rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--adjudicator .cv-rcpt-step__icon { border-color: var(--cv-color-judged-fg); background: var(--cv-color-judged-bg); color: var(--cv-color-judged-fg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }

@@ -5781,6 +5781,20 @@
       : this.say(model, "deal.happened.book.other");
     return d.el("div", { class: "cv-rcpt-chips", "data-surface": "books" }, [chip("holder", "holder", w("deal.happened.book.mine")), chip("other", "other", other)].filter(function (c) { return c !== null; }));
   };
+  // The glyph in a step's who-mark (the v3 target: M for the holder, the other side's initial, a star for the adjudicator): the holder
+  // is B or S by role (the page has no name for its own side), the other side its seller's initial when named, else the opposite role's letter,
+  // and a signer the copy cannot place a question mark.
+  P.stepMark = function (model, book, step) {
+    // The agreement both sides signed is one joint act, drawn with the two-way arrow (the v3 target), whichever book holds the record.
+    if (step.keys !== null && step.keys !== undefined) return w("deal.step.mark.joint");
+    // The initial follows whoOf's name boundary: only an own page names the seller; one code point, so a name opening with a non-BMP character stays whole.
+    var named = this.ownPage(model) && model.seller !== null && typeof model.seller.name.value === "string" && model.seller.name.value.trim() !== "" ? Array.from(model.seller.name.value.trim())[0].toUpperCase() : null;
+    if (book === "adjudicator") return w("deal.step.mark.adjudicator");
+    if (book === "holder") return w("deal.step.mark.holder." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "none"));
+    // A named seller whose initial is the holder buyer's own letter (B) is shown by role (S), so two sides never wear the same letter.
+    if (book === "other") return model.role === "buyer" && named !== null && named !== "B" ? named : w("deal.step.mark.other." + (model.role === "seller" ? "buyer" : model.role === "buyer" ? "seller" : "none"));
+    return w("deal.step.mark.unknown");
+  };
   // Who each color is (v14): one dot and name per book the steps are in.
   P.legend = function (model) {
     var d = this.d, self = this, seen = [], items = [];
@@ -5806,10 +5820,10 @@
       var who = self.whoOf(model, step);
       // A step whose signer matches no key of the deal has no book: "withheld" only where its contents are, else "unknown".
       var book = vof(step.book) || (step.shown ? "unknown" : "withheld");
-      return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
+      return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (step.keys !== null && step.keys !== undefined ? " cv-rcpt-step--joint" : "") + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
         d.el("details", {}, [
           d.el("summary", {}, [
-            d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, []),
+            d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [self.stepMark(model, book, step)]),
             d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])])),
             d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own ? self.v1Time(vof(step.time), step.time.src) : ""]),
           ]),
