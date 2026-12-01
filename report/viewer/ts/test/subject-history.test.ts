@@ -9,6 +9,7 @@
 //
 // UPDATE_GOLDENS=1 npx vitest run test/subject-history.test.ts
 
+import { unmarkHtml } from "./helpers/unmark-html.js";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -135,7 +136,9 @@ async function page(
 const section = (root: HTMLElement): HTMLElement | null =>
   root.querySelector('[data-section="subject-history"]');
 
-function check(name: string, html: string): void {
+function check(name: string, marked: string): void {
+  // The source marks (#533) are annotations: the golden is the page without them.
+  const html = unmarkHtml(marked);
   const path = resolve(GOLDENS, `${name}.html`);
   if (process.env.UPDATE_GOLDENS === "1") {
     mkdirSync(GOLDENS, { recursive: true });

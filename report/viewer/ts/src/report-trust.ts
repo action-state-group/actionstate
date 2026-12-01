@@ -16,6 +16,7 @@
  * section stays where the core puts it (core-strip.ts,
  * evidence-graph-view.ts): this section is module content under the strip.
  */
+import { derivedText, plain } from "./report-marks.js";
 import type {
   BundleVerificationResult,
   ResultClaim,
@@ -268,14 +269,23 @@ export function renderTrustSection(
     if (n === 0) continue;
     // The state word starts with its mark ("✓ passed"); a pill reads mark,
     // count, word ("✓ 2 passed").
-    const [symbol = "", ...rest] = w.t(`front.trust.state.${state}`).split(" ");
+    // Split as text: the state word's mark and words are worked out from that one pack entry (#533).
+    const stateKey = `front.trust.state.${state}`;
+    const said = w.t(stateKey);
+    const [mark = "", ...rest] = plain(said).split(" ");
+    // Plain words (a caller that marks none) stay plain.
+    const part = (how: string, text: string): string =>
+      said === plain(said)
+        ? text
+        : derivedText(how, [`entry:${stateKey}`], text);
+    const symbol = part("firstword", mark);
     const pill = el(
       "span",
       `trust-pill ${state}`,
       w.t("front.trust.pill", {
         symbol,
         n: String(n),
-        word: rest.join(" "),
+        word: part("restwords", rest.join(" ")),
       }),
     );
     pill.dataset.state = state;

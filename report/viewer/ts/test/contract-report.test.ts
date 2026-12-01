@@ -7,6 +7,7 @@
 // word, or does not hash to its wording_sha256 is refused before anything is
 // drawn. The nesting rule (SEAMS ruling 11) holds on both pages.
 
+import { unmarkDom } from "./helpers/unmark-html.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -384,7 +385,8 @@ function wholeCard(root: ParentNode, page: string): HTMLElement {
   expect(regions.map((r) => r.dataset.level)).toEqual(["L0", "L1", "L2"]);
   const card = document.createElement("div");
   for (const region of regions) card.append(region.cloneNode(true));
-  return card;
+  // The source marks (#533) are annotations, not the card's structure.
+  return unmarkDom(card);
 }
 
 for (const { grouping, file, page } of CARDS) {

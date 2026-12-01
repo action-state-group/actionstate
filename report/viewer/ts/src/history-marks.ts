@@ -92,6 +92,28 @@ export function stripMarks(text: string): string {
   return out;
 }
 
+/** The same marked string with the first letter a reader sees upper-cased (a sentence's start); marks untouched. */
+export function upperFirstVisible(text: string): string {
+  let i = 0;
+  const skipTo = (times: number): void => {
+    for (let n = 0; n < times; n++) {
+      const at = text.indexOf(MK.sep, i);
+      i = at < 0 ? text.length : at + MK.sep.length;
+    }
+  };
+  while (i < text.length) {
+    const role = roleAt(text, i);
+    if (role === undefined)
+      return (
+        text.slice(0, i) + text.charAt(i).toUpperCase() + text.slice(i + 1)
+      );
+    i += MK[role].length;
+    if (role === "word" || role === "ph" || role === "list") skipTo(1);
+    else if (role === "val") skipTo(3);
+  }
+  return text;
+}
+
 /** A pack word with its placeholders filled, marked as that pack key. */
 export function markedWord(
   key: string,
@@ -175,7 +197,11 @@ const node = (
 ): HistoryElement => ({ tag, attrs, children });
 
 /** A marked string as the nodes it stands for. */
-export function expandMarked(str: string): (HistoryElement | string)[] {
+export function expandMarked(
+  str: string,
+  /** The `data-src` a value mark is drawn with: `field` here; a page whose stylesheet styles `field` nodes names its own. */
+  valueSrc = "field",
+): (HistoryElement | string)[] {
   let pos = 0;
   // A header whose separator is missing names nothing and consumes nothing.
   const readTo = (m: string): string => {
@@ -239,7 +265,7 @@ export function expandMarked(str: string): (HistoryElement | string)[] {
         const shown = readTo(MK.valEnd);
         flush();
         const attrs: [string, string][] = [
-          ["data-src", "field"],
+          ["data-src", valueSrc],
           ["data-ptr", ref],
         ];
         attrs.push(

@@ -7,6 +7,7 @@ import {
   TIERS,
 } from "@action-state-group/agent-action-capsule";
 import { type WordingPackInput } from "./presentation-fragment.js";
+import { markedWord } from "./history-marks.js";
 import OUTCOMES_PACK from "./wording/contract-report-outcomes.en.json" with { type: "json" };
 import EU_AI_ACT_PACK from "./wording/contract-report-eu-ai-act.en.json" with { type: "json" };
 import GENERIC_PACK from "./wording/contract-report-generic.en.json" with { type: "json" };
@@ -1557,6 +1558,8 @@ export interface Words {
   group(segment: string): string | undefined;
   readonly grouping: ContractReportGrouping;
   readonly source: WordingSource;
+  /** Every entry after layering: the words this card may say (what the anti-hardcode check reads its keys against). */
+  readonly entries: Readonly<Record<string, string>>;
 }
 
 /** How the Result a card draws bears on its words: whether the per-contract keys (`row.*`, `group.*`) apply. */
@@ -1624,6 +1627,7 @@ export function wordsOf(
     );
   const base = { id: defaults.id, sha256: DEFAULT_PACK_SHA256[grouping] };
   return {
+    entries,
     t,
     p: (key, count, vars = {}) =>
       t(`${key}.${count === 1 ? "one" : "other"}`, {
@@ -1710,3 +1714,55 @@ export const DEFAULT_WORDS: Readonly<Record<ContractReportGrouping, Words>> =
     groups: wordsOf(DEFAULT_PACKS.groups),
     generic: wordsOf(DEFAULT_PACKS.generic),
   });
+
+const MARK_PLACEHOLDER = new RegExp(PLACEHOLDER.source, "u");
+const NO_PLACEHOLDER = /(?!)/u;
+
+/**
+ * The same words, each marked with the key it was read from (capsule-viewer#533, history-marks.ts): the report's
+ * drawers assign them as text as before, and `expandMarksIn` (report-marks.ts) turns each into the node the
+ * anti-hardcode check reads (`data-src="pack"`, `data-key`, `data-ph`). The core strip is handed plain words.
+ */
+export function markWords(w: Words): Words {
+  const word = (
+    key: string,
+    vars: Readonly<Record<string, string | number>> = {},
+  ): string => {
+    const text = Object.hasOwn(w.entries, key) ? w.entries[key] : undefined;
+    if (text === undefined) return w.t(key, vars);
+    return markedWord(
+      key,
+      text,
+      Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])),
+      MARK_PLACEHOLDER,
+    );
+  };
+  /**
+   * An entry handed back unfilled (a section 3 word), marked as its key. No caller fills it: braces a host layer
+   * wrote in it are shown as written, so they are text here, not placeholders.
+   */
+  const raw = (key: string, text: string | undefined): string | undefined =>
+    text === undefined ? text : markedWord(key, text, {}, NO_PLACEHOLDER);
+  const grouping = w.grouping;
+  return {
+    ...w,
+    t: word,
+    p: (key, count, vars = {}) =>
+      word(`${key}.${count === 1 ? "one" : "other"}`, {
+        n: count.toLocaleString(),
+        ...vars,
+      }),
+    section3: (key) => raw(key, w.section3(key)),
+    enumWord: (family, value) => {
+      const key = `${family}.${value.toLowerCase()}`;
+      const target = SECTION3_ALIASES[grouping][key]?.[0];
+      if (target !== undefined) return word(target);
+      const own = w.section3(key);
+      return own !== undefined ? (raw(key, own) as string) : value;
+    },
+    row: (ref, part) => raw(`row.${ref}.${part}`, w.row(ref, part)),
+    reason: (ref, code) =>
+      raw(`row.${ref}.reason.${code}`, w.reason(ref, code)),
+    group: (segment) => raw(`group.${segment}.title`, w.group(segment)),
+  };
+}

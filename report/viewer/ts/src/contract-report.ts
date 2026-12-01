@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { expandMarksIn } from "./report-marks.js";
 import type {
   BundleVerificationResult,
   OutcomeReportOptions,
@@ -9,6 +10,7 @@ import type { CompliancePresentation } from "./compliance-presentation.js";
 import { drawGroups, GROUPS_FRAME } from "./compliance-view.js";
 import {
   contractReportWords,
+  markWords,
   type ContractReportGrouping,
 } from "./contract-report-wording.js";
 import type { ClaimReason } from "./claim-reasons.js";
@@ -288,9 +290,12 @@ export async function renderContractReport(
   trust?: TrustOptions,
 ): Promise<void> {
   const tierOf = tierReader(result, contract);
-  const w = await contractReportWords(input.grouping, wording, {
-    singleContract: citesOneContract(result),
-  });
+  // The card's own words carry their keys (#533); the core strip is handed plain ones.
+  const w = markWords(
+    await contractReportWords(input.grouping, wording, {
+      singleContract: citesOneContract(result),
+    }),
+  );
   const frame = FRAMES[input.grouping];
   // One frame per host region, so the frame's scoped stylesheet applies in
   // each; the stylesheet itself is written once, in L0. A bare element (an
@@ -451,9 +456,9 @@ export async function renderContractReport(
       receipts,
       trust,
     );
-  regions.L0.append(levels.L0);
-  regions.L1.append(levels.L1);
-  regions.L2.append(levels.L2);
+  regions.L0.append(expandMarksIn(levels.L0));
+  regions.L1.append(expandMarksIn(levels.L1));
+  regions.L2.append(expandMarksIn(levels.L2));
   applyDepth({ ...levels, depth: regions.depth });
 }
 

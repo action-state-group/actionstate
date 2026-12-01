@@ -17,6 +17,7 @@
 // rewrites the goldens for an intended change; review the diff before
 // committing it.
 
+import { unmarkHtml } from "./helpers/unmark-html.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
@@ -177,7 +178,7 @@ describe("Show evidence in the contract report, from committed VALID bundles", (
         }
 
       const golden = resolve(GOLDENS, `${name}.wiring.html`);
-      const parts = evidenceParts(doc);
+      const parts = unmarkHtml(evidenceParts(doc));
       if (process.env.UPDATE_GOLDENS) {
         mkdirSync(GOLDENS, { recursive: true });
         writeFileSync(golden, parts);

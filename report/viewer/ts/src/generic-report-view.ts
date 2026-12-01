@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { expandMarksIn } from "./report-marks.js";
 import { markNotMetRow } from "./core-strip.js";
 import {
   subjectBundleBinding,
@@ -412,11 +413,14 @@ function receiptLine(
       state = "hidden";
       button.setAttribute("aria-expanded", "false");
       button.textContent = w.t("generic.receipt.open");
+      // Words set after the page was drawn carry their marks too (#533).
+      expandMarksIn(button);
       return;
     }
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
     button.textContent = w.t("generic.receipt.close");
+    expandMarksIn(button);
     if (state === "hidden") {
       state = "shown";
       return;
@@ -428,15 +432,17 @@ function receiptLine(
       panel.dataset.receiptState = outcome;
       if (outcome === "opened") return;
       panel.replaceChildren(
-        el(
-          "p",
-          "rcpt-note",
-          w.t(
-            outcome === "no-module"
-              ? "generic.receipt.no_module"
-              : outcome === "unverified"
-                ? "generic.receipt.unverified"
-                : "generic.receipt.unreadable",
+        expandMarksIn(
+          el(
+            "p",
+            "rcpt-note",
+            w.t(
+              outcome === "no-module"
+                ? "generic.receipt.no_module"
+                : outcome === "unverified"
+                  ? "generic.receipt.unverified"
+                  : "generic.receipt.unreadable",
+            ),
           ),
         ),
       );

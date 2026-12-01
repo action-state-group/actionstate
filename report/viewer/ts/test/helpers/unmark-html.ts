@@ -61,3 +61,14 @@ export function unmarkHtml(html: string): string {
   }
   return out + html.slice(last);
 }
+
+/** The same unwrapping on a DOM tree, in place: each mark-only `data` element is replaced by its children. */
+export function unmarkDom<T extends ParentNode>(root: T): T {
+  for (const el of Array.from(root.querySelectorAll("data"))) {
+    const names = Array.from(el.attributes).map((a) => a.name);
+    if (names.length > 0 && names.every((n) => MARK_ATTRS.has(n)))
+      el.replaceWith(...Array.from(el.childNodes));
+  }
+  root.normalize?.();
+  return root;
+}

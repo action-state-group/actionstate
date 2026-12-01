@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { upperFirstVisible } from "./history-marks.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
   disclosureOf,
@@ -503,7 +504,8 @@ function unverifiedClause(
       }),
     );
   const text = `${parts.join(", and ")}, so the records do not say whether ${w.p("lines.word.that-rule-was", list.length)} met.`;
-  return lower ? text : text.charAt(0).toUpperCase() + text.slice(1);
+  // The first letter a reader sees, past any source marks (#533).
+  return lower ? text : upperFirstVisible(text);
 }
 
 /** One plain sentence: the conversation's result and the rules behind it. */

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { expandMarksIn } from "./report-marks.js";
 import {
   parseJudgeProbabilities,
   type ConversationTranscript,
@@ -113,7 +114,7 @@ export function deferBody(
     if (details.dataset.body !== "pending") return;
     pendingToggles.delete(details);
     details.dataset.body = "built";
-    into.append(build());
+    into.append(expandMarksIn(build()));
     anchorCases(into);
     openBuiltToDepth(into);
   };
@@ -286,7 +287,7 @@ export function lazyBody(host: HTMLElement, build: () => Node): void {
     observer?.disconnect();
     pendingBodies.delete(host);
     host.dataset.body = "built";
-    host.append(build());
+    host.append(expandMarksIn(build()));
     openBuiltToDepth(host);
   };
   if (Observer === undefined) {
