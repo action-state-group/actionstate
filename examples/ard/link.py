@@ -97,6 +97,10 @@ class SellerLink:
     def _queue(self, seller: str) -> Path:
         return self.dir / "sendq" / seller
 
+    def queued(self, seller: str) -> bool:
+        """Whether a file for ``seller`` is still waiting to be sent (a send that found the endpoint down)."""
+        return any(self._queue(seller).glob("*.json"))
+
     def _receipt(self, seller: str, deal_id: str, kind: str) -> Path:
         return self.dir / "sent" / f"{seller}.{deal_id}.{kind}"
 
@@ -316,6 +320,10 @@ def refresh(me: str, sellers: list[str] | tuple[str, ...]) -> None:
 
 def wait(home: Path, me: str, seller: str, deal_id: str, kind: str, seconds: float) -> Path:
     return wire.wait(home, me, deal_id, kind, seconds) if me not in links else links[me].wait(seller, deal_id, kind, seconds)
+
+
+def queued(me: str, seller: str) -> bool:
+    return me in links and links[me].queued(seller)
 
 
 def hosted(me: str, seller: str) -> bool:

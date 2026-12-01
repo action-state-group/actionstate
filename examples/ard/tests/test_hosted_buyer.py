@@ -324,3 +324,78 @@ def test_a_hosted_stage_is_up_without_local_seller_ports(monkeypatch):
             stage.stage_up()  # the on-your-Mac path still requires them
     finally:
         srv.shutdown()
+
+
+def test_an_idle_window_does_not_ask_a_hosted_seller_but_an_open_deal_and_its_grace_do(monkeypatch):
+    """The background loop asked both Cloud Run sellers every 3 s while a window was open and idle, so they never scaled to zero."""
+    import buyer
+    import flow
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)  # both sellers hosted
+    deals, seen = [], []
+    maya = SimpleNamespace(name="maya", notes=lambda kind="": [{"statement": {"deal_id": d}} for d in (seen if kind == flow.DELIVERED_SEEN else [])])
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
+    done = {}
+    assert buyer.hosted_sellers_awaited(maya, done, 0.0) == []  # no deal: nobody is asked
+    deals.append(SimpleNamespace(deal_id="deal-1", seller="kestrel"))
+    assert buyer.hosted_sellers_awaited(maya, done, 1.0) == ["kestrel"]  # an open deal: only its seller
+    seen.append("deal-1")
+    assert buyer.hosted_sellers_awaited(maya, done, 2.0) == ["kestrel"]  # delivery just seen: the grace
+    assert buyer.hosted_sellers_awaited(maya, done, 2.0 + buyer.HOSTED_GRACE_S + 1) == []  # then nobody
+    monkeypatch.setattr(link, "hosted", lambda me, seller: seller == "kestrel")  # on-your-Mac seller: always asked
+    assert buyer.hosted_sellers_awaited(maya, done, 1000.0) == ["alder"]
+
+
+def test_seller_statements_asks_only_the_sellers_it_is_given(monkeypatch):
+    import buyer
+    asked = []
+    monkeypatch.setattr(link, "refresh", lambda me, sellers: asked.append(list(sellers)))
+    monkeypatch.setattr(buyer.wire, "pending", lambda *a: [])
+    maya = SimpleNamespace(name="maya", dir=None)
+    buyer.seller_statements(None, maya, [])
+    buyer.seller_statements(None, maya, ["kestrel"])
+    buyer.seller_statements(None, maya)
+    assert asked == [[], ["kestrel"], ["alder", "kestrel"]] or asked[:2] == [[], ["kestrel"]] and set(asked[2]) == {"alder", "kestrel"}
+
+
+def test_a_queued_file_a_withdrawn_offer_and_a_stalled_deal(monkeypatch):
+    import buyer
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    queued = set()
+    monkeypatch.setattr(link, "queued", lambda me, seller: seller in queued)
+    deals, seen, withdrawn = [], [], []
+    maya = SimpleNamespace(name="maya", notes=lambda kind="": [{"statement": {"deal_id": d}} for d in (seen if kind == "ard_delivery_seen" else withdrawn)])
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
+    done = {}
+    deals.append(SimpleNamespace(deal_id="deal-1", seller="kestrel"))
+    seen.append("deal-1")
+    later = buyer.HOSTED_GRACE_S + 10
+    assert buyer.hosted_sellers_awaited(maya, done, 0.0) == ["kestrel"]
+    assert buyer.hosted_sellers_awaited(maya, done, later) == []  # the grace is over ...
+    queued.add("kestrel")  # ... but Maya's statement is still queued for it (it was down): it is asked, so the queue is flushed
+    assert buyer.hosted_sellers_awaited(maya, done, later) == ["kestrel"]
+    queued.clear()
+    deals.append(SimpleNamespace(deal_id="deal-2", seller="alder"))
+    withdrawn.append("deal-2")  # a confirmed withdrawal is over: never awaited
+    assert buyer.hosted_sellers_awaited(maya, done, later) == []
+    withdrawn.clear()  # an uncertain withdrawal stays open ... but not for ever
+    assert buyer.hosted_sellers_awaited(maya, done, later) == ["alder"]
+    assert buyer.hosted_sellers_awaited(maya, done, later + buyer.HOSTED_OPEN_MAX_S + 1) == []
+
+
+def test_a_confirmed_withdrawal_is_noted_as_the_end_of_the_deal(monkeypatch, tmp_path):
+    import buyer
+    notes = []
+    maya = SimpleNamespace(name="maya", note=lambda kind, st, **k: notes.append((kind, st)), receive=lambda f: None)
+    deal = SimpleNamespace(seller="kestrel", me="maya", deal_id="deal-9", offer="o", offer_file="f", seller_key="k", price_msat=1000, rail="fake")
+    monkeypatch.setattr(link, "send_json", lambda *a: None)
+    monkeypatch.setattr(link, "send", lambda *a: None)
+    monkeypatch.setattr(link, "wait", lambda *a: (_ for _ in ()).throw(buyer.pt.Refused("no answer")))
+    monkeypatch.setattr(link, "withdraw", lambda *a: "withdrawn")
+    with pytest.raises(buyer.pt.Refused, match="withdrawn"):
+        buyer.send_deal(tmp_path, maya, deal, None, lambda line: None)
+    assert (buyer.DEAL_WITHDRAWN, {"deal_id": "deal-9"}) in notes
+    notes.clear()
+    monkeypatch.setattr(link, "withdraw", lambda *a: "endpoint_down")  # an uncertain withdrawal is not an end
+    with pytest.raises(buyer.pt.Refused):
+        buyer.send_deal(tmp_path, maya, deal, None, lambda line: None)
+    assert all(k != buyer.DEAL_WITHDRAWN for k, _ in notes)

@@ -36,6 +36,7 @@ ASSESSED = "ard_assessment"
 PICKED = "ard_pick"
 CARD_RECEIVED = "ard_card_received"
 DEAL_OPENED = "ard_deal_opened"
+DEAL_WITHDRAWN = "ard_deal_withdrawn"  # the offer was taken back and the seller confirmed (or knew nothing of it): the deal is over
 LISTING_CHECKED = "ard_listing_checked"  # one per seller a search found: what was fetched and checked (#345)
 #: What the operator fills in for the rows the card cannot answer: the controller the pack's trust roots name, and the
 #: witness of the card's checkpoint. A card carries its witness's receipt for its anchor and ``verify --bundle`` checks
@@ -345,6 +346,7 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
         # nobody pays (a deal the seller agreed would count on its card as undecided)
         outcome = link.withdraw(home, me, seller, deal.deal_id)
         if outcome == "withdrawn" or outcome == "unknown":
+            maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
             raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s (its window may be closed): the "
                              "offer is withdrawn, nothing was paid") from None
         raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s, and "
@@ -650,9 +652,11 @@ def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) 
     return d
 
 
-def seller_statements(home: Path, maya: pt.Party) -> None:
-    """Keep any statement or naming statement a seller sent."""
-    link.refresh(maya.name, list(SELLERS))
+def seller_statements(home: Path, maya: pt.Party, sellers: list[str] | None = None) -> None:
+    """Keep any statement or naming statement a seller sent. ``sellers``: whom to ask first (default: every seller); a hosted
+    seller is a billed Cloud Run service that scales to zero only while nobody calls it, so the window asks it only while a deal
+    with it is open (:func:`hosted_sellers_awaited`)."""
+    link.refresh(maya.name, list(SELLERS) if sellers is None else sellers)
     for kind in ("statement", "named"):
         for deal_id, f in wire.pending(home, maya.name, kind):
             mark = maya.dir / "handled" / f"{deal_id}.{kind}"
@@ -660,6 +664,36 @@ def seller_statements(home: Path, maya: pt.Party) -> None:
                 maya.receive(f)
                 mark.parent.mkdir(exist_ok=True)
                 mark.touch()
+
+
+#: How long a hosted seller is still asked, after its deal's delivery was seen, for what it sends last (its statement, a ruling).
+HOSTED_GRACE_S = 180.0
+#: The longest a window waits on a hosted deal that has no delivery yet: a deal that stalled (a buyer who never paid) must not keep
+#: the seller's instance awake for ever. A window reopened later asks again for as long.
+HOSTED_OPEN_MAX_S = 1800.0
+
+
+def hosted_sellers_awaited(maya: pt.Party, finished_at: dict[str, float], now: float) -> list[str]:
+    """The sellers the window's background loop should ask now: every on-your-Mac seller (it costs nothing), and a HOSTED seller
+    only while Maya has a deal with it that is open (no delivery seen yet) or whose delivery was seen less than
+    :data:`HOSTED_GRACE_S` ago. A guest who walks away with a window open then no longer keeps the sellers' Cloud Run instances
+    awake (an idle window called each of them every 3 s). ``finished_at`` remembers when each deal's delivery was first seen."""
+    seen = {n["statement"]["deal_id"] for n in maya.notes(flow.DELIVERED_SEEN)}
+    withdrawn = {n["statement"]["deal_id"] for n in maya.notes(DEAL_WITHDRAWN)}
+    waited = set()
+    for deal in deals_from_notes(maya):
+        if deal.deal_id in withdrawn:
+            continue
+        if deal.deal_id in seen:
+            finished_at.setdefault(deal.deal_id, now)
+            if now - finished_at[deal.deal_id] < HOSTED_GRACE_S:
+                waited.add(deal.seller)
+        else:
+            first = finished_at.setdefault(("open", deal.deal_id), now)
+            if now - first < HOSTED_OPEN_MAX_S:
+                waited.add(deal.seller)
+    # a file still queued for a seller (Maya's statement sent while it was down) is flushed by the same refresh: that seller is asked too
+    return [s for s in SELLERS if not link.hosted(maya.name, s) or s in waited or link.queued(maya.name, s)]
 
 
 def sellers_label(key: str, commitments: dict[str, dict]) -> str:
