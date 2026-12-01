@@ -337,8 +337,8 @@ HOSTED_GUEST_DEAL_LIMIT = 100
 
 def hosted_demo_note(seller: str) -> str:
     return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
-            f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. It is replaced after "
-            f"{HOSTED_GUEST_DEAL_LIMIT} guest deals.")
+            f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. After "
+            f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
 
 
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show.
@@ -346,6 +346,15 @@ HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute, 
                      "disputes it, it counts as final after that; this demo cannot show you that, and the seller may be replaced "
                      "before then. This seller's history is shared by every guest and grows with each deal. The guest run has no "
                      "disputes.")
+#: The per-key limit as the hosted seller says it (hosted/endpoint.py KEY_LINE with its number): said by the buyer BEFORE the payment
+#: question when its own records already show that many deals with the seller in the last 24 hours.
+HOSTED_DEALS_PER_KEY = 3
+HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, so it will not take another from you until the oldest "
+                    "of your 3 is more than 24 hours old.")
+#: A step asked for before the steps it follows: this window was opened again (it keeps the hosted sellers it verified, not the search,
+#: the History cards or the assessment), or the person went straight to the order. Plain words; the agent starts from the search again.
+REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again: "
+            "I look them up through DNS-AID, show their History cards, assess them, and then you can pick.")
 #: A dispute against a hosted seller.
 HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."
 
@@ -514,16 +523,24 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
     return title, "\n".join([line, *figures, foot])
 
 
+#: A reason capsulectl's rules give that a person cannot read without knowing the rule's name: said in plain words wherever it is shown.
+PLAIN_REASONS = {"the same act was taken in another deal inside the window": "this same payment was already made in another deal not long ago"}
+
+
+def plain_reason(reason: str) -> str:
+    return PLAIN_REASONS.get(reason, reason)
+
+
 def reason_lines(reasons: list[str]) -> list[str]:
     """The hold's reasons as the dialog lists them, each with a capital (Sherlock2 on #270); the agent says the same
     lines after Don't buy (evidencebook-skills#591)."""
-    return [r[:1].upper() + r[1:] for r in reasons]
+    return [plain_reason(r)[:1].upper() + plain_reason(r)[1:] for r in reasons]
 
 
 def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
     """What the screen says after the person approves a held order."""
     what = "this order over your limit" if over_limit else "this held order"
-    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval goes "
+    return (f"You approved {what} (" + "; ".join(plain_reason(r) for r in reasons) + "). Paying now. Your approval goes "
             "into this deal's records and will show on its receipt.")  # Sherlock2 on #265: not recorded until paid
 
 
@@ -550,10 +567,10 @@ def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str]
     stand-in registry, and what is real and what is a stand-in."""
     if path == "dns-aid" and hosted:
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
-                f"real: the records on {domain}, the sellers' endpoints (HTTPS) that carry Maya's deal files, and each seller's signed "
-                "terms and History card. Stand-ins: the sellers are demo sellers run by Action State, not independent businesses; the "
-                "witness is Action State's; the payment rail is simulated and no money moves; the catalog and the adjudicator run on "
-                "this computer, and disputes are not in the guest run"]
+                f"What is real here: the DNS records on {domain}, the sellers' HTTPS endpoints that carry your deal files, each seller's "
+                "signed terms and History card, and the witness that time-stamps the records (Action State's public witness). What is "
+                "not: the sellers are demo sellers run by Action State, not independent businesses; the payment is simulated and no money "
+                "moves; the product catalog runs on this computer. There is no adjudicator in this run, and no disputes."]
     if path == "dns-aid":
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"real: the records on {domain} and the MCP endpoints they name, which carry Maya's deal files to each "

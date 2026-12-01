@@ -608,6 +608,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.only not in (None, "maya"):
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")
         args.only = "maya"
+        print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID (yzhang.io), "
+              "buys one deal on the simulated rail (no money moves), and there are no disputes in this run.")
     root = goose_root()
     home = Path(os.environ.get("ARD_HOME", reset.DEFAULT_HOME)).expanduser()
     if root.resolve() == home.resolve() or home.resolve() in root.resolve().parents:

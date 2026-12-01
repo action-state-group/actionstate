@@ -497,7 +497,7 @@ class Session:
 
     def _deliveries(self) -> None:
         with self.pay_lock:  # not while ard_pay itself pays or waits for the same delivery
-            buyer.pick_up_deliveries(self.home, self.maya, self.say)
+            buyer.pick_up_deliveries(self.home, self.maya, self.say, refresh=False)  # the statements step just refreshed the sellers it awaits
 
     @property
     def keys(self) -> dict[str, str]:
@@ -794,6 +794,8 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
     if not ask.strip():
         raise RuntimeError("pass the person's ask, in their own words")
     proposed = _proposed(per_order_msat, weekly_msat)
+    if (wrong := buyer.quantity_problem(ask)):
+        raise RuntimeError(wrong)  # before any search or dialog: the sellers sell one order of one size
     s = session()
     seen = finder.find(_home(), s.maya)
     found = seen.entries
@@ -812,6 +814,8 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
         print(f"found: {e['name']:18} {price:>10}   {'listing checks out' if 'commitment' in e else 'listing refused: ' + e['problem']}")
         # the search's own checks are not shown in her chat (#332, Sherlock2)
+        if e.get("hosted"):  # what a hosted seller is, once, beside its listing (the twin's wording; it never reached her chat before)
+            print(f"  {screens.hosted_demo_note(str(e.get('id', '')))}")
     if len(s.entries) < len(SELLERS):
         print("only " + ", ".join(e["name"] for e in s.entries) + " answered: the other seller's window is not running")
     unset = {p: a for p, a in proposed.items() if limits.sealed(s.maya).get(p) is None}
@@ -877,7 +881,7 @@ def ard_show_history() -> None:
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     if not s.entries:
-        raise RuntimeError("call ard_find_sellers first")
+        raise RuntimeError(screens.REOPENED)
     for e in s.entries:
         ev = buyer.gather(s.home, s.maya, e)
         s.evidence[e["id"]] = ev
@@ -897,7 +901,7 @@ def ard_assess() -> None:
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     if not s.evidence:
-        raise RuntimeError("call ard_show_history first")
+        raise RuntimeError(screens.REOPENED)
     s.pack = s.pack or packs.starting()
     p = s.pack
     limit = limits.sealed(s.maya)  # the limits she confirmed (ard_set_limit), or none
@@ -1020,7 +1024,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     s = session()
     key = _seller_key(seller)
     if key not in s.assessed:
-        raise RuntimeError("call ard_assess first")
+        raise RuntimeError(screens.REOPENED)
     said = said.strip()
     how_named = buyer.named_how(said, key) if said else 2
     if said and not how_named:
@@ -1283,6 +1287,8 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     s = session()
     key = _seller_key(seller)
     name = SELLERS[key]["label"]
+    if link.hosted(s.maya.name, key):  # before any dialog: a hosted seller takes no dispute, so there is nothing to ask
+        raise RuntimeError(screens.HOSTED_NO_DISPUTE)
     # only deals the seller agreed: an offer withdrawn unanswered (buyer.open_deal) is no deal to dispute. Not "paid":
     # a payment can move money and still fail to reach the seller's records
     mine = [d for d in s.deals if d.seller == key and buyer.agreed(s.home, d)]

@@ -426,6 +426,89 @@ def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, ra
     return Question("Approve this payment", screens.with_card(summary, card), "Pay", "Cancel")
 
 
+#: The buyer's own count of its deals in the last 24 hours is an estimate: it stops this many seconds short of the 24 hours so it never
+#: refuses before the seller's own window (counted from the binding, a little before the first acknowledgement) has passed.
+HOSTED_ESTIMATE_MARGIN_S = 1800
+
+#: What every seller in this demo sells, in one order: 200 conference badges (cast.SELLERS' listings and ASK).
+ORDER_BADGES = 200
+
+
+def quantity_problem(ask: str) -> str | None:
+    """The ask names a number of badges the sellers do not sell: they sell one order of 200 badges at the listed price, never another
+    quantity, and the price is not scaled. Said before the search, in plain words, so no order for a different number is priced as 200."""
+    found = re.findall(r"(\d[\d,]*)\s+(?:more\s+|extra\s+|additional\s+)?(?:conference\s+)?badges?\b", ask, re.IGNORECASE)  # "100 more badges"
+    found += re.findall(r"\bbadges?\s*(?:[:=x×]|quantity|qty|count)\s*(\d[\d,]*)", ask, re.IGNORECASE)  # "badges: 100"
+    for clause in re.split(r"[;.\n]", ask):  # "quantity 100" counts only in a clause that is about badges ("lanyards quantity 100" is not ours)
+        if re.search(r"badge", clause, re.IGNORECASE):
+            found += re.findall(r"\b(?:quantity|qty)\s*[:=]?\s*(\d[\d,]*)", clause, re.IGNORECASE)
+    wrong = [n for n in found if int(n.replace(",", "")) != ORDER_BADGES]
+    if not wrong:
+        return None
+    return (f"The sellers here sell one order of {ORDER_BADGES} conference badges at the price they list, and nothing else. "
+            f"Ask for {ORDER_BADGES} badges, or leave the number out.")
+
+
+def local_deal_commit() -> str | None:
+    """The evidencebook commit this computer's ``capsulectl-deal`` was built from (``--version`` prints it), or None."""
+    import os
+    import subprocess
+    try:
+        out = subprocess.run([os.environ.get("CAPSULECTL_DEAL", "capsulectl-deal"), "--version"], capture_output=True, text=True,
+                             timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"commit ([0-9a-f]{40})", out)
+    return found.group(1) if found else None
+
+
+def seller_build_commit(origin: str) -> str | None:
+    """The evidencebook commit a hosted seller's image was built from, from its public ``/build.json``; None when it cannot be read."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{origin}/build.json", timeout=10) as r:  # the seller's own public page, https
+            lines = json.loads(r.read()).get("build", [])
+    except Exception:  # noqa: BLE001 -- unknown is not a difference
+        return None
+    for line in lines:
+        found = re.fullmatch(r"evidencebook: ([0-9a-f]{40})", str(line))
+        if found:
+            return found.group(1)
+    return None
+
+
+def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = "") -> str | None:
+    """What stops a payment to a HOSTED seller before the person is asked anything, in plain words, or None. (1) The hosted sellers
+    run the released capsulectl (DESIGN.md 3c): a buyer on another build (a main-mode install) makes payment records the seller's
+    schema refuses, and the payment then never gets an answer. (2) The seller takes 3 deals in 24 hours from one buyer key: the
+    buyer's own records say whether that is used up, so it is said before the payment question, not after the person's yes."""
+    if not link.hosted(maya.name, seller):
+        return None
+    origin = (link.links[maya.name].endpoint(seller) or "").rsplit("/mcp", 1)[0]
+    mine, theirs = local_deal_commit(), seller_build_commit(origin) if origin.startswith("https://") else None
+    if mine and theirs and mine != theirs:
+        maya.log(f"{label(seller)}'s image was built from evidencebook {theirs}, this computer's capsulectl-deal from {mine}: payment not started")
+        return ("This demo seller and your copy of the deal software are not the same build, so a payment made by yours may be refused. "
+                "Nothing was sent and nothing was paid. Either side may need updating: if you installed from main, install the release instead "
+                "(the set-up without --main); if you are on the release, check that it is the latest, and otherwise try again later while the "
+                "demo seller is updated.")
+    def sent_at(d: Deal) -> float:
+        """When this computer first sent the offer: its send receipt's creation time (a retry's later touch does not move it). The
+        seller counts from the binding, a little earlier than the first acknowledgement; HOSTED_ESTIMATE_MARGIN_S keeps this
+        estimate from refusing what the seller would still take (the seller stays the authority and says its own sentence)."""
+        try:
+            st = link.links[maya.name]._receipt(seller, d.deal_id, "offer").stat()
+        except OSError:
+            return 0.0
+        return min(st.st_mtime, getattr(st, "st_birthtime", st.st_mtime))
+    # only deals with THIS seller identity (a replaced seller is a new key: its limit starts again)
+    recent = [d for d in deals_from_notes(maya) if d.seller == seller and (not seller_key or d.seller_key == seller_key)
+              and agreed(home, d) and time.time() - sent_at(d) < 86400 - HOSTED_ESTIMATE_MARGIN_S]
+    if len(recent) >= screens.HOSTED_DEALS_PER_KEY:
+        return screens.HOSTED_KEY_LIMIT
+    return None
+
+
 def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chosen: Assessment, adjudicator: dict,
                  rail: Any, summary: str, ask: Callable[[Question], Any], say: Callable[[str], None],
                  simulated: bool, said: Callable[[str], str] = lambda text: text,
@@ -440,6 +523,8 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
     the dialog showed and the button (``said`` renders them as the dialog did: the dialog as shown, card included, then the button, never words of the person's own beyond that click), the offer is sent and agreed, and the
     invoice paid. Otherwise the person's no to a paused check is sealed (no answer is never sealed as one), the unsent
     offer is cancelled, and None is returned: nothing was sent and nothing paid."""
+    if (problem := hosted_problem(home, maya, seller, seller_key)):
+        raise pt.Refused(problem)  # before any dialog: nothing is asked of the person for a payment that cannot go through
     limit = limits.sealed(maya)  # the ones she confirmed, in her own book: every entry to a payment reads them here
     if limit:
         limits.pin(maya, limit)
@@ -482,7 +567,7 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
     return deal, payment
 
 
-def take_delivery(home: Path, maya: pt.Party, deal: Deal) -> str | None:
+def take_delivery(home: Path, maya: pt.Party, deal: Deal, refresh: bool = True) -> str | None:
     """Keep the seller's payee leg and its delivery record once both are on the stage, and return what the delivery
     record says it shipped; None while either is missing. Each file is kept once, so the payment tool and Maya's agent
     (:func:`pick_up_deliveries`) can both call it."""
@@ -490,7 +575,7 @@ def take_delivery(home: Path, maya: pt.Party, deal: Deal) -> str | None:
     if seen:
         return seen[0]
     files = {k: wire.path(home, deal.me, deal.deal_id, k) for k in ("received", "act")}
-    if not all(f.is_file() for f in files.values()):
+    if refresh and not all(f.is_file() for f in files.values()):
         link.refresh(maya.name, [deal.seller])  # what the seller has for Maya, fetched into her inbox
     if not all(f.is_file() for f in files.values()):
         return None
@@ -530,15 +615,18 @@ def paid(home: Path, deal: Deal) -> bool:
     return link.sent(home, deal.me, deal.seller, deal.deal_id, "paid")
 
 
-def pick_up_deliveries(home: Path, maya: pt.Party, say: Callable[[str], None]) -> list[str]:
+def pick_up_deliveries(home: Path, maya: pt.Party, say: Callable[[str], None], refresh: bool = True) -> list[str]:
     """For each of Maya's paid deals whose delivery the payment tool did not see (the seller's window was closed, say):
     take the delivery once it is on the stage and say what was shipped. Nothing is sent in Maya's name
-    (:func:`after_delivery`; her own yes does that, F10). Returns the deals picked up now."""
+    (:func:`after_delivery`; her own yes does that, F10). Returns the deals picked up now. ``refresh``: ask the sellers first,
+    for each deal, as :func:`take_delivery` does by default; the window's loop passes ``refresh=False``: it has just refreshed the
+    sellers it awaits, and a hosted seller it is no longer waiting on is not called at all (one deal_list per paid deal per cycle was the
+    tester's ~70 requests a minute)."""
     done = []
     for deal in deals_from_notes(maya):
         if not paid(home, deal) or any(n["statement"]["deal_id"] == deal.deal_id for n in maya.notes(flow.DELIVERED_SEEN)):
             continue
-        observed = take_delivery(home, maya, deal)
+        observed = take_delivery(home, maya, deal) if refresh else take_delivery(home, maya, deal, refresh=False)
         if observed is None:
             continue
         done.append(deal.deal_id)

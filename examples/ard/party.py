@@ -431,7 +431,7 @@ class Party:
     def payment_failed(self, deal_id: str, check_id: str, rail: str = "") -> None:
         """Close a payment counted as sent that the rail says failed (``deal settle --status failed``): no spend is
         counted for it, and the approval it used stays used."""
-        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "failed", *rail_args(rail),
+        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "failed", *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")),
                  "--out", self.tmp("failed-leg.json"))
 
     def pay_leg(self, deal_id: str, check_id: str, rail: str = "") -> str:
@@ -439,13 +439,13 @@ class Party:
         written for the seller. The payment reference is the one the check bound."""
         self.sending(deal_id, check_id)
         out = self.tmp("payer-leg.json")
-        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "settled", *rail_args(rail), "--out", out)
+        self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "settled", *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")), "--out", out)
         return out
 
     def received_leg(self, deal_id: str, amount_msat: int, payment_ref: str, rail: str = "") -> str:
         out = self.tmp("payee-leg.json")
         self.run("settle", "--deal", deal_id, "--received", str(amount_msat), "--receive-fee", "0", "--status", "settled",
-                 "--payment-ref-type", "ln.payment_hash", "--payment-ref", payment_ref, *rail_args(rail), "--out", out)
+                 "--payment-ref-type", "ln.payment_hash", "--payment-ref", payment_ref, *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")), "--out", out)
         return out
 
     def perform(self, deal_id: str, check_id: str, observed: str, statements: dict[str, str] | None = None) -> str:
@@ -559,11 +559,29 @@ class Party:
             return verify_report(self.ctl, args)
 
 
-def rail_args(rail: str) -> list[str]:
+_SETTLE_TAKES_RAIL: dict[str, bool] = {}
+
+
+def settle_takes_rail(binary: str) -> bool:
+    """Whether this ``capsulectl-deal`` knows ``settle --rail`` (evidencebook#1185, in main, not in the v0.1.3 release). The demo runs on
+    either: against the release (a guest's install, the hosted seller image) it leaves the flag out and the record says nothing about the
+    rail, as before; asking once per binary. When the binary cannot be asked, assume it does and let the call say what is wrong."""
+    if binary not in _SETTLE_TAKES_RAIL:
+        try:
+            out = subprocess.run([binary, "settle", "--help"], capture_output=True, text=True, timeout=30)
+            _SETTLE_TAKES_RAIL[binary] = "--rail" in (out.stdout + out.stderr)
+        except (OSError, subprocess.SubprocessError):
+            return True
+    return _SETTLE_TAKES_RAIL[binary]
+
+
+def rail_args(rail: str, binary: str = "") -> list[str]:
     """``--rail TOKEN`` for a ``deal settle --status`` call (evidencebook#1185): the rail from the run's own setting
     (``simulated`` on the test rail, a real rail's id otherwise), sealed on the settle record. Empty when the run does not
     know it: the record then says nothing about the rail. Never worked out from a hash, forum or domain, and never given
-    with ``--sent``, which seals no record."""
+    with ``--sent``, which seals no record. With ``binary``, empty too when that capsulectl-deal has no such flag (the release)."""
+    if binary and not settle_takes_rail(binary):
+        return []
     return ["--rail", rail] if rail else []
 
 

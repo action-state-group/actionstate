@@ -53,6 +53,14 @@ class StampRefused(Unavailable):
     and the instance reloads the book the bucket holds, rather than succeed without a receipt and promise a card line that cannot come."""
 
 
+class _Report(Exception):
+    """Carries what ``serve``'s ``then`` found out of the lock and the failure handling below it: the book is committed, nothing is
+    reloaded because of it."""
+
+    def __init__(self, exc: BaseException):
+        self.exc = exc
+
+
 class Wedge(Unavailable):
     """An operation outlived the request's deadline: the instance stops (the next one restores from the bucket)."""
 
@@ -161,7 +169,8 @@ class BookProvider:
         state.wipe(e.book.home, e.book.rels)
 
     def serve(self, key: str, binding: bool, work: Callable[[Path], T], address: str = "",
-              on_agent: Callable[[Agent], None] | None = None, after_round: bool = False) -> T:
+              on_agent: Callable[[Agent], None] | None = None, after_round: bool = False,
+              then: Callable[[Path], BaseException | None] | None = None) -> T:
         """Run ``work(book home)`` and one round of the book's agent, snapshot if anything changed, then return. The whole
         request has one deadline, spent on loading, the round and the commit alike; any failure after the book was touched
         reloads it from the bucket, so a request never sees state that was not committed. A wedged instance keeps the lock
@@ -179,7 +188,12 @@ class BookProvider:
             try:
                 if self.wedged:  # another request wedged the instance while this one waited for the lock
                     raise Unavailable("this instance is stopping")
-                return self._locked(key, binding, work, address, e, deadline, on_agent, after_round)
+                out = self._locked(key, binding, work, address, e, deadline, on_agent, after_round)
+                if then is not None and (problem := then(e.book.home)) is not None:  # looked at once the round is committed
+                    raise _Report(problem)
+                return out
+            except _Report as report:
+                raise report.exc from None
             except Wedge:
                 holding = False  # a live worker may still be writing under this lock: nothing else may touch the book
                 raise

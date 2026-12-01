@@ -21,6 +21,11 @@ from seller_mcp import SellerEndpoint
 
 BUSY = "busy, retry later"
 RESTARTED = "this seller restarted; start the deal again"
+#: A file this demo seller's own capsulectl could not read (it marks it rejected): most often a buyer on a newer capsulectl than the release the
+#: hosted sellers run (a main-mode install: the payment record then carries a field the release does not know).
+REJECTED_LEG = ("This demo seller could not read your {kind}, so it did not accept it.{money} If you installed from main rather than from the "
+                "release, that is the likely cause: install the release (the set-up without --main) and start again.")
+NO_MONEY = " No money moved (the payment is simulated)."
 MAX_FILES_PER_KEY = 60
 #: The shared book holds every guest's deal (each counted on the seller's card, Sherlock2's ruling); it takes this many, then the
 #: seller is replaced by a new one (a new identity: a reset to the seed would break the witness's chain, DESIGN.md 3).
@@ -30,7 +35,8 @@ DAY_S = 86400
 DEAL_STARTS_PER_ADDRESS_DAY, DEAL_STARTS_PER_SELLER_DAY = 30, 400  # a workshop shares one address; a griefer's keys are free
 LIMIT_LINE = ("This demo seller has reached its limit of {n} guest deals. A new demo seller, with a new key and fresh records, "
               "replaces it; try again once it is listed.")
-KEY_LINE = "This demo seller takes {n} deals in 24 hours from one buyer key; try again later."
+KEY_LINE = ("This demo seller takes {n} deals in 24 hours from one buyer, so it will not take another from you until the oldest "
+            "of your {n} is more than 24 hours old.")
 screens_HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."  # screens.HOSTED_NO_DISPUTE (the buyer's)
 CARD = re.compile(r"/cards/([a-z0-9-]+)\.json")
 
@@ -107,13 +113,15 @@ class HostedEndpoint(SellerEndpoint):
     def _inner(self, home: Path) -> SellerEndpoint:
         return SellerEndpoint(home, self.seller, require_signature=True, origin_get=self.base_get)
 
-    def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str], card_now: bool = False) -> str:
+    def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str], card_now: bool = False,
+             then: Callable[[Path], BaseException | None] | None = None) -> str:
         caller = self._caller(caller)
         if not self.key_limiter.allow(caller):
             raise Refused(BUSY)
         try:
             hint = (lambda agent: setattr(agent, "card_now", True)) if card_now else None
-            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address(), on_agent=hint, after_round=card_now)
+            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address(), on_agent=hint, after_round=card_now,
+                                       then=then)
         except bk.Busy as exc:
             raise Refused(str(exc) if str(exc) != "busy" else BUSY) from None
         except state.TooLarge:
@@ -139,8 +147,16 @@ class HostedEndpoint(SellerEndpoint):
             if new and not self.starts.allow(self.address()):
                 raise Refused("This demo seller is starting too many deals from this address today; try again later.")
             return inner.put(deal_id, kind, content, caller)
+        def rejected(home: Path) -> BaseException | None:
+            # the round that ran with this request took the file or refused it for good (flow.SellerAgent marks a file it cannot read
+            # "rejected"): say so now, in plain words, instead of letting the buyer wait for an answer that will never come
+            mark = home / self.seller / "handled" / f"{deal_id}.{kind}"
+            if kind in ("paid", "agree", "statement") and mark.is_file() and mark.read_text() == "rejected":
+                return Refused(REJECTED_LEG.format(kind={"paid": "payment", "agree": "agreement", "statement": "statement"}[kind],
+                                                   money=NO_MONEY if kind == "paid" else ""))
+            return None
         try:
-            return self._run(caller, binding, work)
+            return self._run(caller, binding, work, then=rejected)
         except bk.NoBook:
             raise Refused(RESTARTED) from None
 

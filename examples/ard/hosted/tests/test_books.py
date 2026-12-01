@@ -491,3 +491,13 @@ def test_a_refused_stamp_is_not_committed_and_the_instance_reloads_the_bucket(tm
     assert gen  # (the first commit stored the book)
     wire = b._loaded["shared"].book.home / "stage" / "wire" / "alder"
     assert (wire / "deal-00000001.offer.json").is_file() and not (wire / "deal-00000002.offer.json").exists()  # the refused write was never stored
+
+
+def test_what_then_finds_after_the_commit_is_raised_and_the_book_stays_committed(tmp_path):
+    p, store = provider(tmp_path)
+    with pytest.raises(ValueError, match="rejected leg"):
+        p.serve(K1, True, write_deal(None, "deal-00000001"), then=lambda home: ValueError("rejected leg"))
+    p2, _ = provider(tmp_path, store, root=tmp_path / "inst2")
+    p2.serve(K1, False, lambda h: None)
+    assert has(p2, K1, "deal-00000001")  # the round was committed before it was reported: nothing is lost or retried
+    assert p.serve(K1, False, lambda h: "ok", then=lambda home: None) == "ok"

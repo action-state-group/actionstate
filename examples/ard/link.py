@@ -151,6 +151,9 @@ class SellerLink:
             for name in names:  # refused by this flush or by another one that got there first
                 rejected = (self._queue(seller) / name).with_suffix(".rejected")
                 if rejected.exists():
+                    reason = rejected.read_text().removeprefix("REFUSED: ").strip()
+                    if self.hosted(seller) and reason:  # a hosted seller's refusal is already a plain sentence: say it as it is
+                        raise Refused(reason)
                     raise Refused(f"{seller} did not take the {name.split('.')[2]}: {rejected.read_text()}")
             return not any((self._queue(seller) / n).exists() for n in names)
 

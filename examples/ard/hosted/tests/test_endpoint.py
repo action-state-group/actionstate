@@ -105,7 +105,7 @@ def test_a_key_may_start_three_deals_a_day(tmp_path):
     e, _ = make(tmp_path)
     for i in range(ep.MAX_DEALS_PER_KEY_DAY):
         e.put(f"deal-0000000{i}", "from", FROM, K1)
-    with pytest.raises(Refused, match="takes 3 deals in 24 hours from one buyer key"):
+    with pytest.raises(Refused, match="takes 3 deals in 24 hours from one buyer"):
         e.put("deal-000000aa", "from", FROM, K1)
     e.put("deal-0000000b", "from", FROM, K2)  # another key is not held back
     e.put("deal-00000000", "from", FROM, K1)  # a deal it already has is not a new one
@@ -273,3 +273,16 @@ def test_an_offer_arriving_after_its_binding_expired_is_refused_not_stranded(tmp
     monkeypatch.setattr(ep.time, "time", lambda: real() + ep.BARE_BINDING_S + 5)  # the connection was down for 15 minutes
     with pytest.raises(Refused, match="start the deal again"):
         e.put("deal-00000001", "offer", json.dumps({"record": {"key_id": K1}}), K1)
+
+
+def test_a_payment_the_seller_could_not_read_comes_back_as_a_plain_refusal(tmp_path):
+    """The seller's agent marks a file it cannot read 'rejected' in the round that runs with the request: say so in that answer."""
+    e, p = make(tmp_path)
+    e.put("deal-00000001", "from", FROM, K1)
+    handled = home_of(p) / "alder" / "handled"
+    handled.mkdir(parents=True, exist_ok=True)
+    (handled / "deal-00000001.paid").write_text("rejected")
+    with pytest.raises(Refused, match="This demo seller could not read your payment, so it did not accept it. No money moved"):
+        e.put("deal-00000001", "paid", json.dumps({"record": {"key_id": K1}}), K1)
+    (handled / "deal-00000001.paid").write_text("")  # taken: no refusal
+    e.put("deal-00000001", "paid", json.dumps({"record": {"key_id": K1}}), K1)
