@@ -5143,6 +5143,7 @@ var EvidenceGraph = (() => {
     historyViewModelJson: () => historyViewModelJson,
     historyViewModule: () => historyViewModule,
     historyViewStyles: () => historyViewStyles,
+    markWords: () => markWords,
     mountPresentation: () => mountPresentation,
     mountPresentationFragment: () => mountPresentationFragment,
     mustHaveTotals: () => mustHaveTotals,
@@ -10055,26 +10056,26 @@ ${body}
       throw new Sha256UnavailableError();
     if (options.strict === true && !await probeEd25519())
       throw new Ed25519UnavailableError();
-    const { plain: plain2, strict: strict2 } = await verifyPlainAndStrict(bundle, options);
-    return strict2 ?? plain2;
+    const { plain: plain3, strict: strict2 } = await verifyPlainAndStrict(bundle, options);
+    return strict2 ?? plain3;
   }
   async function verifyPlainAndStrict(bundle, options) {
     try {
       if (nestedTooDeep(bundle))
         throw new RangeError(`Bundle nests more than ${MAX_NESTING_DEPTH} levels`);
-      const plain2 = await verifyPlain(bundle, options);
+      const plain3 = await verifyPlain(bundle, options);
       return options.strict === true ? {
-        plain: plain2,
-        strict: await strict(plain2, object3(bundle) ? bundle : void 0, options)
-      } : { plain: plain2 };
+        plain: plain3,
+        strict: await strict(plain3, object3(bundle) ? bundle : void 0, options)
+      } : { plain: plain3 };
     } catch (error) {
       if (!(error instanceof RangeError))
         throw error;
-      const plain2 = malformedBundle();
+      const plain3 = malformedBundle();
       return options.strict === true ? {
-        plain: plain2,
+        plain: plain3,
         strict: {
-          ...plain2,
+          ...plain3,
           strict: {
             verdict: "INVALID",
             kindOk: false,
@@ -10086,7 +10087,7 @@ ${body}
             parentWitness: null
           }
         }
-      } : { plain: plain2 };
+      } : { plain: plain3 };
     }
   }
   function malformedBundle() {
@@ -10170,10 +10171,10 @@ ${body}
   var SELECTION_PRODUCER_SELECTED = "producer-selected";
   var SELECTION_NOT_CHECKABLE = "selection_not_checkable";
   var CERTIFICATE_MODE_UNSUPPORTED = "certificate_mode_unsupported";
-  async function strict(plain2, bundle, options) {
+  async function strict(plain3, bundle, options) {
     if (bundle === void 0 || bundle.bundle_kind !== "evidence-bundle/v2" || bundle.bundle_version !== "2")
       return {
-        ...plain2,
+        ...plain3,
         strict: {
           verdict: "INVALID",
           kindOk: false,
@@ -10193,7 +10194,7 @@ ${body}
         continue;
       const id = capsuleIdOf(record);
       const { verdict: verdict2, messages } = await verifyRecordSignature(record);
-      const result2 = !seen.has(id) && Object.hasOwn(plain2.capsuleResults, id) ? plain2.capsuleResults[id] : void 0;
+      const result2 = !seen.has(id) && Object.hasOwn(plain3.capsuleResults, id) ? plain3.capsuleResults[id] : void 0;
       seen.add(id);
       records.push({
         capsuleId: id,
@@ -10218,7 +10219,7 @@ ${body}
     const stated = object3(bundle.checkpoint) ? bundle.checkpoint : {};
     const checkpoint = await strictCheckpoint(stated, object3(bundle.completeness_certificate) ? bundle.completeness_certificate : {});
     const authenticated2 = checkpoint.signed !== void 0;
-    let intervalCoverage = plain2.intervalCoverage, perRecordMembership = plain2.perRecordMembership;
+    let intervalCoverage = plain3.intervalCoverage, perRecordMembership = plain3.perRecordMembership;
     if (object3(bundle.completeness) && bundle.completeness.selection === SELECTION_PRODUCER_SELECTED) {
       intervalCoverage = {
         status: "withheld",
@@ -10236,13 +10237,13 @@ ${body}
     const claims = [
       { name: "records", ...identity2 },
       { name: "signatures", ...signatures2 },
-      { name: "graph_closure", ...plain2.graphClosure },
+      { name: "graph_closure", ...plain3.graphClosure },
       { name: "checkpoint", ...checkpoint.claim },
       { name: "interval_coverage", ...intervalCoverage },
       { name: "per_record_membership", ...perRecordMembership }
     ];
     if (Object.hasOwn(bundle, "disclosures")) {
-      const failed4 = plain2.disclosures.filter((d) => d.status !== DISCLOSURE_MATCH && d.status !== "withheld").map((d) => `${d.status}:${d.capsuleId}:${d.member}`);
+      const failed4 = plain3.disclosures.filter((d) => d.status !== DISCLOSURE_MATCH && d.status !== "withheld").map((d) => `${d.status}:${d.capsuleId}:${d.member}`);
       claims.push({
         name: "disclosures",
         ...failed4.length ? fail(...failed4) : pass()
@@ -10251,11 +10252,11 @@ ${body}
     const witnesses = await verifyWitnessReceipts(stated.witnesses, checkpoint.signed, checkpoint.cose, options.witnessDirectory);
     const parentWitness = object3(bundle.extensions) && Object.hasOwn(bundle.extensions, PARENT_LOG_WITNESS_KIND) ? await verifyParentLogWitness(bundle.extensions[PARENT_LOG_WITNESS_KIND], checkpoint.signed, checkpoint.cose, options.witnessDirectory) : null;
     const checkpointKey = checkpoint.signed?.key_id;
-    const failed3 = claims.some((claim) => claim.status === "fail") || witnesses.status === "fail" || parentWitness?.status === "fail" || categoryCoverageFails(plain2.categoryCoverage);
+    const failed3 = claims.some((claim) => claim.status === "fail") || witnesses.status === "fail" || parentWitness?.status === "fail" || categoryCoverageFails(plain3.categoryCoverage);
     return {
-      ...plain2,
+      ...plain3,
       ...parentWitness === null ? {} : {
-        extensions: plain2.extensions.map((extension) => extension.kind === PARENT_LOG_WITNESS_KIND ? {
+        extensions: plain3.extensions.map((extension) => extension.kind === PARENT_LOG_WITNESS_KIND ? {
           kind: PARENT_LOG_WITNESS_KIND,
           status: parentWitness.status,
           integrityCovered: extension.integrityCovered
@@ -10924,19 +10925,19 @@ ${body}
     }
     return value;
   }
-  function readSelection(plain2, strict2) {
+  function readSelection(plain3, strict2) {
     if (strict2 !== void 0 && strict2.strict.verdict !== "INVALID" && isProducerSelection(strict2))
       return {
-        ...plain2,
+        ...plain3,
         intervalCoverage: strict2.intervalCoverage,
         perRecordMembership: strict2.perRecordMembership
       };
-    return isProducerSelection(plain2) ? {
-      ...plain2,
+    return isProducerSelection(plain3) ? {
+      ...plain3,
       // No findings: the page's gate never reads this failure as records
       // the certificate left unbound (membershipProvenOrUnbound).
       perRecordMembership: { status: "fail", findings: [] }
-    } : plain2;
+    } : plain3;
   }
   function isProducerSelection(result2) {
     return result2.intervalCoverage.status === "withheld" && result2.intervalCoverage.findings.includes(SELECTION_NOT_CHECKABLE);
@@ -10953,11 +10954,11 @@ ${body}
     if (digestCapability() === "none")
       throw new Sha256UnavailableError();
     const ed255192 = await probeEd25519();
-    const { plain: plain2, strict: strict2 } = await verifyPlainAndStrict(owned, {
+    const { plain: plain3, strict: strict2 } = await verifyPlainAndStrict(owned, {
       strict: ed255192,
       ...options.witnessDirectory === void 0 ? {} : { witnessDirectory: deepFreeze(ownedCopy(options.witnessDirectory)) }
     });
-    return contextFrom(owned, readSelection(plain2, strict2), strict2?.strict, options.countersigners === void 0 ? void 0 : deepFreeze(ownedCopy(options.countersigners)));
+    return contextFrom(owned, readSelection(plain3, strict2), strict2?.strict, options.countersigners === void 0 ? void 0 : deepFreeze(ownedCopy(options.countersigners)));
   }
   async function verifiedBundleContext(input) {
     return isVerifiedBundleContext(input) ? input : buildVerifiedBundleContext(input);
@@ -23665,6 +23666,227 @@ body.cv-kit { margin: 0; }
   var COMPLIANCE_FRAME_VARS = "--navy:#232F42;--gold-l:#FBEFD9;--cream:#F6F2EA;--line:#E3DED3;--slate:#6B7482;--ink:#1F2733;--ok:#2E7D5B;--ok-l:#E3F1EA;--bad:#B5462F;--bad-l:#F8E6E1;--person:#5B4BA0;--person-l:#ECE8F7;--r:14px;";
   var OUTCOME_FRAME_VARS = "--navy:#232F42;--gold:#E8A33D;--gold-l:#FBEFD9;--cream:#F6F2EA;--line:#E3DED3;--slate:#6B7482;--ink:#1F2733;--ok:#2E7D5B;--ok-l:#E3F1EA;--bad:#B5462F;--bad-l:#F8E6E1;--person:#5B4BA0;--person-l:#ECE8F7;--r:14px;";
 
+  // src/history-marks.ts
+  var NONCE = (() => {
+    const bytes = new Uint8Array(12);
+    const c = globalThis.crypto;
+    if (c !== void 0 && typeof c.getRandomValues === "function")
+      c.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.random() * 256;
+    return Array.from(bytes, (b) => String.fromCharCode(97 + b % 26)).join("");
+  })();
+  var mark = (code2) => String.fromCharCode(code2) + NONCE;
+  var MK = {
+    word: mark(64976),
+    sep: mark(64977),
+    wordEnd: mark(64978),
+    ph: mark(64979),
+    phEnd: mark(64980),
+    val: mark(64981),
+    valEnd: mark(64982),
+    ptr: mark(64983),
+    list: mark(64984),
+    listEnd: mark(64985),
+    when: mark(64986)
+  };
+  var ROLES2 = Object.keys(MK);
+  var MARK_CHARS = /[\ufdd0-\ufdda]/u;
+  var hasMarks = (text3) => MARK_CHARS.test(text3);
+  var roleAt = (text3, at) => {
+    if (!MARK_CHARS.test(text3.charAt(at))) return void 0;
+    return ROLES2.find((r) => text3.startsWith(MK[r], at));
+  };
+  function stripMarks(text3) {
+    let out = "";
+    let i = 0;
+    const skipTo = (times) => {
+      for (let n = 0; n < times; n++) {
+        const at = text3.indexOf(MK.sep, i);
+        i = at < 0 ? text3.length : at + MK.sep.length;
+      }
+    };
+    while (i < text3.length) {
+      const role = roleAt(text3, i);
+      if (role === void 0) {
+        out += text3.charAt(i++);
+        continue;
+      }
+      i += MK[role].length;
+      if (role === "word" || role === "ph" || role === "list") skipTo(1);
+      else if (role === "val") skipTo(3);
+    }
+    return out;
+  }
+  function upperFirstVisible(text3) {
+    let i = 0;
+    const skipTo = (times) => {
+      for (let n = 0; n < times; n++) {
+        const at = text3.indexOf(MK.sep, i);
+        i = at < 0 ? text3.length : at + MK.sep.length;
+      }
+    };
+    while (i < text3.length) {
+      const role = roleAt(text3, i);
+      if (role === void 0)
+        return text3.slice(0, i) + text3.charAt(i).toUpperCase() + text3.slice(i + 1);
+      i += MK[role].length;
+      if (role === "word" || role === "ph" || role === "list") skipTo(1);
+      else if (role === "val") skipTo(3);
+    }
+    return text3;
+  }
+  function markedWord(key, template, values, placeholder, when2, ptr) {
+    const re = new RegExp(placeholder.source, "gu");
+    let last = 0;
+    let body = "";
+    for (let m = re.exec(template); m !== null; m = re.exec(template)) {
+      body += template.slice(last, m.index);
+      const name = m[1];
+      const v = values[name];
+      if (v === void 0)
+        throw new Error(`history-view: ${key} needs {${name}}`);
+      body += MK.ph + name + MK.sep + v + MK.phEnd;
+      last = re.lastIndex;
+    }
+    body += template.slice(last);
+    return MK.word + key + (ptr !== void 0 ? MK.ptr + ptr : "") + (when2 !== void 0 ? MK.when + when2 : "") + MK.sep + body + MK.wordEnd;
+  }
+  function markedValue(src, fmt6, text3, time2 = "") {
+    return MK.val + src + MK.sep + fmt6 + MK.sep + time2 + MK.sep + stripMarks(text3) + MK.valEnd;
+  }
+  function markedDerived(how, srcs, text3, time2 = "") {
+    return markedValue(srcs.join(" "), `d:${how}`, text3, time2);
+  }
+  function markedList(items, sep) {
+    return MK.list + sep + MK.sep + items.join(sep) + MK.listEnd;
+  }
+  var MARK_TAG = "data";
+  var node = (tag, attrs, children) => ({ tag, attrs, children });
+  function expandMarked(str4, valueSrc = "field") {
+    let pos = 0;
+    const readTo = (m) => {
+      const at = str4.indexOf(m, pos);
+      if (at < 0) return "";
+      const out = str4.slice(pos, at);
+      pos = at + m.length;
+      return out;
+    };
+    const seq = (end) => {
+      const out = [];
+      let text3 = "";
+      const flush = () => {
+        if (text3 !== "") {
+          out.push(text3);
+          text3 = "";
+        }
+      };
+      while (pos < str4.length) {
+        const role = roleAt(str4, pos);
+        if (role !== void 0 && role === end) break;
+        if (role === void 0) {
+          text3 += str4.charAt(pos++);
+          continue;
+        }
+        pos += MK[role].length;
+        if (role === "word") {
+          const head2 = readTo(MK.sep).split(MK.when);
+          const [key = "", ...ptrs] = head2[0].split(MK.ptr);
+          const kids = seq("wordEnd");
+          pos += MK.wordEnd.length;
+          flush();
+          const attrs = [
+            ["data-src", "pack"],
+            ["data-key", key]
+          ];
+          if (ptrs.length > 0) attrs.push(["data-ptr", ptrs.join(MK.ptr)]);
+          if (head2.length > 1)
+            attrs.push(["data-when", head2.slice(1).join(MK.when)]);
+          out.push(node(MARK_TAG, attrs, kids));
+        } else if (role === "ph") {
+          const name = readTo(MK.sep);
+          const inner = seq("phEnd");
+          pos += MK.phEnd.length;
+          flush();
+          const only = inner.length === 1 ? inner[0] : void 0;
+          const asValue = only !== void 0 && typeof only !== "string" && only.attrs.some(([k]) => k === "data-src") && !only.attrs.some(([k]) => k === "data-ph");
+          out.push(
+            asValue ? node(only.tag, [...only.attrs, ["data-ph", name]], only.children) : node(MARK_TAG, [["data-ph", name]], inner)
+          );
+        } else if (role === "val") {
+          const ref = readTo(MK.sep);
+          const how = readTo(MK.sep);
+          const time2 = readTo(MK.sep);
+          const shown2 = readTo(MK.valEnd);
+          flush();
+          const attrs = [
+            ["data-src", valueSrc],
+            ["data-ptr", ref]
+          ];
+          attrs.push(
+            how.startsWith("d:") ? ["data-derive", how.slice(2)] : ["data-fmt", how]
+          );
+          if (time2 !== "") attrs.push(["data-time", time2]);
+          out.push(node(MARK_TAG, attrs, [shown2]));
+        } else if (role === "list") {
+          const sep = readTo(MK.sep);
+          const items = seq("listEnd");
+          pos += MK.listEnd.length;
+          flush();
+          out.push(
+            node(
+              MARK_TAG,
+              [
+                ["data-src", "list"],
+                ["data-sep", sep]
+              ],
+              items
+            )
+          );
+        }
+      }
+      flush();
+      return out;
+    };
+    return seq(null);
+  }
+
+  // src/report-marks.ts
+  var VALUE_SRC = "value";
+  var derivedText = (how, srcs, text3) => markedDerived(how, srcs, text3);
+  var plain2 = stripMarks;
+  function toDom(doc, n) {
+    if (typeof n === "string") return doc.createTextNode(n);
+    const e = doc.createElement(n.tag);
+    for (const [k, v] of n.attrs) e.setAttribute(k, v);
+    for (const c of n.children) e.append(toDom(doc, c));
+    return e;
+  }
+  function expandMarksIn(root2) {
+    const doc = root2.ownerDocument ?? root2;
+    const texts = [];
+    const visit = (node2) => {
+      if (node2.nodeType === 3) {
+        if (hasMarks(node2.nodeValue ?? "")) texts.push(node2);
+        return;
+      }
+      if (node2.nodeType === 1) {
+        const el16 = node2;
+        for (const a of Array.from(el16.attributes))
+          if (hasMarks(a.value)) el16.setAttribute(a.name, stripMarks(a.value));
+        if (el16.tagName === "STYLE" || el16.tagName === "SCRIPT") return;
+      }
+      node2.childNodes.forEach(visit);
+    };
+    visit(root2);
+    for (const t of texts) {
+      const nodes = expandMarked(t.nodeValue ?? "", VALUE_SRC).map(
+        (n) => toDom(doc, n)
+      );
+      t.replaceWith(...nodes);
+    }
+    return root2;
+  }
+
   // src/report-legend.ts
   var WORD_SOURCES = [
     "core",
@@ -23773,7 +23995,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       if (details.dataset.body !== "pending") return;
       pendingToggles.delete(details);
       details.dataset.body = "built";
-      into.append(build());
+      into.append(expandMarksIn(build()));
       anchorCases(into);
       openBuiltToDepth(into);
     };
@@ -23815,7 +24037,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       observer?.disconnect();
       pendingBodies.delete(host);
       host.dataset.body = "built";
-      host.append(build());
+      host.append(expandMarksIn(build()));
       openBuiltToDepth(host);
     };
     if (Observer === void 0) {
@@ -26691,7 +26913,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("36f69971821e44317a6e26e2fa83d27ef391556f");
+    return commitPrefix("c4da77cc9d834dfb817e457eb68abe6eefc2ae94");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -29838,6 +30060,7 @@ ${key}`);
       );
     const base = { id: defaults.id, sha256: DEFAULT_PACK_SHA256[grouping] };
     return {
+      entries,
       t,
       p: (key, count3, vars = {}) => t(`${key}.${count3 === 1 ? "one" : "other"}`, {
         n: count3.toLocaleString(),
@@ -29890,6 +30113,41 @@ ${key}`);
     groups: wordsOf(DEFAULT_PACKS.groups),
     generic: wordsOf(DEFAULT_PACKS.generic)
   });
+  var MARK_PLACEHOLDER = new RegExp(PLACEHOLDER.source, "u");
+  var NO_PLACEHOLDER = /(?!)/u;
+  function markWords(w) {
+    const word = (key, vars = {}) => {
+      const text3 = Object.hasOwn(w.entries, key) ? w.entries[key] : void 0;
+      if (text3 === void 0) return w.t(key, vars);
+      return markedWord(
+        key,
+        text3,
+        Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])),
+        MARK_PLACEHOLDER
+      );
+    };
+    const raw = (key, text3) => text3 === void 0 ? text3 : markedWord(key, text3, {}, NO_PLACEHOLDER);
+    const grouping = w.grouping;
+    return {
+      ...w,
+      t: word,
+      p: (key, count3, vars = {}) => word(`${key}.${count3 === 1 ? "one" : "other"}`, {
+        n: count3.toLocaleString(),
+        ...vars
+      }),
+      section3: (key) => raw(key, w.section3(key)),
+      enumWord: (family, value) => {
+        const key = `${family}.${value.toLowerCase()}`;
+        const target = SECTION3_ALIASES[grouping][key]?.[0];
+        if (target !== void 0) return word(target);
+        const own2 = w.section3(key);
+        return own2 !== void 0 ? raw(key, own2) : value;
+      },
+      row: (ref, part) => raw(`row.${ref}.${part}`, w.row(ref, part)),
+      reason: (ref, code2) => raw(`row.${ref}.reason.${code2}`, w.reason(ref, code2)),
+      group: (segment) => raw(`group.${segment}.title`, w.group(segment))
+    };
+  }
 
   // src/report-provenance.ts
   function reportPayload3(records, claim) {
@@ -30530,14 +30788,18 @@ ${key}`);
     for (const state of CHECK_STATES) {
       const n = checks.filter((check) => check.state === state).length;
       if (n === 0) continue;
-      const [symbol = "", ...rest] = w.t(`front.trust.state.${state}`).split(" ");
+      const stateKey = `front.trust.state.${state}`;
+      const said = w.t(stateKey);
+      const [mark2 = "", ...rest] = plain2(said).split(" ");
+      const part = (how, text3) => said === plain2(said) ? text3 : derivedText(how, [`entry:${stateKey}`], text3);
+      const symbol = part("firstword", mark2);
       const pill = el7(
         "span",
         `trust-pill ${state}`,
         w.t("front.trust.pill", {
           symbol,
           n: String(n),
-          word: rest.join(" ")
+          word: part("restwords", rest.join(" "))
         })
       );
       pill.dataset.state = state;
@@ -31527,7 +31789,7 @@ ${key}`);
         })
       );
     const text3 = `${parts2.join(", and ")}, so the records do not say whether ${w.p("lines.word.that-rule-was", list2.length)} met.`;
-    return lower ? text3 : text3.charAt(0).toUpperCase() + text3.slice(1);
+    return lower ? text3 : upperFirstVisible(text3);
   }
   function resultSentence(conversation, model, w) {
     const all = counted(conversation, model.gating).criteria;
@@ -34437,11 +34699,13 @@ ${key}`);
         state = "hidden";
         button.setAttribute("aria-expanded", "false");
         button.textContent = w.t("generic.receipt.open");
+        expandMarksIn(button);
         return;
       }
       panel.hidden = false;
       button.setAttribute("aria-expanded", "true");
       button.textContent = w.t("generic.receipt.close");
+      expandMarksIn(button);
       if (state === "hidden") {
         state = "shown";
         return;
@@ -34453,11 +34717,13 @@ ${key}`);
         panel.dataset.receiptState = outcome;
         if (outcome === "opened") return;
         panel.replaceChildren(
-          el13(
-            "p",
-            "rcpt-note",
-            w.t(
-              outcome === "no-module" ? "generic.receipt.no_module" : outcome === "unverified" ? "generic.receipt.unverified" : "generic.receipt.unreadable"
+          expandMarksIn(
+            el13(
+              "p",
+              "rcpt-note",
+              w.t(
+                outcome === "no-module" ? "generic.receipt.no_module" : outcome === "unverified" ? "generic.receipt.unverified" : "generic.receipt.unreadable"
+              )
             )
           )
         );
@@ -34741,9 +35007,11 @@ ${key}`);
   }
   async function renderContractReport(result2, input, bundle, verified, host, wording, contract, receipts2, trust) {
     const tierOf = tierReader(result2, contract);
-    const w = await contractReportWords(input.grouping, wording, {
-      singleContract: citesOneContract(result2)
-    });
+    const w = markWords(
+      await contractReportWords(input.grouping, wording, {
+        singleContract: citesOneContract(result2)
+      })
+    );
     const frame2 = FRAMES[input.grouping];
     const regions = (
       // By shape, not instanceof: a host element may come from another
@@ -34879,9 +35147,9 @@ ${key}`);
         receipts2,
         trust
       );
-    regions.L0.append(levels.L0);
-    regions.L1.append(levels.L1);
-    regions.L2.append(levels.L2);
+    regions.L0.append(expandMarksIn(levels.L0));
+    regions.L1.append(expandMarksIn(levels.L1));
+    regions.L2.append(expandMarksIn(levels.L2));
     applyDepth({ ...levels, depth: regions.depth });
   }
   function renderOutcomeReportPage(result2, options, bundle, verified, root2) {
@@ -36015,10 +36283,10 @@ ${pad.repeat(depth)}`;
     const key = str3(obj6?.key);
     const article = str3(obj6?.article);
     const title = str3(obj6?.title);
-    const plain2 = str3(obj6?.plain);
+    const plain3 = str3(obj6?.plain);
     const method = str3(obj6?.method);
     const applicability = readApplicability(obj6?.applicability);
-    if (key === void 0 || article === void 0 || title === void 0 || plain2 === void 0 || method === void 0 || applicability === void 0)
+    if (key === void 0 || article === void 0 || title === void 0 || plain3 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
     const rows = Array.isArray(obj6?.rows) ? obj6.rows.flatMap((r) => {
       const row2 = readRow(r, extension);
@@ -36028,7 +36296,7 @@ ${pad.repeat(depth)}`;
       key,
       article,
       title,
-      plain: plain2,
+      plain: plain3,
       judgedTerms: strArray(obj6?.judged_terms),
       applicability,
       method,
@@ -40266,172 +40534,6 @@ ${pad.repeat(depth)}`;
       "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
     }
   };
-
-  // src/history-marks.ts
-  var NONCE = (() => {
-    const bytes = new Uint8Array(12);
-    const c = globalThis.crypto;
-    if (c !== void 0 && typeof c.getRandomValues === "function")
-      c.getRandomValues(bytes);
-    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.random() * 256;
-    return Array.from(bytes, (b) => String.fromCharCode(97 + b % 26)).join("");
-  })();
-  var mark = (code2) => String.fromCharCode(code2) + NONCE;
-  var MK = {
-    word: mark(64976),
-    sep: mark(64977),
-    wordEnd: mark(64978),
-    ph: mark(64979),
-    phEnd: mark(64980),
-    val: mark(64981),
-    valEnd: mark(64982),
-    ptr: mark(64983),
-    list: mark(64984),
-    listEnd: mark(64985),
-    when: mark(64986)
-  };
-  var ROLES2 = Object.keys(MK);
-  var MARK_CHARS = /[\ufdd0-\ufdda]/u;
-  var hasMarks = (text3) => MARK_CHARS.test(text3);
-  var roleAt = (text3, at) => {
-    if (!MARK_CHARS.test(text3.charAt(at))) return void 0;
-    return ROLES2.find((r) => text3.startsWith(MK[r], at));
-  };
-  function stripMarks(text3) {
-    let out = "";
-    let i = 0;
-    const skipTo = (times) => {
-      for (let n = 0; n < times; n++) {
-        const at = text3.indexOf(MK.sep, i);
-        i = at < 0 ? text3.length : at + MK.sep.length;
-      }
-    };
-    while (i < text3.length) {
-      const role = roleAt(text3, i);
-      if (role === void 0) {
-        out += text3.charAt(i++);
-        continue;
-      }
-      i += MK[role].length;
-      if (role === "word" || role === "ph" || role === "list") skipTo(1);
-      else if (role === "val") skipTo(3);
-    }
-    return out;
-  }
-  function markedWord(key, template, values, placeholder, when2, ptr) {
-    const re = new RegExp(placeholder.source, "gu");
-    let last = 0;
-    let body = "";
-    for (let m = re.exec(template); m !== null; m = re.exec(template)) {
-      body += template.slice(last, m.index);
-      const name = m[1];
-      const v = values[name];
-      if (v === void 0)
-        throw new Error(`history-view: ${key} needs {${name}}`);
-      body += MK.ph + name + MK.sep + v + MK.phEnd;
-      last = re.lastIndex;
-    }
-    body += template.slice(last);
-    return MK.word + key + (ptr !== void 0 ? MK.ptr + ptr : "") + (when2 !== void 0 ? MK.when + when2 : "") + MK.sep + body + MK.wordEnd;
-  }
-  function markedValue(src, fmt6, text3, time2 = "") {
-    return MK.val + src + MK.sep + fmt6 + MK.sep + time2 + MK.sep + stripMarks(text3) + MK.valEnd;
-  }
-  function markedDerived(how, srcs, text3, time2 = "") {
-    return markedValue(srcs.join(" "), `d:${how}`, text3, time2);
-  }
-  function markedList(items, sep) {
-    return MK.list + sep + MK.sep + items.join(sep) + MK.listEnd;
-  }
-  var MARK_TAG = "data";
-  var node = (tag, attrs, children) => ({ tag, attrs, children });
-  function expandMarked(str4) {
-    let pos = 0;
-    const readTo = (m) => {
-      const at = str4.indexOf(m, pos);
-      if (at < 0) return "";
-      const out = str4.slice(pos, at);
-      pos = at + m.length;
-      return out;
-    };
-    const seq = (end) => {
-      const out = [];
-      let text3 = "";
-      const flush = () => {
-        if (text3 !== "") {
-          out.push(text3);
-          text3 = "";
-        }
-      };
-      while (pos < str4.length) {
-        const role = roleAt(str4, pos);
-        if (role !== void 0 && role === end) break;
-        if (role === void 0) {
-          text3 += str4.charAt(pos++);
-          continue;
-        }
-        pos += MK[role].length;
-        if (role === "word") {
-          const head2 = readTo(MK.sep).split(MK.when);
-          const [key = "", ...ptrs] = head2[0].split(MK.ptr);
-          const kids = seq("wordEnd");
-          pos += MK.wordEnd.length;
-          flush();
-          const attrs = [
-            ["data-src", "pack"],
-            ["data-key", key]
-          ];
-          if (ptrs.length > 0) attrs.push(["data-ptr", ptrs.join(MK.ptr)]);
-          if (head2.length > 1)
-            attrs.push(["data-when", head2.slice(1).join(MK.when)]);
-          out.push(node(MARK_TAG, attrs, kids));
-        } else if (role === "ph") {
-          const name = readTo(MK.sep);
-          const inner = seq("phEnd");
-          pos += MK.phEnd.length;
-          flush();
-          const only = inner.length === 1 ? inner[0] : void 0;
-          const asValue = only !== void 0 && typeof only !== "string" && only.attrs.some(([k]) => k === "data-src") && !only.attrs.some(([k]) => k === "data-ph");
-          out.push(
-            asValue ? node(only.tag, [...only.attrs, ["data-ph", name]], only.children) : node(MARK_TAG, [["data-ph", name]], inner)
-          );
-        } else if (role === "val") {
-          const ref = readTo(MK.sep);
-          const how = readTo(MK.sep);
-          const time2 = readTo(MK.sep);
-          const shown2 = readTo(MK.valEnd);
-          flush();
-          const attrs = [
-            ["data-src", "field"],
-            ["data-ptr", ref]
-          ];
-          attrs.push(
-            how.startsWith("d:") ? ["data-derive", how.slice(2)] : ["data-fmt", how]
-          );
-          if (time2 !== "") attrs.push(["data-time", time2]);
-          out.push(node(MARK_TAG, attrs, [shown2]));
-        } else if (role === "list") {
-          const sep = readTo(MK.sep);
-          const items = seq("listEnd");
-          pos += MK.listEnd.length;
-          flush();
-          out.push(
-            node(
-              MARK_TAG,
-              [
-                ["data-src", "list"],
-                ["data-sep", sep]
-              ],
-              items
-            )
-          );
-        }
-      }
-      flush();
-      return out;
-    };
-    return seq(null);
-  }
 
   // src/wording/dealing.en.json
   var dealing_en_default = {
