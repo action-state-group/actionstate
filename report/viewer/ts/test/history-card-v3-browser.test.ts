@@ -35,7 +35,8 @@ const READ = `(() => {
   const root = document.querySelector(".cv-history");
   const out = document.querySelector(".cvh-outcome");
   const seal = out && out.querySelector(":scope > svg");
-  const stamps = [...document.querySelectorAll(".cvh-outcome .cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state") }; });
+  const stamps = [...document.querySelectorAll(".cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state"), glyph: cs.content, joined: li.classList.contains("cvh-badge-joined") }; });
+  const hs = getComputedStyle(document.querySelector(".cvh-header"));
   const chip = document.querySelector('[data-stamp="shared"]');
   const n = (k) => { const e = document.querySelector('[data-tile="' + k + '"] .cvh-tile-n'); return e ? Number(e.textContent.replace(/,/g, "")) : null; };
   return {
@@ -43,7 +44,7 @@ const READ = `(() => {
     bg: getComputedStyle(root).backgroundColor, width: root.querySelector(".cvh-main").getBoundingClientRect().width,
     inCard: !!(out && out.querySelector('[data-history="top-line"]')), tilesInCard: !!(out && out.querySelector('[data-history="tiles"]')),
     seal: seal ? { mood: seal.getAttribute("data-seal"), w: seal.getBoundingClientRect().width } : null,
-    stamps, chip: chip ? chip.getBoundingClientRect().height : null,
+    stamps, sameLine: hs.display === "flex" && hs.flexWrap === "wrap" && hs.justifyContent === "space-between", chip: chip ? chip.getBoundingClientRect().height : null,
     counts: { of: n("counted"), didNotHold: n("did_not_hold"), undecided: n("undecided"), sample: n("sample") },
   };
 })()`;
@@ -57,7 +58,8 @@ type Read = {
   inCard: boolean;
   tilesInCard: boolean;
   seal: { mood: string; w: number } | null;
-  stamps: { w: number; state: string }[];
+  stamps: { w: number; state: string; glyph: string; joined: boolean }[];
+  sameLine: boolean;
   chip: number | null;
   counts: {
     of: number | null;
@@ -65,6 +67,12 @@ type Read = {
     undecided: number | null;
     sample: number | null;
   };
+};
+
+const GLYPH: Record<string, string> = {
+  passed: '"\u2713"',
+  reported: '"\u25D0"',
+  failed: '"\u2717"',
 };
 
 /** The mood the card's own counts give, drawn only on the owner's card (Steven's Q3: a sent card is counts only). */
@@ -120,10 +128,24 @@ describe.skipIf(executablePath === undefined)(
               expect(r.seal?.mood, name).toBe(mood);
               expect(r.seal?.w, name).toBe(96);
             }
-            if (r.verdict !== "failed") {
+            // At a desktop width the header is a wrapping row (title left, tags right, on one line whenever they fit: Sherlock2,
+            // wrap by width, not by title length).
+            if (width >= 560) expect(r.sameLine, name).toBe(true);
+            if (r.verdict === "failed") expect(r.stamps.length, name).toBe(0);
+            else {
               expect(r.tilesInCard, name).toBe(true);
               expect(r.stamps.length, name).toBe(3);
-              for (const s of r.stamps) expect(s.w, name).toBe(56);
+              let prefix = true;
+              r.stamps.forEach((s, i) => {
+                expect(s.w, name).toBe(56);
+                // Each state draws its own glyph; the line joins a stamp only while every stamp so far is reached.
+                expect(s.glyph, `${name} ${s.state}`).toBe(
+                  GLYPH[s.state] ?? '""',
+                );
+                prefix =
+                  prefix && (s.state === "passed" || s.state === "reported");
+                expect(s.joined, `${name} stamp ${i}`).toBe(i > 0 && prefix);
+              });
             }
             if (r.perspective === "theirs") {
               expect(r.chip, name).not.toBeNull();
@@ -147,6 +169,7 @@ describe.skipIf(executablePath === undefined)(
         tilesInCard: true,
         seal: null,
         stamps: [],
+        sameLine: false,
         chip: null,
         counts: { of: 2, didNotHold: 0, undecided: 0, sample: null },
       };
