@@ -617,6 +617,12 @@ def agreed(home: Path, deal: Deal) -> bool:
     return wire.path(home, deal.me, deal.deal_id, "agree").is_file()
 
 
+def has_deal_with(home: Path, maya: pt.Party, seller: str, seller_key: str) -> bool:
+    """Whether Maya has a deal this seller agreed, under the key it is listed with now: a hosted seller replaced at its limit
+    is a new key with fresh records, so her deal with the one before is not on its card (evidencebook-skills#693)."""
+    return any(d.seller == seller and d.seller_key == seller_key and agreed(home, d) for d in deals_from_notes(maya))
+
+
 def paid(home: Path, deal: Deal) -> bool:
     """Whether Maya handed the seller her payer leg for this deal."""
     return link.sent(home, deal.me, deal.seller, deal.deal_id, "paid")

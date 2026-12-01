@@ -176,6 +176,31 @@ def test_a_hosted_sellers_card_line_explains_the_other_deals_and_not_final_yet()
     assert "guests' deals" not in screens.signed_line("Alder Print Co.", "alder", True)  # the on-your-Mac card keeps its line
 
 
+def test_a_hosted_sellers_card_line_says_mayas_deal_is_counted_once_she_has_one():
+    """#693: once Maya has a deal with a hosted seller, its card line no longer reads as if her deal were not there yet."""
+    before = screens.signed_line("Alder Print Co.", "alder", True, hosted=True)
+    after = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, own_deal=True)
+    assert "yours included once you have made one" in before and "yours included once you have made one" not in after
+    assert screens.HOSTED_CARD_NOTE_OWN in after and "yours included, each about a minute after the witness stamps it" in after
+    assert '"Not final yet" deals are still inside their 7-day dispute window.' in after
+    assert screens.signed_line("Alder Print Co.", "alder", True, own_deal=True) == screens.signed_line("Alder Print Co.", "alder", True)
+
+
+def test_has_deal_with_counts_only_an_agreed_deal_with_that_seller_under_its_current_key(monkeypatch, tmp_path):
+    import buyer
+    deals = [buyer.Deal("d1", "alder", "key-old", 2000, "offer"), buyer.Deal("d2", "kestrel", "key-k", 1000, "offer"),
+             buyer.Deal("d3", "alder", "key-new", 2000, "offer")]
+    took = {"d1", "d2"}
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda maya: deals)
+    monkeypatch.setattr(buyer, "agreed", lambda home, d: d.deal_id in took)
+    assert buyer.has_deal_with(tmp_path, None, "kestrel", "key-k")
+    assert buyer.has_deal_with(tmp_path, None, "alder", "key-old")
+    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-new")  # the seller did not take it
+    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-replaced")  # a replaced seller: fresh records
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda maya: [])
+    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-old")
+
+
 def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypatch, capsys, tmp_path):
     import demo
     import buyer
@@ -204,7 +229,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     assert demo.cmd_run(args) == 0
     out = capsys.readouterr().out
     assert "The guest run does not include disputes: this is a demo seller. This run ends here." in out
-    assert "You ordered 200 badges." in out and "If you received it" not in out  # Kestrel ships 150 of 200 (cast.SHIPS)
+    assert "If you received it, you can say so" in out and "You ordered 200 badges." not in out  # hosted sellers ship in full (#693)
     assert ("script", True) in calls and "confirm" in calls and calls[-1] == "closed"
     assert os.environ["ARD_SELLERS"] == "hosted"
 

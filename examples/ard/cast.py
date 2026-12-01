@@ -14,7 +14,10 @@ ASK = "I need 200 conference badges by Friday, under 3,000 msat."
 SELLERS_DIR = Path(__file__).resolve().parent / "sellers"
 #: What each seller's own delivery record says when it ships: the run's story, not a term the seller offers. Kestrel ships
 #: 150 of the 200 badges, and its own delivery record says so: the dispute in deal 1 rests on that record.
-SHIPS = {"alder": ("delivered:badges_200_of_200", "200 of 200 badges"),
+#: In full: what every seller ships on the hosted guest path, where a guest cannot dispute (Sherlock2, 2026-12-01, buzz
+#: 48e910c1, evidencebook-skills#693): a short delivery with no recourse would show a broken purchase, not the mechanism.
+FULL_SHIP = ("delivered:badges_200_of_200", "200 of 200 badges")
+SHIPS = {"alder": FULL_SHIP,
          "kestrel": ("partial:badges_150_of_200", "150 of 200 badges")}
 #: What a seller's own delivery record states on the delivered row, beside its words (Sherlock2, 2026-11-25, buzz 4ec88700):
 #: Kestrel states its delivery not met, so the adjudicator rules on Kestrel's own signed word, without a person

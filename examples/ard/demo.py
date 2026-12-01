@@ -73,7 +73,7 @@ import pay  # noqa: E402
 import screens  # noqa: E402
 import seed as seeding  # noqa: E402
 import stage  # noqa: E402
-from cast import ASK, BUYER, SELLERS, SHIPS  # noqa: E402
+from cast import ASK, BUYER, FULL_SHIP, SELLERS  # noqa: E402
 
 
 def rule(title: str) -> None:
@@ -184,7 +184,8 @@ class Script:
             if ev.card is None:
                 continue
             print(f"  History card: {screens.card_line(ev.card)}")
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')))}")
+            own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(self.home, self.maya, e["id"], e["commitment"]["key_id"])
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own)}")
             a = buyer.assess(self.maya, ev, self.keys[e["id"]], e["offer"]["price_msat"], self.pack)
             made[e["id"]] = a
             ceiling = self.pack.ceiling_msat(a.tier) if a.tier else None
@@ -312,7 +313,7 @@ def cmd_run(args) -> int:
         deal = s.buy(made, cheaper)
         if args.hosted:  # the guest run ends at the completed deal (hosted sellers refuse disputes, and deal 2 follows from the dispute)
             if deal is not None:
-                print(buyer.after_delivery(deal.seller, SHIPS[deal.seller][1], hosted=True))  # Kestrel ships 150 (cast.SHIPS)
+                print(buyer.after_delivery(deal.seller, FULL_SHIP[1], hosted=True))  # a hosted seller ships in full (cast.FULL_SHIP)
                 buyer.confirm_by_question(home, s.maya, deal, SELLERS[deal.seller]["label"], s.ask, print)
             print(screens.HOSTED_NO_DISPUTE + " This run ends here.")
             return 0

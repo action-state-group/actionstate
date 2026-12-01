@@ -90,7 +90,7 @@ def test_runbook_dns_quotes_the_lines_a_hosted_guest_sees():
 
     import screens
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text().split())
-    for line in (screens.hosted_demo_note("kestrel"), screens.sample_note("alder"), screens.HOSTED_CARD_NOTE.strip(),
+    for line in (screens.hosted_demo_note("kestrel"), screens.sample_note("alder"), screens.HOSTED_CARD_NOTE.strip(), screens.HOSTED_CARD_NOTE_OWN,
                  screens.HOSTED_KEY_LIMIT, screens.HOSTED_NO_DISPUTE):
         assert " ".join(line.split()) in text, line
 

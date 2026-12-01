@@ -418,12 +418,17 @@ def listing_lines(item: dict) -> list[str]:
 #: "not final yet" before any deal of their own (the twin's wording, 2026-11-30; the real Sherlock2's review is owed after the end-to-end run).
 HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
                     "\"Not final yet\" deals are still inside their 7-day dispute window.")
+#: The same note once Maya has a deal this seller agreed (evidencebook-skills#693: the line above read as if her deal were not
+#: there yet). Her deal joins the counts about a minute after the witness stamps it (RUNBOOK-DNS.md, Run 3 item 4).
+HOSTED_CARD_NOTE_OWN = ("The other deals counted are guests' deals with this demo seller, yours included, each about a minute "
+                        "after the witness stamps it. \"Not final yet\" deals are still inside their 7-day dispute window.")
 
 
-def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False) -> str:
+def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False, own_deal: bool = False) -> str:
     """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``); a hosted seller's line also says
-    whose the other counted deals are (``hosted``)."""
-    note = f"{sample_note(seller)} {HOSTED_CARD_NOTE}" if hosted else sample_note(seller)
+    whose the other counted deals are (``hosted``), Maya's included once she has a deal with this seller (``own_deal``,
+    :func:`buyer.has_deal_with`)."""
+    note = f"{sample_note(seller)} {HOSTED_CARD_NOTE_OWN if own_deal else HOSTED_CARD_NOTE}" if hosted else sample_note(seller)
     if witness_checked:
         return f"Signed by {name} and {WITNESS_LINE} These are the seller's own counts. {note}"
     return f"Signed by {stop(name)} These are the seller's own counts. {note}"

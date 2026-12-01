@@ -62,7 +62,7 @@ class HostedAgent:
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
-            self.agent = flow.SellerAgent(home, seller, start=False)
+            self.agent = flow.SellerAgent(home, seller, start=False, hosted=True)
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
@@ -262,7 +262,7 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
         time.sleep(1)
     held_from = sd._floor_minute(window_end) + 60
     (home / HELD_FROM).write_text(str(held_from))
-    agent = flow.SellerAgent(home, seller, start=False)  # waits for the held-from minute, then cuts the card and commitment
+    agent = flow.SellerAgent(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
     agent.stop()
     state.Book(store, seller, home).publish_base()
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")

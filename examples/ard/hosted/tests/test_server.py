@@ -85,7 +85,8 @@ def test_an_offer_is_not_taken_past_the_guest_deal_limit_even_when_it_was_stored
     class Agent:
         failed = staticmethod(lambda what, exc: None)
 
-        def __init__(self, home, seller, start=False):
+        def __init__(self, home, seller, start=False, hosted=False):
+            assert hosted  # a hosted seller ships in full (flow.SellerAgent.delivery, #693)
             self.party = type("P", (), {"tick": lambda s, *a, **k: {}, "stamp": lambda s, *a, **k: {}})()
 
         def _take_offer(self, deal_id, f, p, listed):
@@ -109,7 +110,8 @@ def test_an_accepted_deal_is_retried_at_the_limit_not_rejected(tmp_path, monkeyp
     class Agent:
         failed = staticmethod(lambda what, exc: None)
 
-        def __init__(self, home, seller, start=False):
+        def __init__(self, home, seller, start=False, hosted=False):
+            assert hosted  # a hosted seller ships in full (flow.SellerAgent.delivery, #693)
             self.party = type("P", (), {"tick": lambda s, *a, **k: {}, "stamp": lambda s, *a, **k: {}})()
 
         def _take_offer(self, deal_id, f, p, listed):
@@ -138,7 +140,8 @@ def test_a_witness_refusal_of_the_chain_answers_503_and_logs_the_witness_text(tm
     class Agent:
         failed = staticmethod(lambda what, exc: None)
 
-        def __init__(self, home, seller, start=False):
+        def __init__(self, home, seller, start=False, hosted=False):
+            assert hosted  # a hosted seller ships in full (flow.SellerAgent.delivery, #693)
             self.party = Party()
 
         def _take_offer(self, *a):
@@ -167,7 +170,8 @@ def test_a_witness_refusal_while_the_agent_is_built_is_raised_before_anything_is
     monkeypatch.setattr(party_mod.Party, "stamp", lambda self: {})
 
     class Agent:  # building the agent stamps, as the real SellerAgent does
-        def __init__(self, home, seller, start=False):
+        def __init__(self, home, seller, start=False, hosted=False):
+            assert hosted  # a hosted seller ships in full (flow.SellerAgent.delivery, #693)
             self.party = party_mod.Party.__new__(party_mod.Party)
             self.party.tick()
     monkeypatch.setattr(flow, "SellerAgent", Agent)

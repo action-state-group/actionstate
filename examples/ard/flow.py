@@ -24,7 +24,7 @@ import link
 import party as pt
 import screens
 import wire
-from cast import BUYER, HELD_FROM, SELLERS, label
+from cast import BUYER, FULL_SHIP, HELD_FROM, SELLERS, label
 
 _paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
@@ -156,8 +156,8 @@ class SellerAgent:
     on its own, with no person at the keyboard (its profile pins ``builtin:neutral`` materiality, so its delivery check
     does not pause). It keeps a log its own window shows (``ard_seller_activity``)."""
 
-    def __init__(self, home: Path, name: str, start: bool = True):
-        self.home, self.name, self.label = Path(home).expanduser(), name, SELLERS[name]["label"]
+    def __init__(self, home: Path, name: str, start: bool = True, hosted: bool = False):
+        self.home, self.name, self.label, self.hosted = Path(home).expanduser(), name, SELLERS[name]["label"], hosted
         self.party = pt.Party(self.home, name)
         if not self.party.exists:
             raise pt.Refused("no sample history yet: run `python demo.py seed` first")
@@ -177,6 +177,17 @@ class SellerAgent:
             t = threading.Thread(target=self._loop, name=f"seller-{name}", daemon=True)
             t.start()
             self.threads.append(t)
+
+    #: A hosted seller (hosted/server.py) ships in full: :meth:`delivery`.
+    hosted = False
+
+    def delivery(self) -> dict:
+        """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
+        its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
+        guest cannot dispute (cast.FULL_SHIP)."""
+        if self.hosted:
+            return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
+        return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
 
     def say(self, line: str) -> None:
         with self._lock:
@@ -427,7 +438,7 @@ class SellerAgent:
                 self._pay_one(deal_id, f)
 
     def _pay_one(self, deal_id: str, f: Path) -> None:
-        p, info = self.party, SELLERS[self.name]
+        p, info = self.party, self.delivery()
         ref = json.loads(wire.path(self.home, self.name, deal_id, "ref").read_text())
         to = self.buyer_of(deal_id)
         if not self._done(deal_id, "paid-kept"):
@@ -463,11 +474,16 @@ class SellerAgent:
         # The seller says the payment row met now that the payment's rail record is in its book (the received leg above,
         # evidencebook-skills#573, Sherlock2: "only when the rail record of that payment exists"); a seller whose delivery
         # record states its own row (Kestrel) says only the payment here, so the delivery row keeps the one statement.
-        rows = {pt.PAID: "met", **({} if info["states"] else {pt.DELIVERED: "met"})}
+        # The statement follows the delivery record as sealed, not this build's settings: a hosted seller restored from a book whose
+        # record an earlier build sealed short (before #693) keeps saying what that record says.
+        body = _record_body(Path(act))
+        shipped, not_met = ((buyer_words(body["observed"]), _states_not_met(body)) if body.get("observed") else
+                            (info["shipped"], info["states"].get(pt.DELIVERED) == "not_met"))
+        rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
         self._mark(deal_id, "paid")
-        self.say(delivered_line(info["shipped"], info["states"].get(pt.DELIVERED) == "not_met"))
+        self.say(delivered_line(shipped, not_met))
 
     def _held_statement(self, deal_id: str, to: str) -> None:
         """The payment is in the seller's book whether or not it delivers: it says the payment row met all the same, once
