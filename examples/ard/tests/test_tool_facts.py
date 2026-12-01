@@ -144,7 +144,7 @@ def test_a_reopened_seller_window_lists_its_deals_from_its_own_records(tmp_path)
         "paid: the buyer says it paid 1,000 msat (simulated rail: no money moved)",
         "delivered to the buyer: 150 of 200 badges (your delivery record says so, and states the delivery not met)",
         "dispute received: the buyer disputed the delivery of deal fedcba98; the adjudicator asks for your books, "
-        "which your selling process answers in full",
+        "which your shop answers in full",
         "the adjudicator asked for your books of deal fedcba98: sent in full (your own book and the copy you hold of "
         "the other side's)",
         "deal agreed: 1,000 msat for 200 conference badges, signed by both (deal 33333333)",
@@ -196,6 +196,6 @@ def test_the_ruling_line_in_the_sellers_window_names_its_own_count(tmp_path, mon
     monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 11, "did_not_hold": 1}}, None, None))
     out = ds.ard_seller_activity()
     assert (f"ruling on deal fedcba98: The adjudicator ruled against you on your own signed statement that the delivery "
-            f"was not met (150 of 200 badges delivered). Action State's witness time-stamped it at "
+            f"was not met (150 of 200 badges delivered). It was time-stamped by Action State's witness at "
             f"{screens.local_time(STAMPED, date=True)}.") in out
 

@@ -30,6 +30,22 @@ class Found:
     hosted: tuple[str, ...] = ()  # the sellers found at a hosted endpoint (https, under the zone's domain)
 
 
+def hosted_build_problem() -> str | None:
+    """On the hosted path, before anything starts (``demo.py seed --hosted``, ``demo.py run --hosted``, ``open-windows.py --hosted``):
+    the sentence that stops it when a hosted seller was built from another evidencebook commit than this computer's capsulectl-deal,
+    whose payment records that seller would refuse (evidencebook-skills#566); None when the builds agree or either is unknown, or
+    when DNS names no hosted sellers (discovery then stops the run with its own reason). The payment's own check stays
+    (buyer.hosted_problem): a seller may be redeployed between this check and the payment."""
+    import buyer
+    d = dnsaid.discover(stage.MCP_PORTS)
+    if d.path != "dns-aid":
+        return None
+    for name in sorted(d.hosted):
+        if (differ := buyer.build_difference(d.endpoints[name].removesuffix("/mcp"))):
+            return screens.hosted_build_mismatch(*differ)
+    return None
+
+
 def find(home: Path, maya, text: str = stage.QUERY) -> Found:
     """Discover the sellers for ``text`` and set up Maya's link to them."""
     d = dnsaid.discover(stage.MCP_PORTS) if wire.transport() == "mcp" else dnsaid.Decision(

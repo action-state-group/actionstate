@@ -3,7 +3,9 @@
 """The ARD two-seller demo: Maya buys 200 conference badges twice from sellers found through ARD.
 
     python demo.py seed            # once, before anyone watches: the sample history (15 + 10 deals), under a minute
+    python demo.py seed --hosted   # the hosted-sellers path (RUNBOOK-DNS.md, release set-up only): Maya's profile only
     python demo.py run [--rail lightning]
+    python demo.py run --hosted    # the hosted-sellers path in this terminal: one deal on the simulated rail, no dispute
     python demo.py reset           # stop the demo's processes, forget the home, clear Goose's recipe trust
 
 Deal 1: Maya picks Kestrel Print, the cheaper seller; Kestrel's own delivery record says 150 of 200 badges; Maya
@@ -36,7 +38,8 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
     ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
-    ap.add_argument("--hosted", action="store_true", help="run: the hosted-sellers path (RUNBOOK-DNS.md) in this terminal: Maya finds "
+    ap.add_argument("--hosted", action="store_true", help="the hosted-sellers path (RUNBOOK-DNS.md). seed: make Maya's profile only "
+                    "(the hosted sellers' sample history is their own). run: in this terminal, Maya finds "
                     "the sellers through DNS-AID, buys one deal on the simulated rail and the run ends there (no dispute, no second deal)")
     return ap
 
@@ -70,7 +73,7 @@ import pay  # noqa: E402
 import screens  # noqa: E402
 import seed as seeding  # noqa: E402
 import stage  # noqa: E402
-from cast import ASK, BUYER, SELLERS  # noqa: E402
+from cast import ASK, BUYER, SELLERS, SHIPS  # noqa: E402
 
 
 def rule(title: str) -> None:
@@ -264,15 +267,22 @@ class Script:
 
 
 def cmd_seed(args) -> int:
-    seeding.seed(Path(os.environ.get("ARD_HOME", args.home)).expanduser())
+    home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
+    if args.hosted:
+        os.environ["ARD_SELLERS"] = "hosted"  # as cmd_run: the build check looks the hosted sellers up (dnsaid.sellers)
+        if problem := finder.hosted_build_problem():  # before anything is made: a payment would be refused (#566)
+            print(problem)
+            return 2
+    (seeding.seed_hosted if args.hosted else seeding.seed)(home)
     return 0
 
 
 def cmd_run(args) -> int:
     packs.engine(), packs.skills_checkout()
     home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
-    if not pt.Party(home, BUYER).exists:
-        print("no sample history yet: run `python demo.py seed` first")
+    seed = "demo.py seed --hosted" if args.hosted else "demo.py seed"  # the hosted path's seed makes Maya's profile only (#566)
+    if not pt.profile_exists(home, BUYER):  # makes nothing: a refused run leaves no folder behind
+        print(f"no {'profile for Maya' if args.hosted else 'sample history'} yet: run `python {seed}` first")
         return 2
     real = args.rail in ("lightning", "local")
     if args.auto and real:
@@ -284,6 +294,9 @@ def cmd_run(args) -> int:
         return 2
     if args.hosted:
         os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
+        if problem := finder.hosted_build_problem():  # before the stage starts: its payment would be refused (#566)
+            print(problem)
+            return 2
     try:
         s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted)
     except (RuntimeError, OSError) as exc:  # a port the stage needs is taken (another demo on this Mac), not a bug to read a traceback for
@@ -299,7 +312,7 @@ def cmd_run(args) -> int:
         deal = s.buy(made, cheaper)
         if args.hosted:  # the guest run ends at the completed deal (hosted sellers refuse disputes, and deal 2 follows from the dispute)
             if deal is not None:
-                print(buyer.after_delivery(deal.seller, "200 of 200 badges", hosted=True))
+                print(buyer.after_delivery(deal.seller, SHIPS[deal.seller][1], hosted=True))  # Kestrel ships 150 (cast.SHIPS)
                 buyer.confirm_by_question(home, s.maya, deal, SELLERS[deal.seller]["label"], s.ask, print)
             print(screens.HOSTED_NO_DISPUTE + " This run ends here.")
             return 0
@@ -319,7 +332,7 @@ def cmd_run(args) -> int:
         return 0
     except KeyboardInterrupt:
         interrupted = True
-        print("\ninterrupted: the deals so far are kept; run `demo.py reset` and `demo.py seed` to start over")
+        print(f"\ninterrupted: the deals so far are kept; run `demo.py reset` and `{seed}` to start over")
         return 130
     finally:
         s.close(wait=not interrupted)

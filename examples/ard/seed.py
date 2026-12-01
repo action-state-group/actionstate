@@ -25,7 +25,7 @@ from typing import Callable
 import adjudicator as adj
 import flow
 import party as pt
-from cast import HELD_FROM, SAMPLE_DEALS, SELLERS, sample_buyer
+from cast import BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS, sample_buyer
 
 #: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
 #: them and have the witness take their stamp, on a slow witness too. The seed itself ends as soon as the stamps are
@@ -43,7 +43,7 @@ def parties(home: Path) -> dict[str, pt.Party]:
     """Every party's profile, made once: Maya (a person), the sellers and the sample buyer (whose processes act on their
     own, so their checks pin ``builtin:neutral`` materiality), and the adjudicator's key."""
     adj.Adjudicator(home).create()
-    out = {"maya": pt.Party(home, "maya").create("person")}
+    out = {BUYER: buyer_profile(home)}
     for name in SELLERS:
         # Made without the witness: each sample deal's agree stamps on its own (capsulectl deal_v1_agree.go), and with a
         # witness every such stamp is one more delivery, one after another, on the seed's path. The seller names the
@@ -52,6 +52,20 @@ def parties(home: Path) -> dict[str, pt.Party]:
         out[name] = pt.Party(home, name).create("node", neutral=True, witness=False)
         out[sample_buyer(name)] = pt.Party(home, sample_buyer(name)).create("person", neutral=True, witness=False)
     return out
+
+
+def buyer_profile(home: Path) -> pt.Party:
+    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`)."""
+    return pt.Party(home, BUYER).create("person")
+
+
+def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
+    """The seed of the hosted-sellers path (RUNBOOK-DNS.md, evidencebook-skills#566): only Maya's profile. The sellers run
+    elsewhere with their own sample history, so no seller, sample buyer or sample deal is made here, and no adjudicator key:
+    the local stage the hosted run starts makes that (stage.Stage). A later full seed of the same home keeps this profile."""
+    home = Path(home).expanduser()
+    buyer_profile(home).close()
+    say("Maya's profile is made (the hosted sellers bring their own sample history; this seed makes nothing else).")
 
 
 def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int) -> str:

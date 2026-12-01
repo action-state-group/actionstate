@@ -545,7 +545,7 @@ def send_book(home: Path, p: pt.Party, deal_id: str, side: str, say) -> Path:
     wire.send(home, ADJUDICATOR, deal_id, f"proof-{side}", proof)
     say("your book, with the ruling entered, sent to the adjudicator"
         + ("" if _receipts(proof) or not pt.witnessed() else
-           f"; its time-stamp follows once {pt.WITNESS_NAME} has taken it"))
+           f"; not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"))  # a fact, no promise (#685)
     return copy
 
 

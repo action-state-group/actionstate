@@ -39,7 +39,7 @@ os.environ.setdefault("GOOSE_CAPSULECTL_DEAL", os.environ.get("CAPSULECTL_DEAL",
 os.environ.setdefault("GOOSE_CAPSULE_ENGINE", os.environ.get("CAPSULE_ENGINE", "capsule-engine"))
 
 __all__ = ["Party", "Refused", "WitnessSlow", "HOSTED_WITNESS_KEY", "HOSTED_WITNESS_URL", "WITNESS_KEY", "WITNESS_URL",
-           "WITNESS_NAME", "witnessed"]
+           "WITNESS_NAME", "witnessed", "profile_exists"]
 
 #: Action State's hosted witness, ``deal init``'s default (capsulectl ``DealDefaultWitness``, ``DealDefaultWitnessKey``,
 #: evidencebook ``capsulectl/internal/deal/deal_verify_names.go``). Run by Action State; it attests existence and time,
@@ -152,6 +152,12 @@ def _iso(at: datetime) -> str:
     return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def profile_exists(home: Path, name: str) -> bool:
+    """Whether ``name``'s profile is made under ``home``, read without making anything: a :class:`Party` makes its folder
+    and a node's temporary folder as it is built, which a refused command must not leave behind (PR 681's hand run)."""
+    return (Path(home).expanduser() / name / "deal" / "signing.seed").is_file()
+
+
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
@@ -168,7 +174,7 @@ class Party:
 
     @property
     def exists(self) -> bool:
-        return (self.dir / "deal" / "signing.seed").is_file()
+        return profile_exists(self.dir.parent, self.name)
 
     def create(self, holder_kind: str, key_file: str = "", neutral: bool = False, witness: bool = True) -> Party:
         """Make the profile once: keys, the store, the hosted witness unless ``ARD_WITNESS=off``, a one-minute cadence,

@@ -196,7 +196,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     monkeypatch.setattr(demo, "Script", FakeScript)
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
-    monkeypatch.setattr(demo.pt, "Party", lambda home, name: SimpleNamespace(exists=True))
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: None)
     monkeypatch.setattr(buyer, "confirm_by_question", lambda *a, **k: calls.append("confirm"))
     monkeypatch.setenv("ARD_SELLERS", "local")  # cmd_run sets it itself: setenv first so the test restores it (an unset variable would leak "hosted" into later tests)
@@ -204,6 +204,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     assert demo.cmd_run(args) == 0
     out = capsys.readouterr().out
     assert "The guest run does not include disputes: this is a demo seller. This run ends here." in out
+    assert "You ordered 200 badges." in out and "If you received it" not in out  # Kestrel ships 150 of 200 (cast.SHIPS)
     assert ("script", True) in calls and "confirm" in calls and calls[-1] == "closed"
     assert os.environ["ARD_SELLERS"] == "hosted"
 
@@ -212,7 +213,7 @@ def test_demo_run_hosted_refuses_a_real_rail_before_anything_starts(monkeypatch,
     import demo
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
-    monkeypatch.setattr(demo.pt, "Party", lambda home, name: SimpleNamespace(exists=True))
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(AssertionError("nothing starts")))
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: (_ for _ in ()).throw(AssertionError("no rail is built")))
     for rail in ("local", "lightning"):
@@ -269,7 +270,7 @@ def test_the_hosted_stage_starts_no_seller_endpoint_and_a_port_clash_is_a_plain_
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("alder's MCP endpoint did not start on port 47501")))
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
-    monkeypatch.setattr(demo.pt, "Party", lambda home, name: SimpleNamespace(exists=True))
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: None)
     args = demo.parser().parse_args(["run", "--hosted", "--auto", "--home", str(tmp_path)])
     assert demo.cmd_run(args) == 2

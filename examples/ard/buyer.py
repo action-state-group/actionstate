@@ -477,6 +477,13 @@ def seller_build_commit(origin: str) -> str | None:
     return None
 
 
+def build_difference(origin: str) -> tuple[str, str] | None:
+    """``(this computer's, the seller's)`` evidencebook commits when a hosted seller at ``origin`` (its https origin) was built
+    from another commit than this computer's capsulectl-deal, else None (the same build, or either one unknown)."""
+    mine, theirs = local_deal_commit(), seller_build_commit(origin) if origin.startswith("https://") else None
+    return (mine, theirs) if mine and theirs and mine != theirs else None
+
+
 def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = "") -> str | None:
     """What stops a payment to a HOSTED seller before the person is asked anything, in plain words, or None. (1) The hosted sellers
     run the released capsulectl (DESIGN.md 3c): a buyer on another build (a main-mode install) makes payment records the seller's
@@ -485,8 +492,8 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
     if not link.hosted(maya.name, seller):
         return None
     origin = (link.links[maya.name].endpoint(seller) or "").rsplit("/mcp", 1)[0]
-    mine, theirs = local_deal_commit(), seller_build_commit(origin) if origin.startswith("https://") else None
-    if mine and theirs and mine != theirs:
+    if (differ := build_difference(origin)):
+        mine, theirs = differ
         maya.log(f"{label(seller)}'s image was built from evidencebook {theirs}, this computer's capsulectl-deal from {mine}: payment not started")
         return ("This demo seller and your copy of the deal software are not the same build, so a payment made by yours may be refused. "
                 "Nothing was sent and nothing was paid. Either side may need updating: if you installed from main, install the release instead "

@@ -260,7 +260,8 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
     shows (:data:`NO_REFUND`). A ruled row whose id :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`: the line is
     never dropped, which would hide a ruling from the party it went against (Sherlock2 on #489). Sherlock2 on #457 (buzz 7e446929, 79366361): "The adjudicator ruled against you on your
     own signed statement that the delivery was not met (150 of 200 badges delivered). Action State's witness
-    time-stamped it at ..." (its agent had said the witness ruled, for not delivering, then "because")."""
+    time-stamped it at ..." (its agent had said the witness ruled, for not delivering, then "because"); since #686 the
+    second sentence reads "It was time-stamped by <witness> at ...", so the local witness's lower-case name never starts one."""
     out = []
     for row in report.get("rows", []):
         r = row.get("ruling") or {}
@@ -268,8 +269,9 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
             continue
         what = ROW_WORDS.get(row.get("id"), UNKNOWN_ROW)  # never print a row id a person cannot read (#487)
         found = "not met" if r.get("value") == "not_met" else "met"
-        when = (f"{pt.WITNESS_NAME} time-stamped it at {local_time(stamped_at, date=True)}." if stamped_at
-                else f"{pt.WITNESS_NAME} has not time-stamped it yet.")
+        # the witness's name goes mid-sentence: the local one is "the local test witness", lower case (#686)
+        when = (f"It was time-stamped by {pt.WITNESS_NAME} at {local_time(stamped_at, date=True)}." if stamped_at
+                else f"It is not time-stamped yet by {pt.WITNESS_NAME}.")
         against_it = r.get("against") == "seller" and r.get("value") == "not_met"
         ground = _ground(row, record, "your") if against_it else ""
         if ground:
@@ -345,6 +347,15 @@ def hosted_demo_note(seller: str) -> str:
     return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
             f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. After "
             f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
+
+
+def hosted_build_mismatch(mine: str, theirs: str) -> str:
+    """Before anything starts on the hosted path: this computer's deal software is another build than the hosted sellers' (a set-up
+    with --main, or a release the sellers are not on yet), so they would refuse its payment (evidencebook-skills#566)."""
+    return (f"The hosted demo sellers run the deal software built from evidencebook {theirs[:7]}, and this computer's is built from "
+            f"{mine[:7]}, so they would refuse your payment. Nothing was started. The hosted path needs the release set-up: run the "
+            "set-up without --main, then this command again. If you already have the latest release, the demo sellers are on "
+            "another build: try again later.")
 
 
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show.

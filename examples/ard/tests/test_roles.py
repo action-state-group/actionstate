@@ -269,37 +269,37 @@ STAMPED = "2026-11-26T05:49:28Z"
 def test_a_ruling_against_the_seller_says_the_witness_time_and_no_refund():
     at = screens.local_time(STAMPED, date=True)  # this Mac's zone, as every time the windows show
     assert screens.ruled_for_seller(AGAINST_SELLER, STAMPED) == [
-        f"The adjudicator ruled against you: delivery not met. Action State's witness time-stamped it at {at}. No "
+        f"The adjudicator ruled against you: delivery not met. It was time-stamped by Action State's witness at {at}. No "
         "refund: this deal was agreed as not refundable."]
     # Sherlock2's form on #457, with the count from its own delivery record
     assert screens.ruled_for_seller(AGAINST_SELLER, STAMPED, flow.DeliveryRecord("150 of 200 badges", True)) == [
         f"The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 "
-        f"badges delivered). Action State's witness time-stamped it at {at}. No refund: this deal was agreed as not "
+        f"badges delivered). It was time-stamped by Action State's witness at {at}. No refund: this deal was agreed as not "
         "refundable."]
     assert screens.ruled_for_seller(AGAINST_SELLER, "", flow.DeliveryRecord("150 of 200 badges", False)) == [
-        "The adjudicator ruled against you on your own signed delivery record (150 of 200 badges delivered). Action "
-        "State's witness has not time-stamped it yet. No refund: this deal was agreed as not refundable."]
+        "The adjudicator ruled against you on your own signed delivery record (150 of 200 badges delivered). It is "
+        "not time-stamped yet by Action State's witness. No refund: this deal was agreed as not refundable."]
     # a ruling for the seller names no ground of the buyer's: only the outcome
     assert screens.ruled_for_seller(FOR_SELLER, "", flow.DeliveryRecord("200 of 200 badges", False)) == [
-        "The adjudicator ruled for you: delivery met. Action State's witness has not time-stamped it yet."]
+        "The adjudicator ruled for you: delivery met. It is not time-stamped yet by Action State's witness."]
     # the remedy is the one Maya's card shows for the same ruling
     assert screens.ruled_for_buyer(AGAINST_SELLER, "Kestrel Print")[0].endswith(screens.NO_REFUND)
 
 
 def test_a_ruling_not_stamped_yet_says_so_and_never_a_time():
     assert screens.ruled_for_seller(AGAINST_SELLER, "") == [
-        "The adjudicator ruled against you: delivery not met. Action State's witness has not time-stamped it yet. No "
+        "The adjudicator ruled against you: delivery not met. It is not time-stamped yet by Action State's witness. No "
         "refund: this deal was agreed as not refundable."]
 
 
 def test_a_ruling_for_the_seller_says_so_with_no_refund_line():
     assert screens.ruled_for_seller(FOR_SELLER, STAMPED) == [
-        f"The adjudicator ruled for you: delivery met. Action State's witness time-stamped it at "
+        f"The adjudicator ruled for you: delivery met. It was time-stamped by Action State's witness at "
         f"{screens.local_time(STAMPED, date=True)}."]
     assert screens.ruled_for_seller({"rows": [{"id": "delivered", "status": "agreed"}]}, "") == []
     neither = {"rows": [{"id": "delivered", "status": "ruled", "ruling": {"value": "met", "against": "no one"}}]}
     assert screens.ruled_for_seller(neither, "") == [
-        "The adjudicator ruled: delivery met. Action State's witness has not time-stamped it yet."]  # never "for" or "against" it then
+        "The adjudicator ruled: delivery met. It is not time-stamped yet by Action State's witness."]  # never "for" or "against" it then
 
 
 def test_the_sellers_ruled_line_never_prints_a_row_id_it_cannot_read():  # #487
@@ -308,9 +308,9 @@ def test_the_sellers_ruled_line_never_prints_a_row_id_it_cannot_read():  # #487
     lines = screens.ruled_for_seller(odd, "")
     # a ruling against the seller on a row with no word is never dropped (Sherlock2 on #489): said in the fallback words
     assert lines == [
-        "The adjudicator ruled against you: another part of the deal not met. Action State's witness has not "
-        f"time-stamped it yet. {screens.NO_REFUND}",
-        "The adjudicator ruled for you: delivery met. Action State's witness has not time-stamped it yet."]
+        "The adjudicator ruled against you: another part of the deal not met. It is not time-stamped "
+        f"yet by Action State's witness. {screens.NO_REFUND}",
+        "The adjudicator ruled for you: delivery met. It is not time-stamped yet by Action State's witness."]
     assert not any("x_row" in line for line in lines)
 
 
@@ -367,14 +367,14 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
     monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 11, "did_not_hold": 1}}, None, None))
     out = ds.ard_seller_activity()
     assert "ruling on deal 11111111: its report could not be read: the full reason is in your agent log." in out
-    assert ("ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. Action State's witness "
-            "has not time-stamped it yet. No refund: this deal was agreed as not refundable.") in out
+    assert ("ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. It is not time-stamped "
+            "yet by Action State's witness. No refund: this deal was agreed as not refundable.") in out
     assert "your History card: 11 deals · you fell short on 1. Disputes others raised about you:" in out  # #455, #462
     assert logged and "not ready" in logged[0]
     # Codex's PR review: a stamp that comes back after the entry shows on the next ask
     s.party._notes.append((flow.RULING_STAMPED, {"deal_id": "deal-fedcba9876543210", "stamped_at": STAMPED}))
-    assert (f"ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. Action State's witness "
-            f"time-stamped it at {screens.local_time(STAMPED, date=True)}. No refund: this deal was agreed as not "
+    assert (f"ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. It was time-stamped by Action "
+            f"State's witness at {screens.local_time(STAMPED, date=True)}. No refund: this deal was agreed as not "
             "refundable.") in ds.ard_seller_activity()
 
 

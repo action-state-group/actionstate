@@ -233,7 +233,8 @@ class SellerAgent:
         out = stage_dir(self.home) / "commitments"
         wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)  # first, so a served commitment's policy resolves
         wire.write_atomic(out / f"{self.name}.json", ard.commitment_octets(doc))
-        self.say(f"advertised: commitment signed by {doc['key_id'][:8]}…, price {SELLERS[self.name]['price_msat']:,} msat")
+        # Sherlock2's words for a shop owner (evidencebook-skills#679 item 3): an offer, the shop's key, no key fingerprint
+        self.say(f"your shop published its offer at {SELLERS[self.name]['price_msat']:,} msat, signed with your shop's key")
         return doc
 
     def wait_sample_held(self) -> None:
@@ -565,7 +566,7 @@ def delivered_line(shipped: str, not_met: bool) -> str:
 
 def dispute_line(deal_id: str) -> str:
     return (f"dispute received: the buyer disputed the delivery of deal {deal_id[5:13]}; the adjudicator asks for your "
-            "books, which your selling process answers in full")
+            "books, which your shop answers in full")
 
 
 def digest_of(offer: dict) -> str:

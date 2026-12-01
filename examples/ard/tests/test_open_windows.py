@@ -321,6 +321,7 @@ def test_hosted_flag_opens_only_maya_and_hands_the_choice_to_her_recipe(calls, m
     import os
     monkeypatch.setenv("ARD_SELLERS", "local")  # registers the restore: main() sets the variable in this process
     monkeypatch.delenv("ARD_SELLERS")
+    monkeypatch.setattr(ow, "hosted_problem", lambda home: None)  # Maya's profile and the build: test_seed_hosted.py (#566)
     assert ow.main(["--rail", "fake", "--hosted"]) == 0
     assert os.environ["ARD_SELLERS"] == "hosted"
     real = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location(
@@ -334,3 +335,32 @@ def test_hosted_flag_opens_only_maya_and_hands_the_choice_to_her_recipe(calls, m
     assert os.environ["ARD_SELLERS"] == "local"
     with pytest.raises(SystemExit):
         ow.main(["--rail", "fake", "--hosted", "--only", "alder"])
+
+
+def test_a_tile_on_a_locked_screen_says_so_and_not_accessibility(calls, capsys, monkeypatch):
+    """PR 681's hand run: with the screen locked the tile failed and the message sent the person to Accessibility."""
+    calls.result.update(code=1, stderr="execution error: Not authorized to send Apple events to System Events. (-1743)",
+                        **{"raise": None})
+    monkeypatch.setattr(ow, "screen_locked", lambda: True)
+    assert ow.main(["--rail", "fake"]) == 0
+    err = capsys.readouterr().err.splitlines()
+    assert err[0] == "could not tile the windows yet (the screen is locked); trying again in 10 s."
+    assert err[2] == "could not tile the windows: " + ow.LOCKED and "Accessibility" not in " ".join(err)
+    assert err[3] == "" and shlex.split(err[4]) == ow.TILE
+
+
+@pytest.mark.parametrize("out, locked", [('    | "CGSSessionScreenIsLocked"=Yes\n', True), ('    | "kCGSSessionOnConsoleKey"=Yes\n', False)])
+def test_screen_locked_reads_the_console_session(monkeypatch, out, locked):
+    monkeypatch.setattr(ow.subprocess, "run", lambda cmd, **kw: types.SimpleNamespace(returncode=0, stdout=out, stderr=""))
+    assert ow.screen_locked() is locked
+
+
+def test_the_hosted_buyer_recipe_names_dns_aid_not_the_local_registry():
+    """PR 681's hand run: the hosted recipe's preview said "a local stand-in registry" at 127.0.0.1."""
+    real = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location(
+        "open_windows_hosted_text", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py"))
+    spec.loader.exec_module(real)
+    hosted = real.instructions("maya", "fake", env={"ARD_SELLERS": "hosted"})
+    assert "DNS-AID on yzhang.io" in hosted and "stand-in registry" not in hosted and "127.0.0.1" not in hosted
+    local = real.instructions("maya", "fake", env={})
+    assert "(a local stand-in registry, run by the operator)" in local

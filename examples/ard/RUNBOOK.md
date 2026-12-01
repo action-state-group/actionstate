@@ -48,7 +48,7 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more; with `--main` it first prints about 30 lines of dependency re-resolution); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines of dependency re-resolution; if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
@@ -66,7 +66,7 @@ Takes under a minute; open the windows (step 6) at least two minutes after it en
 (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
 ```
 
-**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s).
+**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal.
 
 ### 6. Open the four windows
 
@@ -180,7 +180,7 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent answers in its own words (at most two sentences, naming a ruling id only when the tool printed one), and it already shows its ruling against Kestrel Print made without a person (if it still says "Not ruled yet" or "no answer yet": [Troubleshooting 3](#troubleshooting)).
+**Expect:** Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent answers in its own words (at most two sentences, naming a ruling id only when the tool printed one), and it already shows its ruling against Kestrel Print made without a person (if it still says "Not ruled yet" or "no answer yet": [Troubleshooting 3](#troubleshooting)). With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
 
 ### Run 10. Adjudicator's window: the ruling
 
@@ -188,7 +188,7 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no dialog; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, naming the ruling id the tool printed.
+**Expect:** no dialog; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, naming the ruling id the tool printed. With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
