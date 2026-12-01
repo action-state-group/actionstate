@@ -23928,6 +23928,45 @@ body.cv-kit { margin: 0; }
   var sourced = (w, src, text3) => w.marked === true ? valueText(src, text3) : text3;
   var sourcedDerived = (w, how, srcs, text3) => w.marked === true ? derivedText(how, srcs, text3) : text3;
   var sourcedList = (w, items, sep) => w.marked === true ? markedList(items, sep) : items.join(sep);
+  var modelAt = /* @__PURE__ */ new WeakMap();
+  function registerModel(model) {
+    const seen = /* @__PURE__ */ new WeakSet();
+    const walk = (v, at) => {
+      if (typeof v !== "object" || v === null || v instanceof Map) return;
+      if (seen.has(v)) return;
+      seen.add(v);
+      modelAt.set(v, at);
+      if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}/${i}`));
+      else
+        for (const [k, x] of Object.entries(v))
+          walk(x, `${at}/${seg(k)}`);
+    };
+    walk(model, "");
+  }
+  function modelText(w, obj6, field, text3, how = "text") {
+    const at = modelAt.get(obj6);
+    return at === void 0 || w.marked !== true ? text3 : derivedText(how, [`model:${at}/${seg(field)}`], text3);
+  }
+  function modelDerived(w, how, sources, text3) {
+    if (w.marked !== true) return text3;
+    const refs = [];
+    for (const [obj6, field] of sources) {
+      const at = modelAt.get(obj6);
+      if (at === void 0) return text3;
+      refs.push(
+        field === void 0 ? `model:${at}` : `model:${at}/${seg(field)}`
+      );
+    }
+    return derivedText(how, refs, text3);
+  }
+  var modelRef = (obj6, field) => {
+    const at = modelAt.get(obj6);
+    return at === void 0 ? void 0 : `model:${at}/${seg(field)}`;
+  };
+  var claimRef = (claim, field) => {
+    const at = claimAt.get(claim);
+    return at === void 0 ? void 0 : `bundle:${at}/${field}`;
+  };
 
   // src/report-legend.ts
   var WORD_SOURCES = [
@@ -24140,26 +24179,39 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
         };
     }
   }
-  function judgeNote(rationale, verdict2, w) {
-    if (!/^jev choice:/u.test(rationale)) return rationale;
+  function judgeNote(rationale, verdict2, w, from) {
+    if (!/^jev choice:/u.test(rationale))
+      return from === void 0 ? rationale : modelText(w, from, "rationale", rationale);
     const probabilities = parseJudgeProbabilities(rationale).probabilities ?? {};
     const p = Object.hasOwn(probabilities, verdict2) ? probabilities[verdict2] : void 0;
-    return p === void 0 || !Number.isFinite(p) || p < 0 || p > 1 ? rationale : w.t("judge.note.sure", { p: Math.round(p * 100) });
+    return p === void 0 || !Number.isFinite(p) || p < 0 || p > 1 ? rationale : w.t("judge.note.sure", {
+      p: from === void 0 ? String(Math.round(p * 100)) : modelText(
+        w,
+        from,
+        "rationale",
+        String(Math.round(p * 100)),
+        `judgesure:${verdict2}`
+      )
+    });
   }
   function wordPill(worded, key) {
     const pill = el2("span", `pill ${worded.tone}`, worded.word);
     pill.dataset.pill = key;
     return pill;
   }
-  function caseParts(conversationId, w) {
+  function caseParts(conversationId, w, src) {
     const parts2 = conversationId.split(":");
     const at = parts2.findIndex((p) => /^task-[0-9]+$/u.test(p));
     if (at === -1) return { label: conversationId };
     const task = parts2[at].slice("task-".length);
     const trial = /^trial-([0-9]+)$/u.exec(parts2[at + 1] ?? "")?.[1];
     const model = at > 2 ? parts2.slice(2, at).join(":") : void 0;
+    const part = (how, text3) => src === void 0 ? text3 : sourcedDerived(w, how, [src], text3);
     return {
-      label: trial === void 0 ? w.t("case.label", { task }) : w.t("case.label.trial", { task, trial }),
+      label: trial === void 0 ? w.t("case.label", { task: part("casetask", task) }) : w.t("case.label.trial", {
+        task: part("casetask", task),
+        trial: part("casetrial", trial)
+      }),
       ...model === void 0 || model.length === 0 ? {} : { model }
     };
   }
@@ -24280,7 +24332,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       const sep = claim.id.indexOf("::");
       if (sep <= 0) continue;
       const session = claim.id.slice(0, sep);
-      const label = caseParts(session, w).label;
+      const label = caseParts(session, w, claimRef(claim, "id")).label;
       if (label === session) continue;
       for (const ref of claim.evidence)
         if (!base.has(ref.digest)) base.set(ref.digest, label);
@@ -26029,7 +26081,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       wording,
       tier: agree2(tiers, "not stated", "mixed"),
       ...mapping?.notEvaluableNote === void 0 ? {} : { notEvaluableNote: mapping.notEvaluableNote },
-      ...mapping?.finding === void 0 ? {} : { finding: mapping.finding },
+      ...mapping?.finding === void 0 ? {} : { finding: { ...mapping.finding } },
       metCount: byVerdict.get("met").length,
       notMetCount: byVerdict.get("not_met").length,
       notEvaluableCount: byVerdict.get("not_evaluable").length,
@@ -26061,8 +26113,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       article: mapping.article,
       title: mapping.title,
       plain: mapping.plain,
-      judgedTerms: mapping.judgedTerms,
-      applicability: mapping.applicability,
+      // The model's own copies: an object the model holds is its own, so its place in this model is its only one
+      // (report-marks.ts registerModel, #533).
+      judgedTerms: [...mapping.judgedTerms],
+      applicability: { ...mapping.applicability },
       method: mapping.method,
       rows
     };
@@ -26164,7 +26218,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       totalSessions: sessions.length,
       dating: complianceDating(sessions),
       runInfo: buildRunInfo2(result2, sessions),
-      qualityProtocol: presentation.qualityProtocol,
+      qualityProtocol: presentation.qualityProtocol === void 0 ? void 0 : { ...presentation.qualityProtocol },
       capsuleId: result2.capsuleId
     };
   }
@@ -26965,7 +27019,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("68438cd8deb1abbeb9ba94be5510ae6b6d0080fc");
+    return commitPrefix("2448a3eebf731635fcd625abf56523384722052f");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30419,11 +30473,12 @@ ${key}`);
   }
   function witnessEntries(checkpoint) {
     if (!isObject3(checkpoint) || !Array.isArray(checkpoint.witnesses)) return [];
-    return checkpoint.witnesses.map((w) => {
+    return checkpoint.witnesses.map((w, index) => {
       if (!isReceipt(w)) return { stub: false, malformed: true };
       if (w.is_stub === true) return { stub: true, malformed: false };
       const size = w.tree_size;
       return {
+        index,
         url: w.ts_url,
         ...typeof size === "number" && Number.isSafeInteger(size) ? { treeSize: size } : {},
         stub: false,
@@ -30577,8 +30632,22 @@ ${key}`);
     const stubs = all.filter((e) => e.stub).length;
     const malformed = all.filter((e) => e.malformed).length;
     const others = [
-      stubs === 0 ? "" : w.p("prov.witness.stubs", stubs, { n: fmt2(stubs) }),
-      malformed === 0 ? "" : w.p("prov.witness.malformed", malformed, { n: fmt2(malformed) })
+      stubs === 0 ? "" : w.p("prov.witness.stubs", stubs, {
+        n: sourcedDerived(
+          w,
+          "witnessstubs",
+          ["bundle:/checkpoint/witnesses"],
+          fmt2(stubs)
+        )
+      }),
+      malformed === 0 ? "" : w.p("prov.witness.malformed", malformed, {
+        n: sourcedDerived(
+          w,
+          "witnessmalformed",
+          ["bundle:/checkpoint/witnesses"],
+          fmt2(malformed)
+        )
+      })
     ].filter((t) => t !== "");
     const besides = others.length === 0 ? [] : [
       w.t("prov.witness.besides", {
@@ -30595,8 +30664,17 @@ ${key}`);
         witness: "absent"
       };
     const name = (e) => {
-      const url = e.url === void 0 ? w.t("prov.witness.receipt-not-stated") : quoted(e.url);
-      return e.treeSize === void 0 ? url : w.t("prov.witness.entry", { witness: url, size: fmt2(e.treeSize) });
+      const at = `bundle:/checkpoint/witnesses/${e.index ?? -1}`;
+      const url = e.url === void 0 ? w.t("prov.witness.receipt-not-stated") : sourcedDerived(w, "quoted", [`${at}/ts_url`], quoted(e.url));
+      return e.treeSize === void 0 ? url : w.t("prov.witness.entry", {
+        witness: url,
+        size: sourcedDerived(
+          w,
+          "number",
+          [`${at}/tree_size`],
+          fmt2(e.treeSize)
+        )
+      });
     };
     const passed = entries.filter((e) => e.passed).map(name);
     const stated = entries.filter((e) => !e.passed).map(name);
@@ -31542,7 +31620,9 @@ ${key}`);
     term.dataset.wording = r.wording.source;
     if (r.wording.source === "sealed") {
       term.append(tagSource(el10("div", "sc-k", w.t("spot.term")), "pack"));
-      term.append(el10("blockquote", "sc-q", r.wording.text));
+      term.append(
+        el10("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text))
+      );
     } else
       term.append(
         el10(
@@ -31562,7 +31642,13 @@ ${key}`);
     head2.append(wordPill(r.worded, r.verdict));
     if (r.rationale !== void 0) {
       head2.append(tagSource(el10("div", "sc-k", w.t("spot.says")), "pack"));
-      head2.append(el10("p", "sc-q", judgeNote(r.rationale, r.drawnVerdict, w)));
+      head2.append(
+        el10(
+          "p",
+          "sc-q",
+          judgeNote(r.rationale, r.drawnVerdict, w, r.rationaleFrom)
+        )
+      );
     } else head2.append(el10("p", "sc-gap", r.noNote));
     col.append(head2);
     const parsed = r.rationale === void 0 ? {} : parseJudgeProbabilities(r.rationale);
@@ -31573,7 +31659,15 @@ ${key}`);
           el10(
             "span",
             "",
-            w.t("spot.confidence", { c: parsed.confidence.toFixed(2) })
+            w.t("spot.confidence", {
+              c: r.rationaleFrom === void 0 ? parsed.confidence.toFixed(2) : modelText(
+                w,
+                r.rationaleFrom,
+                "rationale",
+                parsed.confidence.toFixed(2),
+                "judgeconfidence"
+              )
+            })
           ),
           "pack"
         )
@@ -32328,12 +32422,24 @@ ${key}`);
   }
   function pinAbsence(info, w) {
     const unread = (info.reportsMismatched ?? 0) + (info.reportsUnreadable ?? 0) + (info.reportsInvalid ?? 0);
-    const cited = fmtCount(info.reportsCited ?? 0);
+    const cited = info.reportsCited === void 0 ? fmtCount(0) : modelText(
+      w,
+      info,
+      "reportsCited",
+      fmtCount(info.reportsCited),
+      "number"
+    );
     const parts2 = [];
     if (info.reportsWithheld !== void 0)
       parts2.push(
         w.t("card.pin.withheld", {
-          count: fmtCount(info.reportsWithheld),
+          count: modelText(
+            w,
+            info,
+            "reportsWithheld",
+            fmtCount(info.reportsWithheld),
+            "number"
+          ),
           total: cited
         })
       );
@@ -32468,13 +32574,14 @@ ${key}`);
     const { id, version } = model.terms.pack;
     return id === NOT_STATED ? w.t("card.not-stated") : w.t("lines.pack-line", { id, version });
   }
-  function span(days, w) {
+  function span(days, w, mark2 = (_end, day) => day) {
     const first = days[0];
     const last = days[days.length - 1];
     if (first === void 0 || last === void 0)
       return w.t("card.span.unknown");
-    return first === last ? first : w.t("card.span", { from: first, to: last });
+    return first === last ? mark2(0, first) : w.t("card.span", { from: mark2(0, first), to: mark2(1, last) });
   }
+  var spanOf = (w, days) => (end, day) => modelText(w, days, String(end === 0 ? 0 : days.length - 1), day);
   var basisText = (basis, w) => w.t(`card.basis.${basis}`);
   function datingNote(model, w) {
     return datingStatement(model.dating, model.totalCount, w);
@@ -33321,35 +33428,40 @@ ${key}`);
     return [
       [
         w.t("card.vd.bundle-digest"),
-        model.bundleDigest ?? w.t("card.vd.uncomputable")
+        model.bundleDigest === void 0 ? w.t("card.vd.uncomputable") : sourcedDerived(w, "bundledigest", ["bundle:"], model.bundleDigest)
       ],
       [
         w.t("card.vd.checkpoint-root"),
-        model.checkpointRoot ?? w.t("card.vd.absent")
+        model.checkpointRoot === void 0 ? w.t("card.vd.absent") : sourced(w, "bundle:/checkpoint/root", model.checkpointRoot)
       ],
       [
         w.t("card.vd.checkpoint-size"),
-        model.checkpointSize === void 0 ? w.t("card.vd.absent") : String(model.checkpointSize)
+        model.checkpointSize === void 0 ? w.t("card.vd.absent") : sourced(
+          w,
+          "bundle:/checkpoint/mmr_size",
+          String(model.checkpointSize)
+        )
       ]
     ];
   }
   function wordingRow(w) {
     const refused = w.source.refused;
+    const s = (field, text3) => sourced(w, `words:${field}`, text3);
     return [
       w.t("card.pf.wording"),
       refused !== void 0 ? w.t("card.pf.wording.refused", {
-        sha256: refused.sha256,
+        sha256: s("refused.sha256", refused.sha256),
         reason: w.t(`card.wording.refused.${refused.reason}`),
-        baseId: w.source.base?.id ?? w.source.id,
-        baseSha256: w.source.base?.sha256 ?? w.source.sha256 ?? ""
+        baseId: w.source.base === void 0 ? s("id", w.source.id) : s("base.id", w.source.base.id),
+        baseSha256: w.source.base === void 0 ? s("sha256", w.source.sha256 ?? "") : s("base.sha256", w.source.base.sha256)
       }) : w.source.base === void 0 ? w.t("card.pf.wording.default", {
-        id: w.source.id,
-        sha256: w.source.sha256 ?? ""
+        id: s("id", w.source.id),
+        sha256: s("sha256", w.source.sha256 ?? "")
       }) : w.t("card.pf.wording.supplied.layered", {
-        id: w.source.id,
-        sha256: w.source.sha256 ?? "",
-        baseId: w.source.base.id,
-        baseSha256: w.source.base.sha256
+        id: s("id", w.source.id),
+        sha256: s("sha256", w.source.sha256 ?? ""),
+        baseId: s("base.id", w.source.base.id),
+        baseSha256: s("base.sha256", w.source.base.sha256)
       })
     ];
   }
@@ -33536,16 +33648,16 @@ ${key}`);
     return value;
   }
   var fmt5 = (n) => n.toLocaleString();
-  var count = (w, noun, n) => w.p(`groups.count.${noun}`, n, { n: fmt5(n) });
+  var count = (w, noun, n, shown2 = fmt5(n)) => w.p(`groups.count.${noun}`, n, { n: shown2 });
   var SEVERITY_CLASS = {
     High: "high",
     Medium: "medium",
     Low: "low"
   };
-  function severityPill(severity, w) {
+  function severityPill(severity, w, shown2 = severity) {
     const cls = Object.hasOwn(SEVERITY_CLASS, severity) ? SEVERITY_CLASS[severity] : void 0;
     const pill = el12("span", cls === void 0 ? "sev" : `sev ${cls}`);
-    pill.append(producerText(w, severity));
+    pill.append(producerText(w, shown2));
     return pill;
   }
   function tierBadge(tier, w) {
@@ -33569,16 +33681,38 @@ ${key}`);
   }
   function rowName2(w, tag, className, row2) {
     const label = w.row(row2.criterionId, "label");
-    return label !== void 0 ? packWord(tag, className, label) : maybeProducer(w, tag, className, row2.name, row2.producerName);
+    return label !== void 0 ? packWord(tag, className, label) : maybeProducer(
+      w,
+      tag,
+      className,
+      modelText(w, row2, "name", row2.name),
+      row2.producerName
+    );
   }
   function obligationName(w, obligation, article) {
     const title = w.group(obligation.key);
     if (title !== void 0)
       return [article, packWord("span", "", ` \xB7 ${title}`)];
-    return obligation.mapped ? [producerText(w, article, ` \xB7 ${obligation.title}`)] : [article, element5("span", ` \xB7 ${obligation.title}`)];
+    return obligation.mapped ? [
+      producerText(
+        w,
+        article,
+        ` \xB7 ${modelText(w, obligation, "title", obligation.title)}`
+      )
+    ] : [
+      article,
+      element5(
+        "span",
+        ` \xB7 ${modelText(w, obligation, "title", obligation.title)}`
+      )
+    ];
   }
   function packTitlesOnPage(model, w) {
     return model.obligations.length > 0 && model.obligations.every((o) => w.group(o.key) !== void 0);
+  }
+  function sessionIdRef(model, id) {
+    const session = model.sessions.find((s) => s.conversationId === id);
+    return session === void 0 ? void 0 : modelRef(session, "conversationId");
   }
   function sessionLink(id, text3) {
     const link = document.createElement("a");
@@ -33595,11 +33729,12 @@ ${key}`);
     );
     return (criterionId, tag, className) => {
       const row2 = rows.get(criterionId);
-      return rowName2(w, tag, className, {
-        criterionId,
-        name: row2?.name ?? criterionId,
-        producerName: row2?.producerName === true
-      });
+      return rowName2(
+        w,
+        tag,
+        className,
+        row2 ?? { criterionId, name: criterionId, producerName: false }
+      );
     };
   }
   function sessionSpan(model, w) {
@@ -33607,7 +33742,11 @@ ${key}`);
     const first = days[0];
     const last = days[days.length - 1];
     if (first === void 0 || last === void 0) return void 0;
-    return first === last ? first : w.t("card.span", { from: first, to: last });
+    const end = (how, day) => modelDerived(w, how, [[model.sessions]], day);
+    return first === last ? end("dayfirst", first) : w.t("card.span", {
+      from: end("dayfirst", first),
+      to: end("daylast", last)
+    });
   }
   function sessionStatus(session, tierOf) {
     const applied = session.tests.filter(
@@ -33622,22 +33761,29 @@ ${key}`);
   function headlineSentence(model, w, tierOf) {
     if (model.totalSessions === 0) return "";
     const by = (status3) => model.sessions.filter((s) => sessionStatus(s, tierOf) === status3).length;
+    const byText = (status3) => modelDerived(w, `status:${status3}`, [[model.sessions]], fmt5(by(status3)));
     const parts2 = [
       w.p("groups.headline", model.totalSessions, {
-        met: fmt5(by("met")),
-        n: fmt5(model.totalSessions)
+        met: byText("met"),
+        n: modelText(
+          w,
+          model,
+          "totalSessions",
+          fmt5(model.totalSessions),
+          "number"
+        )
       }),
-      w.t("groups.headline.missed", { n: fmt5(by("missed")) })
+      w.t("groups.headline.missed", { n: byText("missed") })
     ];
     for (const [status3, key] of [
       ["unverified", "groups.headline.unverified"],
       ["undecided", "groups.headline.undecided"],
       ["nothing-applied", "groups.headline.nothing-applied"]
     ])
-      if (by(status3) > 0) parts2.push(w.t(key, { n: fmt5(by(status3)) }));
+      if (by(status3) > 0) parts2.push(w.t(key, { n: byText(status3) }));
     return parts2.join(" ");
   }
-  function obligationWorst(obligation, totalSessions, w) {
+  function obligationWorst(obligation, totalSessions, w, model) {
     const inForce = obligation.rows.filter((r) => !nothingChecked(r));
     if (inForce.length === 0) return void 0;
     const most = (count4) => inForce.reduce(
@@ -33645,18 +33791,43 @@ ${key}`);
       void 0
     );
     const picks = [
-      ["not_met", "groups.ob.worst.not_met", (r) => r.notMetCount],
-      ["unverified", "groups.ob.worst.unverified", (r) => r.unverifiedCount],
-      ["undecided", "groups.ob.worst.undecided", (r) => r.notEvaluableCount]
+      ["not_met", "groups.ob.worst.not_met", (r) => r.notMetCount, "notMetCount"],
+      [
+        "unverified",
+        "groups.ob.worst.unverified",
+        (r) => r.unverifiedCount,
+        "unverifiedCount"
+      ],
+      [
+        "undecided",
+        "groups.ob.worst.undecided",
+        (r) => r.notEvaluableCount,
+        "notEvaluableCount"
+      ]
     ];
-    for (const [kind, key, countOf2] of picks) {
+    for (const [kind, key, countOf2, field] of picks) {
       const row2 = most(countOf2);
       if (row2 === void 0) continue;
+      const pop = population(row2, totalSessions);
       return {
         kind,
         text: w.t(key, {
-          n: fmt5(countOf2(row2)),
-          sessions: count(w, "session", population(row2, totalSessions))
+          n: modelText(w, row2, field, fmt5(countOf2(row2)), "number"),
+          sessions: count(
+            w,
+            "session",
+            pop,
+            model === void 0 ? fmt5(pop) : modelDerived(
+              w,
+              "population",
+              [
+                [model, "totalSessions"],
+                [row2, "notApplicableCount"],
+                [row2, "notYetInForceCount"]
+              ],
+              fmt5(pop)
+            )
+          )
         })
       };
     }
@@ -33669,12 +33840,25 @@ ${key}`);
     hd.append(el12("h1", "", w.t("groups.kicker")));
     const summary = reportSummary(w);
     if (summary !== void 0) hd.append(summary);
-    const pack = model.pack.id === NOT_STATED ? w.t("groups.pack.not-stated") : w.t("groups.pack", { id: model.pack.id, version: model.pack.version });
+    const pack = model.pack.id === NOT_STATED ? w.t("groups.pack.not-stated") : w.t("groups.pack", {
+      id: modelText(w, model.pack, "id", model.pack.id),
+      version: modelText(w, model.pack, "version", model.pack.version)
+    });
     const period = sessionSpan(model, w);
     const vars = {
       pack,
-      obligations: count(w, "obligation", model.obligations.length),
-      sessions: count(w, "session", model.totalSessions)
+      obligations: count(
+        w,
+        "obligation",
+        model.obligations.length,
+        modelText(w, model, "obligations", fmt5(model.obligations.length), "len")
+      ),
+      sessions: count(
+        w,
+        "session",
+        model.totalSessions,
+        modelText(w, model, "totalSessions", fmt5(model.totalSessions), "number")
+      )
     };
     hd.append(
       el12(
@@ -33764,7 +33948,7 @@ ${key}`);
         return {
           cls: "ne",
           text: w.t("groups.row.none-decided"),
-          note: row2.notEvaluableNote,
+          note: modelText(w, row2, "notEvaluableNote", row2.notEvaluableNote),
           producerNote: true
         };
       return {
@@ -33784,7 +33968,7 @@ ${key}`);
       return {
         cls: "exc",
         text: w.p("groups.row.exceptions", row2.notMetCount, {
-          n: fmt5(row2.notMetCount)
+          n: modelText(w, row2, "notMetCount", fmt5(row2.notMetCount), "number")
         }),
         ...undecided
       };
@@ -33849,7 +34033,13 @@ ${key}`);
   function renderSummary(host, model, presentation, result2, w, tierOf) {
     const section = el12("section", "");
     section.dataset.section = "summary";
-    const regulation = maybeProducer(w, "p", "kicker", model.regulation, true);
+    const regulation = maybeProducer(
+      w,
+      "p",
+      "kicker",
+      modelText(w, model, "regulation", model.regulation),
+      true
+    );
     regulation.dataset.regulation = "";
     section.append(regulation, el12("h2", "", w.t("groups.summary.h")));
     const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
@@ -33858,8 +34048,24 @@ ${key}`);
         "p",
         "lede",
         w.t("groups.summary.lede", {
-          tests: count(w, "test", tests),
-          obligations: count(w, "obligation", model.obligations.length)
+          tests: count(
+            w,
+            "test",
+            tests,
+            modelDerived(w, "rowcount", [[model.obligations]], fmt5(tests))
+          ),
+          obligations: count(
+            w,
+            "obligation",
+            model.obligations.length,
+            modelText(
+              w,
+              model,
+              "obligations",
+              fmt5(model.obligations.length),
+              "len"
+            )
+          )
         })
       )
     );
@@ -33881,7 +34087,9 @@ ${key}`);
         );
         (row2.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
           if (i > 0) item.append(", ");
-          item.append(sessionLink(id, caseParts(id, w).label));
+          item.append(
+            sessionLink(id, caseParts(id, w, sessionIdRef(model, id)).label)
+          );
         });
         list2.append(item);
       }
@@ -33948,10 +34156,15 @@ ${key}`);
         title.setAttribute("colspan", "3");
         const name = el12("b", "obn");
         name.append(
-          ...obligationName(w, obligation, el12("span", "art", obligation.article))
+          ...obligationName(
+            w,
+            // The model's own object: the copy above keeps its fields, not its place (#533).
+            given,
+            el12("span", "art", modelText(w, given, "article", obligation.article))
+          )
         );
         title.append(name);
-        const worst = obligationWorst(obligation, model.totalSessions, w);
+        const worst = obligationWorst(obligation, model.totalSessions, w, model);
         if (worst !== void 0) {
           const line = el12("div", "applic worst", worst.text);
           line.dataset.worst = worst.kind;
@@ -33972,14 +34185,25 @@ ${key}`);
             const body = el12("div", "ob-x");
             if (obligation.plain !== NOT_STATED)
               body.append(
-                maybeProducer(w, "div", "plain", obligation.plain, true)
+                maybeProducer(
+                  w,
+                  "div",
+                  "plain",
+                  modelText(w, given, "plain", obligation.plain),
+                  true
+                )
               );
             body.append(
               maybeProducer(
                 w,
                 "div",
                 "applic",
-                obligation.applicability.note,
+                modelText(
+                  w,
+                  given.applicability,
+                  "note",
+                  obligation.applicability.note
+                ),
                 obligation.mapped
               )
             );
@@ -34027,7 +34251,27 @@ ${key}`);
           ];
           const checkedIn = el12("td", "n");
           checkedIn.dataset.column = "checked-in";
-          checkedIn.append(el12("span", "nv", count(w, "session", counted2)));
+          checkedIn.append(
+            el12(
+              "span",
+              "nv",
+              count(
+                w,
+                "session",
+                counted2,
+                modelDerived(
+                  w,
+                  "population",
+                  [
+                    [model, "totalSessions"],
+                    [test, "notApplicableCount"],
+                    [test, "notYetInForceCount"]
+                  ],
+                  fmt5(counted2)
+                )
+              )
+            )
+          );
           const action = evidenceAction(
             `test:${test.criterionId}:checked-in`,
             `${test.name} \xB7 ${w.t("groups.summary.col.checked-in")}: ${count(w, "session", counted2)}`,
@@ -34110,7 +34354,19 @@ ${key}`);
       note(
         "records",
         w.p("groups.fn.records", model.totalSessions, {
-          records: records.length.toLocaleString()
+          n: modelText(
+            w,
+            model,
+            "totalSessions",
+            fmt5(model.totalSessions),
+            "number"
+          ),
+          records: sourcedDerived(
+            w,
+            "len",
+            ["bundle:/records"],
+            records.length.toLocaleString()
+          )
         })
       );
     note(
@@ -34138,16 +34394,44 @@ ${key}`);
     box.dataset.finding = finding.id;
     const fh = el12("div", "fh");
     fh.append(
-      maybeProducer(w, "b", "", w.t("groups.finding", { id: finding.id }), true),
-      ...finding.severity === void 0 ? [] : [severityPill(finding.severity, w)],
-      element5("span", count(w, "session", finding.sessionIds.length))
+      maybeProducer(
+        w,
+        "b",
+        "",
+        w.t("groups.finding", { id: modelText(w, finding, "id", finding.id) }),
+        true
+      ),
+      ...finding.severity === void 0 ? [] : [
+        severityPill(
+          finding.severity,
+          w,
+          modelText(w, finding, "severity", finding.severity)
+        )
+      ],
+      element5(
+        "span",
+        count(
+          w,
+          "session",
+          finding.sessionIds.length,
+          modelText(
+            w,
+            finding,
+            "sessionIds",
+            fmt5(finding.sessionIds.length),
+            "len"
+          )
+        )
+      )
     );
     box.append(fh);
-    const statement = finding.observed ?? finding.recommendation;
+    const statement = finding.observed !== void 0 ? modelText(w, finding, "observed", finding.observed) : finding.recommendation !== void 0 ? modelText(w, finding, "recommendation", finding.recommendation) : void 0;
     if (statement !== void 0)
       box.append(maybeProducer(w, "div", "rec", statement, true));
     const own2 = el12("div", "own", w.t("groups.finding.owner"));
-    own2.append(producerText(w, finding.ownerDue));
+    own2.append(
+      producerText(w, modelText(w, finding, "ownerDue", finding.ownerDue))
+    );
     box.append(own2);
     return box;
   }
@@ -34164,7 +34448,9 @@ ${key}`);
         ref.append(
           sessionLink(
             id,
-            w.t("groups.session.ref", { session: caseParts(id, w).label })
+            w.t("groups.session.ref", {
+              session: caseParts(id, w, sessionIdRef(model, id)).label
+            })
           )
         );
         list2.append(ref);
@@ -34199,7 +34485,11 @@ ${key}`);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
     const undecided = session.tests.filter((t) => t.verdict === "not_evaluable");
-    const parts2 = caseParts(session.conversationId, w);
+    const parts2 = caseParts(
+      session.conversationId,
+      w,
+      modelRef(session, "conversationId")
+    );
     const item = el12("article", "conv session");
     item.dataset.session = session.conversationId;
     item.dataset.case = session.conversationId;
@@ -34207,7 +34497,20 @@ ${key}`);
     head2.append(el12("span", "cid", parts2.label));
     head2.append(
       exceptions.length > 0 ? wordPill(
-        { word: count(w, "exception", exceptions.length), tone: "bad" },
+        {
+          word: count(
+            w,
+            "exception",
+            exceptions.length,
+            modelDerived(
+              w,
+              "sessionexceptions",
+              [[session]],
+              fmt5(exceptions.length)
+            )
+          ),
+          tone: "bad"
+        },
         "exceptions"
       ) : unverified.length > 0 ? wordPill(
         { word: w.t("groups.session.unverified"), tone: "ne" },
@@ -34226,7 +34529,13 @@ ${key}`);
       why.append(names2(t.criterionId, "span", ""));
     });
     head2.append(why);
-    head2.append(el12("span", "cmodel", parts2.model ?? session.day));
+    head2.append(
+      el12(
+        "span",
+        "cmodel",
+        parts2.model ?? modelText(w, session, "day", session.day)
+      )
+    );
     item.append(head2);
     const body = el12("div", "conv-slot");
     item.append(body);
@@ -34265,7 +34574,12 @@ ${key}`);
           el12(
             "div",
             "why",
-            judgeNote(test.rationale, test.claim?.verdict ?? test.verdict, w)
+            judgeNote(
+              test.rationale,
+              test.claim?.verdict ?? test.verdict,
+              w,
+              test
+            )
           )
         );
       body.append(box);
@@ -34311,6 +34625,7 @@ ${key}`);
                 source: "unstated"
               },
               rationale: test.rationale,
+              rationaleFrom: test,
               noNote: notesGap([test.reportState], w),
               judgePinDigest: test.judgePinDigest,
               reportState: test.reportState
@@ -34340,9 +34655,16 @@ ${key}`);
       ]
     ];
     const rows = [
-      [w.t("groups.pf.session"), session.conversationId],
+      [
+        w.t("groups.pf.session"),
+        modelText(w, session, "conversationId", session.conversationId)
+      ],
       ...dating,
-      [w.t("card.pf.judged-sealed"), session.judgedDay, { sealed: "" }],
+      [
+        w.t("card.pf.judged-sealed"),
+        modelText(w, session, "judgedDay", session.judgedDay),
+        { sealed: "" }
+      ],
       [
         w.t("card.pf.case-record"),
         session.sourceCapsuleId === void 0 ? w.t("card.pf.case-record.not-stated") : session.caseFrom === "claims" ? w.t("groups.pf.case-record.from-claims", {
@@ -34351,7 +34673,10 @@ ${key}`);
       ]
     ];
     rows.push(...transcriptRows(session.transcript, w));
-    rows.push([w.t("card.pf.result-capsule"), model.capsuleId]);
+    rows.push([
+      w.t("card.pf.result-capsule"),
+      modelText(w, model, "capsuleId", model.capsuleId)
+    ]);
     const dl = proofList(rows);
     dl.dataset.checkIt = session.conversationId;
     box.append(dl);
@@ -34368,21 +34693,32 @@ ${key}`);
         ev.append(laterNote(test, w, "span"));
       } else {
         if (test.reportDigest !== void 0)
-          ev.append(element5("code", test.reportDigest));
+          ev.append(
+            element5(
+              "code",
+              modelText(w, test, "reportDigest", test.reportDigest)
+            )
+          );
         if (test.contract !== void 0)
-          ev.append(element5("code", test.contract));
+          ev.append(
+            element5("code", modelText(w, test, "contract", test.contract))
+          );
         if (test.judgePinDigest !== void 0)
           ev.append(
             element5(
               "code",
-              w.t("groups.pf.judge-pin", { digest: test.judgePinDigest })
+              w.t("groups.pf.judge-pin", {
+                digest: modelText(w, test, "judgePinDigest", test.judgePinDigest)
+              })
             )
           );
         if (test.rationale !== void 0) {
           const sealed = el12(
             "div",
             "sealed",
-            w.t("groups.pf.rationale", { rationale: test.rationale })
+            w.t("groups.pf.rationale", {
+              rationale: modelText(w, test, "rationale", test.rationale)
+            })
           );
           sealed.dataset.rationale = "sealed";
           ev.append(sealed);
@@ -34401,7 +34737,12 @@ ${key}`);
   }
   function pinText(model, w) {
     if (model.runInfo.judgePinDigest !== void 0)
-      return model.runInfo.judgePinDigest;
+      return modelText(
+        w,
+        model.runInfo,
+        "judgePinDigest",
+        model.runInfo.judgePinDigest
+      );
     if (!model.runInfo.pinned) return w.t("groups.pin.differs");
     return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
   }
@@ -34434,7 +34775,15 @@ ${key}`);
       const box = el12("div", "sp");
       box.dataset.sessionProofs = session.conversationId;
       box.append(
-        el12("h5", "", caseParts(session.conversationId, w).label),
+        el12(
+          "h5",
+          "",
+          caseParts(
+            session.conversationId,
+            w,
+            modelRef(session, "conversationId")
+          ).label
+        ),
         sessionProofs(session, model, w)
       );
       part.append(box);
@@ -34451,7 +34800,14 @@ ${key}`);
       box.dataset.mapped = String(obligation.mapped);
       const heading = element5("h5");
       heading.append(
-        ...obligationName(w, obligation, element5("span", obligation.article))
+        ...obligationName(
+          w,
+          obligation,
+          element5(
+            "span",
+            modelText(w, obligation, "article", obligation.article)
+          )
+        )
       );
       box.append(heading);
       box.append(
@@ -34465,10 +34821,29 @@ ${key}`);
       );
       if (obligation.judgedTerms.length > 0) {
         const terms = el12("p", "applic", w.t("groups.od.judged-terms"));
-        terms.append(producerText(w, obligation.judgedTerms.join(", ")));
+        terms.append(
+          producerText(
+            w,
+            sourcedList(
+              w,
+              obligation.judgedTerms.map(
+                (t, i) => modelText(w, obligation.judgedTerms, String(i), t)
+              ),
+              ", "
+            )
+          )
+        );
         box.append(terms);
       }
-      box.append(maybeProducer(w, "p", "", obligation.method, obligation.mapped));
+      box.append(
+        maybeProducer(
+          w,
+          "p",
+          "",
+          modelText(w, obligation, "method", obligation.method),
+          obligation.mapped
+        )
+      );
       for (const row2 of obligation.rows) {
         const rowBox = el12("div", "ck");
         rowBox.dataset.wording = row2.wording.source;
@@ -34479,7 +34854,9 @@ ${key}`);
           el12(
             "div",
             "why",
-            row2.wording.source === "sealed" ? w.t("groups.od.wording.sealed", { text: row2.wording.text }) : w.t(
+            row2.wording.source === "sealed" ? w.t("groups.od.wording.sealed", {
+              text: modelText(w, row2.wording, "text", row2.wording.text)
+            }) : w.t(
               row2.wording.source === "mixed" ? "groups.od.wording.mixed" : "groups.od.wording.unstated"
             )
           )
@@ -34489,7 +34866,13 @@ ${key}`);
           rowBox.append(packWord("div", "ev", packNote));
         else if (row2.notEvaluableNote !== void 0)
           rowBox.append(
-            maybeProducer(w, "div", "ev", row2.notEvaluableNote, true)
+            maybeProducer(
+              w,
+              "div",
+              "ev",
+              modelText(w, row2, "notEvaluableNote", row2.notEvaluableNote),
+              true
+            )
           );
         box.append(rowBox);
       }
@@ -34509,14 +34892,25 @@ ${key}`);
     }
     const line = el12("p", "", w.t("groups.q.protocol"));
     line.append(
-      protocol.protocol === void 0 ? w.t("groups.q.unspecified") : producerText(w, protocol.protocol)
+      protocol.protocol === void 0 ? w.t("groups.q.unspecified") : producerText(w, modelText(w, protocol, "protocol", protocol.protocol))
     );
     if (protocol.cadence !== void 0)
-      line.append(", ", producerText(w, protocol.cadence));
+      line.append(
+        ", ",
+        producerText(w, modelText(w, protocol, "cadence", protocol.cadence))
+      );
     line.append(w.t("groups.q.tail"));
     part.append(line);
     if (protocol.note !== void 0)
-      part.append(maybeProducer(w, "p", "na", protocol.note, true));
+      part.append(
+        maybeProducer(
+          w,
+          "p",
+          "na",
+          modelText(w, protocol, "note", protocol.note),
+          true
+        )
+      );
     host.append(part);
   }
   function renderWhatRan2(host, model, w) {
@@ -34526,27 +34920,41 @@ ${key}`);
     const dl = proofList([
       [
         w.t("groups.ran.contract"),
-        model.runInfo.contract ?? w.t(
+        (model.runInfo.contract === void 0 ? void 0 : modelText(w, model.runInfo, "contract", model.runInfo.contract)) ?? w.t(
           model.runInfo.pinned ? "groups.ran.contract.none" : "groups.ran.contract.differs"
         )
       ],
       [w.t("groups.ran.judge-pin"), pinText(model, w)],
-      [w.t("groups.ran.sessions"), fmt5(model.totalSessions)],
+      [
+        w.t("groups.ran.sessions"),
+        modelText(w, model, "totalSessions", fmt5(model.totalSessions), "number")
+      ],
       ...model.dating.from === void 0 || model.dating.to === void 0 ? [] : [
         [
           w.t("groups.ran.period"),
-          span([model.dating.from, model.dating.to], w),
+          span(
+            [model.dating.from, model.dating.to],
+            w,
+            (end, day) => modelText(w, model.dating, end === 0 ? "from" : "to", day)
+          ),
           { period: "" }
         ]
       ],
       ...model.dating.basis === "judged" ? [] : [
         [
           w.t("groups.ran.sealed"),
-          span(model.dating.judgedDays, w),
+          span(
+            model.dating.judgedDays,
+            w,
+            spanOf(w, model.dating.judgedDays)
+          ),
           { sealed: "" }
         ]
       ],
-      [w.t("card.pf.result-capsule"), model.capsuleId],
+      [
+        w.t("card.pf.result-capsule"),
+        modelText(w, model, "capsuleId", model.capsuleId)
+      ],
       wordingRow(w)
     ]);
     dl.dataset.ran = "true";
@@ -34576,6 +34984,7 @@ ${key}`);
   };
   async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust) {
     const model = buildComplianceModel(result2, presentation);
+    registerModel(model);
     const claims = model.sessions.flatMap(
       (s) => s.tests.flatMap((t) => t.claim === void 0 ? [] : [t.claim])
     );
@@ -34588,7 +34997,14 @@ ${key}`);
     renderCanvasNotes2(levels.L1, model, bundle, w, tierOf !== void 0);
     renderHumanChecks(levels.L1, calibrationOf(result2), w);
     const checks = trustChecks(
-      await provenanceLines(result2.records, claims, bundle, verified, w),
+      await provenanceLines(
+        result2.records,
+        claims,
+        bundle,
+        verified,
+        w,
+        "groups"
+      ),
       verified,
       w
     );
@@ -35249,23 +35665,24 @@ ${key}`);
         p.textContent = text3;
         levels.L0.append(p);
       };
+      const c = (field, n) => sourcedDerived(w, `caveat:${field}`, ["bundle:"], fmtCount2(n));
       if (caveats.later.n > 0)
         say2(
           "later",
           w.p("groups.rtier.later", caveats.later.n, {
-            n: fmtCount2(caveats.later.n),
-            total: fmtCount2(caveats.evaluations),
-            met: fmtCount2(caveats.later.met),
-            not_met: fmtCount2(caveats.later.notMet),
-            undecided: fmtCount2(caveats.later.notEvaluable)
+            n: c("later.n", caveats.later.n),
+            total: c("evaluations", caveats.evaluations),
+            met: c("later.met", caveats.later.met),
+            not_met: c("later.notMet", caveats.later.notMet),
+            undecided: c("later.notEvaluable", caveats.later.notEvaluable)
           })
         );
       if (caveats.recomputedMet > 0)
         say2(
           "recomputed",
           w.p("groups.rtier.recomputed", caveats.recomputedMet, {
-            n: fmtCount2(caveats.recomputedMet),
-            met: fmtCount2(caveats.met)
+            n: c("recomputedMet", caveats.recomputedMet),
+            met: c("met", caveats.met)
           })
         );
       if (caveats.judged > 0)
@@ -35273,7 +35690,10 @@ ${key}`);
           "quality",
           w.t(
             protocol === void 0 ? "groups.rtier.quality.none" : protocol.note === void 0 ? "groups.rtier.quality.nonote" : "groups.rtier.quality",
-            { judged: fmtCount2(caveats.judged), note: protocol?.note ?? "" }
+            {
+              judged: c("judged", caveats.judged),
+              note: protocol?.note === void 0 ? "" : protocol.at === void 0 ? protocol.note : sourced(w, `bundle:${protocol.at}/note`, protocol.note)
+            }
           )
         );
     }
@@ -36536,7 +36956,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       return void 0;
     return { id, severity, recommendation, ownerDue };
   }
-  function readRow(value, key) {
+  function readRow(value, key, at) {
     const obj6 = object12(value);
     const criterionId = str3(obj6?.criterion_id);
     const name = str3(obj6?.name);
@@ -36544,6 +36964,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const notEvaluableNote = str3(obj6?.not_evaluable_note);
     const finding = obj6?.finding === void 0 ? void 0 : readFinding(obj6.finding, key);
     return {
+      ...at === void 0 ? {} : { at },
       criterionId,
       name,
       ...notEvaluableNote === void 0 ? {} : { notEvaluableNote },
@@ -36557,7 +36978,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     if (status3 === void 0 || note === void 0) return void 0;
     return { status: status3, note };
   }
-  function readObligation(value, extension) {
+  function readObligation(value, extension, at) {
     const obj6 = object12(value);
     const key = str3(obj6?.key);
     const article = str3(obj6?.article);
@@ -36567,11 +36988,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const applicability = readApplicability(obj6?.applicability);
     if (key === void 0 || article === void 0 || title === void 0 || plain3 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
-    const rows = Array.isArray(obj6?.rows) ? obj6.rows.flatMap((r) => {
-      const row2 = readRow(r, extension);
+    const rows = Array.isArray(obj6?.rows) ? obj6.rows.flatMap((r, j) => {
+      const row2 = readRow(
+        r,
+        extension,
+        at === void 0 ? void 0 : `${at}/rows/${j}`
+      );
       return row2 === void 0 ? [] : [row2];
     }) : [];
+    const terms = Array.isArray(obj6?.judged_terms) ? obj6.judged_terms : [];
     return {
+      ...at === void 0 ? {} : {
+        at,
+        judgedTermsAt: terms.flatMap(
+          (t, j) => typeof t === "string" ? [`${at}/judged_terms/${j}`] : []
+        )
+      },
       key,
       article,
       title,
@@ -36602,18 +37034,29 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const block = object12(extensions2?.[key]);
     if (block === void 0 || block.enabled !== true) return void 0;
     const regulation = str3(block.regulation) ?? "Regulation (EU) 2024/1689";
-    const obligations = Array.isArray(block.obligations) ? block.obligations.flatMap((o) => {
-      const obligation = readObligation(o, key);
+    const obligations = Array.isArray(block.obligations) ? block.obligations.flatMap((o, i) => {
+      const obligation = readObligation(
+        o,
+        key,
+        `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}/obligations/${i}`
+      );
       return obligation === void 0 ? [] : [obligation];
     }) : [];
     if (obligations.length === 0) return void 0;
     const qualityProtocol = readQualityProtocol(block.quality_protocol);
+    const blockAt = `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
     return {
+      at: blockAt,
       enabled: true,
       version: key === COMPLIANCE_KEY_V2 ? 2 : 1,
       regulation,
       obligations,
-      ...qualityProtocol === void 0 ? {} : { qualityProtocol }
+      ...qualityProtocol === void 0 ? {} : {
+        qualityProtocol: {
+          ...qualityProtocol,
+          at: `${blockAt}/quality_protocol`
+        }
+      }
     };
   }
   function readCompliancePresentation(bundle) {
@@ -40960,8 +41403,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "callout.deals.picked": "{name} picked these; it isn't every deal. Each outcome is what {name}'s side recorded, not a confirmed outcome.",
       "shares.heading": "What this node shares",
       "shares.summary": "With anyone who asks: a summary of its checkpoints, meaning how much it has recorded and when, and nothing about any exchange.",
-      "shares.standard.on": "With anyone: the Service History.",
-      "shares.standard.off": "The Service History: only the other side of an exchange gets it (off for anyone else on this node).",
+      "shares.standard.on": "With anyone: the Service History, how many exchanges it served in each closed week.",
+      "shares.standard.off": "The Service History (how many exchanges it served in each closed week): only the other side of an exchange gets it (off for anyone else on this node).",
       "shares.segments.counterparties": "Only with the other side of an exchange, when they ask: that exchange's record.",
       "shares.segments.peers": "With any node that signs its request: an exchange's record.",
       "shares.segments.off": "The other side of an exchange can't ask for its record (off on this node).",
@@ -40975,15 +41418,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "shares.stranger": "With anyone who asks, even a stranger: {items}.",
       "shares.stranger.none": "Nothing else goes to a stranger.",
       "shares.stranger.token.history_card/1": "the History Card",
-      "shares.twins.on": "When two copies of a model answer differently, this node sends the question and both answers to a referee.",
+      "shares.twins.on": "When two copies of a model answer the same request differently, this node sends the question and both answers to a referee: a third machine that answers it again and says which answer it agrees with, or that it cannot tell.",
       "shares.unstated": "This node's settings don't say: {items}.",
       "shares.unstated.one": "This node's settings don't say {item}.",
-      "shares.unstated.standard": "whether its Service History goes to anyone",
+      "shares.unstated.standard": "whether its Service History (exchanges served each week) goes to anyone",
       "shares.unstated.segments": "whether the other side of an exchange can ask for that exchange's record",
       "shares.unstated.corroboration": "whether it tells a node that asks by exchange id if it holds that exchange's half",
       "shares.unstated.completion": "whether it sends the sealed record when an exchange completes",
       "shares.unstated.adjudications": "whether its verdicts go to the nodes judged",
-      "shares.unstated.twins": "whether it sends differing answers to a referee",
+      "shares.unstated.twins": "whether it asks a referee (a third machine) to check differing answers",
       "shares.unstated.witnesses": "which witnesses get its checkpoints",
       "shares.unstated.never": "whether a record goes to someone who doesn't prove who they are",
       "shares.witnesses": "Signed checkpoints go to the witnesses named here: {witnesses}",
@@ -41157,7 +41600,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "card.check.download": "On the downloaded card:",
       "card.check.expect": "Expect: {verdict}, fingerprint {fingerprint}.",
       "card.not_proven.true.owner": "That what the agents said was true. Only that your records weren't changed after sealing.",
-      "card.not_proven.true": "This page shows that {name} signed these counts and they haven't changed since, not that the deals went as counted.",
+      "card.not_proven.true": "That the deals went as {name} counted them. This page shows only that {name} signed these counts and they haven't changed since.",
       "card.not_proven.who.owner": "Who made the records. The signing key is on your agent's machine.",
       "card.not_proven.who": "Nor who made the records: anyone holding the signing key could sign.",
       "card.not_proven.outside": "Nothing outside these deals is covered.",
@@ -41225,8 +41668,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "trust.state.passed": "\u2713 passed",
       "trust.state.reported": "\u25D0 reported, not checked here",
       "trust.state.not-checked": "\u25CB not checked here",
+      "trust.lead.not-checked": "\u25CB",
       "trust.state.failed": "\u2717 failed",
-      "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This page holds no agreement, so there is nothing here to check.",
+      "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This copy lists each deal's record but not the agreement both sides signed; that agreement stays with the two sides of each deal, so this page had nothing to check.",
       "trust.badge.witnessed": "Witnessed: {k} of {n} rows carry the witness's time stamp.",
       "trust.badge.countersigned": "Another key also signed {k} of {n} deals.",
       "tile.witnessed": "Witnessed",
@@ -41256,10 +41700,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "hero.none.shown": "No deals shown.",
       "hero.none.shown.chain.one": "No deals shown \xB7 {n} entry sealed",
       "hero.none.shown.chain.other": "No deals shown \xB7 {n} entries sealed",
-      "callout.node.summary": "These entries show when this node's log was sealed and how much it holds. They don't show what any deal said or how it went, and this is not a judgment of the node.",
-      "callout.node.rows": "Each deal's outcome here is what this node recorded, not a confirmed outcome.",
-      "chain.line.one": "{n} entry, last sealed {at}",
-      "chain.line.other": "{n} entries, last sealed {at}",
+      "callout.node.summary": "What any deal said or how it went. These entries only count the records this node has sealed so far and say when; one entry is one sealed record, not a deal. This is not a judgment of the node.",
+      "callout.node.rows": "Whether each deal went as recorded: each outcome here is what this node recorded, not a confirmed outcome.",
+      "chain.line.one": "{n} entry in this node's log, last sealed {at}",
+      "chain.line.other": "{n} entries in this node's log, last sealed {at}",
+      "chain.entry.meaning": ". One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
+      "unchecked.note": "\u25CB Not checked here means this page did not check it, not that it failed. To check it yourself, use the Agent Action Capsule verifier on the file behind this page; what the file does not carry, such as the other side's signature, has to come from whoever holds it.",
       "chain.by": " by {by}",
       "check.both_sides_signed": "Both sides signed the agreement",
       "trust.badge.signed.rows": "Both sides signed: this covers an agreement, not its outcome. {k} of {n} rows carry it.",
@@ -42669,8 +43115,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         // The ring's meaning for a reader who cannot see it.
         (shape2 === "reported" || shape2 === "partial") && reportedWords !== void 0 ? el15("span", { class: "cvh-sr" }, reportedWords) : null
       ),
-      el15("span", { class: "cvh-stamp-line" }, ...line)
+      // A stamp this page did not check keeps its dashed ring but says so only to a screen reader: the page says what
+      // "not checked here" means once, beside its Checks legend, instead of under every stamp (#601).
+      state === "not_checked" ? el15(
+        "span",
+        { class: "cvh-stamp-line" },
+        el15("span", { class: "cvh-sr" }, ...line)
+      ) : el15("span", { class: "cvh-stamp-line" }, ...line)
     );
+  }
+  function hasUncheckedStamp(node2) {
+    if (node2 === null || node2 === void 0 || typeof node2 === "string")
+      return false;
+    const attr = (name) => node2.attrs.find(([n]) => n === name)?.[1];
+    if (attr("class") === "cvh-stamp" && attr("data-state") === "not_checked")
+      return true;
+    return node2.children.some(hasUncheckedStamp);
   }
   function escapeText(text3) {
     return text3.replace(
@@ -44714,6 +45174,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           " \xB7 "
         )
       ),
+      // What "not checked here" means, said once for the rows above and every deal's stamps below (#601).
+      checkRows.some((r) => r.state === "not-checked") || hasUncheckedStamp(rowList) ? el15(
+        "p",
+        { class: "cvh-unchecked", "data-history": "unchecked-note" },
+        say2("unchecked.note")
+      ) : null,
       el15("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
       // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
       notProven,
@@ -45903,6 +46369,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const nRows = shown2.length;
     const countOf2 = (pick) => shown2.filter((x) => pick(x) === "passed").length;
     const signedBoth = countOf2((x) => signedOf(x).state);
+    const signedCarried = countOf2((x) => x.signed.state);
     const stamped = countOf2((x) => x.witness.state);
     const countersigned = countOf2((x) => x.second.state);
     const badgeState = (check, count4, slotOf, partial = false) => statusOf2(check) === "fail" || shown2.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && (count4 === nRows || partial && count4 > 0) && statusOf2(check) === "pass" ? stateWord("pass", check) : "not-checked";
@@ -45941,15 +46408,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ),
       n: nShown
     };
+    const rowLead = (st) => st === "not-checked" ? `${say2("trust.lead.not-checked")} ` : `${say2(`trust.state.${st}`)}: `;
     const trustRows = [
       ...drawRows ? [
         [
           "signed",
-          // Rows that carry no signed agreement leave the badge as the old page had it: nothing here to check.
-          say2(
-            signedBoth > 0 || statusOf2("both_sides_signed") !== void 0 ? "trust.badge.signed.rows" : "trust.badge.signed",
-            kSigned
-          )
+          // Only when no row carries a signed agreement and no check ran does the line say the copy holds none (#753).
+          // "Carry it" counts the rows whose own slot says they carry the agreement, whatever the check found: the check
+          // sets the badge's state, not how many rows carry one (Codex, plan review and round 1).
+          signedCarried > 0 || statusOf2("both_sides_signed") !== void 0 ? say2("trust.badge.signed.rows", {
+            k: inputDerived(
+              "slotcarried:both_sides_signed",
+              ["/rows"],
+              String(signedCarried)
+            ),
+            n: nShown
+          }) : say2("trust.badge.signed")
         ],
         ["witnessed", say2("trust.badge.witnessed", kStamped)],
         ["countersigned", say2("trust.badge.countersigned", kCounter)]
@@ -45958,14 +46432,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         state: badgeStates[id],
         by: id === "signed" && statusOf2("both_sides_signed") === void 0 ? "none" : checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ?? ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
-        text: `${say2(`trust.state.${badgeStates[id]}`)}: ${text3}`
+        text: `${rowLead(badgeStates[id])}${text3}`
       })) : [],
       ...checks.map((c) => ({
         id: c.id,
         status: c.status,
         state: stateWord(c.status, c.id),
         by: c.ranBy ?? ranBy,
-        text: say2("check.line", {
+        text: stateWord(c.status, c.id) === "not-checked" ? `${rowLead("not-checked")}${say2(`check.${c.id}`)}` : say2("check.line", {
           status: say2(`trust.state.${stateWord(c.status, c.id)}`),
           name: say2(`check.${c.id}`)
         })
@@ -45977,7 +46451,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const w = chain.witness;
       const rowState = w.state === "failed" ? "failed" : chainState;
       const line = [
-        `${say2(`trust.state.${rowState}`)}: `,
+        rowLead(rowState),
         plural2(
           "chain.line",
           chain.entries,
@@ -45987,7 +46461,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ...w.state === "passed" && w.by !== void 0 ? withMentions(say2("chain.by", { by: WITNESS_MARK }), [
           witnessMention(w.by, w.own, "/chain/witness/by")
         ]) : [],
-        ...w.state === "failed" ? [say2("chain.witness.failed")] : []
+        ...w.state === "failed" ? [say2("chain.witness.failed")] : [],
+        // What one entry is, so the count is never read as deals (#506).
+        say2("chain.entry.meaning")
       ];
       trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
     }
@@ -46265,6 +46741,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         " \xB7 "
       )
     );
+    const uncheckedNote = trustShown.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el15(
+      "p",
+      { class: "cvh-unchecked", "data-history": "unchecked-note" },
+      say2("unchecked.note")
+    ) : null;
     const trust = trustRows.length === 0 && records.length === 0 ? null : el15(
       "section",
       {
@@ -46290,6 +46771,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       dealsMode ? legend : null,
       // The tally stays in the markup for the page checks that read its counts (#692) but is not drawn in the v3 card.
       dealsMode ? tally2 : pills.length > 0 ? el15("ul", { class: "cvh-pills" }, ...pills) : null,
+      // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
+      uncheckedNote,
       // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
       dealsMode ? coverage : null,
       el15(
@@ -46775,7 +47258,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   var historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
-.cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note{color:var(--cvh-slate);font-size:13px}
+.cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
 .cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
 .cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
@@ -46865,7 +47348,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 
@@ -46901,7 +47384,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "30289b538d3fc465ea067c0ba9b106639f05c2a584651791d65fd128ec34745a"
+        "898fe57950a08765ae36533761104e94c38ba319c2f6177363e881e803823fb1"
       ]
     }
   });
