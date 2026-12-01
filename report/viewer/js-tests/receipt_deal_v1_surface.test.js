@@ -439,7 +439,12 @@ describe("what happened, step by step", () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L2" });
     const trust = q(host.L0, '[data-surface="trust"]');
     const above = [];
-    for (let n = host.L0.querySelector(".cv-rcpt").firstElementChild; n && n !== trust; n = n.nextElementSibling) above.push(n.textContent);
+    // A command a row's closed gloss gives (data-command, #691; the History card gloss, #743) is that row's own, not a tool named above.
+    for (let n = host.L0.querySelector(".cv-rcpt").firstElementChild; n && n !== trust; n = n.nextElementSibling) {
+      const copy = n.cloneNode(true);
+      copy.querySelectorAll("[data-command]").forEach((e) => e.remove());
+      above.push(copy.textContent);
+    }
     const text = above.join(" ");
     expect(text).not.toMatch(/\b(agree|perform|statement|settle|dispute|ruling)\b · /);
     expect(text).not.toMatch(/payee_observed|payer_|capsulectl|agent-action-capsule/);
@@ -1025,7 +1030,7 @@ describe.skipIf(!chromePath)("#461 above the fold, in headless Chromium, with it
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
           const out = [];
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (!/capsulectl/.test(n.textContent) || n.parentElement.closest('[data-surface="check"]')) continue;
+            if (!/capsulectl/.test(n.textContent) || n.parentElement.closest('[data-surface="check"], [data-command]')) continue;
             const r = n.parentElement.getBoundingClientRect();
             if (r.top < window.innerHeight && r.height > 0) out.push(n.textContent);
           }
@@ -1429,7 +1434,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     const { host } = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
     const row = q(host.L0, '[data-trust-row="witnesses"]');
     const gloss = q(row, '[data-gloss="history-card"]');
-    expect(gloss.textContent).toMatch(/^A History card is a signed summary .*, and a witness can time-stamp it\. If you have one, open it in this viewer to check it\.$/);
+    expect(gloss.textContent).toMatch(/^A History card is a signed count of your own past deals as of one checkpoint \(a signed summary of your deal log at that moment\); you make one with capsulectl deal standard-history card --out history-card\.json and open the file it writes in this viewer, because this page cannot attach one\.$/);
     // Inside the row's closed part, never in its summary line.
     expect(q(row, "summary").contains(gloss)).toBe(false);
     expect(q(row, ".cv-rcpt-proof__more").contains(gloss)).toBe(true);

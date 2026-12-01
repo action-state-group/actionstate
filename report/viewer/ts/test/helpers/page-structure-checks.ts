@@ -118,6 +118,9 @@ export function readSnapshot(
       const el = n.parentElement;
       if (el === null || el.closest("script, style, template") !== null)
         continue;
+      // A command a row's closed gloss gives (data-command, #691; the History card gloss, #743) is that row's own: it
+      // names the tool where the reader runs it, not a tool named above the checks (#549).
+      if (el.closest("[data-command]") !== null) continue;
       // Stop at the first text node at or after the section's start.
       if (
         stop.contains(n) ||

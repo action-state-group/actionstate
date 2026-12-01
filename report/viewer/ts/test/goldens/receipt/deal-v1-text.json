@@ -2516,7 +2516,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -3240,7 +3244,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -4684,7 +4692,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -5408,7 +5420,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -6859,7 +6875,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -7214,7 +7234,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -8282,7 +8306,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -8625,7 +8653,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -9623,7 +9655,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -9966,7 +10002,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -10980,7 +11020,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -11551,7 +11595,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -12870,7 +12918,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -13441,7 +13493,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -14760,7 +14816,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -15331,7 +15391,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -16657,7 +16721,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -17069,7 +17137,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -18242,7 +18314,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -18642,7 +18718,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -19741,7 +19821,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -20141,7 +20225,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -21275,7 +21363,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -21695,7 +21787,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -22868,7 +22964,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -23268,7 +23368,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -24367,7 +24471,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -24767,7 +24875,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -25889,7 +26001,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -26301,7 +26417,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -27474,7 +27594,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -27874,7 +27998,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -28973,7 +29101,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -29373,7 +29505,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -30487,7 +30623,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -30957,7 +31097,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -32201,7 +32345,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -32655,7 +32803,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -33817,7 +33969,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -34271,7 +34427,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -35480,7 +35640,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -36059,7 +36223,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -37429,7 +37597,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -37980,7 +38152,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -39287,7 +39463,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -39838,7 +40018,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -41144,7 +41328,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -41556,7 +41744,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -42574,7 +42766,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -42986,7 +43182,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -44004,7 +44204,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -44416,7 +44620,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -45434,7 +45642,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -45893,7 +46105,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -46958,7 +47174,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -47417,7 +47637,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -48482,7 +48706,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -48941,7 +49169,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -50042,7 +50274,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -50621,7 +50857,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -51983,7 +52223,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -52534,7 +52778,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -53833,7 +54081,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -54384,7 +54636,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -55718,7 +55974,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -56297,7 +56557,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -57659,7 +57923,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -58210,7 +58478,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -59509,7 +59781,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -60060,7 +60336,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -61394,7 +61674,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -61973,7 +62257,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -63335,7 +63623,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -63886,7 +64178,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -65185,7 +65481,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -65736,7 +66036,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -67050,7 +67354,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -67667,7 +67975,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -69017,7 +69329,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -69610,7 +69926,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -70870,7 +71190,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -71463,7 +71787,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -72750,7 +73078,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -73367,7 +73699,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -74717,7 +75053,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -75310,7 +75650,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -76570,7 +76914,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -77163,7 +77511,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -78474,7 +78826,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -79057,7 +79413,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -80419,7 +80779,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -80970,7 +81334,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -82269,7 +82637,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -82820,7 +83192,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -105868,7 +106244,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -106319,7 +106699,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -107469,7 +107853,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -107908,7 +108296,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -108984,7 +109376,11 @@
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -109423,7 +109819,11 @@
    },
    {
     "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed summary that a person or business makes of their own past deals, and a witness can time-stamp it. If you have one, open it in this viewer to check it."
+    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
+   },
+   {
+    "at": ".cv-mono data-command=row",
+    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-proof__note",

@@ -6099,6 +6099,14 @@
     return d.el("div", { class: "cv-rcpt-seller", "data-surface": "party" }, [d.el("span", { class: "cv-rcpt-seller__mark", "aria-hidden": "true" }, []), d.el("div", { class: "cv-rcpt-seller__text" }, lines)]);
   };
 
+  // What a History card and its checkpoint are and how to get one, for the witness row and tip (#743). The command is the
+  // row's own closed command (data-command), the one place a tool may be named above "For checkers" (#549, #691).
+  P.historyCardGloss = function () {
+    var command = w("deal.proof.witness.card.command");
+    command.setAttribute("data-command", "row");
+    command.setAttribute("class", "cv-mono");
+    return w("deal.proof.witness.card", { command: command });
+  };
   // The checks, one list: each entry is a trust row and, for the three the issue names, a badge. Built while drawing
   // because what a page may say depends on the page it is drawn on (a shared page never carries the holder's witness
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
@@ -6210,7 +6218,7 @@
     // Wherever the witness row's note names a History card, the row's opened part says what one and its checkpoint are, and
     // how to get one (#743); the note itself stays one sentence, since a row not checked here shows its note on the face.
     out.forEach(function (c) {
-      if (c.key === "witnesses" && c.note) c.explain = (c.explain || []).concat([self.note(w("deal.proof.witness.card"), { "data-gloss": "history-card" })]);
+      if (c.key === "witnesses" && c.note) c.explain = (c.explain || []).concat([self.note(self.historyCardGloss(), { "data-gloss": "history-card" })]);
     });
     return out;
   };
@@ -6242,7 +6250,7 @@
         srWord("deal.trust.state." + c.state),
         srWord("deal.badge.tip"),
       ]);
-      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [typeof c.text === "string" ? c.text : c.text.cloneNode(true)])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [w("deal.proof.witness.card")])] : []));
+      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [typeof c.text === "string" ? c.text : c.text.cloneNode(true)])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [self.historyCardGloss()])] : []));
       button.addEventListener("click", function () {
         var open = button.getAttribute("aria-expanded") !== "true";
         tips.forEach(function (t) { t.button.setAttribute("aria-expanded", "false"); t.tip.setAttribute("hidden", ""); });
