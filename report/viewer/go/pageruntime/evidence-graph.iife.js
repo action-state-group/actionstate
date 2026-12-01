@@ -19830,7 +19830,7 @@ body.cv-kit { margin: 0; }
       return out;
     };
     var SVG_NS2 = "http://www.w3.org/2000/svg";
-    var SEAL = { "back": [["ellipse", { "cx": "60", "cy": "113", "rx": "40", "ry": "4.5", "fill": "#20272E", "opacity": "0.07" }], ["path", { "d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#6E7A87" }], ["ellipse", { "cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#DEE3E7" }]], "head": [["circle", { "cx": "60", "cy": "40", "r": "26", "fill": "#93A0AB" }]], "moods": { "done": { "behind": [], "front": [["circle", { "cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "43", "cy": "46", "r": "3.4", "fill": "#F3D9A8" }], ["circle", { "cx": "77", "cy": "46", "r": "3.4", "fill": "#F3D9A8" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M57 50 Q60 53 63 50", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#20272E", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }]] }, "waiting": { "behind": [["path", { "d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#5A6873" }]], "front": [["circle", { "cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M57 51 L63 51", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M92.6 73 L92.6 83 M99.4 73 L99.4 83", "stroke": "#20272E", "stroke-width": "3", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }]] }, "not_as_agreed": { "behind": [], "front": [["path", { "d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#20272E", "stroke-width": "1.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["circle", { "cx": "50", "cy": "39", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "39", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "37.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "37.8", "r": "1.2", "fill": "#fff" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#B23B26", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M96 71 L96 79", "stroke": "#fff", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["circle", { "cx": "96", "cy": "84.5", "r": "1.7", "fill": "#fff" }]] } } };
+    var SEAL = { "back": [["ellipse", { "cx": "60", "cy": "113", "rx": "40", "ry": "4.5", "fill": "#20272E", "opacity": "0.07" }], ["path", { "d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#6E7A87" }], ["ellipse", { "cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#DEE3E7" }]], "whiskers": [["path", { "d": "M50 48 L38 46 M50 50.5 L38 53 M70 48 L82 46 M70 50.5 L82 53", "stroke": "#20272E", "stroke-width": "1", "opacity": "0.4" }]], "head": [["circle", { "cx": "60", "cy": "40", "r": "26", "fill": "#93A0AB" }]], "moods": { "done": { "behind": [], "front": [["circle", { "cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "43", "cy": "46", "r": "3.4", "fill": "#F3D9A8" }], ["circle", { "cx": "77", "cy": "46", "r": "3.4", "fill": "#F3D9A8" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M57 50 Q60 53 63 50", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#20272E", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }]] }, "waiting": { "behind": [["path", { "d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#5A6873" }]], "front": [["circle", { "cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M57 51 L63 51", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M92.6 73 L92.6 83 M99.4 73 L99.4 83", "stroke": "#20272E", "stroke-width": "3", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }]] }, "not_as_agreed": { "behind": [], "front": [["path", { "d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#20272E", "stroke-width": "1.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["circle", { "cx": "50", "cy": "39", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "70", "cy": "39", "r": "3.6", "fill": "#20272E" }], ["circle", { "cx": "51.2", "cy": "37.8", "r": "1.2", "fill": "#fff" }], ["circle", { "cx": "71.2", "cy": "37.8", "r": "1.2", "fill": "#fff" }], ["ellipse", { "cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7" }], ["ellipse", { "cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E" }], ["path", { "d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["path", { "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873" }], ["circle", { "cx": "96", "cy": "78", "r": "13.5", "fill": "#B23B26", "stroke": "#20272E", "stroke-width": "2.5" }], ["path", { "d": "M96 71 L96 79", "stroke": "#fff", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round" }], ["circle", { "cx": "96", "cy": "84.5", "r": "1.7", "fill": "#fff" }]] } } };
     P3.seal = function(mood) {
       var doc = this.d.doc;
       var svg2 = doc.createElementNS(SVG_NS2, "svg");
@@ -26677,7 +26677,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("8e0d439b0d9bb88bfb6735389a84705745cc144f");
+    return commitPrefix("4c9c101d7bbe481f0c678dfc43a22638eef9477f");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -39679,9 +39679,9 @@ ${pad.repeat(depth)}`;
       "rows.heading.deals": "Deals",
       "row.opened": "Opened {at}",
       "row.last": "Last step {at}",
-      "proof.checkpoint": "\u{1F50F} checkpoint {id}\u2026",
-      "proof.node": "\u{1F50F} node key {id}\u2026",
-      "proof.record": "\u{1F50F} record {id}\u2026",
+      "proof.checkpoint": "checkpoint {id}\u2026",
+      "proof.node": "node key {id}\u2026",
+      "proof.record": "record {id}\u2026",
       "slot.timestamped.at": "{at}",
       "witness.short": "the witness",
       "witness.own": "Action State's witness",
@@ -39757,7 +39757,7 @@ ${pad.repeat(depth)}`;
       refused: "This page can't show this history: {reasons}",
       "card.title": "History",
       "card.title.named": "History \xB7 {name}",
-      "card.tag.private": "\u{1F512} Your private copy",
+      "card.tag.private": "Your private copy",
       "card.tag.shared": "Copy made for you",
       "card.module.title": "History card",
       "card.module.signer": "Signed by key {key}",
@@ -40027,6 +40027,11 @@ ${pad.repeat(depth)}`;
       "deals.tile.deals.value.other": "{n} deals",
       "deals.tile.ruled": "Ruled against you",
       "deals.sample.tag": "sample \xB7 not counted",
+      "deals.backed": "Backed by",
+      "deals.samples.head.one": "{n} sample deal",
+      "deals.samples.head.other": "{n} sample deals",
+      "deals.samples.sub": "Made by the operator earlier \xB7 {what} \xB7 not counted",
+      "deals.samples.sub.bare": "Made by the operator earlier \xB7 not counted",
       "deals.heading": "Your deals",
       "deals.sub": "Ruled deals first, then newest first.",
       "deals.result.met": "Met",
@@ -40331,6 +40336,17 @@ ${pad.repeat(depth)}`;
           "rx": "24",
           "ry": "19",
           "fill": "#DEE3E7"
+        }
+      ]
+    ],
+    "whiskers": [
+      [
+        "path",
+        {
+          "d": "M50 48 L38 46 M50 50.5 L38 53 M70 48 L82 46 M70 50.5 L82 53",
+          "stroke": "#20272E",
+          "stroke-width": "1",
+          "opacity": "0.4"
         }
       ]
     ],
@@ -40697,9 +40713,14 @@ ${pad.repeat(depth)}`;
       }
     }
   };
-  function sealShapes(mood) {
+  function sealShapes(mood, size = 0) {
     const m = SEAL_SHAPES.moods[mood] ?? { behind: [], front: [] };
-    return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...m.front];
+    let front = m.front;
+    if (size >= 64 && front.length > 0) {
+      const flipper = front.findIndex(([tag, a]) => tag === "path" && (a["d"] ?? "").startsWith("M76 76"));
+      if (flipper >= 0) front = [...front.slice(0, flipper), ...SEAL_SHAPES.whiskers, ...front.slice(flipper)];
+    }
+    return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...front];
   }
 
   // src/standard-history-card.ts
@@ -41849,7 +41870,8 @@ ${pad.repeat(depth)}`;
         "sample",
         "result",
         "other_side",
-        "value_band"
+        "value_band",
+        "counterparty"
       ],
       [
         "kind",
@@ -41865,12 +41887,20 @@ ${pad.repeat(depth)}`;
     if (!o) return void 0;
     if (o["kind"] !== "deal")
       r.refuse(`${path2}.kind`, "must be the page's kind, deal");
-    for (const m of ["sample", "result", "other_side", "value_band"])
+    for (const m of [
+      "sample",
+      "result",
+      "other_side",
+      "value_band",
+      "counterparty"
+    ])
       if (m in o && !ownerPage)
         r.refuse(
           `${path2}.${m}`,
           "is only for the owner's own page, not a picked selection"
         );
+    if ("counterparty" in o && o["sample"] === true)
+      r.refuse(`${path2}.counterparty`, "is not for a sample deal");
     let band;
     if ("value_band" in o && ownerPage) {
       if ("sample" in o && o["sample"] === true)
@@ -41934,6 +41964,7 @@ ${pad.repeat(depth)}`;
       asked: r.string(o["asked"], `${path2}.asked`) ?? "",
       outcome: r.string(o["outcome"], `${path2}.outcome`, 200) ?? "",
       money: "money" in o ? r.string(o["money"], `${path2}.money`, 200) : void 0,
+      counterparty: "counterparty" in o && ownerPage ? r.string(o["counterparty"], `${path2}.counterparty`, 200) : void 0,
       opened: r.time(o["opened_at"], `${path2}.opened_at`) ?? EPOCH,
       last: r.time(o["last_at"], `${path2}.last_at`) ?? EPOCH,
       record: r.string(o["record"], `${path2}.record`, 200) ?? "",
@@ -43706,14 +43737,14 @@ ${pad.repeat(depth)}`;
       L2: region("L2", parts2.technical)
     };
   }
-  function sealSvg(mood) {
-    const shapes = sealShapes(mood);
+  function sealSvg(mood, size = 48) {
+    const shapes = sealShapes(mood, size);
     return el15(
       "svg",
       {
         viewBox: "0 0 120 120",
-        width: "48",
-        height: "48",
+        width: String(size),
+        height: String(size),
         "aria-hidden": "true",
         focusable: "false",
         class: "cvh-seal-art",
@@ -43988,10 +44019,12 @@ ${pad.repeat(depth)}`;
       if (!isNode && !checks.some((x) => x.id === "deal_report"))
         checks.push({ id: "deal_report", status: "not_run" });
     } else r.refuse("input.checks", "is not a list");
-    if ((site !== void 0 || disputes !== void 0 || shareHref !== void 0 || rows.some((x) => x.otherSide !== void 0 || x.band !== void 0) || checks.some((c) => c.ranBy !== void 0)) && !rows.some((x) => x.sample || x.result !== void 0))
+    if ((site !== void 0 || disputes !== void 0 || shareHref !== void 0 || rows.some(
+      (x) => x.otherSide !== void 0 || x.band !== void 0 || x.counterparty !== void 0
+    ) || checks.some((c) => c.ranBy !== void 0)) && !rows.some((x) => x.sample || x.result !== void 0))
       r.refuse(
         "input",
-        "names the seller's site, disputes, a share link, the other side, a value band or who ran a check, which only the owner's page draws when a row names its result or is a sample"
+        "names the seller's site, disputes, a share link, the other side, a counterparty, a value band or who ran a check, which only the owner's page draws when a row names its result or is a sample"
       );
     const periods = [];
     if ("periods" in o) {
@@ -44261,9 +44294,25 @@ ${pad.repeat(depth)}`;
     const badge = audienceKind === "private" ? say2("card.tag.private") : audienceKind === "shared" ? say2("badge.shared", {
       who: inputText("/audience/for", audienceFor ?? "")
     }) : say2("card.tag.anyone");
+    const badgeLine = el15(
+      "p",
+      { class: "cvh-badge", "data-audience": audienceKind },
+      badge
+    );
+    const asOfBar = el15(
+      "p",
+      { class: "cvh-asof", "data-history": "as-of" },
+      say2("card.asof.owner"),
+      " ",
+      dealsMode ? timeEl(built) : minuteV(built),
+      ...dealsMode ? [] : [" \xB7 ", say2("card.asof.newer")]
+    );
     const header = el15(
       "header",
-      { class: "cvh-header", "data-history": "header" },
+      {
+        class: "cvh-header" + (dealsMode && String(title).length > 16 ? " cvh-header--long" : ""),
+        "data-history": "header"
+      },
       el15("h1", { class: "cvh-title" }, title),
       period ? el15(
         "p",
@@ -44273,17 +44322,8 @@ ${pad.repeat(depth)}`;
           to: dateOf(period.to)
         })
       ) : null,
-      el15("p", { class: "cvh-badge", "data-audience": audienceKind }, badge),
+      dealsMode ? el15("div", { class: "cvh-header-side" }, badgeLine, asOfBar) : badgeLine,
       audienceKind === "anyone" ? el15("p", { class: "cvh-subtitle" }, say2("badge.anyone")) : null
-    );
-    const asOfBar = el15(
-      "p",
-      { class: "cvh-asof", "data-history": "as-of" },
-      say2("card.asof.owner"),
-      " ",
-      dealsMode ? timeEl(built) : minuteV(built),
-      " \xB7 ",
-      say2("card.asof.newer")
     );
     const heroLines = [];
     let drawRows = false;
@@ -44766,23 +44806,36 @@ ${pad.repeat(depth)}`;
           say2("tile.countersigned")
         )
       );
+    const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
+    const checkAnchor = (k) => `cvh-check-${anchorKey}-${k}`;
+    let reached = true;
     const badges = drawRows ? el15(
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
-      ...["signed", "witnessed", "countersigned"].map(
-        (k) => el15(
+      ...["signed", "witnessed", "countersigned"].map((k, i) => {
+        reached = reached && (badgeStates[k] === "passed" || badgeStates[k] === "reported");
+        const state = k === "countersigned" && badgeStates[k] === "passed" && countersigned < nRows ? (
+          // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
+          say2("badge.partial", kCounter)
+        ) : say2(`trust.state.${badgeStates[k]}`);
+        return el15(
           "li",
           {
-            class: "cvh-badge-item",
+            class: "cvh-badge-item" + (i > 0 && reached ? " cvh-badge-joined" : ""),
             "data-badge": k,
             "data-state": badgeStates[k]
           },
-          say2(`card.badge.${k}`),
+          // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
+          // its own line beneath.
+          el15(
+            "a",
+            { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
+            say2(`card.badge.${k}`)
+          ),
           " ",
-          // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
-          k === "countersigned" && badgeStates[k] === "passed" && countersigned < nRows ? say2("badge.partial", kCounter) : say2(`trust.state.${badgeStates[k]}`)
-        )
-      )
+          el15("span", { class: "cvh-stamp-state" }, state)
+        );
+      })
     ) : null;
     const CHECK_OF_BADGE = {
       signed: "both_sides_signed",
@@ -44990,6 +45043,7 @@ ${pad.repeat(depth)}`;
               class: r2.status === void 0 ? "cvh-badge-row" : "cvh-check",
               ...r2.status !== void 0 ? { "data-status": r2.status } : {},
               "data-trust-row": r2.id,
+              ...r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" ? { id: checkAnchor(r2.id) } : {},
               "data-state": r2.state,
               "data-by": r2.by
             },
@@ -45114,7 +45168,6 @@ ${pad.repeat(depth)}`;
         { what: whatOf(real, "real") },
         realN
       ) : plural2("deals.head.bare", real.length, {}, realN);
-      const cap = samples.length > 0 ? plural2("deals.cap.samples", samples.length, {}, sampleN) : null;
       const newest = real.reduce(
         (a, x) => a === void 0 || x.opened.ms > a.opened.ms ? x : a,
         void 0
@@ -45151,7 +45204,8 @@ ${pad.repeat(depth)}`;
         ) : null
       );
       const resultLine = (x) => x.result === void 0 ? inputText(`${x.at}/outcome`, x.outcome) : say2(`deals.result.${x.result}`);
-      const mainLine = (x) => x.result === "ruled_not_met" && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
+      const isRuledResult = (x) => x.result === "ruled_not_met" || x.result === "ruled_for_holder";
+      const mainLine = (x) => isRuledResult(x) && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
       const tierOf = (x) => {
         const b = x.band;
         const at = `${x.at}/value_band`;
@@ -45174,6 +45228,7 @@ ${pad.repeat(depth)}`;
           say2("deals.tier", { floor })
         );
       };
+      const moodOfDeal = (x) => x.sample || x.result === void 0 ? "" : x.result === "ruled_not_met" ? "not_as_agreed" : x.result === "open" || x.result === "not_met" ? "waiting" : x.result === "not_evaluable" ? "" : "done";
       const dealRow = (x) => el15(
         "li",
         {
@@ -45183,26 +45238,57 @@ ${pad.repeat(depth)}`;
           ...x.result !== void 0 ? { "data-result": x.result } : {},
           ...x.sample ? { "data-sample": "" } : {}
         },
+        moodOfDeal(x) !== "" ? sealSvg(moodOfDeal(x), 44) : null,
+        // First line: what and when on the left, the amount on the right (a sample row keeps its tag).
         el15(
           "p",
           { class: "cvh-deal-meta" },
-          inputText(`${x.at}/asked`, x.asked),
-          " \xB7 ",
-          timeEl(x.opened),
-          ...x.money !== void 0 ? [" \xB7 ", inputText(`${x.at}/money`, x.money)] : [],
-          ...x.band !== void 0 ? [" \xB7 ", tierOf(x)] : [],
-          ...x.sample ? [
+          el15(
+            "span",
+            { class: "cvh-deal-when" },
+            inputText(`${x.at}/asked`, x.asked),
+            ...x.counterparty !== void 0 ? [
+              " \xB7 ",
+              el15(
+                "span",
+                { class: "cvh-deal-with" },
+                inputText(`${x.at}/counterparty`, x.counterparty)
+              )
+            ] : [],
             " \xB7 ",
+            timeEl(x.opened),
+            ...x.sample ? [
+              " \xB7 ",
+              el15(
+                "span",
+                { class: "cvh-sample-tag" },
+                say2("deals.sample.tag")
+              ),
+              // Keeps "not counted" a word of its own where a reader of the text joins the next line to it.
+              " "
+            ] : []
+          ),
+          ...x.money !== void 0 || x.band !== void 0 ? [
             el15(
               "span",
-              { class: "cvh-sample-tag" },
-              say2("deals.sample.tag")
-            ),
-            // Keeps "not counted" a word of its own where a reader of the text joins the next line to it.
-            " "
+              { class: "cvh-deal-amount" },
+              el15("span", { class: "cvh-sep" }, " \xB7 "),
+              x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
+            )
           ] : []
         ),
+        // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
+        // the caller's words beneath (#713 step 8, the target's order).
         el15("p", { class: "cvh-deal-what" }, mainLine(x)),
+        isRuledResult(x) && x.outcome !== "" ? el15(
+          "p",
+          { class: "cvh-deal-detail" },
+          x.result === "ruled_not_met" ? say2("deals.tile.ruled") : resultLine(x)
+        ) : x.result !== void 0 && !isRuledResult(x) ? el15(
+          "p",
+          { class: "cvh-deal-detail" },
+          inputText(`${x.at}/outcome`, x.outcome)
+        ) : null,
         // Drawn only when the record it cites is one of this book's own records.
         x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el15(
           "p",
@@ -45211,11 +45297,6 @@ ${pad.repeat(depth)}`;
             "data-other-side": x.otherSide.result
           },
           say2(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
-        ) : null,
-        x.result !== void 0 && x.result !== "ruled_not_met" ? el15(
-          "p",
-          { class: "cvh-deal-detail" },
-          inputText(`${x.at}/outcome`, x.outcome)
         ) : null,
         // The last step, when it is not the opening: said in the reader's zone like every time here.
         x.last.ms !== x.opened.ms && x.result !== "ruled_not_met" && x.result !== "ruled_for_holder" ? el15(
@@ -45232,31 +45313,32 @@ ${pad.repeat(depth)}`;
       const otherRows = rows.filter((x) => x.sample || !isRuled(x));
       const mood = !realKnown || real.length === 0 ? "" : ruledN > 0 ? "not_as_agreed" : real.some((x) => x.result === "open" || x.result === "not_met") ? "waiting" : real.some((x) => x.result === "not_evaluable") ? "" : "done";
       dealsLayout = [
+        // Who this is, small, above the card (not inside it: the v3 target has no such block; #692 keeps it).
+        site !== void 0 ? el15(
+          "div",
+          { class: "cvh-seller", "data-history": "seller" },
+          el15(
+            "p",
+            { class: "cvh-seller-name" },
+            say2("deals.seller.you", { name: nameV })
+          ),
+          el15(
+            "p",
+            { class: "cvh-seller-site" },
+            siteDemo === true ? say2("deals.seller.site", {
+              site: inputText("/holder/site", site)
+            }) : say2("deals.seller.site.bare", {
+              site: inputText("/holder/site", site)
+            })
+          )
+        ) : null,
         el15(
           "section",
           { class: "cvh-outcome", "data-history": "hero" },
-          site !== void 0 ? el15(
-            "div",
-            { class: "cvh-seller", "data-history": "seller" },
-            el15(
-              "p",
-              { class: "cvh-seller-name" },
-              say2("deals.seller.you", { name: nameV })
-            ),
-            el15(
-              "p",
-              { class: "cvh-seller-site" },
-              siteDemo === true ? say2("deals.seller.site", {
-                site: inputText("/holder/site", site)
-              }) : say2("deals.seller.site.bare", {
-                site: inputText("/holder/site", site)
-              })
-            )
-          ) : null,
           el15(
             "div",
             { class: "cvh-hero" },
-            mood !== "" ? sealSvg(mood) : null,
+            mood !== "" ? sealSvg(mood, 96) : null,
             mood !== "" ? el15("p", { class: "cvh-sr" }, say2(`deals.seal.${mood}`)) : null,
             el15(
               "div",
@@ -45270,8 +45352,7 @@ ${pad.repeat(depth)}`;
                   ...against ? { "data-state": "against" } : {}
                 },
                 headline
-              ),
-              cap === null ? null : el15("p", { class: "cvh-hero-note" }, cap)
+              )
             )
           ),
           el15(
@@ -45280,6 +45361,7 @@ ${pad.repeat(depth)}`;
             say2("deals.why")
           ),
           dealTiles,
+          badges === null ? null : el15("p", { class: "cvh-backed" }, say2("deals.backed")),
           badges
         ),
         shareHref !== void 0 ? el15(
@@ -45304,7 +45386,34 @@ ${pad.repeat(depth)}`;
             "ol",
             { class: "cvh-rows cvh-deals", "data-history": "rows" },
             ...ruledRows.map(dealRow),
-            ...otherRows.map(dealRow)
+            ...otherRows.filter((x) => !x.sample).map(dealRow)
+          ),
+          // The operator's sample deals are one chevron card that opens to them, marked and not counted (#706, #713 step 8): its
+          // own two lines, the count and who made them.
+          samples.length === 0 ? null : el15(
+            "details",
+            { class: "cvh-samples", "data-history": "samples" },
+            el15(
+              "summary",
+              { class: "cvh-samples-head" },
+              el15(
+                "span",
+                { class: "cvh-samples-title" },
+                plural2("deals.samples.head", samples.length, {}, sampleN)
+              ),
+              el15(
+                "span",
+                { class: "cvh-samples-sub" },
+                known(samples) ? say2("deals.samples.sub", {
+                  what: whatOf(samples, "sample")
+                }) : say2("deals.samples.sub.bare")
+              )
+            ),
+            el15(
+              "ol",
+              { class: "cvh-rows cvh-deals cvh-sample-rows" },
+              ...otherRows.filter((x) => x.sample).map(dealRow)
+            )
           )
         )
       ];
@@ -45315,11 +45424,12 @@ ${pad.repeat(depth)}`;
         class: "cv-history",
         "data-history": "view",
         "data-kind": "deal",
+        ...dealsMode ? { "data-layout": "deals" } : {},
         "data-surface": surface,
         "data-verdict": failed3 ? "failed" : claimsPass ? "pass" : "unchecked"
       },
       header,
-      asOfBar,
+      dealsMode ? null : asOfBar,
       el15(
         "div",
         { class: "cvh-main cvh-wide" },
@@ -45337,7 +45447,9 @@ ${pad.repeat(depth)}`;
         dealsMode ? el15(
           "p",
           { class: "cvh-note", "data-history": "times" },
-          say2("card.footer.utc")
+          say2("card.footer.utc"),
+          " ",
+          say2("card.asof.newer")
         ) : null
       )
     );
@@ -45475,6 +45587,29 @@ ${pad.repeat(depth)}`;
 .cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";content:"\\203A" / "";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
 @media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
+/* The v3 owner page (#713 step 8): one narrow centred column on paper edge to edge, a header of title then tag and time, the outcome as one centred card with its seal at 96 px, the three stamps as big circles on a line, one card per deal with a 44 px seal, the sample deals as one chevron card. */
+.cv-history[data-layout=deals]{max-width:none;margin:0;padding:16px 16px 32px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:start;background:var(--cv-color-paper)}
+.cv-history[data-layout=deals] .cvh-header,.cv-history[data-layout=deals] .cvh-wide{grid-column:auto}
+.cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:13px}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" \xB7 "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:13px;font-weight:400;color:var(--cvh-slate)}
+.cvh-outcome{text-align:center;justify-items:center}.cvh-outcome .cvh-hero{flex-direction:column;text-align:center}.cvh-outcome .cvh-hero-text{justify-items:center}.cvh-outcome .cvh-seal-art{width:96px;height:96px}.cvh-outcome .cvh-tiles{width:100%;text-align:left}
+.cvh-outcome .cvh-tiles{gap:0;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);overflow:hidden}.cvh-outcome .cvh-tile{border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px 14px}.cvh-outcome .cvh-tile+.cvh-tile{border-left:1px solid var(--cvh-line)}
+.cvh-backed{margin:6px 0 0;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center}
+.cvh-outcome .cvh-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%}
+.cvh-outcome .cvh-badge-item{border:0;border-radius:0;padding:0;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;font-size:13px;color:inherit;position:relative}
+.cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:20px;font-weight:700;line-height:1;margin-bottom:6px}
+.cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
+.cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
+.cvh-deals .cvh-deal{border-left-width:1px}.cvh-deals .cvh-deal:has(>.cvh-seal-art){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px}.cvh-deals .cvh-deal>.cvh-seal-art{grid-row:1/span 6;width:44px;height:44px}.cvh-deals .cvh-deal:has(>.cvh-seal-art)>:not(.cvh-seal-art){grid-column:2}
+.cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
+.cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
+.cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:10px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
+@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:62%;text-align:right}}
+.cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:12px;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
+.cv-history[data-layout=deals] .cvh-header--long .cvh-header-side{text-align:left;max-width:none}.cvh-header--long:has(>.cvh-header-side){display:block!important}.cvh-header--long .cvh-header-side{max-width:none}
+.cv-history[data-layout=deals] .cvh-seller{display:block;margin:0 0 -4px}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" \xB7 "}
+.cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
+.cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 
@@ -45510,7 +45645,7 @@ ${pad.repeat(depth)}`;
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "9ab1ec978edd9f488d01bdb6536901f872e5f0f1ba6da1b95f4f308a95f31c21"
+        "5ebdea93de76da8cbf983e28242979cb9bde0444ea879ad2cc545c9f2df2004e"
       ]
     }
   });
