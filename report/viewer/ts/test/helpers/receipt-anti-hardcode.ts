@@ -271,7 +271,10 @@ export type Adapter<I = Inputs> = {
    * Phrases a module picks by a state of the copy or of the page's checks: the pack key's rule over what the state
    * its `data-when` names resolves to. A phrase with a rule must name its state, one without must not.
    */
-  when?: Record<string, (state: unknown) => boolean>;
+  when?: Record<
+    string,
+    (state: unknown, el?: Element, ref?: string) => boolean
+  >;
   /** A token's key ends in the value its source holds, the case of either folded (a fact's `value.<name>.<value>`). */
   foldCase?: boolean;
   /**
@@ -422,7 +425,7 @@ export function check<I = Inputs>(
     const rule = adapter?.when?.[key];
     if (rule !== undefined) {
       if (when === null) fail(`${key} is picked by a state and names none`, el);
-      else if (!rule(resolve(when, inputs)))
+      else if (!rule(resolve(when, inputs), el, when))
         fail(`${key} is not what the state at ${when} says`, el);
     } else if (when !== null)
       fail(`${key} names a state it has no rule for`, el);

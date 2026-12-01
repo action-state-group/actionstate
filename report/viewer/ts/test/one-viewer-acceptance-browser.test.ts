@@ -542,9 +542,7 @@ const ANTI_HARDCODE: Record<string, { test: string } | { issue: string }> = {
   "History card": { test: "history-view-anti-hardcode.test.ts" },
   historyViewDocument: { test: "history-view-anti-hardcode.test.ts" },
   historyViewHtml: { test: "history-view-anti-hardcode.test.ts" },
-  "contract report": {
-    issue: "https://github.com/action-state-group/capsule-viewer/issues/533",
-  },
+  "contract report": { test: "contract-report-anti-hardcode.test.ts" },
   "history selection/v0": { test: "history-selection-anti-hardcode.test.ts" },
 };
 

@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { modelText, sourced, sourcedDerived } from "./report-marks.js";
+import {
+  modelDerived,
+  modelRef,
+  modelSelf,
+  modelText,
+  registerModel,
+  sourced,
+  sourcedDerived,
+  plain,
+  sourcedList,
+} from "./report-marks.js";
 import { upperFirstVisible } from "./history-marks.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
@@ -160,6 +170,8 @@ function fmtShare(
   total: number,
   percentages: boolean,
   w: Words,
+  /** The count and the total as drawn, with their sources where the caller names them (#533). */
+  shown?: { readonly count: string; readonly total: string },
 ): string {
   if (percentages)
     return total === 0
@@ -167,7 +179,10 @@ function fmtShare(
       : w.t("lines.share.percent", {
           p: String(Math.round((count / total) * 100)),
         });
-  return w.t("lines.share", { count: fmtCount(count), total: fmtCount(total) });
+  return w.t("lines.share", {
+    count: shown?.count ?? fmtCount(count),
+    total: shown?.total ?? fmtCount(total),
+  });
 }
 
 const tierLabel = (tier: CriterionTierReading, w: Words): string =>
@@ -191,13 +206,23 @@ function criterionLabel(
   const check = model.terms.checks.find((c) => c.id === checkId);
   const criterion = check?.criteria.find((c) => c.id === criterionId);
   const wording = model.criterionWording.get(`${checkId}.${criterionId}`);
+  // Each part names the model field it is read from (#533).
   return {
     label:
       w.row(`${checkId}.${criterionId}`, "label") ??
-      criterion?.label ??
-      `${checkId}.${criterionId}`,
-    text: wording?.text ?? criterion?.text ?? "",
-    question: check?.question ?? checkId,
+      (criterion === undefined
+        ? `${checkId}.${criterionId}`
+        : modelText(w, criterion, "label", criterion.label)),
+    text:
+      wording !== undefined
+        ? modelText(w, wording, "text", wording.text)
+        : criterion !== undefined
+          ? modelText(w, criterion, "text", criterion.text)
+          : "",
+    question:
+      check === undefined
+        ? checkId
+        : modelText(w, check, "question", check.question),
     source: wording?.source ?? "unstated",
   };
 }
@@ -213,10 +238,13 @@ function wordingNote(model: LinesModel, w: Words): string {
   const sources = new Set(
     [...model.criterionWording.values()].map((c) => c.source),
   );
+  // The model's wording sources the sentence is picked for (#533).
+  const when = modelSelf(model.criterionWording);
   if (sources.size === 1 && sources.has("sealed"))
-    return w.t("lines.wording-note.sealed");
-  if (!sources.has("sealed")) return w.t("lines.wording-note.unstated");
-  return w.t("lines.wording-note.partly");
+    return w.t("lines.wording-note.sealed", {}, when);
+  if (!sources.has("sealed"))
+    return w.t("lines.wording-note.unstated", {}, when);
+  return w.t("lines.wording-note.partly", {}, when);
 }
 
 /** The producer's "edited" badge for a criterion, when its presentation
@@ -275,8 +303,17 @@ type DrawnVerdict = Conversation["criteria"][number]["verdict"];
 type DrawnCriterion = Conversation["criteria"][number];
 
 /** The raw verdict names, kept for the proofs (what the sealed record says). */
-const verdictText = (verdict: DrawnVerdict, w: Words): string =>
-  w.t(`lines.pf.verdict.${verdict}`);
+const verdictText = (
+  verdict: DrawnVerdict,
+  w: Words,
+  /** The criterion whose verdict this is (#533). */
+  from?: object,
+): string =>
+  w.t(
+    `lines.pf.verdict.${verdict}`,
+    {},
+    from === undefined ? undefined : modelSelf(from),
+  );
 
 /** A rule result the judge returned as not met. A failed or unsupported claim is not one: its verdict was never drawn (see `isUnverified`). */
 function isMiss(verdict: DrawnVerdict): boolean {
@@ -406,14 +443,16 @@ export function statusWord(
   w: Words,
   gating?: Gating,
 ): Worded {
+  // The conversation the word is picked for (#533).
+  const when = modelSelf(conversation);
   if (status === "resolved")
-    return { word: w.t("lines.status.resolved"), tone: "ok" };
+    return { word: w.t("lines.status.resolved", {}, when), tone: "ok" };
   if (status === "missed")
-    return { word: w.t("lines.status.missed"), tone: "bad" };
+    return { word: w.t("lines.status.missed", {}, when), tone: "bad" };
   if (status === "unverified")
-    return { word: w.t("lines.status.unverified"), tone: "ne" };
+    return { word: w.t("lines.status.unverified", {}, when), tone: "ne" };
   if (status === "nothing-applied")
-    return { word: w.t("lines.status.nothing-applied"), tone: "na" };
+    return { word: w.t("lines.status.nothing-applied", {}, when), tone: "na" };
   // Three-valued: a judge ran on an undecided rule, none did, or the
   // withheld reports cannot say which. Since e1a44e0 the default pack gives
   // all of these the same plain word ("could not decide"); only the key
@@ -430,20 +469,23 @@ export function statusWord(
         : judgedOf(c.reportState, c.judgePinDigest),
     );
   if (judged.includes("yes"))
-    return { word: w.t("lines.status.undecided.judged"), tone: "ne" };
+    return { word: w.t("lines.status.undecided.judged", {}, when), tone: "ne" };
   if (judged.length > 0 && judged.every((j) => j === "no"))
-    return { word: w.t("lines.status.undecided.unjudged"), tone: "ne" };
+    return {
+      word: w.t("lines.status.undecided.unjudged", {}, when),
+      tone: "ne",
+    };
   // No rule result at all for this conversation (no not_evaluable criterion
   // to point to a report state): the plain word set's own bare "could not
   // decide", never a report-specific claim this conversation's records
   // don't support.
   if (judged.length === 0)
-    return { word: w.t("lines.status.undecided.none"), tone: "ne" };
+    return { word: w.t("lines.status.undecided.none", {}, when), tone: "ne" };
   // "withheld" only when every report that would say is withheld; a report
   // in the bundle that cannot be read as sealed is never called withheld.
   return judged.every((j) => j === "withheld" || j === "no")
-    ? { word: w.t("lines.status.undecided.withheld"), tone: "ne" }
-    : { word: w.t("lines.status.undecided.unavailable"), tone: "ne" };
+    ? { word: w.t("lines.status.undecided.withheld", {}, when), tone: "ne" }
+    : { word: w.t("lines.status.undecided.unavailable", {}, when), tone: "ne" };
 }
 
 function criterionWord(c: DrawnCriterion, w: Words): Worded {
@@ -470,9 +512,11 @@ function noNoteText(c: DrawnCriterion, w: Words): string {
 }
 
 function names(model: LinesModel, list: readonly DrawnCriterion[], w: Words) {
-  return list
-    .map((c) => criterionLabel(model, c.checkId, c.criterionId, w).label)
-    .join(", ");
+  return sourcedList(
+    w,
+    list.map((c) => criterionLabel(model, c.checkId, c.criterionId, w).label),
+    ", ",
+  );
 }
 
 /** A count in words up to twelve, in digits above. */
@@ -515,10 +559,15 @@ function resultSentence(
   model: LinesModel,
   w: Words,
 ): string {
+  // The conversation each picked sentence is picked for (#533).
+  const when = modelSelf(conversation);
   const all = counted(conversation, model.gating).criteria;
   const applied = all.filter((c) => !notApplying(c.verdict));
   const outOfScope = all.filter((c) => c.verdict === "out_of_scope").length;
   const na = all.length - applied.length - outOfScope;
+  // Each count names the conversation whose rules it counts, and the rule that picks them (#533).
+  const oc = (kind: string, n: number): string =>
+    modelDerived(w, `outcome:${kind}`, [[conversation]], String(n));
   const misses = all.filter((c) => isMiss(c.verdict));
   const unverified = all.filter((c) => isUnverified(c.verdict));
   // Undecided rules a judge could not decide, and gaps (`no_claim`): rules
@@ -532,49 +581,63 @@ function resultSentence(
         })
       : "";
   const naText = `${
-    na > 0 ? ` ${w.t("lines.sentence.na", { n: String(na) })}` : ""
+    na > 0 ? ` ${w.t("lines.sentence.na", { n: oc("na", na) })}` : ""
   }${
     outOfScope > 0
-      ? ` ${w.t("lines.sentence.out-of-scope", { n: String(outOfScope) })}`
+      ? ` ${w.t("lines.sentence.out-of-scope", { n: oc("outofscope", outOfScope) })}`
       : ""
   }`;
   const unverifiedText =
     unverified.length > 0 ? ` ${unverifiedClause(model, unverified, w)}` : "";
   switch (conversationStatus(conversation, model.gating)) {
     case "resolved":
-      return `${w.p("lines.sentence.resolved", applied.length, { n: String(applied.length) })}${naText}`;
+      return `${w.p("lines.sentence.resolved", applied.length, { n: oc("applied", applied.length) }, when)}${naText}`;
     case "missed":
-      return `${w.t("lines.sentence.missed", {
-        misses: String(misses.length),
-        applied: String(applied.length),
-        rule: w.p("lines.word.rule", applied.length),
-        was: w.p("lines.word.was", misses.length),
-        names: names(model, misses, w),
-      })}${unverifiedText}${naText}`;
+      return `${w.t(
+        "lines.sentence.missed",
+        {
+          misses: oc("misses", misses.length),
+          applied: oc("applied", applied.length),
+          rule: w.p("lines.word.rule", applied.length),
+          was: w.p("lines.word.was", misses.length),
+          names: names(model, misses, w),
+        },
+        when,
+      )}${unverifiedText}${naText}`;
     case "unverified":
-      return `${w.t("lines.sentence.unverified", {
-        clause: unverifiedClause(model, unverified, w, true),
-        undecidedNote: `${
-          undecided.length > 0
-            ? w.t("lines.sentence.unverified.undecided-note", {
-                names: names(model, undecided, w),
-              })
-            : ""
-        }${gapNote}`,
-      })}${naText}`;
+      return `${w.t(
+        "lines.sentence.unverified",
+        {
+          clause: unverifiedClause(model, unverified, w, true),
+          undecidedNote: `${
+            undecided.length > 0
+              ? w.t("lines.sentence.unverified.undecided-note", {
+                  names: names(model, undecided, w),
+                })
+              : ""
+          }${gapNote}`,
+        },
+        when,
+      )}${naText}`;
     case "undecided":
       return undecided.length > 0
-        ? `${w.t("lines.sentence.undecided", {
-            names: names(model, undecided, w),
-            thatRuleWas: w.p("lines.word.that-rule-was", undecided.length),
-          })}${gapNote}${naText}`
+        ? `${w.t(
+            "lines.sentence.undecided",
+            {
+              names: names(model, undecided, w),
+              thatRuleWas: w.p("lines.word.that-rule-was", undecided.length),
+            },
+            when,
+          )}${gapNote}${naText}`
         : gaps.length > 0
-          ? `${w.t("lines.sentence.undecided.gaps", {
-              names: names(model, gaps, w),
-            })}${naText}`
-          : w.t("lines.sentence.undecided.none");
+          ? `${w.t(
+              "lines.sentence.undecided.gaps",
+              { names: names(model, gaps, w) },
+              when,
+            )}${naText}`
+          : w.t("lines.sentence.undecided.none", {}, when);
     case "nothing-applied":
-      return w.t("lines.sentence.nothing-applied");
+      return w.t("lines.sentence.nothing-applied", {}, when);
   }
 }
 
@@ -599,7 +662,13 @@ function renderConversation(
   item.dataset.conversationVerdict = inAnswer.verdict;
   item.dataset.status = status;
   const head = el("div", "conv-h");
-  const parts = caseParts(conversation.conversationId, w);
+  // The conversation each picked phrase of its header and body is picked for (#533).
+  const convWhen = modelSelf(conversation);
+  const parts = caseParts(
+    conversation.conversationId,
+    w,
+    modelRef(conversation, "conversationId"),
+  );
   head.append(el("span", "cid", parts.label));
   head.append(
     wordPill(statusWord(status, conversation, w, model.gating), status),
@@ -617,19 +686,25 @@ function renderConversation(
       "span",
       "cwhy",
       status === "missed"
-        ? w.t("lines.why.missed", { names: names(model, misses, w) })
+        ? w.t("lines.why.missed", { names: names(model, misses, w) }, convWhen)
         : status === "unverified"
-          ? w.t("lines.why.unverified", { names: names(model, unverified, w) })
+          ? w.t(
+              "lines.why.unverified",
+              { names: names(model, unverified, w) },
+              convWhen,
+            )
           : status === "undecided"
             ? undecided.length === 0
-              ? w.t("lines.why.undecided.none")
-              : w.t("lines.why.undecided", {
-                  names: names(model, undecided, w),
-                })
+              ? w.t("lines.why.undecided.none", {}, convWhen)
+              : w.t(
+                  "lines.why.undecided",
+                  { names: names(model, undecided, w) },
+                  convWhen,
+                )
             : status === "nothing-applied"
-              ? w.t("lines.why.nothing-applied")
+              ? w.t("lines.why.nothing-applied", {}, convWhen)
               : outOfScope.length === 0
-                ? w.t("lines.why.resolved")
+                ? w.t("lines.why.resolved", {}, convWhen)
                 : w.p(
                     "lines.why.resolved-out-of-scope",
                     inAnswer.criteria.length - outOfScope.length,
@@ -637,6 +712,7 @@ function renderConversation(
                       n: fmtCount(inAnswer.criteria.length - outOfScope.length),
                       oos: fmtCount(outOfScope.length),
                     },
+                    convWhen,
                   ),
     ),
   );
@@ -737,6 +813,7 @@ function conversationBody(
             criterion.rationale,
             criterion.claim?.verdict ?? criterion.verdict,
             w,
+            criterion,
           ),
         ),
       );
@@ -794,6 +871,7 @@ function conversationBody(
             drawnVerdict: criterion.claim.verdict,
             wording: { text: label.text, source: label.source },
             rationale: criterion.rationale,
+            rationaleFrom: criterion,
             noNote: noNoteText(criterion, w),
             judgePinDigest: criterion.judgePinDigest,
             reportState: criterion.reportState,
@@ -839,18 +917,28 @@ export function transcriptRows(
 ): [string, string][] {
   if (t.state === "verified")
     return [
-      [w.t("card.pf.transcript-record"), t.transcriptRecordId!],
+      [
+        w.t("card.pf.transcript-record"),
+        modelText(w, t, "transcriptRecordId", t.transcriptRecordId!),
+      ],
       [
         w.t("card.pf.input-digest"),
-        w.t("card.pf.input-digest.verified", { digest: t.inputDigest! }),
+        w.t("card.pf.input-digest.verified", {
+          digest: modelText(w, t, "inputDigest", t.inputDigest!),
+        }),
       ],
     ];
   if (t.state === "cited")
     return [
-      [w.t("card.pf.transcript-record"), t.transcriptRecordId!],
+      [
+        w.t("card.pf.transcript-record"),
+        modelText(w, t, "transcriptRecordId", t.transcriptRecordId!),
+      ],
       [
         w.t("card.pf.input-digest"),
-        w.t("card.pf.input-digest.cited", { digest: t.inputDigest! }),
+        w.t("card.pf.input-digest.cited", {
+          digest: modelText(w, t, "inputDigest", t.inputDigest!),
+        }),
       ],
     ];
   return [
@@ -869,7 +957,13 @@ export function transcriptRows(
 export function datedText(dated: ConversationDate, w: Words): string {
   return w.t(
     dated.zone === "not-stated" ? "card.pf.dated.no-zone" : "card.pf.dated",
-    { date: dated.stated ?? dated.date, basis: basisText(dated.basis, w) },
+    {
+      date:
+        dated.stated !== undefined
+          ? modelText(w, dated, "stated", dated.stated)
+          : modelText(w, dated, "date", dated.date),
+      basis: basisText(dated.basis, w),
+    },
   );
 }
 
@@ -887,7 +981,15 @@ function renderConversationProofs(
     const box = el("div", "cp");
     box.dataset.conversationProofs = conversation.conversationId;
     box.append(
-      el("h5", "", caseParts(conversation.conversationId, w).label),
+      el(
+        "h5",
+        "",
+        caseParts(
+          conversation.conversationId,
+          w,
+          modelRef(conversation, "conversationId"),
+        ).label,
+      ),
       conversationProofs(conversation, model, runInfo, w),
     );
     part.append(box);
@@ -905,16 +1007,29 @@ function conversationProofs(
   box.dataset.proofsFor = conversation.conversationId;
   const rows: ([string, string] | [string, string, Record<string, string>])[] =
     [];
-  rows.push([w.t("lines.pf.case"), conversation.conversationId]);
+  rows.push([
+    w.t("lines.pf.case"),
+    modelText(w, conversation, "conversationId", conversation.conversationId),
+  ]);
   rows.push([
     w.t("card.pf.case-record"),
     conversation.sourceCapsuleId === undefined
       ? w.t("card.pf.case-record.not-stated")
       : conversation.caseFrom === "claims"
         ? w.t("lines.pf.case-record.from-claims", {
-            record: conversation.sourceCapsuleId,
+            record: modelText(
+              w,
+              conversation,
+              "sourceCapsuleId",
+              conversation.sourceCapsuleId,
+            ),
           })
-        : conversation.sourceCapsuleId,
+        : modelText(
+            w,
+            conversation,
+            "sourceCapsuleId",
+            conversation.sourceCapsuleId,
+          ),
   ]);
   const dated = conversation.dated;
   if (dated.basis !== "judged") {
@@ -924,10 +1039,19 @@ function conversationProofs(
       { dated: dated.basis },
     ]);
     if (dated.importedAt !== undefined)
-      rows.push([w.t("card.pf.imported"), dated.importedAt]);
-    rows.push([w.t("card.pf.judged-sealed"), conversation.judgedDay]);
+      rows.push([
+        w.t("card.pf.imported"),
+        modelText(w, dated, "importedAt", dated.importedAt),
+      ]);
+    rows.push([
+      w.t("card.pf.judged-sealed"),
+      modelText(w, conversation, "judgedDay", conversation.judgedDay),
+    ]);
   }
-  rows.push([w.t("card.pf.result-capsule"), model.capsuleId]);
+  rows.push([
+    w.t("card.pf.result-capsule"),
+    modelText(w, model, "capsuleId", model.capsuleId),
+  ]);
   rows.push(...transcriptRows(conversation.transcript, w));
   rows.push([
     w.t("lines.pf.judge-pin"),
@@ -935,12 +1059,32 @@ function conversationProofs(
       ? pinNotShown(runInfo, w)
       : runInfo.judgePinRecomputes === true && runInfo.judgePin !== undefined
         ? w.t("lines.pf.judge-pin.recomputed", {
-            digest: runInfo.judgePinDigest,
-            model: runInfo.judgePin.modelId,
-            prompt: runInfo.judgePin.promptDigest,
-            axes: runInfo.judgePin.axesDigest,
+            digest: modelText(
+              w,
+              model.runInfo,
+              "judgePinDigest",
+              runInfo.judgePinDigest,
+            ),
+            model: modelText(
+              w,
+              runInfo.judgePin,
+              "modelId",
+              runInfo.judgePin.modelId,
+            ),
+            prompt: modelText(
+              w,
+              runInfo.judgePin,
+              "promptDigest",
+              runInfo.judgePin.promptDigest,
+            ),
+            axes: modelText(
+              w,
+              runInfo.judgePin,
+              "axesDigest",
+              runInfo.judgePin.axesDigest,
+            ),
           })
-        : runInfo.judgePinDigest,
+        : modelText(w, model.runInfo, "judgePinDigest", runInfo.judgePinDigest),
   ]);
   const dl = proofList(rows);
   dl.dataset.checkIt = conversation.conversationId;
@@ -972,10 +1116,16 @@ function conversationProofs(
         criterionLabel(model, criterion.checkId, criterion.criterionId, w)
           .label,
       ),
-      element("td", verdictText(criterion.verdict, w)),
+      element("td", verdictText(criterion.verdict, w, criterion)),
     );
     const p = verdictProbability(criterion);
-    const pCell = el("td", "n", p === undefined ? "–" : fmtP(p));
+    const pCell = el(
+      "td",
+      "n",
+      p === undefined
+        ? "–"
+        : modelDerived(w, "verdictprob", [[criterion]], fmtP(p)),
+    );
     if (p !== undefined) pCell.dataset.p = fmtP(p);
     tr.append(pCell);
     tr.append(
@@ -984,12 +1134,16 @@ function conversationProofs(
         "mono",
         criterion.claim === undefined
           ? w.t("lines.pf.no-claim")
-          : `${criterion.reportCapsuleId ?? w.t("lines.pf.not-cited")}${criterion.reportRecordId === undefined ? "" : ` (${criterion.reportRecordId})`}`,
+          : `${criterion.reportCapsuleId === undefined ? w.t("lines.pf.not-cited") : modelText(w, criterion, "reportCapsuleId", criterion.reportCapsuleId)}${criterion.reportRecordId === undefined ? "" : ` (${modelText(w, criterion, "reportRecordId", criterion.reportRecordId)})`}`,
       ),
     );
     const rationale = el("td", "rat");
     if (criterion.rationale !== undefined) {
-      const sealed = el("code", "sealed", criterion.rationale);
+      const sealed = el(
+        "code",
+        "sealed",
+        modelText(w, criterion, "rationale", criterion.rationale),
+      );
       sealed.dataset.rationale = "sealed";
       rationale.append(sealed);
     } else rationale.append(el("span", "muted", "–"));
@@ -1169,7 +1323,7 @@ function groupTitle(
   check: OutcomeReportModel["terms"]["checks"][number],
   w: Words,
 ): string {
-  return w.group(check.id) ?? check.question;
+  return w.group(check.id) ?? modelText(w, check, "question", check.question);
 }
 
 /**
@@ -1239,6 +1393,21 @@ function whyMissed(
   const box = el("div", "why-missed");
   box.dataset.section = "why-missed";
   const groups = groupMissedReasons(missed, model.terms, w, model.gating);
+  // A reason is the page's own grouping of the model's conversations: its label and count name that rule (#533).
+  const reasonLabel = (group: MissedReasonGroup): string =>
+    modelDerived(
+      w,
+      `missedreasonlabel:${group.key}`,
+      [[model.conversations]],
+      plain(group.label),
+    );
+  const reasonCount = (group: MissedReasonGroup): string =>
+    modelDerived(
+      w,
+      `missedreason:${group.key}`,
+      [[model.conversations]],
+      fmtCount(group.conversations.length),
+    );
   box.dataset.reasons = String(groups.length);
   box.append(el("h5", "", w.t("lines.why-missed.h")));
   const table = element("table");
@@ -1249,8 +1418,8 @@ function whyMissed(
     tr.dataset.reasonStructured = String(group.structured);
     tr.dataset.count = String(group.conversations.length);
     tr.append(
-      element("td", group.label),
-      el("td", "n", fmtCount(group.conversations.length)),
+      element("td", reasonLabel(group)),
+      el("td", "n", reasonCount(group)),
     );
     tbody.append(tr);
   }
@@ -1273,8 +1442,8 @@ function whyMissed(
       "div",
       "rsn-h",
       w.t("lines.why-missed.reason", {
-        reason: group.label,
-        count: fmtCount(group.conversations.length),
+        reason: reasonLabel(group),
+        count: reasonCount(group),
       }),
     );
     head.dataset.reasonFor = group.key;
@@ -1301,7 +1470,10 @@ function packLine(model: LinesModel, w: Words): string {
   const { id, version } = model.terms.pack;
   return id === NOT_STATED
     ? w.t("card.not-stated")
-    : w.t("lines.pack-line", { id, version });
+    : w.t("lines.pack-line", {
+        id: modelText(w, model.terms.pack, "id", id),
+        version: modelText(w, model.terms.pack, "version", version),
+      });
 }
 
 // ---------------------------------------------------------------------------
@@ -1392,7 +1564,7 @@ function reportTitle(model: LinesModel, w: Words): string {
   if (n < 1 || n > 12) return title;
   return w.t("lines.title.month", {
     month: w.t(`calendar.month.${n}`),
-    year: month[1]!,
+    year: modelDerived(w, "firstyear", [[model.days]], month[1]!),
   });
 }
 
@@ -1431,6 +1603,13 @@ function renderMeta(
   const details = el("div", "meta");
   const first = model.days[0]?.date;
   const last = model.days[model.days.length - 1]?.date;
+  // The first and last day of the model's days, as its own fields (#533).
+  const firstShown =
+    first === undefined ? "" : modelText(w, model.days[0]!, "date", first);
+  const lastShown =
+    last === undefined
+      ? ""
+      : modelText(w, model.days[model.days.length - 1]!, "date", last);
   const metaRow = (label: string, value: string): void => {
     const line = element("div");
     line.append(element("span", label), element("span", value));
@@ -1441,15 +1620,21 @@ function renderMeta(
     first === undefined || last === undefined
       ? w.t("lines.meta.no-conversations")
       : first === last
-        ? first
-        : w.t("card.span", { from: first, to: last }),
+        ? firstShown
+        : w.t("card.span", { from: firstShown, to: lastShown }),
   );
   const note = datingNote(model, w);
   if (note !== undefined) {
-    metaRow(w.t("lines.meta.sealed"), span(model.dating.judgedDays, w));
+    metaRow(
+      w.t("lines.meta.sealed"),
+      span(model.dating.judgedDays, w, spanOf(w, model.dating.judgedDays)),
+    );
     details.lastElementChild!.setAttribute("data-sealed", "");
   }
-  metaRow(w.t("lines.meta.conversations"), fmtCount(model.totalCount));
+  metaRow(
+    w.t("lines.meta.conversations"),
+    modelText(w, model, "totalCount", fmtCount(model.totalCount), "number"),
+  );
   const checked = el("div", "party");
   const rules = model.terms.checks.reduce((n, c) => n + c.criteria.length, 0);
   checked.append(el("div", "k", w.t("lines.meta.what-checked")));
@@ -1458,9 +1643,17 @@ function renderMeta(
     "div",
     "d",
     w.t("lines.meta.what-checked.text", {
-      rules: w.p("lines.meta.rules", rules, { n: String(rules) }),
-      groups: w.p("lines.meta.groups", groups, { n: String(groups) }),
-      questions: model.terms.checks.map((c) => groupTitle(c, w)).join(" · "),
+      rules: w.p("lines.meta.rules", rules, {
+        n: modelDerived(w, "rulecount", [[model.terms.checks]], String(rules)),
+      }),
+      groups: w.p("lines.meta.groups", groups, {
+        n: modelText(w, model.terms, "checks", String(groups), "len"),
+      }),
+      questions: sourcedList(
+        w,
+        model.terms.checks.map((c) => groupTitle(c, w)),
+        " · ",
+      ),
     }),
   );
   what.dataset.whatChecked = String(rules);
@@ -1471,7 +1664,13 @@ function renderMeta(
     "d",
     w.t("lines.meta.covers", {
       conversations: w.p("lines.meta.covers.conversations", model.totalCount, {
-        n: fmtCount(model.totalCount),
+        n: modelText(
+          w,
+          model,
+          "totalCount",
+          fmtCount(model.totalCount),
+          "number",
+        ),
       }),
       transcripts: transcriptsLeftOut(model.conversations)
         ? w.t("lines.meta.covers.transcripts")
@@ -1540,8 +1739,26 @@ function renderLines(
   const missed = byStatus("missed");
   const unverified = byStatus("unverified");
   const undecided = [...byStatus("undecided"), ...byStatus("nothing-applied")];
-  const share = (n: number) =>
-    fmtShare(n, model.totalCount, model.options.percentages, w);
+  // Each count names the conversations a status counts, and the total its model field (#533).
+  const sc = (kinds: string, n: number): string =>
+    modelDerived(
+      w,
+      `convstatus:${kinds}`,
+      [[model.conversations]],
+      fmtCount(n),
+    );
+  const totalShown = modelText(
+    w,
+    model,
+    "totalCount",
+    fmtCount(model.totalCount),
+    "number",
+  );
+  const share = (n: number, kinds: string) =>
+    fmtShare(n, model.totalCount, model.options.percentages, w, {
+      count: sc(kinds, n),
+      total: totalShown,
+    });
   // held is read from the calibration claim's cited ratings, resolved from claim rollups --
   // two independent sources this card shows side by side and never
   // subtracts one from the other.
@@ -1572,55 +1789,79 @@ function renderLines(
   // the judge had nothing to decide, and the table says so in its own words.
   const headlineParts = [
     w.p("lines.headline", model.totalCount, {
-      resolved: fmtCount(resolved.length),
-      n: fmtCount(model.totalCount),
+      resolved: sc("resolved", resolved.length),
+      n: totalShown,
     }),
-    w.t("lines.headline.missed", { n: fmtCount(missed.length) }),
+    w.t("lines.headline.missed", { n: sc("missed", missed.length) }),
   ];
   const judgedUndecided = byStatus("undecided");
   const nothingApplied = byStatus("nothing-applied");
   if (unverified.length > 0)
     headlineParts.push(
-      w.t("lines.headline.unverified", { n: fmtCount(unverified.length) }),
+      w.t("lines.headline.unverified", {
+        n: sc("unverified", unverified.length),
+      }),
     );
   if (judgedUndecided.length > 0)
     headlineParts.push(
       w.t("lines.headline.undecided", {
-        n: fmtCount(judgedUndecided.length),
+        n: sc("undecided", judgedUndecided.length),
       }),
     );
   if (nothingApplied.length > 0)
     headlineParts.push(
       w.t("lines.headline.nothing-applied", {
-        n: fmtCount(nothingApplied.length),
+        n: sc("nothing-applied", nothingApplied.length),
       }),
     );
   // No conversation, no sentence: "0 of 0 resolved" says nothing true.
   headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
   headline.hidden = model.totalCount === 0;
   const lines: Line[] = [
-    line("resolved", resolved.length, share(resolved.length), resolved),
-    line("missed", missed.length, share(missed.length), missed),
+    line(
+      "resolved",
+      resolved.length,
+      share(resolved.length, "resolved"),
+      resolved,
+    ),
+    line("missed", missed.length, share(missed.length, "missed"), missed),
   ];
   if (unverified.length > 0)
     lines.push(
       line(
         "unverified",
         unverified.length,
-        share(unverified.length),
+        share(unverified.length, "unverified"),
         unverified,
       ),
     );
   if (undecided.length > 0)
     lines.push(
-      line("undecided", undecided.length, share(undecided.length), undecided),
+      line(
+        "undecided",
+        undecided.length,
+        share(undecided.length, "undecided+nothing-applied"),
+        undecided,
+      ),
     );
   // A person's re-grades are lines only when this bundle has one; their
   // absence is said where the re-grade records are (renderHumanChecks).
   if (model.heldCount > 0)
-    lines.push(line("held", model.heldCount, fmtCount(model.heldCount)));
+    lines.push(
+      line(
+        "held",
+        model.heldCount,
+        modelText(w, model, "heldCount", fmtCount(model.heldCount), "number"),
+      ),
+    );
   if (model.addedCount > 0)
-    lines.push(line("added", model.addedCount, fmtCount(model.addedCount)));
+    lines.push(
+      line(
+        "added",
+        model.addedCount,
+        modelText(w, model, "addedCount", fmtCount(model.addedCount), "number"),
+      ),
+    );
   for (const line of lines) {
     const tr = document.createElement("tr");
     tr.dataset.line = line.key;
@@ -1630,7 +1871,10 @@ function renderLines(
     desc.append(el("small", "", line.help));
     if (line.behind !== undefined && line.behind.length > 0) {
       const label = w.p("lines.drill.show", line.behind.length, {
-        n: fmtCount(line.behind.length),
+        n: sc(
+          line.key === "undecided" ? "undecided+nothing-applied" : line.key,
+          line.behind.length,
+        ),
       });
       const behind = line.behind;
       let details: HTMLDetailsElement;
@@ -1664,7 +1908,13 @@ function renderLines(
     "p",
     "na-note",
     w.p("lines.na-note", model.notApplicableCount, {
-      n: fmtCount(model.notApplicableCount),
+      n: modelText(
+        w,
+        model,
+        "notApplicableCount",
+        fmtCount(model.notApplicableCount),
+        "number",
+      ),
     }),
   );
   na.dataset.line = "not-applicable";
@@ -1677,7 +1927,13 @@ function renderLines(
       "p",
       "na-note",
       w.p("lines.oos-note", model.outOfScopeCount, {
-        n: fmtCount(model.outOfScopeCount),
+        n: modelText(
+          w,
+          model,
+          "outOfScopeCount",
+          fmtCount(model.outOfScopeCount),
+          "number",
+        ),
       }),
     );
     oos.dataset.line = "out-of-scope";
@@ -1767,7 +2023,13 @@ function renderRules(
     "p",
     "lede",
     w.p("lines.rules.of.note", model.totalCount, {
-      total: fmtCount(model.totalCount),
+      total: modelText(
+        w,
+        model,
+        "totalCount",
+        fmtCount(model.totalCount),
+        "number",
+      ),
     }),
   );
   ofNote.dataset.note = "rule-counts";
@@ -1910,11 +2172,20 @@ function renderRules(
           const cell = el("td", className);
           cell.dataset.column = column;
           cell.append(
-            el("span", "nv", fmtCount(counted.length)),
+            el(
+              "span",
+              "nv",
+              modelDerived(
+                w,
+                `rulecount:${column}:${ref}`,
+                [[model.conversations]],
+                fmtCount(counted.length),
+              ),
+            ),
             el(
               "span",
               "nof",
-              ` ${w.t("lines.rules.of", { total: fmtCount(model.totalCount) })}`,
+              ` ${w.t("lines.rules.of", { total: modelText(w, model, "totalCount", fmtCount(model.totalCount), "number") })}`,
             ),
           );
           const action = evidenceAction(
@@ -1959,7 +2230,15 @@ function renderRules(
         // that has none, carries no chip rather than a guessed one.
         const how = model.criterionTiers.get(ref);
         if (how === "judged" || how === "recomputed") {
-          const chip = el("span", "rtier", w.t(`lines.rules.kind.${how}`));
+          const chip = el(
+            "span",
+            "rtier",
+            w.t(
+              `lines.rules.kind.${how}`,
+              {},
+              modelRef(model.criterionTiers, ref),
+            ),
+          );
           chip.dataset.kind = how;
           nameCell.append(" ", chip);
         }
@@ -1971,7 +2250,14 @@ function renderRules(
           const gap = el(
             "small",
             "rdet",
-            w.t("lines.rules.not_applied", { k: fmtCount(na.length) }),
+            w.t("lines.rules.not_applied", {
+              k: modelDerived(
+                w,
+                `rulecount:na:${ref}`,
+                [[model.conversations]],
+                fmtCount(na.length),
+              ),
+            }),
           );
           gap.dataset.note = "not-applied";
           nameCell.append(gap);
@@ -2138,7 +2424,7 @@ function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
     item.dataset.day = day.date;
     item.dataset.resolved = String(resolved);
     item.dataset.total = String(day.conversations.length);
-    item.append(el("div", "dn", day.date));
+    item.append(el("div", "dn", modelText(w, day, "date", day.date)));
     if (note !== undefined) {
       const bases = new Set(day.conversations.map((c) => c.dated.basis));
       if (bases.has("source")) {
@@ -2166,6 +2452,21 @@ function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
           day.conversations.length,
           model.options.percentages,
           w,
+          {
+            count: modelDerived(
+              w,
+              "convstatus:resolved",
+              [[day.conversations]],
+              fmtCount(resolved),
+            ),
+            total: modelText(
+              w,
+              day,
+              "conversations",
+              fmtCount(day.conversations.length),
+              "len",
+            ),
+          },
         ),
       ),
     );
@@ -2210,7 +2511,12 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
     model.terms.pack.agreement === NOT_STATED
       ? w.t("lines.terms.lede")
       : w.t("lines.terms.lede.agreed", {
-          agreement: model.terms.pack.agreement,
+          agreement: modelText(
+            w,
+            model.terms.pack,
+            "agreement",
+            model.terms.pack.agreement,
+          ),
         }),
   );
   lede.dataset.termsSource = "bundle";
@@ -2222,17 +2528,28 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
     box.append(el("div", "k", label), el("div", "v", value));
     pack.append(box);
   };
-  packField(w.t("lines.meta.pack"), model.terms.pack.id);
+  packField(
+    w.t("lines.meta.pack"),
+    modelText(w, model.terms.pack, "id", model.terms.pack.id),
+  );
   packField(
     w.t("lines.terms.version"),
     model.terms.pack.version === NOT_STATED
       ? w.t("card.not-stated")
       : w.t("lines.terms.version.value", {
-          version: model.terms.pack.version,
+          version: modelText(
+            w,
+            model.terms.pack,
+            "version",
+            model.terms.pack.version,
+          ),
         }),
   );
   if (model.terms.pack.locked !== NOT_STATED)
-    packField(w.t("lines.terms.locked"), model.terms.pack.locked);
+    packField(
+      w.t("lines.terms.locked"),
+      modelText(w, model.terms.pack, "locked", model.terms.pack.locked),
+    );
   section.append(pack);
 
   const outcome = el("div", "outcome");
@@ -2242,7 +2559,18 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
   outcome.append(outcomeIcon);
   const outcomeBody = element("div");
   outcomeBody.append(el("div", "t", w.t("lines.terms.outcome")));
-  outcomeBody.append(el("div", "v", model.terms.pack.outcomeStatement));
+  outcomeBody.append(
+    el(
+      "div",
+      "v",
+      modelText(
+        w,
+        model.terms.pack,
+        "outcomeStatement",
+        model.terms.pack.outcomeStatement,
+      ),
+    ),
+  );
   outcome.append(outcomeBody);
   section.append(outcome);
 
@@ -2256,7 +2584,9 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
     if (drawn !== undefined) checkIcon.append(drawn);
     card.append(checkIcon);
     card.append(el("div", "q", groupTitle(check, w)));
-    card.append(el("div", "d", check.description));
+    card.append(
+      el("div", "d", modelText(w, check, "description", check.description)),
+    );
     const criteria = el("ul", "subs");
     for (const criterion of check.criteria) {
       const ref = `${check.id}.${criterion.id}`;
@@ -2269,7 +2599,12 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
         source: "unstated" as const,
       };
       item.dataset.wording = wording.source;
-      const label = el("b", "", w.row(ref, "label") ?? criterion.label);
+      const label = el(
+        "b",
+        "",
+        w.row(ref, "label") ??
+          modelText(w, criterion, "label", criterion.label),
+      );
       const termsBadge = editedBadge(model, ref, w);
       if (termsBadge !== undefined) label.append(termsBadge);
       item.append(label);
@@ -2277,7 +2612,7 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
         element(
           "span",
           w.t("lines.terms.criterion", {
-            text: wording.text,
+            text: modelText(w, wording, "text", wording.text),
             tier: tierLabel(tier, w),
           }),
         ),
@@ -2293,7 +2628,18 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
   const note = el("p", "small", wordingNote(model, w));
   note.dataset.wordingNote = "true";
   section.append(note);
-  section.append(el("div", "rule", model.terms.pack.resolutionRule));
+  section.append(
+    el(
+      "div",
+      "rule",
+      modelText(
+        w,
+        model.terms.pack,
+        "resolutionRule",
+        model.terms.pack.resolutionRule,
+      ),
+    ),
+  );
   host.append(section);
 }
 
@@ -2305,6 +2651,8 @@ function renderWhatRan(
   host: HTMLElement,
   runInfo: OutcomeReportRunInfo,
   w: Words,
+  /** The model's own run info, which `runInfo` was verified from: the values name its fields (#533). */
+  src: OutcomeReportRunInfo = runInfo,
 ): void {
   const section = el("div", "rp-s");
   section.dataset.section = "what-ran";
@@ -2326,14 +2674,20 @@ function renderWhatRan(
   const pin =
     runInfo.judgePinRecomputes === true ? runInfo.judgePin : undefined;
   const notStated = w.t("card.not-stated");
-  box(w.t("lines.ran.contract"), runInfo.contract ?? notStated, "contract");
+  box(
+    w.t("lines.ran.contract"),
+    runInfo.contract === undefined
+      ? notStated
+      : modelText(w, src, "contract", runInfo.contract),
+    "contract",
+  );
   box(
     w.t("lines.ran.judge-model"),
     pin === undefined
       ? notStated
       : pin.modelVersion === undefined
-        ? pin.modelId
-        : `${pin.modelId} ${pin.modelVersion}`,
+        ? modelText(w, pin, "modelId", pin.modelId)
+        : `${modelText(w, pin, "modelId", pin.modelId)} ${modelText(w, pin, "modelVersion", pin.modelVersion)}`,
     "judge-model",
   );
   box(
@@ -2341,20 +2695,24 @@ function renderWhatRan(
     runInfo.judgePinDigest === undefined
       ? pinNotShown(runInfo, w)
       : pin === undefined
-        ? runInfo.judgePinDigest
+        ? modelText(w, src, "judgePinDigest", runInfo.judgePinDigest)
         : w.t("lines.ran.judge-pin.recomputed", {
-            digest: runInfo.judgePinDigest,
+            digest: modelText(w, src, "judgePinDigest", runInfo.judgePinDigest),
           }),
     "judge-pin-digest",
   );
   box(
     w.t("lines.ran.judge-prompt"),
-    pin?.promptDigest ?? notStated,
+    pin === undefined
+      ? notStated
+      : modelText(w, pin, "promptDigest", pin.promptDigest),
     "judge-prompt-digest",
   );
   box(
     w.t("lines.ran.judge-axes"),
-    pin?.axesDigest ?? notStated,
+    pin === undefined
+      ? notStated
+      : modelText(w, pin, "axesDigest", pin.axesDigest),
     "judge-axes-digest",
   );
   box(w.t("lines.ran.agent"), w.t("lines.ran.agent.value"), "agent");
@@ -2495,14 +2853,17 @@ function renderReportProofs(
       const box = el("div", "pf-b");
       renderConversationProofs(box, model, runInfo, w);
       const ids = proofList([
-        [w.t("card.pf.result-capsule"), model.capsuleId],
+        [
+          w.t("card.pf.result-capsule"),
+          modelText(w, model, "capsuleId", model.capsuleId),
+        ],
         [w.t("lines.meta.pack"), packLine(model, w)],
         wordingRow(w),
       ]);
       ids.dataset.reportIds = "true";
       box.append(ids);
       renderTerms(box, model, w);
-      renderWhatRan(box, runInfo, w);
+      renderWhatRan(box, runInfo, w, model.runInfo);
       renderVerificationDetails(box, bundle, verified, w);
       const tamper = el("p", "tamper-note", w.t("lines.rp.tamper"));
       tamper.dataset.tamperNote = "verify-first";
@@ -2584,7 +2945,12 @@ function subjectConversations(
             note:
               cr.rationale === undefined
                 ? noNoteText(cr, w)
-                : judgeNote(cr.rationale, cr.claim?.verdict ?? cr.verdict, w),
+                : judgeNote(
+                    cr.rationale,
+                    cr.claim?.verdict ?? cr.verdict,
+                    w,
+                    cr,
+                  ),
           };
         }),
       ...(turns === undefined
@@ -2629,8 +2995,19 @@ function renderCanvasNotes(
     note(
       "records",
       w.t("lines.fn.records", {
-        records: fmtCount(records.length),
-        n: fmtCount(model.totalCount),
+        records: sourcedDerived(
+          w,
+          "len",
+          ["bundle:/records"],
+          fmtCount(records.length),
+        ),
+        n: modelText(
+          w,
+          model,
+          "totalCount",
+          fmtCount(model.totalCount),
+          "number",
+        ),
       }),
     );
   note(
@@ -2681,6 +3058,8 @@ export async function drawLines(
     tierOf === undefined
       ? built
       : { ...built, gating: gating(built.conversations, tierOf) };
+  // Each model object's place, so a value the card reads from one names its source (#533).
+  registerModel(model);
   const runInfo = await verifyJudgePin(model.runInfo);
   const claims = model.conversations.flatMap((c) =>
     c.criteria.flatMap((cr) => (cr.claim === undefined ? [] : [cr.claim])),
@@ -2721,7 +3100,7 @@ export async function drawLines(
   renderNotYetInForce(levels.L1, model, w);
   renderHumanChecks(levels.L1, model.calibration, w);
   const checks = trustChecks(
-    await provenanceLines(result.records, claims, bundle, verified, w),
+    await provenanceLines(result.records, claims, bundle, verified, w, "lines"),
     verified,
     w,
   );

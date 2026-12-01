@@ -18,6 +18,12 @@ import { parseJudgeProbabilities } from "@action-state-group/agent-action-capsul
 import { NOT_STATED } from "@action-state-group/agent-action-capsule";
 import type { Session } from "../../src/compliance.js";
 import { sessionStatus } from "../../src/compliance-view.js";
+import {
+  conversationStatus,
+  groupMissedReasons,
+  statusWord,
+} from "../../src/outcome-report-view.js";
+import type { Conversation } from "@action-state-group/agent-action-capsule";
 import type { TierOf } from "../../src/evidence-contract.js";
 import { VIEWER_BUILD } from "../../src/viewer-build.js";
 import { pointer, type Adapter } from "./receipt-anti-hardcode.js";
@@ -163,16 +169,32 @@ export function deriveReport(
     const population =
       judgeAt![1] === "all"
         ? all.map((c) => c.id)
-        : judgeAt![1] === "groups"
+        : judgeAt![1] === "lines"
           ? (
-              (inputs?.model as { sessions?: Session[] } | undefined)
-                ?.sessions ?? []
-            ).flatMap((s) =>
-              s.tests.flatMap((t) =>
-                t.claim === undefined ? [] : [t.claim.id],
+              (
+                inputs?.model as
+                  | {
+                      conversations?: {
+                        criteria: { claim?: { id: string } }[];
+                      }[];
+                    }
+                  | undefined
+              )?.conversations ?? []
+            ).flatMap((c) =>
+              c.criteria.flatMap((cr) =>
+                cr.claim === undefined ? [] : [cr.claim.id],
               ),
             )
-          : undefined;
+          : judgeAt![1] === "groups"
+            ? (
+                (inputs?.model as { sessions?: Session[] } | undefined)
+                  ?.sessions ?? []
+              ).flatMap((s) =>
+                s.tests.flatMap((t) =>
+                  t.claim === undefined ? [] : [t.claim.id],
+                ),
+              )
+            : undefined;
     if (population === undefined || !sameSet(population)) return null;
     const tally = inputs?.tallies?.get(refs.join(" "));
     if (tally === undefined) return null;
@@ -316,6 +338,146 @@ export function deriveReport(
       ? (total - notApplicable - notYet).toLocaleString()
       : null;
   }
+  // The Outcomes page: counts of a conversation's rules, and of the conversations a rule's row counts. The
+  // pick of each is the page's (outcome-report-view.ts isMiss, notApplying, the rule row's column picks).
+  const outcome = /^outcome:(.+)$/u.exec(how)?.[1];
+  if (outcome !== undefined) {
+    const conv = v as {
+      conversationId?: string;
+      criteria?: { verdict: string }[];
+    };
+    if (!isObj(v) || !Array.isArray(conv.criteria)) return null;
+    if (
+      conv.conversationId !==
+      el?.closest("[data-conversation]")?.getAttribute("data-conversation")
+    )
+      return null;
+    const verdicts = conv.criteria.map((c) => c.verdict);
+    const notApplying = (x: string): boolean =>
+      x === "not_applicable" || x === "out_of_scope";
+    const n =
+      outcome === "misses"
+        ? verdicts.filter((x) => x === "not_met").length
+        : outcome === "applied"
+          ? verdicts.filter((x) => !notApplying(x)).length
+          : outcome === "outofscope"
+            ? verdicts.filter((x) => x === "out_of_scope").length
+            : outcome === "na"
+              ? verdicts.filter((x) => x === "not_applicable").length
+              : undefined;
+    return n === undefined ? null : n.toLocaleString();
+  }
+  // The conversations a count is over: the report's, or, inside a calendar day, that day's.
+  const populationRef = (): string => {
+    const day = el?.closest(".day[data-day]")?.getAttribute("data-day");
+    if (day == null) return "model:/conversations";
+    const days =
+      (inputs?.model as { days?: { date: string }[] } | undefined)?.days ?? [];
+    return `model:/days/${days.findIndex((d) => d.date === day)}/conversations`;
+  };
+  const convStatus = /^convstatus:(.+)$/u.exec(how)?.[1];
+  if (convStatus !== undefined) {
+    // outcome-report-view.ts conversationStatus over the conversations (a page without a contract has no gating).
+    if (!Array.isArray(v) || refs[0] !== populationRef()) return null;
+    const kinds = convStatus.split("+");
+    return v
+      .filter((c) =>
+        kinds.includes(conversationStatus(c as Conversation, undefined)),
+      )
+      .length.toLocaleString();
+  }
+  const reason = /^missedreason(label)?:(.+)$/u.exec(how);
+  if (reason !== null) {
+    // outcome-report-view.ts groupMissedReasons over the missed conversations, with the page's own words; the
+    // reason is the one of the row or heading the figure sits in.
+    const own =
+      el?.closest("[data-reason-key]")?.getAttribute("data-reason-key") ??
+      el?.closest("[data-reason-for]")?.getAttribute("data-reason-for");
+    if (
+      !Array.isArray(v) ||
+      refs[0] !== "model:/conversations" ||
+      own !== reason[2]
+    )
+      return null;
+    const model = inputs?.model as { terms: unknown } | undefined;
+    const missed = (v as Conversation[]).filter(
+      (c) => conversationStatus(c, undefined) === "missed",
+    );
+    const group = groupMissedReasons(
+      missed,
+      model?.terms as never,
+      inputs?.words,
+    ).find((g) => g.key === reason[2]);
+    if (group === undefined) return null;
+    return reason[1] === undefined
+      ? group.conversations.length.toLocaleString()
+      : group.label;
+  }
+  if (how === "rulecount")
+    return Array.isArray(v)
+      ? v
+          .reduce(
+            (n: number, c) =>
+              n + ((c as { criteria?: unknown[] }).criteria?.length ?? 0),
+            0,
+          )
+          .toLocaleString()
+      : null;
+  if (how === "firstyear") {
+    // The year of the first day of the report's days (outcome-report-view.ts reportTitle).
+    const date = Array.isArray(v)
+      ? (v[0] as { date?: string } | undefined)?.date
+      : undefined;
+    return date === undefined ? null : (/^(\d{4})-/u.exec(date)?.[1] ?? null);
+  }
+  if (how === "verdictprob") {
+    // outcome-report-view.ts verdictProbability: the judge's probability of the verdict its claim drew.
+    const cr = v as {
+      probabilities?: Record<string, number>;
+      claim?: { verdict?: string };
+      verdict?: string;
+    };
+    if (!isObj(v)) return null;
+    const p = cr.probabilities?.[cr.claim?.verdict ?? cr.verdict ?? ""];
+    return p === undefined ? null : p.toFixed(2);
+  }
+  const ruleCount = /^rulecount:([^:]+):(.+)$/u.exec(how);
+  if (ruleCount !== null) {
+    const [, column, ref] = ruleCount;
+    // The rule of the row the figure sits in, over the report's conversations, in the column's own cell.
+    const cell = el?.closest("td[data-column]")?.getAttribute("data-column");
+    if (
+      ref !== el?.closest("tr[data-rule]")?.getAttribute("data-rule") ||
+      refs[0] !== "model:/conversations" ||
+      (cell == null ? column !== "na" : cell !== column)
+    )
+      return null;
+    const picks: Record<string, (x: string) => boolean> = {
+      not_met: (x) => x === "not_met",
+      met: (x) => x === "met",
+      undecided: (x) => x === "not_evaluable" || x === "no_claim",
+      unverified: (x) => x === "failed" || x === "unsupported",
+      out_of_scope: (x) => x === "out_of_scope",
+      na: (x) => x === "not_applicable",
+    };
+    const pick = picks[column ?? ""];
+    if (pick === undefined || !Array.isArray(v)) return null;
+    return v
+      .filter((c) =>
+        (
+          c as {
+            criteria: {
+              checkId: string;
+              criterionId: string;
+              verdict: string;
+            }[];
+          }
+        ).criteria.some(
+          (cr) => `${cr.checkId}.${cr.criterionId}` === ref && pick(cr.verdict),
+        ),
+      )
+      .length.toLocaleString();
+  }
   if (how === "casetask" || how === "casetrial") {
     // report-levels.ts caseParts: `…:task-<n>:trial-<m>` of the session part of an id (before "::").
     if (typeof v !== "string") return null;
@@ -401,6 +563,201 @@ export function deriveReport(
 /** The legend's visual classes (report-legend.ts WORD_SOURCES). */
 const CLASSES = new Set(["core", "pack", "field", "payload", "producer"]);
 
+/** The conversation a phrase sits in: its card (`data-conversation`) or its proofs (`data-proofs-for`). */
+const ownerConversation = (el: Element): string | null | undefined =>
+  (
+    el.closest("[data-conversation]") ?? el.closest("[data-proofs-for]")
+  )?.getAttribute(
+    el.closest("[data-conversation]") ? "data-conversation" : "data-proofs-for",
+  );
+
+/** The model's conversation a state is, when it is the conversation the phrase sits in. */
+const ownConversation = (
+  state: unknown,
+  el: Element,
+): Conversation | undefined =>
+  isObj(state) &&
+  Array.isArray(state["criteria"]) &&
+  state["conversationId"] === ownerConversation(el)
+    ? (state as unknown as Conversation)
+    : undefined;
+
+const convStatusIs =
+  (...want: string[]) =>
+  (state: unknown, el: Element): boolean => {
+    const c = ownConversation(state, el);
+    return c !== undefined && want.includes(conversationStatus(c, undefined));
+  };
+
+/** The word key outcome-report-view.ts statusWord picks for a conversation (its words replaced by their keys). */
+const statusKey = (c: Conversation): string =>
+  statusWord(
+    conversationStatus(c, undefined),
+    c,
+    { t: (key: string) => key } as unknown as Words,
+    undefined,
+  ).word;
+const statusIsKey =
+  (key: string) =>
+  (state: unknown, el: Element): boolean => {
+    const c = ownConversation(state, el);
+    return c !== undefined && statusKey(c) === key;
+  };
+/** A conversation's rules by the page's own selection: undecided results, gaps and out-of-scope ones. */
+const counts = (c: Conversation) => ({
+  all: c.criteria.length,
+  undecided: c.criteria.filter((x) => x.verdict === "not_evaluable").length,
+  gaps: c.criteria.filter((x) => x.verdict === "no_claim").length,
+  outOfScope: c.criteria.filter((x) => x.verdict === "out_of_scope").length,
+  applied: c.criteria.filter(
+    (x) => x.verdict !== "not_applicable" && x.verdict !== "out_of_scope",
+  ).length,
+});
+const convWith =
+  (status: string, extra: (n: ReturnType<typeof counts>) => boolean) =>
+  (state: unknown, el: Element): boolean => {
+    const c = ownConversation(state, el);
+    return (
+      c !== undefined &&
+      conversationStatus(c, undefined) === status &&
+      extra(counts(c))
+    );
+  };
+
+/** The phrases the Outcomes page picks by a state: the pack key's rule over what the state its `data-when` names holds, for the element that holds it. */
+type BoundRule = (state: unknown, el: Element, ref: string) => boolean;
+const bind = (
+  rules: Record<string, BoundRule>,
+): Record<string, (state: unknown, el?: Element, ref?: string) => boolean> =>
+  Object.fromEntries(
+    Object.entries(rules).map(([k, f]) => [
+      k,
+      (state: unknown, el?: Element, ref?: string): boolean =>
+        el !== undefined && ref !== undefined && f(state, el, ref),
+    ]),
+  );
+export const reportWhen = (model: unknown) =>
+  bind({
+    // A conversation's status word, its "why" and its result sentence follow its own status (and the variant its own
+    // rules pick).
+    ...Object.fromEntries(
+      [
+        "lines.status.resolved",
+        "lines.status.missed",
+        "lines.status.unverified",
+        "lines.status.nothing-applied",
+        "lines.status.undecided.judged",
+        "lines.status.undecided.unjudged",
+        "lines.status.undecided.none",
+        "lines.status.undecided.withheld",
+        "lines.status.undecided.unavailable",
+      ].map((k) => [k, statusIsKey(k)]),
+    ),
+    "lines.why.missed": convStatusIs("missed"),
+    "lines.why.unverified": convStatusIs("unverified"),
+    "lines.why.undecided": convWith(
+      "undecided",
+      (n) => n.undecided + n.gaps > 0,
+    ),
+    "lines.why.undecided.none": convWith(
+      "undecided",
+      (n) => n.undecided + n.gaps === 0,
+    ),
+    "lines.why.nothing-applied": convStatusIs("nothing-applied"),
+    "lines.why.resolved": convWith("resolved", (n) => n.outOfScope === 0),
+    // The page's plural: the criteria less the out-of-scope ones (not-applicable ones count, as it counts them).
+    "lines.why.resolved-out-of-scope.one": convWith(
+      "resolved",
+      (n) => n.outOfScope > 0 && n.all - n.outOfScope === 1,
+    ),
+    "lines.why.resolved-out-of-scope.other": convWith(
+      "resolved",
+      (n) => n.outOfScope > 0 && n.all - n.outOfScope !== 1,
+    ),
+    "lines.sentence.resolved.one": convWith("resolved", (n) => n.applied === 1),
+    "lines.sentence.resolved.other": convWith(
+      "resolved",
+      (n) => n.applied !== 1,
+    ),
+    "lines.sentence.missed": convStatusIs("missed"),
+    "lines.sentence.unverified": convStatusIs("unverified"),
+    "lines.sentence.undecided": convWith("undecided", (n) => n.undecided > 0),
+    "lines.sentence.undecided.gaps": convWith(
+      "undecided",
+      (n) => n.undecided === 0 && n.gaps > 0,
+    ),
+    "lines.sentence.undecided.none": convWith(
+      "undecided",
+      (n) => n.undecided === 0 && n.gaps === 0,
+    ),
+    "lines.sentence.nothing-applied": convStatusIs("nothing-applied"),
+    // A criterion's raw verdict word follows that criterion's verdict, in the proofs of its own conversation.
+    ...Object.fromEntries(
+      [
+        "met",
+        "not_met",
+        "not_evaluable",
+        "not_applicable",
+        "out_of_scope",
+        "failed",
+        "unsupported",
+        "no_claim",
+      ].map((v) => [
+        `lines.pf.verdict.${v}`,
+        (state: unknown, el: Element, ref: string): boolean => {
+          if (!isObj(state) || state["verdict"] !== v) return false;
+          // The criterion is the row's own: its rule (data-proof-crit) and the conversation of its proofs.
+          const row = el.closest("tr[data-proof-crit]");
+          return (
+            row !== null &&
+            row.getAttribute("data-proof-crit") ===
+              `${state["checkId"]}.${state["criterionId"]}` &&
+            conversationAtRef(ref, model) === ownerConversation(el)
+          );
+        },
+      ]),
+    ),
+    // The wording note follows where the model's criterion wording comes from.
+    "lines.wording-note.sealed": (state) => {
+      const x = wordingSources(state);
+      return x !== undefined && x.length > 0 && x.every((s) => s === "sealed");
+    },
+    "lines.wording-note.unstated": (state) => {
+      const x = wordingSources(state);
+      return x !== undefined && !x.includes("sealed");
+    },
+    "lines.wording-note.partly": (state) => {
+      const x = wordingSources(state);
+      return (
+        x !== undefined && x.includes("sealed") && x.some((s) => s !== "sealed")
+      );
+    },
+    // A rule's kind chip follows the tier its claims state, for the rule the chip sits in.
+    ...Object.fromEntries(
+      ["judged", "recomputed"].map((k) => [
+        `lines.rules.kind.${k}`,
+        (state: unknown, el: Element, ref: string): boolean =>
+          state === k &&
+          ref ===
+            `model:/criterionTiers/${el.closest("tr[data-rule]")?.getAttribute("data-rule")}`,
+      ]),
+    ),
+  });
+/** The conversation of the criterion a reference names, in the model of the adapter that holds the rule. */
+const conversationAtRef = (ref: string, model: unknown): string | undefined => {
+  // The criterion's own conversation: the object two steps up (`…/<conversation>/criteria/<n>`), wherever the
+  // model first names it (a day's conversations come before the report's).
+  const path = /^model:(.*)\/criteria\/\d+$/u.exec(ref)?.[1];
+  const c = path === undefined ? undefined : pointer(model, path);
+  return isObj(c) && typeof c["conversationId"] === "string"
+    ? c["conversationId"]
+    : undefined;
+};
+const wordingSources = (state: unknown): string[] | undefined =>
+  isObj(state)
+    ? Object.values(state).map((c) => (isObj(c) ? String(c["source"]) : ""))
+    : undefined;
+
 export const reportAdapter = (
   inputs?: ReportInputs,
 ): Adapter<ReportInputs> => ({
@@ -413,6 +770,7 @@ export const reportAdapter = (
   punctuation: true,
   wrapPh: true,
   valueSrc: "value",
+  when: reportWhen(inputs?.model),
   // The report packs' placeholders (contract-report-wording.ts PLACEHOLDER).
   placeholder: /\{([a-zA-Z][a-zA-Z0-9_]*)\}/u,
   // A section 3 word (row, group, report, lane) is shown as its layer wrote it: no default fills its braces.

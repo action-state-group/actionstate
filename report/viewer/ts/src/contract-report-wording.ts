@@ -1525,13 +1525,21 @@ export const DEFAULT_PACK_SHA256: Readonly<
 });
 
 export interface Words {
-  /** Entry `key`, its `{placeholders}` filled from `vars`. */
-  t(key: string, vars?: Readonly<Record<string, string | number>>): string;
+  /**
+   * Entry `key`, its `{placeholders}` filled from `vars`. `when` names, as a source reference, the state a phrase
+   * the card picks by a state was picked for (marked words only, #533).
+   */
+  t(
+    key: string,
+    vars?: Readonly<Record<string, string | number>>,
+    when?: string,
+  ): string;
   /** `key.one` when `count` is 1, else `key.other`; `{n}` is the count (as `toLocaleString()` writes it) unless `vars` gives it. */
   p(
     key: string,
     count: number,
     vars?: Readonly<Record<string, string | number>>,
+    when?: string,
   ): string;
   /**
    * A contract-report/v1 section 3 word, after layering: the entry for the
@@ -1729,6 +1737,7 @@ export function markWords(w: Words): Words {
   const word = (
     key: string,
     vars: Readonly<Record<string, string | number>> = {},
+    when?: string,
   ): string => {
     const text = Object.hasOwn(w.entries, key) ? w.entries[key] : undefined;
     if (text === undefined) return w.t(key, vars);
@@ -1737,6 +1746,7 @@ export function markWords(w: Words): Words {
       text,
       Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])),
       MARK_PLACEHOLDER,
+      when,
     );
   };
   /**
@@ -1750,11 +1760,12 @@ export function markWords(w: Words): Words {
     ...w,
     marked: true,
     t: word,
-    p: (key, count, vars = {}) =>
-      word(`${key}.${count === 1 ? "one" : "other"}`, {
-        n: count.toLocaleString(),
-        ...vars,
-      }),
+    p: (key, count, vars = {}, when) =>
+      word(
+        `${key}.${count === 1 ? "one" : "other"}`,
+        { n: count.toLocaleString(), ...vars },
+        when,
+      ),
     section3: (key) => raw(key, w.section3(key)),
     enumWord: (family, value) => {
       const key = `${family}.${value.toLowerCase()}`;

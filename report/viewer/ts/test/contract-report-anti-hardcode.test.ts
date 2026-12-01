@@ -7,14 +7,9 @@
  * a value read from its source, and each value resolves (helpers/contract-report-adapter.ts). The traversal is
  * receipt-anti-hardcode.ts's.
  *
- * While the tagging is under way the cases still hold untagged values: contract-report-anti-hardcode.known.json
- * holds, for each case, each value problem the check reports (its message, without the node's place) and how often.
- * The set must be exact: a fix removes an entry, and any new problem, or a word that loses its key in place of a
- * value that had none, changes the set and fails. Every problem that is not a value's fails at once. UPDATE_KNOWN=1
- * rewrites it.
+ * Phrases the card picks by a state (a conversation's status, a criterion's verdict, where the wording comes
+ * from, a rule's kind) carry `data-when` naming that state, and the adapter holds each key's rule over it.
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
@@ -29,6 +24,7 @@ import {
   claimPointer,
   expandMarksIn,
   modelPointer,
+  plainModel,
   registerClaims,
   registerModel,
 } from "../src/report-marks.js";
@@ -38,9 +34,13 @@ import { totalsCaveats } from "../src/contract-report.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
 import {
+  buildOutcomeReportModel,
   buildResultRoot,
+  type Conversation,
   bundleDigest,
 } from "@action-state-group/agent-action-capsule";
+import { conversationStatus } from "../src/outcome-report-view.js";
+import { readOutcomeReportPresentation } from "../src/outcome-report-presentation.js";
 import {
   deriveReport,
   reportAdapter,
@@ -61,16 +61,6 @@ const GROUPING: Readonly<Record<string, ContractReportGrouping>> = {
   compliance: "groups",
   "contract-report": "generic",
 };
-const KNOWN = resolve(
-  process.cwd(),
-  "test",
-  "contract-report-anti-hardcode.known.json",
-);
-const write = process.env.UPDATE_KNOWN === "1";
-
-/** A problem with a value's source: what part 3b tags (the known counts). Any other is a word's, and fails at once. */
-const VALUE_PROBLEM = /has no source|^unmarked text|^unresolved|^a value node/u;
-
 type Drawn = {
   regions: Element[];
   inputs: ReportInputs;
@@ -105,6 +95,7 @@ async function drawn(c: Case): Promise<Drawn> {
     inputs: await (async () => {
       const result = await buildResultRoot(bundle);
       const presentation = readCompliancePresentation(bundle);
+      const outcomeOptions = readOutcomeReportPresentation(bundle);
       const inputs: ReportInputs = {
         bundle,
         words,
@@ -112,8 +103,15 @@ async function drawn(c: Case): Promise<Drawn> {
         digest: await bundleDigest(bundle),
         ...(c.page === "compliance" && presentation !== undefined
           ? {
-              model: buildComplianceModel(result, presentation),
+              model: plainModel(buildComplianceModel(result, presentation)),
               caveats: totalsCaveats(result, presentation),
+            }
+          : {}),
+        ...(c.page === "outcome-report" && outcomeOptions !== undefined
+          ? {
+              model: plainModel(
+                buildOutcomeReportModel(result, outcomeOptions),
+              ),
             }
           : {}),
       };
@@ -139,48 +137,17 @@ const cases = CASES.filter((c) => c.page in GROUPING);
 const DEFAULT_WORDS_FOR_TEST = wordsOf(DEFAULT_PACKS.groups);
 
 describe("every contract report case: each text node is a pack word or a value read from its source", () => {
-  const counts: Record<string, Record<string, number>> = {};
   for (const c of cases)
     it(
       c.name,
       async () => {
-        const problems = problemsIn(await drawn(c));
-        // Every word carries its key and its template already: only values wait for their sources (3b).
-        expect(problems.filter((p) => !VALUE_PROBLEM.test(p))).toEqual([]);
-        const byMessage: Record<string, number> = {};
-        for (const p of problems) {
-          // The message, cut short: a long sealed text it quotes is named by its start.
-          const what = p.slice(0, p.lastIndexOf(" @ ")).slice(0, 120);
-          byMessage[what] = (byMessage[what] ?? 0) + 1;
-        }
-        counts[c.name] = Object.fromEntries(
-          Object.entries(byMessage).sort(([a], [b]) => (a < b ? -1 : 1)),
-        );
-        if (write) return;
-        const known = JSON.parse(readFileSync(KNOWN, "utf8")) as Record<
-          string,
-          Record<string, number>
-        >;
-        expect(counts[c.name]).toEqual(known[c.name] ?? {});
+        expect(problemsIn(await drawn(c))).toEqual([]);
       },
       120_000,
     );
-  if (write)
-    it("writes the known counts", () => {
-      writeFileSync(
-        KNOWN,
-        JSON.stringify(
-          Object.fromEntries(
-            Object.entries(counts).filter(([, m]) => Object.keys(m).length > 0),
-          ),
-          null,
-          2,
-        ) + "\n",
-      );
-    });
 });
 
-describe("the check refuses a word that is not the pack's", () => {
+describe("the check refuses text that is not the pack's or the copy's, on the contract report", () => {
   const c = cases.find((x) => x.name === "generic")!;
   const pack = (d: Drawn): Element[] =>
     d.regions.flatMap((r) => [
@@ -197,9 +164,7 @@ describe("the check refuses a word that is not the pack's", () => {
         n.textContent !== a.textContent,
     )!;
     a.setAttribute("data-key", b.getAttribute("data-key")!);
-    expect(
-      problemsIn(d).filter((p) => !VALUE_PROBLEM.test(p)).length,
-    ).toBeGreaterThan(0);
+    expect(problemsIn(d).length).toBeGreaterThan(0);
   });
 
   it("a word under a key the pack does not hold", async () => {
@@ -208,19 +173,14 @@ describe("the check refuses a word that is not the pack's", () => {
     expect(problemsIn(d).join("\n")).toContain("is not in the pack");
   });
 
-  it("a word whose placeholder has no source, replaced by its plain text, fails the gate", async () => {
-    // A case that still holds unsourced values (3b-2 and 3b-3 tag them).
+  it("a word holding a sourced value, replaced by its plain text, fails the gate", async () => {
     const d = await drawn(cases.find((x) => x.name === "outcome")!);
     const word = pack(d).find((n) =>
-      [...n.children].some(
-        (k) => k.hasAttribute("data-ph") && !k.hasAttribute("data-src"),
-      ),
+      [...n.children].some((k) => k.getAttribute("data-src") === "value"),
     )!;
-    const before = problemsIn(d).map((p) => p.slice(0, p.lastIndexOf(" @ ")));
+    expect(problemsIn(d)).toEqual([]);
     word.replaceWith(word.ownerDocument.createTextNode(word.textContent ?? ""));
-    const after = problemsIn(d).map((p) => p.slice(0, p.lastIndexOf(" @ ")));
-    // The count may stay the same; the set does not.
-    expect(after.sort()).not.toEqual(before.sort());
+    expect(problemsIn(d).length).toBeGreaterThan(0);
   });
 
   it("a word replaced by its own text, unmarked", async () => {
@@ -496,5 +456,195 @@ describe("the population rule binds every operand and the page's own pick", () =
         node,
       ),
     ).toBeNull();
+  });
+});
+
+describe("a phrase picked by a state is bound to that state", () => {
+  const outcome = () => cases.find((x) => x.name === "outcome")!;
+  const first = (d: Drawn, selector: string): Element =>
+    d.regions.flatMap((r) => [...r.querySelectorAll(selector)])[0]!;
+
+  it("a conversation's status word, text and key both replaced by another status's, fails", async () => {
+    const d = await drawn(outcome());
+    const node = first(
+      d,
+      '[data-src="pack"][data-key^="lines.status."][data-when]',
+    );
+    const other =
+      node.getAttribute("data-key") === "lines.status.missed"
+        ? "lines.status.resolved"
+        : "lines.status.missed";
+    node.setAttribute("data-key", other);
+    node.textContent = d.inputs.words.entries[other]!;
+    expect(problemsIn(d).join("\n")).toContain("is not what the state");
+  });
+
+  it("a criterion's raw verdict word replaced by another verdict's, fails", async () => {
+    const d = await drawn(outcome());
+    const node = first(
+      d,
+      '[data-src="pack"][data-key^="lines.pf.verdict."][data-when]',
+    );
+    const other =
+      node.getAttribute("data-key") === "lines.pf.verdict.met"
+        ? "lines.pf.verdict.not_met"
+        : "lines.pf.verdict.met";
+    node.setAttribute("data-key", other);
+    node.textContent = d.inputs.words.entries[other]!;
+    expect(problemsIn(d).join("\n")).toContain("is not what the state");
+  });
+
+  it("the wording note, said as another source, fails", async () => {
+    const d = await drawn(outcome());
+    const node = first(d, '[data-src="pack"][data-key^="lines.wording-note."]');
+    const other =
+      node.getAttribute("data-key") === "lines.wording-note.unstated"
+        ? "lines.wording-note.sealed"
+        : "lines.wording-note.unstated";
+    node.setAttribute("data-key", other);
+    node.textContent = d.inputs.words.entries[other]!;
+    expect(problemsIn(d).join("\n")).toContain("is not what the state");
+  });
+
+  it("a rule's kind chip given another rule's state, fails", async () => {
+    const d = await drawn(outcome());
+    const chips = d.regions.flatMap((r) => [
+      ...r.querySelectorAll('[data-src="pack"][data-key^="lines.rules.kind."]'),
+    ]);
+    const a = chips.find(
+      (c) => c.getAttribute("data-key") === "lines.rules.kind.judged",
+    );
+    const b = chips.find(
+      (c) => c.getAttribute("data-key") === "lines.rules.kind.recomputed",
+    );
+    if (a !== undefined && b !== undefined)
+      a.setAttribute("data-when", b.getAttribute("data-when")!);
+    else a!.setAttribute("data-key", "lines.rules.kind.recomputed");
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("a status word with no state named, fails", async () => {
+    const d = await drawn(outcome());
+    first(
+      d,
+      '[data-src="pack"][data-key^="lines.status."][data-when]',
+    ).removeAttribute("data-when");
+    expect(problemsIn(d).join("\n")).toContain("names none");
+  });
+});
+
+describe("a picked phrase and a count are bound to the element that holds them", () => {
+  const outcome = () => cases.find((x) => x.name === "outcome")!;
+  const all = (d: Drawn, selector: string): Element[] =>
+    d.regions.flatMap((r) => [...r.querySelectorAll(selector)]);
+
+  it("a status word given another conversation's key, text and state, fails", async () => {
+    const d = await drawn(outcome());
+    const words = all(
+      d,
+      '[data-src="pack"][data-key^="lines.status."][data-when]',
+    );
+    const a = words[0]!;
+    const b = words.find(
+      (n) => n.getAttribute("data-key") !== a.getAttribute("data-key"),
+    )!;
+    expect(problemsIn(d)).toEqual([]);
+    a.setAttribute("data-key", b.getAttribute("data-key")!);
+    a.setAttribute("data-when", b.getAttribute("data-when")!);
+    a.textContent = b.textContent;
+    expect(problemsIn(d).join("\n")).toContain("is not what the state");
+  });
+
+  it("an undecided conversation's sentence given the variant for none, fails", async () => {
+    const d = await drawn(outcome());
+    const node = all(
+      d,
+      '[data-src="pack"][data-key="lines.sentence.undecided"]',
+    )[0];
+    if (node === undefined) return; // no conversation of this case could not be decided with a result
+    node.setAttribute("data-key", "lines.sentence.undecided.none");
+    node.textContent = d.inputs.words.entries["lines.sentence.undecided.none"]!;
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("a report-wide count pointed at one day's conversations, with the count that day's give, fails", async () => {
+    const d = await drawn(outcome());
+    const model = d.inputs.model as {
+      days: { conversations: Conversation[] }[];
+    };
+    const node = all(d, '.headline [data-derive^="convstatus:"]')[0]!;
+    // The count the node's own statuses give over one day's conversations: right for that population, wrong for this node.
+    const kinds = node
+      .getAttribute("data-derive")!
+      .slice("convstatus:".length)
+      .split("+");
+    const day = model.days.find((x) => x.conversations.length > 0)!;
+    const counted = day.conversations.filter((c) =>
+      kinds.includes(conversationStatus(c, undefined)),
+    ).length;
+    expect(problemsIn(d)).toEqual([]);
+    const index = model.days.indexOf(day);
+    node.setAttribute("data-ptr", `model:/days/${index}/conversations`);
+    node.textContent = counted.toLocaleString();
+    expect(problemsIn(d).join("\n")).toContain("its sources give null");
+  });
+
+  it("a rule's met count copied into its not-met cell, fails", async () => {
+    const d = await drawn(outcome());
+    const cells = all(
+      d,
+      "tr[data-rule] td[data-column] [data-derive^='rulecount:']",
+    );
+    const met = cells.find(
+      (n) => n.closest("td")?.getAttribute("data-column") === "met",
+    )!;
+    const notMet = cells.find(
+      (n) =>
+        n.closest("td")?.getAttribute("data-column") === "not_met" &&
+        n.closest("tr") === met.closest("tr"),
+    )!;
+    notMet.setAttribute("data-derive", met.getAttribute("data-derive")!);
+    notMet.textContent = met.textContent;
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("a missed reason's count given another reason's, fails", async () => {
+    const d = await drawn(outcome());
+    const counts = all(d, '[data-derive^="missedreason:"]');
+    const a = counts[0]!;
+    const b = counts.find(
+      (n) => n.getAttribute("data-derive") !== a.getAttribute("data-derive"),
+    );
+    if (b === undefined) return;
+    a.setAttribute("data-derive", b.getAttribute("data-derive")!);
+    a.textContent = b.textContent;
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("the wording note given a state that does not resolve, fails", async () => {
+    const d = await drawn(outcome());
+    const note = all(d, '[data-key^="lines.wording-note."]')[0]!;
+    note.setAttribute("data-key", "lines.wording-note.unstated");
+    note.textContent = d.inputs.words.entries["lines.wording-note.unstated"]!;
+    note.setAttribute("data-when", "model:/nonexistent");
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+});
+
+describe("each adapter holds its own model", () => {
+  it("two adapters made before either is used each check their own page", async () => {
+    const a = await drawn(cases.find((x) => x.name === "outcome")!);
+    const b = await drawn(cases.find((x) => x.name === "outcome-consumer")!);
+    const adapterA = reportAdapter(a.inputs);
+    const adapterB = reportAdapter(b.inputs);
+    for (const [d, adapter] of [
+      [a, adapterA],
+      [b, adapterB],
+    ] as const)
+      expect(
+        d.regions.flatMap((r) =>
+          check(r, d.inputs, { ...d.inputs.words.entries }, adapter),
+        ),
+      ).toEqual([]);
   });
 });

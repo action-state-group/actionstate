@@ -178,11 +178,14 @@ export function registerModel(model: object): void {
   // shares with an earlier one (a builder makes its own copies, so none should be shared).
   const seen = new WeakSet<object>();
   const walk = (v: unknown, at: string): void => {
-    if (typeof v !== "object" || v === null || v instanceof Map) return;
+    if (typeof v !== "object" || v === null) return;
     if (seen.has(v)) return;
     seen.add(v);
     modelAt.set(v, at);
-    if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}/${i}`));
+    // A Map is read as an object keyed by its keys (the check rebuilds the model with `plainModel`).
+    if (v instanceof Map)
+      for (const [k, x] of v) walk(x, `${at}/${seg(String(k))}`);
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}/${i}`));
     else
       for (const [k, x] of Object.entries(v as Record<string, unknown>))
         walk(x, `${at}/${seg(k)}`);
@@ -240,4 +243,27 @@ export const modelRef = (obj: object, field: string): string | undefined => {
 export const claimRef = (claim: object, field: string): string | undefined => {
   const at = claimAt.get(claim);
   return at === undefined ? undefined : `bundle:${at}/${field}`;
+};
+
+/** The model as plain data, each Map an object keyed by its keys: the shape `registerModel` names pointers in. */
+export function plainModel(v: unknown): unknown {
+  if (v instanceof Map)
+    return Object.fromEntries(
+      [...v].map(([k, x]) => [String(k), plainModel(x)]),
+    );
+  if (Array.isArray(v)) return v.map(plainModel);
+  if (typeof v === "object" && v !== null)
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => [
+        k,
+        plainModel(x),
+      ]),
+    );
+  return v;
+}
+
+/** A registered model object as a source reference (the state a picked phrase is picked for), or undefined. */
+export const modelSelf = (obj: object): string | undefined => {
+  const at = modelAt.get(obj);
+  return at === undefined ? undefined : `model:${at}`;
 };
