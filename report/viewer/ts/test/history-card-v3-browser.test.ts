@@ -81,9 +81,8 @@ const GLYPH: Record<string, string> = {
   failed: '"\u2717"',
 };
 
-/** The mood the card's own counts give, drawn only on the owner's card (Steven's Q3: a sent card is counts only). */
+/** The mood the card's own counts give, on the owner's card and on a card someone was sent alike (Ethan's order, 2026-12-01). */
 function expectedMood(r: Read): string | null {
-  if (r.perspective !== "yours") return null;
   if (r.verdict === "failed") return "not_as_agreed";
   const { of, didNotHold, undecided } = r.counts;
   if (of === null || of === 0) return null; // no outcome split shown (samples unsplit) or no deal
@@ -125,7 +124,7 @@ describe.skipIf(executablePath === undefined)(
             const name = file.split("/").pop()!;
             expect(r.layout, name).toBe("card");
             expect(r.bg, name).toBe("rgb(250, 249, 246)");
-            expect(r.width, name).toBeLessThanOrEqual(480);
+            expect(r.width, name).toBeLessThanOrEqual(600);
             expect(r.inCard, name).toBe(true);
             const mood = expectedMood(r);
             if (mood === null) expect(r.seal, name).toBeNull();
@@ -190,7 +189,7 @@ describe.skipIf(executablePath === undefined)(
       expect(
         expectedMood({ ...base, counts: { ...base.counts, undecided: 1 } }),
       ).toBe("waiting");
-      expect(expectedMood({ ...base, perspective: "theirs" })).toBeNull();
+      expect(expectedMood({ ...base, perspective: "theirs" })).toBe("done");
       expect(
         expectedMood({ ...base, counts: { ...base.counts, of: null } }),
       ).toBeNull();

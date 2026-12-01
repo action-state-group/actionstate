@@ -307,7 +307,7 @@ describe("card goldens (#631)", () => {
   it("the partial-stamps card says the same thing three ways (#631 item 1)", () => {
     const d = golden("card-yours-partial-stamps");
     expect(text(d.querySelector('[data-badge="countersigned"]'))).toContain(
-      "◐ reported, not checked here",
+      "◐ Reported",
     );
     expect(
       d

@@ -177,11 +177,12 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     for (const name of ["card-yours", "card-theirs"]) {
       const p = page(cases[name]);
       const got = order(p);
+      // The trust line and its gloss sit inside Technical details, under the one closing paragraph (#713 step 8b, v3).
       expect(got.filter((k) => k !== "rows")).toEqual([
         "hero",
-        "trust",
         "does-not-show",
         "technical",
+        "trust",
         "footer",
       ]);
       if (name === "card-yours") expect(got.indexOf("rows")).toBe(1);
@@ -602,7 +603,7 @@ describe("#556 H1: X1 and V9", () => {
 });
 
 describe("the two perspectives", () => {
-  it("their card: counts only, no rows, no stamps, no seal, as its holder reported", () => {
+  it("their card: counts only, no rows, no stamps, the seal by its counts, as its holder reported", () => {
     const p = page(cases["card-theirs"]);
     expect(p.querySelector("h1")?.textContent).toBe(
       "History · Alder Print Co.",
@@ -622,9 +623,13 @@ describe("the two perspectives", () => {
         ),
       ].map((e) => e.textContent),
     ).toEqual(["1", "1", "0", "0"]);
+    expect(p.querySelectorAll('[data-history="row"], .cvh-stamp')).toHaveLength(
+      0,
+    );
+    // Ethan's order of 2026-12-01: a card someone was sent wears the hero seal its counts give, and no other.
     expect(
-      p.querySelectorAll('[data-history="row"], .cvh-stamp, svg'),
-    ).toHaveLength(0);
+      [...p.querySelectorAll("svg")].map((s) => s.getAttribute("data-seal")),
+    ).toEqual(["done"]);
     expect(p.textContent).not.toMatch(/did not hold/u);
   });
 

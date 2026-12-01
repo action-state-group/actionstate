@@ -576,8 +576,12 @@ holder's own book does not carry.
   signed agreement is in your records." when the entry's `happened` is
   `stamped_by_both`, the stamp row and a link to that deal's receipt page.
 - **Their History** (`reader: recipient`, `audience: shared`): the card the
-  holder sent, counts only, no rows, no stamps and no seal (Steven's Q3 ruling:
-  a sent card is counts only). An object carrying deal entries is refused on
+  holder sent, counts only: no rows and no per-deal stamps (Q3, Sherlock2's PM
+  answer: a sent card is counts only). It wears the same 96 px hero seal its
+  counts give as the owner's card does, and the three card-level stamps (Ethan's
+  order of 2026-12-01, "where is the seal?!!", which replaces Q3's "no seal").
+  Its closing is one short paragraph inside the Checks card; the trust line and
+  its gloss sit in Technical details. An object carrying deal entries is refused on
   this page, so a counts-only page can never embed or offer private entries.
 - `deals` (Your History only) adds, per entry id, what the entry does not carry
   and the holder's own book does: the agreement's `terms.item`, its agreed
