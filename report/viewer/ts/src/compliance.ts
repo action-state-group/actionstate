@@ -500,7 +500,9 @@ function buildRow(
     ...(mapping?.notEvaluableNote === undefined
       ? {}
       : { notEvaluableNote: mapping.notEvaluableNote }),
-    ...(mapping?.finding === undefined ? {} : { finding: mapping.finding }),
+    ...(mapping?.finding === undefined
+      ? {}
+      : { finding: { ...mapping.finding } }),
     metCount: byVerdict.get("met")!.length,
     notMetCount: byVerdict.get("not_met")!.length,
     notEvaluableCount: byVerdict.get("not_evaluable")!.length,
@@ -537,8 +539,10 @@ function buildObligation(
     article: mapping.article,
     title: mapping.title,
     plain: mapping.plain,
-    judgedTerms: mapping.judgedTerms,
-    applicability: mapping.applicability,
+    // The model's own copies: an object the model holds is its own, so its place in this model is its only one
+    // (report-marks.ts registerModel, #533).
+    judgedTerms: [...mapping.judgedTerms],
+    applicability: { ...mapping.applicability },
     method: mapping.method,
     rows,
   };
@@ -683,7 +687,10 @@ export function buildComplianceModel(
     totalSessions: sessions.length,
     dating: complianceDating(sessions),
     runInfo: buildRunInfo(result, sessions),
-    qualityProtocol: presentation.qualityProtocol,
+    qualityProtocol:
+      presentation.qualityProtocol === undefined
+        ? undefined
+        : { ...presentation.qualityProtocol },
     capsuleId: result.capsuleId,
   };
 }

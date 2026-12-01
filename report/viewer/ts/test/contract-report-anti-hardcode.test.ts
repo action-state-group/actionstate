@@ -28,11 +28,19 @@ import {
 import {
   claimPointer,
   expandMarksIn,
+  modelPointer,
   registerClaims,
+  registerModel,
 } from "../src/report-marks.js";
 import { withheldCitations } from "../src/report-levels.js";
+import { buildComplianceModel } from "../src/compliance.js";
+import { totalsCaveats } from "../src/contract-report.js";
+import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
-import { buildResultRoot } from "@action-state-group/agent-action-capsule";
+import {
+  buildResultRoot,
+  bundleDigest,
+} from "@action-state-group/agent-action-capsule";
 import {
   deriveReport,
   reportAdapter,
@@ -96,10 +104,18 @@ async function drawn(c: Case): Promise<Drawn> {
     regions: [...root.querySelectorAll(`[data-page="${c.page}"]`)],
     inputs: await (async () => {
       const result = await buildResultRoot(bundle);
+      const presentation = readCompliancePresentation(bundle);
       const inputs: ReportInputs = {
         bundle,
         words,
         claims: new Map(result.claims.map((cl) => [cl.id, cl])),
+        digest: await bundleDigest(bundle),
+        ...(c.page === "compliance" && presentation !== undefined
+          ? {
+              model: buildComplianceModel(result, presentation),
+              caveats: totalsCaveats(result, presentation),
+            }
+          : {}),
       };
       return {
         ...inputs,
@@ -120,6 +136,7 @@ const problemsIn = (d: Drawn): string[] =>
   );
 
 const cases = CASES.filter((c) => c.page in GROUPING);
+const DEFAULT_WORDS_FOR_TEST = wordsOf(DEFAULT_PACKS.groups);
 
 describe("every contract report case: each text node is a pack word or a value read from its source", () => {
   const counts: Record<string, Record<string, number>> = {};
@@ -337,5 +354,147 @@ describe("the adapter's formats follow the page's", () => {
   it("the check-yourself numbers read in US format whatever the locale", () => {
     expect(deriveReport("number-en", [1234567])).toBe("1,234,567");
     expect(deriveReport("len-en", [new Array(1000).fill(0)])).toBe("1,000");
+  });
+});
+
+describe("the EU page's derived figures name their own test and session", () => {
+  const eu = () => cases.find((x) => x.name === "eu")!;
+  const swapFirstTwo = (d: Drawn, selector: string): void => {
+    const nodes = d.regions.flatMap((r) => [...r.querySelectorAll(selector)]);
+    const a = nodes[0]!;
+    const b = nodes.find(
+      (n) => n.getAttribute("data-ptr") !== a.getAttribute("data-ptr"),
+    )!;
+    a.setAttribute("data-ptr", b.getAttribute("data-ptr")!);
+    a.textContent = b.textContent;
+  };
+
+  it("a test's population given another test's sources and figure fails", async () => {
+    const d = await drawn(eu());
+    swapFirstTwo(d, 'tr[data-criterion] [data-derive="population"]');
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("a session's exceptions given another session's source and figure fails", async () => {
+    const d = await drawn(eu());
+    const nodes = d.regions.flatMap((r) => [
+      ...r.querySelectorAll('[data-derive="sessionexceptions"]'),
+    ]);
+    if (nodes.length < 2) {
+      // One session with exceptions: point it at another session instead.
+      const sessions = (d.inputs.model as { sessions: unknown[] }).sessions;
+      const node = nodes[0]!;
+      const other = node
+        .getAttribute("data-ptr")!
+        .replace(
+          /\/sessions\/(\d+)$/u,
+          (_, i: string) => `/sessions/${(Number(i) + 1) % sessions.length}`,
+        );
+      node.setAttribute("data-ptr", other);
+    } else swapFirstTwo(d, '[data-derive="sessionexceptions"]');
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the model registry", () => {
+  it("names each object by its place in the model last drawn, and the EU builder holds its own copies", async () => {
+    const c = cases.find((x) => x.name === "eu")!;
+    const bundle = await sealed(c);
+    const result = await buildResultRoot(bundle);
+    const presentation = readCompliancePresentation(bundle)!;
+    const a = buildComplianceModel(result, presentation);
+    const b = buildComplianceModel(result, presentation);
+    // No object of one model is another's.
+    expect(a.obligations[0]!.applicability).not.toBe(
+      b.obligations[0]!.applicability,
+    );
+    expect(a.obligations[0]!.judgedTerms).not.toBe(
+      b.obligations[0]!.judgedTerms,
+    );
+    // An object shared by two models is named by the later one's place.
+    const shared = { note: "x" };
+    registerModel({ items: [{}, shared] });
+    expect(modelPointer(shared)).toBe("/items/1");
+    registerModel({ first: shared });
+    expect(modelPointer(shared)).toBe("/first");
+  });
+});
+
+describe("the population rule binds every operand and the page's own pick", () => {
+  it("a population with one operand from another test fails", async () => {
+    const d = await drawn(cases.find((x) => x.name === "eu")!);
+    const nodes = d.regions.flatMap((r) => [
+      ...r.querySelectorAll('tr[data-criterion] [data-derive="population"]'),
+    ]);
+    const a = nodes[0]!;
+    const b = nodes.find(
+      (n) => n.getAttribute("data-ptr") !== a.getAttribute("data-ptr"),
+    )!;
+    const [total, na] = a.getAttribute("data-ptr")!.split(" ");
+    const [, , notYet] = b.getAttribute("data-ptr")!.split(" ");
+    a.setAttribute("data-ptr", [total, na, notYet].join(" "));
+    expect(problemsIn(d).length).toBeGreaterThan(0);
+  });
+
+  it("an obligation's worst line is picked among its own section's tests", () => {
+    // Two tests of one obligation, the section drawing only the first: its one exception is the section's worst,
+    // although the other test (another tier's section) has two.
+    const model = {
+      totalSessions: 3,
+      obligations: [
+        {
+          key: "art5",
+          rows: [
+            {
+              criterionId: "a",
+              notMetCount: 1,
+              notApplicableCount: 0,
+              notYetInForceCount: 0,
+            },
+            {
+              criterionId: "b",
+              notMetCount: 2,
+              notApplicableCount: 0,
+              notYetInForceCount: 0,
+            },
+          ],
+        },
+      ],
+    };
+    const tbody = document.createElement("tbody");
+    tbody.innerHTML =
+      '<tr data-obligation="art5"><td><div data-worst="not_met"><data id="n">3</data></div></td></tr>' +
+      '<tr data-criterion="a"><td></td></tr>';
+    const node = tbody.querySelector("#n")!;
+    const at = "/obligations/0/rows/0";
+    const refs = [
+      "model:/totalSessions",
+      `model:${at}/notApplicableCount`,
+      `model:${at}/notYetInForceCount`,
+    ];
+    expect(
+      deriveReport(
+        "population",
+        [3, 0, 0],
+        refs,
+        { bundle: {}, words: DEFAULT_WORDS_FOR_TEST, model },
+        node,
+      ),
+    ).toBe("3");
+    // Naming the other test, which the section does not draw, fails.
+    const other = "/obligations/0/rows/1";
+    expect(
+      deriveReport(
+        "population",
+        [3, 0, 0],
+        [
+          "model:/totalSessions",
+          `model:${other}/notApplicableCount`,
+          `model:${other}/notYetInForceCount`,
+        ],
+        { bundle: {}, words: DEFAULT_WORDS_FOR_TEST, model },
+        node,
+      ),
+    ).toBeNull();
   });
 });

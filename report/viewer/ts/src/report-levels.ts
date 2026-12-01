@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { claimText, expandMarksIn, sourcedList } from "./report-marks.js";
+import {
+  claimRef,
+  claimText,
+  expandMarksIn,
+  modelText,
+  sourcedDerived,
+  sourcedList,
+} from "./report-marks.js";
 import {
   parseJudgeProbabilities,
   type ConversationTranscript,
@@ -440,8 +447,13 @@ export function judgeNote(
   rationale: string,
   verdict: string,
   w: Words,
+  /** The model object holding `rationale`, where the card registered its model: the note names it (#533). */
+  from?: object,
 ): string {
-  if (!/^jev choice:/u.test(rationale)) return rationale;
+  if (!/^jev choice:/u.test(rationale))
+    return from === undefined
+      ? rationale
+      : modelText(w, from, "rationale", rationale);
   // The same parse the model uses for P (anchored on the probabilities
   // block, a value only in [0, 1]), so the note and the proofs agree.
   const probabilities = parseJudgeProbabilities(rationale).probabilities ?? {};
@@ -450,7 +462,18 @@ export function judgeNote(
     : undefined;
   return p === undefined || !Number.isFinite(p) || p < 0 || p > 1
     ? rationale
-    : w.t("judge.note.sure", { p: Math.round(p * 100) });
+    : w.t("judge.note.sure", {
+        p:
+          from === undefined
+            ? String(Math.round(p * 100))
+            : modelText(
+                w,
+                from,
+                "rationale",
+                String(Math.round(p * 100)),
+                `judgesure:${verdict}`,
+              ),
+      });
 }
 
 export function wordPill(worded: Worded, key: string): HTMLElement {
@@ -467,6 +490,8 @@ export function wordPill(worded: Worded, key: string): HTMLElement {
 export function caseParts(
   conversationId: string,
   w: Words,
+  /** Where the id is read from (a source reference to a string that holds it), so its parts name it (#533). */
+  src?: string,
 ): {
   label: string;
   model?: string;
@@ -477,11 +502,16 @@ export function caseParts(
   const task = parts[at]!.slice("task-".length);
   const trial = /^trial-([0-9]+)$/u.exec(parts[at + 1] ?? "")?.[1];
   const model = at > 2 ? parts.slice(2, at).join(":") : undefined;
+  const part = (how: string, text: string): string =>
+    src === undefined ? text : sourcedDerived(w, how, [src], text);
   return {
     label:
       trial === undefined
-        ? w.t("case.label", { task })
-        : w.t("case.label.trial", { task, trial }),
+        ? w.t("case.label", { task: part("casetask", task) })
+        : w.t("case.label.trial", {
+            task: part("casetask", task),
+            trial: part("casetrial", trial),
+          }),
     ...(model === undefined || model.length === 0 ? {} : { model }),
   };
 }
@@ -692,7 +722,7 @@ function citedNames(
     const sep = claim.id.indexOf("::");
     if (sep <= 0) continue;
     const session = claim.id.slice(0, sep);
-    const label = caseParts(session, w).label;
+    const label = caseParts(session, w, claimRef(claim, "id")).label;
     // `caseParts` shows an id it cannot read whole: that is no name for a
     // reader (it can be a digest), so the record reads "record n" instead.
     if (label === session) continue;

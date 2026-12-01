@@ -403,6 +403,8 @@ export function judgeLine(
 }
 
 export interface WitnessEntry {
+  /** Its place in the checkpoint's `witnesses` (#533: a value drawn from it names that entry). */
+  readonly index?: number;
   readonly url?: string;
   readonly treeSize?: number;
   readonly stub: boolean;
@@ -436,7 +438,7 @@ function isReceipt(
 
 export function witnessEntries(checkpoint: unknown): WitnessEntry[] {
   if (!isObject(checkpoint) || !Array.isArray(checkpoint.witnesses)) return [];
-  return checkpoint.witnesses.map((w: unknown): WitnessEntry => {
+  return checkpoint.witnesses.map((w: unknown, index): WitnessEntry => {
     // Mirrors upstream verifyWitnessReceipts (AAC ts/v0.5.0 witness.ts:588-599):
     // isReceipt (its isRecord) runs first, and is_stub is only ever checked
     // on a full record. A stub is a declared placeholder on an otherwise
@@ -445,6 +447,7 @@ export function witnessEntries(checkpoint: unknown): WitnessEntry[] {
     if (w.is_stub === true) return { stub: true, malformed: false };
     const size = w.tree_size;
     return {
+      index,
       url: w.ts_url,
       ...(typeof size === "number" && Number.isSafeInteger(size)
         ? { treeSize: size }
@@ -732,10 +735,26 @@ export function witnessLine(
   const stubs = all.filter((e) => e.stub).length;
   const malformed = all.filter((e) => e.malformed).length;
   const others = [
-    stubs === 0 ? "" : w.p("prov.witness.stubs", stubs, { n: fmt(stubs) }),
+    stubs === 0
+      ? ""
+      : w.p("prov.witness.stubs", stubs, {
+          n: sourcedDerived(
+            w,
+            "witnessstubs",
+            ["bundle:/checkpoint/witnesses"],
+            fmt(stubs),
+          ),
+        }),
     malformed === 0
       ? ""
-      : w.p("prov.witness.malformed", malformed, { n: fmt(malformed) }),
+      : w.p("prov.witness.malformed", malformed, {
+          n: sourcedDerived(
+            w,
+            "witnessmalformed",
+            ["bundle:/checkpoint/witnesses"],
+            fmt(malformed),
+          ),
+        }),
   ].filter((t) => t !== "");
   const besides =
     others.length === 0
@@ -758,13 +777,23 @@ export function witnessLine(
       witness: "absent",
     };
   const name = (e: WitnessEntry): string => {
+    // The entry's own members (#533).
+    const at = `bundle:/checkpoint/witnesses/${e.index ?? -1}`;
     const url =
       e.url === undefined
         ? w.t("prov.witness.receipt-not-stated")
-        : quoted(e.url);
+        : sourcedDerived(w, "quoted", [`${at}/ts_url`], quoted(e.url));
     return e.treeSize === undefined
       ? url
-      : w.t("prov.witness.entry", { witness: url, size: fmt(e.treeSize) });
+      : w.t("prov.witness.entry", {
+          witness: url,
+          size: sourcedDerived(
+            w,
+            "number",
+            [`${at}/tree_size`],
+            fmt(e.treeSize),
+          ),
+        });
   };
   const passed = entries.filter((e) => e.passed).map(name);
   const stated = entries.filter((e) => !e.passed).map(name);

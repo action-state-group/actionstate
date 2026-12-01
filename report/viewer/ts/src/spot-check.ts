@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { modelText } from "./report-marks.js";
 import {
   parseJudgeProbabilities,
   type ConversationTranscript,
@@ -56,6 +57,8 @@ export interface SpotCheckRule {
     readonly source: "sealed" | "unstated" | "mixed";
   };
   readonly rationale?: string | undefined;
+  /** The card's model object holding `rationale` (and the rule's `wording` object): the values name them (#533). */
+  readonly rationaleFrom?: object | undefined;
   /** Why there is no rationale, said by the card that knows the report's state. */
   readonly noNote: string;
   readonly judgePinDigest?: string | undefined;
@@ -122,7 +125,9 @@ function criterion(r: SpotCheckRule, w: Words): HTMLElement {
   term.dataset.wording = r.wording.source;
   if (r.wording.source === "sealed") {
     term.append(tagSource(el("div", "sc-k", w.t("spot.term")), "pack"));
-    term.append(el("blockquote", "sc-q", r.wording.text));
+    term.append(
+      el("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text)),
+    );
   } else
     term.append(
       el(
@@ -145,7 +150,13 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   head.append(wordPill(r.worded, r.verdict));
   if (r.rationale !== undefined) {
     head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
-    head.append(el("p", "sc-q", judgeNote(r.rationale, r.drawnVerdict, w)));
+    head.append(
+      el(
+        "p",
+        "sc-q",
+        judgeNote(r.rationale, r.drawnVerdict, w, r.rationaleFrom),
+      ),
+    );
   } else head.append(el("p", "sc-gap", r.noNote));
   col.append(head);
   const parsed =
@@ -160,7 +171,18 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
         el(
           "span",
           "",
-          w.t("spot.confidence", { c: parsed.confidence.toFixed(2) }),
+          w.t("spot.confidence", {
+            c:
+              r.rationaleFrom === undefined
+                ? parsed.confidence.toFixed(2)
+                : modelText(
+                    w,
+                    r.rationaleFrom,
+                    "rationale",
+                    parsed.confidence.toFixed(2),
+                    "judgeconfidence",
+                  ),
+          }),
         ),
         "pack",
       ),

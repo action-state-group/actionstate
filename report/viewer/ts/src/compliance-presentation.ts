@@ -56,6 +56,8 @@ export const COMPLIANCE_KEY_V2 = "eu-ai-act-obligations-report/v2";
 type ComplianceKey = typeof COMPLIANCE_KEY_V1 | typeof COMPLIANCE_KEY_V2;
 
 export interface ComplianceRow {
+  /** Where the bundle holds this row (a JSON pointer): what a value the page reads from it names (#533). */
+  readonly at?: string;
   readonly criterionId: string;
   readonly name: string;
   readonly notEvaluableNote?: string;
@@ -68,6 +70,10 @@ export interface ComplianceApplicability {
 }
 
 export interface ComplianceObligation {
+  /** Where the bundle holds this obligation (a JSON pointer). */
+  readonly at?: string;
+  /** Each judged term's pointer, in `judgedTerms` order. */
+  readonly judgedTermsAt?: readonly string[];
   readonly key: string;
   readonly article: string;
   readonly title: string;
@@ -79,12 +85,16 @@ export interface ComplianceObligation {
 }
 
 export interface ComplianceQualityProtocol {
+  /** Where the bundle holds the protocol (a JSON pointer). */
+  readonly at?: string;
   readonly protocol?: string;
   readonly cadence?: string;
   readonly note?: string;
 }
 
 export interface CompliancePresentation {
+  /** Where the bundle holds the block (a JSON pointer). */
+  readonly at?: string;
   readonly enabled: boolean;
   /** Which template's block this was read from: 1 for `eu-ai-act-compliance/v1`, 2 for `eu-ai-act-obligations-report/v2`. */
   readonly version: 1 | 2;
@@ -123,6 +133,7 @@ function readFinding(
 function readRow(
   value: unknown,
   key: ComplianceKey,
+  at?: string,
 ): ComplianceRow | undefined {
   const obj = object(value);
   const criterionId = str(obj?.criterion_id);
@@ -132,6 +143,7 @@ function readRow(
   const finding =
     obj?.finding === undefined ? undefined : readFinding(obj.finding, key);
   return {
+    ...(at === undefined ? {} : { at }),
     criterionId,
     name,
     ...(notEvaluableNote === undefined ? {} : { notEvaluableNote }),
@@ -155,6 +167,7 @@ function readApplicability(
 function readObligation(
   value: unknown,
   extension: ComplianceKey,
+  at?: string,
 ): ComplianceObligation | undefined {
   const obj = object(value);
   const key = str(obj?.key);
@@ -173,12 +186,25 @@ function readObligation(
   )
     return undefined;
   const rows = Array.isArray(obj?.rows)
-    ? obj.rows.flatMap((r): ComplianceRow[] => {
-        const row = readRow(r, extension);
+    ? obj.rows.flatMap((r, j): ComplianceRow[] => {
+        const row = readRow(
+          r,
+          extension,
+          at === undefined ? undefined : `${at}/rows/${j}`,
+        );
         return row === undefined ? [] : [row];
       })
     : [];
+  const terms = Array.isArray(obj?.judged_terms) ? obj.judged_terms : [];
   return {
+    ...(at === undefined
+      ? {}
+      : {
+          at,
+          judgedTermsAt: terms.flatMap((t, j) =>
+            typeof t === "string" ? [`${at}/judged_terms/${j}`] : [],
+          ),
+        }),
     key,
     article,
     title,
@@ -221,8 +247,12 @@ export function readComplianceBlock(
   if (block === undefined || block.enabled !== true) return undefined;
   const regulation = str(block.regulation) ?? "Regulation (EU) 2024/1689";
   const obligations = Array.isArray(block.obligations)
-    ? block.obligations.flatMap((o): ComplianceObligation[] => {
-        const obligation = readObligation(o, key);
+    ? block.obligations.flatMap((o, i): ComplianceObligation[] => {
+        const obligation = readObligation(
+          o,
+          key,
+          `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}/obligations/${i}`,
+        );
         return obligation === undefined ? [] : [obligation];
       })
     : [];
@@ -232,12 +262,21 @@ export function readComplianceBlock(
   // empty shell.
   if (obligations.length === 0) return undefined;
   const qualityProtocol = readQualityProtocol(block.quality_protocol);
+  const blockAt = `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   return {
+    at: blockAt,
     enabled: true,
     version: key === COMPLIANCE_KEY_V2 ? 2 : 1,
     regulation,
     obligations,
-    ...(qualityProtocol === undefined ? {} : { qualityProtocol }),
+    ...(qualityProtocol === undefined
+      ? {}
+      : {
+          qualityProtocol: {
+            ...qualityProtocol,
+            at: `${blockAt}/quality_protocol`,
+          },
+        }),
   };
 }
 

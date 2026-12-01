@@ -164,3 +164,80 @@ export const sourcedList = (
   items: readonly string[],
   sep: string,
 ): string => (w.marked === true ? markedList(items, sep) : items.join(sep));
+
+/**
+ * Where each object of a card's model sits in it (a JSON pointer), registered when the card draws: a value the
+ * card reads from a model object names `model:<pointer>/<field>`, and the check rebuilds the same model from the
+ * bundle (the model's own builder over the library's reading) and reads the field there. Maps are not walked:
+ * a value read through one names its object by other means.
+ */
+const modelAt = new WeakMap<object, string>();
+
+export function registerModel(model: object): void {
+  // Within one model an object held twice is named by its first place; a later model takes over any object it
+  // shares with an earlier one (a builder makes its own copies, so none should be shared).
+  const seen = new WeakSet<object>();
+  const walk = (v: unknown, at: string): void => {
+    if (typeof v !== "object" || v === null || v instanceof Map) return;
+    if (seen.has(v)) return;
+    seen.add(v);
+    modelAt.set(v, at);
+    if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}/${i}`));
+    else
+      for (const [k, x] of Object.entries(v as Record<string, unknown>))
+        walk(x, `${at}/${seg(k)}`);
+  };
+  walk(model, "");
+}
+
+/** A field of a registered model object, marked with its model pointer (and how its text is written from it). */
+export function modelText(
+  w: { readonly marked?: boolean },
+  obj: object,
+  field: string,
+  text: string,
+  how = "text",
+): string {
+  const at = modelAt.get(obj);
+  return at === undefined || w.marked !== true
+    ? text
+    : derivedText(how, [`model:${at}/${seg(field)}`], text);
+}
+
+/** The model pointer of a registered object, or undefined. */
+export const modelPointer = (obj: object): string | undefined =>
+  modelAt.get(obj);
+
+/**
+ * A value worked out from model objects or their fields (`how` names the rule the check recomputes from them):
+ * each source is `[object]` (the object's own pointer) or `[object, field]`.
+ */
+export function modelDerived(
+  w: { readonly marked?: boolean },
+  how: string,
+  sources: readonly (readonly [object, string?])[],
+  text: string,
+): string {
+  if (w.marked !== true) return text;
+  const refs: string[] = [];
+  for (const [obj, field] of sources) {
+    const at = modelAt.get(obj);
+    if (at === undefined) return text;
+    refs.push(
+      field === undefined ? `model:${at}` : `model:${at}/${seg(field)}`,
+    );
+  }
+  return derivedText(how, refs, text);
+}
+
+/** The source reference of a registered model object's field, or undefined (a value drawn elsewhere names it). */
+export const modelRef = (obj: object, field: string): string | undefined => {
+  const at = modelAt.get(obj);
+  return at === undefined ? undefined : `model:${at}/${seg(field)}`;
+};
+
+/** The source reference of a registered claim's field, or undefined. */
+export const claimRef = (claim: object, field: string): string | undefined => {
+  const at = claimAt.get(claim);
+  return at === undefined ? undefined : `bundle:${at}/${field}`;
+};

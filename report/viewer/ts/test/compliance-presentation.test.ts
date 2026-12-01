@@ -146,6 +146,8 @@ it("quality_protocol is optional and parses when present", () => {
     protocol: "blind-v2",
     cadence: "weekly",
     note: "a note",
+    // Where the bundle holds it (#533): the source a value read from it names.
+    at: `/extensions/${withQuality.version === 2 ? "eu-ai-act-obligations-report~1v2" : "eu-ai-act-compliance~1v1"}/quality_protocol`,
   });
   const without = readCompliancePresentation(
     bundle({ enabled: true, obligations: [MINIMAL_OBLIGATION] }),

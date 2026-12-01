@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {
+  modelDerived,
+  modelRef,
+  modelText,
+  registerModel,
+  sourcedDerived,
+  sourcedList,
+} from "./report-marks.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
   buildComplianceModel,
@@ -18,6 +26,7 @@ import {
   notesGap,
   pinAbsence,
   span,
+  spanOf,
   transcriptRows,
   verificationRows,
   wordingRow,
@@ -127,8 +136,13 @@ function maybeProducer(
 
 const fmt = (n: number): string => n.toLocaleString();
 /** `{n} <noun>` from the pack's `groups.count.<noun>.one|other`. */
-const count = (w: Words, noun: string, n: number): string =>
-  w.p(`groups.count.${noun}`, n, { n: fmt(n) });
+const count = (
+  w: Words,
+  noun: string,
+  n: number,
+  /** The figure as drawn, with its source where the caller names one (#533). */
+  shown: string = fmt(n),
+): string => w.p(`groups.count.${noun}`, n, { n: shown });
 
 const SEVERITY_CLASS: Record<string, string> = {
   High: "high",
@@ -137,12 +151,16 @@ const SEVERITY_CLASS: Record<string, string> = {
 };
 
 /** The producer's severity, as the producer's: an unknown value gets no colour of its own, never "medium". */
-function severityPill(severity: string, w: Words): HTMLElement {
+function severityPill(
+  severity: string,
+  w: Words,
+  shown: string = severity,
+): HTMLElement {
   const cls = Object.hasOwn(SEVERITY_CLASS, severity)
     ? SEVERITY_CLASS[severity]
     : undefined;
   const pill = el("span", cls === undefined ? "sev" : `sev ${cls}`);
-  pill.append(producerText(w, severity));
+  pill.append(producerText(w, shown));
   return pill;
 }
 
@@ -190,7 +208,13 @@ function rowName(
   const label = w.row(row.criterionId, "label");
   return label !== undefined
     ? packWord(tag, className, label)
-    : maybeProducer(w, tag, className, row.name, row.producerName);
+    : maybeProducer(
+        w,
+        tag,
+        className,
+        modelText(w, row, "name", row.name),
+        row.producerName,
+      );
 }
 
 /** An obligation's heading after its article: the pack's `group.<segment>.title` when it sets one, else the producer's title. */
@@ -203,8 +227,20 @@ function obligationName(
   if (title !== undefined)
     return [article, packWord("span", "", ` · ${title}`)];
   return obligation.mapped
-    ? [producerText(w, article, ` · ${obligation.title}`)]
-    : [article, element("span", ` · ${obligation.title}`)];
+    ? [
+        producerText(
+          w,
+          article,
+          ` · ${modelText(w, obligation, "title", obligation.title)}`,
+        ),
+      ]
+    : [
+        article,
+        element(
+          "span",
+          ` · ${modelText(w, obligation, "title", obligation.title)}`,
+        ),
+      ];
 }
 
 /**
@@ -217,6 +253,14 @@ export function packTitlesOnPage(model: ComplianceModel, w: Words): boolean {
     model.obligations.length > 0 &&
     model.obligations.every((o) => w.group(o.key) !== undefined)
   );
+}
+
+/** The model session whose id this is, as a source reference to its id (#533). */
+function sessionIdRef(model: ComplianceModel, id: string): string | undefined {
+  const session = model.sessions.find((s) => s.conversationId === id);
+  return session === undefined
+    ? undefined
+    : modelRef(session, "conversationId");
 }
 
 /**
@@ -244,11 +288,12 @@ function testNames(
   );
   return (criterionId, tag, className) => {
     const row = rows.get(criterionId);
-    return rowName(w, tag, className, {
-      criterionId,
-      name: row?.name ?? criterionId,
-      producerName: row?.producerName === true,
-    });
+    return rowName(
+      w,
+      tag,
+      className,
+      row ?? { criterionId, name: criterionId, producerName: false },
+    );
   };
 }
 
@@ -260,7 +305,15 @@ function sessionSpan(model: ComplianceModel, w: Words): string | undefined {
   const first = days[0];
   const last = days[days.length - 1];
   if (first === undefined || last === undefined) return undefined;
-  return first === last ? first : w.t("card.span", { from: first, to: last });
+  // The first and last dated session, of the model's sessions (#533).
+  const end = (how: string, day: string): string =>
+    modelDerived(w, how, [[model.sessions]], day);
+  return first === last
+    ? end("dayfirst", first)
+    : w.t("card.span", {
+        from: end("dayfirst", first),
+        to: end("daylast", last),
+      });
 }
 
 // ---------------------------------------------------------------------------
@@ -315,19 +368,28 @@ export function headlineSentence(
   if (model.totalSessions === 0) return "";
   const by = (status: SessionStatus): number =>
     model.sessions.filter((s) => sessionStatus(s, tierOf) === status).length;
+  // Each count names the sessions it counts, by their status (#533).
+  const byText = (status: SessionStatus): string =>
+    modelDerived(w, `status:${status}`, [[model.sessions]], fmt(by(status)));
   const parts = [
     w.p("groups.headline", model.totalSessions, {
-      met: fmt(by("met")),
-      n: fmt(model.totalSessions),
+      met: byText("met"),
+      n: modelText(
+        w,
+        model,
+        "totalSessions",
+        fmt(model.totalSessions),
+        "number",
+      ),
     }),
-    w.t("groups.headline.missed", { n: fmt(by("missed")) }),
+    w.t("groups.headline.missed", { n: byText("missed") }),
   ];
   for (const [status, key] of [
     ["unverified", "groups.headline.unverified"],
     ["undecided", "groups.headline.undecided"],
     ["nothing-applied", "groups.headline.nothing-applied"],
   ] as const)
-    if (by(status) > 0) parts.push(w.t(key, { n: fmt(by(status)) }));
+    if (by(status) > 0) parts.push(w.t(key, { n: byText(status) }));
   return parts.join(" ");
 }
 
@@ -342,6 +404,8 @@ export function obligationWorst(
   obligation: ObligationModel,
   totalSessions: number,
   w: Words,
+  /** The model the obligation is drawn from, so its counts name their sources (#533). */
+  model?: ComplianceModel,
 ): { kind: string; text: string } | undefined {
   const inForce = obligation.rows.filter((r) => !nothingChecked(r));
   if (inForce.length === 0) return undefined;
@@ -351,19 +415,51 @@ export function obligationWorst(
         count(r) > (best === undefined ? 0 : count(best)) ? r : best,
       undefined,
     );
-  const picks: [string, string, (r: ObligationRowModel) => number][] = [
-    ["not_met", "groups.ob.worst.not_met", (r) => r.notMetCount],
-    ["unverified", "groups.ob.worst.unverified", (r) => r.unverifiedCount],
-    ["undecided", "groups.ob.worst.undecided", (r) => r.notEvaluableCount],
+  const picks: [
+    string,
+    string,
+    (r: ObligationRowModel) => number,
+    keyof ObligationRowModel,
+  ][] = [
+    ["not_met", "groups.ob.worst.not_met", (r) => r.notMetCount, "notMetCount"],
+    [
+      "unverified",
+      "groups.ob.worst.unverified",
+      (r) => r.unverifiedCount,
+      "unverifiedCount",
+    ],
+    [
+      "undecided",
+      "groups.ob.worst.undecided",
+      (r) => r.notEvaluableCount,
+      "notEvaluableCount",
+    ],
   ];
-  for (const [kind, key, countOf] of picks) {
+  for (const [kind, key, countOf, field] of picks) {
     const row = most(countOf);
     if (row === undefined) continue;
+    const pop = population(row, totalSessions);
     return {
       kind,
       text: w.t(key, {
-        n: fmt(countOf(row)),
-        sessions: count(w, "session", population(row, totalSessions)),
+        n: modelText(w, row, field, fmt(countOf(row)), "number"),
+        sessions: count(
+          w,
+          "session",
+          pop,
+          model === undefined
+            ? fmt(pop)
+            : modelDerived(
+                w,
+                "population",
+                [
+                  [model, "totalSessions"],
+                  [row, "notApplicableCount"],
+                  [row, "notYetInForceCount"],
+                ],
+                fmt(pop),
+              ),
+        ),
       }),
     };
   }
@@ -394,12 +490,25 @@ function renderHeader(
   const pack =
     model.pack.id === NOT_STATED
       ? w.t("groups.pack.not-stated")
-      : w.t("groups.pack", { id: model.pack.id, version: model.pack.version });
+      : w.t("groups.pack", {
+          id: modelText(w, model.pack, "id", model.pack.id),
+          version: modelText(w, model.pack, "version", model.pack.version),
+        });
   const period = sessionSpan(model, w);
   const vars = {
     pack,
-    obligations: count(w, "obligation", model.obligations.length),
-    sessions: count(w, "session", model.totalSessions),
+    obligations: count(
+      w,
+      "obligation",
+      model.obligations.length,
+      modelText(w, model, "obligations", fmt(model.obligations.length), "len"),
+    ),
+    sessions: count(
+      w,
+      "session",
+      model.totalSessions,
+      modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
+    ),
   };
   hd.append(
     el(
@@ -558,7 +667,7 @@ export function rowStatus(
       return {
         cls: "ne",
         text: w.t("groups.row.none-decided"),
-        note: row.notEvaluableNote,
+        note: modelText(w, row, "notEvaluableNote", row.notEvaluableNote),
         producerNote: true,
       };
     return {
@@ -586,7 +695,7 @@ export function rowStatus(
     return {
       cls: "exc",
       text: w.p("groups.row.exceptions", row.notMetCount, {
-        n: fmt(row.notMetCount),
+        n: modelText(w, row, "notMetCount", fmt(row.notMetCount), "number"),
       }),
       ...undecided,
     };
@@ -694,7 +803,13 @@ function renderSummary(
 ): void {
   const section = el("section", "");
   section.dataset.section = "summary";
-  const regulation = maybeProducer(w, "p", "kicker", model.regulation, true);
+  const regulation = maybeProducer(
+    w,
+    "p",
+    "kicker",
+    modelText(w, model, "regulation", model.regulation),
+    true,
+  );
   regulation.dataset.regulation = "";
   section.append(regulation, el("h2", "", w.t("groups.summary.h")));
   const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
@@ -703,8 +818,24 @@ function renderSummary(
       "p",
       "lede",
       w.t("groups.summary.lede", {
-        tests: count(w, "test", tests),
-        obligations: count(w, "obligation", model.obligations.length),
+        tests: count(
+          w,
+          "test",
+          tests,
+          modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
+        ),
+        obligations: count(
+          w,
+          "obligation",
+          model.obligations.length,
+          modelText(
+            w,
+            model,
+            "obligations",
+            fmt(model.obligations.length),
+            "len",
+          ),
+        ),
       }),
     ),
   );
@@ -729,7 +860,9 @@ function renderSummary(
       );
       (row.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
         if (i > 0) item.append(", ");
-        item.append(sessionLink(id, caseParts(id, w).label));
+        item.append(
+          sessionLink(id, caseParts(id, w, sessionIdRef(model, id)).label),
+        );
       });
       list.append(item);
     }
@@ -820,10 +953,15 @@ function renderSummary(
       title.setAttribute("colspan", "3");
       const name = el("b", "obn");
       name.append(
-        ...obligationName(w, obligation, el("span", "art", obligation.article)),
+        ...obligationName(
+          w,
+          // The model's own object: the copy above keeps its fields, not its place (#533).
+          given,
+          el("span", "art", modelText(w, given, "article", obligation.article)),
+        ),
       );
       title.append(name);
-      const worst = obligationWorst(obligation, model.totalSessions, w);
+      const worst = obligationWorst(obligation, model.totalSessions, w, model);
       if (worst !== undefined) {
         const line = el("div", "applic worst", worst.text);
         line.dataset.worst = worst.kind;
@@ -844,14 +982,25 @@ function renderSummary(
           const body = el("div", "ob-x");
           if (obligation.plain !== NOT_STATED)
             body.append(
-              maybeProducer(w, "div", "plain", obligation.plain, true),
+              maybeProducer(
+                w,
+                "div",
+                "plain",
+                modelText(w, given, "plain", obligation.plain),
+                true,
+              ),
             );
           body.append(
             maybeProducer(
               w,
               "div",
               "applic",
-              obligation.applicability.note,
+              modelText(
+                w,
+                given.applicability,
+                "note",
+                obligation.applicability.note,
+              ),
               obligation.mapped,
             ),
           );
@@ -903,7 +1052,27 @@ function renderSummary(
         ];
         const checkedIn = el("td", "n");
         checkedIn.dataset.column = "checked-in";
-        checkedIn.append(el("span", "nv", count(w, "session", counted)));
+        checkedIn.append(
+          el(
+            "span",
+            "nv",
+            count(
+              w,
+              "session",
+              counted,
+              modelDerived(
+                w,
+                "population",
+                [
+                  [model, "totalSessions"],
+                  [test, "notApplicableCount"],
+                  [test, "notYetInForceCount"],
+                ],
+                fmt(counted),
+              ),
+            ),
+          ),
+        );
         const action = evidenceAction(
           `test:${test.criterionId}:checked-in`,
           `${test.name} · ${w.t("groups.summary.col.checked-in")}: ${count(w, "session", counted)}`,
@@ -1005,7 +1174,19 @@ function renderCanvasNotes(
     note(
       "records",
       w.p("groups.fn.records", model.totalSessions, {
-        records: records.length.toLocaleString(),
+        n: modelText(
+          w,
+          model,
+          "totalSessions",
+          fmt(model.totalSessions),
+          "number",
+        ),
+        records: sourcedDerived(
+          w,
+          "len",
+          ["bundle:/records"],
+          records.length.toLocaleString(),
+        ),
       }),
     );
   note(
@@ -1046,19 +1227,52 @@ function renderFinding(finding: ComplianceFindingModel, w: Words): HTMLElement {
   box.dataset.finding = finding.id;
   const fh = el("div", "fh");
   fh.append(
-    maybeProducer(w, "b", "", w.t("groups.finding", { id: finding.id }), true),
+    maybeProducer(
+      w,
+      "b",
+      "",
+      w.t("groups.finding", { id: modelText(w, finding, "id", finding.id) }),
+      true,
+    ),
     ...(finding.severity === undefined
       ? []
-      : [severityPill(finding.severity, w)]),
-    element("span", count(w, "session", finding.sessionIds.length)),
+      : [
+          severityPill(
+            finding.severity,
+            w,
+            modelText(w, finding, "severity", finding.severity),
+          ),
+        ]),
+    element(
+      "span",
+      count(
+        w,
+        "session",
+        finding.sessionIds.length,
+        modelText(
+          w,
+          finding,
+          "sessionIds",
+          fmt(finding.sessionIds.length),
+          "len",
+        ),
+      ),
+    ),
   );
   box.append(fh);
   // v1 draws the producer's advice; v2 draws what was observed, in the same place.
-  const statement = finding.observed ?? finding.recommendation;
+  const statement =
+    finding.observed !== undefined
+      ? modelText(w, finding, "observed", finding.observed)
+      : finding.recommendation !== undefined
+        ? modelText(w, finding, "recommendation", finding.recommendation)
+        : undefined;
   if (statement !== undefined)
     box.append(maybeProducer(w, "div", "rec", statement, true));
   const own = el("div", "own", w.t("groups.finding.owner"));
-  own.append(producerText(w, finding.ownerDue));
+  own.append(
+    producerText(w, modelText(w, finding, "ownerDue", finding.ownerDue)),
+  );
   box.append(own);
   return box;
 }
@@ -1088,7 +1302,9 @@ function renderSessionList(
       ref.append(
         sessionLink(
           id,
-          w.t("groups.session.ref", { session: caseParts(id, w).label }),
+          w.t("groups.session.ref", {
+            session: caseParts(id, w, sessionIdRef(model, id)).label,
+          }),
         ),
       );
       list.append(ref);
@@ -1144,7 +1360,11 @@ function renderSession(
   const exceptions = session.tests.filter(isException);
   const unverified = session.tests.filter(isUnverified);
   const undecided = session.tests.filter((t) => t.verdict === "not_evaluable");
-  const parts = caseParts(session.conversationId, w);
+  const parts = caseParts(
+    session.conversationId,
+    w,
+    modelRef(session, "conversationId"),
+  );
   const item = el("article", "conv session");
   item.dataset.session = session.conversationId;
   // The card a `#case-` address names (report-levels.ts caseAddress).
@@ -1154,7 +1374,20 @@ function renderSession(
   head.append(
     exceptions.length > 0
       ? wordPill(
-          { word: count(w, "exception", exceptions.length), tone: "bad" },
+          {
+            word: count(
+              w,
+              "exception",
+              exceptions.length,
+              modelDerived(
+                w,
+                "sessionexceptions",
+                [[session]],
+                fmt(exceptions.length),
+              ),
+            ),
+            tone: "bad",
+          },
           "exceptions",
         )
       : unverified.length > 0
@@ -1185,7 +1418,13 @@ function renderSession(
     why.append(names(t.criterionId, "span", ""));
   });
   head.append(why);
-  head.append(el("span", "cmodel", parts.model ?? session.day));
+  head.append(
+    el(
+      "span",
+      "cmodel",
+      parts.model ?? modelText(w, session, "day", session.day),
+    ),
+  );
   item.append(head);
   const body = el("div", "conv-slot");
   item.append(body);
@@ -1233,7 +1472,12 @@ function sessionBody(
         el(
           "div",
           "why",
-          judgeNote(test.rationale, test.claim?.verdict ?? test.verdict, w),
+          judgeNote(
+            test.rationale,
+            test.claim?.verdict ?? test.verdict,
+            w,
+            test,
+          ),
         ),
       );
     body.append(box);
@@ -1279,6 +1523,7 @@ function sessionBody(
               source: "unstated" as const,
             },
             rationale: test.rationale,
+            rationaleFrom: test,
             noNote: notesGap([test.reportState], w),
             judgePinDigest: test.judgePinDigest,
             reportState: test.reportState,
@@ -1324,9 +1569,16 @@ function sessionProofs(
         ];
   const rows: ([string, string] | [string, string, Record<string, string>])[] =
     [
-      [w.t("groups.pf.session"), session.conversationId],
+      [
+        w.t("groups.pf.session"),
+        modelText(w, session, "conversationId", session.conversationId),
+      ],
       ...dating,
-      [w.t("card.pf.judged-sealed"), session.judgedDay, { sealed: "" }],
+      [
+        w.t("card.pf.judged-sealed"),
+        modelText(w, session, "judgedDay", session.judgedDay),
+        { sealed: "" },
+      ],
       [
         w.t("card.pf.case-record"),
         session.sourceCapsuleId === undefined
@@ -1339,7 +1591,10 @@ function sessionProofs(
       ],
     ];
   rows.push(...transcriptRows(session.transcript, w));
-  rows.push([w.t("card.pf.result-capsule"), model.capsuleId]);
+  rows.push([
+    w.t("card.pf.result-capsule"),
+    modelText(w, model, "capsuleId", model.capsuleId),
+  ]);
   const dl = proofList(rows);
   dl.dataset.checkIt = session.conversationId;
   box.append(dl);
@@ -1356,21 +1611,32 @@ function sessionProofs(
       ev.append(laterNote(test, w, "span"));
     } else {
       if (test.reportDigest !== undefined)
-        ev.append(element("code", test.reportDigest));
+        ev.append(
+          element(
+            "code",
+            modelText(w, test, "reportDigest", test.reportDigest),
+          ),
+        );
       if (test.contract !== undefined)
-        ev.append(element("code", test.contract));
+        ev.append(
+          element("code", modelText(w, test, "contract", test.contract)),
+        );
       if (test.judgePinDigest !== undefined)
         ev.append(
           element(
             "code",
-            w.t("groups.pf.judge-pin", { digest: test.judgePinDigest }),
+            w.t("groups.pf.judge-pin", {
+              digest: modelText(w, test, "judgePinDigest", test.judgePinDigest),
+            }),
           ),
         );
       if (test.rationale !== undefined) {
         const sealed = el(
           "div",
           "sealed",
-          w.t("groups.pf.rationale", { rationale: test.rationale }),
+          w.t("groups.pf.rationale", {
+            rationale: modelText(w, test, "rationale", test.rationale),
+          }),
         );
         sealed.dataset.rationale = "sealed";
         ev.append(sealed);
@@ -1395,7 +1661,12 @@ function sessionProofs(
 
 function pinText(model: ComplianceModel, w: Words): string {
   if (model.runInfo.judgePinDigest !== undefined)
-    return model.runInfo.judgePinDigest;
+    return modelText(
+      w,
+      model.runInfo,
+      "judgePinDigest",
+      model.runInfo.judgePinDigest,
+    );
   if (!model.runInfo.pinned) return w.t("groups.pin.differs");
   return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
 }
@@ -1441,7 +1712,15 @@ function renderSessionProofs(
     const box = el("div", "sp");
     box.dataset.sessionProofs = session.conversationId;
     box.append(
-      el("h5", "", caseParts(session.conversationId, w).label),
+      el(
+        "h5",
+        "",
+        caseParts(
+          session.conversationId,
+          w,
+          modelRef(session, "conversationId"),
+        ).label,
+      ),
       sessionProofs(session, model, w),
     );
     part.append(box);
@@ -1463,7 +1742,14 @@ function renderObligationDetails(
     box.dataset.mapped = String(obligation.mapped);
     const heading = element("h5");
     heading.append(
-      ...obligationName(w, obligation, element("span", obligation.article)),
+      ...obligationName(
+        w,
+        obligation,
+        element(
+          "span",
+          modelText(w, obligation, "article", obligation.article),
+        ),
+      ),
     );
     box.append(heading);
     box.append(
@@ -1481,10 +1767,29 @@ function renderObligationDetails(
     );
     if (obligation.judgedTerms.length > 0) {
       const terms = el("p", "applic", w.t("groups.od.judged-terms"));
-      terms.append(producerText(w, obligation.judgedTerms.join(", ")));
+      terms.append(
+        producerText(
+          w,
+          sourcedList(
+            w,
+            obligation.judgedTerms.map((t, i) =>
+              modelText(w, obligation.judgedTerms, String(i), t),
+            ),
+            ", ",
+          ),
+        ),
+      );
       box.append(terms);
     }
-    box.append(maybeProducer(w, "p", "", obligation.method, obligation.mapped));
+    box.append(
+      maybeProducer(
+        w,
+        "p",
+        "",
+        modelText(w, obligation, "method", obligation.method),
+        obligation.mapped,
+      ),
+    );
     for (const row of obligation.rows) {
       const rowBox = el("div", "ck");
       rowBox.dataset.wording = row.wording.source;
@@ -1496,7 +1801,9 @@ function renderObligationDetails(
           "div",
           "why",
           row.wording.source === "sealed"
-            ? w.t("groups.od.wording.sealed", { text: row.wording.text })
+            ? w.t("groups.od.wording.sealed", {
+                text: modelText(w, row.wording, "text", row.wording.text),
+              })
             : w.t(
                 row.wording.source === "mixed"
                   ? "groups.od.wording.mixed"
@@ -1509,7 +1816,13 @@ function renderObligationDetails(
         rowBox.append(packWord("div", "ev", packNote));
       else if (row.notEvaluableNote !== undefined)
         rowBox.append(
-          maybeProducer(w, "div", "ev", row.notEvaluableNote, true),
+          maybeProducer(
+            w,
+            "div",
+            "ev",
+            modelText(w, row, "notEvaluableNote", row.notEvaluableNote),
+            true,
+          ),
         );
       box.append(rowBox);
     }
@@ -1536,14 +1849,25 @@ function renderQuality(
   line.append(
     protocol.protocol === undefined
       ? w.t("groups.q.unspecified")
-      : producerText(w, protocol.protocol),
+      : producerText(w, modelText(w, protocol, "protocol", protocol.protocol)),
   );
   if (protocol.cadence !== undefined)
-    line.append(", ", producerText(w, protocol.cadence));
+    line.append(
+      ", ",
+      producerText(w, modelText(w, protocol, "cadence", protocol.cadence)),
+    );
   line.append(w.t("groups.q.tail"));
   part.append(line);
   if (protocol.note !== undefined)
-    part.append(maybeProducer(w, "p", "na", protocol.note, true));
+    part.append(
+      maybeProducer(
+        w,
+        "p",
+        "na",
+        modelText(w, protocol, "note", protocol.note),
+        true,
+      ),
+    );
   host.append(part);
 }
 
@@ -1558,7 +1882,9 @@ function renderWhatRan(
   const dl = proofList([
     [
       w.t("groups.ran.contract"),
-      model.runInfo.contract ??
+      (model.runInfo.contract === undefined
+        ? undefined
+        : modelText(w, model.runInfo, "contract", model.runInfo.contract)) ??
         w.t(
           model.runInfo.pinned
             ? "groups.ran.contract.none"
@@ -1566,13 +1892,18 @@ function renderWhatRan(
         ),
     ],
     [w.t("groups.ran.judge-pin"), pinText(model, w)],
-    [w.t("groups.ran.sessions"), fmt(model.totalSessions)],
+    [
+      w.t("groups.ran.sessions"),
+      modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
+    ],
     ...(model.dating.from === undefined || model.dating.to === undefined
       ? []
       : [
           [
             w.t("groups.ran.period"),
-            span([model.dating.from, model.dating.to], w),
+            span([model.dating.from, model.dating.to], w, (end, day) =>
+              modelText(w, model.dating, end === 0 ? "from" : "to", day),
+            ),
             { period: "" },
           ] as [string, string, Record<string, string>],
         ]),
@@ -1581,11 +1912,18 @@ function renderWhatRan(
       : [
           [
             w.t("groups.ran.sealed"),
-            span(model.dating.judgedDays, w),
+            span(
+              model.dating.judgedDays,
+              w,
+              spanOf(w, model.dating.judgedDays),
+            ),
             { sealed: "" },
           ] as [string, string, Record<string, string>],
         ]),
-    [w.t("card.pf.result-capsule"), model.capsuleId],
+    [
+      w.t("card.pf.result-capsule"),
+      modelText(w, model, "capsuleId", model.capsuleId),
+    ],
     wordingRow(w),
   ]);
   dl.dataset.ran = "true";
@@ -1645,6 +1983,8 @@ export async function drawGroups(
   trust?: TrustOptions,
 ): Promise<void> {
   const model = buildComplianceModel(result, presentation);
+  // Each model object's place, so a value the card reads from one names its source (#533).
+  registerModel(model);
   const claims = model.sessions.flatMap((s) =>
     s.tests.flatMap((t) => (t.claim === undefined ? [] : [t.claim])),
   );
@@ -1662,7 +2002,14 @@ export async function drawGroups(
   renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
   renderHumanChecks(levels.L1, calibrationOf(result), w);
   const checks = trustChecks(
-    await provenanceLines(result.records, claims, bundle, verified, w),
+    await provenanceLines(
+      result.records,
+      claims,
+      bundle,
+      verified,
+      w,
+      "groups",
+    ),
     verified,
     w,
   );

@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { expandMarksIn, registerClaims } from "./report-marks.js";
+import {
+  expandMarksIn,
+  registerClaims,
+  sourced,
+  sourcedDerived,
+} from "./report-marks.js";
 import type {
   BundleVerificationResult,
   OutcomeReportOptions,
@@ -377,23 +382,26 @@ export async function renderContractReport(
       p.textContent = text;
       levels.L0.append(p);
     };
+    // Each figure is the caveats' own (totalsCaveats over the bundle's Result), recomputed by the check (#533).
+    const c = (field: string, n: number): string =>
+      sourcedDerived(w, `caveat:${field}`, ["bundle:"], fmtCount(n));
     if (caveats.later.n > 0)
       say(
         "later",
         w.p("groups.rtier.later", caveats.later.n, {
-          n: fmtCount(caveats.later.n),
-          total: fmtCount(caveats.evaluations),
-          met: fmtCount(caveats.later.met),
-          not_met: fmtCount(caveats.later.notMet),
-          undecided: fmtCount(caveats.later.notEvaluable),
+          n: c("later.n", caveats.later.n),
+          total: c("evaluations", caveats.evaluations),
+          met: c("later.met", caveats.later.met),
+          not_met: c("later.notMet", caveats.later.notMet),
+          undecided: c("later.notEvaluable", caveats.later.notEvaluable),
         }),
       );
     if (caveats.recomputedMet > 0)
       say(
         "recomputed",
         w.p("groups.rtier.recomputed", caveats.recomputedMet, {
-          n: fmtCount(caveats.recomputedMet),
-          met: fmtCount(caveats.met),
+          n: c("recomputedMet", caveats.recomputedMet),
+          met: c("met", caveats.met),
         }),
       );
     if (caveats.judged > 0)
@@ -405,7 +413,15 @@ export async function renderContractReport(
             : protocol.note === undefined
               ? "groups.rtier.quality.nonote"
               : "groups.rtier.quality",
-          { judged: fmtCount(caveats.judged), note: protocol?.note ?? "" },
+          {
+            judged: c("judged", caveats.judged),
+            note:
+              protocol?.note === undefined
+                ? ""
+                : protocol.at === undefined
+                  ? protocol.note
+                  : sourced(w, `bundle:${protocol.at}/note`, protocol.note),
+          },
         ),
       );
   }

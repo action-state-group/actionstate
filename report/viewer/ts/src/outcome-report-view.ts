@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { modelText, sourced, sourcedDerived } from "./report-marks.js";
 import { upperFirstVisible } from "./history-marks.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
@@ -1061,12 +1062,28 @@ export function pinAbsence(
     (info.reportsMismatched ?? 0) +
     (info.reportsUnreadable ?? 0) +
     (info.reportsInvalid ?? 0);
-  const cited = fmtCount(info.reportsCited ?? 0);
+  // Each figure is the run info's own, where the card registered its model (#533).
+  const cited =
+    info.reportsCited === undefined
+      ? fmtCount(0)
+      : modelText(
+          w,
+          info,
+          "reportsCited",
+          fmtCount(info.reportsCited),
+          "number",
+        );
   const parts: string[] = [];
   if (info.reportsWithheld !== undefined)
     parts.push(
       w.t("card.pin.withheld", {
-        count: fmtCount(info.reportsWithheld),
+        count: modelText(
+          w,
+          info,
+          "reportsWithheld",
+          fmtCount(info.reportsWithheld),
+          "number",
+        ),
         total: cited,
       }),
     );
@@ -1292,13 +1309,26 @@ function packLine(model: LinesModel, w: Words): string {
 // the plain label that says so (see `ConversationDate`)
 // ---------------------------------------------------------------------------
 
-export function span(days: readonly string[], w: Words): string {
+export function span(
+  days: readonly string[],
+  w: Words,
+  /** A day as drawn, with its source where the caller names one (#533): the first (0) or the last (1). */
+  mark: (end: 0 | 1, day: string) => string = (_end, day) => day,
+): string {
   const first = days[0];
   const last = days[days.length - 1];
   if (first === undefined || last === undefined)
     return w.t("card.span.unknown");
-  return first === last ? first : w.t("card.span", { from: first, to: last });
+  return first === last
+    ? mark(0, first)
+    : w.t("card.span", { from: mark(0, first), to: mark(1, last) });
 }
+
+/** The marks of a span over a model's own list of days: its first and last entries. */
+export const spanOf =
+  (w: Words, days: readonly string[]) =>
+  (end: 0 | 1, day: string): string =>
+    modelText(w, days, String(end === 0 ? 0 : days.length - 1), day);
 
 /** What a case's date is, in words. */
 export const basisText = (basis: ConversationDate["basis"], w: Words): string =>
@@ -2380,20 +2410,29 @@ export function verificationRows(
   model: ReturnType<typeof buildVerificationPageModel>,
   w: Words,
 ): [string, string][] {
+  // The bundle's own digest (recomputed) and its checkpoint's members (#533).
   return [
     [
       w.t("card.vd.bundle-digest"),
-      model.bundleDigest ?? w.t("card.vd.uncomputable"),
+      model.bundleDigest === undefined
+        ? w.t("card.vd.uncomputable")
+        : sourcedDerived(w, "bundledigest", ["bundle:"], model.bundleDigest),
     ],
     [
       w.t("card.vd.checkpoint-root"),
-      model.checkpointRoot ?? w.t("card.vd.absent"),
+      model.checkpointRoot === undefined
+        ? w.t("card.vd.absent")
+        : sourced(w, "bundle:/checkpoint/root", model.checkpointRoot),
     ],
     [
       w.t("card.vd.checkpoint-size"),
       model.checkpointSize === undefined
         ? w.t("card.vd.absent")
-        : String(model.checkpointSize),
+        : sourced(
+            w,
+            "bundle:/checkpoint/mmr_size",
+            String(model.checkpointSize),
+          ),
     ],
   ];
 }
@@ -2406,25 +2445,34 @@ export function verificationRows(
  */
 export function wordingRow(w: Words): [string, string] {
   const refused = w.source.refused;
+  // The wording layers the page was given (#533): the check reads them from the same input.
+  const s = (field: string, text: string): string =>
+    sourced(w, `words:${field}`, text);
   return [
     w.t("card.pf.wording"),
     refused !== undefined
       ? w.t("card.pf.wording.refused", {
-          sha256: refused.sha256,
+          sha256: s("refused.sha256", refused.sha256),
           reason: w.t(`card.wording.refused.${refused.reason}`),
-          baseId: w.source.base?.id ?? w.source.id,
-          baseSha256: w.source.base?.sha256 ?? w.source.sha256 ?? "",
+          baseId:
+            w.source.base === undefined
+              ? s("id", w.source.id)
+              : s("base.id", w.source.base.id),
+          baseSha256:
+            w.source.base === undefined
+              ? s("sha256", w.source.sha256 ?? "")
+              : s("base.sha256", w.source.base.sha256),
         })
       : w.source.base === undefined
         ? w.t("card.pf.wording.default", {
-            id: w.source.id,
-            sha256: w.source.sha256 ?? "",
+            id: s("id", w.source.id),
+            sha256: s("sha256", w.source.sha256 ?? ""),
           })
         : w.t("card.pf.wording.supplied.layered", {
-            id: w.source.id,
-            sha256: w.source.sha256 ?? "",
-            baseId: w.source.base.id,
-            baseSha256: w.source.base.sha256,
+            id: s("id", w.source.id),
+            sha256: s("sha256", w.source.sha256 ?? ""),
+            baseId: s("base.id", w.source.base.id),
+            baseSha256: s("base.sha256", w.source.base.sha256),
           }),
   ];
 }
