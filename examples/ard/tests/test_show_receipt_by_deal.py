@@ -48,14 +48,14 @@ def test_a_number_may_be_shorter_or_carry_the_deal_prefix_and_capitals(window):
 
 def test_an_unknown_number_shows_no_receipt_and_names_the_deals(window):
     out = ds.ard_show_receipt("deadbeef")
-    assert out == ("Maya: no deal is numbered deadbeef, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.), "
+    assert out == ("No deal is numbered deadbeef, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.), "
                    "71ccc0ff (Kestrel Print), c139be6c (Alder Print Co.).")
     assert window == []
 
 
 def test_an_ambiguous_number_shows_no_receipt_and_names_the_deals(window):
     out = ds.ard_show_receipt("71ccc0")
-    assert out.startswith("Maya: more than one deal's number starts with 71ccc0, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.)")
+    assert out.startswith("More than one deal's number starts with 71ccc0, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.)")
     assert window == []
 
 
@@ -77,8 +77,8 @@ def test_the_full_id_names_a_deal_too(window):
 def test_a_window_with_no_deal_says_so_for_a_number_and_for_none(window, monkeypatch):
     monkeypatch.setattr(ds, "_own_deal", lambda: (types.SimpleNamespace(), "Maya", None))
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: None, deals=[]))
-    assert ds.ard_show_receipt() == "Maya: no deal yet, so no receipt"
-    assert ds.ard_show_receipt("71ccc09d") == "Maya: no deal yet, so no receipt"
+    assert ds.ard_show_receipt() == "No deal yet, so no receipt."
+    assert ds.ard_show_receipt("71ccc09d") == "No deal yet, so no receipt."
 
 
 def test_a_seller_window_matches_only_its_live_deals(tmp_path, monkeypatch):
@@ -110,12 +110,43 @@ def test_the_page_line_speaks_to_the_buyer_as_your_and_a_seller_adds_the_shop_na
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", FIRST.deal_id))
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: FIRST))
     monkeypatch.setitem(ds.SELLERS, "alder", {**ds.SELLERS.get("alder", {}), "label": "Alder Print Co."})
-    assert ds.ard_open_receipt_page().startswith("Your receipt page written (not opened): ")
+    assert ds.ard_open_receipt_page().startswith("Your receipt page was written (not opened): ")
     monkeypatch.setattr(ds, "ROLE", "alder")
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Alder Print Co.", FIRST.deal_id))
-    assert ds.ard_open_receipt_page().startswith("Alder Print Co.: your receipt page written (not opened): ")
+    assert ds.ard_open_receipt_page().startswith("Alder Print Co.: your receipt page was written (not opened): ")
 
 
 def test_a_long_wordy_number_is_cut_in_the_refusal(window):
     out = ds.ard_show_receipt("the deal with the seller I bought from first please")
     assert "numbered the deal with the seller..., so no receipt" in out and "please" not in out, out
+
+
+def test_the_receipt_page_tool_names_no_one_in_mayas_window_and_keeps_a_sellers_label_671(monkeypatch):
+    import pages
+    monkeypatch.setattr(ds, "_rail_name", lambda: "simulated")
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: "page.html")
+    monkeypatch.setattr(ds, "_real", lambda: False)
+    p = types.SimpleNamespace(log=lambda *a: None, report=lambda d: {})
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: None, deals=[]))
+    monkeypatch.setattr(ds.screens, "ruled_for_buyer", lambda *a: [])
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", None))
+    assert ds.ard_open_receipt_page() == "No deal yet, so no receipt page."
+    monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", "deal-71ccc09d00000001"))
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: FIRST, deals=[FIRST]))
+    monkeypatch.setitem(ds.SELLERS, "alder", {**ds.SELLERS.get("alder", {}), "label": "Alder Print Co."})
+    assert ds.ard_open_receipt_page().startswith("Your receipt page opened")
+    def boom(*a, **k):
+        raise receipt.ReceiptError("x")
+    monkeypatch.setattr(pages, "open_page", lambda path: False)
+    monkeypatch.setattr(receipt, "receipt_page", lambda *a, **k: "page.html")
+    assert ds.ard_open_receipt_page().startswith("Your receipt page was written (not opened): page.html")
+    monkeypatch.setattr(receipt, "receipt_page", boom)
+    monkeypatch.setattr(receipt, "unreadable", lambda exc, who: "why")
+    assert ds.ard_open_receipt_page() == "No receipt page was written: why."
+    monkeypatch.setattr(ds, "ROLE", "alder")
+    monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Alder Print Co.", None))
+    assert ds.ard_open_receipt_page() == "Alder Print Co.: no deal yet, so no receipt page"
+    monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Alder Print Co.", "deal-aaaa111100000001"))
+    assert ds.ard_open_receipt_page() == "Alder Print Co.: no receipt page was written: why."

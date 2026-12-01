@@ -1575,6 +1575,14 @@ def ard_show_card() -> None:
             print(f"  deal {d.deal_id[5:13]} with {SELLERS[d.seller]['label']}: {line}")
 
 
+def _labelled(name: str, line: str) -> str:
+    """A seller's line starts with its own label; Maya's never names her, since the person types in her window (#671)."""
+    if ROLE in SELLERS:
+        return f"{name}: {line}"
+    line = line[:1].upper() + line[1:]
+    return line if line.endswith((".", "?", "!")) else line + "."
+
+
 def _own_deal() -> tuple[pt.Party, str, str | None]:
     p, name = _own()
     if ROLE in SELLERS:
@@ -1600,7 +1608,7 @@ def ard_show_receipt(deal: str = "") -> None:
         if deal_id is None:
             return
     elif deal_id is None:
-        print(f"{name}: no deal yet, so no receipt")
+        print(_labelled(name, "no deal yet, so no receipt"))
         return
     else:
         other = "" if ROLE in SELLERS else SELLERS[session().latest().seller]["label"]
@@ -1623,13 +1631,13 @@ def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
     if len(found) == 1:
         return found[0]
     if not mine:
-        print(f"{name}: no deal yet, so no receipt")
+        print(_labelled(name, "no deal yet, so no receipt"))
         return None, ""
     have = ", ".join(i[5:13] + (f" ({who})" if who else "") for i, who in mine)  # a buyer's deals say whose they are
     said = number.strip()
     said = said if len(said) <= 24 else said[:24] + "..."
     why = f"no deal is numbered {said}" if not found else f"more than one deal's number starts with {said}"
-    print(f"{name}: {why}, so no receipt is shown; your deals are {have}.")
+    print(_labelled(name, f"{why}, so no receipt is shown; your deals are {have}."))
     return None, ""
 
 
@@ -1645,17 +1653,17 @@ def ard_open_receipt_page() -> None:
 
     p, name, deal_id = _own_deal()
     if deal_id is None:
-        print(f"{name}: no deal yet, so no receipt page")
+        print(_labelled(name, "no deal yet, so no receipt page"))
         return
     try:
         path = receipt.receipt_page(p, name, deal_id, rail=_rail_name(), seller=ROLE in SELLERS)
     except receipt.ReceiptError as exc:
         p.log(f"receipt page of {deal_id}: {exc!r}")
-        print(f"{name}: no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        print(_labelled(name, f"no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}."))
         return
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
-    print(f"{head} receipt page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
+    print(f"{head} receipt page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
     if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
         d = session().latest()
         try:

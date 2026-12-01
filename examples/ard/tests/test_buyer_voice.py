@@ -119,3 +119,20 @@ def test_no_tool_line_in_the_buyers_window_names_her_or_speaks_of_her_665():
         for n in ast.walk(tree):
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs:
                 assert not pat.search(n.value), (name, n.lineno, n.value)
+
+
+def test_no_f_string_label_built_from_name_reaches_the_buyer_671():
+    """#671: a line that starts ``{name}: `` is a seller's own label (its label is the window's name); the one place that
+    builds it is ``_labelled``, which drops it for Maya. The literal scan above cannot see such a label."""
+    import ast
+    from pathlib import Path
+    tree = ast.parse((Path(__file__).parent.parent / "desktop_server.py").read_text())
+    inside = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name == "_labelled" for n in ast.walk(f)}
+    # an f-string chosen only when ``ROLE in SELLERS`` is a seller's line too
+    inside |= {id(n.body) for n in ast.walk(tree) if isinstance(n, ast.IfExp) and ast.unparse(n.test) == "ROLE in SELLERS"}
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.JoinedStr) and len(n.values) >= 2 and id(n) not in inside):
+            continue
+        first, second = n.values[0], n.values[1]
+        assert not (isinstance(first, ast.FormattedValue) and isinstance(first.value, ast.Name) and first.value.id == "name"
+                    and isinstance(second, ast.Constant) and str(second.value).startswith(":")), (n.lineno, ast.unparse(n))
