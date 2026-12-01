@@ -352,8 +352,35 @@ already accepted, so every later checkpoint is refused (409) for ever. The reset
 - Nothing expires: the 24-hour lifecycle rule on `fork/` is not needed. Guest text that said a demo book is gone 24 hours after the last write
   is dropped.
 
+**The allowance read, before the payment question (#678).** A refusal after the guest's yes was the UX tester's finding on #677, and nothing
+reaches the seller before that yes (#289), so the buyer asks the seller first with `deal_allowance` (no arguments: the key is the one that
+signed the request). The answer is `{"limit": 3, "window_s": 86400, "remaining": n, "oldest_leaves_at": <unix seconds or null>, "refusal":
+<sentence or null>}`. `refusal` is the sentence a new deal from this key would be refused with now (the book full, or the key's 3 deals),
+and `endpoint.py` computes it with the same functions `_caps` decides a new deal by, so the read and the decision cannot drift. The
+read's own work only reads: it binds nothing, prunes nothing and writes no deal file (it goes through the same request path as `deal_list`,
+round included). The on-your-Mac sellers answer `{}`, meaning no such limit.
+
+The buyer (`buyer.hosted_problem`) acts on the answer as follows:
+- It says a `refusal` before any dialog, and, for the per-key limit, logs when the oldest counted deal leaves the window.
+- For a seller with no such tool (the MCP answer `Unknown tool: deal_allowance`, a seller not yet redeployed), it falls back to its own
+  records, an estimate with a 30-minute margin (#677).
+- When the seller has the tool but gives no answer (busy twice, down, slow, or a malformed or partial answer; only a busy answer, which
+  comes at once, is asked again), it never says the limit. If its own records say the limit may be used up, it says that the seller did
+  not answer and to try again; otherwise it goes on to the question.
+
+The read is a snapshot, taken after the round its request runs (so an offer the round takes is counted), not a reservation: a
+reservation before the yes would break #289. So a refusal after the yes stays possible when something else takes the room meanwhile:
+another guest's deal fills the shared book (its 100 deals count every key), a second payment flow under the same key takes its last deal,
+or the per-address start limit (held in memory on each instance, so not reported) is reached.
+
+**No per-key file cap (#678).** The key's 60-file cap is removed. It counted a key's files for the book's whole life, so it refused a key for
+good once its deals had written 60 files, and the deal whose files crossed it was cut off mid-deal, after the yes. It bounded nothing the deal limits do
+not: every file a key can store belongs to one of its deals (a bare binding and its files are dropped after 15 minutes), a deal holds at
+most one file of each kind a buyer hands a seller (`wire.TO_SELLER`, each replaced whole), and the book takes 100 guest deals.
+
 **What a guest can read of other guests' deals** (checked: the paths the endpoint serves, and the card file itself):
 - `deal_list`, `deal_get`, `deal_withdraw` reach only the deals bound to the guest's own signing key (tested with two guests in one book).
+- `deal_allowance` counts only the caller's own deals; its `refusal` can say the book is full, which the card's counts already show.
 - `ard_get` serves only `/.well-known/ard.json`, `/commitments/...` and `/cards/<seller>.json`. The card is the seller's shared card bundle:
   counts, price bands, the witness anchor. A card read from the hosted Kestrel contains no deal id (0 matches of `deal-<hex>` in its 8 kB), and
   `tests/hand_guests.py` asserts that no guest's deal id appears in the card text. The seller's outbox, inbox, receipts and every counterparty copy
@@ -409,7 +436,7 @@ against the live services.
 - A book over its byte budget answers with a seller-full line, the same wording as the deal limit's ("This demo seller has reached its size limit ...").
 - **Also enforced at the endpoint, not only in the buyer** (review round 1, Codex): a signed `dispute` put is refused at the hosted endpoint (a caller
   can bypass the buyer's code); a withdrawal of a deal that is not the key's own answers `unknown` and writes nothing (it would otherwise leave a lock
-  file and a marker no quota counts, and would tell another key's deal from none); a retry of a file already held is not refused at the file cap; a deal
+  file and a marker no quota counts, and would tell another key's deal from none); a deal
   counts against the limit only once the seller *accepted* it (its `agreed` mark, written only after the offer was verified and the agreement sealed), so an offer file a key writes
   for free never counts and is dropped with its binding after 15 minutes.
 - **What construction stamps is committed first** (review round 1, Codex P1): building the agent stamps (the chain moves on), so `serve` commits the book

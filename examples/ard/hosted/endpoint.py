@@ -26,7 +26,6 @@ RESTARTED = "this seller restarted; start the deal again"
 REJECTED_LEG = ("This demo seller could not read your {kind}, so it did not accept it.{money} If you installed from main rather than from the "
                 "release, that is the likely cause: install the release (the set-up without --main) and start again.")
 NO_MONEY = " No money moved (the payment is simulated)."
-MAX_FILES_PER_KEY = 60
 #: The shared book holds every guest's deal (each counted on the seller's card, Sherlock2's ruling); it takes this many, then the
 #: seller is replaced by a new one (a new identity: a reset to the seed would break the witness's chain, DESIGN.md 3).
 MAX_GUEST_DEALS = 100
@@ -75,25 +74,53 @@ def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
                 f.unlink(missing_ok=True)
 
 
+def _live(home: Path, seller: str, now: float) -> dict[str, tuple[str, float]]:
+    """The bindings that stand at ``now``: :func:`_bindings` less the bare ones :func:`_prune_bare_bindings` would drop first. Every
+    count below is taken over these, so the read (:func:`allowance`) and the decision (:func:`_caps`, which prunes first) agree."""
+    return {d: (k, t) for d, (k, t) in _bindings(home, seller).items() if now - t <= BARE_BINDING_S or _handled(home, seller, d)}
+
+
+def _counted(live: dict[str, tuple[str, float]], caller: str, now: float) -> list[float]:
+    """When each deal this key started in the last :data:`DAY_S` was bound, oldest first: what the per-key limit counts."""
+    return sorted(t for k, t in live.values() if k == caller and now - t < DAY_S)
+
+
+def _new_deal_refusal(home: Path, seller: str, caller: str, now: float) -> str | None:
+    """The sentence this seller refuses a NEW deal from ``caller`` with at ``now``, or None when it would take one. Reads only: :func:`_caps`
+    decides a new deal by it, and :func:`allowance` reports it before the buyer asks the person anything."""
+    live = _live(home, seller, now)
+    if sum(1 for d in live if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
+        return LIMIT_LINE.format(n=MAX_GUEST_DEALS)
+    if len(_counted(live, caller, now)) >= MAX_DEALS_PER_KEY_DAY:
+        return KEY_LINE.format(n=MAX_DEALS_PER_KEY_DAY)
+    return None
+
+
 def _caps(home: Path, seller: str, kind: str, deal_id: str, caller: str, now: float | None = None) -> None:
-    """What one guest key may do to the shared book: start at most :data:`MAX_DEALS_PER_KEY_DAY` deals a day and keep at most
-    :data:`MAX_FILES_PER_KEY` files; and the book takes :data:`MAX_GUEST_DEALS` guest deals in all (a deal counts once its offer is
-    in: a bare binding does not)."""
+    """What one guest key may do to the shared book: start at most :data:`MAX_DEALS_PER_KEY_DAY` deals a day; and the book takes
+    :data:`MAX_GUEST_DEALS` guest deals in all (a deal counts once its offer is in: a bare binding does not). The files a key can store
+    need no cap of their own: each belongs to one of these deals (or a bare binding, dropped after :data:`BARE_BINDING_S`), and a deal
+    holds at most one file of each kind a buyer hands a seller, each replaced whole (#678)."""
     now = time.time() if now is None else now
     _prune_bare_bindings(home, seller, now)
-    bound = _bindings(home, seller)
-    offered = sum(1 for d in bound if _handled(home, seller, d))
+    live = _live(home, seller, now)
     if kind in ("from", "offer") and not _handled(home, seller, deal_id):
-        # the limit is enforced where a deal becomes accepted, not only where it is bound: two bindings made at 99 deals must not both
-        # go on to be accepted. A deal already accepted goes on to its end (a retry of its files is not a new deal).
-        if offered >= MAX_GUEST_DEALS:
+        if deal_id not in live:  # a new deal: every limit of a new one (a retry of a deal already bound is not a new deal)
+            if (refusal := _new_deal_refusal(home, seller, caller, now)):
+                raise Refused(refusal)
+        # the book's limit is enforced again where a deal becomes accepted, not only where it is bound: two bindings made at 99 deals
+        # must not both go on to be accepted. A deal already accepted goes on to its end.
+        elif sum(1 for d in live if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
             raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
-        if deal_id not in bound and sum(1 for k, t in bound.values() if k == caller and now - t < DAY_S) >= MAX_DEALS_PER_KEY_DAY:
-            raise Refused(KEY_LINE.format(n=MAX_DEALS_PER_KEY_DAY))
-    wire = home / "stage" / "wire" / seller
-    mine = sum(1 for f in wire.glob("deal-*.json") if bound.get(f.name.split(".")[0], ("",))[0] == caller) if wire.is_dir() else 0
-    if mine >= MAX_FILES_PER_KEY and not (wire / f"{deal_id}.{kind}.json").is_file():  # a retry of a file already held is not a new one
-        raise Refused(f"a guest key may hold at most {MAX_FILES_PER_KEY} files")
+
+
+def allowance(home: Path, seller: str, caller: str, now: float) -> dict:
+    """The key's allowance of new deals, read with no effect on any deal (DESIGN.md 3d): ``remaining`` of ``limit`` deals in
+    ``window_s``; ``oldest_leaves_at``, when the oldest counted deal leaves the window (unix seconds, None with none counted); and
+    ``refusal``, the sentence a new deal from this key would be refused with now (None when the seller would take one)."""
+    counted = _counted(_live(home, seller, now), caller, now)
+    return {"limit": MAX_DEALS_PER_KEY_DAY, "window_s": DAY_S, "remaining": max(0, MAX_DEALS_PER_KEY_DAY - len(counted)),
+            "oldest_leaves_at": counted[0] + DAY_S if counted else None, "refusal": _new_deal_refusal(home, seller, caller, now)}
 
 
 class HostedEndpoint(SellerEndpoint):
@@ -114,13 +141,13 @@ class HostedEndpoint(SellerEndpoint):
         return SellerEndpoint(home, self.seller, require_signature=True, origin_get=self.base_get)
 
     def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str], card_now: bool = False,
-             then: Callable[[Path], BaseException | None] | None = None) -> str:
+             then: Callable[[Path], BaseException | None] | None = None, after_round: bool = False) -> str:
         caller = self._caller(caller)
         if not self.key_limiter.allow(caller):
             raise Refused(BUSY)
         try:
             hint = (lambda agent: setattr(agent, "card_now", True)) if card_now else None
-            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address(), on_agent=hint, after_round=card_now,
+            return self.provider.serve(caller, binding, lambda home: fn(self._inner(home)), self.address(), on_agent=hint, after_round=card_now or after_round,
                                        then=then)
         except bk.Busy as exc:
             raise Refused(str(exc) if str(exc) != "busy" else BUSY) from None
@@ -171,6 +198,16 @@ class HostedEndpoint(SellerEndpoint):
             return self._run(caller, False, lambda inner: inner.get(deal_id, kind, buyer, caller))
         except bk.NoBook:
             raise Refused("no such file") from None
+
+    def allowance(self, caller=None):
+        """The signing key's allowance of new deals (:func:`allowance`), asked by the buyer before it asks the person to pay. The work
+        reads only (DESIGN.md 3d); a key with no book of its own has started no deal here."""
+        key = self._caller(caller)
+        try:
+            # read after the round this request runs: the round may take a pending offer, and the answer must count it
+            return self._run(caller, False, lambda inner: json.dumps(allowance(inner.home, self.seller, key, time.time())), after_round=True)
+        except bk.NoBook:
+            return json.dumps(allowance(self.provider.root / "base", self.seller, key, time.time()))
 
     def withdraw(self, deal_id, caller=None):
         def work(inner: SellerEndpoint) -> str:

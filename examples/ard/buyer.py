@@ -487,8 +487,10 @@ def build_difference(origin: str) -> tuple[str, str] | None:
 def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = "") -> str | None:
     """What stops a payment to a HOSTED seller before the person is asked anything, in plain words, or None. (1) The hosted sellers
     run the released capsulectl (DESIGN.md 3c): a buyer on another build (a main-mode install) makes payment records the seller's
-    schema refuses, and the payment then never gets an answer. (2) The seller takes 3 deals in 24 hours from one buyer key: the
-    buyer's own records say whether that is used up, so it is said before the payment question, not after the person's yes."""
+    schema refuses, and the payment then never gets an answer. (2) The seller takes a new deal only within its limits (3 deals in 24
+    hours from one buyer key, and its book's caps): the seller's own count says whether it would take one now (DESIGN.md 3d), so a
+    refusal is said before the payment question, not after the person's yes. A seller without that read is answered from the buyer's
+    own records (:func:`_estimate_used_up`)."""
     if not link.hosted(maya.name, seller):
         return None
     origin = (link.links[maya.name].endpoint(seller) or "").rsplit("/mcp", 1)[0]
@@ -499,6 +501,31 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
                 "Nothing was sent and nothing was paid. Either side may need updating: if you installed from main, install the release instead "
                 "(the set-up without --main); if you are on the release, check that it is the latest, and otherwise try again later while the "
                 "demo seller is updated.")
+    answer = link.allowance(maya.name, seller)
+    if isinstance(answer, dict):  # the seller's own count: exact
+        if (refusal := answer.get("refusal")):
+            said = f"{label(seller)} takes no new deal from this key now ({refusal})"
+            if answer.get("remaining") == 0:  # the per-key limit: it frees up when the oldest counted deal leaves the 24 hours
+                try:
+                    said += "; its oldest counted deal leaves the 24 hours at " + datetime.fromtimestamp(
+                        answer.get("oldest_leaves_at"), timezone.utc).isoformat(timespec="minutes")
+                except (TypeError, ValueError, OverflowError, OSError):  # a time that is not one
+                    pass
+            maya.log(said)
+            return refusal
+        return None
+    if not _estimate_used_up(home, maya, seller, seller_key):
+        return None
+    if answer == link.UNSUPPORTED:
+        return screens.HOSTED_KEY_LIMIT
+    # the seller could have been asked but did not answer: the estimate alone never says the limit (it may be wrong after a stall)
+    maya.log(f"{label(seller)} did not answer the allowance read; this computer's own records count {screens.HOSTED_DEALS_PER_KEY} deals in 24 hours: payment not started")
+    return screens.HOSTED_ALLOWANCE_UNREAD
+
+
+def _estimate_used_up(home: Path, maya: pt.Party, seller: str, seller_key: str) -> bool:
+    """Whether the buyer's own records show the per-key limit used up: for a seller that does not report its own count. An estimate,
+    never exact: it counts from this computer's first acknowledgement, the seller from its binding, which a stall can move hours apart."""
     def sent_at(d: Deal) -> float:
         """When this computer first sent the offer: its send receipt's creation time (a retry's later touch does not move it). The
         seller counts from the binding, a little earlier than the first acknowledgement; HOSTED_ESTIMATE_MARGIN_S keeps this
@@ -511,9 +538,7 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
     # only deals with THIS seller identity (a replaced seller is a new key: its limit starts again)
     recent = [d for d in deals_from_notes(maya) if d.seller == seller and (not seller_key or d.seller_key == seller_key)
               and agreed(home, d) and time.time() - sent_at(d) < 86400 - HOSTED_ESTIMATE_MARGIN_S]
-    if len(recent) >= screens.HOSTED_DEALS_PER_KEY:
-        return screens.HOSTED_KEY_LIMIT
-    return None
+    return len(recent) >= screens.HOSTED_DEALS_PER_KEY
 
 
 def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chosen: Assessment, adjudicator: dict,

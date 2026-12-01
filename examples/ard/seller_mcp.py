@@ -10,6 +10,8 @@ always has (``deal receive``); nothing here looks inside a signed file.
 ``deal_list``      the seller's outbox for one buyer: the (deal id, kind) of each file it has for that buyer.
 ``deal_get``       one file of that outbox.
 ``deal_withdraw``  the buyer takes an offer back, unless the seller has claimed it (:func:`wire.withdraw`).
+``deal_allowance`` how many more deals this seller takes from the signing key now: ``{}`` here, where there is no such limit; a
+                   hosted seller answers its per-key limit (``hosted/endpoint.py``, DESIGN.md 3d).
 ``ard_get``        a page of the seller's own ARD origin (its ``/.well-known/ard.json`` entry and its signed commitment
                    under ``/commitments/``), so a buyer that found this endpoint through DNS reads the seller's own entry
                    from the endpoint DNS returned.
@@ -200,6 +202,11 @@ class SellerEndpoint:
                 raise Refused("this deal is not bound to the key that signed the request")
         return wire.withdraw(self.home, self.seller, deal_id, mine)
 
+    def allowance(self, caller: str | None = None) -> str:
+        """The signing key's allowance of new deals: none is limited here (a hosted seller answers its own, :mod:`endpoint`)."""
+        self._caller(caller)
+        return json.dumps({})
+
     # -- serving -----------------------------------------------------------------------------------------------
 
     def app(self):
@@ -208,7 +215,7 @@ class SellerEndpoint:
         # WARNING: the server's logging setup is the process's, and at INFO it prints a line for every HTTP request, on the
         # screen of whoever runs the demo
         server = MCPServer(f"ard_{self.seller}_endpoint", log_level="WARNING",
-                           instructions=f"{self.seller}'s deal files: put, list, get, withdraw (demo stand-in, local).")
+                           instructions=f"{self.seller}'s deal files: put, list, get, withdraw, allowance (demo stand-in, local).")
 
         def refusing(fn):
             """A refusal is an answer (``REFUSED: <why>``), not a server error: the caller tells it from an endpoint
@@ -251,6 +258,12 @@ class SellerEndpoint:
         def deal_withdraw(deal_id: str) -> str:
             """Take an offer back: withdrawn, already_accepted or unknown."""
             return self.withdraw(deal_id, CALLER.get())
+
+        @server.tool()
+        @refusing
+        def deal_allowance() -> str:
+            """How many more deals this seller takes from the key that signed the request, as JSON ({} when it has no such limit)."""
+            return self.allowance(CALLER.get())
 
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)

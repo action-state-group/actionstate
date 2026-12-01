@@ -364,10 +364,14 @@ HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute, 
                      "before then. This seller's history is shared by every guest and grows with each deal. The guest run has no "
                      "disputes.")
 #: The per-key limit as the hosted seller says it (hosted/endpoint.py KEY_LINE with its number): said by the buyer BEFORE the payment
-#: question when its own records already show that many deals with the seller in the last 24 hours.
+#: question, when the seller's own count says so, or, for a seller that cannot be asked for its count, when the buyer's own records
+#: show that many deals with the seller in the last 24 hours.
 HOSTED_DEALS_PER_KEY = 3
 HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, so it will not take another from you until the oldest "
                     "of your 3 is more than 24 hours old.")
+#: The buyer's own records say the per-key limit may be used up, and the seller, which keeps the exact count, did not answer when asked:
+#: said instead of the limit, so the person is never told of a limit the seller may not hold.
+HOSTED_ALLOWANCE_UNREAD = ("This demo seller did not answer just now, so nothing was sent and nothing was paid. Try again in a minute.")
 #: A step asked for before the steps it follows: this window was opened again (it keeps the hosted sellers it verified, not the search,
 #: the History cards or the assessment), or the person went straight to the order. Plain words; the agent starts from the search again.
 REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again: "

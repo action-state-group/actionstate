@@ -436,6 +436,7 @@ def test_a_buyer_on_another_capsulectl_than_the_hosted_seller_is_told_before_any
     monkeypatch.setattr(buyer, "local_deal_commit", lambda: mine)
     monkeypatch.setattr(buyer, "seller_build_commit", lambda origin: theirs if origin == "https://kestrel-svc.yzhang.io" else None)
     monkeypatch.setattr(buyer, "deals_from_notes", lambda m: [])
+    monkeypatch.setattr(link, "allowance", lambda me, seller: {})  # the seller takes a deal: only the build is checked here
     logged = []
     maya = SimpleNamespace(name="maya", log=logged.append)
     text = buyer.hosted_problem(tmp_path, maya, "kestrel")
@@ -451,10 +452,12 @@ def test_a_buyer_on_another_capsulectl_than_the_hosted_seller_is_told_before_any
 
 
 def test_the_per_key_limit_is_said_before_the_payment_question_from_the_buyers_own_records(monkeypatch, tmp_path):
+    """For a seller that does not report its own count (not yet redeployed with deal_allowance): the buyer's own records."""
     import os
     import time
     import buyer
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setattr(link, "allowance", lambda me, seller: link.UNSUPPORTED)
     receipts = {}
     monkeypatch.setattr(link, "links", {"maya": SimpleNamespace(endpoint=lambda s: "http://127.0.0.1:1/mcp",
                                                                  _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
@@ -531,6 +534,7 @@ def test_the_per_key_estimate_keeps_a_margin_and_ignores_a_later_touch(monkeypat
     import time
     import buyer
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setattr(link, "allowance", lambda me, seller: link.UNSUPPORTED)
     receipts = {}
     monkeypatch.setattr(link, "links", {"maya": SimpleNamespace(endpoint=lambda s: "http://127.0.0.1:1/mcp",
                                                                  _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
@@ -640,3 +644,65 @@ def test_a_hosted_delivery_message_offers_no_dispute_and_the_offer_line_names_no
     with pytest.raises(buyer.pt.Refused):
         buyer.send_deal(None, maya, deal, None, said.append)
     assert "adjudicator" not in said[0] and "the agreement names" in said[0]
+
+
+def _three_recent_deals(monkeypatch, tmp_path, buyer):
+    """Maya's own records: three deals with Kestrel whose offers were acknowledged a moment ago (the estimate says used up)."""
+    receipts = {}
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setattr(link, "links", {"maya": SimpleNamespace(endpoint=lambda s: "http://127.0.0.1:1/mcp",
+                                                                 _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
+    deals = [SimpleNamespace(deal_id=f"deal-{i:08x}", seller="kestrel", me="maya", seller_key="k") for i in range(3)]
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
+    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)
+    for d in deals:
+        receipts[d.deal_id] = tmp_path / d.deal_id
+        receipts[d.deal_id].write_text("{}")
+
+
+def test_the_sellers_own_count_is_used_over_the_buyers_estimate(monkeypatch, tmp_path):
+    """#678, Codex's P1 on #677: after a stall between the seller binding a deal and its first acknowledgement, the buyer's records call
+    the deal recent while the seller, counting from the binding, already let it go. The seller's answer is the one used, both ways."""
+    import buyer
+    _three_recent_deals(monkeypatch, tmp_path, buyer)
+    logged = []
+    maya = SimpleNamespace(name="maya", log=logged.append)
+    monkeypatch.setattr(link, "allowance", lambda me, seller: {"remaining": 1, "refusal": None, "oldest_leaves_at": None})
+    assert buyer.hosted_problem(tmp_path, maya, "kestrel", "k") is None  # the estimate would have refused this deal
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda m: [])  # the buyer's records show nothing (another computer, say) ...
+    monkeypatch.setattr(link, "allowance", lambda me, seller: {"remaining": 0, "refusal": screens.HOSTED_KEY_LIMIT,
+                                                               "oldest_leaves_at": 1_800_000_000})
+    assert buyer.hosted_problem(tmp_path, maya, "kestrel", "k") == screens.HOSTED_KEY_LIMIT  # ... the seller's count still says it
+    assert "2027-01-15T08:00+00:00" in logged[-1]  # when it frees up, in Maya's log
+
+
+def test_a_sellers_other_refusal_of_a_new_deal_is_said_before_the_question(monkeypatch, tmp_path):
+    import buyer
+    _three_recent_deals(monkeypatch, tmp_path, buyer)
+    full = ("This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; "
+            "try again once it is listed.")
+    monkeypatch.setattr(link, "allowance", lambda me, seller: {"remaining": 3, "refusal": full, "oldest_leaves_at": None})
+    logged = []
+    assert buyer.hosted_problem(tmp_path, SimpleNamespace(name="maya", log=logged.append), "kestrel", "k") == full
+    assert full in logged[-1] and "leaves the 24 hours" not in logged[-1]  # no free-up time for a refusal it would not end (Sherlock2)
+
+
+def test_a_seller_that_does_not_answer_its_count_is_never_said_to_be_at_its_limit(monkeypatch, tmp_path):
+    """The read failed (busy, down, malformed): the buyer's estimate alone never says the limit, which a stall can make wrong."""
+    import buyer
+    _three_recent_deals(monkeypatch, tmp_path, buyer)
+    monkeypatch.setattr(link, "allowance", lambda me, seller: None)
+    logged = []
+    maya = SimpleNamespace(name="maya", log=logged.append)
+    said = buyer.hosted_problem(tmp_path, maya, "kestrel", "k")
+    assert said == screens.HOSTED_ALLOWANCE_UNREAD and "nothing was sent and nothing was paid" in said and "3 deals" not in said
+    assert "did not answer the allowance read" in logged[-1]
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda m: [])  # the estimate has room: on to the question, as before
+    assert buyer.hosted_problem(tmp_path, maya, "kestrel", "k") is None
+
+
+def test_the_allowance_is_not_read_from_a_seller_on_this_computer(monkeypatch, tmp_path):
+    import buyer
+    monkeypatch.setattr(link, "hosted", lambda me, seller: False)
+    monkeypatch.setattr(link, "allowance", lambda me, seller: (_ for _ in ()).throw(AssertionError("asked")))
+    assert buyer.hosted_problem(tmp_path, SimpleNamespace(name="maya"), "kestrel") is None

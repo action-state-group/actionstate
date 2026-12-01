@@ -513,3 +513,41 @@ def test_the_endpoint_and_the_link_print_nothing_on_the_screen_of_whoever_runs_t
         **os.environ, "ARD_TRANSPORT": "mcp"})
     assert run.returncode == 0, run.stderr
     assert run.stdout == "" and run.stderr == "", (run.stdout, run.stderr)
+
+
+def test_the_allowance_read_over_signed_http_and_a_seller_without_it(tmp_path, signed, monkeypatch):
+    """#678: the buyer reads the seller's allowance with a signed request. An on-your-Mac seller has no per-key limit ({}); a seller
+    without the tool (a hosted seller not yet redeployed) is told apart from one that did not answer, by the MCP server's own answer."""
+    lk = _signed_link(tmp_path, signed, KEY_A)
+    assert lk.allowance("alder") == {}
+    monkeypatch.setattr(link, "ALLOWANCE_TOOL", "deal_allowance_not_built")  # the real server's answer to a tool it does not have
+    assert lk.allowance("alder") == link.UNSUPPORTED
+
+
+def test_an_allowance_read_that_fails_is_retried_once_and_never_taken_for_an_answer(tmp_path, monkeypatch):
+    monkeypatch.setattr(link, "ALLOWANCE_PAUSE_S", 0)
+    lk = link.SellerLink(tmp_path, "maya", lambda s: "https://kestrel.example/mcp")
+    answers = iter([RuntimeError("REFUSED: busy, retry later"), json.dumps({"remaining": 2, "refusal": None, "oldest_leaves_at": 1.0})])
+
+    def call(fn, url, tool, args, private):
+        a = next(answers)
+        if isinstance(a, Exception):
+            raise a
+        return a
+    monkeypatch.setattr(link, "_run", call)
+    assert lk.allowance("kestrel")["remaining"] == 2  # busy, then the answer
+    full = {"remaining": 0, "refusal": "full", "oldest_leaves_at": None}
+    for bad in (["not json"], ["[1]"], [json.dumps({"remaining": "2", "refusal": None, "oldest_leaves_at": None})],
+                [json.dumps({**full, "remaining": True})], [json.dumps({**full, "refusal": 5})], [json.dumps({**full, "remaining": -1})],
+                [json.dumps({"remaining": 0})], [json.dumps({"remaining": 0, "refusal": "full"})],  # partial: Codex on #678
+                [json.dumps({**full, "refusal": None})], [json.dumps({**full, "refusal": " "})],  # no deal left, yet no refusal
+                [json.dumps({**full, "oldest_leaves_at": "soon"})], [Refused("x")],
+                [RuntimeError("REFUSED: busy, retry later")] * 2):
+        answers = iter(bad)
+        assert lk.allowance("kestrel") is None
+    answers = iter([RuntimeError("endpoint down"), json.dumps(full)])  # a call that failed (it may have timed out) is not repeated
+    assert lk.allowance("kestrel") is None and next(answers) == json.dumps(full)
+    answers = iter([RuntimeError("REFUSED: busy, retry later"), RuntimeError("Unknown tool: deal_allowance")])
+    assert lk.allowance("kestrel") == link.UNSUPPORTED
+    answers = iter([json.dumps(full)])
+    assert lk.allowance("kestrel") == full
