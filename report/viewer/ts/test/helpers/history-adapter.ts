@@ -325,6 +325,22 @@ export function deriveHistory(
           ).length,
         );
       }
+      // The v3 Checks strip (#713 step 8b): the trust rows this page ran itself and passed, of the rows drawn.
+      const ck = /^checks:(ran|shown)$/u.exec(how);
+      if (ck !== null) {
+        const rows = el
+          ?.closest("section")
+          ?.querySelectorAll(".cvh-trust-rows > li");
+        if (rows === undefined) return null;
+        return String(
+          Array.from(rows).filter(
+            (r) =>
+              ck[1] === "shown" ||
+              (r.getAttribute("data-by") === "page" &&
+                r.getAttribute("data-state") === "passed"),
+          ).length,
+        );
+      }
       // How many rows have a slot that passed; the signed slot counts only where the page's own check passed.
       const m = /^slotpass:(\w+)$/u.exec(how);
       if (m === null) return undefined;

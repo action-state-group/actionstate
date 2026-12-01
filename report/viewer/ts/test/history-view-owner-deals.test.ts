@@ -503,7 +503,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(pills[2]!.hasAttribute("data-zero")).toBe(true);
   });
 
-  it("lists the checks as a title and a grey line, and folds the sealed records into one row", () => {
+  it("lists the checks in the v3 Checks card and folds the sealed records into the Technical details row", () => {
     const page = pageOf(run());
     const first = page.querySelector(".cvh-trust-rows > li")!;
     expect(first.querySelector(".cvh-trust-title")?.textContent).toBe(
@@ -517,13 +517,20 @@ describe("the owner page in the v5 layout (#681)", () => {
       page.querySelector('[data-trust-row="countersigned"] .cvh-trust-sub')
         ?.textContent,
     ).toBe("○ none · 0 of 11");
-    expect(page.querySelector(".cvh-trust-block .cvh-note")?.textContent).toBe(
-      "Every check in plain words, and who ran it.",
+    // The v3 Checks card (#713 step 8b): the heading, a neutral strip counting the checks this page ran, one legend line.
+    expect(page.querySelector(".cvh-trust-block > h2")?.textContent).toBe(
+      "Checks",
     );
+    expect(page.querySelector('[data-history="ran"]')?.textContent).toMatch(
+      /^This page ran \d+ of \d+ checks$/u,
+    );
+    expect(page.querySelector('[data-history="legend"]')).not.toBeNull();
+    // the closing paragraph sits inside the card
+    expect(page.querySelector(".cvh-trust-block .cvh-closing")).not.toBeNull();
     const records = page.querySelectorAll(".cvh-records");
     expect(records).toHaveLength(1);
     expect(records[0]!.querySelector("summary")?.textContent).toContain(
-      "Every sealed record11 records · fingerprints",
+      "Technical details11 records · fingerprints",
     );
     expect(page.textContent).not.toContain("capsulectl");
   });
