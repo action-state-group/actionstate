@@ -150,3 +150,13 @@ def test_the_receipt_page_tool_names_no_one_in_mayas_window_and_keeps_a_sellers_
     assert ds.ard_open_receipt_page() == "Alder Print Co.: no deal yet, so no receipt page"
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Alder Print Co.", "deal-aaaa111100000001"))
     assert ds.ard_open_receipt_page() == "Alder Print Co.: no receipt page was written: why."
+
+
+@pytest.mark.parametrize("said", ["99", "deal 99", "deal-99"])
+def test_a_wrong_deal_number_is_answered_by_the_tool_in_the_tools_words(window, said):
+    # #674 (Steven's run: "deal 99" was answered without a tool call, so the wording was untested): the tool itself, called
+    # directly, says no deal has that number and names the deals, and never labels the line "Maya:" in her own window (#671)
+    out = ds.ard_show_receipt(said)
+    assert out == (f"No deal is numbered {said.strip()}, so no receipt is shown; your deals are 71ccc09d (Alder Print Co.), "
+                   "71ccc0ff (Kestrel Print), c139be6c (Alder Print Co.).")
+    assert not out.startswith("Maya") and window == []

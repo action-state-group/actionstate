@@ -298,10 +298,10 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && 
 
 **Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network.
 
-Then check that nothing of the demo is left running (the line skips only a `sh -c`, `bash -c` or `zsh -c` shell, such as the one running it, that merely names the demo's folder):
+Then check that nothing of the demo is left running (the line skips only a `sh -c`, `bash -c` or `zsh -c` shell, such as the one running it, and the `tmux new -s ard` (with at most a `-c` folder) of your own set-up terminal, that merely name the demo's folder):
 
 ```
-ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ *[0-9]+ +-?(/[^ ]*/)?(sh|bash|zsh) -c "
+ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ *[0-9]+ +(-?(/[^ ]*/)?(sh|bash|zsh) -c |tmux new -s ard( -c [^ ]+)?$)"
 ```
 
 **Expect:** nothing printed.

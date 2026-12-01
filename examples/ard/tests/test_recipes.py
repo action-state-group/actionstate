@@ -128,7 +128,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     for role in ("alder", "kestrel"):
         assert "not in a code block and not quoted" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
-        assert "at most two plain sentences, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
+        assert "at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
         # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
         assert "never say what kind of run this is, and no comment on a tool's line" in _recipe(ow.link(role, "fake"))["prompt"]
         # #665 (Sherlock2): the same session never answers a money or history question in its own words
@@ -137,11 +137,11 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
     # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    assert "answer in your own words, after the tools' lines: at most two plain sentences" in adj
+    assert "answer in your own words, after the tools' lines: at most two plain sentences in the whole reply (never three), each of at most 25 words" in adj
     # #658: a ruling id only when there is a ruling, never a word about a missing one; the stamp and the independence
     # line stay the tools' lines
     assert "name a ruling id only when a tool printed one, and when none was printed say nothing about an id" in adj
-    assert "never restate a time-stamp or the independence line" in adj
+    assert "never restate a time-stamp, the witness or the independence line" in adj  # #674: Run 11 restated the witness
     skill = (ROOT / "skills" / "adjudicate-deal" / "SKILL.md").read_text()
     assert "say so" not in skill.lower().split("## rules")[1].split("a ruling against")[0]  # the tool's line says it, not the agent
     sell = (ROOT / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
@@ -155,3 +155,10 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     # the adjudicator's recipe fact says no person rules, in words that cannot be read as independence
     facts = _recipe(ow.link("adjudicator", "fake"))["instructions"]
     assert "rules without a person" in facts and "on its own" not in facts
+
+
+def test_every_sentence_of_an_agent_reply_is_held_to_25_words():
+    # #674 (hand run Job 6): two sentences kept, but Kestrel's Run 8 first sentence ran to about 60 words, which defeats
+    # the limit a person reads. 25 words is about a line and a half of a Goose window, so a reply is at most about 50.
+    for role in ("alder", "kestrel", "adjudicator"):
+        assert "each of at most 25 words" in _recipe(ow.link(role, "fake"))["prompt"], role

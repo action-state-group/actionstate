@@ -285,8 +285,11 @@ def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) 
         k, n = cs.get("through_step"), cs.get("steps")
         line = (f"Countersigned by {cs.get('signer') or 'a countersigner'}"
                 + (f" at {screens.local_time(at, date=True)}" if at else "")
-                + f", as capsulectl reports. It signed {whose(name)} own records of this deal, 1 to {k} of {n}: their "
-                f"digests and seal times, and {whose(name)} own payments' amounts, fees, references and status. It does not "
+                + f", as capsulectl reports. It signed "
+                # "all 3 of your records" when it reaches the whole book; a partial reach keeps its range (Sherlock2, #674)
+                + (f"all {n} of" if k == n else f"the first {k} of {n} of")
+                + f" {whose(name)} records of this deal: their fingerprints and times, and {whose(name)} payments' amounts, fees, "
+                "references and status. It does not "
                 f"cover {counterparty}'s records. In this demo the operator runs it and every party, so it "
                 "is not independent of them.")
         if rung == "countersigned_in_part" and isinstance(k, int) and isinstance(n, int) and k < n:

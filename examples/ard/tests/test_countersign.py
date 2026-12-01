@@ -64,17 +64,22 @@ def test_countersigned_in_sherlock2s_words():
     # the line gives the local time: 18:46Z is already the next day east of UTC+5
     day = datetime.fromisoformat(COUNTERSIGNED["recomputed_at"].replace("Z", "+00:00")).astimezone().date()
     assert line.startswith(f"Countersigned by the demo's countersigner at {day.isoformat()} ")
-    assert line.endswith(", as capsulectl reports. It signed Maya's own records of this deal, 1 to 4 of 4: their "
-                         "digests and seal times, and Maya's own payments' amounts, fees, references and status. It does "
+    assert line.endswith(", as capsulectl reports. It signed all 4 of Maya's records of this deal: their fingerprints "
+                         "and times, and Maya's payments' amounts, fees, references and status. It does "
                          "not cover Alder Print Co.'s records. In this demo the operator runs it and every party, "
                          "so it is not independent of them.")
+    # Sherlock2's ruling on #674, to the person reading their own receipt: "all 3 of your records", no "1 to 3 of 3"
+    own = receipt.countersign_line({**COUNTERSIGNED, "through_step": 3, "steps": 3}, receipt.YOU, "Alder Print Co.")
+    assert ("It signed all 3 of your records of this deal: their fingerprints and times, and your payments' amounts, "
+            "fees, references and status.") in own
+    assert "1 to 3 of 3" not in own and "digests and seal times" not in own
     assert "not countersigned yet" not in line
 
 
 def test_countersigned_in_part_names_the_records_after_it():
     part = {**COUNTERSIGNED, "rung": "countersigned_in_part", "through_step": 4, "steps": 6}
     line = receipt.countersign_line(part, "Maya", "Alder Print Co.")
-    assert "1 to 4 of 6" in line and line.endswith(" Records 5 to 6 are not countersigned yet.")
+    assert "the first 4 of 6 of Maya's records of this deal" in line and line.endswith(" Records 5 to 6 are not countersigned yet.")
 
 
 def test_before_the_step():

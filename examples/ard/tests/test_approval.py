@@ -874,3 +874,12 @@ def test_the_adjudicators_and_the_sellers_tools_send_their_lines_as_printed(role
         assert schemas == {name: None for name in SELLER_TOOLS}
     else:
         assert all(schemas.values()), schemas
+
+
+def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeypatch, capsys):
+    # #674 (Sherlock2, Run 13): Maya's window no longer opens with "Since your last request:" and the agent's lines
+    s = types.SimpleNamespace(log=["the adjudicator's ruling on deal 01234567 entered in your records"])
+    monkeypatch.setattr(ds, "_session", s)
+    job = ds._Job()
+    ds._run_job(job, lambda: print("the receipt"), (), {}, None, None)
+    assert capsys.readouterr().out == "the receipt\n" and s.log == []  # the job prints to stdout, which the tool captures

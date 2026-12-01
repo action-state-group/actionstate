@@ -215,14 +215,20 @@ def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
     or None. Sherlock2 on #457 (buzz 7e446929, 79366361): the line says who ruled, on what, and how many were delivered,
     and names what was signed, not our reading of it; her agent had said the seller "didn't deliver", then "because".
     While another row of the deal is still open (:data:`OPEN_ROWS`), the line says which, so her card's "still open to
-    dispute" count reads with the ruling (Sherlock2 on #462): "Your payment is still open to dispute, so this deal is
-    too." The buyer owes the payment row and the seller the delivery row (``party.Party.offer``). A row whose id
+    dispute" count reads with the ruling (Sherlock2 on #462): "Another part of the deal is still open to dispute, so this
+    deal is too."; her payment alone reads "The payment term is still open to dispute until {date}." (Sherlock2, #674:
+    the date is the row's ``window_end``, left off when the row has none). The buyer owes the payment row and the seller the delivery row (``party.Party.offer``). A row whose id
     :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`, in the ruled line and in the open list: never its raw
     id (#483), and never dropped (#487, Sherlock2 on #489: the same rule on both sides)."""
     rows = report.get("rows", [])
-    still = [_open_row(row.get("id")) for row in rows if row.get("status") in OPEN_ROWS]
-    open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} still open to dispute, so this "
-             "deal is too.") if still else ""
+    open_rows = [row for row in rows if row.get("status") in OPEN_ROWS]
+    still = [_open_row(row.get("id")) for row in open_rows]
+    if still == ["your " + ROW_WORDS[pt.PAID]]:  # the payment term alone: said as the term, with its date (Sherlock2, #674)
+        end = open_rows[0].get("window_end")
+        open_ = f" The payment term is still open to dispute{' until ' + local_time(end, date=True) if end else ''}."
+    else:
+        open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} still open to dispute, so this "
+                 "deal is too.") if still else ""
     out = []
     for row in rows:
         r = row.get("ruling") or {}

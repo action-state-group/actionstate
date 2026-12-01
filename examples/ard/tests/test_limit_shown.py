@@ -630,7 +630,7 @@ def test_the_buyers_own_card_beside_a_ruling_never_says_not_final_yet(monkeypatc
                         "you: 0 decided against you, of 0 decided; 0 open.")
     assert lines[-1].startswith("  deal 11111111 with Kestrel Print: The adjudicator ruled for you: delivery not met, "
                               "against Kestrel")
-    assert lines[-1].endswith("Your payment is still open to dispute, so this deal is too.")  # Sherlock2 on #462
+    assert lines[-1].endswith("The payment term is still open to dispute.")  # Sherlock2 on #462, #674
     assert "not final yet" not in out and "didn't go as agreed" not in out
 
 
