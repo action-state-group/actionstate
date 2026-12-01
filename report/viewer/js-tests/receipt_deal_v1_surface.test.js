@@ -103,7 +103,7 @@ describe("the header and the top line", () => {
     expect(q(host.L0, "svg[data-seal]").getAttribute("aria-hidden")).toBe("true");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Sale settled, as your records show");
     expect(q(host.L0, "[data-mood]").textContent).toBe("Done: recorded as settled, and both sides say the same");
-    expect(host.L0.textContent).toContain("Intact, not true");
+    expect(q(host.L0, '[data-surface="closing"]').textContent).toContain("Not that what they say is true");
   });
 
   it("settled with a term only uncontested: the settled line, and no seal (silence is not agreement)", async () => {
@@ -204,7 +204,7 @@ describe("the header and the top line", () => {
   it("terms all at one status read in plain words, and one step is one step (Sherlock2's design review)", async () => {
     const { host } = await draw(bundleOf(BUYER));
     expect(q(host.L0, "[data-top-line]").textContent).toBe("Nothing is due yet");
-    expect(host.L0.textContent).toContain("1 sealed step in this copy.");
+    expect(q(host.L0, '[data-surface="steps"]').textContent).toContain("1 step");
     const mixed = await draw(bundleOf(SELLER, (c) => ({ ...asKeep(c), settled: false, rows: [{ ...c.rows[0], status: "not_due", value: null }, { ...c.rows[1], status: "agreed_so_far" }] })));
     // A tally is never a headline (#680): terms at different stages read one plain sentence.
     expect(q(mixed.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("going");
@@ -450,17 +450,18 @@ describe("is this record intact, and check it yourself", () => {
     const shown = [...host.L0.querySelectorAll('[data-surface="trust"] [data-trust-row]')].map((r) => [r.getAttribute("data-trust-row"), r.getAttribute("data-check-state")]);
     expect(shown).toEqual([
       // The passed rows fold into one row ahead of the rest (#713 step 5), so the one passed row leads.
-      ["words_sealed", "passed"], ["counterparty_half", "reported"], ["checkpoint", "reported"],
+      // The reported rows fold into their own row after it, except the other side's half and the witness, which stay rows (step 6b).
+      ["words_sealed", "passed"], ["checkpoint", "reported"],
       ["producer_signatures", "reported"], ["interval_coverage", "reported"], ["graph_closure", "reported"],
-      ["per_record_membership", "reported"], ["witnesses", "not_checked"], ["countersigned", "not_checked"], ["history", "not_checked"], ["key_owner", "not_checked"],
+      ["per_record_membership", "reported"], ["counterparty_half", "reported"], ["witnesses", "not_checked"], ["countersigned", "not_checked"], ["history", "not_checked"], ["key_owner", "not_checked"],
     ]);
     // The long sentence is kept for the cases that need it; here the chips and the one line say it (Sherlock2 on #699).
     expect(q(host.L0, "[data-proof]").hasAttribute("hidden")).toBe(true);
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
     // No tally pills (#713 step 5): the one fold counts the passed rows, never an unrun check as passed (#542); the rows that did not pass stay rows.
     expect(host.L0.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
-    expect([...host.L0.querySelectorAll("[data-trust-fold] > details > summary")].map((p) => p.textContent)).toEqual(["✓ 1 passed"]);
-    expect(host.L0.querySelectorAll("[data-trust-fold] details")).toHaveLength(1);
+    expect([...host.L0.querySelectorAll("[data-trust-fold] > details > summary")].map((p) => p.textContent)).toEqual(["✓ 1 passed", "◐ 5 reported by your verifier"]);
+    expect(host.L0.querySelectorAll("[data-trust-fold] details")).toHaveLength(2);
   });
 
   it("no answer from capsulectl: every row is not checked here and the page says so; a failed check says no", async () => {
@@ -576,6 +577,10 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const some = await both({ countersigned_copy: { ...copy, k: 1 } });
     expect(some.state).toBe("reported");
     expect(some.top).toMatch(/^Countersigned by Example Countersigner at .+, through record 1 of 2 only\.$/);
+    // A partly countersigned copy is a ◐ this page produced itself, not "your verifier's" answer: its row stays a row, outside the reported fold (step 6b).
+    const partial = await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned_copy: { ...copy, k: 1 } } });
+    expect(q(partial.host.L0, '[data-trust-row="countersigned"]').closest("[data-trust-fold]")).toBeNull();
+    expect(q(partial.host.L0, '[data-trust-row="countersigned"]').getAttribute("data-by")).toBe("page");
     expect(some.line).toBe(some.top);
     // What a countersignature is, said for the state the copy is in; "has none" only where there is none (round 5).
     expect(ok.more).toContain("This page checked this one.");
@@ -1236,10 +1241,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
 
   it("L0 is header, as-of bar, party line, verdict, four tiles, badges, the steps, the checks, the Next section (the main action) and the closing line; Technical details is the one disclosure, collapsed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L0" });
-    const top = ["header", "asof", "party", "top", "tiles", "badges", "steps", "trust", "next", "action", "payment-note", "closing"];
+    const top = ["header", "asof", "party", "top", "tiles", "badges", "steps", "trust", "next", "action", "closing", "payment-note"];
     expect(surfaces(host).filter((n) => top.includes(n))).toEqual(top);
     expect([...host.L0.querySelector(".cv-rcpt").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(
-      ["header", "asof", "cv-rcpt-card-top", "steps", "trust", "next", "payment-note", "closing"]);
+      ["header", "asof", "cv-rcpt-card-top", "steps", "trust", "next", "closing"]);
     // The card holds the seller, the verdict, the tiles and the three circles, in that order (the v14 and v11 mocks, #682).
     expect([...host.L0.querySelector(".cv-rcpt-card-top").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(["party", "cv-rcpt-hero", "tiles", "badges"]);
     expect(q(host.L0, '[data-surface="trust"] h3').textContent).toBe("Checks");
@@ -1322,7 +1327,8 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
   });
 
   it("the closing line says what the copy proves and what it does not, by mode: a verifier's pass is 'The verifier reported', never a fact this page ran (Sherlock2, §3, #581)", async () => {
-    const closing = async (drawn) => q(drawn.host.L0, '[data-surface="closing"]').textContent;
+    // The closing sentence itself: its paragraph ends with the payment sentence where a payment row exists (step 6b), which is its own element.
+    const closing = async (drawn) => q(drawn.host.L0, '[data-surface="closing"]').firstChild.textContent;
     expect(await closing(await draw(bundleOf(SELLER, asKeep)))).toBe("The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.");
     expect(await closing(await draw(bundleOf(SELLER)))).toBe("The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.");
     const adj = await draw(JSON.parse(readFileSync(join(DATA, "view-model", "adjudicator-copy.bundle.json"), "utf8")));
@@ -1374,17 +1380,28 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     // The disclaimer (Intact, not true) stays; the gloss on Sealed and Checkpointed does not: the check list of the v14 and v11 mocks
     // has none (#682).
     expect(host.L0.querySelectorAll("[data-trust-gloss]")).toHaveLength(0);
-    expect(q(trust, "[data-trust-disclaimer]").textContent).toBe("Intact, not true: the seal says the records are unchanged, not that what they say is true.");
+    // The disclaimer is said once, in the closing (#713 step 6b): not under Checks.
+    expect(trust.querySelector("[data-trust-disclaimer]")).toBeNull();
+    // ...except where the closing checked nothing and so does not carry it: that one case keeps the line under Checks.
+    const unchecked = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: null, counterparty_half: null } });
+    expect(q(unchecked.host.L0, '[data-surface="closing"]').firstChild.textContent).toContain("Nothing on this page was checked");
+    expect(q(unchecked.host.L0, "[data-trust-disclaimer]").textContent).toBe("Intact, not true: the seal says the records are unchanged, not that what they say is true.");
+    expect(q(host.L0, '[data-surface="closing"]').textContent).toContain("Not that what they say is true");
     expect(trust.querySelector("[data-trust-sub]")).toBeNull();
     expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ this page ran it · ◐ your verifier's answer · ○ not checked here");
     // The legend says a ✓ is a test this page ran: every passed row of every fixture is the page's own (Sherlock2, #724).
     for (const r of trust.querySelectorAll('[data-check-state="passed"]')) expect(r.getAttribute("data-by") === "page" || r.hasAttribute("data-page-ran"), r.getAttribute("data-trust-row")).toBe(true);
     // The passed rows fold into one row that counts them (#713 step 5); the rows that did not pass stay rows, outside it.
-    const fold = q(trust, "[data-trust-fold]");
+    const fold = q(trust, '[data-trust-fold="passed"]');
     expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent)).toBe(trust.querySelectorAll('[data-check-state="passed"]').length);
     expect(fold.querySelectorAll('[data-trust-row]:not([data-check-state="passed"])')).toHaveLength(0);
-    for (const r of trust.querySelectorAll('[data-trust-row]')) expect(!!r.closest("[data-trust-fold]")).toBe(r.getAttribute("data-check-state") === "passed");
-    expect(trust.querySelectorAll("[data-pill]:not([data-pill=passed])")).toHaveLength(0);
+    const reportedFold = q(trust, '[data-trust-fold="reported"]');
+    expect(Number(q(reportedFold, '[data-pill="reported"] [data-derive="tally"]').textContent)).toBe(reportedFold.querySelectorAll('[data-check-state="reported"]').length);
+    expect(q(reportedFold, "summary").textContent).toMatch(/^◐ \d+ reported by your verifier$/u);
+    // The reported rows fold into a fold of their own, except the other side's half and the witness (step 6b).
+    const foldable = (r) => r.getAttribute("data-check-state") === "passed" || (r.getAttribute("data-check-state") === "reported" && !["counterparty_half", "witnesses"].includes(r.getAttribute("data-trust-row")));
+    for (const r of trust.querySelectorAll('[data-trust-row]')) expect(!!r.closest("[data-trust-fold]"), r.getAttribute("data-trust-row")).toBe(foldable(r));
+    expect(trust.querySelectorAll("[data-pill]:not([data-pill=passed]):not([data-pill=reported])")).toHaveLength(0);
   });
 
   it("a failed check says it on the failed first screen only, and a check not run is never listed as passed (#542, #557)", async () => {
@@ -1433,7 +1450,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
   });
 
   it("the closing line claims the records are unchanged and signed only while no check failed", async () => {
-    const closing = (d) => q(d.host.L0, '[data-surface="closing"]').textContent;
+    const closing = (d) => q(d.host.L0, '[data-surface="closing"]').firstChild.textContent;
     const ok = await draw(bundleOf(SELLER, asKeep), { assurance: witnessedOk });
     expect(closing(ok)).toMatch(/^The verifier reported these records unchanged/);
     for (const assurance of [{ checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } }, { book_witnessed: { status: "failed" } }, { countersigned: [{ kind: "invalid", name: null, at: null }] }, { counterparty_half: "failed" }]) {
@@ -1573,29 +1590,36 @@ describe("BOTH SIDES SIGNED, the first of the three badges (#481)", () => {
   });
 });
 
-// evidencebook-skills#507 (Sherlock2 on #599): a page that shows a payment recorded as settled says once that it checks no
-// payment proof; the line says "settled", so a leg not settled does not draw it. On the R1 template it sits above the closing line.
-describe("#507: the payment note", () => {
-  const LINE = "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof.";
+// evidencebook-skills#507 (Sherlock2 on #599, her ruling on #728): a page that shows a payment says, once, at the end of its closing paragraph,
+// "The payment is recorded as {status}; this page checks no payment proof." with the recorded status word; no payment, no sentence.
+describe("#507: the payment sentence in the closing", () => {
+  const LINE = (status) => `The payment is recorded as ${status}; this page checks no payment proof.`;
   const settleIndex = SELLER.records.findIndex((r) => r.settlement);
   const all = (host) => [host.L0, host.L1, host.L2].map((h) => h.textContent).join("\n");
-  it("a settled payment draws it once, above the closing line; no payment, or one not settled, draws none", async () => {
+  it("a settled payment says it once, inside the closing paragraph; no payment says nothing", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    expect(q(host.L0, '[data-surface="payment-note"]').textContent).toBe(LINE);
-    expect(all(host).split("This page does not show that the payment was made").length - 1).toBe(1);
-    expect(q(host.L0, '[data-surface="payment-note"]').nextElementSibling.getAttribute("data-surface")).toBe("closing");
-    expect(all((await draw(bundleOf(BUYER))).host)).not.toContain("This page does not show that the payment was made");
+    const closing = q(host.L0, '[data-surface="closing"]');
+    expect(q(closing, '[data-surface="payment-note"]').textContent.trim()).toBe(LINE("settled"));
+    expect(closing.textContent.endsWith(LINE("settled"))).toBe(true);
+    expect(all(host).split("this page checks no payment proof").length - 1).toBe(1);
+    expect(host.L0.querySelectorAll('[data-surface="closing"]')).toHaveLength(1);
+    expect(all((await draw(bundleOf(BUYER))).host)).not.toContain("this page checks no payment proof");
+  });
+  it("a payment that is not settled says its own recorded status, never settled", async () => {
     for (const status of ["pending", "failed", "reversed"]) {
       const d = await draw(bundleOf(SELLER, asKeep, (x) => { x.records[settleIndex].settlement.status = status; }));
-      expect(all(d.host), status).not.toContain("This page does not show that the payment was made");
+      const note = q(d.host.L0, '[data-surface="payment-note"]').textContent.trim();
+      expect(note, status).toBe(LINE(status));
+      expect(note).not.toContain("settled");
     }
   });
-  it("one leg settled and one reversed still draws the line, once", async () => {
+  it("one leg settled and one reversed says both", async () => {
     const mixed = await draw(bundleOf(SELLER, asKeep, (x) => {
       x.records.push({ ...structuredClone(x.records[settleIndex]), capsule_id: "f".repeat(64) });
       x.records[x.records.length - 1].settlement.status = "reversed";
     }));
-    expect(all(mixed.host).split("This page does not show that the payment was made").length - 1).toBe(1);
+    expect(q(mixed.host.L0, '[data-surface="payment-note"]').textContent.trim()).toBe(LINE("settled and reversed"));
+    expect(all(mixed.host).split("this page checks no payment proof").length - 1).toBe(1);
   });
   it("a page that shows a recorded payment never says it does not show a payment", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L2" });

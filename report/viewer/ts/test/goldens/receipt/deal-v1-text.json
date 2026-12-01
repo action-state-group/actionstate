@@ -195,7 +195,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -678,10 +678,6 @@
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
    },
    {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
-   },
-   {
     "at": ".cv-rcpt-proof__label data-pill=passed",
     "text": "✓ 7 passed"
    },
@@ -1125,12 +1121,12 @@
     "text": "capsulectl deal report --deal deal-a34da1fe7277a53b --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -2477,7 +2473,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2920,10 +2916,6 @@
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
    },
    {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
-   },
-   {
     "at": ".cv-rcpt-proof__label data-pill=passed",
     "text": "✓ 7 passed"
    },
@@ -3293,12 +3285,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -4601,7 +4593,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "6 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -5044,10 +5036,6 @@
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
    },
    {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
-   },
-   {
     "at": ".cv-rcpt-proof__label data-pill=passed",
     "text": "✓ 7 passed"
    },
@@ -5417,12 +5405,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -6717,7 +6705,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -6789,10 +6777,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -8096,7 +8080,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -8156,10 +8140,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -9393,7 +9373,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -9453,10 +9433,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -10706,7 +10682,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10994,10 +10970,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -11369,12 +11341,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -12552,7 +12524,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12840,10 +12812,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -13215,12 +13183,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -14398,7 +14366,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "5 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14686,10 +14654,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -15061,12 +15025,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -16236,7 +16200,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -16365,10 +16329,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -17777,7 +17737,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -17894,10 +17854,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -19232,7 +19188,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -19349,10 +19305,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -20707,7 +20659,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -20844,10 +20796,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -22256,7 +22204,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -22373,10 +22321,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -23711,7 +23655,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -23828,10 +23772,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -25174,7 +25114,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -25303,10 +25243,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -26715,7 +26651,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -26832,10 +26768,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -28170,7 +28102,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -28287,10 +28219,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -29625,7 +29553,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -29812,10 +29740,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -31295,7 +31219,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -31466,10 +31390,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -32867,7 +32787,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -33038,10 +32958,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -34467,7 +34383,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -34763,10 +34679,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -35165,12 +35077,12 @@
     "text": "capsulectl deal report --deal deal-38f50466043ee5f5 --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -36372,7 +36284,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -36640,10 +36552,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -37015,12 +36923,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -38186,7 +38094,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -38454,10 +38362,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -38829,12 +38733,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -39995,7 +39899,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -40124,10 +40028,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -41377,7 +41277,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -41506,10 +41406,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -42759,7 +42655,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "2 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -42888,10 +42784,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -44141,7 +44033,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -44317,10 +44209,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -45617,7 +45505,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -45793,10 +45681,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -47093,7 +46977,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47269,10 +47153,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -48590,7 +48470,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -48886,10 +48766,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -49288,12 +49164,12 @@
     "text": "capsulectl deal report --deal deal-38f50466043ee5f5 --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -50487,7 +50363,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -50755,10 +50631,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -51130,12 +51002,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -52293,7 +52165,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -52561,10 +52433,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -52936,12 +52804,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -54115,7 +53983,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -54411,10 +54279,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -54813,12 +54677,12 @@
     "text": "capsulectl deal report --deal deal-339dedbb8c2b8f50 --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -56012,7 +55876,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56280,10 +56144,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -56655,12 +56515,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -57818,7 +57678,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -58086,10 +57946,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -58461,12 +58317,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -59640,7 +59496,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -59936,10 +59792,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -60338,12 +60190,12 @@
     "text": "capsulectl deal report --deal deal-cb773b356939712d --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -61537,7 +61389,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -61805,10 +61657,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -62180,12 +62028,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -63343,7 +63191,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -63611,10 +63459,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -63986,12 +63830,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -65149,7 +64993,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -65483,10 +65327,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -67072,7 +66912,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67382,10 +67222,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -68881,7 +68717,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69191,10 +69027,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -70702,7 +70534,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71036,10 +70868,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -72625,7 +72453,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -72935,10 +72763,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -74434,7 +74258,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -74744,10 +74568,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -76275,7 +76095,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76575,10 +76395,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -76977,12 +76793,12 @@
     "text": "capsulectl deal report --deal deal-f9f179b3071d7cf7 --bundle copy.json --share counterparty --to <who>"
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -78176,7 +77992,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78444,10 +78260,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -78819,12 +78631,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -79982,7 +79794,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80250,10 +80062,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -80625,12 +80433,12 @@
     "text": "For your records or a challenge."
    },
    {
-    "at": ".cv-rcpt-closing data-surface=payment-note",
-    "text": "This page does not show that the payment was made: the amount and \"settled\" are as recorded, and it checks no payment proof."
-   },
-   {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": "data-surface=payment-note",
+    "text": " The payment is recorded as settled; this page checks no payment proof."
    }
   ],
   [],
@@ -81815,7 +81623,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -81991,10 +81799,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -83420,7 +83224,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -83596,10 +83400,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -85025,7 +84825,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -85201,10 +85001,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -86622,7 +86418,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86790,10 +86586,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -88211,7 +88003,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -88379,10 +88171,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -89800,7 +89588,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "3 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89968,10 +89756,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -91404,7 +91188,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91661,10 +91445,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -93129,7 +92909,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -93386,10 +93166,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -94854,7 +94630,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "4 sealed steps in this copy. Tap a step to see the words that were sealed."
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -95111,10 +94887,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -96545,7 +96317,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96674,10 +96446,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -98102,7 +97870,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -98219,10 +97987,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",
@@ -99573,7 +99337,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "1 sealed step in this copy. Tap it to see the words that were sealed."
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99690,10 +99454,6 @@
    {
     "at": ".cv-rcpt-lede data-proof=passed",
     "text": "The verifier passed every test when this page was made. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone."
-   },
-   {
-    "at": ".cv-muted data-trust-disclaimer=",
-    "text": "Intact, not true: the seal says the records are unchanged, not that what they say is true."
    },
    {
     "at": ".cv-rcpt-proof__label data-pill=passed",

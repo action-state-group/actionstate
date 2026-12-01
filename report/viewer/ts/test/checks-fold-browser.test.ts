@@ -36,48 +36,46 @@ const READ = `(() => {
   const trust = document.querySelector('[data-section="trust"]');
   if (trust === null) return { passed: 0, problems };
   const rows = [...trust.querySelectorAll("[data-trust-row]")];
-  const passed = rows.filter((r) => r.getAttribute("data-check-state") === "passed");
-  const folds = trust.querySelectorAll("[data-trust-fold]");
+  const kindOf = (r) => { const st = r.getAttribute("data-check-state"); const k = r.getAttribute("data-trust-row"); return st === "passed" ? "passed" : st === "reported" && k !== "counterparty_half" && k !== "witnesses" ? "reported" : null; };
+  const passed = rows.filter((r) => kindOf(r) === "passed");
   if (trust.querySelector(".cv-rcpt-pill, [data-pill]:not([data-trust-fold] [data-pill])") !== null) problems.push("a tally pill is drawn");
-  if (passed.length === 0) { if (folds.length !== 0) problems.push("a fold with nothing in it"); }
-  else if (folds.length !== 1) problems.push(folds.length + " folds");
-  // The legend says a ✓ is a test this page ran: a passed row is the page's own (by "page", or one it ran beside the verifier).
+  // The legend says a \u2713 is a test this page ran: a passed row is the page's own (by "page", or one it ran beside the verifier).
   for (const r of passed) if (r.getAttribute("data-by") !== "page" && !r.hasAttribute("data-page-ran")) problems.push(r.getAttribute("data-trust-row") + " is passed but this page did not run it");
   if (passed.length > 0 && trust.querySelector("[data-trust-legend]") === null) problems.push("no legend line");
-  const fold = folds[0];
-  for (const r of rows) {
-    const inside = fold !== undefined && fold.contains(r);
-    const isPassed = r.getAttribute("data-check-state") === "passed";
-    if (inside !== isPassed) problems.push(r.getAttribute("data-trust-row") + ": " + (isPassed ? "passed row outside the fold" : "a row that did not pass is inside the fold"));
-    if (!isPassed && !r.checkVisibility()) problems.push(r.getAttribute("data-trust-row") + " is hidden");
-  }
   const over = () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
-  if (fold !== undefined) {
+  for (const kind of ["passed", "reported"]) {
+    const inKind = rows.filter((r) => kindOf(r) === kind);
+    const folds = trust.querySelectorAll('[data-trust-fold="' + kind + '"]');
+    if (inKind.length === 0) { if (folds.length !== 0) problems.push("a " + kind + " fold with nothing in it"); continue; }
+    if (folds.length !== 1) { problems.push(folds.length + " " + kind + " folds"); continue; }
+    const fold = folds[0];
     const details = fold.querySelector(":scope > details");
-    // As drawn: closed, and the passed rows are not shown.
-    if (details.open) problems.push("the fold starts open");
-    for (const r of passed) if (r.checkVisibility()) problems.push(r.getAttribute("data-trust-row") + " shows as drawn");
-    details.open = false;
-    for (const r of passed) if (r.checkVisibility()) problems.push(r.getAttribute("data-trust-row") + " shows while the fold is closed");
+    // As drawn: closed, and the folded rows are not shown.
+    if (details.open) problems.push("the " + kind + " fold starts open");
+    for (const r of inKind) if (r.checkVisibility()) problems.push(r.getAttribute("data-trust-row") + " shows as drawn");
     if (over()) problems.push("the closed page is wider than the screen");
     details.open = true;
-    for (const r of passed) {
+    for (const r of inKind) {
       if (!r.checkVisibility()) { problems.push(r.getAttribute("data-trust-row") + " is hidden in the open fold"); continue; }
       if (r.querySelector("details, summary") !== null) problems.push(r.getAttribute("data-trust-row") + " has a second drawer");
       const label = r.querySelector(".cv-rcpt-proof__label"), more = r.querySelector(".cv-rcpt-proof__more");
       if (!label.textContent.trim() || !label.checkVisibility() || label.getBoundingClientRect().height === 0) problems.push(r.getAttribute("data-trust-row") + " has no visible title");
       if (!more.textContent.trim() || !more.checkVisibility() || more.getBoundingClientRect().height === 0) problems.push(r.getAttribute("data-trust-row") + " has no visible limit");
-      const b = r.getBoundingClientRect();
-      if (b.right > document.documentElement.clientWidth + 1) problems.push(r.getAttribute("data-trust-row") + " runs past the screen");
+      if (r.getBoundingClientRect().right > document.documentElement.clientWidth + 1) problems.push(r.getAttribute("data-trust-row") + " runs past the screen");
     }
     if (over()) problems.push("the open page is wider than the screen");
     details.open = false;
+  }
+  for (const r of rows) {
+    const inside = r.closest("[data-trust-fold]") !== null;
+    if (inside !== (kindOf(r) !== null)) problems.push(r.getAttribute("data-trust-row") + ": " + (inside ? "a row that stays a row is inside a fold" : "a foldable row is outside its fold"));
+    if (kindOf(r) === null && !r.checkVisibility()) problems.push(r.getAttribute("data-trust-row") + " is hidden");
   }
   return { passed: passed.length, problems };
 })()`;
 
 describe.skipIf(executablePath === undefined)(
-  "checks fold (#713 step 5)",
+  "checks folds (#713 steps 5 and 6b)",
   () => {
     let browser: Browser;
     beforeAll(async () => {
@@ -100,11 +98,13 @@ describe.skipIf(executablePath === undefined)(
         await tab.emulateMedia({ media: "screen" });
         await tab.goto(pathToFileURL(PAGES[0]!).href);
         await tab.evaluate(`(() => {
-        const fold = document.querySelector("[data-trust-fold]");
+        const fold = document.querySelector('[data-trust-fold="passed"]');
         fold.parentElement.append(fold.querySelector("[data-trust-row]"));
       })()`);
         const got = (await tab.evaluate(READ)) as Got;
-        expect(got.problems.join("|")).toMatch(/passed row outside the fold/u);
+        expect(got.problems.join("|")).toMatch(
+          /foldable row is outside its fold/u,
+        );
       } finally {
         await tab.close();
       }
@@ -121,7 +121,7 @@ describe.skipIf(executablePath === undefined)(
           `document.querySelector("[data-trust-fold] > details").open = true`,
         );
         expect(((await tab.evaluate(READ)) as Got).problems.join("|")).toMatch(
-          /the fold starts open/u,
+          /the passed fold starts open/u,
         );
         await tab.goto(pathToFileURL(PAGES[0]!).href);
         await tab.addStyleTag({

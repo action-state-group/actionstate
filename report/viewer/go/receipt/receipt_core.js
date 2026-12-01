@@ -5807,7 +5807,8 @@
     var own = this.ownPage(model);
     var count = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
     var head = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
-    head.push(this.note(w(steps.length === 1 ? "deal.steps.lede.one" : "deal.steps.lede", { count: count })));
+    // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
+    head.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count })));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     if (!steps.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
     var list = d.el("ol", { class: "cv-rcpt-steps" }, steps.map(function (step, i) {
@@ -6245,6 +6246,9 @@
     // is ordered so: the three status circles keep their own order whatever their states.
     var rank = function (c) { return c.state === "failed" ? 0 : c.state === "not_checked" ? 2 : 1; };
     shown = shown.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (e) { return e.c; });
+    // Which rows fold: the passed ones (#713 step 5) and, in a fold of their own, the ones the verifier reported (step 6b: a ◐ never folds
+    // into "passed", and a ◐ this page produced itself, a partly countersigned copy, is not "your verifier's" and stays a row). The other side's half and the witness stay rows: a reader looks for them by name (Sherlock2).
+    var foldKind = function (c) { return c.state === "passed" ? "passed" : c.state === "reported" && c.by !== "page" && c.key !== "counterparty_half" && c.key !== "witnesses" ? "reported" : null; };
     var rows = shown.map(function (c) {
       // A row opens to its note, else to its state in words ("Tap any line for more"). A row whose note is its reason for "not checked
       // here" (c.stated) shows that reason in the summary itself, so the state stays where a reader and a screen reader meet it first
@@ -6252,7 +6256,7 @@
       var inSummary = c.title ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.sub])] : c.stated && c.note ? [d.el("span", { class: "cv-rcpt-proof__note" }, [c.note])] : c.line ? [d.el("span", { class: "cv-rcpt-proof__note", "data-row-detail": "" }, [c.line])] : [];
       // A passed row sits inside the fold, which already opened to it: it shows its title and its limit at once, not a second drawer
       // to open (#713 step 5). Every other row opens to its note as before.
-      var flat = c.state === "passed";
+      var flat = foldKind(c) !== null;
       // The grey line under a row's title is inside the row, shown when it opens (Sherlock2, #713 step 6): the face keeps only the lines a
       // reader must not have to tap to learn something is wrong: the reason of a failed row and of a row not checked here (#631, #661).
       var onFace = flat || c.state === "failed" || (c.state === "not_checked" && c.stated);
@@ -6276,20 +6280,22 @@
       if (c.pageRan) attrs["data-page-ran"] = "";
       return d.el("li", attrs, parts);
     });
-    // Rows that are not passed stay as rows; the passed ones fold into one row that opens to them (#713 step 5). The fold's
-    // label is the pill's own words ("✓ n passed"), so no sentence is new; every row keeps its hooks inside the fold.
-    var folded = rows.filter(function (r, i) { return shown[i].state === "passed"; });
-    var rowItems = rows.filter(function (r, i) { return shown[i].state !== "passed"; });
-    if (folded.length) {
-      var fold = d.el("li", { class: "cv-rcpt-proof__fold", "data-trust-fold": "" }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
-        d.el("summary", { class: "cv-rcpt-proof__summary" }, [
-          d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label", "data-pill": "passed" }, [w("deal.trust.pill.passed", { n: derivedNode(d, "tally", folded.length, [{ pack: "id" }], { "data-where": "state=passed" }) })])]),
-        ]),
-        d.el("ul", { class: "cv-rcpt-proof cv-rcpt-proof--folded" }, folded),
+    // Rows that did not fold stay as rows; the passed ones fold into one row that opens to them (#713 step 5), the reported ones into
+    // another (step 6b). The labels are the pills' words ("✓ n passed") and "◐ n reported by your verifier"; every row keeps its hooks
+    // inside its fold.
+    var rowItems = rows.filter(function (r, i) { return foldKind(shown[i]) === null; });
+    var makeFold = function (kind) {
+      var inside = rows.filter(function (r, i) { return foldKind(shown[i]) === kind; });
+      if (!inside.length) return null;
+      var label = w(kind === "passed" ? "deal.trust.pill.passed" : "deal.trust.fold.reported", { n: derivedNode(d, "tally", inside.length, [{ pack: "id" }], { "data-where": "state=" + kind }) });
+      return d.el("li", { class: "cv-rcpt-proof__fold", "data-trust-fold": kind }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
+        d.el("summary", { class: "cv-rcpt-proof__summary" }, [d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label", "data-pill": kind }, [label])])]),
+        d.el("ul", { class: "cv-rcpt-proof cv-rcpt-proof--folded" }, inside),
       ])]);
-      // After the failed rows, before the rest.
-      rowItems.splice(shown.filter(function (c) { return c.state === "failed"; }).length, 0, fold);
-    }
+    };
+    // After the failed rows, before the rest: passed, then reported.
+    var folds = [makeFold("passed"), makeFold("reported")].filter(function (f) { return f !== null; });
+    rowItems.splice.apply(rowItems, [shown.filter(function (c) { return c.state === "failed"; }).length, 0].concat(folds));
     // The summary names the verifier whose answers the rows show, and says the page did not re-check them (V12).
     var checks = model.checks;
     var statuses = PROOF_ROWS.map(function (name) { return checks !== null && own(checks, name) ? checks[name].status : null; });
@@ -6314,7 +6320,9 @@
       this.p(w(lede), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
-    if (!failedPage) parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }));
+    // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
+    // that one case keeps the line under the Checks.
+    if (!failedPage && this.closingKey(model, list, verdict) === "deal.closing.unchecked") parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }));
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });
@@ -6508,13 +6516,23 @@
   // It states the records unchanged and signed as fact only where this page ran the checks; where the verifier's pass is
   // report-only it says "The verifier reported" (§3, #581); with no answer at all it claims none; after a failed check it
   // says the records may have been changed. A page with no script never claims a check time.
-  // A page that shows a payment recorded as settled says once that it checks no payment proof (Sherlock2 on #599,
-  // evidencebook-skills#507): the line says "settled", so a pending or failed leg does not draw it.
+  // A page that shows a payment says once, at the end of its closing paragraph, that it checks no payment proof (Sherlock2 on #599, evidencebook-skills#507;
+  // the one sentence and its wording are her ruling on #728): the status is the recorded word, never "settled" by default, so a pending or
+  // failed payment does not read as settled. Two legs with different statuses say both; no payment row, no sentence.
   P.paymentNote = function (model) {
-    var paid = model.sealed_steps.some(function (s) { return s.leg !== null && s.leg.value.status === "settled"; });
-    return paid ? this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "payment-note" }, [w("deal.not_proven.paid")]) : null;
+    var d = this.d, self = this, seen = [], words = [];
+    model.sealed_steps.forEach(function (s) {
+      if (s.leg === null) return;
+      var leg = vof(s.leg);
+      if (seen.indexOf(leg.status) >= 0) return;
+      seen.push(leg.status);
+      words.push(self.val(leg.status, at(leg.src, "/status")));
+    });
+    if (!words.length) return null;
+    var status = words.length === 1 ? words[0] : d.el("span", {}, words.reduce(function (acc, wd, i) { return acc.concat(i ? [" and ", wd] : [wd]); }, []));
+    return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.paid", { status: status })]);
   };
-  P.closing = function (model, list, verdict) {
+  P.closingKey = function (model, list, verdict) {
     var mode = this.mode(model);
     var tail = mode === "keep" ? "keep" : mode === "adjudicator" ? "adjudicator" : "counterparty";
     var key;
@@ -6525,7 +6543,11 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
-    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key)]);
+    return key;
+  };
+  P.closing = function (model, list, verdict) {
+    var key = this.closingKey(model, list, verdict);
+    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model)].filter(function (n) { return n; }));
   };
 
   // The x-deal-v1 drawer marks every word it shows with its source (`tagging`, section 5 of the view-model note).
@@ -6567,7 +6589,6 @@
       dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)]),
       dr.nextSection(model, more.next),
     ].concat([
-      dr.paymentNote(model),
       dr.closing(model, checks, verdict),
     ]))];
     var bookChips = dr.bookChips(model);

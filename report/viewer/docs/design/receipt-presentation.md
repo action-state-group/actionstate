@@ -61,17 +61,18 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
    callout; it warns in the verdict layer.
 7. Three badges (Both sides signed, Witnessed, Countersigned), each with the state of its trust row. One checks list
    (`checkList`) feeds the badges, the pills and the rows, so they cannot disagree (V6).
-8. The steps, one level of rows. A row shows human words only; the record kind, leg token, payment reference and
+8. The steps ("n steps", no lede), one level of rows. A row shows human words only; the record kind, leg token, payment reference and
    record id are in the technical details (V5).
-9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), the disclaimer and one row per check that did not pass
-    (failed first, then reported, then not checked here), each opening to its note; the checks that passed are one
-    folded row ("✓ n passed", #713 step 5) that opens to each of them with its title and its limit at once. No tally pills. Beside the page core the core's list is the one list,
+9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), and one row per check that did not fold
+    (failed first, then the other side's half and the witness where reported, then not checked here), each opening to its note; the checks
+    that passed are one folded row ("✓ n passed", #713 step 5) and the ones only the verifier reported another ("◐ n reported by your
+    verifier", step 6b), each opening to its checks with title and limit at once. "Intact, not true" is said once, in the closing. No tally pills. Beside the page core the core's list is the one list,
     and this section gives the rows of the badges and the checkpoint and points there. The grey line under a row's title is
     inside the row (shown when it opens), except the reason of a failed row and of a row not checked here (#713 step 6).
 10. "Next" (#713 step 6), after the Checks: the main action, "Save proof", full width in its card (rec 3), with a line per
     mode, then the rows that start something (raise a problem or challenge a ruling, share the deal). "Every sealed record"
     is in Technical details, with the one inventory of records.
-11. The closing line, per mode. A page with no script ran no check, so it says none: the lines start at "These records"
+11. The closing line, per mode, one paragraph; where a payment row exists it ends with "The payment is recorded as {status}; this page checks no payment proof." (the recorded status word, Sherlock2 on #728). A page with no script ran no check, so it says none: the lines start at "These records"
     and never claim a check time. (Sherlock2's copy has "Checked by this page <time>:" for a page that ran one; the
     page has no time of its own check to source, so that prefix is not drawn yet.)
 
