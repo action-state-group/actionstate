@@ -40,6 +40,35 @@ describe("the History page's seal", () => {
     });
   }
 
+  it("adds the design's whiskers from 64 px up, before the flipper, and never below", () => {
+    for (const mood of MOODS) {
+      for (const size of [44, 48, 63]) {
+        expect(
+          sealShapes(mood, size).some((s) => s[1]["opacity"] === "0.4"),
+        ).toBe(false);
+      }
+      for (const size of [64, 96]) {
+        const shapes = sealShapes(mood, size);
+        const w = shapes.findIndex((s) => s[1]["opacity"] === "0.4");
+        expect(w, `${mood} at ${size}`).toBeGreaterThan(0);
+        expect(shapes[w]).toEqual(SEAL_SHAPES.whiskers[0]);
+        // the flipper follows
+        expect((shapes[w + 1]![1]["d"] ?? "").startsWith("M76 76")).toBe(true);
+        expect(shapes).toHaveLength(sealShapes(mood, 48).length + 1);
+      }
+    }
+    // a bare seal has no flipper to place them before: it stays bare
+    expect(sealShapes("", 96)).toEqual(sealShapes(""));
+  });
+
+  it("draws at the size it is given", () => {
+    for (const size of [44, 48, 96]) {
+      const a = Object.fromEntries(sealSvg("done", size).attrs);
+      expect([a["width"], a["height"]]).toEqual([String(size), String(size)]);
+    }
+    expect(Object.fromEntries(sealSvg("done").attrs)["width"]).toBe("48");
+  });
+
   it("draws the bare seal, shadow, body, belly and head, for no mood", () => {
     expect(sealShapes("")).toHaveLength(4);
     expect(sealShapes("")).toEqual([...SEAL_SHAPES.back, ...SEAL_SHAPES.head]);

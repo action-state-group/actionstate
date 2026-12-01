@@ -751,7 +751,11 @@ history"; the closing line; the zone line.
   the builder's own separate card page being what it opens; a row's `value_band` (`currency`, `decade`: the book's
   own band, the power of ten of the floor in the asset's own unit, BTC down to -11) draws "<floor> tier" ("1 sat
   tier", "1,000 sat tier", "$10 tier", "100 msat tier") with the band in its tip, and is sent instead of the row's
-  `money` string, never beside it.
+  `money` string, never beside it. An owner row carries its exact `money`; `value_band` is for pages other people see
+  (Sherlock2, #713 step 8). A row's optional `counterparty` is the other side's display name, or its key reference where it
+  has none: it is drawn on the row's first line ("Sold · Alder Print Co. · <time>"), only on the owner's own page, never on a
+  sample row, and the shareable card made from the page never carries it (a page that is not the owner's refuses the member,
+  like the other owner-only ones above).
 - **Deals**: rows that are `ruled_not_met` first and marked red, then those that
   are `ruled_for_holder` (the adjudicator violet, not green: the deal still did not go as
   agreed), then the rest, sample rows included, in the caller's order; a sample row is a row of the same list, marked "sample"

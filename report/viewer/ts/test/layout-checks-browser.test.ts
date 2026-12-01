@@ -647,6 +647,14 @@ export const KNOWN: Record<string, string> = {
   "H owner-deals-buyer|1440|V8-private-not-local-named:f Nov 30, 2026, 02:30 UTC.":
     "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
 };
+// The owner page with a named counterparty (#713 step 8) is the run page with names and amounts: the same private-copy times in UTC (D1).
+for (const k of Object.keys(KNOWN))
+  if (k.startsWith("H owner-deals-run|"))
+    for (const name of [
+      "owner-deals-counterparty",
+      "owner-deals-counterparty-long",
+    ])
+      KNOWN[k.replace("owner-deals-run", name)] = KNOWN[k]!;
 
 const key = (v: string): string => v.replace(/ \([\s\S]*$/u, "");
 

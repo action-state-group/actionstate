@@ -633,7 +633,7 @@ describe("the two perspectives", () => {
     const p = page(input);
     expect(p.querySelector("h1")?.textContent).toBe("History · Maya");
     expect(p.querySelector('[data-audience="private"]')?.textContent).toBe(
-      "🔒 Your private copy",
+      "Your private copy",
     );
     const text = (input["machine"] as Json)["text"] as string;
     const deals = (

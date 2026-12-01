@@ -65,11 +65,11 @@ describe("the owner page against the v5 mock (#692)", () => {
     expect(textOf(page.querySelector('[data-history="share"] p'))).toBe(
       "A separate copy with no names, items or prices. Don't send this page.",
     );
-    // the seller card sits in the outcome card, before the headline
+    // the seller line sits just above the outcome card, small (the v3 target has no such block; #692 keeps it)
     expect(
       page
         .querySelector('[data-history="hero"]')
-        ?.firstElementChild?.getAttribute("data-history"),
+        ?.previousElementSibling?.getAttribute("data-history"),
     ).toBe("seller");
   });
 

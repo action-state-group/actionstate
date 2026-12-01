@@ -37,25 +37,180 @@ const pageOf = (input: Json): HTMLElement => {
   return div;
 };
 
+describe("a row names the other side and the amount (#713 step 8, #706)", () => {
+  const rowWith = (): Json => clone(cases["owner-deals-counterparty"] as Json);
+  it("the owner's row shows the counterparty's name and its exact amount on its first line, and a sample row no name", () => {
+    const page = pageOf(rowWith());
+    const row = page.querySelector('[data-history="rows"] > li')!;
+    expect(row.querySelector(".cvh-deal-with")?.textContent).toBe(
+      "Alder Print Co.",
+    );
+    expect(row.querySelector(".cvh-deal-amount")?.textContent?.trim()).toBe(
+      "· 2 sats",
+    );
+    expect(row.querySelector(".cvh-deal-meta")?.textContent).toMatch(
+      /^Sold · Alder Print Co\. · .+2 sats$/u,
+    );
+    const sample = page.querySelector("li.cvh-deal[data-sample]")!;
+    expect(sample.querySelector(".cvh-deal-with")).toBeNull();
+  });
+  it("a page that is not the owner's refuses the member, so a card made to send never carries it", () => {
+    const shared = clone(cases["muse-picked-shared"] as Json);
+    rowsOf(shared)[0]!["counterparty"] = "Alder Print Co.";
+    const built = buildHistoryView(shared, undefined, { static: true });
+    expect(built.ok).toBe(false);
+    if (!built.ok)
+      expect(built.reasons.join("|")).toMatch(/counterparty.*owner/u);
+  });
+  it("a page whose rows name neither a result nor a sample refuses a counterparty rather than dropping it", () => {
+    const input = rowWith();
+    for (const r of rowsOf(input)) {
+      delete r["result"];
+      delete r["sample"];
+      delete r["other_side"];
+    }
+    const built = buildHistoryView(input, undefined, { static: true });
+    expect(built.ok).toBe(false);
+    if (!built.ok) expect(built.reasons.join("|")).toMatch(/counterparty/u);
+  });
+  it("two Histories in one document never share an anchor id, and each stamp links to its own page's check row", () => {
+    const a = pageOf(rowWith());
+    const other = rowWith();
+    rowsOf(other)[0]!["record"] = "aaaaaaaaaaaaaaaa";
+    const b = pageOf(other);
+    const ids = (el: Element): string[] =>
+      [...el.querySelectorAll("[data-trust-row][id]")].map((n) => n.id);
+    expect(ids(a).length).toBe(3);
+    expect(ids(a).some((i) => ids(b).includes(i))).toBe(false);
+    for (const page of [a, b])
+      for (const link of page.querySelectorAll<HTMLAnchorElement>(
+        "a.cvh-stamp-name",
+      ))
+        expect(
+          page.querySelector(`[id="${link.getAttribute("href")!.slice(1)}"]`),
+        ).not.toBeNull();
+  });
+  it("a sample row refuses it (it would be dropped, not shown)", () => {
+    const input = rowWith();
+    rowsOf(input).find((r) => r["sample"] === true)!["counterparty"] = "X";
+    const built = buildHistoryView(input, undefined, { static: true });
+    expect(built.ok).toBe(false);
+  });
+  it("a ruled deal leads with the caller's words and its result small beneath; amount on the right", () => {
+    const row = pageOf(rowWith()).querySelector('[data-history="rows"] > li')!;
+    expect(row.querySelector(".cvh-deal-what")?.textContent).toBe(
+      "Delivery ruled not met",
+    );
+    expect(row.querySelector(".cvh-deal-detail")?.textContent).toBe(
+      "Ruled against you",
+    );
+  });
+});
+
+describe("the owner page's v3 look (#713 step 8)", () => {
+  const seals = (el: Element): [string, string][] =>
+    [...el.querySelectorAll(":scope > svg.cvh-seal-art")].map((s) => [
+      s.getAttribute("data-seal") ?? "",
+      s.getAttribute("width") ?? "",
+    ]);
+
+  it("the outcome card draws its seal at 96 px with the whiskers, each real deal at 44 px with its own mood, and a sample row no seal", () => {
+    const page = pageOf(run());
+    const hero = page.querySelector(".cvh-outcome .cvh-hero svg.cvh-seal-art")!;
+    expect(hero.getAttribute("width")).toBe("96");
+    expect(hero.querySelectorAll('[opacity="0.4"]')).toHaveLength(1);
+    const rows = [...page.querySelectorAll('[data-history="rows"] > li')];
+    expect(rows.map(seals)).toEqual([[["not_as_agreed", "44"]]]);
+    // 44 px: no whiskers on a row's seal
+    expect(rows[0]!.querySelectorAll('[opacity="0.4"]')).toHaveLength(0);
+    const samples = [...page.querySelectorAll("li.cvh-deal[data-sample]")];
+    expect(samples).toHaveLength(10);
+    expect(samples.every((r) => seals(r).length === 0)).toBe(true);
+  });
+
+  it("a deal draws the mood its result names, and none where the result is unknown or not evaluable", () => {
+    const moodFor = (result: string | undefined): string => {
+      const input = run();
+      const real = rowsOf(input).find((r) => r["sample"] !== true)!;
+      if (result === undefined) delete real["result"];
+      else real["result"] = result;
+      const row = pageOf(input).querySelector('[data-history="rows"] > li')!;
+      return seals(row)[0]?.[0] ?? "";
+    };
+    expect(moodFor("ruled_not_met")).toBe("not_as_agreed");
+    expect(moodFor("open")).toBe("waiting");
+    expect(moodFor("not_met")).toBe("waiting");
+    expect(moodFor("met")).toBe("done");
+    expect(moodFor("ruled_for_holder")).toBe("done");
+    expect(moodFor("not_evaluable")).toBe("");
+    expect(moodFor(undefined)).toBe("");
+  });
+
+  it("the paper is the owner page's only: the root says its layout, and a card page does not", () => {
+    expect(
+      pageOf(run()).querySelector(".cv-history")!.getAttribute("data-layout"),
+    ).toBe("deals");
+    const css = readFileSync(join(here, "../src/history-view.ts"), "utf8");
+    expect(css).toMatch(
+      /\.cv-history\[data-layout=deals\]\{[^}]*background:var\(--cv-color-paper\)\}/u,
+    );
+    expect(css).not.toMatch(
+      /\n\.cv-history\{background:var\(--cv-color-paper\)\}/u,
+    );
+  });
+
+  it("the line between stamps is solid only through the stamps reached, and a gap ends it", () => {
+    const joined = (el: Element): boolean[] =>
+      [...el.querySelectorAll(".cvh-badge-item")].map((b) =>
+        b.classList.contains("cvh-badge-joined"),
+      );
+    const states = (el: Element): string[] =>
+      [...el.querySelectorAll(".cvh-badge-item")].map(
+        (b) => b.getAttribute("data-state") ?? "",
+      );
+    const page = pageOf(run());
+    // never joined past a stamp that was not reached; the first stamp has no line before it
+    const j = joined(page);
+    const st = states(page);
+    expect(j[0]).toBe(false);
+    st.forEach((_, i) => {
+      if (i === 0) return;
+      const priorReached = st
+        .slice(0, i + 1)
+        .every((x) => x === "passed" || x === "reported");
+      expect(j[i], `${st.join(",")} at ${i}`).toBe(priorReached);
+    });
+  });
+});
+
 describe("the owner page in the v5 layout (#681)", () => {
   it("opens with the real deals' one count and result, and lists the sample deals in the same list, marked", () => {
     const page = pageOf(run());
     expect(page.querySelector("[data-headline]")?.textContent).toBe(
       "1 deal: ruled against you",
     );
-    expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 10 sample deals, marked below and not counted",
+    expect(page.querySelector(".cvh-samples-title")?.textContent).toBe(
+      "10 sample deals",
     );
+    expect(page.querySelector(".cvh-samples-sub")?.textContent).toBe(
+      "Made by the operator earlier · all met · not counted",
+    );
+    expect(page.textContent).not.toMatch(/\brun\b/iu);
     const tiles = [...page.querySelectorAll("[data-tile]")].map((t) =>
       t.getAttribute("data-tile"),
     );
     expect(tiles).toEqual(["deals", "ruled"]);
-    // the ruled deal first; the ten samples are rows of the same list, each marked "sample" and not counted
+    // the ruled deal is the one real row; the ten samples are one chevron card, closed, each row marked "sample" and not counted (#713 step 8)
     const rows = [...page.querySelectorAll('[data-history="rows"] > li')];
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(1);
     expect(rows[0]!.getAttribute("data-result")).toBe("ruled_not_met");
     expect(rows[0]!.hasAttribute("data-sample")).toBe(false);
-    const samples = rows.slice(1);
+    const card = page.querySelector<HTMLDetailsElement>(
+      'details[data-history="samples"]',
+    )!;
+    expect(card.open).toBe(false);
+    const samples = [...card.querySelectorAll("li.cvh-deal")];
+    expect(samples).toHaveLength(10);
     expect(samples.every((r) => r.hasAttribute("data-sample"))).toBe(true);
     expect(
       samples.every(
@@ -71,8 +226,12 @@ describe("the owner page in the v5 layout (#681)", () => {
     const input = run();
     delete rowsOf(input)[3]!["result"];
     const page = pageOf(input);
-    expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 10 sample deals, marked below and not counted",
+    expect(page.querySelector(".cvh-samples-title")?.textContent).toBe(
+      "10 sample deals",
+    );
+    // one sample names no result, so the page does not say they all met
+    expect(page.querySelector(".cvh-samples-sub")?.textContent).toBe(
+      "Made by the operator earlier · not counted",
     );
     expect(page.textContent).not.toContain("all met");
     const unknown = run();
@@ -87,8 +246,8 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(page.querySelector("[data-headline]")?.textContent).toBe(
       "3 deals: 1 ruled against you, 1 still open, 1 can't be judged from the record",
     );
-    expect(page.querySelector(".cvh-hero-note")?.textContent).toBe(
-      "Plus 1 sample deal, marked below and not counted",
+    expect(page.querySelector(".cvh-samples-title")?.textContent).toBe(
+      "1 sample deal",
     );
   });
 
@@ -294,7 +453,10 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(against.querySelector(".cvh-deal-what")?.textContent).toBe(
       "Delivery ruled not met",
     );
-    expect(against.querySelector(".cvh-deal-detail")).toBeNull();
+    // its result is small beneath the caller's words (the v3 target's order)
+    expect(against.querySelector(".cvh-deal-detail")?.textContent).toBe(
+      "Ruled against you",
+    );
     const buyer = pageOf(cases["owner-deals-buyer"] as Json);
     expect(buyer.querySelector("[data-headline]")?.textContent).toBe(
       "2 deals: 1 ruled for you, 1 still open",
@@ -302,6 +464,9 @@ describe("the owner page in the v5 layout (#681)", () => {
     const first = buyer.querySelector("[data-row]")!;
     expect(first.getAttribute("data-result")).toBe("ruled_for_holder");
     expect(first.querySelector(".cvh-deal-what")?.textContent).toBe(
+      "Delivery ruled not met",
+    );
+    expect(first.querySelector(".cvh-deal-detail")?.textContent).toBe(
       "Ruled for you",
     );
     // no frown for a ruling in the holder's favour (a deal is still open, so the seal waits), and no tile for it

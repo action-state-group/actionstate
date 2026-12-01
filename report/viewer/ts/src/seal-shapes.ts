@@ -11,6 +11,7 @@ export type SealShape = readonly [string, Readonly<Record<string, string>>];
 export const SEAL_SHAPES: {
   readonly back: readonly SealShape[];
   readonly head: readonly SealShape[];
+  readonly whiskers: readonly SealShape[];
   readonly moods: Readonly<Record<string, { readonly behind: readonly SealShape[]; readonly front: readonly SealShape[] }>>;
 } = {
   "back": [
@@ -40,6 +41,17 @@ export const SEAL_SHAPES: {
         "rx": "24",
         "ry": "19",
         "fill": "#DEE3E7"
+      }
+    ]
+  ],
+  "whiskers": [
+    [
+      "path",
+      {
+        "d": "M50 48 L38 46 M50 50.5 L38 53 M70 48 L82 46 M70 50.5 L82 53",
+        "stroke": "#20272E",
+        "stroke-width": "1",
+        "opacity": "0.4"
       }
     ]
   ],
@@ -407,8 +419,16 @@ export const SEAL_SHAPES: {
   }
 };
 
-/** The shapes a mood draws, in drawing order; an unknown or empty mood draws the bare seal. */
-export function sealShapes(mood: string): readonly SealShape[] {
+/**
+ * The shapes a mood draws, in drawing order; an unknown or empty mood draws the bare seal. From 64 px up the design adds
+ * whiskers before the flipper (`size` is the drawn width in px; the receipt and the History rows draw under it).
+ */
+export function sealShapes(mood: string, size = 0): readonly SealShape[] {
   const m = SEAL_SHAPES.moods[mood] ?? { behind: [], front: [] };
-  return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...m.front];
+  let front = m.front;
+  if (size >= 64 && front.length > 0) {
+    const flipper = front.findIndex(([tag, a]) => tag === "path" && (a["d"] ?? "").startsWith("M76 76"));
+    if (flipper >= 0) front = [...front.slice(0, flipper), ...SEAL_SHAPES.whiskers, ...front.slice(flipper)];
+  }
+  return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...front];
 }

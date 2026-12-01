@@ -5005,7 +5005,7 @@ const root = {};
   // the one list the History page draws too (ts/src/seal-shapes.ts, generated from it). A receipt draws "Waiting"
   // while a started deal is open. Decorative: the mood is always also said in words beside it.
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var SEAL = {"back": [["ellipse", {"cx": "60", "cy": "113", "rx": "40", "ry": "4.5", "fill": "#20272E", "opacity": "0.07"}], ["path", {"d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#6E7A87"}], ["ellipse", {"cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#DEE3E7"}]], "head": [["circle", {"cx": "60", "cy": "40", "r": "26", "fill": "#93A0AB"}]], "moods": {"done": {"behind": [], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "43", "cy": "46", "r": "3.4", "fill": "#F3D9A8"}], ["circle", {"cx": "77", "cy": "46", "r": "3.4", "fill": "#F3D9A8"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M57 50 Q60 53 63 50", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#20272E", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "waiting": {"behind": [["path", {"d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#5A6873"}]], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M57 51 L63 51", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M92.6 73 L92.6 83 M99.4 73 L99.4 83", "stroke": "#20272E", "stroke-width": "3", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "not_as_agreed": {"behind": [], "front": [["path", {"d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#20272E", "stroke-width": "1.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["circle", {"cx": "50", "cy": "39", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "39", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "37.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "37.8", "r": "1.2", "fill": "#fff"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#B23B26", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M96 71 L96 79", "stroke": "#fff", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["circle", {"cx": "96", "cy": "84.5", "r": "1.7", "fill": "#fff"}]]}}}; // @generated SEAL
+  var SEAL = {"back": [["ellipse", {"cx": "60", "cy": "113", "rx": "40", "ry": "4.5", "fill": "#20272E", "opacity": "0.07"}], ["path", {"d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z", "fill": "#6E7A87"}], ["ellipse", {"cx": "60", "cy": "88", "rx": "24", "ry": "19", "fill": "#DEE3E7"}]], "whiskers": [["path", {"d": "M50 48 L38 46 M50 50.5 L38 53 M70 48 L82 46 M70 50.5 L82 53", "stroke": "#20272E", "stroke-width": "1", "opacity": "0.4"}]], "head": [["circle", {"cx": "60", "cy": "40", "r": "26", "fill": "#93A0AB"}]], "moods": {"done": {"behind": [], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "43", "cy": "46", "r": "3.4", "fill": "#F3D9A8"}], ["circle", {"cx": "77", "cy": "46", "r": "3.4", "fill": "#F3D9A8"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M57 50 Q60 53 63 50", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M90.5 78.5 L94.5 82.5 L101.5 74.5", "stroke": "#20272E", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "waiting": {"behind": [["path", {"d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z", "fill": "#5A6873"}]], "front": [["circle", {"cx": "50", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "37", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "35.8", "r": "1.2", "fill": "#fff"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M57 51 L63 51", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#E8A33D", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M92.6 73 L92.6 83 M99.4 73 L99.4 83", "stroke": "#20272E", "stroke-width": "3", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}]]}, "not_as_agreed": {"behind": [], "front": [["path", {"d": "M45 31 L54 34 M75 31 L66 34", "stroke": "#20272E", "stroke-width": "1.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["circle", {"cx": "50", "cy": "39", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "70", "cy": "39", "r": "3.6", "fill": "#20272E"}], ["circle", {"cx": "51.2", "cy": "37.8", "r": "1.2", "fill": "#fff"}], ["circle", {"cx": "71.2", "cy": "37.8", "r": "1.2", "fill": "#fff"}], ["ellipse", {"cx": "60", "cy": "48", "rx": "9", "ry": "6", "fill": "#DEE3E7"}], ["ellipse", {"cx": "60", "cy": "45.5", "rx": "3.2", "ry": "2.2", "fill": "#20272E"}], ["path", {"d": "M56.5 53 Q60 50.5 63.5 53", "stroke": "#20272E", "stroke-width": "1.6", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["path", {"d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z", "fill": "#5A6873"}], ["circle", {"cx": "96", "cy": "78", "r": "13.5", "fill": "#B23B26", "stroke": "#20272E", "stroke-width": "2.5"}], ["path", {"d": "M96 71 L96 79", "stroke": "#fff", "stroke-width": "2.8", "fill": "none", "stroke-linecap": "round", "stroke-linejoin": "round"}], ["circle", {"cx": "96", "cy": "84.5", "r": "1.7", "fill": "#fff"}]]}}}; // @generated SEAL
   P.seal = function (mood) {
     var doc = this.d.doc;
     var svg = doc.createElementNS(SVG_NS, "svg");
@@ -7401,7 +7401,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2e3953c2ab531ded1f720ecf1c7049d65866152b4b540597c9a5df23298371a8",
+      "script_sha256": "aadf247d703df4e4b9670b8d042008ff8647b3935e843071f9e2a43be50149bc",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "2a259a56ad0355713b2c0ca104c862794e61982eac65e343721ed38b453da8de",
@@ -7448,7 +7448,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7141353e33546f233375dd7a707d1733ccee071679f40e981838794bd5940110",
+      "script_sha256": "e45306a499437bfee5357a6dae1e15a7793e41190c60c5a275edf3949e8eff29",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "2a259a56ad0355713b2c0ca104c862794e61982eac65e343721ed38b453da8de",
@@ -7494,7 +7494,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2f9ac5b2a1a6e32615c6cd100c99799dd6e35cee2933298cf83d9a131d35be05",
+      "script_sha256": "57c981a5156e9cc24fa08f653f573a3fb489d069a6b659aca32b74d5e27d84cf",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "2a259a56ad0355713b2c0ca104c862794e61982eac65e343721ed38b453da8de",
@@ -7542,7 +7542,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d83d1896896920ab6192aeab156a0da369925c9b9060fe646d9f3e782eaf606b",
+      "script_sha256": "52cfc4294184936f34e280165992af514bfef17252c935e1ec714baefe860d41",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "2a259a56ad0355713b2c0ca104c862794e61982eac65e343721ed38b453da8de",
@@ -7584,7 +7584,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7af2b3a853d94ee94d89a4c75aee1ea780bb35949f9f3b2c367441544fb5e0dd",
+      "script_sha256": "b1fa9d3fa89a65796181f507f786b41f83a9c3abd9d24d16765827b3f37fed66",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "2a259a56ad0355713b2c0ca104c862794e61982eac65e343721ed38b453da8de",
