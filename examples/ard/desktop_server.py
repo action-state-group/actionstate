@@ -469,6 +469,7 @@ class Session:
         self.log: list[str] = []
         self.failing: set[str] = set()  # the trying-again lines said since the last other line
         self.finished_at: dict[str, float] = {}  # when each deal's delivery was first seen (buyer.hosted_sellers_awaited)
+        self.polled_at: dict[str, float] = {}  # when each hosted seller was last asked by the loop (buyer.sellers_due)
         threading.Thread(target=self._rulings, daemon=True).start()
 
     def say(self, line: str) -> None:
@@ -486,7 +487,8 @@ class Session:
                     ("entering the adjudicator's ruling",
                      lambda: flow.enter_rulings(self.home, self.maya, "buyer", buyer.seller_of(self.maya), self.say)),
                     ("keeping the seller's statements", lambda: buyer.seller_statements(
-                        self.home, self.maya, buyer.hosted_sellers_awaited(self.maya, self.finished_at, time.monotonic()))),
+                        self.home, self.maya, buyer.sellers_due(self.maya.name, buyer.hosted_sellers_awaited(
+                            self.maya, self.finished_at, time.monotonic()), self.polled_at, time.monotonic()))),
                     ("taking the seller's delivery", self._deliveries)):
                 try:
                     step()

@@ -558,3 +558,59 @@ def test_one_poll_cycle_asks_each_seller_once_however_many_paid_deals_wait(monke
     buyer.seller_statements(tmp_path, maya, awaited)  # what the window's loop does each cycle, in this order
     assert buyer.pick_up_deliveries(tmp_path, maya, lambda line: None, refresh=False) == []
     assert refreshed == [["kestrel"]]  # one refresh (one deal_list) per cycle, not one per stuck deal
+
+
+def test_a_poll_cycle_is_three_http_requests_per_ask_and_a_hosted_seller_is_asked_at_most_every_15_s(monkeypatch, tmp_path):
+    """End to end on a real endpoint over HTTP: one ask (buyer.seller_statements -> link.refresh -> one deal_list tool call) is THREE
+    HTTP requests (MCP initialize, initialized, the call). The tester measured 39 to 51 /mcp requests a minute at one ask per 3 s cycle."""
+    import buyer
+    import seller_mcp
+    monkeypatch.setenv("ARD_TRANSPORT", "mcp")
+    requests = []
+    real_app = seller_mcp.SellerEndpoint.app
+
+    def counting_app(self):
+        inner = real_app(self)
+
+        async def app(scope, receive, send):
+            if scope["type"] == "http":
+                requests.append((scope["method"], scope["path"]))
+            await inner(scope, receive, send)
+        return app
+    monkeypatch.setattr(seller_mcp.SellerEndpoint, "app", counting_app)
+    endpoint = seller_mcp.SellerEndpoint(tmp_path, "kestrel", require_signature=False).start()
+    try:
+        sl = link.SellerLink(tmp_path, "maya", lambda seller: endpoint.url)
+        monkeypatch.setattr(link, "links", {"maya": sl})
+        monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+        maya = SimpleNamespace(name="maya", dir=tmp_path)
+        monkeypatch.setattr(buyer.wire, "pending", lambda *a: [])
+        buyer.seller_statements(tmp_path, maya, ["kestrel"])  # one ask
+        assert len(requests) == 3, requests  # initialize, initialized, tools/call: what one cycle costs
+        # the loop's cadence: over one minute of 3 s cycles a hosted seller is asked 4 times, 12 requests, not 20 asks and 60 requests
+        polled, asks = {}, 0
+        for cycle in range(20):
+            asks += len(buyer.sellers_due("maya", ["kestrel"], polled, cycle * 3.0))
+        assert asks == 4 and asks * 3 == 12
+        monkeypatch.setattr(link, "hosted", lambda me, seller: False)  # an on-your-Mac seller is asked every cycle (it costs nothing)
+        assert [len(buyer.sellers_due("maya", ["kestrel"], polled, c * 3.0)) for c in range(5)] == [1] * 5
+    finally:
+        endpoint.close()
+
+
+def test_a_hosted_delivery_message_offers_no_dispute_and_the_offer_line_names_no_adjudicator(monkeypatch):
+    import buyer
+    short = buyer.after_delivery("kestrel", "partial:badges_150_of_200", hosted=True)
+    assert "dispute the delivery" not in short and "The guest run has no disputes." in short
+    assert "dispute the delivery" in buyer.after_delivery("kestrel", "partial:badges_150_of_200")  # on your Mac the offer stands
+    said = []
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setattr(link, "send_json", lambda *a: None)
+    monkeypatch.setattr(link, "send", lambda *a: None)
+    monkeypatch.setattr(link, "wait", lambda *a: (_ for _ in ()).throw(buyer.pt.Refused("stop here")))
+    monkeypatch.setattr(link, "withdraw", lambda *a: "withdrawn")
+    maya = SimpleNamespace(name="maya", note=lambda *a, **k: None)
+    deal = SimpleNamespace(seller="kestrel", me="maya", deal_id="deal-1", offer="o", offer_file="f", seller_key="k", price_msat=1000, rail="fake")
+    with pytest.raises(buyer.pt.Refused):
+        buyer.send_deal(None, maya, deal, None, said.append)
+    assert "adjudicator" not in said[0] and "the agreement names" in said[0]

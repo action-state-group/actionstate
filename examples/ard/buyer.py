@@ -337,8 +337,8 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
     link.send(home, me, seller, deal.deal_id, "offer", deal.offer_file)
     maya.note(DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": seller, "price_msat": deal.price_msat,
                             "offer": deal.offer, "rail": deal.rail, "me": me}, subject_ref=deal.deal_id)
-    say(f"offer sent to {label(seller)}: {deal.price_msat:,} msat for {SELLERS[seller]['item']}; the agreement names "
-        f"the deal's adjudicator and {pt.WITNESS_NAME}")
+    named = pt.WITNESS_NAME if link.hosted(me, seller) else f"the deal's adjudicator and {pt.WITNESS_NAME}"  # a hosted run has no adjudicator
+    say(f"offer sent to {label(seller)}: {deal.price_msat:,} msat for {SELLERS[seller]['item']}; the agreement names {named}")
     try:
         agreed_by_seller = link.wait(home, me, seller, deal.deal_id, "agree", flow.WAIT_S)
     except pt.Refused:
@@ -679,6 +679,8 @@ def after_delivery(seller: str, what: str, hosted: bool = False) -> str:
     if what.startswith("200 of 200"):
         text = (f"Nothing has been sent in your name. If you received it, you can say so, and {label(seller)} gets "
                 "your statement that you received what you paid for.")
+    elif hosted:
+        text = "You ordered 200 badges."  # a hosted seller takes no dispute: offering one, then saying there are none, contradicted itself
     else:
         text = "You ordered 200 badges. If fewer arrived, you can dispute the delivery."
     return f"{text} {screens.HOSTED_AFTER_DEAL}" if hosted else text
@@ -756,6 +758,10 @@ def seller_statements(home: Path, maya: pt.Party, sellers: list[str] | None = No
 
 #: How long a hosted seller is still asked, after its deal's delivery was seen, for what it sends last (its statement, a ruling).
 HOSTED_GRACE_S = 180.0
+#: A hosted seller is asked at most this often by the window's loop. One ask is one MCP tool call, which is THREE HTTP requests to the seller
+#: (initialize, the initialized notification, the call: the tester's bursts of 3 about 0.1 s apart), and a delivery arrives within seconds while the
+#: payment tool itself waits for it; the loop only picks up a late one. 15 s is 4 asks, 12 requests, a minute (3 s was 20 asks, 60 requests).
+HOSTED_POLL_S = 15.0
 #: The longest a window waits on a hosted deal that has no delivery yet: a deal that stalled (a buyer who never paid) must not keep
 #: the seller's instance awake for ever. A window reopened later asks again for as long.
 HOSTED_OPEN_MAX_S = 1800.0
@@ -782,6 +788,19 @@ def hosted_sellers_awaited(maya: pt.Party, finished_at: dict[str, float], now: f
                 waited.add(deal.seller)
     # a file still queued for a seller (Maya's statement sent while it was down) is flushed by the same refresh: that seller is asked too
     return [s for s in SELLERS if not link.hosted(maya.name, s) or s in waited or link.queued(maya.name, s)]
+
+
+def sellers_due(me: str, sellers: list[str], polled_at: dict[str, float], now: float) -> list[str]:
+    """Of ``sellers`` (:func:`hosted_sellers_awaited`), those to ask now: every on-your-Mac seller each cycle, a hosted one only when
+    :data:`HOSTED_POLL_S` has passed since it was last asked (``polled_at`` remembers when)."""
+    due = []
+    for s in sellers:
+        if link.hosted(me, s):
+            if now - polled_at.get(s, float("-inf")) < HOSTED_POLL_S:
+                continue
+            polled_at[s] = now
+        due.append(s)
+    return due
 
 
 def sellers_label(key: str, commitments: dict[str, dict]) -> str:
