@@ -74,7 +74,15 @@ Takes under a minute; open the windows (step 6) at least two minutes after it en
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
 ```
 
-**Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (stacked instead: click Maya's window, then Window, Move & Resize, then Quarters under Arrange). A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
+**Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
+
+If it prints "could not tile", or the windows are stacked or overlap, run this line; it opens nothing and puts the four windows back in quarters:
+
+```
+osascript -e 'tell application "System Events" to set frontmost of process "Goose" to true' -e 'tell application "System Events" to tell process "Goose" to click (first menu item of menu "Move & Resize" of menu item "Move & Resize" of menu "Window" of menu bar 1 whose name is "Quarters" and enabled is true)'
+```
+
+If that line fails, allow your terminal in System Settings, Privacy & Security, under Accessibility and under Automation (System Events), then run it again; or tile by hand: click Maya's window, then Window, Move & Resize, then Quarters under Arrange (the Quarters above Top Left is only a heading).
 
 ### 7. Click Trust and Execute in every window
 
@@ -214,7 +222,7 @@ Show my History card.
 Open your receipt as a page.
 ```
 
-**Expect:** a "Deal report" page for Kestrel with "Ruled: Delivery not met" and "Didn't go as agreed" beside it.
+**Expect:** a receipt page for Kestrel with "Ruled: Delivery not met" and "Didn't go as agreed" beside it.
 
 Then, in Maya's window:
 
@@ -290,10 +298,10 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && 
 
 **Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network.
 
-Then check that nothing of the demo is left running (it matches only the demo's own processes):
+Then check that nothing of the demo is left running (the line skips only a `sh -c`, `bash -c` or `zsh -c` shell, such as the one running it, that merely names the demo's folder):
 
 ```
-ps -ax | grep -E "[a]rd-demo/|[a]rd-commerce-demo"
+ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ *[0-9]+ +-?(/[^ ]*/)?(sh|bash|zsh) -c "
 ```
 
 **Expect:** nothing printed.
