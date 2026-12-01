@@ -28,6 +28,10 @@
 # never read or written, so the check tests what CI's clean runner tests
 # (evidencebook-skills#357).
 #
+# The run leaves nothing in the caller's TMPDIR (evidencebook-skills#610): its own steps write temporary files under
+# $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
+# TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
+#
 # evidencebook, capsule-cli, capsule-engine, capsule-viewer and agent-action-capsule are taken at their current main, resolved
 # by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513); the pins
 # that stay (the local witness, the judge pin in requirements.txt) are read from the workflow files. ard-demo's end-to-end test stamps on a witness started on
@@ -89,6 +93,8 @@ deps=${CHECK_DEPS:-${XDG_CACHE_HOME:-$HOME/.cache}/evidencebook-skills-check}
 mkdir -p "$deps"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/tmp" "$tmp/jobtmp"
+export TMPDIR=$tmp/tmp/
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
 done
@@ -480,6 +486,21 @@ demo_homes() {
   done
 }
 
+# leaks DIR: the names a job left in its own TMPDIR (evidencebook-skills#610), on one line, but what tools keep there by
+# design and the removal of $tmp takes with the rest: pytest's base temp folder (pytest-of-USER, its last 3 runs), uv's
+# lock (uv-HASH.lock) and Node's compile cache (node-compile-cache).
+leaks() {
+  local e names=()
+  for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [[ -e "$e" || -L "$e" ]] || continue
+    case ${e##*/} in
+      pytest-of-* | uv-*.lock | node-compile-cache) ;;
+      *) names+=("${e##*/}") ;;
+    esac
+  done
+  ((${#names[@]} == 0)) || echo "${names[*]}"
+}
+
 # Every job starts at once, so the check takes as long as its slowest job, not the sum of all
 # (evidencebook-skills#419). Each runs in its own process group (set -m), writing its own log; a job's log is
 # printed whole when it ends, with its pass or FAIL line, so two jobs' output never interleave. Ending the script
@@ -511,7 +532,8 @@ for job in "${jobs[@]}"; do
   fi
   start_of[$job]=$SECONDS
   # errexit inside the job: a job is a function run with `set -e`, as when the jobs ran one by one.
-  (set -e; demo_homes "$job"; "job_${job//-/_}") </dev/null >"$tmp/$job.log" 2>&1 &
+  mkdir "$tmp/jobtmp/$job"
+  (set -e; demo_homes "$job"; export TMPDIR="$tmp/jobtmp/$job/"; "job_${job//-/_}") </dev/null >"$tmp/$job.log" 2>&1 &
   pid_of[$job]=$!
 done
 set +m
@@ -532,9 +554,11 @@ while ((${#pid_of[@]})); do
     rc=$?
     set -e
     unset "pid_of[$job]"
-    if ((rc == 0)); then status=pass; else status=FAIL; failed+=("$job"); fi
+    left=$(leaks "$tmp/jobtmp/$job")
+    if ((rc == 0)) && [[ -z "$left" ]]; then status=pass; else status=FAIL; failed+=("$job"); fi
     result[$job]=$(printf '%s  %ds' "$status" $((SECONDS - start_of[$job])))
     [[ ! -s "$tmp/$job.note" ]] || result[$job]+=" ($(<"$tmp/$job.note"))"
+    [[ -z "$left" ]] || result[$job]+=" (left in its TMPDIR: $left)"
     printf '\n=== %s\n' "$job"
     cat "$tmp/$job.log"
     printf '=== %s: %s\n' "$job" "${result[$job]}"
@@ -542,6 +566,11 @@ while ((${#pid_of[@]})); do
 done
 printf '\n'
 for job in "${jobs[@]}"; do printf '%-20s %s\n' "$job" "${result[$job]}"; done
+left=$(leaks "$tmp/tmp")
+if [[ -n "$left" ]]; then
+  printf 'check.sh: its steps outside the jobs left in TMPDIR: %s\n' "$left" >&2
+  failed+=("(outside the jobs)")
+fi
 if ((${#failed[@]})); then
   printf 'check.sh: FAILED: %s\n' "${failed[*]}" >&2
   exit 1

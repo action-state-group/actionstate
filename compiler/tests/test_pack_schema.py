@@ -12,6 +12,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -589,7 +590,7 @@ print(json.dumps({"verdict": "NO", "rows": [
 
     def test_a_commit_prefix_under_seven_characters_is_refused_before_the_engine_runs(self):
         marker = pathlib.Path(tempfile.mkdtemp()) / "ran"
-        self.addCleanup(lambda: marker.unlink(missing_ok=True))
+        self.addCleanup(shutil.rmtree, marker.parent, ignore_errors=True)
         engine = self.fake(f"open({str(marker)!r}, 'w').close()\n" + self.ENGINE)
         code, res = run_test(self.SAMPLE, "--engine", engine, "--engine-commit", "abc123")
         self.assertEqual((code, res["passed"]), (1, False), res)
@@ -675,7 +676,7 @@ print(json.dumps({"engine": {"name": "capsule-engine", "version": "0.3.0"}, "pac
 
     def test_a_commit_prefix_under_seven_characters_is_refused_before_the_engine_runs(self):
         marker = pathlib.Path(tempfile.mkdtemp()) / "ran"
-        self.addCleanup(lambda: marker.unlink(missing_ok=True))
+        self.addCleanup(shutil.rmtree, marker.parent, ignore_errors=True)
         engine = self.fake(f"open({str(marker)!r}, 'w').close()\n" + self.ENGINE)
         code, res = run_test(self.SAMPLE, "--live-engine", engine, "--engine-commit", self.SHA[:6])
         self.assertEqual((code, res["passed"]), (1, False), res)

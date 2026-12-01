@@ -256,10 +256,11 @@ def test_no_answer(witness_on, monkeypatch, cert, tmp_path):
     assert r == wc.Result(False, "Action State's witness did not answer a test stamp within 3 seconds.")
 
 
-def test_main_says_one_line(witness_on, monkeypatch, capsys):
+def test_main_says_one_line(witness_on, monkeypatch, capsys, tmp_path):
     """The command prints one plain line and where the details are; exit 1."""
     monkeypatch.setattr(wc, "check", lambda log: wc.Result(False, "Action State's witness took no test stamp."))
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))  # main keeps the log on a failure: it lands here, not in $TMPDIR (#610)
     assert wc.main([]) == 1
     err = capsys.readouterr().err.splitlines()
     assert err[0] == "Action State's witness took no test stamp."
-    assert err[1].startswith("The details are in ") and err[1].endswith(".log.")
+    assert err[1].startswith(f"The details are in {tmp_path}") and err[1].endswith(".log.")

@@ -14,6 +14,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import sys
 import tempfile
 import unittest
@@ -583,6 +584,7 @@ class PrecheckToResultV0(unittest.TestCase):
         spec = json.loads((self.ROOT / "demo" / "eu-ai-act-obligations" / "compiled.json").read_text())
         switches = spec.get("switches") or {}
         tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         judge = tmp / "judge.py"
         judge.write_text("import json, sys\nreq = json.load(sys.stdin)\n"
                          "json.dump({'answers': {c['id']: {'verdict': 'met', 'rationale': 'judge'}"
@@ -706,6 +708,7 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
     def setUp(self):
         from judge_pin import pin_input
         self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.spec = json.loads(AIRLINE_SPEC.read_text())
         digest = json.loads(__import__("subprocess").run(
             STUB_JUDGE.split(), input='{"describe": true}', capture_output=True, text=True).stdout)

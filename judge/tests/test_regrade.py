@@ -9,6 +9,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import stat
 import sys
 import tempfile
@@ -262,6 +263,7 @@ sys.exit("stub capsulectl: unexpected call " + " ".join(argv))
 class Cli(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         self.ctl = self.dir / "capsulectl"
         self.ctl.write_text(STUB)
         self.ctl.chmod(self.ctl.stat().st_mode | stat.S_IEXEC)
