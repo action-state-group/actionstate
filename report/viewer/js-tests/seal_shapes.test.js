@@ -1,4 +1,4 @@
-// The receipt's harbour seal draws the design's three moods shape for shape (capsule-viewer#677): the shapes are
+// The receipt's harbour seal draws the design's three moods shape for shape (capsule-viewer#677; inks from the Evidence Layer Library seal(), #713 step 7): the shapes are
 // go/receipt/seal-shapes.json, the one list the History page draws too (ts/test/seal-shapes.test.ts).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,8 +22,8 @@ describe("the receipt's seal", () => {
     }
   }
 
-  it("a mood the list does not hold draws the bare seal (body and head)", () => {
+  it("a mood the list does not hold draws the bare seal (shadow, body, belly and head)", () => {
     const lib = loadScript("deal");
-    expect(shapesOf(lib.api.drawSeal(lib.document, ""))).toHaveLength(3);
+    expect(shapesOf(lib.api.drawSeal(lib.document, ""))).toHaveLength(4);
   });
 });

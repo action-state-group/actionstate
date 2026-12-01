@@ -77,7 +77,7 @@ describe("the header and the top line", () => {
   it("names the receipt by the holder's own sealed role: a seller's copy is a sale receipt", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     expect(q(host.L0, "[data-receipt-title]").textContent).toBe("Sale receipt");
-    expect(q(host.L0, '[data-banner="private"]').textContent).toBe("🔒 Your private copy");
+    expect(q(host.L0, '[data-banner="private"]').textContent).toBe("Your private copy");
     const buyer = await draw(bundleOf(BUYER));
     expect(q(buyer.host.L0, "[data-receipt-title]").textContent).toBe("Order receipt");
   });
@@ -908,7 +908,7 @@ describe("the paid buyer's own receipt (#512)", () => {
   it("the page: an order receipt naming the item, quantity and total, the amount paid, and the seller as the other side", async () => {
     const { host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
     expect(q(host.L0, "[data-receipt-title]").textContent).toBe("Order receipt");
-    expect(q(host.L0, '[data-banner="private"]').textContent).toBe("🔒 Your private copy");
+    expect(q(host.L0, '[data-banner="private"]').textContent).toBe("Your private copy");
     expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("settled");
     const item = q(host.L0, '[data-tile="item"]');
     expect(item.querySelector(".cv-rcpt-card__value").textContent).toBe("Oak desk lamp");
@@ -1261,7 +1261,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
 
   it("the header is the mode's title and its tag: an order or a sale receipt on a private copy, the copy's reader on a shared one", async () => {
     const sale = await draw(bundleOf(SELLER, asKeep));
-    expect([mode(sale.host), q(sale.host.L0, "[data-receipt-title]").textContent, q(sale.host.L0, ".cv-rcpt-tag").textContent]).toEqual(["keep", "Sale receipt", "🔒 Your private copy"]);
+    expect([mode(sale.host), q(sale.host.L0, "[data-receipt-title]").textContent, q(sale.host.L0, ".cv-rcpt-tag").textContent]).toEqual(["keep", "Sale receipt", "Your private copy"]);
     const order = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
     expect([mode(order.host), q(order.host.L0, "[data-receipt-title]").textContent]).toEqual(["keep", "Order receipt"]);
     const shared = await draw(bundleOf(SELLER));

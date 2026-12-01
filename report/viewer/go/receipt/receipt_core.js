@@ -5781,15 +5781,6 @@
       : this.say(model, "deal.happened.book.other");
     return d.el("div", { class: "cv-rcpt-chips", "data-surface": "books" }, [chip("holder", "holder", w("deal.happened.book.mine")), chip("other", "other", other)].filter(function (c) { return c !== null; }));
   };
-  // The kind of record a step is, for its icon: the ruling, a dispute, a delivery or other act, a payment, the agreement, or a statement.
-  P.iconKind = function (step) {
-    var kind = vof(step.kind);
-    if (vof(step.ruling) !== null) return "ruling";
-    if (vof(step.dispute) !== null) return "dispute";
-    if (vof(step.leg) !== null) return "settle";
-    if (vof(step.names) !== null) return "received";
-    return kind === "agree" || kind === "perform" ? kind : "statement";
-  };
   // Who each color is (v14): one dot and name per book the steps are in.
   P.legend = function (model) {
     var d = this.d, self = this, seen = [], items = [];
@@ -5818,7 +5809,7 @@
       return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
         d.el("details", {}, [
           d.el("summary", {}, [
-            d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [w("deal.step.icon." + self.iconKind(step))]),
+            d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, []),
             d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])])),
             d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own ? self.v1Time(vof(step.time), step.time.src) : ""]),
           ]),

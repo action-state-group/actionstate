@@ -7,7 +7,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -205,10 +205,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -329,10 +325,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -378,10 +370,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -451,10 +439,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -541,10 +525,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -613,10 +593,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -2483,10 +2459,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -2587,10 +2559,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -2632,10 +2600,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -2701,10 +2665,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -2787,10 +2747,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -2855,10 +2811,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -4603,10 +4555,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -4707,10 +4655,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -4752,10 +4696,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -4821,10 +4761,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -4907,10 +4843,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -4975,10 +4907,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -6537,7 +6465,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -6713,10 +6641,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -8090,10 +8014,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -9381,10 +9301,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -10692,10 +10608,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -10737,10 +10649,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -10790,10 +10698,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📦"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -10827,10 +10731,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -10896,10 +10796,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -12534,10 +12430,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -12579,10 +12471,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -12632,10 +12520,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📦"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -12669,10 +12553,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -12738,10 +12618,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -14376,10 +14252,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -14421,10 +14293,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -14474,10 +14342,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📦"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -14511,10 +14375,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -14580,10 +14440,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -16032,7 +15888,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -16208,10 +16064,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -17747,10 +17599,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -19198,10 +19046,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -20479,7 +20323,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -20667,10 +20511,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -22214,10 +22054,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -23665,10 +23501,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -24946,7 +24778,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -25122,10 +24954,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -26661,10 +26489,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -28112,10 +27936,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -29393,7 +29213,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -29563,10 +29383,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -29677,10 +29493,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -31229,10 +31041,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -31331,10 +31139,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -32797,10 +32601,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -32899,10 +32699,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -34195,7 +33991,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -34393,10 +34189,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -34513,10 +34305,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -34558,10 +34346,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -34616,10 +34400,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -36294,10 +36074,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -36398,10 +36174,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -36439,10 +36211,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -36493,10 +36261,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -38104,10 +37868,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -38208,10 +37968,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -38249,10 +38005,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -38303,10 +38055,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -39909,10 +39657,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -39954,10 +39698,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -41287,10 +41027,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -41332,10 +41068,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -42665,10 +42397,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -42710,10 +42438,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -44043,10 +43767,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -44090,10 +43810,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The seller"
    },
@@ -44135,10 +43851,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -45515,10 +45227,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -45562,10 +45270,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The seller"
    },
@@ -45607,10 +45311,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -46987,10 +46687,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The buyer"
    },
@@ -47034,10 +46730,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The seller"
    },
@@ -47079,10 +46771,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -48282,7 +47970,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -48480,10 +48168,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -48600,10 +48284,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -48645,10 +48325,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -48703,10 +48379,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -50373,10 +50045,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -50477,10 +50145,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -50518,10 +50182,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -50572,10 +50232,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -52175,10 +51831,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -52279,10 +51931,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -52320,10 +51968,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -52374,10 +52018,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -53795,7 +53435,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -53993,10 +53633,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -54113,10 +53749,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -54158,10 +53790,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -54216,10 +53844,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -55886,10 +55510,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -55990,10 +55610,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -56031,10 +55647,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -56085,10 +55697,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -57688,10 +57296,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -57792,10 +57396,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -57833,10 +57433,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -57887,10 +57483,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -59308,7 +58900,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -59506,10 +59098,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -59626,10 +59214,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -59671,10 +59255,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -59729,10 +59309,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -61399,10 +60975,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -61503,10 +61075,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -61544,10 +61112,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -61598,10 +61162,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -63201,10 +62761,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -63305,10 +62861,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -63346,10 +62898,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -63400,10 +62948,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -64821,7 +64365,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -65003,10 +64547,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -65119,10 +64659,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -65190,10 +64726,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -65264,10 +64796,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -66922,10 +66450,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -67026,10 +66550,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -67093,10 +66613,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -67163,10 +66679,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -68727,10 +68239,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -68831,10 +68339,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -68898,10 +68402,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -68968,10 +68468,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -70362,7 +69858,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -70544,10 +70040,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -70660,10 +70152,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -70731,10 +70219,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -70805,10 +70289,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -72463,10 +71943,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -72567,10 +72043,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -72634,10 +72106,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -72704,10 +72172,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -74268,10 +73732,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -74372,10 +73832,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -74439,10 +73895,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -74509,10 +73961,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -75903,7 +75351,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -76105,10 +75553,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -76229,10 +75673,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "You (buyer)"
    },
@@ -76274,10 +75714,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -76332,10 +75768,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -78002,10 +77434,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -78106,10 +77534,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -78147,10 +77571,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -78201,10 +77621,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -79804,10 +79220,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -79908,10 +79320,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💳"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -79949,10 +79357,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -80003,10 +79407,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -81633,10 +81033,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -81688,10 +81084,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -81740,10 +81132,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -83234,10 +82622,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -83289,10 +82673,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -83341,10 +82721,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -84835,10 +84211,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -84890,10 +84262,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -84942,10 +84310,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -86428,10 +85792,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -86473,10 +85833,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -86527,10 +85883,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -88013,10 +87365,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -88058,10 +87406,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -88112,10 +87456,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -89598,10 +88938,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -89643,10 +88979,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -89697,10 +89029,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "💬"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -91198,10 +90526,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -91247,10 +90571,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -91318,10 +90638,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -91386,10 +90702,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -92919,10 +92231,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -92968,10 +92276,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -93039,10 +92343,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -93107,10 +92407,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -94640,10 +93936,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -94689,10 +93981,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "✋"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -94760,10 +94048,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "⚖️"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The adjudicator"
    },
@@ -94828,10 +94112,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "📥"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -96145,7 +95425,7 @@
    },
    {
     "at": ".cv-rcpt-tag cv-rcpt-tag--private data-banner=private",
-    "text": "🔒 Your private copy"
+    "text": "Your private copy"
    },
    {
     "at": ".cv-rcpt-asof data-surface=asof",
@@ -96325,10 +95605,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",
@@ -97880,10 +97156,6 @@
     }
    },
    {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
-   },
-   {
     "at": ".cv-rcpt-step__who",
     "text": "The holder"
    },
@@ -99345,10 +98617,6 @@
     "attrs": {
      "aria-hidden": "true"
     }
-   },
-   {
-    "at": ".cv-rcpt-step__icon",
-    "text": "🤝"
    },
    {
     "at": ".cv-rcpt-step__who",

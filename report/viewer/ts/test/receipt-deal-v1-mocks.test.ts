@@ -397,13 +397,14 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
   });
 
-  it("steps carry an icon as their mark, no step number and no legend, the books' chips sit under Technical details, and the ruling's step is tinted", async () => {
+  it("steps carry a who-mark circle, no step number and no legend, the books' chips sit under Technical details, and the ruling's step is tinted", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
+    // The mark is the who-mark itself, a circle with no emoji or letter in it (#713 step 7).
     const icons = [...root.querySelectorAll(".cv-rcpt-step__icon")].map(
       (e) => e.textContent,
     );
     expect(icons).toHaveLength(7);
-    expect(new Set(icons).size).toBeGreaterThan(3);
+    expect(icons.every((t) => t === "")).toBe(true);
     // #713 step 4: no number, no legend in the steps panel; the chips moved into Technical details.
     expect(root.querySelectorAll(".cv-rcpt-step__n")).toHaveLength(0);
     expect(root.querySelectorAll("[data-legend]")).toHaveLength(0);

@@ -40,8 +40,8 @@ describe("the History page's seal", () => {
     });
   }
 
-  it("draws the bare seal, body and head, for no mood", () => {
-    expect(sealShapes("")).toHaveLength(3);
+  it("draws the bare seal, shadow, body, belly and head, for no mood", () => {
+    expect(sealShapes("")).toHaveLength(4);
     expect(sealShapes("")).toEqual([...SEAL_SHAPES.back, ...SEAL_SHAPES.head]);
   });
 });
