@@ -43,6 +43,32 @@ def has(p, key, deal):
     return (e.book.home / "stage" / "wire" / "alder" / f"{deal}.offer.json").is_file()
 
 
+def short_join_for(monkeypatch, p, stalls):
+    """Join only the bounded call ``stalls(fn)`` picks for 0.05 s; every other bounded call (exists, restore, commit, stale) keeps the
+    real ROUND_JOIN_S. A short join for all of them wedged the setup on a loaded runner instead of the stall under test (#576).
+    Returns the list the picked calls are appended to, so a test can check the wedge came from the stall."""
+    real, picked = p._bounded, []
+
+    def bounded(fn, deadline):
+        if not stalls(fn):
+            return real(fn, deadline)
+        picked.append(fn)
+        with monkeypatch.context() as m:
+            m.setattr(bk, "ROUND_JOIN_S", 0.05)
+            return real(fn, deadline)
+    monkeypatch.setattr(p, "_bounded", bounded)
+    return picked
+
+
+@pytest.fixture
+def release():
+    """The event a stalled worker waits on, without a timeout: set when the test ends, pass or fail, so the worker is still blocked
+    whenever the request checks it, however slow the machine (#576)."""
+    ev = threading.Event()
+    yield ev
+    ev.set()
+
+
 def test_two_guests_have_separate_books(tmp_path):
     p, store = provider(tmp_path)
     p.serve(K1, True, write_deal(None, "deal-00000001"))
@@ -142,19 +168,17 @@ def test_a_busy_book_answers_busy(tmp_path, monkeypatch):
     t.join()
 
 
-def test_a_stalled_round_wedges_the_instance(tmp_path, monkeypatch):
-    monkeypatch.setattr(bk, "ROUND_JOIN_S", 0.05)
+def test_a_stalled_round_wedges_the_instance(tmp_path, monkeypatch, release):
     stopped = []
     p, _ = provider(tmp_path, on_wedged=lambda: stopped.append(1))
     p.serve(K1, True, write_deal(None, "deal-00000001"))
-    release = threading.Event()
-    p._loaded[K1].agent.round = lambda: release.wait(5)
-    with pytest.raises(bk.Unavailable):  # answered as an error (503), then the instance exits
+    stall = p._loaded[K1].agent.round = lambda: release.wait()
+    picked = short_join_for(monkeypatch, p, lambda fn: fn is stall)
+    with pytest.raises(bk.Wedge):  # answered as an error (503), then the instance exits
         p.serve(K1, False, lambda h: None)
-    assert stopped == [1]
+    assert stopped == [1] and picked == [stall]
     with pytest.raises(bk.Unavailable):
         p.serve(K2, True, write_deal(None, "deal-00000002"))  # a wedged instance serves nothing
-    release.set()
 
 
 def test_two_first_calls_for_one_new_key_make_one_book(tmp_path):
@@ -268,37 +292,36 @@ def test_an_exception_in_the_round_is_not_acknowledged_or_stored(tmp_path):
     assert store.generation(f"fork/alder/{K1}.tar") == g  # the partial write was not committed
 
 
-def test_a_wedged_instance_keeps_its_lock_and_serves_nothing_more(tmp_path, monkeypatch):
-    monkeypatch.setattr(bk, "ROUND_JOIN_S", 0.05)
+def test_a_wedged_instance_keeps_its_lock_and_serves_nothing_more(tmp_path, monkeypatch, release):
     monkeypatch.setattr(bk, "LOCK_WAIT_S", 0.05)
     p, store = provider(tmp_path, on_wedged=lambda: None)
     p.serve(K1, True, write_deal(None, "deal-00000001"))
-    release = threading.Event()
-    p._loaded[K1].agent.round = lambda: release.wait(5)
+    stall = p._loaded[K1].agent.round = lambda: release.wait()
+    picked = short_join_for(monkeypatch, p, lambda fn: fn is stall)
     with pytest.raises(bk.Wedge):
         p.serve(K1, False, lambda h: None)
+    assert picked == [stall]
     e = p._loaded[K1]
     assert e.lock.locked() and e.agent is not None  # nothing was closed or wiped under the live worker
     with pytest.raises(bk.Unavailable):
         p.serve(K1, False, lambda h: None)
-    release.set()
 
 
-def test_a_stalled_load_wedges_instead_of_outliving_the_request(tmp_path, monkeypatch):
-    monkeypatch.setattr(bk, "ROUND_JOIN_S", 0.05)
-    release = threading.Event()
+def test_a_stalled_load_wedges_instead_of_outliving_the_request(tmp_path, monkeypatch, release):
     store = state.LocalStore(tmp_path / "bucket")
     make_home(tmp_path / "seed")
     state.Book(store, "alder", tmp_path / "seed").publish_base()
 
     class Slow(FakeAgent):
         def __init__(self, home):
-            release.wait(5)
+            release.wait()
             super().__init__(home)
     p = bk.BookProvider(store, "alder", tmp_path / "i", Slow, on_wedged=lambda: None)
+    # the agent is built in a lambda that calls make_agent: only that call is joined short, so restore and the first commit are not
+    picked = short_join_for(monkeypatch, p, lambda fn: "make_agent" in getattr(getattr(fn, "__code__", None), "co_names", ()))
     with pytest.raises(bk.Wedge):
         p.serve(K1, True, write_deal(None, "deal-00000001"))
-    release.set()
+    assert len(picked) == 1 and p.wedged
 
 
 def test_a_failed_first_request_refunds_the_allowance(tmp_path):
