@@ -341,6 +341,20 @@ export function deriveHistory(
           ).length,
         );
       }
+      // How many rows say their slot passed, whatever any check found (#753).
+      const carried = /^slotcarried:(\w+)$/u.exec(how);
+      if (carried !== null) {
+        const rows = values[0];
+        if (!Array.isArray(rows)) return null;
+        return String(
+          rows.filter(
+            (r) =>
+              (r as Record<string, { state?: unknown } | undefined>)[
+                carried[1]!
+              ]?.state === "passed",
+          ).length,
+        );
+      }
       // How many rows have a slot that passed; the signed slot counts only where the page's own check passed.
       const m = /^slotpass:(\w+)$/u.exec(how);
       if (m === null) return undefined;

@@ -245,7 +245,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     d.innerHTML = html(clone(vectors.cases["mesh-witness-own"] as Json));
     const row = d.querySelector('[data-trust-row="chain"]');
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries, last sealed Nov 3, 2026, 18:07 UTC by the witness",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by the witness. One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -254,7 +254,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(exch());
     expect(d.querySelector('[data-trust-row="chain"]')?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries, last sealed Nov 3, 2026, 18:07 UTC",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
     );
     expect(chainRow(exch())).toBeDefined();
   });
@@ -298,14 +298,17 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
         state: r?.getAttribute("data-state") ?? "",
       };
     };
-    const base = "127 entries, last sealed Nov 3, 2026, 18:07 UTC";
+    const base =
+      "127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC";
+    const meaning =
+      ". One entry is one record the node sealed; the count is every entry so far, not a number of deals.";
     expect(row({ state: "failed" })).toEqual({
-      text: `✗ failed: ${base} · the witness's time stamp didn't verify`,
+      text: `✗ failed: ${base} · the witness's time stamp didn't verify${meaning}`,
       state: "failed",
     });
     for (const s of ["none", "not_checked"])
       expect(row({ state: s })).toEqual({
-        text: `◐ reported, not checked here: ${base}`,
+        text: `◐ reported, not checked here: ${base}${meaning}`,
         state: "reported",
       });
     expect(
@@ -692,7 +695,7 @@ describe("the stand-in's round 1 (PR 249)", () => {
       expect(
         p.querySelector('[data-trust-row="signed"]')?.textContent,
         name,
-      ).toContain("This page holds no agreement");
+      ).toContain("not the agreement both sides signed");
     }
     const state = (mutate: (m: Json) => void): string[] => {
       const m = clone(vectors.cases["mesh-saved-evidence-card"]) as Json;
@@ -993,7 +996,7 @@ describe("the page verdict", () => {
       drawn(vectors.cases["mesh-service-history"]).querySelector(
         '[data-history="does-not-show"]',
       )?.textContent,
-    ).toContain("don't show what any deal said");
+    ).toContain("What any deal said or how it went.");
     // One sealed entry says it in the singular.
     const one = clone(vectors.cases["mesh-empty-sealed"]) as Json;
     ((one["chain"] as Json)["entries"] as unknown) = 1;
@@ -1081,7 +1084,7 @@ describe("the page verdict", () => {
       ].filter((l) => l.textContent?.includes("don't say")),
     ).toHaveLength(1);
     for (const invented of [
-      "With anyone: the Service History.",
+      "With anyone: the Service History",
       "Only with the other side of an exchange, when they ask",
       "Sent on its own",
       "If this node judges an exchange",
@@ -1092,7 +1095,7 @@ describe("the page verdict", () => {
       expect(shares).not.toContain(invented);
     expect(shares).not.toContain("Never: a record");
     expect(shares).toContain(
-      "This node's settings don't say: whether its Service History goes to anyone; whether the other side of an exchange can ask for that exchange's record; whether it tells a node that asks by exchange id if it holds that exchange's half; whether it sends the sealed record when an exchange completes; whether its verdicts go to the nodes judged; whether it sends differing answers to a referee; which witnesses get its checkpoints.",
+      "This node's settings don't say: whether its Service History (exchanges served each week) goes to anyone; whether the other side of an exchange can ask for that exchange's record; whether it tells a node that asks by exchange id if it holds that exchange's half; whether it sends the sealed record when an exchange completes; whether its verdicts go to the nodes judged; whether it asks a referee (a third machine) to check differing answers; which witnesses get its checkpoints.",
     );
     // stranger_safe is stated, so it is not also said that the rule about
     // strangers is unstated.
@@ -1146,7 +1149,7 @@ describe("the page verdict", () => {
       drawn(m).querySelector('[data-history="shares"]')?.textContent ?? "";
     expect(shares).toContain("With any node that signs its request");
     expect(shares).toContain(
-      "This node's settings don't say: whether its Service History goes to anyone; whether it tells a node that asks by exchange id",
+      "This node's settings don't say: whether its Service History (exchanges served each week) goes to anyone; whether it tells a node that asks by exchange id",
     );
     expect(shares).not.toContain("can ask for that exchange's record");
   });
@@ -1400,12 +1403,21 @@ describe("the trust rows and the closing line say only what ran (#556 H2)", () =
       const label: Record<string, string> = {
         passed: "✓ passed",
         reported: "◐ reported, not checked here",
-        "not-checked": "○ not checked here",
+        // A not-checked row leads with its mark alone; the page says what it means once (#601).
+        "not-checked": "○ ",
         failed: "✗ failed",
       };
       const state = row?.getAttribute("data-state") ?? "";
       expect(row?.textContent, id).toContain(label[state]);
+      if (state === "not-checked")
+        expect(row?.textContent, id).not.toContain("not checked here");
     }
+    const notes = p.querySelectorAll('[data-history="unchecked-note"]');
+    expect(notes.length).toBe(
+      p.querySelector('.cvh-trust-rows > li[data-state="not-checked"]') === null
+        ? 0
+        : 1,
+    );
   });
 
   it("the closing line claims the log was kept only when its checks ran here", () => {

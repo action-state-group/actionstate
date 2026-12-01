@@ -377,8 +377,29 @@ function roundStamp(
         ? el("span", { class: "cvh-sr" }, reportedWords)
         : null,
     ),
-    el("span", { class: "cvh-stamp-line" }, ...line),
+    // A stamp this page did not check keeps its dashed ring but says so only to a screen reader: the page says what
+    // "not checked here" means once, beside its Checks legend, instead of under every stamp (#601).
+    state === "not_checked"
+      ? el(
+          "span",
+          { class: "cvh-stamp-line" },
+          el("span", { class: "cvh-sr" }, ...line),
+        )
+      : el("span", { class: "cvh-stamp-line" }, ...line),
   );
+}
+
+/** Whether a tree holds a row stamp this page did not check, whose words `roundStamp` keeps for screen readers only. */
+function hasUncheckedStamp(
+  node: HistoryElement | string | null | undefined,
+): boolean {
+  if (node === null || node === undefined || typeof node === "string")
+    return false;
+  const attr = (name: string): string | undefined =>
+    node.attrs.find(([n]) => n === name)?.[1];
+  if (attr("class") === "cvh-stamp" && attr("data-state") === "not_checked")
+    return true;
+  return node.children.some(hasUncheckedStamp);
 }
 
 function escapeText(text: string): string {
@@ -3480,6 +3501,15 @@ function drawCardParts(f: CardFrame): CardParts {
               " · ",
             ),
           ),
+          // What "not checked here" means, said once for the rows above and every deal's stamps below (#601).
+          checkRows.some((r) => r.state === "not-checked") ||
+            hasUncheckedStamp(rowList)
+            ? el(
+                "p",
+                { class: "cvh-unchecked", "data-history": "unchecked-note" },
+                say("unchecked.note"),
+              )
+            : null,
           el("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
           // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
           notProven,
@@ -5181,6 +5211,8 @@ export function buildHistoryView(
   const countOf = (pick: (x: ReadDeal) => string): number =>
     shown.filter((x) => pick(x) === "passed").length;
   const signedBoth = countOf((x) => signedOf(x).state);
+  // Rows whose own slot says they carry the signed agreement, whether or not a check confirmed it.
+  const signedCarried = countOf((x) => x.signed.state);
   const stamped = countOf((x) => x.witness.state);
   const countersigned = countOf((x) => x.second.state);
   // Each badge reads the row slots and its own check from the one list, so the three row stamps, the page badge and
@@ -5238,6 +5270,12 @@ export function buildHistoryView(
     n: nShown,
   };
   type TrustText = string | readonly (string | HistoryElement)[];
+  // A trust row leads with its state. "Not checked here" is said once, in the note under the pills, so such a row
+  // leads with its mark alone (#601).
+  const rowLead = (st: string): string =>
+    st === "not-checked"
+      ? `${say("trust.lead.not-checked")} `
+      : `${say(`trust.state.${st}`)}: `;
   const trustRows: {
     id: string;
     state: string;
@@ -5250,13 +5288,19 @@ export function buildHistoryView(
           [
             [
               "signed",
-              // Rows that carry no signed agreement leave the badge as the old page had it: nothing here to check.
-              say(
-                signedBoth > 0 || statusOf("both_sides_signed") !== undefined
-                  ? "trust.badge.signed.rows"
-                  : "trust.badge.signed",
-                kSigned,
-              ),
+              // Only when no row carries a signed agreement and no check ran does the line say the copy holds none (#753).
+              // "Carry it" counts the rows whose own slot says they carry the agreement, whatever the check found: the check
+              // sets the badge's state, not how many rows carry one (Codex, plan review and round 1).
+              signedCarried > 0 || statusOf("both_sides_signed") !== undefined
+                ? say("trust.badge.signed.rows", {
+                    k: inputDerived(
+                      "slotcarried:both_sides_signed",
+                      ["/rows"],
+                      String(signedCarried),
+                    ),
+                    n: nShown,
+                  })
+                : say("trust.badge.signed"),
             ],
             ["witnessed", say("trust.badge.witnessed", kStamped)],
             ["countersigned", say("trust.badge.countersigned", kCounter)],
@@ -5270,7 +5314,7 @@ export function buildHistoryView(
               : (checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ??
                 ranBy),
           // The state is shown beside the explanation, as it is on the badge (one list, V6).
-          text: `${say(`trust.state.${badgeStates[id]}`)}: ${text}`,
+          text: `${rowLead(badgeStates[id])}${text}`,
         }))
       : []),
     ...checks.map((c) => ({
@@ -5278,10 +5322,13 @@ export function buildHistoryView(
       status: c.status,
       state: stateWord(c.status, c.id),
       by: c.ranBy ?? ranBy,
-      text: say("check.line", {
-        status: say(`trust.state.${stateWord(c.status, c.id)}`),
-        name: say(`check.${c.id}`),
-      }),
+      text:
+        stateWord(c.status, c.id) === "not-checked"
+          ? `${rowLead("not-checked")}${say(`check.${c.id}`)}`
+          : say("check.line", {
+              status: say(`trust.state.${stateWord(c.status, c.id)}`),
+              name: say(`check.${c.id}`),
+            }),
     })),
   ];
   // The checkpoint chain: one row here, never rows above (#657). Its state is the checks that say what the chain's
@@ -5300,7 +5347,7 @@ export function buildHistoryView(
     // A failed witness time stamp is the chain row's own failure, never hidden behind the signature checks passing.
     const rowState = w.state === "failed" ? "failed" : chainState;
     const line: (string | HistoryElement)[] = [
-      `${say(`trust.state.${rowState}`)}: `,
+      rowLead(rowState),
       plural(
         "chain.line",
         chain.entries,
@@ -5313,6 +5360,8 @@ export function buildHistoryView(
           ])
         : []),
       ...(w.state === "failed" ? [say("chain.witness.failed")] : []),
+      // What one entry is, so the count is never read as deals (#506).
+      say("chain.entry.meaning"),
     ];
     trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
   }
@@ -5694,6 +5743,17 @@ export function buildHistoryView(
             " · ",
           ),
         );
+  // What "not checked here" means, said once per page in the trust section (#601). It names a verifier (u276), and a tool
+  // name never appears above the trust section (#556 V5), so it is not moved up beside a node page's badges.
+  const uncheckedNote =
+    trustShown.some((r) => r.state === "not-checked") ||
+    hasUncheckedStamp(rowList)
+      ? el(
+          "p",
+          { class: "cvh-unchecked", "data-history": "unchecked-note" },
+          say("unchecked.note"),
+        )
+      : null;
   const trust =
     trustRows.length === 0 && records.length === 0
       ? null
@@ -5728,6 +5788,8 @@ export function buildHistoryView(
             : pills.length > 0
               ? el("ul", { class: "cvh-pills" }, ...pills)
               : null,
+          // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
+          uncheckedNote,
           // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
           dealsMode ? coverage : null,
           el(
@@ -6374,7 +6436,7 @@ function localTimes(container: Element, overlay: unknown): void {
 export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
-.cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note{color:var(--cvh-slate);font-size:13px}
+.cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
 .cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
 .cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
@@ -6464,7 +6526,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 
