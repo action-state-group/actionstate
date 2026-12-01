@@ -359,7 +359,13 @@ def test_reset_runs_with_no_evidencebook_or_engine_set(mac, tmp_path):
     env = {k: v for k, v in os.environ.items()
            if k not in ("ARD_EVIDENCEBOOK", "CAPSULE_ENGINE", "CAPSULECTL_DEAL", "ARD_HOME")}
     env["PATH"] = f"{stub}:{env.get('PATH', '')}"
-    run = subprocess.run([sys.executable, str(Path(reset.__file__).with_name("demo.py")), "reset", "--home", str(home)],
+    # The child is no part of this process's real-folder guard and its reset scans every process for a countersigner of a
+    # renamed-aside home (#644), so it would read, and stop, a person's running demo (#654): it runs demo.py with that scan
+    # empty, as _only_my_countersigners does here, and is otherwise the command a person types.
+    demo_py = Path(reset.__file__).with_name("demo.py")
+    code = ("import os, runpy, sys; sys.path.insert(0, os.path.dirname(sys.argv[1])); import countersigner; "
+            "countersigner.orphans = lambda: set(); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+    run = subprocess.run([sys.executable, "-c", code, str(demo_py), "reset", "--home", str(home)],
                          env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     assert run.returncode == 0, run.stderr
     assert "removed" in run.stdout and not home.exists() and not saved.exists() and _left(hashes) == [f"{MINE}.hash"]
@@ -590,9 +596,10 @@ _MINE: set[int] = set()  # the stand-ins this test process started: the only cou
 @pytest.fixture(autouse=True)
 def _only_my_countersigners(monkeypatch):
     """``reset`` finds orphaned countersigners machine-wide; a test must never stop one it did not start (a live demo's,
-    or another xdist worker's stand-in)."""
-    real = reset.countersigner.orphans
-    monkeypatch.setattr(reset.countersigner, "orphans", lambda: real() & _MINE)
+    or another xdist worker's stand-in). conftest's ``_no_real_folder_lookup`` keeps the scan out of a person's own
+    demo folders (#654)."""
+    real_orphans = reset.countersigner.orphans
+    monkeypatch.setattr(reset.countersigner, "orphans", lambda: real_orphans() & _MINE)
 
 
 def _countersigner(tmp: Path, home: Path, state: bool = True, ignore_term: bool = False) -> subprocess.Popen:

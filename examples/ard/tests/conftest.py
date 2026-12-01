@@ -121,6 +121,24 @@ def _no_real_folder():
     _fail_if_touched("in this test")
 
 
+@pytest.fixture(autouse=True)
+def _no_real_folder_lookup(monkeypatch):
+    """countersigner.orphans() looks at every process on the machine and, for one that is a demo countersigner, reads the
+    ``state.json`` of the folder it works in: a person's running demo would make a reset test read their own demo folder
+    (#654). A working folder inside :data:`REAL_FOLDERS` is reported as none, so such a process is not looked into; the scan
+    is otherwise the real one."""
+    import countersigner
+
+    real = countersigner._cwd
+    roots = [os.path.realpath(r) for r in REAL_FOLDERS]
+
+    def cwd(pid):
+        found = real(pid)
+        return None if found and _inside(os.path.realpath(found), roots) else found
+
+    monkeypatch.setattr(countersigner, "_cwd", cwd)
+
+
 def pytest_sessionfinish(session):
     # What a fixture's teardown touched after the last test.
     touched = GUARD.take()
