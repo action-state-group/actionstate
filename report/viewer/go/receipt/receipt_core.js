@@ -450,8 +450,11 @@
     // Whether the reader's directory marks the named witness as its own (own_witness, carried from the row capsulectl
     // selected, verifier-report.ts witnessedOf): the only thing that lets the page say the witness's domain (#607).
     var ownMark = named !== null && got.own_witness === true;
-    if (got.status !== "verified") return { status: got.status, witness: named, independent: independent, own: ownMark };
-    return { status: got.status, witness: named, at: got.at, independent: independent, own: ownMark };
+    // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
+    // and only with the mark; none given, none said (capsule-viewer#782).
+    var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
+    if (got.status !== "verified") return { status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain };
+    return { status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain };
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -3800,7 +3803,8 @@
       var keep = first || names.size > 1;
       m.setAttribute("data-witness-done", keep ? "full" : "short");
       if (keep) {
-        if (ours) m.appendChild(doc.createTextNode(WORDS["receipt_page.witness.domain"]));
+        var domain = m.getAttribute("data-witness-domain");
+        if (ours && domain) m.appendChild(doc.createTextNode(WORDS["receipt_page.witness.domain"].replace("{domain}", domain)));
         return;
       }
       m.replaceChildren(doc.createTextNode(WORDS[opensText(m, doc) ? "receipt_page.witness.short_start" : "receipt_page.witness.short"]));
@@ -4729,7 +4733,9 @@
   // this mention is the first (the reported name, with the witness's domain when the directory marks it as ours) or a
   // later one ("the witness"). The reported name stays a value node inside it, read from its source.
   P.witnessMention = function (book, src) {
-    return this.d.el("span", { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" }, [this.val(book.witness, src, "text")]);
+    var attrs = { "data-witness-mention": "", "data-witness-name": book.witness, "data-witness-own": book.own ? "true" : "false" };
+    if (book.own && book.ownDomain) attrs["data-witness-domain"] = book.ownDomain;
+    return this.d.el("span", attrs, [this.val(book.witness, src, "text")]);
   };
   // A source one step further in: a member of the value `src` names.
   function at(src, suffix) {

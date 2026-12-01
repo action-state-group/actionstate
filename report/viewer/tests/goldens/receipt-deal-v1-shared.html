@@ -1,5 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style id="cv-kit-css">/* SPDX-License-Identifier: Apache-2.0 */
-/*
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style id="cv-kit-css">/*
  * kit.css -- the presentation component kit's stylesheet.
  *
  * The token block below is generated from capsule_viewer/kit/tokens.py
@@ -179,8 +178,7 @@ body.cv-kit { margin: 0; }
   .cv-drilldown::details-content { content-visibility: visible; display: block; }
   .cv-section, .cv-metric, .cv-party, .cv-table tr, .cv-evidence__item { break-inside: avoid; }
 }
-</style><style id="cv-receipt-dark-css">/* SPDX-License-Identifier: Apache-2.0 */
-/*
+</style><style id="cv-receipt-dark-css">/*
  * kit-dark.css -- GENERATED from tokens/tokens.json ("kit-dark") by
  * scripts/gen-tokens.py. Do not edit by hand.
  *
@@ -219,8 +217,7 @@ body.cv-kit { margin: 0; }
     --cv-color-action-bg: light-dark(#e8a33d, #e8a33d);
   }
 }
-</style><style id="cv-receipt-css">/* SPDX-License-Identifier: Apache-2.0 */
-/*
+</style><style id="cv-receipt-css">/*
  * receipt.css -- the receipt modules' own rules, inserted after kit.css and
  * kit-dark.css by the go/receipt modules only, and scoped to a receipt
  * ([data-receipt-module]), so no other kit module's card changes.
@@ -389,7 +386,7 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-command { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A key's tail ("…ebd4") is one word: the line breaks before it, never between the ellipsis and its digits. */
 [data-receipt-module] .cv-rcpt-chip [data-fmt="tail"] { white-space: nowrap; }
-/* The witness's name carries its domain: "(witness.agentactioncapsule.org)" stays whole, sized to fit a 320 px window (#689). */
+/* The witness's name carries its domain: "(<domain>)" stays whole, sized to fit a 320 px window (#689). */
 [data-receipt-module] [data-witness-mention] { font-size: min(1em, 3.6vw); overflow-wrap: normal; word-break: normal; }
 /* An opened step (v14/v11): a plain line, the Sealed words box, then the record line (#691). */
 [data-receipt-module] .cv-rcpt-step__explain { margin: 0.25rem 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }

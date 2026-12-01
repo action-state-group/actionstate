@@ -45,8 +45,10 @@ func TestModulePinsItsScriptAndStylesheet(t *testing.T) {
 	// receipt's own rules, also scoped to a receipt (#429).
 	kit, err := os.ReadFile(src.KitCSS)
 	require.NoError(t, err)
+	kit = writer.StripLicence(kit)
 	dark, err := os.ReadFile(src.KitDarkCSS)
 	require.NoError(t, err)
+	dark = writer.StripLicence(dark)
 	assert.Contains(t, string(dark), "@supports (color: light-dark(#000, #fff)) {\n  [data-receipt-module] {")
 	assert.Contains(t, string(dark), "--cv-color-surface: light-dark(#ffffff, ")
 	own, err := os.ReadFile(filepath.Join(src.Dir, "receipt.css"))
@@ -95,8 +97,10 @@ func TestStylesAreThoseTheManifestPins(t *testing.T) {
 	src := writer.DefaultSources(".")
 	kit, err := os.ReadFile(src.KitCSS)
 	require.NoError(t, err)
+	kit = writer.StripLicence(kit)
 	dark, err := os.ReadFile(src.KitDarkCSS)
 	require.NoError(t, err)
+	dark = writer.StripLicence(dark)
 	own, err := os.ReadFile(filepath.Join(src.Dir, "receipt.css"))
 	require.NoError(t, err)
 	for _, kind := range Kinds {
@@ -348,4 +352,22 @@ func TestProviderNotServedWords(t *testing.T) {
 		"timeout":          "timed out",
 		"dropped":          "dropped",
 	}, reasons)
+}
+
+// The shipped scripts, manifests and stylesheets carry no licence header and
+// no company name: a host that embeds them, capsule-cli's binary, must not
+// (capsule-viewer#782).
+func TestShippedModulesCarryNoLicenceHeaderOrCompanyName(t *testing.T) {
+	for _, kind := range Kinds {
+		m, err := Module(kind)
+		require.NoError(t, err)
+		styles, err := Styles(kind)
+		require.NoError(t, err)
+		parts := [][]byte{m.Code, m.Manifest}
+		parts = append(parts, styles...)
+		for i, b := range parts {
+			assert.NotContains(t, string(b), "SPDX-License-Identifier", "%s part %d", kind, i)
+			assert.NotContains(t, string(b), "Action State", "%s part %d", kind, i)
+		}
+	}
 }

@@ -28,7 +28,7 @@ const testdata = (name: string): Obj =>
       "utf8",
     ),
   ) as Obj;
-const DOMAIN = "(witness.agentactioncapsule.org)";
+const DOMAIN = "(witness.example.test)";
 const report = (witnessed: Obj): Obj => {
   const r = testdata("keep-copy.verify.json");
   (r["extensions"] as Obj[]).find((e) => e["kind"] === "x-deal-v1")![
@@ -80,10 +80,20 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
   it("a witness the directory marks as ours: full name and domain once, every later mention short", async () => {
     for (const root of [
       await fullPage(
-        report(stamped("Action State's witness", { own_witness: true })),
+        report(
+          stamped("Action State's witness", {
+            own_witness: true,
+            own_witness_domain: "witness.example.test",
+          }),
+        ),
       ),
       await alone(
-        report(stamped("Action State's witness", { own_witness: true })),
+        report(
+          stamped("Action State's witness", {
+            own_witness: true,
+            own_witness_domain: "witness.example.test",
+          }),
+        ),
       ),
     ]) {
       const all = mentions(root);
@@ -102,7 +112,12 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
 
   it("the first mention is one the reader can see, not one in a closed layer", async () => {
     const root = await fullPage(
-      report(stamped("Action State's witness", { own_witness: true })),
+      report(
+        stamped("Action State's witness", {
+          own_witness: true,
+          own_witness_domain: "witness.example.test",
+        }),
+      ),
     );
     // A closed details shows its summary (the check list's rows, #682): a mention there is seen.
     const first = mentions(root)[0]!;
@@ -112,9 +127,40 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     ).toBe(true);
   });
 
+  it("an own witness with no domain from the host says none, and a domain that is not a plain name is dropped (#782)", async () => {
+    for (const extra of [
+      {},
+      { own_witness_domain: "<b>x</b>" },
+      { own_witness_domain: "https://witness.example.test/" },
+      { own_witness_domain: 5 },
+    ]) {
+      const root = await alone(
+        report(stamped("Example Witness", { own_witness: true, ...extra })),
+      );
+      const text = root.textContent ?? "";
+      expect(count(text, "Example Witness")).toBe(1);
+      expect(text).not.toContain("witness.example.test");
+      expect(root.querySelector("[data-witness-domain]")).toBeNull();
+    }
+    // A domain with no mark is never said.
+    const root = await alone(
+      report(
+        stamped("Example Witness", {
+          own_witness_domain: "witness.example.test",
+        }),
+      ),
+    );
+    expect(root.textContent ?? "").not.toContain("witness.example.test");
+  });
+
   it("the page core's line and the receipt's rows agree: one full name across both", async () => {
     const root = await fullPage(
-      report(stamped("Example Witness", { own_witness: true })),
+      report(
+        stamped("Example Witness", {
+          own_witness: true,
+          own_witness_domain: "witness.example.test",
+        }),
+      ),
     );
     // The page core no longer draws a witness line above the headline on a receipt (#682): the Witnessed circle's tip
     // carries the same sentence as the check list's row.
@@ -174,7 +220,12 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
   it("a failed or withheld time stamp that names its witness follows the same rule", async () => {
     for (const status of ["failed", "withheld"]) {
       const root = await alone(
-        report({ status, witness: "Example Witness", own_witness: true }),
+        report({
+          status,
+          witness: "Example Witness",
+          own_witness: true,
+          own_witness_domain: "witness.example.test",
+        }),
       );
       const text = root.textContent ?? "";
       expect(count(text, "Example Witness")).toBe(1);
@@ -184,7 +235,12 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
 
   it("drawn again, the same page says the same", async () => {
     const root = await alone(
-      report(stamped("Example Witness", { own_witness: true })),
+      report(
+        stamped("Example Witness", {
+          own_witness: true,
+          own_witness_domain: "witness.example.test",
+        }),
+      ),
     );
     const before = root.innerHTML;
     RECEIPT_CORE.nameWitnesses(root);
@@ -194,7 +250,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
 
 describe("a page naming two different witnesses shortens neither", () => {
   const mention = (name: string, own: boolean): string =>
-    `<span data-witness-mention data-witness-name="${name}" data-witness-own="${own}">${name}</span>`;
+    `<span data-witness-mention data-witness-name="${name}" data-witness-own="${own}"${own ? ' data-witness-domain="witness.example.test"' : ""}>${name}</span>`;
   it("every mention keeps its full name, and an own witness its domain each time", () => {
     const root = document.createElement("div");
     root.innerHTML = `<p>${mention("Action State's witness", true)} stamped it.</p><p>${mention("Other Witness", false)} stamped it.</p><p>${mention("Action State's witness", true)} again; ${mention("Other Witness", false)} again.</p>`;
@@ -209,7 +265,7 @@ describe("a page naming two different witnesses shortens neither", () => {
 
 describe("edge cases of the one decision (#607)", () => {
   const mention = (name: string, own = false): string =>
-    `<span data-witness-mention data-witness-name="${name}" data-witness-own="${own}">${name}</span>`;
+    `<span data-witness-mention data-witness-name="${name}" data-witness-own="${own}"${own ? ' data-witness-domain="witness.example.test"' : ""}>${name}</span>`;
   const page = (html: string): HTMLElement => {
     const root = document.createElement("div");
     root.innerHTML = html;

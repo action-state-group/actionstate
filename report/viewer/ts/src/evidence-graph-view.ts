@@ -4941,6 +4941,9 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
     node.dataset.witnessMention = "";
     node.dataset.witnessName = name;
     node.dataset.witnessOwn = book.own === true ? "true" : "false";
+    // The domain the host's directory gave with the own mark, said beside the first mention (#782).
+    if (book.own === true && book.own_witness_domain !== undefined)
+      node.dataset.witnessDomain = book.own_witness_domain;
     return node;
   };
   const fillNodes = (

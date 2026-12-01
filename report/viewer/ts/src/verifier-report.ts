@@ -625,6 +625,8 @@ export type BookWitness =
       readonly r1?: boolean;
       /** The reader's directory marks this witness as its own (`own_witness`): the only thing that lets a page say its domain (#607). */
       readonly own?: boolean;
+      /** The domain the host's directory gives that own witness, said beside its name; none given, none said (#782). */
+      readonly own_witness_domain?: string;
     }
   | {
       readonly status: "failed" | "withheld";
@@ -634,6 +636,7 @@ export type BookWitness =
       readonly independent?: boolean;
       /** The reader's directory marks this witness as its own (see above). */
       readonly own?: boolean;
+      readonly own_witness_domain?: string;
     };
 
 /**
@@ -658,8 +661,17 @@ export function bookWitnessOf(
       ? { independent: got["independent"] }
       : {};
   // Our own witness is told by the directory's mark, never by its name (#607).
+  const domain = got["own_witness_domain"];
   const ours =
-    named !== undefined && got["own_witness"] === true ? { own: true } : {};
+    named !== undefined && got["own_witness"] === true
+      ? {
+          own: true,
+          ...(typeof domain === "string" &&
+          /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(domain)
+            ? { own_witness_domain: domain }
+            : {}),
+        }
+      : {};
   if (got["status"] === "failed" || got["status"] === "withheld")
     return named === undefined
       ? { status: got["status"] }

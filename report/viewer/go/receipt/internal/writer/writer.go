@@ -86,6 +86,18 @@ func DefaultSources(dir string) Sources {
 // scoped to a receipt: a word in a table cell never breaks inside
 // (capsule-viewer#429).
 
+// licenceHeader is the one-line SPDX comment that opens a source file. The
+// shipped pages and the embedded stylesheets carry none: a host that embeds
+// them (capsule-cli's binary) must not carry a licence header or a company
+// name from here (capsule-viewer#782).
+var licenceHeader = regexp.MustCompile(`^(?:/\*|//) SPDX-License-Identifier:[^\n]*\n`)
+
+// StripLicence drops a leading one-line SPDX comment, so the generated
+// scripts, their pinned digests and the copies are all of the same bytes.
+func StripLicence(b []byte) []byte {
+	return licenceHeader.ReplaceAll(b, nil)
+}
+
 func digest(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
@@ -97,6 +109,7 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	core = StripLicence(core)
 	pack, err := os.ReadFile(filepath.Join(s.Dir, "wording-en.json"))
 	if err != nil {
 		return nil, err
@@ -113,14 +126,17 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	css = StripLicence(css)
 	dark, err := os.ReadFile(s.KitDarkCSS)
 	if err != nil {
 		return nil, err
 	}
+	dark = StripLicence(dark)
 	own, err := os.ReadFile(filepath.Join(s.Dir, "receipt.css"))
 	if err != nil {
 		return nil, err
 	}
+	own = StripLicence(own)
 	packValue, err := decode(pack)
 	if err != nil {
 		return nil, fmt.Errorf("wording-en.json: %w", err)

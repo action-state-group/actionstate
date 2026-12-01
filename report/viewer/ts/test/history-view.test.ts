@@ -1462,7 +1462,7 @@ describe("the trust rows and the closing line say only what ran (#556 H2)", () =
   });
 });
 
-describe("the page names Action State's own witness only on a key mark (#638, #657)", () => {
+describe("the page names the directory's own witness only on a key mark (#638, #657)", () => {
   const drawn = (input: unknown): HTMLElement => {
     const container = document.createElement("div");
     expect(renderHistoryView(input, container)).toBe(true);
@@ -1472,7 +1472,8 @@ describe("the page names Action State's own witness only on a key mark (#638, #6
     [...page.querySelectorAll("[data-witness-mention]")].map(
       (e) => `${e.getAttribute("data-witness-own")}|${e.textContent}`,
     );
-  const LABEL = "Action State's witness (witness.agentactioncapsule.org)";
+  const DOMAIN = "witness.agentactioncapsule.org";
+  const LABEL = `your directory's witness (${DOMAIN})`;
   it("a marked witness is said in the pack's own words whatever name the node gave, once, then as the witness", () => {
     // The settings list comes first in reading order, then the chain row.
     expect(mentions(drawn(vectors.cases["mesh-witness-own"]))).toEqual([
@@ -1492,7 +1493,9 @@ describe("the page names Action State's own witness only on a key mark (#638, #6
   it("no mark member at all keeps the node's name, so its own domain name is not ours by name", () => {
     const m = clone(vectors.cases["mesh-witness-own"]) as Json;
     delete ((m["chain"] as Json)["witness"] as Json)["own"];
+    delete ((m["chain"] as Json)["witness"] as Json)["own_witness_domain"];
     delete (m["sharing"] as Json)["own_witnesses"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
     const page = drawn(m);
     expect(mentions(page)).toEqual([
       "false|witness.agentactioncapsule.org",
@@ -1502,8 +1505,49 @@ describe("the page names Action State's own witness only on a key mark (#638, #6
   });
   it("a marked row slot named by the domain never repeats the domain", () => {
     const m = clone(vectors.cases["mesh-witnessed"]) as Json;
-    (((m["rows"] as Json[])[0] as Json)["witness"] as Json)["own"] = true;
+    const slot = ((m["rows"] as Json[])[0] as Json)["witness"] as Json;
+    slot["own"] = true;
+    slot["own_witness_domain"] = DOMAIN;
     expect(mentions(drawn(m))).toEqual([`true|${LABEL}`]);
+  });
+  it("an own witness says no domain unless the host gave one, and says the one it gave as plain text (#782)", () => {
+    const m = clone(vectors.cases["mesh-witness-own"]) as Json;
+    delete ((m["chain"] as Json)["witness"] as Json)["own_witness_domain"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
+    const none = drawn(m);
+    expect(mentions(none)).toEqual([
+      "true|your directory's witness",
+      "true|the witness",
+    ]);
+    expect(none.textContent).not.toContain("agentactioncapsule");
+    const other = clone(vectors.cases["mesh-witness-own"]) as Json;
+    (other["sharing"] as Json)["own_witness_domain"] = "w.example.test";
+    const page = drawn(other);
+    expect(mentions(page)[0]).toBe(
+      "true|your directory's witness (w.example.test)",
+    );
+    expect(page.textContent).not.toContain("agentactioncapsule");
+  });
+  it("a domain without the own mark, or one that is not a plain domain name, is refused (#782)", () => {
+    const unmarked = clone(vectors.cases["mesh-witness-unmarked"]) as Json;
+    ((unmarked["chain"] as Json)["witness"] as Json)["own_witness_domain"] =
+      DOMAIN;
+    expect(renderHistoryView(unmarked, document.createElement("div"))).toBe(
+      false,
+    );
+    for (const bad of [
+      "<b>x</b>",
+      "https://witness.example.test/",
+      "a b",
+      "",
+      "-x.test",
+    ]) {
+      const m = clone(vectors.cases["mesh-witness-own"]) as Json;
+      (m["sharing"] as Json)["own_witness_domain"] = bad;
+      expect(renderHistoryView(m, document.createElement("div")), bad).toBe(
+        false,
+      );
+    }
   });
   it("a mark on one settings entry marks that entry and no other", () => {
     const m = clone(vectors.cases["mesh-witness-unmarked"]) as Json;
@@ -1513,6 +1557,7 @@ describe("the page names Action State's own witness only on a key mark (#638, #6
       "Action State's witness",
     ];
     (m["sharing"] as Json)["own_witnesses"] = [1];
+    (m["sharing"] as Json)["own_witness_domain"] = DOMAIN;
     delete ((m["chain"] as Json)["witness"] as Json)["by"];
     (((m["chain"] as Json)["witness"] as Json)["state"] as unknown) = "none";
     expect(mentions(drawn(m))).toEqual([
@@ -1525,6 +1570,7 @@ describe("the page names Action State's own witness only on a key mark (#638, #6
     const bare = clone(vectors.cases["mesh-witness-unmarked"]) as Json;
     const marked = clone(bare) as Json;
     (marked["sharing"] as Json)["own_witnesses"] = [0];
+    (marked["sharing"] as Json)["own_witness_domain"] = DOMAIN;
     ((marked["chain"] as Json)["witness"] as Json)["own"] = true;
     // Spelled another way, the node's string is quoted exactly as it wrote it.
     const spelled = clone(bare) as Json;

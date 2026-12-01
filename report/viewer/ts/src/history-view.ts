@@ -44,11 +44,16 @@ export interface HistorySlot {
   readonly through?: { readonly k: number; readonly n: number };
   /**
    * Only a row's `witness` slot, and only a `passed` one that names its `by`:
-   * `true` when the reader's directory marks that witness's key as Action
-   * State's own (#638). The page never decides "ours" from the name; absent
+   * `true` when the reader's directory marks that witness's key as the
+   * directory's own (#638). The page never decides "ours" from the name; absent
    * means no mark, and the page says the witness as the node named it.
    */
   readonly own?: true;
+  /**
+   * Only with `own`: the domain the host's directory gives that witness (the host of its entry's endpoint). The page
+   * says it beside "your directory's witness" as plain text; absent, it says none (#782).
+   */
+  readonly own_witness_domain?: string;
 }
 
 export interface DealRow {
@@ -89,10 +94,12 @@ export interface HistorySharing {
   readonly witnesses?: readonly string[];
   /**
    * Places (0-based) in `witnesses` whose key the reader's directory marks as
-   * Action State's own (#638). Only with `witnesses`; each place once, within
+   * the directory's own (#638). Only with `witnesses`; each place once, within
    * the list. Absent means no mark.
    */
   readonly own_witnesses?: readonly number[];
+  /** Only with `own_witnesses`: the domain the host's directory gives them, said beside each one (#782). */
+  readonly own_witness_domain?: string;
 }
 
 /**
@@ -700,8 +707,21 @@ interface Slot {
   readonly through: { readonly k: number; readonly n: number } | undefined;
   /** The directory's key mark (#638); only a row's passed witness slot reads it. */
   readonly own: boolean;
+  /** The domain the host's directory gives the own witness (#782); only with `own`. */
+  readonly ownDomain?: string;
   /** The source reference of the slot's object. */
   readonly src?: string;
+}
+
+/** A host-given domain: a plain hostname, never a URL or markup (#782). */
+function readDomain(r: Reader, v: Json, path: string): string | undefined {
+  const s = r.string(v, path, 253);
+  if (s === undefined) return undefined;
+  if (!/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(s)) {
+    r.refuse(path, "is not a plain domain name");
+    return undefined;
+  }
+  return s;
 }
 
 function readSlot(
@@ -718,7 +738,7 @@ function readSlot(
     v,
     path,
     allowOwn
-      ? ["state", "by", "at", "through", "own"]
+      ? ["state", "by", "at", "through", "own", "own_witness_domain"]
       : ["state", "by", "at", "through"],
     ["state"],
   );
@@ -756,12 +776,31 @@ function readSlot(
       );
     else own = true;
   }
+  let ownDomain: string | undefined;
+  if (o && "own_witness_domain" in o) {
+    if (!own)
+      r.refuse(`${path}.own_witness_domain`, "is only for an own witness");
+    else
+      ownDomain = readDomain(
+        r,
+        o["own_witness_domain"],
+        `${path}.own_witness_domain`,
+      );
+  }
   if (state === "passed") {
     if (!o || !("at" in o)) r.refuse(path, "a passed slot needs at");
     if (needBy && !(o && "by" in o))
       r.refuse(path, "a passed second-signature slot needs by");
   }
-  return { state, by, at, through, own, src: `input:${bp}` };
+  return {
+    state,
+    by,
+    at,
+    through,
+    own,
+    ...(ownDomain !== undefined ? { ownDomain } : {}),
+    src: `input:${bp}`,
+  };
 }
 
 /** How the page tells two spellings of a witness's name as one witness (#607). */
@@ -4328,6 +4367,7 @@ export function buildHistoryView(
       "adjudicate_differing_twins",
       "witnesses",
       "own_witnesses",
+      "own_witness_domain",
       "share_deal_half",
       "stranger_safe",
     ];
@@ -4389,6 +4429,20 @@ export function buildHistoryView(
         take(k, () => r.oneOf(so[k], `input.sharing.${k}`, values));
       on("standard_history");
       one("history_segments", ["off", "counterparties", "peers"]);
+      let ownWitnessDomain: string | undefined;
+      if ("own_witness_domain" in so) {
+        if (ownWitnesses === undefined || ownWitnesses.length === 0)
+          r.refuse(
+            "input.sharing.own_witness_domain",
+            "is only for a sharing block with own witnesses",
+          );
+        else
+          ownWitnessDomain = readDomain(
+            r,
+            so["own_witness_domain"],
+            "input.sharing.own_witness_domain",
+          );
+      }
       one("record_at_completion", ["counterparty", "off"]);
       one("adjudications", ["deliver_to_subjects", "off"]);
       on("exchange_corroboration");
@@ -4400,6 +4454,9 @@ export function buildHistoryView(
           ...(witnesses !== undefined ? { witnesses } : {}),
           ...(ownWitnesses !== undefined && ownWitnesses.length > 0
             ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) }
+            : {}),
+          ...(ownWitnessDomain !== undefined
+            ? { own_witness_domain: ownWitnessDomain }
             : {}),
           ...(strangerSafe !== undefined
             ? { stranger_safe: strangerSafe }
@@ -4561,6 +4618,8 @@ export function buildHistoryView(
     raw: string,
     own: boolean,
     ptr?: string,
+    domain?: string,
+    domainPtr?: string,
   ): HistoryElement => {
     const key = witnessKey(raw);
     const full = !witnessSaid.has(key) || witnessNames.size > 1;
@@ -4576,7 +4635,15 @@ export function buildHistoryView(
       full
         ? own
           ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
-            say("witness.own") + say("witness.domain")
+            say("witness.own") +
+            (domain === undefined
+              ? ""
+              : say("witness.domain", {
+                  domain:
+                    domainPtr === undefined
+                      ? domain
+                      : inputText(domainPtr, domain),
+                }))
           : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
             // bare hostname, which read as the node's string without help (#659, Sherlock2).
             !isUrlOrHost(raw)
@@ -4828,6 +4895,10 @@ export function buildHistoryView(
                 s.src === undefined
                   ? undefined
                   : `${s.src.slice("input:".length)}/by`,
+                s.ownDomain,
+                s.src === undefined
+                  ? undefined
+                  : `${s.src.slice("input:".length)}/own_witness_domain`,
               ),
             ])
           : [say("slot.timestamped.at", { at })];
@@ -5137,6 +5208,8 @@ export function buildHistoryView(
                   w,
                   sharing.own_witnesses?.includes(i) === true,
                   `/sharing/witnesses/${i}`,
+                  sharing.own_witness_domain,
+                  "/sharing/own_witness_domain",
                 ),
               ),
             )
@@ -5356,7 +5429,13 @@ export function buildHistoryView(
       ),
       ...(w.state === "passed" && w.by !== undefined
         ? withMentions(say("chain.by", { by: WITNESS_MARK }), [
-            witnessMention(w.by, w.own, "/chain/witness/by"),
+            witnessMention(
+              w.by,
+              w.own,
+              "/chain/witness/by",
+              w.ownDomain,
+              "/chain/witness/own_witness_domain",
+            ),
           ])
         : []),
       ...(w.state === "failed" ? [say("chain.witness.failed")] : []),

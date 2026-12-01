@@ -197,8 +197,8 @@ caller passes is drawn as text, never parsed as HTML.
   the state of the signature, chain and consistency checks (all `pass`: the
   check's state; one `fail`: failed; otherwise not checked here). A failed
   witness slot fails the row too and says "the witness's time stamp didn't
-  verify". The witness is named only when its slot passed, and is "Action State's witness" only on
-  the directory's key mark, never from the name (#638). The chain's entries are
+  verify". The witness is named only when its slot passed, and is said as "your directory's witness"
+  only on the directory's key mark, never from the name (#638). The chain's entries are
   never a deal count.
 - A slot is `{state, by?, at?, through?}` with `state` one of `passed`,
   `failed`, `none` (the checker established there is none), `not_checked`.
@@ -206,12 +206,17 @@ caller passes is drawn as text, never parsed as HTML.
   `passed` witness slot needs `at` (its `by` is optional: Muse's grade
   carries no witness name); a `passed` second-signature slot needs `by` and
   `at`. A passed `witness` slot that names its `by` may carry `own: true`: the
-  reader's directory marks that witness's key as Action State's own (#638). The
-  page never decides "ours" from the name; only the mark makes it say "Action
-  State's witness (witness.agentactioncapsule.org)", and a witness marked on
-  one slot, the chain or a settings entry and unmarked on another under the
-  same name is refused rather than let the first one seen decide. The same mark
-  for the settings list is `sharing.own_witnesses`.
+  reader's directory marks that witness's key as its own (#638). The
+  page never decides "ours" from the name; only the mark makes it say "your
+  directory's witness", and a witness marked on one slot, the chain or a
+  settings entry and unmarked on another under the same name is refused rather
+  than let the first one seen decide. The same mark for the settings list is
+  `sharing.own_witnesses`. With the mark the host may also pass
+  `own_witness_domain` (on the slot, or on `sharing` for the list), the plain
+  domain name its directory gives that witness; the page says it in
+  parentheses after the label as text, and says none when the host gave none
+  (#782). A domain with no mark, or one that is not a plain domain name, is
+  refused.
 - `checks`: one entry per check the caller ran or did not, each an `id` from
   the closed list in the pack (`readable`, `refusal`, `artifact_digest`,
   `card_digest`, `checkpoint_signatures`, `checkpoint_chain`, `consistency`,
@@ -231,7 +236,8 @@ caller passes is drawn as text, never parsed as HTML.
   one the node does not state is named in one closing sentence, "This node's settings don't say: <a>; <b>.".
   A Goose node may also state `share_deal_half` and `stranger_safe`, each
   drawn as one line when present. `own_witnesses` marks the places of
-  `witnesses` whose key the reader's directory says is Action State's own (#638).
+  `witnesses` whose key the reader's directory says is its own (#638);
+  `own_witness_domain` is the domain it gives them (#782).
 - `signer_directory` (optional, deal pages): the HTTPS address signers are
   looked up at, drawn with Muse's disclosure line.
 - `period` (optional): `{from, to}`, drawn in the header.

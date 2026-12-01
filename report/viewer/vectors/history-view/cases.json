@@ -499,7 +499,8 @@
           "state": "passed",
           "at": "2026-11-03T18:07:20Z",
           "by": "witness.agentactioncapsule.org",
-          "own": true
+          "own": true,
+          "own_witness_domain": "witness.agentactioncapsule.org"
         }
       },
       "checks": [
@@ -560,7 +561,8 @@
         ],
         "own_witnesses": [
           0
-        ]
+        ],
+        "own_witness_domain": "witness.agentactioncapsule.org"
       }
     },
     "mesh-witness-unmarked": {

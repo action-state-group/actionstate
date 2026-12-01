@@ -317,6 +317,28 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
     );
     expect(host.textContent).not.toContain(LINE_NOT_LISTED);
   });
+
+  it("on an x-deal-v0 copy's page, an own witness's domain is said only when the host gave one (#782)", async () => {
+    const page = async (extra: Obj): Promise<string> => {
+      const registry = createPresentationRegistry();
+      for (const module of receiptModules()) registry.register(module);
+      const root = document.createElement("main");
+      document.body.append(root);
+      await renderEvidenceGraph(v0Copy(), root, undefined, {
+        depth: "L2",
+        registry,
+        verifierReport: v0Report(verified({ own_witness: true, ...extra })),
+      });
+      const mention = root.querySelector("[data-witness-mention]");
+      const text = mention?.textContent ?? "";
+      root.remove();
+      return text;
+    };
+    expect(await page({ own_witness_domain: "witness.example.test" })).toBe(
+      "Example Witness (witness.example.test)",
+    );
+    expect(await page({})).toBe("Example Witness");
+  });
 });
 
 describe("the witness's directory entry on an x-deal-v0 keep copy (#508)", () => {

@@ -41,6 +41,7 @@ export const TAG_ATTRIBUTES = [
   "data-witness-mention",
   "data-witness-name",
   "data-witness-own",
+  "data-witness-domain",
   "data-witness-done",
   "data-utc-pair",
 ];
