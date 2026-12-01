@@ -64,8 +64,8 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
 8. The steps ("n steps", no lede), one level of rows. A row shows human words only; the record kind, leg token, payment reference and
    record id are in the technical details (V5).
 9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), and one row per check that did not fold
-    (failed first, then the other side's half and the witness where reported, then not checked here), each opening to its note; the checks
-    that passed are one folded row ("✓ n passed", #713 step 5) and the ones only the verifier reported another ("◐ n reported by your
+    (failed first, then the other side's half, in whatever state, and the witness where reported, then not checked here; the half never folds, even when this page ran its check, #733), each opening to its note; the checks
+    that passed are one folded row ("✓ n other checks passed", #713 step 5, #733: "other" because the other side's half is a row of its own) and the ones only the verifier reported another ("◐ n reported by your
     verifier", step 6b), each opening to its checks with title and limit at once. "Intact, not true" is said once, in the closing. No tally pills. Beside the page core the core's list is the one list,
     and this section gives the rows of the badges and the checkpoint and points there. The grey line under a row's title is
     inside the row (shown when it opens), except the reason of a failed row and of a row not checked here (#713 step 6).

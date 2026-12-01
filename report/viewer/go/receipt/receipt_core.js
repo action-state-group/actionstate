@@ -3460,7 +3460,7 @@
   //   named: the short id of the record (second source) whose payload digest is the digest a statement names (first);
   //   book: on a pack node, whose book a record is in: its signing key (first source) is the agreement's own key,
   //     its counterparty_key or its adjudicator's key (second source), and the key says which;
-  //   tally: how many check rows of the trust section the page drew in the state `data-where` names (state=<s>);
+  //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
   var DERIVATIONS = ["count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
@@ -6238,8 +6238,8 @@
     var rank = function (c) { return c.state === "failed" ? 0 : c.state === "not_checked" ? 2 : 1; };
     shown = shown.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return rank(a.c) - rank(b.c) || a.i - b.i; }).map(function (e) { return e.c; });
     // Which rows fold: the passed ones (#713 step 5) and, in a fold of their own, the ones the verifier reported (step 6b: a ◐ never folds
-    // into "passed", and a ◐ this page produced itself, a partly countersigned copy, is not "your verifier's" and stays a row). The other side's half and the witness stay rows: a reader looks for them by name (Sherlock2).
-    var foldKind = function (c) { return c.state === "passed" ? "passed" : c.state === "reported" && c.by !== "page" && c.key !== "counterparty_half" && c.key !== "witnesses" ? "reported" : null; };
+    // into "passed", and a ◐ this page produced itself, a partly countersigned copy, is not "your verifier's" and stays a row). The other side's half stays its own row whatever its state, even when this page ran its check (#733, Sherlock2's #729 ruling), and so does the witness when reported: a reader looks for them by name.
+    var foldKind = function (c) { return c.state === "passed" ? (c.key === "counterparty_half" ? null : "passed") : c.state === "reported" && c.by !== "page" && c.key !== "counterparty_half" && c.key !== "witnesses" ? "reported" : null; };
     var rows = shown.map(function (c) {
       // A row opens to its note, else to its state in words ("Tap any line for more"). A row whose note is its reason for "not checked
       // here" (c.stated) shows that reason in the summary itself, so the state stays where a reader and a screen reader meet it first
@@ -6278,7 +6278,7 @@
     var makeFold = function (kind) {
       var inside = rows.filter(function (r, i) { return foldKind(shown[i]) === kind; });
       if (!inside.length) return null;
-      var label = w(kind === "passed" ? "deal.trust.pill.passed" : "deal.trust.fold.reported", { n: derivedNode(d, "tally", inside.length, [{ pack: "id" }], { "data-where": "state=" + kind }) });
+      var label = w(kind === "passed" ? (inside.length === 1 ? "deal.trust.pill.passed.one" : "deal.trust.pill.passed") : "deal.trust.fold.reported", { n: derivedNode(d, "tally", inside.length, [{ pack: "id" }], { "data-where": "state=" + kind }) });
       return d.el("li", { class: "cv-rcpt-proof__fold", "data-trust-fold": kind }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
         d.el("summary", { class: "cv-rcpt-proof__summary" }, [d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label", "data-pill": kind }, [label])])]),
         d.el("ul", { class: "cv-rcpt-proof cv-rcpt-proof--folded" }, inside),

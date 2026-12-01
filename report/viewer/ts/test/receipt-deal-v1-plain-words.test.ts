@@ -130,11 +130,10 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       "capsulectl verify, the command that checks this file",
     );
     expect(e["deal.check.expect"]).toContain(
-      "a code that changes if anything in the proof changes except its countersignatures",
+      "a new report of the same deal is a new file with a new code; adding a countersignature does not change it",
     );
-    expect(e["deal.inventory.fingerprint"]).toContain(
-      "changes if anything in the proof changes except its countersignatures",
-    );
+    // The claim sits once, in the Expect line; the table's row label stays short (#733).
+    expect(e["deal.inventory.fingerprint"]).toBe("Proof fingerprint");
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");

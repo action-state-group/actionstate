@@ -336,6 +336,37 @@ describe("the tiles and the badges", () => {
   });
 });
 
+describe("claims the page makes that a run contradicted (#733)", () => {
+  it("the other side's half stays its own row when this page ran its check; the passed fold does not count it", async () => {
+    const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "verified", counterparty_half_page: "pass", counterparty_half_lines: { signature: "pass", keys: "pass", same: "pass" } } });
+    const trust = q(host.L0, '[data-surface="trust"]');
+    const row = q(trust, '[data-trust-row="counterparty_half"]');
+    expect(row.getAttribute("data-check-state")).toBe("passed");
+    expect(row.closest("[data-trust-fold]")).toBeNull();
+    const fold = q(trust, '[data-trust-fold="passed"]');
+    expect(fold.querySelector('[data-trust-row="counterparty_half"]')).toBeNull();
+    expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent)).toBe(fold.querySelectorAll('[data-check-state="passed"]').length);
+    // Sherlock2 (#733): the label says what it counts, "other checks", and the fold's n plus the half's own row is every passed row of the section.
+    expect(q(fold, '[data-pill="passed"]').textContent).toMatch(/^✓ \d+ other checks? passed$/u);
+    expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent) + trust.querySelectorAll('[data-trust-row="counterparty_half"][data-check-state="passed"]').length).toBe(trust.querySelectorAll('[data-check-state="passed"]').length);
+  });
+  it("no wording calls a countersigner an outside party, and the countersignature line is the ruled sentence", () => {
+    const words = JSON.parse(readFileSync(new URL("../go/receipt/wording-en.json", import.meta.url), "utf8")).entries;
+    const lines = Object.entries(words).filter(([k]) => k.startsWith("deal.row.countersigned.more"));
+    expect(lines).toHaveLength(4);
+    // The whole-copy sentence only where the countersignature covers the whole copy; the partly-covered line says it without "whole copy" (Sherlock2).
+    for (const [k, v] of lines) expect(v, k).toMatch(k.endsWith(".partial") ? /^A countersignature is a separate signature by the countersigner's key\. This one covers only some of the records\.$/u : /^A countersignature is a separate signature over the whole copy by the countersigner's key\. /u);
+    for (const [k, v] of Object.entries(words)) if (/countersign/iu.test(k + v)) expect(v, k).not.toMatch(/outside party/iu);
+  });
+  it("the fingerprint's claim says what it covers, as a re-report of the same deal makes a new file", () => {
+    const words = JSON.parse(readFileSync(new URL("../go/receipt/wording-en.json", import.meta.url), "utf8")).entries;
+    // The claim sits once, in the Expect line; the row label in the file's table stays short (the v3 target's "Proof fingerprint").
+    expect(words["deal.check.expect"]).toContain("(a new report of the same deal is a new file with a new code; adding a countersignature does not change it)");
+    expect(words["deal.inventory.fingerprint"]).toBe("Proof fingerprint");
+    for (const k of ["deal.check.expect", "deal.inventory.fingerprint"]) expect(words[k], k).not.toContain("except its countersignatures");
+  });
+});
+
 describe("the half's check lines, ✓ only where this page ran the line (Sherlock2 on #724)", () => {
   const halves = (host) => [...host.L0.querySelectorAll("[data-half-check]"), ...host.L2.querySelectorAll("[data-half-check]")].map((c) => [c.getAttribute("data-half-check"), c.getAttribute("data-check-state")]);
   it("a line the page has no result for is reported (◐) even when its overall result passed; a line it ran stays passed", async () => {
@@ -460,7 +491,7 @@ describe("is this record intact, and check it yourself", () => {
     expect(host.L0.textContent).not.toMatch(/\bVerified\b/);
     // No tally pills (#713 step 5): the one fold counts the passed rows, never an unrun check as passed (#542); the rows that did not pass stay rows.
     expect(host.L0.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
-    expect([...host.L0.querySelectorAll("[data-trust-fold] > details > summary")].map((p) => p.textContent)).toEqual(["✓ 1 passed", "◐ 5 reported by your verifier"]);
+    expect([...host.L0.querySelectorAll("[data-trust-fold] > details > summary")].map((p) => p.textContent)).toEqual(["✓ 1 other check passed", "◐ 5 reported by your verifier"]);
     expect(host.L0.querySelectorAll("[data-trust-fold] details")).toHaveLength(2);
   });
 
@@ -470,7 +501,7 @@ describe("is this record intact, and check it yourself", () => {
     expect(q(none.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("none");
     // Only what the page ran itself is passed (the words sealed, #691); nothing capsulectl said is.
     expect(q(none.host.L0, '[data-check-state="reported"]')).toBeNull();
-    expect([...none.host.L0.querySelectorAll('[data-trust-fold] [data-pill="passed"]')].map((p) => p.textContent)).toEqual(["✓ 1 passed"]);
+    expect([...none.host.L0.querySelectorAll('[data-trust-fold] [data-pill="passed"]')].map((p) => p.textContent)).toEqual(["✓ 1 other check passed"]);
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
     expect(q(failed.host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
   });
@@ -480,13 +511,13 @@ describe("is this record intact, and check it yourself", () => {
     expect(q(host.L2, '[data-verify-command="page"]').textContent).toBe("capsulectl deal verify --bundle receipt.html");
     // The downloaded file is checked by its own name, not the page's.
     expect(q(host.L2, '[data-verify-command="download"]').textContent).toBe("capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json");
-    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, proof fingerprint cb525e5c…b59a (a code that changes if anything in the proof changes except its countersignatures).");
+    expect(q(host.L2, "[data-expect]").textContent).toBe("Expect: VALID, proof fingerprint cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).");
     const bare = await draw(bundleOf(SELLER, asKeep), { assurance: { verify_command: null } });
     expect(q(bare.host.L2, '[data-verify-command="page"]')).toBeNull();
     expect(q(bare.host.L2, '[data-verify-command="download"]')).not.toBeNull();
     // A producer selection capsulectl read INCOMPLETE expects that verdict, not VALID.
     const selection = await draw(bundleOf(SELLER, asKeep), { assurance: { verdict: "INCOMPLETE" } });
-    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a code that changes if anything in the proof changes except its countersignatures).");
+    expect(q(selection.host.L2, "[data-expect]").textContent).toBe("Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).");
   });
 
   it("Download proof file saves the copy itself: its JCS, which is the file the page carries", async () => {
@@ -585,7 +616,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     // What a countersignature is, said for the state the copy is in; "has none" only where there is none (round 5).
     expect(ok.more).toContain("This page checked this one.");
     expect(some.more).toContain("covers only some of the records.");
-    expect(ok.more + some.more).not.toContain("This copy has none");
+    expect(ok.more + some.more).not.toContain("This copy carries none");
     expect(ok.line).toBe(ok.top);
     expect(ok.line).not.toContain("No countersignature");
     // A countersigner whose directory entry does not list it as independent of both parties still passed; the line says it does not (u649, u650).
@@ -604,10 +635,10 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const present = await both({ countersignatures: ["invalid"] });
     expect(present.state).toBe("not_checked");
     expect(present.more).toContain("carries one that this page could not check");
-    expect(present.more).not.toContain("This copy has none");
+    expect(present.more).not.toContain("This copy carries none");
     // Uncountersigned: unchanged.
     const none = await both({});
-    expect(none.more).toContain("This copy has none");
+    expect(none.more).toContain("This copy carries none");
     expect(none.state).toBe("not_checked");
     expect(none.line).toMatch(/^No countersignature in this copy/);
   });
@@ -1393,13 +1424,15 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     for (const r of trust.querySelectorAll('[data-check-state="passed"]')) expect(r.getAttribute("data-by") === "page" || r.hasAttribute("data-page-ran"), r.getAttribute("data-trust-row")).toBe(true);
     // The passed rows fold into one row that counts them (#713 step 5); the rows that did not pass stay rows, outside it.
     const fold = q(trust, '[data-trust-fold="passed"]');
-    expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent)).toBe(trust.querySelectorAll('[data-check-state="passed"]').length);
+    expect(Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent)).toBe(trust.querySelectorAll('[data-check-state="passed"]:not([data-trust-row="counterparty_half"])').length);
     expect(fold.querySelectorAll('[data-trust-row]:not([data-check-state="passed"])')).toHaveLength(0);
+    // The other side's half is never inside it, passed or not (#733, Sherlock2's #729 ruling).
+    expect(fold.querySelector('[data-trust-row="counterparty_half"]')).toBeNull();
     const reportedFold = q(trust, '[data-trust-fold="reported"]');
     expect(Number(q(reportedFold, '[data-pill="reported"] [data-derive="tally"]').textContent)).toBe(reportedFold.querySelectorAll('[data-check-state="reported"]').length);
     expect(q(reportedFold, "summary").textContent).toMatch(/^◐ \d+ reported by your verifier$/u);
     // The reported rows fold into a fold of their own, except the other side's half and the witness (step 6b).
-    const foldable = (r) => r.getAttribute("data-check-state") === "passed" || (r.getAttribute("data-check-state") === "reported" && !["counterparty_half", "witnesses"].includes(r.getAttribute("data-trust-row")));
+    const foldable = (r) => (r.getAttribute("data-check-state") === "passed" && r.getAttribute("data-trust-row") !== "counterparty_half") || (r.getAttribute("data-check-state") === "reported" && !["counterparty_half", "witnesses"].includes(r.getAttribute("data-trust-row")));
     for (const r of trust.querySelectorAll('[data-trust-row]')) expect(!!r.closest("[data-trust-fold]"), r.getAttribute("data-trust-row")).toBe(foldable(r));
     expect(trust.querySelectorAll("[data-pill]:not([data-pill=passed]):not([data-pill=reported])")).toHaveLength(0);
   });

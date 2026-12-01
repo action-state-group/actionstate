@@ -423,7 +423,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     // No tally pills (#713 step 5): the passed rows fold into one row that counts them; the rest stay rows.
     expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
     expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
-      /^✓ \d+ passed$/u,
+      /^✓ \d+ other checks? passed$/u,
     );
     // The line says which is which and does not say the page re-checked nothing.
     const lede = text(root.querySelector("[data-proof]"));

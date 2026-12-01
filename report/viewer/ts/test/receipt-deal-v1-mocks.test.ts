@@ -372,7 +372,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
     expect(root.querySelectorAll("[data-trust-fold]")).toHaveLength(1);
     expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
-      /^✓ \d+ passed$/u,
+      /^✓ \d+ other checks? passed$/u,
     );
     const lede = root.querySelector(".cv-rcpt-lede");
     expect(lede?.hasAttribute("hidden")).toBe(true);
@@ -456,7 +456,7 @@ describe("round 5: countersignature wording by state, rows with no verifier answ
           '[data-trust-row="countersigned"] .cv-rcpt-proof__more',
         ),
       ),
-    ).toContain("This copy has none");
+    ).toContain("This copy carries none");
   });
   it("the three circles keep their order whatever their states", async () => {
     for (const name of [

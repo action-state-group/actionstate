@@ -579,13 +579,20 @@ export function check<I = Inputs>(
         if (how === "tally") {
           // The check rows of the trust section the page drew in the state `data-where` names.
           const [, state] = (el.getAttribute("data-where") ?? "").split("=");
+          // The count is of the fold the number labels: a row that stays its
+          // own row (the other side's half, #733) is not in it.
+          const fold = el.closest("[data-trust-fold]");
           const section = el.closest('[data-surface="trust"]');
-          want = section
+          want = fold
             ? String(
-                section.querySelectorAll(`[data-check-state="${state}"]`)
-                  .length,
+                fold.querySelectorAll(`[data-check-state="${state}"]`).length,
               )
-            : null;
+            : section
+              ? String(
+                  section.querySelectorAll(`[data-check-state="${state}"]`)
+                    .length,
+                )
+              : null;
         }
         if (how === "key") want = refs[0]!.split("/").pop() ?? null;
         if (how === "named") {
