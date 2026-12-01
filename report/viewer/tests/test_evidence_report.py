@@ -53,7 +53,10 @@ def test_a_whole_log_bundle_renders_the_verifiers_valid_result(tmp_path):
     assert _verdict_class(page) == "withheld"
     assert html.escape(NOT_WITNESSED) in page and "Everything this file claims checks" not in page
     for c in check.checks:
-        assert html.escape(c.plain) in page
+        # At a stated citation depth of 0 the citation check covers nothing,
+        # and its row says so instead (capsule-viewer#505).
+        if not (c.name == "graph_closure" and check.closure_depth == 0):
+            assert html.escape(c.plain) in page
     assert check.bundle_digest in page
     assert "test-log" in page and "signed the checkpoint and every record" in page
     assert page.count("<tr>") == 1 + len(bundle["records"])

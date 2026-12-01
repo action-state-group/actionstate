@@ -257,10 +257,14 @@ repository remains the normative source.
 ## Evidence report and Ledger page goldens
 
 `evidence-report/<case>/` holds a bundle, capsule-emit's `check_evidence_file`
-result for it and the page capsule-emit's own `render_report_html` drew from
-the two, frozen before the report moved here (capsule-emit 0.9.1, whose
-renderer is byte-identical to capsule-emit main `35b2b42`). `freeze.py` there
-is the script that wrote them, kept as their provenance: it needs a
+result for it and `page.html`, the page this package's
+`capsule_viewer.evidence_report` draws from the two. The bundles and results
+were frozen before the report moved here (capsule-emit 0.9.1, whose renderer
+is byte-identical to capsule-emit main `35b2b42`), and so were the pages,
+until capsule-viewer#505 changed the page and re-froze them from this
+renderer (`UPDATE_GOLDENS=1 .venv/bin/pytest tests/test_evidence_report_golden.py`;
+capsule-emit's pages are in git history at `68438cd8`). `freeze.py` is the
+script that wrote the bundles and results, kept as their provenance: it needs a
 capsule-emit checkout for the `_stub_receipt` test helper and the
 `test-vectors/evidence-file` vector, and a capsule-emit that still ships
 `evidence_report`. The `exported`, `tampered-record` and `no-digest` cases
@@ -268,7 +272,9 @@ come from `capsule-emit export --all`, which the shared
 `tests/evidence_report_helpers.py` ran at `df334fc`. Those frozen cases still
 come from `df334fc`; the helper now builds bundles differently, so a rerun
 does not reproduce them. The `witnessed` case also carries the witness
-directory its receipt checks under.
+directory its receipt checks under. Its `page-393.png` and `page-1280.png` are review
+images of its `page.html` in Chrome at those widths (capsule-viewer#505); no
+test compares them, so redraw them by hand when the page changes.
 
 `ledger/<case>/` holds the Ledger page's own goldens, written by
 `ledger/freeze.py` with this package over agent-action-capsule's unproven

@@ -1,21 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The evidence report page, held to the page capsule-emit rendered before it
-moved here.
+"""The evidence report page, held to its frozen pages.
 
 ``tests/testdata/evidence-report/<case>/`` holds a bundle, the result
-capsule-emit's ``check_evidence_file`` gave for it, and the page capsule-emit's
-own ``render_report_html`` drew from the two (capsule-emit 0.9.1, whose
-renderer is byte-identical to capsule-emit main at 35b2b42; ``freeze.py``
-there wrote them). The frozen result is rendered here, not re-checked, so
-these hold the renderer to the donated one whatever the verifier later says;
-``test_evidence_report.py`` holds the live check. The page departs from
-capsule-emit's in one place, the headline of a file that checks with no
-witness receipt checked (``_as_drawn_here``).
+capsule-emit's ``check_evidence_file`` gave for it (frozen by ``freeze.py``
+from capsule-emit 0.9.1), and ``page.html``, the page this module draws from
+the two. The frozen result is rendered here, not re-checked, so these hold the
+renderer whatever the verifier later says; ``test_evidence_report.py`` holds
+the live check.
+
+Until capsule-viewer#505 each ``page.html`` was the page capsule-emit's own
+renderer drew (that version is in git history at 68438cd8), with one
+departure (evidencebook#209). Since #505 the page is this package's own: it
+says what a failing check's code means, what a failing file means for its
+records, what a witness receipt attests, and that the citation check covers
+nothing at depth 0, so the pages are re-frozen from this renderer. Regenerate
+them after a deliberate page change with
+  UPDATE_GOLDENS=1 .venv/bin/pytest tests/test_evidence_report_golden.py
+and review the diff.
 """
 from __future__ import annotations
 
-import html
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -23,19 +29,20 @@ from capsule_emit.evidence_file import EvidenceFileCheck
 from evidence_report_helpers import frozen_check
 
 from capsule_viewer import evidence_report
-from capsule_viewer.shell import NOT_WITNESSED, WITNESS_UNREPORTED
 
 GOLDENS = Path(__file__).parent / "testdata" / "evidence-report"
 CASES = sorted(p.name for p in GOLDENS.iterdir() if p.is_dir())
 SOURCE = "f.json"
+UPDATE = os.environ.get("UPDATE_GOLDENS") == "1"
 
 
-def load(case: str) -> tuple[dict, EvidenceFileCheck, str]:
+def load(case: str) -> tuple[dict, EvidenceFileCheck, dict | None]:
     path = GOLDENS / case
+    witnesses = path / "witnesses.json"
     return (
         json.loads((path / "bundle.json").read_text(encoding="utf-8")),
         frozen_check(json.loads((path / "check.json").read_text(encoding="utf-8"))),
-        (path / "page.html").read_text(encoding="utf-8"),
+        json.loads(witnesses.read_text(encoding="utf-8")) if witnesses.exists() else None,
     )
 
 
@@ -45,29 +52,18 @@ def test_every_verdict_and_shape_is_frozen():
     assert {"no-digest", "not-a-bundle", "witnessed", "altered-result", "hostile-record"} <= set(CASES)
 
 
-# The one place the page departs from capsule-emit's (evidencebook#209): a
-# file whose every check passes, with no witness receipt checked, is not shown
-# as checking in full.
-EMIT_HEADLINE = '<div class="verdict pass"><strong>Everything this file claims checks, offline, from the file alone.</strong></div>'
-
-
-def _as_drawn_here(check: EvidenceFileCheck, golden: str) -> str:
-    if check.proven and (check.witness is None or check.witness.status != "pass"):
-        words = NOT_WITNESSED if check.witness is not None else WITNESS_UNREPORTED
-        assert EMIT_HEADLINE in golden
-        return golden.replace(EMIT_HEADLINE, f'<div class="verdict withheld"><strong>{html.escape(words)}</strong></div>')
-    return golden
-
-
 @pytest.mark.parametrize("case", CASES)
-def test_the_page_is_the_one_capsule_emit_drew(case):
-    bundle, check, golden = load(case)
-    golden = _as_drawn_here(check, golden)
+def test_the_page_is_the_frozen_page(case):
+    bundle, check, witnesses = load(case)
     if check.kind_ok and check.bundle_digest is None:
-        # No digest to bind a result handed in from outside: capsule-emit drew
-        # it anyway, and so does check_and_render, which checks this object.
+        # No digest to bind a result handed in from outside: the page is drawn
+        # anyway by check_and_render, which checks this very object.
         with pytest.raises(evidence_report.BundleMismatch):
             evidence_report.render_report_html(bundle, check, source=SOURCE)
-        assert evidence_report._page(bundle, check, SOURCE) == golden
-        return
-    assert evidence_report.render_report_html(bundle, check, source=SOURCE) == golden
+        page = evidence_report._page(bundle, check, SOURCE, witnesses)
+    else:
+        page = evidence_report.render_report_html(bundle, check, source=SOURCE, witness_directory=witnesses)
+    golden = GOLDENS / case / "page.html"
+    if UPDATE:
+        golden.write_text(page, encoding="utf-8")
+    assert page == golden.read_text(encoding="utf-8")

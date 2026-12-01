@@ -89,7 +89,8 @@ def test_a_witness_receipt_shows_as_the_verifier_judged_it(tmp_path, capsys):
     path.write_text((GOLDENS / "witnessed" / "bundle.json").read_text(encoding="utf-8"))
     out = tmp_path / "r.html"
     main([str(path), "--witness-directory", str(directory), "-o", str(out)])
-    assert "witness.example: verified" in out.read_text(encoding="utf-8")
+    # The directory names the witness (capsule-viewer#505).
+    assert "test witness (witness.example): verified" in out.read_text(encoding="utf-8")
     main([str(path), "-o", str(out)])  # no directory: no witness is trusted
     assert "witness.example: not checked (no key known)" in out.read_text(encoding="utf-8")
 

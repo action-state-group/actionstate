@@ -8,6 +8,9 @@ evidence_report (0.9.1):
 Each case is a directory holding bundle.json, check.json and page.html, where
 page.html is capsule_emit.evidence_report.render_report_html (or, for a bundle
 with no digest, the page `capsule-emit report` wrote) for that bundle and check.
+Since capsule-viewer#505 the committed page.html is this package's own page,
+not capsule-emit's: after a rerun, re-freeze it with
+  UPDATE_GOLDENS=1 .venv/bin/pytest tests/test_evidence_report_golden.py
 
 The exported, tampered-record and no-digest cases were frozen when
 exported_bundle ran `capsule-emit export --all` (tests/evidence_report_helpers.py

@@ -165,6 +165,31 @@ describe.skipIf(executablePath === undefined)(
             }));
             expect(fit.scrollWidth).toBeLessThanOrEqual(fit.innerWidth);
             expect(fit.wide).toEqual([]);
+            // capsule-viewer#603: every rule in a rows table is one box width,
+            // and its status sits beside it on one line.
+            const rows = await tab.evaluate(() => ({
+              widths: [
+                ...document.querySelectorAll<HTMLElement>(
+                  "table.cv-rows button[data-row-id]",
+                ),
+              ].map((b) => Math.round(b.getBoundingClientRect().width)),
+              statusLines: [
+                ...document.querySelectorAll<HTMLElement>(
+                  "table.cv-rows td[data-row-status]",
+                ),
+              ].map((td) => {
+                const range = document.createRange();
+                range.selectNodeContents(td);
+                return new Set(
+                  [...range.getClientRects()].map((r) => Math.round(r.top)),
+                ).size;
+              }),
+            }));
+            if (name === "rule") {
+              expect(rows.widths.length).toBeGreaterThan(1);
+              expect(new Set(rows.widths).size).toBe(1);
+              expect(rows.statusLines.every((n) => n === 1)).toBe(true);
+            }
             const shot = await tab.screenshot({ fullPage: true });
             const path = join(GOLDENS, `${name}-${width}.png`);
             if (UPDATE) writeFileSync(path, shot);
