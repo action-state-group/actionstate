@@ -35,7 +35,7 @@ const READ = `(() => {
   const root = document.querySelector(".cv-history");
   const out = document.querySelector(".cvh-outcome");
   const seal = out && out.querySelector(":scope > svg");
-  const stamps = [...document.querySelectorAll(".cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state"), glyph: cs.content, joined: li.classList.contains("cvh-badge-joined") }; });
+  const stamps = [...document.querySelectorAll(".cvh-badge-item")].map((li) => { const cs = getComputedStyle(li, "::before"); return { w: parseFloat(cs.width), state: li.getAttribute("data-state"), glyph: cs.content, joined: li.classList.contains("cvh-badge-joined"), line: (() => { const a = getComputedStyle(li, "::after"); return a.display === "none" ? "none" : a.borderTopStyle; })() }; });
   const hs = getComputedStyle(document.querySelector(".cvh-header"));
   const chip = document.querySelector('[data-stamp="shared"]');
   const n = (k) => { const e = document.querySelector('[data-tile="' + k + '"] .cvh-tile-n'); return e ? Number(e.textContent.replace(/,/g, "")) : null; };
@@ -58,7 +58,13 @@ type Read = {
   inCard: boolean;
   tilesInCard: boolean;
   seal: { mood: string; w: number } | null;
-  stamps: { w: number; state: string; glyph: string; joined: boolean }[];
+  stamps: {
+    w: number;
+    state: string;
+    glyph: string;
+    joined: boolean;
+    line: string;
+  }[];
   sameLine: boolean;
   chip: number | null;
   counts: {
@@ -145,6 +151,10 @@ describe.skipIf(executablePath === undefined)(
                 prefix =
                   prefix && (s.state === "passed" || s.state === "reported");
                 expect(s.joined, `${name} stamp ${i}`).toBe(i > 0 && prefix);
+                // What is drawn, not only the class: no line before the first stamp, solid while joined, dashed after a gap.
+                expect(s.line, `${name} stamp ${i} line`).toBe(
+                  i === 0 ? "none" : i > 0 && prefix ? "solid" : "dashed",
+                );
               });
             }
             if (r.perspective === "theirs") {
