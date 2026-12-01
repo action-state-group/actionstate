@@ -165,8 +165,8 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def made_folders() -> set[str]:
-    return {p.name for p in Path(tempfile.gettempdir()).glob("ard-witness-check-*") if p.is_dir()}
+def made_folders(root: Path) -> set[str]:
+    return {p.name for p in root.glob("ard-witness-check-*") if p.is_dir()}
 
 
 @needs_ctl
@@ -176,7 +176,19 @@ def test_refused(witness_on, monkeypatch, cert, tmp_path, status):
     the log only."""
     monkeypatch.setenv("SSL_CERT_FILE", str(cert / "c.pem"))
     srv, posts = serve(cert, status)
-    before = made_folders()
+    # The check's throwaway folder goes to a temp root of this test's own, so a witness check another process runs
+    # at the same time in the shared temp folder adds nothing this test sees (#688).
+    root = tmp_path / "tmp"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    made: list[Path] = []
+    mkdtemp = tempfile.mkdtemp
+
+    def recording_mkdtemp(*args, **kwargs):
+        made.append(Path(mkdtemp(*args, **kwargs)))
+        return str(made[-1])
+
+    monkeypatch.setattr(tempfile, "mkdtemp", recording_mkdtemp)
     try:
         log = tmp_path / "check.log"
         r = wc.check(log=log, endpoint=f"https://127.0.0.1:{srv.server_address[1]}", wait_s=20)
@@ -187,7 +199,8 @@ def test_refused(witness_on, monkeypatch, cert, tmp_path, status):
                       "still load, but the demo's records would not be time-stamped.")
     assert posts, "the check sent a stamp"
     assert "deal tick --now" in log.read_text()
-    assert made_folders() <= before
+    assert len(made) == 1 and made[0].parent == root, "the check made its folder under this test's temp root"
+    assert not made_folders(root), "the check removed its throwaway folder"
 
 
 @needs_ctl
