@@ -534,6 +534,18 @@ def test_reset_in_main_mode_follows_main_before_it_returns(tmp_path, monkeypatch
     assert calls == [["/bin/bash", str(reset.HERE / "setup.sh"), "--main", "--update"]]
 
 
+def test_the_reset_line_names_the_skills_ref_it_keeps_or_main(tmp_path, monkeypatch):
+    """evidencebook-skills#669: the line before the set-up's own says where evidencebook-skills will be."""
+    monkeypatch.delenv("ARD_SKILLS_REF", raising=False)
+    _fake_setup(monkeypatch)
+    said = []
+    (tmp_path / "resolved.txt").write_text("mode: main\nevidencebook-skills-ref: " + "c" * 40 + "\n")
+    reset.follow_main(say=said.append, demo=tmp_path)
+    (tmp_path / "resolved.txt").write_text("mode: main\n")
+    reset.follow_main(say=said.append, demo=tmp_path)
+    assert "stays at the ref tried, ccccccc" in said[0] and "evidencebook-skills at main," in said[1]
+
+
 @pytest.mark.parametrize("record", [None, "mode: release\ncapsulectl: v0.1.7\n"])
 def test_reset_leaves_a_release_set_up_alone(tmp_path, monkeypatch, record):
     """A person outside Action State (release, or no record at all) is never moved onto main by a reset."""

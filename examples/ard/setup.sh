@@ -552,13 +552,15 @@ record_resolved() {
   {
     printf 'mode: %s\n' "$mode"
     [ "$MAIN_MODE" = 1 ] || printf 'capsulectl: %s\ncapsule-engine-tag: %s\n' "$CORE_V" "$CAPSULE_ENGINE_TAG"
+    # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
+    [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
     printf 'evidencebook: %s\ncapsule-cli: %s\ncapsule-engine: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT" "$CAPSULE_ENGINE_COMMIT"
     if [ "$MAIN_MODE" = 1 ]; then  # the repository's name is the key, as for the others; the script's digest is what pages.py reads
       printf 'capsule-viewer: %s\ncapsule-viewer-history-sha256: %s\n' "$VIEWER_COMMIT" "$digest"
     fi
   } >"$tmp" || stop "$DEMO/resolved.txt could not be written."
   mv -f "$tmp" "$DEMO/resolved.txt" || stop "$DEMO/resolved.txt could not be written."
-  built="evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, capsule-engine $CAPSULE_ENGINE_COMMIT"
+  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, capsule-engine $CAPSULE_ENGINE_COMMIT"
   [ "$MAIN_MODE" = 0 ] || built="$built, capsule-viewer $VIEWER_COMMIT"
   say "Built from ($mode, recorded in $DEMO/resolved.txt): $built."
 }
@@ -589,8 +591,15 @@ main() {
   if [ "$CONTINUED" = 0 ]; then
     say "Getting the code into $DEMO ..."
     mkdir -p "$DEMO"
-    # evidencebook-skills runs at main; ARD_SKILLS_REF names another ref, only to try a branch before it merges
-    at_commit evidencebook-skills "${ARD_SKILLS_REF:-origin/main}"
+    # evidencebook-skills runs at main; ARD_SKILLS_REF names another ref, only to try a branch before it merges. The ref tried
+    # is recorded in resolved.txt (record_resolved), and --update (the reset's call, in a terminal without the variable) keeps
+    # it unless ARD_SKILLS_REF names another (#669). Exported so the checkout's own copy, which writes the record, sees it.
+    local skills_ref=${ARD_SKILLS_REF:-}
+    if [ -z "$skills_ref" ] && [ "$UPDATE_ONLY" = 1 ] && [ -f "$DEMO/resolved.txt" ]; then
+      skills_ref=$(awk -F': ' '$1 == "evidencebook-skills-ref" {print $2}' "$DEMO/resolved.txt")
+    fi
+    if [ -n "$skills_ref" ]; then export ARD_SKILLS_REF="$skills_ref"; else unset ARD_SKILLS_REF; fi
+    at_commit evidencebook-skills "${skills_ref:-origin/main}"
     # The checkout's own copy of this script does the rest, with the pins of the commit just checked out.
     rm -f "$LOG"
     exec /bin/bash "$SKILLS/demo/ard/setup.sh" --continue ${1+"$@"}

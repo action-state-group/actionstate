@@ -316,9 +316,9 @@ exec {sys.executable} "$@"''')
     m.add_release = lambda ver, cli, eb: (_release(stubs, ver, cli, eb), tag("evidencebook", f"capsulectl/{ver}", eb),
                                          tag("capsule-cli", ver, cli))
 
-    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT) -> subprocess.CompletedProcess:
+    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None) -> subprocess.CompletedProcess:
         log.write_text("")
-        return subprocess.run(["/bin/bash", str(script), *args], env=env, capture_output=True, text=True, timeout=120,
+        return subprocess.run(["/bin/bash", str(script), *args], env={**env, **(extra_env or {})}, capture_output=True, text=True, timeout=120,
                               input=stdin if stdin is not None else "")
     m.run = run
     m.calls = lambda: log.read_text().splitlines()
@@ -740,6 +740,53 @@ def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):
     assert mac.viewer_script() == f"script-{moved['capsule-viewer']}"
     assert _installed(mac)[0].endswith(f"(commit {moved['capsule-cli']})")
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == moved["capsule-engine"]
+
+
+TRIED = "c" * 40  # a branch's commit that ARD_SKILLS_REF names
+
+
+def _skills_head(mac) -> str:
+    return (mac.demo / "evidencebook-skills" / ".git" / "HEAD-stub").read_text().strip()
+
+
+def test_a_plain_main_set_up_follows_origin_main_and_records_no_skills_ref(mainmac):
+    """evidencebook-skills#669: with no ARD_SKILLS_REF, set-up and reset both follow origin/main, as before."""
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    mac.demo.joinpath("evidencebook-skills", ".git", "HEAD-stub").write_text("b" * 40 + "\n")
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _skills_head(mac) == MAIN and "evidencebook-skills-ref" not in _resolved(mac)
+    assert f"evidencebook-skills {MAIN[:7]}, evidencebook" in run.stdout  # the Built from line names it
+    assert f"Set-up is done at evidencebook-skills {MAIN[:7]}" in run.stdout
+    run = mac.run(None, "--main", "--update")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _skills_head(mac) == MAIN and "evidencebook-skills-ref" not in _resolved(mac)
+
+
+def test_a_tried_skills_ref_is_recorded_and_kept_by_the_reset(mainmac):
+    """evidencebook-skills#669: setup.sh --main with ARD_SKILLS_REF records the commit; --update in a terminal without the
+    variable stays on it; another ARD_SKILLS_REF replaces it; a plain --main set-up drops it again."""
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    run = mac.run(None, "--main", extra_env={"ARD_SKILLS_REF": TRIED})
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _skills_head(mac) == TRIED and _resolved(mac)["evidencebook-skills-ref"] == TRIED
+    assert f"Set-up is done at evidencebook-skills {TRIED[:7]}" in run.stdout
+    # the reset (--update, the variable unset): still at the tried commit, and the line says so
+    run = mac.run(None, "--main", "--update")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _skills_head(mac) == TRIED and _resolved(mac)["evidencebook-skills-ref"] == TRIED
+    assert f"evidencebook-skills {TRIED[:7]}, evidencebook" in run.stdout
+    # another ref named in the variable wins and is what is kept next
+    other = "d" * 40
+    assert mac.run(None, "--main", "--update", extra_env={"ARD_SKILLS_REF": other}).returncode == 0
+    assert _skills_head(mac) == other and _resolved(mac)["evidencebook-skills-ref"] == other
+    assert mac.run(None, "--main", "--update").returncode == 0
+    assert _skills_head(mac) == other
+    # a set-up by hand with no variable is a deliberate return to main
+    assert mac.run(None, "--main").returncode == 0
+    assert _skills_head(mac) == MAIN and "evidencebook-skills-ref" not in _resolved(mac)
 
 
 @pytest.mark.parametrize("repo,named", [("capsule-cli", "capsulectl from capsule-cli main"),

@@ -498,7 +498,11 @@ def follow_main(say=print, demo: Path | None = None) -> int:
         return 0
     if "mode: main" not in recorded:
         return 0
-    say("main mode: resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main again ...")
+    kept = next((line.split(": ", 1)[1] for line in recorded if line.startswith("evidencebook-skills-ref: ")), "")
+    if os.environ.get("ARD_SKILLS_REF"):
+        kept = os.environ["ARD_SKILLS_REF"]
+    where = f"evidencebook-skills stays at the ref tried, {kept[:7] if len(kept) == 40 else kept} (#669)," if kept else "evidencebook-skills at main,"
+    say(f"main mode: {where} resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main again ...")
     run = subprocess.run(["/bin/bash", str(HERE / "setup.sh"), "--main", "--update"], stdin=subprocess.DEVNULL)
     if run.returncode != 0:
         raise SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "
