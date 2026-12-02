@@ -16,6 +16,7 @@ import flow
 import pack as packs
 import pages
 import screens
+import wording
 
 
 def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0, no_finding=0, withdrawn=0):
@@ -50,11 +51,11 @@ def test_the_inputs_carry_the_tally_bands_and_the_own_ruling():
 
 def test_the_card_line_says_the_tally_in_words():
     # Steven's words (#272 item 4)
-    assert screens.card_line(card()) == ("12 deals, every one went as agreed. Disputes others raised about it: 0 decided "
+    assert screens.card_line(card()) == (f"12 deals, {wording.EVERY_ONE_WENT_AS_AGREED}. Disputes others raised about it: 0 decided "
                                          "against it, of 0 decided; 0 open.")
-    assert screens.card_line(card(of=13, dnh=1, against=1)) == ("13 deals, 1 didn't go as agreed. Disputes others raised "
+    assert screens.card_line(card(of=13, dnh=1, against=1)) == (f"13 deals, 1 {wording.DIDNT_GO_AS_AGREED}. Disputes others raised "
                                                                 "about it: 1 decided against it, of 1 decided; 0 open.")
-    assert "0 didn't go as agreed, 1 not final yet" in screens.card_line(card(of=13, undecided=1))
+    assert f"0 {wording.DIDNT_GO_AS_AGREED}, 1 {wording.NOT_FINAL_YET}" in screens.card_line(card(of=13, undecided=1))
     assert "did not hold" not in screens.card_line(card(of=13, dnh=1)) and "failed" not in screens.card_line(card(dnh=1))
 
 
@@ -62,7 +63,7 @@ def test_a_partys_own_card_says_its_own_side():
     # Sherlock2's ruling on #455: "2 deals · you fell short on none · 2 can still be disputed"; the counts stay
     # AAC SH §11.3's, and an own card never says "not final yet"
     open_ = screens.card_line(card(of=2, held=0, undecided=2), own=True)
-    assert open_ == ("2 deals · you fell short on none · 2 can still be disputed. Disputes others raised about "
+    assert open_ == (f"2 deals · you fell short on none · 2 {wording.CAN_STILL_BE_DISPUTED}. Disputes others raised about "
                      "you: 0 decided against you, of 0 decided; 0 open.")
     # #715 item 3: the deal count never says "open" (the page uses it for an open deal and an open dispute); the
     # disputes sentence after it still names its own "0 open" as the disputes it counts
@@ -72,26 +73,26 @@ def test_a_partys_own_card_says_its_own_side():
         "11 deals · you fell short on 1. Disputes others raised about you: 1 decided against you, of 1 decided; 0 open.")
     # both: one ruled against the holder and one still open
     both = screens.card_line(card(of=3, held=1, dnh=1, undecided=1, against=1), own=True)
-    assert both.startswith("3 deals · you fell short on 1 of the 2 decided · 1 can still be disputed. ")
+    assert both.startswith(f"3 deals · you fell short on 1 of the 2 decided · 1 {wording.CAN_STILL_BE_DISPUTED}. ")
     # #703: beside an open deal the shortfall says it counts the decided deals only, so Kestrel's agent cannot set
     # "you fell short on none" against its open deal's "states the delivery not met" as a contradiction
     assert screens.card_line(card(of=11, held=10, undecided=1), own=True).startswith(
-        "11 deals · you fell short on none of the 10 decided · 1 can still be disputed. ")
+        f"11 deals · you fell short on none of the 10 decided · 1 {wording.CAN_STILL_BE_DISPUTED}. ")
     # exactly one decided deal: never "none of the 1 decided" (Sherlock2 on #704)
     assert screens.card_line(card(of=2, held=1, undecided=1), own=True).startswith(
-        "2 deals · you did not fall short on the 1 decided deal · 1 can still be disputed. ")
+        f"2 deals · you did not fall short on the 1 decided deal · 1 {wording.CAN_STILL_BE_DISPUTED}. ")
     assert screens.card_line(card(of=2, held=0, dnh=1, undecided=1, against=1), own=True).startswith(
-        "2 deals · you fell short on the 1 decided deal · 1 can still be disputed. ")
+        f"2 deals · you fell short on the 1 decided deal · 1 {wording.CAN_STILL_BE_DISPUTED}. ")
     # every deal held
     assert screens.card_line(card(), own=True).startswith("12 deals · you fell short on none. Disputes others raised "
                                                           "about you:")
     for c in (card(of=2, held=0, undecided=2), card(of=3, held=1, dnh=1, undecided=1), card()):
         mine = screens.card_line(c, own=True)
-        assert "not final yet" not in mine and "went as agreed" not in mine and "about it" not in mine, mine
+        assert f"{wording.NOT_FINAL_YET}" not in mine and "went as agreed" not in mine and "about it" not in mine, mine
     # none counted, and deals waiting for a time-stamp: the same sentences, the tally about "you"
     assert screens.card_line(card(of=0, held=0), own=True) == "No deals yet, and no disputes."
     assert screens.card_line(card3(1, of=1, held=0, undecided=1), own=True) == (
-        "1 deal · you fell short on none · 1 can still be disputed. 1 more deal not counted yet: waiting for a "
+        f"1 deal · you fell short on none · 1 {wording.CAN_STILL_BE_DISPUTED}. 1 more deal not counted yet: waiting for a "
         "time-stamp. Disputes others raised about you: 0 decided against you, of 0 decided; 0 open.")
     assert screens.card_line(card3(2, of=0, held=0, open_=1), own=True) == (
         "No deals counted yet: 2 deals waiting for a time-stamp. Disputes others raised about you: 0 decided against "
@@ -100,7 +101,7 @@ def test_a_partys_own_card_says_its_own_side():
     four["derivation"] = "standard_history/4"
     assert screens.card_line(four, own=True) == open_
     # a card read about another party keeps the third-party words
-    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith("2 deals, 0 didn't go as agreed, 2 not final yet.")
+    assert screens.card_line(card(of=2, held=0, undecided=2)).startswith(f"2 deals, 0 {wording.DIDNT_GO_AS_AGREED}, 2 {wording.NOT_FINAL_YET}.")
 
 
 def test_a_card_with_no_deals_has_its_own_sentence():
@@ -110,7 +111,7 @@ def test_a_card_with_no_deals_has_its_own_sentence():
     # Sherlock2's guard: never "no disputes" when the record holds one
     assert screens.card_line(card(of=0, held=0, open_=1)) == ("No deals yet. Disputes others raised about it: 0 decided "
                                                              "against it, of 0 decided; 1 open.")
-    assert "every one went as agreed" not in screens.card_line(card(of=0, held=0, open_=1))
+    assert f"{wording.EVERY_ONE_WENT_AS_AGREED}" not in screens.card_line(card(of=0, held=0, open_=1))
     raised = card(of=0, held=0)
     raised["disputes"]["raised"] = {"by_outcome": {"open": 1}, "of": 1}  # one the holder raised, none about it
     assert screens.card_line(raised) == ("No deals yet. Disputes others raised about it: 0 decided against it, of 0 "
@@ -140,9 +141,9 @@ WAITING = "not counted yet: waiting for a time-stamp"
 def test_the_card_line_says_how_many_deals_wait_for_a_time_stamp():
     # Sherlock2's words (evidencebook#979): the note sits beside the deal count it qualifies, before the disputes
     assert screens.card_line(card3(1, of=1, held=0, undecided=1)) == (
-        "1 deal, 0 didn't go as agreed, 1 not final yet. 1 more deal not counted yet: waiting for a time-stamp. "
+        f"1 deal, 0 {wording.DIDNT_GO_AS_AGREED}, 1 {wording.NOT_FINAL_YET}. 1 more deal not counted yet: waiting for a time-stamp. "
         "Disputes others raised about it: 0 decided against it, of 0 decided; 0 open.")
-    assert "12 deals, every one went as agreed. 3 more deals not counted yet: waiting for a time-stamp. Disputes" in (
+    assert f"12 deals, {wording.EVERY_ONE_WENT_AS_AGREED}. 3 more deals not counted yet: waiting for a time-stamp. Disputes" in (
         screens.card_line(card3(3)))
     # none left out, a shop purchase left out (not this note), and a /4 card, which has no not_counted member (SH §12)
     shop = card3(0)
@@ -1369,7 +1370,7 @@ def test_a_go_names_the_seller_s_open_disputes_from_its_card():
     # Sherlock2 on #418 (2026-11-27): right after Maya disputed Kestrel, a bare GO read as if the dispute changed
     # nothing; the line under it says the card's open count and that the pack only records it
     assert screens.open_disputes_line("Kestrel Print", card(open_=1)) == (
-        "Kestrel Print has 1 open dispute (not final yet). This pack records open disputes but does not hold for "
+        f"Kestrel Print has 1 open dispute ({wording.NOT_FINAL_YET}). This pack records open disputes but does not hold for "
         "them, since anyone can open one. A dispute decided against the seller would lower its limit, and a ruling "
         "against it that you hold would block buying from it for 180 days.")
     assert screens.open_disputes_line("Kestrel Print", card(open_=2)).startswith("Kestrel Print has 2 open disputes ")

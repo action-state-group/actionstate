@@ -256,7 +256,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** a card of 2 deals, you fell short on none, 2 can still be disputed, never "not final yet"; the receipt says the payment is met so far, as both sides said, and that either side can raise a problem until the date it names, signed by both sides, time-stamped by the witness, not countersigned yet, and paid on a simulated rail with no real money. With a slow witness the card counts only the stamped deals and says how many wait ("1 more deal not counted yet: waiting for a time-stamp."): that is what is pending, not a failure.
+**Expect:** a card of 2 deals, you fell short on none, 2 can still be disputed (the owner's words, not the third-party label); the receipt says the payment is met so far, as both sides said, and that either side can raise a problem until the date it names, signed by both sides, time-stamped by the witness, not countersigned yet, and paid on a simulated rail with no real money. With a slow witness the card counts only the stamped deals and says how many wait ("1 more deal not counted yet: waiting for a time-stamp."): that is what is pending, not a failure.
 
 Then, in the same window:
 

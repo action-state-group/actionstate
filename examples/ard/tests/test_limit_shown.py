@@ -13,6 +13,7 @@ import pytest
 
 import limits
 import screens
+import wording
 
 
 def test_a_set_limit_is_shown_as_the_person_set_it():
@@ -184,7 +185,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "rulings": []})())
     monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
     out = ds.ard_assess()
-    assert "Kestrel Print has 1 open dispute (not final yet)." in out
+    assert f"Kestrel Print has 1 open dispute ({wording.NOT_FINAL_YET})." in out
     lines = out.splitlines()
     k = next(i for i, line in enumerate(lines) if line.strip().startswith("Kestrel Print ") and "GO: line" in line)
     assert lines[k + 1].strip().startswith("Kestrel Print has 1 open dispute")
@@ -626,12 +627,12 @@ def test_the_buyers_own_card_beside_a_ruling_never_says_not_final_yet(monkeypatc
                                                       {"anchor_time": "2026-11-25T22:00:00Z"}, "k"))
     out = ds.ard_show_card()
     lines = out.splitlines()
-    assert lines[1] == ("  2 deals · you fell short on none · 2 can still be disputed. Disputes others raised about "
+    assert lines[1] == (f"  2 deals · you fell short on none · 2 {wording.CAN_STILL_BE_DISPUTED}. Disputes others raised about "
                         "you: 0 decided against you, of 0 decided; 0 open.")
     assert lines[-1].startswith("  deal 11111111 with Kestrel Print: The adjudicator ruled for you: delivery not met, "
                               "against Kestrel")
-    assert lines[-1].endswith("The payment term is still open to dispute.")  # Sherlock2 on #462, #674
-    assert "not final yet" not in out and "didn't go as agreed" not in out
+    assert lines[-1].endswith(f"The payment term is {wording.DEAL_STILL_OPEN}.")  # Sherlock2 on #462, #674
+    assert f"{wording.NOT_FINAL_YET}" not in out and f"{wording.DIDNT_GO_AS_AGREED}" not in out
 
 
 def test_a_second_limit_that_cannot_be_saved_still_says_what_stands(monkeypatch):

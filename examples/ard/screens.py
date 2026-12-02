@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import party as pt
+import wording
 from cast import SAMPLE_DEALS
 
 if TYPE_CHECKING:
@@ -156,21 +157,9 @@ def card_line(card: dict, own: bool = False) -> str:
     b = r.get("by_outcome", {})
     decided = sum(b.get(k, 0) for k in ("for", "against", "split", "no_finding"))
     if own:
-        short = o["did_not_hold"] or "none"
-        # beside an open deal the shortfall says what it counts over (#703: an agent set "you fell short on none" beside
-        # the open deal's "states the delivery not met" as if they disagreed); none decided yet keeps #455's words
-        decided_deals = o["of"] - o.get("undecided", 0)
-        if o.get("undecided") and decided_deals == 1:  # never "none of the 1 decided" (Sherlock2 on #704)
-            went = "you " + ("fell short on" if o["did_not_hold"] else "did not fall short on") + " the 1 decided deal"
-        else:
-            over = f" of the {decided_deals} decided" if o.get("undecided") and decided_deals > 0 else ""
-            went = f"you fell short on {short}{over}"
-        went += f" · {o['undecided']} can still be disputed" if o.get("undecided") else ""
+        went = wording.own_counts(o)
     else:
-        # Steven's words (#272 item 4): "didn't go as agreed", "every one went as agreed"; never "failed" or "did not hold"
-        still = f", {o['undecided']} not final yet" if o.get("undecided") else ""
-        went = ("every one went as agreed" if not o["did_not_hold"] and not o.get("undecided")
-                else f"{o['did_not_hold']} didn't go as agreed{still}")
+        went = wording.third_party_counts(o)  # Steven's words (#272 item 4)
     # A /3 card leaves out a deal no named witness has timed and tallies it in not_counted.no_witness_time (AAC SH
     # §11.6; the shared copy carries it too); Sherlock2's words (evidencebook#979). A /4 card has no such member.
     waiting = card.get("not_counted", {}).get("no_witness_time", 0)
@@ -234,9 +223,9 @@ def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
     still = [_open_row(row.get("id")) for row in open_rows]
     if still == ["your " + ROW_WORDS[pt.PAID]]:  # the payment term alone: said as the term, with its date (Sherlock2, #674)
         end = open_rows[0].get("window_end")
-        open_ = f" The payment term is still open to dispute{' until ' + local_time(end, date=True) if end else ''}."
+        open_ = f" The payment term is {wording.DEAL_STILL_OPEN}{' until ' + local_time(end, date=True) if end else ''}."
     else:
-        open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} still open to dispute, so this "
+        open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} {wording.DEAL_STILL_OPEN}, so this "
                  "deal is too.") if still else ""
     out = []
     for row in rows:
@@ -367,11 +356,8 @@ def hosted_build_mismatch(mine: str, theirs: str) -> str:
             "another build: try again later.")
 
 
-#: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show.
-HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute and can still be disputed for 7 days. If nobody "
-                     "disputes it, it counts as final after that; this demo cannot show you that, and the seller may be replaced "
-                     "before then. This seller's history is shared by every guest and grows with each deal. The guest run has no "
-                     "disputes.")
+#: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show (:mod:`wording`).
+HOSTED_AFTER_DEAL = wording.HOSTED_AFTER_DEAL
 #: The per-key limit as the hosted seller says it (hosted/endpoint.py KEY_LINE with its number): said by the buyer BEFORE the payment
 #: question, when the seller's own count says so, or, for a seller that cannot be asked for its count, when the buyer's own records
 #: show that many deals with the seller in the last 24 hours.
@@ -427,14 +413,10 @@ def listing_lines(item: dict) -> list[str]:
     return out
 
 
-#: A hosted seller's card counts every guest's deal: the sample note alone would leave the others unexplained, and a first-time guest meets
-#: "not final yet" before any deal of their own (the twin's wording, 2026-11-30; the real Sherlock2's review is owed after the end-to-end run).
-HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
-                    "\"Not final yet\" deals are still inside their 7-day dispute window.")
-#: The same note once Maya has a deal this seller agreed (evidencebook-skills#693: the line above read as if her deal were not
-#: there yet). Her deal joins the counts about a minute after the witness stamps it (RUNBOOK-DNS.md, Run 3 item 4).
-HOSTED_CARD_NOTE_OWN = ("The other deals counted are guests' deals with this demo seller, yours included, each about a minute "
-                        "after the witness stamps it. \"Not final yet\" deals are still inside their 7-day dispute window.")
+#: A hosted seller's card counts every guest's deal: the sample note alone would leave the others unexplained, and a first-time guest
+#: meets "not final yet" before any deal of their own (:mod:`wording`; evidencebook-skills#693 for the own-deal variant).
+HOSTED_CARD_NOTE = wording.HOSTED_CARD_NOTE
+HOSTED_CARD_NOTE_OWN = wording.HOSTED_CARD_NOTE_OWN
 
 
 def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False, own_deal: bool = False) -> str:
@@ -458,7 +440,7 @@ def open_disputes_line(name: str, card: dict) -> str:
     n = card.get("disputes", {}).get("received", {}).get("by_outcome", {}).get("open", 0)
     if not n:
         return ""
-    return (f"{name} has {plural(n, 'open dispute')} (not final yet). This pack records open disputes but does not hold "
+    return (f"{name} has {plural(n, 'open dispute')} ({wording.NOT_FINAL_YET}). This pack records open disputes but does not hold "
             "for them, since anyone can open one. A dispute decided against the seller would lower its limit, and a "
             "ruling against it that you hold would block buying from it for 180 days.")
 

@@ -10,6 +10,7 @@ import pytest
 import dnsaid
 import link
 import screens
+import wording
 
 
 class Maya:
@@ -57,7 +58,7 @@ def test_after_a_hosted_deal_the_guest_is_told_where_it_stands():
     plain = buyer.after_delivery("alder", "200 of 200 badges")
     hosted = buyer.after_delivery("alder", "200 of 200 badges", hosted=True)
     assert hosted.startswith(plain) and hosted.endswith(screens.HOSTED_AFTER_DEAL)
-    assert "can still be disputed for 7 days" in hosted and "may be replaced" in hosted and "no disputes" in hosted
+    assert f"{wording.CAN_STILL_BE_DISPUTED} for 7 days" in hosted and "may be replaced" in hosted and "no disputes" in hosted
 
 
 def test_a_dispute_against_a_hosted_seller_is_refused_in_plain_words(tmp_path, monkeypatch):

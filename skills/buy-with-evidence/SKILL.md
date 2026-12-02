@@ -153,15 +153,12 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   is said in the person's name until they say they received it: then call `ard_confirm_received`, whose dialog they
   answer themselves. Never call it on your own. A dispute moves no money
   and asks the deal's adjudicator, which the operator runs, to rule.
-- Say a card's counts and the verdicts in these words (Steven's, from his hand runs): "deals that didn't go as
-  agreed" for the did-not-hold count (never "failed deals"), "every one went as agreed" only when there are deals
-  and that count is 0, "No deals yet, and no disputes." for a card with neither (never "0 deals, every one went as
-  agreed"), "Good to buy" for GO, "Small orders only" for LIMIT and "Not from this seller" for NO; say why in the
-  tool's own words (a dispute decided against it, a ruling you hold against it). Never name a tool to the person (say
+- Say the verdicts in these words (Steven's, from his hand runs): "Good to buy" for GO, "Small orders only" for
+  LIMIT and "Not from this seller" for NO; say why in the tool's own words (a dispute decided against it, a ruling you hold against it). Never name a tool to the person (say
   "the payment", never `ard_pay`).
-- The person's own card counts whether they came through: say its counts in the tool's words for it ("you fell short
-  on none", "2 can still be disputed"), never "didn't go as agreed" or "not final yet" for their own deals, and say any
-  ruling under it as the tool gives it, with the part it says is still open; never guess which part is open.
+- Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or paraphrase it, and
+  never swap one of its words for another (above all, never call a count "open"). Say any ruling under a card as the
+  tool gives it, with the part it says is still open; never guess which part is open.
 - The assessment takes some inputs from the operator without checking them (which marketplace the seller is on,
   the list of sellers this pack accepts, who time-stamps a seller's card whose receipt is not checked, which key
   belongs to the witness, and who controls the seller's key); the screen says so. Do not present those as checked.

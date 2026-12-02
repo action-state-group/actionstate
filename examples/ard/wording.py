@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The count wording the person reads, defined once (evidencebook-skills#740).
+
+Every ruling about how a count is worded (Sherlock2 on #455, #462, #715 item 3 and PR 739: buzz 0f981e8d, ec98a3d6) is one
+edit here. The tools (:mod:`screens`), the Goose prompts (``goose/open-windows.py``), the skills and the docs read these
+strings or are pinned to them by ``tests/test_wording.py``; nothing else spells a count phrase out.
+
+The rulings in force:
+
+* the owner's own card counts whether it came through: "you fell short on none", and deals that "can still be disputed";
+  never "open" for that count, since the History page already uses "open" for an open deal and an open dispute;
+* a card read about another party keeps the third-party words: "didn't go as agreed", "not final yet";
+* a single deal's own line, which is not a count, keeps "still open to dispute";
+* the page's "still open" (an open deal) and the Disputes tile's "0 open" stay as they are.
+
+Stdlib only, so the scan test and the docs can import it without the demo's own modules.
+"""
+from __future__ import annotations
+
+import re
+
+#: The owner's own count of deals whose terms can still be disputed (Sherlock2, buzz 0f981e8d: never "open").
+CAN_STILL_BE_DISPUTED = "can still be disputed"
+#: The third-party label for the same deals (a card read about another party; Steven's #272 item 4 words around it).
+NOT_FINAL_YET = "not final yet"
+DIDNT_GO_AS_AGREED = "didn't go as agreed"
+EVERY_ONE_WENT_AS_AGREED = "every one went as agreed"
+#: One deal's own state, not a count (Sherlock2, buzz ec98a3d6: "about one deal's own state, not a count, so they keep open").
+DEAL_STILL_OPEN = "still open to dispute"
+#: How long a deal can still be disputed on the hosted demo (the window the hosted card's wording names).
+DISPUTE_DAYS = 7
+
+
+def own_counts(o: dict) -> str:
+    """The owner's own card, in words, after the deal count: ``you fell short on none · 2 can still be disputed``.
+
+    ``o`` is the card's ``outcomes``: ``of`` (deals counted), ``did_not_hold`` and ``undecided``. AAC SH §11.3 counts
+    whether the holder came through, so the third-party "not final yet" never appears here (#455, #462, #715 item 3).
+    The shortfall says what it counts over beside an open deal (#703), and never "none of the 1 decided" (#704)."""
+    short = o["did_not_hold"] or "none"
+    undecided = o.get("undecided")
+    decided_deals = o["of"] - (undecided or 0)
+    if undecided and decided_deals == 1:
+        went = "you " + ("fell short on" if o["did_not_hold"] else "did not fall short on") + " the 1 decided deal"
+    else:
+        over = f" of the {decided_deals} decided" if undecided and decided_deals > 0 else ""
+        went = f"you fell short on {short}{over}"
+    return went + (f" · {undecided} {CAN_STILL_BE_DISPUTED}" if undecided else "")
+
+
+def third_party_counts(o: dict) -> str:
+    """A card read about another party, in words after the deal count (Steven's #272 item 4: never "failed" or "did not hold")."""
+    if not o["did_not_hold"] and not o.get("undecided"):
+        return EVERY_ONE_WENT_AS_AGREED
+    still = f", {o['undecided']} {NOT_FINAL_YET}" if o.get("undecided") else ""
+    return f"{o['did_not_hold']} {DIDNT_GO_AS_AGREED}{still}"
+
+
+#: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
+#: (Sherlock2, buzz ec98a3d6).
+HOSTED_AFTER_DEAL_FIRST = f"Your deal is on this seller's card within about a minute and {CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days."
+HOSTED_AFTER_DEAL = (f"{HOSTED_AFTER_DEAL_FIRST} If nobody disputes it, it counts as final after that; this demo cannot show you "
+                     "that, and the seller may be replaced before then. This seller's history is shared by every guest and grows "
+                     "with each deal. The guest run has no disputes.")
+#: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
+HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
+HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
+                    + HOSTED_NOT_FINAL_NOTE)
+HOSTED_CARD_NOTE_OWN = ("The other deals counted are guests' deals with this demo seller, yours included, each about a minute "
+                        "after the witness stamps it. " + HOSTED_NOT_FINAL_NOTE)
+
+#: The one instruction every agent gets, in the buyer's and both sellers' first message (``goose/open-windows.py``) and in
+#: both skills (``skills/*/SKILL.md`` and ``AGENTS.md``, pinned verbatim by ``tests/test_wording.py``): a skill is plain
+#: text and cannot import this module. It names no count phrase, so a ruling changes the tools and this file only.
+REPEAT_TOOL_WORDS = ("Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or "
+                     "paraphrase it, and never swap one of its words for another (above all, never call a count \"open\").")
+
+#: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
+#: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).
+_NUM = r"(?:\d+|N|one|two|three|none)"
+RETIRED = (
+    ("a count with 'still open to dispute'", re.compile(rf"\b{_NUM}\s+(?:deals?\s+)?(?:with terms\s+)?(?:still\s+)?open to dispute", re.I)),
+    ("'with terms still open'", re.compile(r"with terms still open", re.I)),
+    ("a deal count called 'open' on the owner's card", re.compile(rf"(?:fell short on[^\n.]*?|fall short on[^\n.]*?|·)\s*{_NUM}\s+(?:deals?\s+)?(?:still\s+)?open\b(?!\s+(?:deal|dispute))", re.I)),
+    ("'open to dispute' for several deals", re.compile(r"\bdeals\s+(?:that are |which are )?(?:still )?open to dispute", re.I)),
+    ("'not final yet' on the owner's own card", re.compile(r"\b(?:fell|fall) short\b[^\n.]*\bnot final yet", re.I)),
+    ("'still open' for the can-still-be-disputed count", re.compile(r"\bcan still be disputed\b[^\n.]{0,12}\bopen\b", re.I)),
+)
+
+#: What each doc must quote from this module, so it fails when a doc drifts (``tests/test_wording.py``): path under
+#: ``demo/ard`` -> strings that must appear in it verbatim.
+DOC_PINS = {
+    "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "you fell short on"),
+    "RUNBOOK-DNS.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+    "hosted/DESIGN.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
+    "hosted/DEPLOY.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+}

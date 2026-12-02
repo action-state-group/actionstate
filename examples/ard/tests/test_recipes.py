@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+import wording
+
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
 _spec = importlib.util.spec_from_file_location("open_windows", HERE / "goose" / "open-windows.py")
@@ -129,7 +131,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert "not in a code block and not quoted" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
         # #715 item 3 (the 2026-12-02 hand run): Kestrel's agent reworded its card as "still open to dispute"
-        assert 'say a count of deals that can still be disputed in the tool\'s words, never as "open"' in _recipe(ow.link(role, "fake"))["prompt"]
+        assert wording.REPEAT_TOOL_WORDS in _recipe(ow.link(role, "fake"))["prompt"]
         assert "at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
         # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
         assert "never say what kind of run this is, and no comment on a tool's line" in _recipe(ow.link(role, "fake"))["prompt"]

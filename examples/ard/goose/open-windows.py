@@ -32,6 +32,7 @@ SERVER = HERE.parent / "desktop_server.py"
 sys.path.insert(0, str(HERE.parent))
 import envhelp  # noqa: E402
 import reset  # noqa: E402
+import wording  # noqa: E402
 
 #: Each window's recipe is a thin wrapper: the party's own facts, then the skill it follows, read from the
 #: this repository at the commit the run sheet pins (#169).
@@ -45,8 +46,7 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed, and say a count of deals that can still be disputed "
-                  "in the tool's words, never as \"open\". If you are asked whether money moved or how a "
+                  "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
                   "deal came about (sample history or made in this run), answer only with the tool's own line.",
     },
     "kestrel": {
@@ -57,8 +57,7 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed, and say a count of deals that can still be disputed "
-                  "in the tool's words, never as \"open\". If you are asked whether money moved or how a "
+                  "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
                   "deal came about (sample history or made in this run), answer only with the tool's own line.",
     },
     "adjudicator": {
@@ -94,7 +93,7 @@ PARTIES = {
                   "In every reply of this session, say only what a tool's line or my own words give: no total or difference "
                   "of numbers, no remark about an earlier turn, no next step or offer of your own and no note about this "
                   "software, its code or its tickets; say a tool's own lines as printed; when a tool's line says I can dispute "
-                  "the delivery, say that line as printed and ask nothing.",
+                  "the delivery, say that line as printed and ask nothing. " + wording.REPEAT_TOOL_WORDS,
     },
 }
 

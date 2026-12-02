@@ -13,6 +13,7 @@ import desktop_server as ds
 import flow
 import receipt
 import screens
+import wording
 
 from test_received import DEAL, FakeMaya, sent  # noqa: F401  (sent is a fixture)
 
@@ -129,7 +130,7 @@ def test_a_ruling_for_her_names_her_row_still_open(status):
                       {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     assert screens.ruled_for_buyer(ruled, "Kestrel Print") == [
         "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        "refundable. The payment term is still open to dispute."]
+        f"refundable. The payment term is {wording.DEAL_STILL_OPEN}."]
 
 
 def test_a_row_id_the_demo_does_not_know_is_never_printed_raw():
@@ -138,7 +139,7 @@ def test_a_row_id_the_demo_does_not_know_is_never_printed_raw():
                     {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     assert screens.ruled_for_buyer(odd, "Kestrel Print") == [
         "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        "refundable. Another part of the deal is still open to dispute, so this deal is too."]  # named, not dropped (#487)
+        f"refundable. Another part of the deal is {wording.DEAL_STILL_OPEN}, so this deal is too."]  # named, not dropped (#487)
     unknown_ruled = {"rows": [{"id": "mystery_row", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     assert screens.ruled_for_buyer(unknown_ruled, "Kestrel Print") == [
         "The adjudicator ruled for you: another part of the deal not met, against Kestrel Print. No refund: this deal "
