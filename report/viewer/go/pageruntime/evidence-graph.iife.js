@@ -27075,7 +27075,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("92f3df3ca6d81802c3f3dd7932ed5073167fbb18");
+    return commitPrefix("5802f8ce48457563c2bed466bf3e53994f95ff9e");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -42137,6 +42137,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "deals.trust.sub": "Every check in plain words, and who ran it.",
       "deals.checks.heading": "Checks",
       "deals.checks.ran": "This page ran {k} of {n} checks",
+      "deals.checks.count.one": "{k} of {n} check passed",
+      "deals.checks.count.other": "{k} of {n} checks passed",
+      "deals.checks.none": "not countersigned",
+      "deals.legend.passed": "\u2713 checked by this page or your capsulectl",
+      "deals.legend.reported": "\u25D0 reported by someone else",
+      "deals.legend.not-checked": "\u25CB not checked",
+      "deals.legend.failed": "\u2717 failed",
       "deals.trust.passed": "\u2713 {n} of this page's checks passed",
       "deals.trust.unchecked": "\u25CB {n} not checked here",
       "deals.trust.failed": "{n} failed",
@@ -42153,16 +42160,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "deals.records.sub.one": "{n} record \xB7 fingerprints",
       "deals.records.sub.other": "{n} records \xB7 fingerprints",
       "deals.checked.builder": "These checks cover the records as of {at}.",
-      "deals.trust.sub.none": "\u25CB none",
+      "deals.trust.sub.none": "not countersigned",
       "deals.trust.sub.partial.signed": "Another key also signed {k} of {n} deals.",
-      "deals.trust.sub.partial.verified": "Another key also signed {k} of {n} deals: checked by your verifier at {at}.",
+      "deals.trust.sub.partial.verified": "Another key also signed {k} of {n} deals: checked by your {by} at {at}.",
       "deals.trust.sub.partial.rest.one": "The other deal wasn't signed by another key.",
       "deals.trust.sub.partial.rest.other": "The other {n} deals weren't signed by another key.",
+      "badge.none": "none",
       "badge.partial": "\u2713 {k} of {n}",
-      "deals.trust.verifier.one": "\u2713 {n} check passed",
-      "deals.trust.verifier.other": "\u2713 {n} checks passed",
+      "deals.trust.verifier.one": "\u2713 {k} of {n} check passed",
+      "deals.trust.verifier.other": "\u2713 {k} of {n} checks passed",
       "deals.trust.unchecked.verifier": "\u25CB {n} not checked",
-      "deals.trust.sub.verifier": "checked by your verifier at {at}",
+      "deals.trust.sub.verifier": "checked by your {by} at {at}",
       "closing.deals.verifier": "The page shows its answer; it did not re-check by itself. It does not show that the other side agrees.",
       "deals.seller.you": "{name} (you)",
       "deals.seller.site": "{site} \xB7 demo site, nothing proves who runs it",
@@ -46081,8 +46089,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               r.refuse(`${path2}.at`, "is not a UTC time (ending in Z)");
           }
         }
-        if (ranBy2 !== void 0 && status3 !== void 0 && status3 !== "pass") {
-          r.refuse(`${path2}.by`, "names who ran a check that did not pass");
+        if (ranBy2 !== void 0 && status3 !== void 0 && status3 === "not_run") {
+          r.refuse(`${path2}.by`, "names who ran a check that did not run");
           ranBy2 = void 0;
           ranAt = void 0;
         }
@@ -46816,6 +46824,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         true
       )
     };
+    const countersignNone = dealsMode && drawRows && nRows > 0 && shown2.every((x) => x.second.state === "none") && statusOf2("second_signature") !== "fail";
     const nShown = inputDerived(
       drawRows ? "len" : "none",
       ["/rows"],
@@ -46933,7 +46942,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       { class: "cvh-badges", "data-history": "badges" },
       ...["signed", "witnessed", "countersigned"].map((k, i) => {
         reached = reached && (badgeStates[k] === "passed" || badgeStates[k] === "reported");
-        const state = k === "countersigned" && badgeStates[k] === "passed" && countersigned < nRows ? (
+        const state = k === "countersigned" && countersignNone ? (
+          // Nothing exists to check, so the stamp says none, with no count (#790, Sherlock2).
+          say2("badge.none")
+        ) : k === "countersigned" && badgeStates[k] === "passed" && countersigned < nRows ? (
           // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
           say2("badge.partial", kCounter)
         ) : (
@@ -46989,6 +47001,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const at = (r2) => checks.findIndex((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id));
       return at(a) - at(b);
     }) : trustRows;
+    const trustCounted = trustShown.map((r2) => ({
+      ...r2,
+      none: countersignNone && r2.id === "countersigned"
+    }));
+    const countedRows = trustCounted.filter((r2) => !r2.none);
     const TALLY = [
       ["passed", ["passed"]],
       ["unchecked", ["reported", "not-checked"]],
@@ -46998,13 +47015,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "ul",
       { class: "cvh-pills cvh-tally", "data-history": "tally" },
       ...TALLY.map(([group, states]) => {
-        const n = trustShown.filter((r2) => states.includes(r2.state)).length;
+        const n = countedRows.filter((r2) => states.includes(r2.state)).length;
         const nText = inputDerived(`tally:${group}`, [""], String(n));
         if (verifierPassed && group !== "failed")
           return el15(
             "li",
             { class: "cvh-pill", "data-state": group },
-            group === "passed" ? plural2("deals.trust.verifier", n, {}, nText) : say2("deals.trust.unchecked.verifier", { n: nText })
+            group === "passed" ? plural2(
+              "deals.trust.verifier",
+              countedRows.length,
+              { k: nText },
+              inputDerived(
+                "tally:shown",
+                [""],
+                String(countedRows.length)
+              )
+            ) : say2("deals.trust.unchecked.verifier", { n: nText })
           );
         return el15(
           "li",
@@ -47081,13 +47107,23 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const dealsTrustLine = (r2) => {
       const key = r2.id === "deal_report" ? "deal_report" : r2.id;
       const words2 = r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" || r2.id === "deal_report" ? say2(`deals.trust.title.${key}`) : void 0;
+      const ranWords = (id) => {
+        if (r2.state !== "passed" && r2.state !== "failed") return void 0;
+        if (drawnWhere === "page") return void 0;
+        const idx = checks.findIndex((c2) => c2.id === id);
+        const c = checks[idx];
+        return c?.ranAt === void 0 || c.ranBy === void 0 ? void 0 : {
+          at: minuteV(c.ranAt),
+          by: inputText(`/checks/${idx}/by`, c.ranBy)
+        };
+      };
       const verifiedAt = () => {
-        const ranAt = r2.state === "passed" && drawnWhere !== "page" ? checks.find((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id))?.ranAt : void 0;
-        return ranAt === void 0 ? [] : [
+        const ran = ranWords(CHECK_OF_BADGE[r2.id] ?? r2.id);
+        return ran === void 0 ? [] : [
           el15(
             "span",
             { class: "cvh-trust-sub" },
-            say2("deals.trust.sub.verifier", { at: minuteV(ranAt) })
+            say2("deals.trust.sub.verifier", ran)
           )
         ];
       };
@@ -47098,9 +47134,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ),
           ...verifiedAt()
         ];
+      if (r2.none)
+        return [
+          el15("span", { class: "cvh-trust-title" }, words2),
+          el15("span", { class: "cvh-trust-sub" }, say2("deals.trust.sub.none"))
+        ];
       const fraction = TRUST_FRACTION[r2.id];
       const partialCounter = r2.id === "countersigned" && r2.state === "passed" && countersigned > 0 && countersigned < nRows;
-      const ranAtOf = () => r2.state === "passed" && drawnWhere !== "page" ? checks.find((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id))?.ranAt : void 0;
+      const ranAtOf = () => ranWords(CHECK_OF_BADGE[r2.id] ?? r2.id);
       if (partialCounter) {
         const ranAt = ranAtOf();
         const noneN = shown2.filter((x) => x.second.state === "none").length;
@@ -47113,7 +47154,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             " \xB7 ",
             ranAt === void 0 ? say2("deals.trust.sub.partial.signed", kCounter) : say2("deals.trust.sub.partial.verified", {
               ...kCounter,
-              at: minuteV(ranAt)
+              ...ranAt
             }),
             ...noneN > 0 ? [
               " ",
@@ -47136,13 +47177,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         el15(
           "span",
           { class: "cvh-trust-sub" },
-          // No row carries a countersignature: there is nothing left to check, so the line says none.
-          r2.id === "countersigned" && shown2.every((x) => x.second.state === "none") ? say2("deals.trust.sub.none") : say2(`trust.state.${r2.state}`),
+          say2(`trust.state.${r2.state}`),
           ...fraction !== void 0 ? [" \xB7 ", say2("tile.fraction", fraction)] : [],
           ...r2.id === "signed" ? [" \xB7 ", say2("deals.trust.sub.signed")] : [],
           ...(() => {
             const ranAt = ranAtOf();
-            return ranAt === void 0 ? [] : [" \xB7 ", say2("deals.trust.sub.verifier", { at: minuteV(ranAt) })];
+            return ranAt === void 0 ? [] : [" \xB7 ", say2("deals.trust.sub.verifier", ranAt)];
           })()
         )
       ];
@@ -47160,27 +47200,28 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       " ",
       say2("closing.at", { at: minuteV(built) })
     ) : null;
-    const ranN = trustShown.filter(
-      (r2) => r2.by === "page" && r2.state === "passed"
-    ).length;
-    const ranStrip = el15(
+    const passedN = countedRows.filter((r2) => r2.state === "passed").length;
+    const countLine = el15(
       "p",
-      { class: "cvh-ran", "data-history": "ran" },
-      say2("deals.checks.ran", {
-        k: inputDerived("checks:ran", [""], String(ranN)),
-        n: inputDerived("checks:shown", [""], String(trustShown.length))
-      })
+      { class: "cvh-ran", "data-history": "count" },
+      plural2(
+        "deals.checks.count",
+        countedRows.length,
+        { k: inputDerived("checks:passed", [""], String(passedN)) },
+        inputDerived("checks:shown", [""], String(countedRows.length))
+      ),
+      ...countersignNone ? [" \xB7 ", say2("deals.checks.none")] : []
     );
-    const legendStates = ["passed", "reported", "not-checked", "failed"].filter((st) => trustShown.some((r2) => r2.state === st));
+    const legendStates = ["passed", "reported", "not-checked", "failed"].filter((st) => countedRows.some((r2) => r2.state === st));
     const legend = legendStates.length === 0 ? null : el15(
       "p",
       { class: "cvh-legend", "data-history": "legend" },
       markedList(
-        legendStates.map((st) => say2(`trust.state.${st}`)),
+        legendStates.map((st) => say2(`deals.legend.${st}`)),
         " \xB7 "
       )
     );
-    const uncheckedNote = trustShown.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el15(
+    const uncheckedNote = countedRows.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el15(
       "p",
       { class: "cvh-unchecked", "data-history": "unchecked-note" },
       say2("unchecked.note")
@@ -47206,7 +47247,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ) : null,
       // v3 Checks card (#713 step 8b): a neutral strip says how many of the checks this page ran itself, one legend line
       // gives the marks the rows use; the pills are gone.
-      dealsMode ? ranStrip : null,
+      dealsMode ? countLine : null,
       dealsMode ? legend : null,
       // The tally stays in the markup for the page checks that read its counts (#692) but is not drawn in the v3 card.
       dealsMode ? tally2 : pills.length > 0 ? el15("ul", { class: "cvh-pills" }, ...pills) : null,
@@ -47217,7 +47258,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       el15(
         "ul",
         { class: "cvh-trust-rows" },
-        ...trustShown.map(
+        ...trustCounted.map(
           (r2) => el15(
             "li",
             {
@@ -47228,7 +47269,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               "data-trust-row": r2.id,
               ...r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" ? { id: checkAnchor(r2.id) } : {},
               "data-state": r2.state,
-              "data-by": r2.by
+              "data-by": r2.by,
+              ...r2.none ? { "data-fact": "none" } : {}
             },
             ...dealsMode ? dealsTrustLine(r2) : typeof r2.text === "string" ? [r2.text] : r2.text
           )
@@ -47763,7 +47805,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 .cv-history:is([data-layout=deals],[data-layout=card]){max-width:none;margin:0;padding:16px 16px 32px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:start;background:var(--cv-color-paper)}
 .cv-history:is([data-layout=deals],[data-layout=card]) :is(.cvh-header,.cvh-wide,.cvh-main){grid-column:auto}
 /* The v3 Checks card (#713 step 8b): one card holding a neutral strip, one legend line, plain rows with the mark on the left and the count on the right, the closing paragraph and Technical details as a chevron row. */
-:is([data-layout=deals],[data-layout=card]) .cvh-trust-block{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card);padding:18px 16px 6px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>h2{margin:0 0 12px;font-size:18px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>.cvh-tally{display:none}.cvh-ran{margin:0 0 8px;border:1.5px solid var(--cv-color-text);border-radius:var(--cv-radius-pill);padding:8px 16px;font-weight:600;font-size:14px;background:var(--cv-color-surface)}.cvh-legend{margin:0 0 4px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cvh-slate)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows{gap:0;margin:0}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:12px 0;border-top:1px solid var(--cvh-line)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=passed]::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=reported]::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=failed]::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-title{grid-column:2;font-weight:600}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}@media (max-width:480px){:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left;max-width:none}}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-closing{border-top:1px solid var(--cvh-line);padding:12px 0;font-size:13px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-records{margin:0;border-top:1px solid var(--cvh-line);padding:12px 0}
+:is([data-layout=deals],[data-layout=card]) .cvh-trust-block{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card);padding:18px 16px 6px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>h2{margin:0 0 12px;font-size:18px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>.cvh-tally{display:none}.cvh-ran{margin:0 0 8px;border:1.5px solid var(--cv-color-text);border-radius:var(--cv-radius-pill);padding:8px 16px;font-weight:600;font-size:14px;background:var(--cv-color-surface)}.cvh-legend{margin:0 0 4px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cvh-slate)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows{gap:0;margin:0}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:12px 0;border-top:1px solid var(--cvh-line)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-fact=none]::before{content:"";content:"" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=passed]::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=reported]::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=failed]::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-title{grid-column:2;font-weight:600}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}@media (max-width:480px){:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left;max-width:none}}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-closing{border-top:1px solid var(--cvh-line);padding:12px 0;font-size:13px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-records{margin:0;border-top:1px solid var(--cvh-line);padding:12px 0}
 /* The card page (#713 step 8b): the outcome as 8a's centred card; the SHARED mark a small chip beside the tag; Download a text link; the sample count one quiet line. */
 .cv-history[data-layout=card] .cvh-main{display:grid;gap:12px;min-width:0}.cvh-checks .cvh-trust-block,.cvh-checks .cvh-callout{border:0;border-top:1px solid var(--cvh-line);border-radius:0;box-shadow:none;background:transparent;padding:12px 0;margin:0}.cvh-checks .cvh-trust-block>h2{display:none}.cvh-checks .cvh-callout>h2{font-size:14px;margin:0 0 4px}.cvh-checks .cvh-callout ul{margin:0;padding-left:18px;font-size:13px;color:var(--cvh-slate)}.cvh-checks .cvh-technical{border-top:1px solid var(--cvh-line);padding:12px 0;margin:0}.cv-history[data-layout=card] .cvh-outcome{display:grid;gap:12px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:20px 16px}.cv-history[data-layout=card] .cvh-outcome>.cvh-seal-art{width:96px;height:96px;justify-self:center}.cv-history[data-layout=card] .cvh-outcome>.cvh-hero{border:0;box-shadow:none;background:transparent;padding:0;margin:0;display:grid;justify-items:center;text-align:center}.cv-history[data-layout=card] .cvh-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 0}@media (min-width:560px){.cv-history[data-layout=card] .cvh-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=card] .cvh-header .cvh-tags{margin:0;justify-content:flex-end}}.cv-history[data-layout=card] .cvh-shared-stamp{width:auto;height:auto;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-pill);padding:2px 10px;font-size:11px;letter-spacing:.12em;transform:none;box-shadow:none}.cv-history[data-layout=card] .cvh-button{background:none;border:0;padding:0;color:var(--cv-color-link);text-decoration:underline;font-size:13px;font-weight:400}.cv-history[data-layout=card] .cvh-stamp-name::after{content:none}.cv-history[data-layout=card] .cvh-outcome .cvh-tiles{gap:1px;background:var(--cvh-line)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile{background:var(--cv-color-surface)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile+.cvh-tile{border-left:0}.cv-history[data-layout=card] .cvh-tile[data-tile=sample]{grid-column:1/-1;border:0;border-top:1px solid var(--cvh-line);border-radius:0;background:var(--cv-color-surface);padding:10px 14px 12px;color:var(--cvh-slate)}
 .cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:13px}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" \xB7 "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:13px;font-weight:400;color:var(--cvh-slate)}
@@ -47823,7 +47865,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "898fe57950a08765ae36533761104e94c38ba319c2f6177363e881e803823fb1"
+        "fa761770ec63d7aae0effac9a2fed3a24517ee560106de05b3a785589a886a2f"
       ]
     }
   });
