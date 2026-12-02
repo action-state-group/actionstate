@@ -22,7 +22,7 @@ Do steps 1 to 3 of [RUNBOOK.md](RUNBOOK.md) (set-up, the three paths, quit Goose
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake --hosted)
 ```
 
-Then do steps 7 and 8 of RUNBOOK.md for Maya's window. When you are done, shut down with step 9 of RUNBOOK.md.
+Then do steps 7 and 8 of RUNBOOK.md for Maya's window. When you are done, shut down with "Shut down and reset" in RUNBOOK.md.
 
 ## The run
 

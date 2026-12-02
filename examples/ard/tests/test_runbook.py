@@ -104,3 +104,37 @@ def test_step_6_recovery_line_is_the_one_open_windows_prints():
     step = re.search(r"^### 6\. .*?(?=^### )", RUNBOOK, re.M | re.S).group(0)
     assert f"```\n{shlex.join(mod.TILE)}\n```" in step
     assert "Window, Move & Resize, then Quarters under Arrange" in step  # the by-hand way stays for a failed osascript
+
+
+def test_no_step_tells_the_guest_to_click_submit():
+    """#679: with Claude Code ACP every question is a typed answer, so no step says "Submit"; the form's button is
+    named only as "the form's button" for a provider that draws one."""
+    assert "Submit" not in RUNBOOK
+    assert "cannot see or answer" not in RUNBOOK  # Maya's agent does see a typed question (Sherlock2): only the answer is the guest's
+    assert "dialog" not in RUNBOOK.split("\n## Troubleshooting\n")[0]  # a guest sees questions (Sherlock2); item 8 is the terminal's
+    for n in (2, 6, 7, 14):
+        assert "and Submit" not in _run(n)
+    assert "answer Buy anyway" in _run(6) and "answer Dispute" in _run(7) and "answer Received" in _run(14)
+
+
+def test_step_1_labels_each_of_its_three_commands_and_says_which_one_to_run():
+    """#651: the first command is the outsider's, the other two are Action State's own and say which Mac each is for;
+    the intro says which model to choose and the Expect line shows the check passed (setup.sh's last line)."""
+    step = re.search(r"^### 1\. .*?(?=^### )", RUNBOOK, re.M | re.S).group(0)
+    assert "\nAnyone outside Action State:\n\n```" in step
+    assert "Action State's own runs, on a new Mac:\n\n```" in step
+    assert "already has `~/ard-demo/evidencebook-skills` (run this one instead of the two above):\n\n```" in step
+    assert "has you check that the model answers `hello`" in step
+    assert "Set-up is done at evidencebook-skills" in step and "provider" in step.split("**Expect:**")[1]
+    assert len(re.findall(r"^```$", step, re.M)) == 6  # three commands, each fenced once
+
+
+def test_the_steps_run_1_to_8_then_the_runs_and_the_shut_down_is_not_a_third_numbering():
+    """#651: the shut-down after Run 16 is a heading of its own, not "9."; RUNBOOK-DNS.md names it by title."""
+    nums = [int(n) for n in re.findall(r"^### (\d+)\. ", RUNBOOK, re.M)]
+    assert nums == list(range(1, 9))
+    assert re.search(r"^### Shut down and reset \(after Run 16\)$", RUNBOOK, re.M)
+    dns = (Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text()
+    assert 'shut down with "Shut down and reset" in RUNBOOK.md' in dns and "step 9" not in dns
+    assert "answered your `hello`" not in RUNBOOK  # setup.sh does not check the hello: the guest does
+    assert not re.search(r"\bsteps? (?:\d+ to )?9\b", RUNBOOK + dns), "step 9 no longer exists"

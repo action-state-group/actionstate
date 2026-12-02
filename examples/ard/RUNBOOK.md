@@ -8,7 +8,9 @@ You need a Mac on Apple silicon with an internet connection and its password, an
 
 ### 1. Set up, once
 
-Paste into a terminal (it asks you once to choose and check a model).
+Run the one command below whose label fits you. It asks you once to choose a model: the first of these you have, a Claude Code subscription, a ChatGPT account or an API key. It then has you check that the model answers `hello`.
+
+Anyone outside Action State:
 
 ```
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f"
@@ -20,7 +22,7 @@ Action State's own runs, on a new Mac:
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f" --main
 ```
 
-Action State's own runs, on a Mac that already has `~/ard-demo/evidencebook-skills`:
+Action State's own runs, on a Mac that already has `~/ard-demo/evidencebook-skills` (run this one instead of the two above):
 
 ```
 ~/ard-demo/evidencebook-skills/demo/ard/setup.sh --main
@@ -30,7 +32,7 @@ Action State's own runs add `--main` to resolve evidencebook, capsule-cli, capsu
 
 The script asks `Type 1 or 2, then press Return:`: **1** with a Claude Code subscription (nothing to paste); **2** for a ChatGPT account or an API key. The demo's own Goose then opens (on its own settings, never yours): click Connect to a Provider, pick Claude Code ACP (search `claude`; wait for "ACP adapter found"), ChatGPT Codex (sign in) or your provider (paste the key), then Get Started (with ChatGPT Codex, then choose the model gpt-5.6-sol in Settings, Models: Goose presets gpt-5.5, which a ChatGPT account refuses), type `hello` in the chat, wait for an answer and press Return in the terminal. If it prints `Not yet: <reason>.`, do what it says and press Return again.
 
-**Expect:** the last lines say set-up is done and which provider you chose, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, fix what it says and run the same line again: it skips what is already done.
+**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, fix what it says and run the same line again: it skips what is already done.
 
 ### 2. In every terminal: set the three paths
 
@@ -100,10 +102,10 @@ In each window open Extensions (the icon under the chat box).
 
 Every step names the window to type in (Cmd+` moves between windows). A step can take up to a minute while the witness stamps: wait for the answer.
 
-- A dialog appears under that window's chat: choose the answer under "Your answer" and click Submit. In the tiled windows the form may sit partly under the window's top bar: scroll the chat until you see both "Your answer" and Submit.
-- With Claude Code ACP the window cannot show the form. Maya shows the dialog's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
+- A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
+- If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
 - A form waits 5 minutes and a typed reply 10; after that the safe choice stands and Maya says nothing was paid: ask for the step again.
-- Only an answer given in the window counts, and the window's agent cannot see or answer a dialog. Run these steps yourself: an agent with screen control could answer a dialog itself.
+- Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
 - A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>"), open that path in your browser.
 
 ### Run 1. Maya's window: the opening line
@@ -118,7 +120,7 @@ This is sample history, and the payment is simulated: no money moves.
 I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,000 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
-**Expect:** both sellers found (Alder 2,000 msat, Kestrel 1,000 msat), then two dialogs: choose Set limit and Submit on each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first dialog; if you type something else, Maya says what she read and the dialog stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
+**Expect:** both sellers found (Alder 2,000 msat, Kestrel 1,000 msat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
 
 ### Run 3. Maya's window: the History cards
 
@@ -148,7 +150,7 @@ Pick Kestrel Print, the cheaper one.
 
 Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
 
-**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); choose Buy anyway and Submit, and Maya lists each reason the order was held ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a dialog). If the question timed out, ask for the step again.
+**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
@@ -156,7 +158,7 @@ Type nothing: the question is already in her window (a form waits 5 minutes, a t
 Only 150 arrived. Dispute the delivery.
 ```
 
-**Expect:** a dialog; choose Dispute and Submit, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step.
+**Expect:** a question; answer Dispute, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step.
 
 ### Run 8. Kestrel's window: its card and what happened
 
@@ -188,7 +190,7 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no dialog; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, naming the ruling id the tool printed. With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
+**Expect:** no question; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", then the agent's reply in its own words: at most two sentences, naming the ruling id the tool printed. With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
@@ -238,7 +240,7 @@ Order 200 more badges. Show me each seller's History card again, then assess bot
 Pick Alder Print Co.
 ```
 
-**Expect:** a held-order dialog with the same two reasons as Run 6: choose Buy anyway and Submit (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
+**Expect:** a held-order question with the same two reasons as Run 6: answer Buy anyway (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
 
 Then, in the same window:
 
@@ -246,7 +248,7 @@ Then, in the same window:
 I received all 200.
 ```
 
-**Expect:** a dialog: choose Received and Submit, and Maya says her statement was sent.
+**Expect:** a question: answer Received, and Maya says her statement was sent.
 
 ### Run 15. Maya's window: her card and the Alder receipt
 
@@ -288,7 +290,7 @@ Open your receipt as a page.
 
 **Expect:** the page now shows "Countersigned" passing.
 
-### 9. Shut down and reset (after Run 16)
+### Shut down and reset (after Run 16)
 
 Do this even when you stop for now: each open seller window sends Action State's witness a routine time-stamp about once a minute.
 
@@ -370,7 +372,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 
    **Expect:** an invoice; about 9,900 of the 10,000 msat arrives, enough for about 3 runs (a run needs at least 3,200 msat: 1,000 and 2,000 plus a fee on each). If the balance does not rise, the invoice was not paid.
 
-**Each real run.** Do steps 1 to 9 with these changes:
+**Each real run.** Do steps 1 to 8, Runs 1 to 16 and "Shut down and reset" with these changes:
 
 - Step 2: also set the wallets and the payment program in every terminal:
 
