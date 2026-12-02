@@ -1,3 +1,5 @@
+# TEST VECTOR (#710): an outcomes-only live pack (no obligations, folds or constraints), kept for scripts/live_pack.py.
+# Its rows were copied from an EU AI Act pack capsule-engine retired; the pack of record is packs/eu-ai-act-obligations (0.4.0). The pack id is renamed, so its digest is ours.
 # Live fixture for evidencebook-skills#98: capsule-engine's
 # python/capsule_engine/packs/catalog/eu-ai-act/pack.yaml (capsule-engine main
 # f88a6e6) as a `scope.kind: live` pack-source.yaml, with `scope` and
@@ -10,7 +12,7 @@
 # EvidenceCompiler-compiled candidate from `register.yaml`, transcribed
 # verbatim -- `tests/test_pack_eu_ai_act_trace.py`
 # recompiles the register and asserts the two never drift apart.
-pack_id: asg/eu-ai-act-obligations/0.1.1
+pack_id: fixture/outcomes-only/0.1.1
 scope:
   kind: live
 pack_version: 0.1.1

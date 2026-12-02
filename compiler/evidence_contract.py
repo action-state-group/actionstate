@@ -189,6 +189,9 @@ def from_pack(source, base_dir=None):
                 req["measurability"] = crit["measurability"]
             if req["profile"] == "obligation":
                 req["clause"] = {"instrument": source["regulation"], "article": check["article"]}
+                if crit.get("effective_from"):
+                    # The date the obligation binds (#46); an absent date means in force.
+                    req["clause"]["effective_from"] = crit["effective_from"]
             requirements.append(req)
     return _contract(source["pack_id"], source["pack_version"], requirements)
 

@@ -1603,6 +1603,10 @@
                     "finding": {
                       "type": "object"
                     },
+                    "effective_from": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
                     "fold_id": {
                       "type": "string",
                       "minLength": 1,

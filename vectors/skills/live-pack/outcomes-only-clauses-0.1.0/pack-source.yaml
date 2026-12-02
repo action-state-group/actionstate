@@ -1,5 +1,7 @@
+# TEST VECTOR (#710): an outcomes-only live pack (no obligations, folds or constraints), kept for scripts/live_pack.py.
+# Its rows were copied from an EU AI Act pack capsule-engine retired; the pack of record is packs/eu-ai-act-obligations (0.4.0). The pack id is renamed, so its digest is ours.
 # Live fixture for evidencebook-skills#98: capsule-engine's
-# python/capsule_engine/packs/catalog/eu-ai-act-deterministic/pack.yaml (capsule-engine main
+# a retired capsule-engine catalog pack (capsule-engine main
 # f88a6e6) as a `scope.kind: live` pack-source.yaml, with `scope` and
 # `pack_version` added. Its definition_digest is the engine's.
 #
@@ -26,7 +28,7 @@
 # INSTRUMENT on those rows, naming the field. That is the expected result.
 #
 # DOC rows are presence-by-digest only and never graded "compliant".
-pack_id: asg/eu-ai-act-deterministic/0.1.0
+pack_id: fixture/outcomes-only-clauses/0.1.0
 scope:
   kind: live
 pack_version: 0.1.0

@@ -85,8 +85,10 @@ class EUContract(unittest.TestCase):
         articles = {c["id"]: c["article"] for c in source["checks"]}
         for req in ec.from_pack(source)["requirements"]:
             self.assertEqual(req["profile"], "obligation")
-            self.assertEqual(req["clause"], {"instrument": source["regulation"],
-                                             "article": articles[req["id"].split(".")[0]]})
+            clause = dict(req["clause"])
+            clause.pop("effective_from", None)  # the date is checked in test_eu_ai_act_pack.py
+            self.assertEqual(clause, {"instrument": source["regulation"],
+                                      "article": articles[req["id"].split(".")[0]]})
 
     def test_judged_and_recomputed_rows(self):
         reqs = {r["id"]: r for r in ec.from_pack(load_pack(EU_SOURCE))["requirements"]}

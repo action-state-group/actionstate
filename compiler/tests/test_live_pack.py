@@ -44,8 +44,10 @@ ENGINE_DIGESTS = {
     "airline-engagement-1.0.1": "ea74a099524b5f7a82047cc883e211a25ef230a29c34438e68bfac22c9169277",
     "payments-safety-1.0.0": "81278051db5ca3755956b7adeaea727d333d12a0c14c51c7e030f15ea8b9666f",
     "standard-vendor-1.0.1": "9ae420d59ebfb1f87ecd740c948be4d0df16cefac97d8640da24934302359ae2",
-    "eu-ai-act-obligations-0.1.1": "9d3197935b6b002ccd4682c7cfa2bacf01d9dbc2b3b04811e94dd50e6a2b9cfa",
-    "eu-ai-act-deterministic-0.1.0": "b6f6b62454380c6ab4fc1c11fd4418045cc310b95f6a7cbbf2ea23bf54ca5609",
+    # outcomes-only packs: rows copied from two EU AI Act packs capsule-engine retired (#710), pack ids
+    # renamed, so these two digests are ours and no longer the engine's
+    "outcomes-only-0.1.1": "0b3e69f7501a7deff6c885828557be78ebfc508a1feec1d0b9af91a6daaa3edf",
+    "outcomes-only-clauses-0.1.0": "06549c14998bb4613769d717b9e377a01943885881c73c89c855a39ef0cecd33",
     # synthetic: every pack field no catalog pack uses
     "engine-fields-0.1.0": "c345c247c987538986a6c2a0911499258584fbc0abae82c2a7eeb7ddb0c3b3ae",
 }
@@ -377,7 +379,7 @@ class EnginePackFields(unittest.TestCase):
         self.assertNotIn("refusal_reason_code", next(o for o in s["outcomes"] if o["id"] == "S4"))
 
     def test_an_outcome_only_pack_has_an_empty_forward_triple(self):
-        name = "eu-ai-act-obligations-0.1.1"
+        name = "outcomes-only-0.1.1"
         s = load(name)
         self.assertFalse(any(k in s for k in ("obligations", "action_semantics", "constraints", "folds")))
         d = live_pack.canonical_definition(s, base(name))
@@ -410,7 +412,7 @@ class EnginePackFields(unittest.TestCase):
         self.assertEqual(self.check(name, outcome("S1", id="no-duplicate-judge-verdict"))[0],
                          ["outcome id 'no-duplicate-judge-verdict' is also an obligation id; each is one "
                           "requirement of the contract"])
-        issues, _ = self.check("eu-ai-act-obligations-0.1.1",
+        issues, _ = self.check("outcomes-only-0.1.1",
                                lambda s: s["outcomes"][0]["clause"].update(effective_from="soon"))
         self.assertEqual(issues, ["outcomes[0] ('EU-53').clause.effective_from must be a date, YYYY-MM-DD"])
 
