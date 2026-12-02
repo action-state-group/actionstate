@@ -68,6 +68,18 @@ case "$out" in *"not on this pull request"*) ;; *) fail "other-PR comment not re
 if out="$(run --pr-number 837 --ack "https://github.com/action-state-group/capsule-cli/pull/837#issuecomment-111" --comment-file 111="$work/audit.md")"; then fail "a comment of another repository passed: $out"; fi
 if out="$(run --pr-number 837 --ack "$c1")"; then fail "a comment that cannot be read passed: $out"; fi
 
+# The comment URL in the pull request body counts like one passed to --ack (a plain ci-local run reads the body).
+echo "Audit: $c1" > "$work/body-audit.md"
+out="$(run --pr-number 837 --comment-file 111="$work/audit.md" --pr-body-file "$work/body-audit.md")" || fail "an audit comment named in the body failed: $out"
+case "$out" in *"acknowledged by the audit comment"*) ;; *) fail "body audit ack not reported: $out" ;; esac
+if out="$(run --pr-number 837 --comment-file 111="$work/audit-none.md" --pr-body-file "$work/body-audit.md")"; then fail "a body audit comment naming no hit passed: $out"; fi
+
+# A comment link in the body that is not this pull request's audit (a downstream pull request's comment, another
+# capsule-viewer pull request's) is ignored and keeps the pull-request acknowledgment of the same body.
+printf 'Fixes https://github.com/action-state-group/evidencebook-skills/pull/733#issuecomment-123\nand https://github.com/action-state-group/capsule-viewer/pull/700#issuecomment-9\n' > "$work/body-other.md"
+out="$(run --pr-number 837 --pr-body-file "$work/body-other.md")" || fail "unrelated comment links in the body broke the pull-request ack: $out"
+if out="$(run --pr-number 837 --pr-body-file "$work/body-other.md" --ack https://github.com/action-state-group/capsule-viewer/pull/700#issuecomment-9)"; then fail "an --ack comment of another pull request passed: $out"; fi
+
 # Paths with regex characters or spaces are matched literally: "doc(test).md" is not named by "doctest.md",
 # and "my docs.md:1" is named by itself.
 echo 'Time-stamped by a witness (see doc)' > "$down/evidencebook-skills/doc(test).md"

@@ -14,7 +14,7 @@
 #                                       [--strict]
 #
 #   --base REF           compare against REF (default: merge base with origin/main)
-#   --ack COMMENT_URL    a comment of THIS pull request (.../pull/N#issuecomment-ID,
+#   --ack COMMENT_URL    (or the URL anywhere in this pull request's body) a comment of THIS pull request (.../pull/N#issuecomment-ID,
 #                        N the branch's pull request) that lists each hit of a
 #                        repository as repo:path:line with why it does not
 #                        consume the viewer string; every hit of that repository
@@ -295,18 +295,28 @@ grep '^HIT ' "$tmp/hits.txt" | sed 's/^HIT //'
   else
     gh pr view --json body -q .body 2>/dev/null || true
   fi
-} | grep -Eio 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+' \
+} > "$tmp/ack-text.txt" || true
+grep -Eio 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+' "$tmp/ack-text.txt" \
   | sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' | tr 'A-Z' 'a-z' | sort -u > "$tmp/acked.txt" || true
+# An audit comment URL named in the pull request body counts like one passed to --ack (a plain scripts/ci-local.sh run,
+# the documented pre-push check, reads the body).
+grep -Eo 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+#issuecomment-[0-9]+' "$tmp/ack-text.txt" \
+  | sort -u > "$tmp/comment-urls.txt" || true
 
 # An audit comment of this pull request (--ack .../pull/N#issuecomment-ID): the comment must be on this branch's own
 # pull request and name every hit of a repository as repo:path:line; then that repository is acknowledged without a
 # downstream pull request (the hits were read and none consumes the viewer string).
 : > "$tmp/audit.txt"
-for a in "${acks[@]+"${acks[@]}"}"; do
+while IFS= read -r a; do
   if [[ "$a" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(pull|issues)/([0-9]+)#issuecomment-([0-9]+)$ ]]; then
     crepo="${BASH_REMATCH[1]}"; cpr="${BASH_REMATCH[3]}"; cid="${BASH_REMATCH[4]}"
+    # A comment passed to --ack must be this pull request's audit; one only linked in the body (a downstream pull
+    # request's comment, another pull request's audit) is ignored here and keeps its pull-request acknowledgment.
+    strict=0
+    for x in "${acks[@]+"${acks[@]}"}"; do [ "$x" = "$a" ] && strict=1; done
     if [ -z "$pr_number" ]; then pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"; fi
     if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || [ "$crepo" != "action-state-group/capsule-viewer" ]; then
+      [ "$strict" = 0 ] && continue
       echo "downstream-wording-check: FAIL: comment $a is not on this pull request (${pr_number:-no pull request found} of action-state-group/capsule-viewer)" >&2
       exit 1
     fi
@@ -316,7 +326,7 @@ for a in "${acks[@]+"${acks[@]}"}"; do
     done
     if [ -z "$cbody" ]; then
       # The comment must belong to this pull request: its issue_url ends in /issues/N.
-      cbody="$(gh api "repos/$crepo/issues/comments/$cid" 2>/dev/null | python3 -I -c '
+      cbody="$(gh api "repos/$crepo/issues/comments/$cid" 2>/dev/null </dev/null | python3 -I -c '
 import json, sys
 try:
     c = json.load(sys.stdin)
@@ -327,12 +337,13 @@ if str(c.get("issue_url", "")).endswith("/issues/" + sys.argv[1]):
 ' "$cpr" || true)"
     fi
     if [ -z "$cbody" ]; then
+      [ "$strict" = 0 ] && continue
       echo "downstream-wording-check: FAIL: comment $a was not found on this pull request" >&2
       exit 1
     fi
     printf '%s\n' "$cbody" >> "$tmp/audit.txt"
   fi
-done
+done < "$tmp/comment-urls.txt"
 
 status=0
 while read -r _ repo; do
