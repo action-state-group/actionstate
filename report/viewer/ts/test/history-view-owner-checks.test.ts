@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// capsule-viewer#790 (Steven, 2026-12-01): on the holder's own History page a check the holder's own capsulectl ran
+// counts as passed and names who ran it; "none" is a fact beside the count, not a check; the one count above the rows
+// is the tally's, so "This page ran 0 of 4 checks" is gone. A card someone else sent keeps counts only.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { historyViewHtml } from "../src/history-view.js";
+import { unmarkHtml } from "./helpers/unmark-html.js";
+
+type Json = Record<string, unknown>;
+const here = dirname(fileURLToPath(import.meta.url));
+const cases = (
+  JSON.parse(
+    readFileSync(join(here, "../../vectors/history-view/cases.json"), "utf8"),
+  ) as { cases: Record<string, Json> }
+).cases;
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const checksOf = (input: Json): Json[] => input["checks"] as Json[];
+const rowsOf = (input: Json): Json[] => input["rows"] as Json[];
+const pageOf = (input: Json): HTMLElement => {
+  const div = document.createElement("div");
+  div.innerHTML = unmarkHtml(historyViewHtml(input));
+  return div;
+};
+const textOf = (el: Element | null | undefined): string =>
+  (el?.innerHTML ?? "")
+    .replace(/<[^>]*>/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+
+/** Steven's 14:51 run once the builder names who ran every check (evidencebook-skills#713): 3 checks passed, not countersigned. */
+const stevens = (): Json => {
+  const input = clone(cases["owner-deals-v5"] as Json);
+  const at = "2026-11-30T02:30:05Z";
+  for (const c of checksOf(input)) {
+    if (c["id"] === "deal_report")
+      Object.assign(c, { status: "pass", by: "capsulectl", at });
+  }
+  return input;
+};
+
+describe("an owner page counts what its own capsulectl checked (#790)", () => {
+  it("reads 3 of 3 checks passed, not countersigned, and each pass names capsulectl and its time", () => {
+    const page = pageOf(stevens());
+    expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
+      "3 of 3 checks passed · not countersigned",
+    );
+    expect(page.textContent).not.toContain("This page ran");
+    const rows = [...page.querySelectorAll(".cvh-trust-rows > li")].map((r) => [
+      r.getAttribute("data-trust-row"),
+      r.getAttribute("data-state"),
+    ]);
+    expect(rows).toContainEqual(["signed", "passed"]);
+    expect(rows).toContainEqual(["witnessed", "passed"]);
+    expect(rows).toContainEqual(["deal_report", "passed"]);
+    expect(rows).toContainEqual(["countersigned", "not-checked"]);
+    expect(
+      textOf(page.querySelector('[data-trust-row="witnessed"]')),
+    ).toContain("checked by your capsulectl at");
+  });
+
+  it("the Countersigned stamp says none, with no count and no not-checked", () => {
+    const page = pageOf(stevens());
+    expect(
+      textOf(
+        page.querySelector('[data-badge="countersigned"] .cvh-stamp-state'),
+      ),
+    ).toBe("none");
+  });
+
+  it("says none as a fact: no mark state, not counted, not in the tally's not-checked group", () => {
+    const page = pageOf(stevens());
+    const row = page.querySelector('[data-trust-row="countersigned"]')!;
+    expect(textOf(row)).toBe(
+      "Another key also signed these records not countersigned",
+    );
+    const tally = [...page.querySelectorAll(".cvh-tally li")].map(
+      (li) => li.textContent,
+    );
+    expect(tally).toEqual([
+      "✓ 3 of 3 checks passed",
+      "○ 0 not checked",
+      "0 failed",
+    ]);
+  });
+
+  it("the legend names who checked: this page or your capsulectl, someone else's report, not checked", () => {
+    const input = stevens();
+    // one pass that names nobody stays a report, so the legend has all three marks
+    delete checksOf(input)[1]!["by"];
+    delete checksOf(input)[1]!["at"];
+    const page = pageOf(input);
+    expect(textOf(page.querySelector('[data-history="legend"]'))).toBe(
+      "✓ checked by this page or your capsulectl · ◐ reported by someone else",
+    );
+  });
+
+  it("names the program the input names, not a fixed one", () => {
+    const input = stevens();
+    for (const c of checksOf(input))
+      if (c["id"] === "witness") c["by"] = "other-verifier";
+    const page = pageOf(input);
+    const line = textOf(page.querySelector('[data-trust-row="witnessed"]'));
+    expect(line).toContain("checked by your other-verifier at");
+    expect(line).not.toContain("capsulectl");
+  });
+
+  it("a pass that names nobody is still reported, and counts against the 3", () => {
+    const input = stevens();
+    delete checksOf(input)[1]!["by"];
+    delete checksOf(input)[1]!["at"];
+    const page = pageOf(input);
+    expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
+      "2 of 3 checks passed · not countersigned",
+    );
+  });
+
+  it("a countersignature check that failed is never hidden behind none", () => {
+    const input = stevens();
+    for (const c of checksOf(input))
+      if (c["id"] === "second_signature") Object.assign(c, { status: "fail" });
+    const page = pageOf(input);
+    const row = page.querySelector('[data-trust-row="countersigned"]')!;
+    expect(row.getAttribute("data-state")).toBe("failed");
+    expect(textOf(row)).toContain("✗ failed");
+    expect(textOf(row)).not.toContain("not countersigned");
+    expect(textOf(page.querySelector('[data-history="count"]'))).not.toContain(
+      "not countersigned",
+    );
+  });
+
+  it("a book with some deals countersigned keeps its row, count and denominator", () => {
+    const input = stevens();
+    rowsOf(input)[0]!["second_signature"] = {
+      state: "passed",
+      by: "someone",
+      at: "2026-11-30T02:20:00Z",
+    };
+    for (const c of checksOf(input))
+      if (c["id"] === "second_signature")
+        Object.assign(c, {
+          status: "pass",
+          by: "capsulectl",
+          at: "2026-11-30T02:30:05Z",
+        });
+    const page = pageOf(input);
+    expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
+      "4 of 4 checks passed",
+    );
+  });
+});
+
+describe("a card someone sent keeps counts only (#790, Steven's Q3 ruling)", () => {
+  it("draws none of the owner page's count line, and its legend never names your capsulectl", () => {
+    const page = pageOf(cases["card-theirs"] as Json);
+    expect(page.querySelector('[data-history="count"]')).toBeNull();
+    expect(page.textContent).not.toContain("your capsulectl");
+  });
+});

@@ -281,8 +281,15 @@ A check state reads `✓ passed` when the page ran the check in the reader's
 browser (the row says `by page` and the page lists it), or when the builder ran
 it and the input names who ran it and when (`checks[].by`, a token of at most 32 lower-case
 letters, digits, dot, dash and underscore naming the program that ran it, and `checks[].at`, a UTC time; both or
-neither, owner page only, and only beside a check that passed; the row's `data-by` is that token, the page lists it, and the sub line says "checked by
-your verifier at <that time>", #692; every new member is refused where the page would not draw it: off the owner's own page, on a picked selection, or when no row names its `result` or is a sample).
+neither, owner page only, and only beside a check that ran (`pass` or `fail`; a `not_run` check has no one to name); the row's `data-by` is that token, the page lists it, and the sub line says "checked by
+your capsulectl at <that time>", #692, #790; every new member is refused where the page would not draw it: off the owner's own page, on a picked selection, or when no row names its `result` or is a sample).
+On an owner page the one count above the rows reads "<k> of <n> checks passed" and counts what the tally counts
+(#790, Steven 2026-12-01): a check the holder's own capsulectl ran over the holder's own book is a pass, not a report, and
+"none" is a fact, not a check. When every deal's countersignature slot says none and no `second_signature` check failed,
+the Countersigned row and its stamp say "not countersigned" and "none" without a mark or a count, stays out of every count and of the denominator, and the
+count line ends " · not countersigned" (Sherlock2, PR 792). The legend there reads "✓ checked by this page or your capsulectl · ◐ reported by someone else
+· ○ not checked · ✗ failed"; the received card's legend and its "This page ran <k> of <n> checks" strip are unchanged (counts only, Steven's Q3 ruling),
+and the owner page has no "This page ran" line.
 A check the builder ran with no such names is `◐ reported, not checked here`, `○ not checked here` and `✗ failed`. "Both sides
 signed" is about an agreement's two signatures: it fills from the rows'
 `both_sides_signed` slots and the `both_sides_signed` check together, and a page

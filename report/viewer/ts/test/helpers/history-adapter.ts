@@ -320,25 +320,28 @@ export function deriveHistory(
           ?.querySelectorAll(".cvh-trust-rows > li");
         if (rows === undefined) return null;
         return String(
-          Array.from(rows).filter((r) =>
-            states[t[1]!]!.includes(r.getAttribute("data-state") ?? ""),
+          Array.from(rows).filter(
+            (r) =>
+              !r.hasAttribute("data-fact") &&
+              states[t[1]!]!.includes(r.getAttribute("data-state") ?? ""),
           ).length,
         );
       }
-      // The v3 Checks strip (#713 step 8b): the trust rows this page ran itself and passed, of the rows drawn.
-      const ck = /^checks:(ran|shown)$/u.exec(how);
+      // The v3 Checks strip (#713 step 8b): the trust rows this page ran itself and passed ("ran", the received card's
+      // strip), the rows drawn ("shown"; a "none" row is a fact, not a check, #790) and the rows that passed ("passed").
+      const ck = /^(?:checks|tally):(ran|shown|passed)$/u.exec(how);
       if (ck !== null) {
         const rows = el
           ?.closest("section")
           ?.querySelectorAll(".cvh-trust-rows > li");
         if (rows === undefined) return null;
         return String(
-          Array.from(rows).filter(
-            (r) =>
-              ck[1] === "shown" ||
-              (r.getAttribute("data-by") === "page" &&
-                r.getAttribute("data-state") === "passed"),
-          ).length,
+          Array.from(rows).filter((r) => {
+            const state = r.getAttribute("data-state");
+            if (ck[1] === "shown") return !r.hasAttribute("data-fact");
+            if (ck[1] === "passed") return state === "passed";
+            return r.getAttribute("data-by") === "page" && state === "passed";
+          }).length,
         );
       }
       // How many rows say their slot passed, whatever any check found (#753).

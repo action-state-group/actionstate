@@ -253,7 +253,7 @@ describe("the owner page in the v5 layout (#681)", () => {
 
   it("never says Countersigned is met where no countersigner signed", () => {
     const text = textOf(run());
-    expect(text).toContain("Countersigned ○ not checked here");
+    expect(text).toContain("Countersigned none");
     expect(text).not.toContain("Countersigned ✓");
     expect(text).not.toContain("11 of 11 Countersigned");
     expect(text).not.toContain("Countersign ed");
@@ -315,7 +315,7 @@ describe("the owner page in the v5 layout (#681)", () => {
         ?.textContent,
     ).toMatch(
       new RegExp(
-        `^✓ passed · Another key also signed 1 of ${n} deals: checked by your verifier at .+\\. The other ${n - 1} deals weren't signed by another key\\.$`,
+        `^✓ passed · Another key also signed 1 of ${n} deals: checked by your capsulectl at .+\\. The other ${n - 1} deals weren't signed by another key\\.$`,
         "u",
       ),
     );
@@ -349,7 +349,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     );
     expect(tally).toEqual([
       "0 of this page's checks passed",
-      "○ 4 not checked here",
+      "○ 3 not checked here",
       "0 failed",
     ]);
   });
@@ -516,14 +516,17 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(
       page.querySelector('[data-trust-row="countersigned"] .cvh-trust-sub')
         ?.textContent,
-    ).toBe("○ none · 0 of 11");
+    ).toBe("not countersigned");
     // The v3 Checks card (#713 step 8b): the heading, a neutral strip counting the checks this page ran, one legend line.
     expect(page.querySelector(".cvh-trust-block > h2")?.textContent).toBe(
       "Checks",
     );
-    expect(page.querySelector('[data-history="ran"]')?.textContent).toMatch(
-      /^This page ran \d+ of \d+ checks$/u,
+    // The one count: what passed of what was counted; "none" is said beside it and is not counted (#790).
+    expect(page.querySelector('[data-history="count"]')?.textContent).toMatch(
+      /^\d+ of \d+ checks? passed · not countersigned$/u,
     );
+    expect(page.querySelector('[data-history="ran"]')).toBeNull();
+    expect(page.textContent).not.toContain("This page ran");
     expect(page.querySelector('[data-history="legend"]')).not.toBeNull();
     // the closing paragraph sits inside the card
     expect(page.querySelector(".cvh-trust-block .cvh-closing")).not.toBeNull();

@@ -200,7 +200,12 @@ describe("the view's own pack", () => {
           k !== "card.proof.reason.countersigned" &&
           k !== "card.proof.reason.countersigned_unchecked" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
-          k !== "witness.own",
+          k !== "witness.own" &&
+          // Sherlock2's words for an owner page's "none" (#790, PR 792): exactly "not countersigned", never the noun.
+          !(
+            (k === "deals.checks.none" || k === "deals.trust.sub.none") &&
+            HISTORY_VIEW_WORDING.entries[k] === "not countersigned"
+          ),
       )
       .map(([, v]) => v)
       .join("\n")

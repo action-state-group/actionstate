@@ -174,11 +174,11 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
   it("counts the named checks as passed, says who ran them, and does not say it could not check", () => {
     const page = pageOf(v5());
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 2 checks passed ○ 2 not checked 0 failed",
+      "✓ 2 of 3 checks passed ○ 1 not checked 0 failed",
     );
     const trust = trustText(page);
     expect(trust).toContain(
-      "checked by your verifier at Nov 30, 2026, 02:30 UTC",
+      "checked by your capsulectl at Nov 30, 2026, 02:30 UTC",
     );
     const closing = textOf(page.querySelector('[data-history="closing"]'));
     expect(closing).toContain(
@@ -213,10 +213,10 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
       (r) => [r.getAttribute("data-trust-row"), textOf(r)],
     );
     expect(rows.find(([id]) => id === "signed")![1]).toContain(
-      "checked by your verifier at Nov 30, 2026, 02:30 UTC",
+      "checked by your capsulectl at Nov 30, 2026, 02:30 UTC",
     );
     expect(rows.find(([id]) => id === "witnessed")![1]).toContain(
-      "checked by your verifier at Nov 29, 2026, 20:15 UTC",
+      "checked by your capsulectl at Nov 29, 2026, 20:15 UTC",
     );
   });
 
@@ -232,7 +232,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
       '[data-trust-row="artifact_digest"]',
     );
     expect(textOf(row)).toContain(
-      "checked by your verifier at Nov 30, 2026, 02:31 UTC",
+      "checked by your capsulectl at Nov 30, 2026, 02:31 UTC",
     );
   });
 
@@ -265,8 +265,16 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     expect(buildHistoryView(input).ok).toBe(false);
   });
 
-  it("refuses who ran a check beside an answer that is not a pass", () => {
-    for (const status of ["not_run", "fail"]) {
+  it("refuses who ran a check that did not run, and accepts it beside a failed one", () => {
+    const failed = v5();
+    checksOf(failed).push({
+      id: "artifact_digest",
+      status: "fail",
+      by: "capsulectl",
+      at: "2026-11-30T02:31:00Z",
+    });
+    expect(buildHistoryView(failed).ok).toBe(true);
+    for (const status of ["not_run"]) {
       const input = v5();
       checksOf(input).push({
         id: "artifact_digest",
@@ -305,7 +313,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     }
     const page = pageOf(input);
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "0 of this page's checks passed ○ 4 not checked here 0 failed",
+      "0 of this page's checks passed ○ 3 not checked here 0 failed",
     );
     expect(trustText(page)).not.toContain("checked by your verifier");
   });
@@ -316,7 +324,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 1 check passed ○ 3 not checked 0 failed",
+      "✓ 1 of 3 checks passed ○ 2 not checked 0 failed",
     );
   });
 
@@ -349,7 +357,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
   it("reads the same on the static page and the scripted page: neither ran the check", () => {
     const input = v5();
     const html = unmarkHtml(historyViewHtml(input));
-    expect(html).toContain("2 checks passed");
+    expect(html).toContain("2 of 3 checks passed");
     expect(html).not.toContain('data-checks="page"');
   });
 });
