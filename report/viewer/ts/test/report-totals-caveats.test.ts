@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { openToggle } from "../src/report-levels.js";
+import { DEFAULT_PACKS } from "../src/contract-report-wording.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, unknown>;
@@ -90,11 +91,21 @@ it("says the report declares no quality sampling when it has no protocol (#541.4
   );
 });
 
-it("explains an unknown result against Could not decide beside the coverage line (#541.2)", async () => {
-  const root = await page();
-  expect(root.querySelector("[data-unknown]")?.textContent).toContain(
-    "the producer marked its evidence as unknown; not the same as Could not decide",
-  );
+it("explains an unknown result against Could not decide beside the coverage line (#541.2), and says no more than the zero when there is none", async () => {
+  const none = await page();
+  const line = none.querySelector("[data-unknown]")?.textContent;
+  expect(line).toContain("0 evaluations with an unknown result");
+  expect(line).not.toContain("the producer marked its evidence as unknown");
+  // The explanation stays for a nonzero count, in each default pack.
+  for (const grouping of ["lines", "groups", "generic"] as const) {
+    const entries = DEFAULT_PACKS[grouping].entries;
+    expect(entries["front.agg.unknown.other"]).toContain(
+      "the producer marked its evidence as unknown; not the same as Could not decide",
+    );
+    expect(entries["front.agg.unknown.none"]).toBe(
+      "{n} evaluations with an unknown result",
+    );
+  }
 });
 
 it("lists each requirement's exceptions with links to the sessions before the table, so a failing row is found without opening cards (#541.5)", async () => {

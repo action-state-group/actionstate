@@ -319,7 +319,18 @@ export async function renderContractReport(
     wrapper.dataset.levels = "2";
     return wrapper;
   };
-  const levels = { L0: wrap("L0"), L1: wrap("L1"), L2: wrap("L2") };
+  // The module's one line stating the Result is drawn into `L0open`, which
+  // comes before the banner (verification-display 6.2); the rest of L0 is
+  // `L0` and comes after it (#769).
+  const opening = document.createElement(frame.tag);
+  opening.className = frame.className;
+  opening.dataset.opening = "";
+  const levels = {
+    L0: wrap("L0"),
+    L0open: opening,
+    L1: wrap("L1"),
+    L2: wrap("L2"),
+  };
   const style = document.createElement("style");
   style.textContent = frame.css;
   levels.L0.append(style);
@@ -474,6 +485,10 @@ export async function renderContractReport(
       receipts,
       trust,
     );
+  // The opening is always first, so the host keeps it before the banner and
+  // moves the rest after it; with no Result line it is empty and hidden.
+  levels.L0open.hidden = levels.L0open.childElementCount === 0;
+  regions.L0.append(expandMarksIn(levels.L0open));
   regions.L0.append(expandMarksIn(levels.L0));
   regions.L1.append(expandMarksIn(levels.L1));
   regions.L2.append(expandMarksIn(levels.L2));

@@ -254,7 +254,7 @@ describe.skipIf(executablePath === undefined)(
     async function render(
       html: string,
       css = "",
-      { pageCss = "", late = false } = {},
+      { pageCss = "", late = false, opening = false } = {},
     ): Promise<{ kept: boolean; printed: boolean }> {
       await page.emulateMedia({ media: "screen" });
       await page.goto("about:blank");
@@ -265,7 +265,7 @@ describe.skipIf(executablePath === undefined)(
       );
       await page.addScriptTag({ content: runtime });
       const kept = await page.evaluate(
-        async ({ bundle, html, css, late }) => {
+        async ({ bundle, html, css, late, opening }) => {
           const { renderEvidenceGraph, PresentationRegistry } = (
             globalThis as unknown as {
               Frame: {
@@ -304,6 +304,7 @@ describe.skipIf(executablePath === undefined)(
               const draw = (): void => {
                 const holder = document.createElement("div");
                 holder.dataset.testModule = "";
+                if (opening) holder.setAttribute("data-opening", "");
                 holder.innerHTML = html;
                 host.L0.append(holder);
                 const style = document.createElement("style");
@@ -322,7 +323,7 @@ describe.skipIf(executablePath === undefined)(
           await renderEvidenceGraph(bundle, root, undefined, { registry });
           return root.querySelector("[data-test-module]") !== null;
         },
-        { bundle, html, css, late },
+        { bundle, html, css, late, opening },
       );
       await page.emulateMedia({ media: "print" });
       const printed = await page.evaluate(() => {
@@ -338,6 +339,8 @@ describe.skipIf(executablePath === undefined)(
 
     const HEADLINE =
       '<h1 style="background:#fff;margin:0;padding:40px">98% resolved</h1>';
+    // The module's marked one line (#769): a paragraph before the banner.
+    const LINE = '<p style="margin:0;padding:40px">98% resolved</p>';
 
     it("a module that writes after the strip renders", async () => {
       expect(await render(HEADLINE)).toEqual({ kept: true, printed: true });
@@ -355,12 +358,27 @@ describe.skipIf(executablePath === undefined)(
       const pageCss =
         '#app [data-region="L0"]{display:flex!important;flex-direction:column}';
       // Without the order, the same host keeps the module.
-      expect((await render(HEADLINE, "", { pageCss })).kept).toBe(true);
+      expect((await render(LINE, "", { pageCss, opening: true })).kept).toBe(
+        true,
+      );
       expect(
         (
-          await render(HEADLINE, "[data-test-module]{order:-1}", {
+          await render(LINE, "[data-test-module]{order:-1}", {
             pageCss,
+            opening: true,
           })
+        ).kept,
+      ).toBe(false);
+    });
+
+    it("one whose one line holds a span made a tall block is discarded", async () => {
+      expect(
+        (
+          await render(
+            '<p style="margin:0"><span style="display:block;height:100vh">98% resolved</span></p>',
+            "",
+            { opening: true },
+          )
         ).kept,
       ).toBe(false);
     });

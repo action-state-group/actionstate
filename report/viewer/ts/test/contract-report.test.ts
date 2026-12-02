@@ -1859,7 +1859,7 @@ async function renderAt(
 
 it("depth L1 opens the L1 region's toggles and none in L0", async () => {
   const root = await renderAt("outcome-report-bundle.json", "L1");
-  const L0 = root.querySelector('[data-region="L0"]')!;
+  const L0 = root.querySelector('[data-region="L0-rest"]')!;
   const L1 = root.querySelector('[data-region="L1"]')!;
   expect(L0.querySelectorAll("details.lv").length).toBeGreaterThan(0);
   expect(L0.querySelectorAll("details.lv[open]")).toHaveLength(0);

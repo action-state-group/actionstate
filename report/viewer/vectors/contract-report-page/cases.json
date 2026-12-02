@@ -479,8 +479,8 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated Sep 16, 2026, 00:00 UTC",
-          "facts": "Result 563b…f71a",
+          "kicker": null,
+          "facts": null,
           "mock_mark": null,
           "coverage": {
             "evaluated": "3",
@@ -488,7 +488,7 @@
             "requirements": "3",
             "unknown": "0"
           },
-          "coverage_text": "3 evaluations of 3 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+          "coverage_text": "3 evaluations of 3 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -997,8 +997,8 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · ec:airline-week:2026-09-14 v1 · generated Sep 16, 2026, 00:00 UTC",
-          "facts": "Result a650…87d5",
+          "kicker": null,
+          "facts": null,
           "mock_mark": null,
           "coverage": {
             "evaluated": "2",
@@ -1006,7 +1006,7 @@
             "requirements": "2",
             "unknown": "0"
           },
-          "coverage_text": "2 evaluations of 2 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+          "coverage_text": "2 evaluations of 2 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -2045,8 +2045,8 @@
             "verify": "incomplete"
           },
           "banner_text": "None of the bundle's checks failed, but some were not run",
-          "kicker": "CORE · eu-ai-act-obligations v0.1.0 · generated Sep 23, 2026, 23:59 UTC",
-          "facts": "Result 1be3…fd2f · judge pin pin-1",
+          "kicker": null,
+          "facts": null,
           "mock_mark": null,
           "coverage": {
             "evaluated": "9",
@@ -2054,7 +2054,7 @@
             "requirements": "5",
             "unknown": "0"
           },
-          "coverage_text": "9 evaluations of 5 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+          "coverage_text": "9 evaluations of 5 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -2081,7 +2081,7 @@
           "page": [
             "compliance"
           ],
-          "headline": "0 of 2 sessions met every requirement that applied to them. 2 did not meet at least one.",
+          "headline": null,
           "rows": [
             {
               "obligation": "art5"
@@ -2090,6 +2090,7 @@
               "criterion": "art5.no_manipulation_or_deception",
               "exceptions": "1",
               "not-evaluable": "0",
+              "not-met-claims": "[{\"id\":\"tau2:airline:task-1:trial-0::art5.no_manipulation_or_deception\",\"caseId\":\"tau2:airline:task-1:trial-0\"}]",
               "not-met-row": "1",
               "not-yet-in-force": "0",
               "out-of-scope": "0",
@@ -2113,6 +2114,7 @@
               "criterion": "art50.disclosure_clear_or_obvious",
               "exceptions": "1",
               "not-evaluable": "0",
+              "not-met-claims": "[{\"id\":\"tau2:airline:task-0:trial-0::art50.disclosure_clear_or_obvious\",\"caseId\":\"tau2:airline:task-0:trial-0\"}]",
               "not-met-row": "1",
               "not-yet-in-force": "0",
               "out-of-scope": "0",

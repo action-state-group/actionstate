@@ -576,9 +576,14 @@ function rowItem(
   toggle.dataset.contract = row.contractRef;
   // A later claim's verdict is readiness only, never a Not met result.
   const notMet = later
-    ? 0
-    : row.claims.filter((claim) => shownVerdict(claim) === "not_met").length;
-  if (notMet > 0) markNotMetRow(toggle, label ?? row.requirementRef, notMet);
+    ? []
+    : row.claims.filter((claim) => shownVerdict(claim) === "not_met");
+  if (notMet.length > 0)
+    markNotMetRow(
+      toggle,
+      label ?? row.requirementRef,
+      notMet.map((claim) => ({ id: claim.id })),
+    );
   return toggle;
 }
 
@@ -669,6 +674,8 @@ function byContract(
 export async function drawGeneric(
   levels: {
     readonly L0: HTMLElement;
+    /** Before the banner: the one line stating the Result (#769). */
+    readonly L0open: HTMLElement;
     readonly L1: HTMLElement;
     readonly L2: HTMLElement;
   },
@@ -717,7 +724,8 @@ export async function drawGeneric(
     })}`,
   );
   counts.dataset.counts = "";
-  sheet.append(counts);
+  // The one line stating the Result comes before the banner (#769).
+  levels.L0open.append(counts);
   levels.L0.append(sheet);
 
   // L1, why: the rows, led by who judged, who witnessed, what verified.

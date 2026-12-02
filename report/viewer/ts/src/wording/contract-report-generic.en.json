@@ -188,6 +188,8 @@
     "front.agg.requirements.other": "{n} requirements",
     "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
     "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+
+    "front.agg.unknown.none": "{n} evaluations with an unknown result",
     "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
     "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
     "front.agg.later.one": "{n} evaluation not yet in force",

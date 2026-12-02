@@ -765,6 +765,8 @@ function conversationBody(
     const tr = element("tr");
     tr.dataset.crit = ref;
     tr.dataset.critVerdict = criterion.verdict;
+    // Where the first screen's counts land on this claim (6.2, #769).
+    if (criterion.claim !== undefined) tr.dataset.claimRef = criterion.claim.id;
     const label = criterionLabel(
       model,
       criterion.checkId,
@@ -1713,6 +1715,7 @@ function renderLines(
   runInfo: OutcomeReportRunInfo,
   w: Words,
   notes: HTMLElement,
+  opening: HTMLElement,
 ): void {
   const section = el("section", "");
   section.dataset.section = "lines";
@@ -1721,7 +1724,8 @@ function renderLines(
   table.dataset.rows = "report-lines";
   const headline = el("p", "headline");
   headline.dataset.headline = "lines";
-  section.append(headline);
+  // The one line stating the Result comes before the banner (#769).
+  opening.append(headline);
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   headRow.append(
@@ -2212,7 +2216,22 @@ function renderRules(
           markNotMetRow(
             tr,
             criterionLabel(model, check.id, criterion.id, w).label,
-            notMet.length,
+            notMet.flatMap((c) =>
+              c.criteria.flatMap((cr) =>
+                cr.checkId === check.id &&
+                cr.criterionId === criterion.id &&
+                isMiss(cr.verdict) &&
+                cr.claim !== undefined
+                  ? [
+                      {
+                        id: cr.claim.id,
+                        // The claim is in its conversation's card.
+                        caseId: c.conversationId,
+                      },
+                    ]
+                  : [],
+              ),
+            ),
           );
         tr.dataset.tier = model.criterionTiers.get(ref) ?? "unknown";
         const label = criterionLabel(model, check.id, criterion.id, w);
@@ -3042,6 +3061,8 @@ function statesTiers(model: LinesModel): boolean {
 export async function drawLines(
   levels: {
     readonly L0: HTMLElement;
+    /** Before the banner: the one line stating the Result (#769). */
+    readonly L0open: HTMLElement;
     readonly L1: HTMLElement;
     readonly L2: HTMLElement;
   },
@@ -3076,7 +3097,7 @@ export async function drawLines(
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
   renderMeta(pad, model, w, notes);
-  renderLines(pad, model, runInfo, w, notes);
+  renderLines(pad, model, runInfo, w, notes, levels.L0open);
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
   sheet.append(pad);

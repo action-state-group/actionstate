@@ -732,6 +732,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.agg.imported",
   "front.agg.unknown.one",
   "front.agg.unknown.other",
+  "front.agg.unknown.none",
   "front.agg.mismatch",
   // Module spec section 2, "Copied facts": a pack cannot make a date or a
   // switch copied from the contract read as checked here, and cannot
@@ -1519,9 +1520,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "f9fb190e307036b34ff43fb1d86a7417a735cf2e0e1e0db9c5df9528ccc9a3ae",
-  groups: "81154f864aa91836973b0cd107905c0076f3dcc7df0ac0587e3000fee9d56dbf",
-  generic: "fbd1320b601f3ea43966cef75809941efa5f802cc0585fbf752264ca2c49b797",
+  lines: "a21f3ff4b3fe87581f07bc6545dcc77fdbce994efb5faf16f637f3af94fa0e5f",
+  groups: "13350a499df1f6de6d4f00b4310a9929b3298d751ecab9f880d2eb1ad900526d",
+  generic: "81eb07e1f3373484dba8cdc87eff99b5f78f334234c619cae78bfe58b917ad39",
 });
 
 export interface Words {

@@ -777,7 +777,7 @@ function datingParts(root: HTMLElement): {
     `[data-session-proofs="${session.dataset.session}"]`,
   )!;
   return {
-    header: root.querySelector(".sub")!.textContent!,
+    header: root.querySelector(".hd .sub:not(.headline)")!.textContent!,
     sessionProofs,
     method: reportProofs.querySelector<HTMLElement>(
       '[data-section="methodology"]',

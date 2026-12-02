@@ -138,9 +138,12 @@ import {
   CORE_STRIP_ATTRIBUTE,
   coreStripModel,
   fillCoreCounts,
+  type NotMetClaimMark,
   NOT_MET_ROW_ATTRIBUTE,
   renderCoreCounts,
+  renderCoreIdentity,
   renderCoreStrip,
+  notMetClaimIds,
   type CoreStripModel,
   type FailedRowLink,
 } from "./core-strip.js";
@@ -154,7 +157,10 @@ import {
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import {
+  caseAddress,
   deferBody,
+  fillPendingBodies,
+  revealCase,
   recordAddress,
   revealRecord,
   revealRecordsByHash,
@@ -2189,11 +2195,23 @@ function unanchoredListIds(
  * an id of this render's (a render nested in another keeps its own), and a
  * click opens every toggle around the row, as the banner's link does.
  */
-function notMetRowLinks(root: HTMLElement, base: string): FailedRowLink[] {
+function notMetRowLinks(
+  root: HTMLElement,
+  base: string,
+  result: ResultRoot,
+): FailedRowLink[] {
   const doc = root.ownerDocument;
+  // The claims the counts speak of: the strip's own not_met figure's claims.
+  const eligible = new Set(notMetClaimIds(result));
   return [
     ...root.querySelectorAll<HTMLElement>(`[${NOT_MET_ROW_ATTRIBUTE}]`),
-  ].map((row, at) => {
+  ].flatMap((row, at) => {
+    const claims = (
+      JSON.parse(row.dataset.notMetClaims ?? "[]") as NotMetClaimMark[]
+    ).filter((mark) => eligible.has(mark.id));
+    // A row whose not_met results are none of the strip's claims (a
+    // calibration check) has nothing to link to.
+    if (claims.length === 0) return [];
     // Unique in the document: a second report mounted beside this one keeps
     // its own ids, so its links reach its own rows.
     if (row.id === "") {
@@ -2202,12 +2220,58 @@ function notMetRowLinks(root: HTMLElement, base: string): FailedRowLink[] {
         id = `${base}-notmet-${at + 1}-${n}`;
       row.id = id;
     }
-    return {
-      text: row.dataset.rowName ?? row.id,
-      id: row.id,
-      // The row itself, not a lookup by id: another render's row may share it.
-      open: () => openWithAncestors(row),
-    };
+    const first = claims[0]!;
+    return [
+      {
+        text: row.dataset.rowName ?? row.id,
+        id: row.id,
+        count: claims.length,
+        // The row opens with its not_met claims visible and focus lands on
+        // the first (6.2, #769): the row's own toggle builds its body, the
+        // card the first claim is in is revealed, and a task later the claim
+        // takes focus, as toggles build then.
+        open: () => {
+          openWithAncestors(row);
+          // A table row's own toggle builds the body its claims are in.
+          openWithAncestors(row.querySelector("details"));
+          if (first.caseId !== undefined) revealCase(doc, first.caseId);
+          const land = (): void => {
+            const find = (): HTMLElement | undefined => {
+              const inCard =
+                first.caseId === undefined
+                  ? null
+                  : doc.getElementById(caseAddress(first.caseId));
+              return [inCard, row, root]
+                .flatMap((from) =>
+                  from === null
+                    ? []
+                    : [
+                        ...from.querySelectorAll<HTMLElement>(
+                          "[data-claim-ref]",
+                        ),
+                      ],
+                )
+                .find((node) => node.dataset.claimRef === first.id);
+            };
+            // A claim in a body no toggle has built yet: build the pending
+            // bodies, then look.
+            let drawn = find();
+            if (drawn === undefined) {
+              fillPendingBodies(root);
+              drawn = find();
+            }
+            if (drawn === undefined) return;
+            openWithAncestors(drawn);
+            if (!drawn.hasAttribute("tabindex")) drawn.tabIndex = -1;
+            drawn.focus?.({ preventScroll: false });
+            drawn.scrollIntoView?.();
+          };
+          const view = doc.defaultView;
+          if (view === null) land();
+          else view.setTimeout(land, 0);
+        },
+      },
+    ];
   });
 }
 
@@ -5430,6 +5494,10 @@ async function renderVerifiedContext(
   };
   let bar!: HTMLElement;
   let stripNode: HTMLElement | undefined;
+  // After the banner on a Result page: the core's identity line first, then
+  // the rest of L0 (verification-display 6.2, #769).
+  let restNode: HTMLElement | undefined;
+  let identityNode: HTMLElement | undefined;
   // The first screen's check counts, right under the strip (#605).
   let countsNode: HTMLElement | undefined;
   // A receipt page's core (#489): capsulectl's answers in its one check
@@ -5480,9 +5548,14 @@ async function renderVerifiedContext(
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
       stripNode = strip === undefined ? undefined : renderCoreStrip(strip);
       countsNode = undefined;
+      identityNode = undefined;
+      restNode = undefined;
       if (stripNode !== undefined) {
         countsNode = renderCoreCounts(strip!.words);
         regions.L0.append(stripNode, countsNode);
+        identityNode = renderCoreIdentity(strip!);
+        restNode = region("L0-rest");
+        restNode.append(identityNode);
       }
       // The charts open L1, in the order the build gave them (chart-view.ts).
       if (chartsNode !== undefined) regions.L1.append(chartsNode);
@@ -5494,7 +5567,7 @@ async function renderVerifiedContext(
       // bundle, and any page with no Result strip.
       if (stripNode !== undefined) {
         root.insertBefore(regions.L0, bar);
-        root.append(regions.L1, L2);
+        root.append(restNode!, regions.L1, L2);
       } else root.append(regions.L0, regions.L1, L2);
     } else {
       regions = { L0: root, L1: root, L2: L2module, core };
@@ -5552,6 +5625,7 @@ async function renderVerifiedContext(
       ...ancestors,
       root,
       ...(stripNode === undefined ? [] : [regions.L0]),
+      ...(restNode === undefined ? [] : [restNode]),
       ...parts.flatMap((part) => [part, ...part.querySelectorAll("*")]),
     ];
     // A browser also computes each element's ::before and ::after, whose
@@ -5705,6 +5779,7 @@ async function renderVerifiedContext(
       ...parts,
       ...(stripNode === undefined ? [] : [stripNode]),
       ...(countsNode === undefined ? [] : [countsNode]),
+      ...(identityNode === undefined ? [] : [identityNode]),
     ];
     return {
       parts,
@@ -5730,6 +5805,76 @@ async function renderVerifiedContext(
   // Result, nothing on it may carry the marks of the Result's counts
   // (RESULT_COUNT_MARKS): a module or layout there draws no claim counts,
   // tallies or coverage (the 2026-10-25 ruling on #81, condition 2).
+  // What L0 holds before the banner besides the strip and the counts
+  // (verification-display 6.2, #769): style elements and blank text draw
+  // nothing; every other node is the module's, and at most one may stay.
+  const isElement = (node: Node): node is Element => node.nodeType === 1;
+  const drawsNothing = (node: ChildNode): boolean =>
+    (isElement(node) && node.tagName === "STYLE") ||
+    (node.nodeType === 3 && (node.textContent ?? "").trim() === "");
+  const openingNodes = (): ChildNode[] => {
+    const nodes: ChildNode[] = [];
+    for (
+      let at = countsNode?.nextSibling ?? null;
+      at !== null;
+      at = at.nextSibling
+    )
+      if (!drawsNothing(at)) nodes.push(at);
+    return nodes;
+  };
+  // A module's one line (6.2): the wrapper the module marks `data-opening`
+  // holds at most one element, a paragraph whose every descendant is inline,
+  // so no table, list, card or second block can hide inside it.
+  const INLINE = new Set([
+    "SPAN",
+    "DATA",
+    "B",
+    "I",
+    "EM",
+    "STRONG",
+    "A",
+    "SMALL",
+    "SUP",
+    "SUB",
+    "ABBR",
+    "CODE",
+    "TIME",
+    "MARK",
+  ]);
+  const openingIntact = (node: ChildNode): boolean => {
+    if (!isElement(node) || !node.hasAttribute("data-opening")) return false;
+    const inner = [...node.childNodes].filter((child) => !drawsNothing(child));
+    if (inner.length === 0) return true;
+    const line = inner[0]!;
+    return (
+      inner.length === 1 &&
+      isElement(line) &&
+      line.tagName === "P" &&
+      [...line.querySelectorAll("*")].every(
+        (part) =>
+          INLINE.has(part.tagName) &&
+          // Not turned into a block or a box with a height by CSS (jsdom
+          // computes no default display and says "").
+          ["inline", ""].includes(
+            part.ownerDocument.defaultView?.getComputedStyle(part).display ??
+              "",
+          ),
+      )
+    );
+  };
+  // After a module has rendered: the node it marked `data-opening`, first in
+  // L0, is its one line and stays before the banner; whatever else it wrote
+  // goes after the banner, in order, behind the core's identity line. A
+  // module that marks none has nothing before the banner.
+  const splitOpening = (): void => {
+    if (restNode === undefined) return;
+    const [first, ...others] = openingNodes();
+    const keep =
+      first !== undefined &&
+      isElement(first) &&
+      first.hasAttribute("data-opening");
+    for (const node of keep ? others : openingNodes()) restNode.append(node);
+  };
   const stripIntact = (header: Element | null): boolean => {
     if (stripNode === undefined)
       return root.querySelector(RESULT_COUNT_MARKS) === null;
@@ -5739,6 +5884,11 @@ async function renderVerifiedContext(
       regions.L0.firstChild === stripNode &&
       stripNode.nextSibling === countsNode &&
       !stripNode.hidden &&
+      openingNodes().length <= 1 &&
+      openingNodes().every(openingIntact) &&
+      restNode !== undefined &&
+      restNode.parentNode === root &&
+      restNode.firstChild === identityNode &&
       root.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length ===
         1 &&
       root.querySelectorAll(`[${CORE_COUNTS_ATTRIBUTE}], .cv-counts`).length ===
@@ -5765,6 +5915,8 @@ async function renderVerifiedContext(
         (stripNode === undefined ? at.header : regions.L0) ||
       (at.header !== null && at.header.parentNode !== root) ||
       below.some((part, i) => part.previousElementSibling !== at.parts[i]) ||
+      (restNode !== undefined &&
+        restNode.previousElementSibling !== at.parts[at.parts.length - 1]) ||
       top.parentNode !== root ||
       top.hidden ||
       !stripIntact(at.header) ||
@@ -5823,6 +5975,7 @@ async function renderVerifiedContext(
         host,
         presentationServices(context),
       );
+      splitOpening();
       assertFrameIntact();
     } catch {
       // Everything the module wrote is discarded; no other module is tried.
@@ -5858,6 +6011,7 @@ async function renderVerifiedContext(
         },
         presentationServices(context),
       );
+      splitOpening();
       assertFrameIntact();
     } catch {
       chrome = undefined;
@@ -6036,7 +6190,7 @@ async function renderVerifiedContext(
     fillCoreCounts(
       countsNode,
       checked.counts,
-      notMetRowLinks(root, checkedSectionId(root)),
+      notMetRowLinks(root, checkedSectionId(root), strip!.result),
     );
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.

@@ -91,7 +91,10 @@ async function drawn(c: Case): Promise<Drawn> {
     singleContract: true,
   });
   return {
-    regions: [...root.querySelectorAll(`[data-page="${c.page}"]`)],
+    // The card, and the one line before the banner that states the Result (#769).
+    regions: [
+      ...root.querySelectorAll(`[data-opening], [data-page="${c.page}"]`),
+    ],
     inputs: await (async () => {
       const result = await buildResultRoot(bundle);
       const presentation = readCompliancePresentation(bundle);

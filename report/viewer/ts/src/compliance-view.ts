@@ -478,6 +478,7 @@ function renderHeader(
   model: ComplianceModel,
   w: Words,
   tierOf: TierOf | undefined,
+  opening: HTMLElement,
 ): void {
   const hd = el("div", "hd");
   hd.dataset.section = "header";
@@ -528,7 +529,8 @@ function renderHeader(
   if (sentence !== "") {
     const headline = el("p", "sub headline", sentence);
     headline.dataset.headline = "groups";
-    hd.append(headline);
+    // The one line stating the Result comes before the banner (#769).
+    opening.append(headline);
   }
   host.append(hd);
 }
@@ -1032,7 +1034,11 @@ function renderSummary(
           markNotMetRow(
             tr,
             testName.textContent ?? test.criterionId,
-            test.notMetCount,
+            (test.sessionsByVerdict.get("not_met") ?? []).flatMap((id) => {
+              const claim = claimOf(model, id, test.criterionId);
+              // The claim is in its session's card, which has the one address.
+              return claim === undefined ? [] : [{ id: claim.id, caseId: id }];
+            }),
           );
         const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
         if (rowTier !== undefined) {
@@ -1445,6 +1451,8 @@ function sessionBody(
     const box = el("div", "ck");
     box.dataset.crit = test.criterionId;
     box.dataset.critVerdict = test.verdict;
+    // Where the first screen's counts land on this claim (6.2, #769).
+    if (test.claim !== undefined) box.dataset.claimRef = test.claim.id;
     const h = el("div", "h");
     h.append(
       wordPill(
@@ -1971,6 +1979,8 @@ export const GROUPS_FRAME = {
 export async function drawGroups(
   levels: {
     readonly L0: HTMLElement;
+    /** Before the banner: the one line stating the Result (#769). */
+    readonly L0open: HTMLElement;
     readonly L1: HTMLElement;
     readonly L2: HTMLElement;
   },
@@ -1993,7 +2003,7 @@ export async function drawGroups(
   // sealed aggregate, core-strip.ts): one card, the header.
   levels.L0.append(renderLegend(w));
   const sheet = el("div", "l0-card");
-  renderHeader(sheet, model, w, tierOf);
+  renderHeader(sheet, model, w, tierOf, levels.L0open);
   levels.L0.append(sheet);
 
   // L1, why: the tests, led by who judged, who witnessed, what verified.
