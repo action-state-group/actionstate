@@ -4746,9 +4746,7 @@ export function buildHistoryView(
   const header = el(
     "header",
     {
-      class:
-        "cvh-header" +
-        (dealsMode && String(title).length > 16 ? " cvh-header--long" : ""),
+      class: "cvh-header",
       "data-history": "header",
     },
     el("h1", { class: "cvh-title" }, title),
@@ -5728,24 +5726,11 @@ export function buildHistoryView(
       r.id === "deal_report"
         ? say(`deals.trust.title.${key}`)
         : undefined;
-    const verifiedAt = (): HistoryElement[] => {
-      const ran = ranWords(r, CHECK_OF_BADGE[r.id] ?? r.id);
-      return ran === undefined
-        ? []
-        : [
-            el(
-              "span",
-              { class: "cvh-trust-sub" },
-              say("deals.trust.sub.verifier", ran),
-            ),
-          ];
-    };
     if (words === undefined)
       return [
         ...[typeof r.text === "string" ? r.text : r.text.join("")].map((t) =>
           el("span", { class: "cvh-trust-title" }, t),
         ),
-        ...verifiedAt(),
       ];
     // "None" is a fact: no mark, no count of rows, no state word (#790).
     if (r.none)
@@ -5761,9 +5746,7 @@ export function buildHistoryView(
       r.state === "passed" &&
       countersigned > 0 &&
       countersigned < nRows;
-    const ranAtOf = () => ranWords(r, CHECK_OF_BADGE[r.id] ?? r.id);
     if (partialCounter) {
-      const ranAt = ranAtOf();
       // Only a deal the verifier found with no second signature is said to have none; one it did not check stays unsaid.
       const noneN = shown.filter((x) => x.second.state === "none").length;
       return [
@@ -5773,12 +5756,7 @@ export function buildHistoryView(
           { class: "cvh-trust-sub" },
           say("trust.state.passed"),
           " · ",
-          ranAt === undefined
-            ? say("deals.trust.sub.partial.signed", kCounter)
-            : say("deals.trust.sub.partial.verified", {
-                ...kCounter,
-                ...ranAt,
-              }),
+          say("deals.trust.sub.partial.signed", kCounter),
           ...(noneN > 0
             ? [
                 " ",
@@ -5807,12 +5785,6 @@ export function buildHistoryView(
           ? [" · ", say("tile.fraction", fraction)]
           : []),
         ...(r.id === "signed" ? [" · ", say("deals.trust.sub.signed")] : []),
-        ...(() => {
-          const ranAt = ranAtOf();
-          return ranAt === undefined
-            ? []
-            : [" · ", say("deals.trust.sub.verifier", ranAt)];
-        })(),
       ),
     ];
   };
@@ -5833,8 +5805,10 @@ export function buildHistoryView(
               lockChecked ? "" : verifierPassed ? ".verifier" : ".unchecked"
             }`,
           ),
-          " ",
-          say("closing.at", { at: minuteV(built) }),
+          // The owner page's footer line already gives the time of the checks, so its closing does not say it again.
+          ...(dealsMode
+            ? []
+            : [" ", say("closing.at", { at: minuteV(built) })]),
         )
       : null;
 
@@ -5912,7 +5886,7 @@ export function buildHistoryView(
               ? el("ul", { class: "cvh-pills" }, ...pills)
               : null,
           // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
-          uncheckedNote,
+          dealsMode ? null : uncheckedNote,
           // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
           dealsMode ? coverage : null,
           el(
@@ -6061,6 +6035,7 @@ export function buildHistoryView(
                       ),
                     ),
                   ),
+                  ...(uncheckedNote === null ? [] : [uncheckedNote]),
                   ...records,
                 ),
               ]
@@ -6070,6 +6045,8 @@ export function buildHistoryView(
   // the deals (ruled ones first, the operator's sample deals folded into one row). Every count and order below is read
   // from `rows[].result` and `rows[].sample`, never from the rows' words.
   let dealsLayout: (HistoryElement | null)[] | undefined;
+  // "Make a card you can share" sits under a Next heading after the Checks card, as the receipt's Next does (Sherlock2, #713 step 8b).
+  let dealsNext: HistoryElement | null = null;
   if (dealsMode) {
     const real = rows.filter((x) => !x.sample);
     const samples = rows.filter((x) => x.sample);
@@ -6258,33 +6235,41 @@ export function buildHistoryView(
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
         el("p", { class: "cvh-deal-what" }, mainLine(x)),
-        isRuledResult(x) && x.outcome !== ""
-          ? el(
-              "p",
-              { class: "cvh-deal-detail" },
-              x.result === "ruled_not_met"
+        ...(() => {
+          // The other side's result rides on the status line (one line, not two: Sherlock2, #713 step 8b); a deal with no status
+          // line keeps it on a line of its own. Drawn only when the record it cites is one of this book's own records.
+          const side =
+            x.otherSide !== undefined &&
+            rows.some((y) => y.record === x.otherSide?.record)
+              ? el(
+                  "span",
+                  {
+                    class: "cvh-deal-side",
+                    "data-other-side": x.otherSide.result,
+                  },
+                  say(`deals.side.${x.otherSide.side}.${x.otherSide.result}`),
+                )
+              : null;
+          const status =
+            isRuledResult(x) && x.outcome !== ""
+              ? x.result === "ruled_not_met"
                 ? say("deals.tile.ruled")
-                : resultLine(x),
-            )
-          : x.result !== undefined && !isRuledResult(x)
-            ? el(
-                "p",
-                { class: "cvh-deal-detail" },
-                inputText(`${x.at}/outcome`, x.outcome),
-              )
-            : null,
-        // Drawn only when the record it cites is one of this book's own records.
-        x.otherSide !== undefined &&
-          rows.some((y) => y.record === x.otherSide?.record)
-          ? el(
-              "p",
-              {
-                class: "cvh-deal-side",
-                "data-other-side": x.otherSide.result,
-              },
-              say(`deals.side.${x.otherSide.side}.${x.otherSide.result}`),
-            )
-          : null,
+                : resultLine(x)
+              : x.result !== undefined && !isRuledResult(x)
+                ? inputText(`${x.at}/outcome`, x.outcome)
+                : null;
+          return status === null && side === null
+            ? []
+            : [
+                el(
+                  "p",
+                  { class: "cvh-deal-detail" },
+                  ...(status === null ? [] : [status]),
+                  ...(status !== null && side !== null ? [" · "] : []),
+                  ...(side === null ? [] : [side]),
+                ),
+              ];
+        })(),
         // The last step, when it is not the opening: said in the reader's zone like every time here.
         x.last.ms !== x.opened.ms &&
           x.result !== "ruled_not_met" &&
@@ -6314,6 +6299,23 @@ export function buildHistoryView(
             : real.some((x) => x.result === "not_evaluable")
               ? ""
               : "done";
+    dealsNext =
+      shareHref !== undefined
+        ? el(
+            "section",
+            { class: "cvh-share", "data-history": "share" },
+            el("h2", null, say("deals.next")),
+            el(
+              "a",
+              {
+                class: "cvh-share-button",
+                href: inputText("/share/href", shareHref),
+              },
+              say("deals.share.button"),
+            ),
+            el("p", { class: "cvh-note" }, say("deals.share.hint")),
+          )
+        : null;
     dealsLayout = [
       // Who this is, small, above the card (not inside it: the v3 target has no such block; #692 keeps it).
       site !== undefined
@@ -6374,21 +6376,6 @@ export function buildHistoryView(
           : el("p", { class: "cvh-backed" }, say("deals.backed")),
         badges,
       ),
-      shareHref !== undefined
-        ? el(
-            "section",
-            { class: "cvh-share", "data-history": "share" },
-            el(
-              "a",
-              {
-                class: "cvh-share-button",
-                href: inputText("/share/href", shareHref),
-              },
-              say("deals.share.button"),
-            ),
-            el("p", { class: "cvh-note" }, say("deals.share.hint")),
-          )
-        : null,
       el(
         "section",
         { class: "cvh-rows-block" },
@@ -6460,14 +6447,13 @@ export function buildHistoryView(
         shares,
       ]),
       trust,
+      dealsNext,
       // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
       dealsMode && trust !== null ? null : closing,
       dealsMode
         ? el(
             "p",
             { class: "cvh-note", "data-history": "times" },
-            say("card.footer.utc"),
-            " ",
             say("card.asof.newer"),
           )
         : null,
@@ -6673,9 +6659,11 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
 .cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
 .cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:10px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
-@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:62%;text-align:right}}
+@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right}}
 .cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:12px;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
-.cv-history[data-layout=deals] .cvh-header--long .cvh-header-side{text-align:left;max-width:none}.cvh-header--long:has(>.cvh-header-side){display:block!important}.cvh-header--long .cvh-header-side{max-width:none}
+/* The owner page draws its headings and numbers in the mono face, as the v3 targets do (#713 step 8b). */
+.cv-history[data-layout=deals] .cvh-deal{border-left-color:var(--cvh-line)}
+.cv-history[data-layout=deals]{grid-template-columns:minmax(0,600px);--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}.cv-history[data-layout=deals] :is(h1,h2,h3,h4,.cvh-tile-n,.cvh-hero-line){font-family:var(--cvh-mono);font-weight:600}
 .cv-history[data-layout=deals] .cvh-seller{display:block;margin:0 0 -4px}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" · "}
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}

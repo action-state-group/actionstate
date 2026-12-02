@@ -43,10 +43,10 @@ const stevens = (): Json => {
 };
 
 describe("an owner page counts what its own capsulectl checked (#790)", () => {
-  it("reads 3 of 3 checks passed, not countersigned, and each pass names capsulectl and its time", () => {
+  it("reads ✓ 3 passed, not countersigned, and says who checked and when once, not on each row (Sherlock2, #713 step 8b)", () => {
     const page = pageOf(stevens());
     expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
-      "3 of 3 checks passed · not countersigned",
+      "✓ 3 passed · not countersigned",
     );
     expect(page.textContent).not.toContain("This page ran");
     const rows = [...page.querySelectorAll(".cvh-trust-rows > li")].map((r) => [
@@ -57,9 +57,14 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
     expect(rows).toContainEqual(["witnessed", "passed"]);
     expect(rows).toContainEqual(["deal_report", "passed"]);
     expect(rows).toContainEqual(["countersigned", "not-checked"]);
+    for (const row of page.querySelectorAll(".cvh-trust-rows > li"))
+      expect(textOf(row)).not.toContain("checked by");
+    expect(textOf(page.querySelector('[data-history="legend"]'))).toContain(
+      "checked by this page or your verifier",
+    );
     expect(
-      textOf(page.querySelector('[data-trust-row="witnessed"]')),
-    ).toContain("checked by your capsulectl at");
+      textOf(page.querySelector('[data-history="checked-where"], .cvh-note')),
+    ).toBeTruthy();
   });
 
   it("the Countersigned stamp says none, with no count and no not-checked", () => {
@@ -87,25 +92,22 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
     ]);
   });
 
-  it("the legend names who checked: this page or your capsulectl, someone else's report, not checked", () => {
+  it("the legend names who checked: this page or your verifier, someone else's report, not checked", () => {
     const input = stevens();
     // one pass that names nobody stays a report, so the legend has all three marks
     delete checksOf(input)[1]!["by"];
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector('[data-history="legend"]'))).toBe(
-      "✓ checked by this page or your capsulectl · ◐ reported by someone else",
+      "✓ checked by this page or your verifier · ◐ reported by someone else",
     );
   });
 
-  it("names the program the input names, not a fixed one", () => {
-    const input = stevens();
-    for (const c of checksOf(input))
-      if (c["id"] === "witness") c["by"] = "other-verifier";
-    const page = pageOf(input);
-    const line = textOf(page.querySelector('[data-trust-row="witnessed"]'));
-    expect(line).toContain("checked by your other-verifier at");
-    expect(line).not.toContain("capsulectl");
+  it("names no tool on the face: the person layer says your verifier (u324)", () => {
+    const page = pageOf(stevens());
+    expect(
+      page.querySelector('[data-section="trust"]')?.textContent,
+    ).not.toContain("capsulectl");
   });
 
   it("a pass that names nobody is still reported, and counts against the 3", () => {
@@ -114,7 +116,7 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
-      "2 of 3 checks passed · not countersigned",
+      "✓ 2 passed · not countersigned",
     );
   });
 
@@ -132,7 +134,7 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
     );
   });
 
-  it("a book with some deals countersigned keeps its row, count and denominator", () => {
+  it("a book with some deals countersigned keeps its row and count", () => {
     const input = stevens();
     rowsOf(input)[0]!["second_signature"] = {
       state: "passed",
@@ -148,7 +150,7 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
         });
     const page = pageOf(input);
     expect(textOf(page.querySelector('[data-history="count"]'))).toBe(
-      "4 of 4 checks passed",
+      "✓ 4 passed",
     );
   });
 });

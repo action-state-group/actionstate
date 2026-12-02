@@ -177,9 +177,10 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
       "✓ 2 of 3 checks passed ○ 1 not checked 0 failed",
     );
     const trust = trustText(page);
-    expect(trust).toContain(
-      "checked by your capsulectl at Nov 30, 2026, 02:30 UTC",
-    );
+    // Who checked and when is said once (the legend and the footer), not on each row (Sherlock2, #713 step 8b).
+    expect(trust).not.toContain("checked by your");
+    expect(trust).toContain("checked by this page or your verifier");
+    expect(trust).toContain("These checks cover the records as of");
     const closing = textOf(page.querySelector('[data-history="closing"]'));
     expect(closing).toContain(
       "The page shows its answer; it did not re-check by itself.",
@@ -206,21 +207,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     ]);
   });
 
-  it("says when each check ran, from its own time, not the page's", () => {
-    const input = v5();
-    checksOf(input)[1]!["at"] = "2026-11-29T20:15:00Z";
-    const rows = [...pageOf(input).querySelectorAll("[data-trust-row]")].map(
-      (r) => [r.getAttribute("data-trust-row"), textOf(r)],
-    );
-    expect(rows.find(([id]) => id === "signed")![1]).toContain(
-      "checked by your capsulectl at Nov 30, 2026, 02:30 UTC",
-    );
-    expect(rows.find(([id]) => id === "witnessed")![1]).toContain(
-      "checked by your capsulectl at Nov 29, 2026, 20:15 UTC",
-    );
-  });
-
-  it("says who ran any passed check, a generic one included", () => {
+  it("says who checked once and no row repeats it, a generic check included", () => {
     const input = v5();
     checksOf(input).push({
       id: "artifact_digest",
@@ -228,12 +215,10 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
       by: "capsulectl",
       at: "2026-11-30T02:31:00Z",
     });
-    const row = pageOf(input).querySelector(
-      '[data-trust-row="artifact_digest"]',
-    );
-    expect(textOf(row)).toContain(
-      "checked by your capsulectl at Nov 30, 2026, 02:31 UTC",
-    );
+    const page = pageOf(input);
+    const row = page.querySelector('[data-trust-row="artifact_digest"]');
+    expect(textOf(row)).not.toContain("checked by");
+    expect(row?.getAttribute("data-by")).toBe("capsulectl");
   });
 
   it("a failed page still says who ran each passed, named check, as a page with no failure does (#793)", () => {

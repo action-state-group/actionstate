@@ -268,6 +268,8 @@ members in `v0`; a change of meaning is `v1`.
 | Trust | "How you can trust this history": summary pills, one row per check and per badge, the chain row ("127 entries in this node's log, last sealed <time> by the witness"), then the records (node key, chain anchor, record ids) | the same, with no chain row |
 | Closing | what the page proves and does not; the positive half only when the chain's checks ran | the same |
 
+The owner's deals page is one 600 px column (as the v3 targets), its header wraps by width and never by title length, and its headings, headline and tile numbers are in the mono face (#713 step 8b).
+
 A deal row draws its three stamps in the v3 form (#713 step 8b): a 22 px circle mark (dashed, ringed, filled or crossed by state) with the name beside it and what its check found under the name, the three on one line, wrapping where they do not fit. Rows draw a seal only for the moods #677 allows (ruled: Didn't hold up; settled: Done); the targets' seal on every row waits for the "waiting for you" fact no row carries. Only the Backed by row at the top keeps the larger circles.
 
 The three row stamps, the page badges and the badges' trust rows are read from
