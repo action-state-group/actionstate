@@ -36,6 +36,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import textwrap
 import time
 from pathlib import Path
 
@@ -367,17 +368,29 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
             say(f"the {role} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
         say(f"To run one by hand in a terminal of your own:\n  {commands[gone[0]].removeprefix('exec ')}")
         return 1
-    say(f"the agents are goose sessions in tmux, one window each ({attach_command()}; Ctrl-b n moves to the next); "
-        "Ctrl-C twice ends a session")
+    say(f"started the {', '.join(todo)} goose session{'s' if len(todo) > 1 else ''}")  # which ones, for a reopen
+    # wrapped at words (a terminal breaks a long line mid-word, #736), but never inside the attach command, which is pasted
+    text = textwrap.fill(
+        f"the agents are goose sessions in tmux, one window each ({attach_command().replace(' ', chr(0))}; Ctrl-b n moves "
+        "to the next); press Ctrl-C in a window until it prints 'session closed' to end that session",
+        width=min(shutil.get_terminal_size().columns, 80), break_long_words=False, break_on_hyphens=False)
+    say(text.replace(chr(0), " "))
     return 0
 
 
-def _goose_check(ask=input) -> None:
+#: How long ``_goose_check`` waits for a Goose that is already quitting (the RUNBOOK's ``osascript quit`` returns before it
+#: has gone) before it treats Goose as running (evidencebook-skills#736).
+GOOSE_QUIT_WAIT_S = 5.0
+
+
+def _goose_check(ask=input, shutdown: bool = False) -> None:
     import reset
 
-    if not reset.goose_running():
+    if not reset.goose_running() or not reset.goose_quitting(GOOSE_QUIT_WAIT_S):
         return
-    answer = ask("Goose Desktop is running, and the testbed opens its own. Quit Goose now? [y/N] ").strip().lower()
+    question = ("Goose Desktop is still running. Quit Goose now so the testbed can shut down? [y/N] " if shutdown else
+                "Goose Desktop is running, and the testbed opens its own. Quit Goose now? [y/N] ")
+    answer = ask(question).strip().lower()
     if answer not in ("y", "yes"):
         raise Stop("Goose is still running: quit it, then run this again. Nothing was changed.")
     subprocess.run(["osascript", "-e", 'quit app "Goose"'], check=False, stdin=subprocess.DEVNULL)
@@ -535,7 +548,7 @@ def reopen(c: dict) -> int:
 
 def down(say=print, ask=input, cli: bool = False) -> int:
     if not cli:
-        _goose_check(ask)
+        _goose_check(ask, shutdown=True)
     close_agents()  # the goose sessions of a cli run (none, after a desktop one): their extensions hold the home reset clears
     # --end-of-run: a shut-down resolves and builds nothing, so it is quiet and offline-safe and resolved.txt keeps the run's commits
     rc = subprocess.run([_python(), str(HERE / "demo.py"), "reset", "--end-of-run"], env=os.environ).returncode

@@ -152,3 +152,37 @@ def test_the_testbed_section_names_the_goose_cli_path_for_bring_up_reentry_and_s
     assert "testbed.sh --agents cli" in section
     assert "Ctrl-C until it prints \"session closed\"" in section and "testbed.py reopen --agents cli" in section
     assert "testbed.py down --agents cli" in section
+
+
+def _step(n: int) -> str:
+    m = re.search(rf"^### {n}\. .*?(?=^### |^## |\Z)", RUNBOOK, re.M | re.S)
+    assert m, f"no step {n}"
+    return m.group(0)
+
+
+def test_the_wait_before_the_windows_sits_in_step_6_with_its_reason():
+    """#737: step 5 sends the reader straight to step 6, so the wait for the time step 4 printed is stated there, with
+    what goes wrong without it, not only in step 4."""
+    assert "two minutes" not in _step(4)
+    six = _step(6)
+    assert six.index("First wait until the time step 4 printed") < six.index("```")
+    assert "waits until that time to publish its card" in six
+    assert "once the time step 4 printed has come" in _step(5)
+
+
+def test_dns_aid_is_glossed_where_the_runbook_first_names_it():
+    """#738."""
+    first = RUNBOOK.index("DNS-AID")
+    assert RUNBOOK[first:first + 120].startswith("DNS-AID (a way for an agent to find a seller by looking its name up")
+
+
+def test_step_6_does_not_send_a_short_screens_overlap_to_the_retile_line():
+    """#736: the overlap the script reports as the screen's cannot be removed by tiling again."""
+    six = _step(6)
+    assert "as far as this screen allows" in six and "which this line cannot remove" in six
+
+
+def test_the_testbed_section_waits_for_the_printed_time_like_step_6():
+    """#737: no place says "two minutes after the sample history" while step 6 says to wait until the printed time."""
+    assert "two minutes after the sample history" not in RUNBOOK.lower()
+    assert RUNBOOK.lower().count("wait until the time the sample history line printed") == 2

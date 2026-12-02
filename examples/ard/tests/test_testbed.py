@@ -53,7 +53,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_TESTBED", str(tmp_path / "tb"))
     import reset
     monkeypatch.setattr(reset, "goose_running", lambda: "goose" in fail)
-    monkeypatch.setattr(reset, "goose_quitting", lambda wait_s=None: False)
+    # with a wait: whether Goose is still there once it was given the time to finish quitting; without: after our own quit
+    monkeypatch.setattr(reset, "goose_quitting", lambda wait_s=None: bool(wait_s) and "goose" in fail)
 
     def run(argv, **kw):
         name = Path(argv[1]).name if len(argv) > 1 else argv[0]
@@ -175,6 +176,30 @@ def test_with_goose_running_it_asks_first_and_a_no_changes_nothing(world):
     with pytest.raises(testbed.Stop, match="Nothing was changed"):
         _up(ask=lambda q: "n")
     assert steps == []
+
+
+def test_down_waits_for_a_goose_that_is_still_quitting_before_it_asks(world, monkeypatch):
+    # #736: the RUNBOOK's `osascript quit` returns before Goose has gone, so down asked to quit a Goose already quitting
+    import reset
+    steps, _ = world
+    waits = []
+    monkeypatch.setattr(reset, "goose_running", lambda: True)
+    monkeypatch.setattr(reset, "goose_quitting", lambda wait_s=None: waits.append(wait_s) or False)  # gone within the wait
+    asked = []
+    testbed.down(say=lambda *_: None, ask=lambda q: asked.append(q) or "n")
+    assert asked == [] and waits == [testbed.GOOSE_QUIT_WAIT_S]
+
+
+def test_down_asks_in_shutdown_words_and_up_in_its_own(world):
+    steps, fail = world
+    fail.add("goose")
+    asked = []
+    with pytest.raises(testbed.Stop, match="Nothing was changed"):
+        testbed.down(say=lambda *_: None, ask=lambda q: asked.append(q) or "n")
+    with pytest.raises(testbed.Stop, match="Nothing was changed"):
+        _up(ask=lambda q: asked.append(q) or "n")
+    assert "still running" in asked[0] and "shut down" in asked[0] and "opens its own" not in asked[0]
+    assert "the testbed opens its own" in asked[1]
 
 
 def test_the_hosted_witness_starts_no_local_one(world):
@@ -751,13 +776,19 @@ def test_cli_agents_start_in_order_with_maya_last_and_say_where_they_are(monkeyp
     said = []
     assert testbed.open_agents_cli({}, "fake", True, said.append) == 0
     assert [n for n, _ in made] == ["Alder (agent)", "Kestrel (agent)", "Adjudicator (agent)", "Maya (agent)"]
-    assert testbed.attach_command() in said[-1] and "Ctrl-C twice" in said[-1]
+    assert testbed.attach_command() in said[-1] and "Ctrl-C" in said[-1] and "twice" not in said[-1]
+    assert "until it prints 'session closed'" in " ".join(said[-1].split())  # the RUNBOOK's words (#736)
+    assert all(len(row) <= 80 for row in said[-1].splitlines()) and len(said[-1].splitlines()) > 1  # wrapped at words
+    assert testbed.attach_command() in said[-1]  # the command to paste is never broken across rows
+    assert said[0] == "started the alder, kestrel, adjudicator, maya goose sessions"
 
 
 def test_reopen_starts_only_the_sessions_that_were_quit_and_a_second_reopen_starts_none(monkeypatch):
     names, made = _fake_windows(monkeypatch, running={"Alder (agent)", "Kestrel (agent)", "Witness (testbed)"})
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
-    assert testbed.open_agents_cli({}, "fake", False, lambda *_: None) == 0
+    first = []
+    assert testbed.open_agents_cli({}, "fake", False, first.append) == 0
+    assert first[0] == "started the adjudicator, maya goose sessions"  # which sessions the reopen restarted (#736)
     assert [n for n, _ in made] == ["Adjudicator (agent)", "Maya (agent)"]
     said = []
     assert testbed.open_agents_cli({}, "fake", False, said.append) == 0

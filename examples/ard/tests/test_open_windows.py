@@ -227,6 +227,7 @@ def test_a_read_back_without_permission_asks_for_it(calls, capsys, monkeypatch):
         "Turn on your terminal app in System Settings")
 
 
+SHORT = [(0, 30, 676, 400), (676, 30, 676, 400), (0, 344, 676, 400), (676, 344, 676, 400)]  # the 2026-12-01 hand run
 Q = [(0, 30, 676, 409), (676, 30, 676, 409), (0, 439, 676, 409), (676, 439, 676, 409)]
 
 
@@ -242,6 +243,16 @@ Q = [(0, 30, 676, 409), (676, 30, 676, 409), (0, 439, 676, 409), (676, 439, 676,
     ([(0, 30, 338, 818), (338, 30, 338, 818), (676, 30, 338, 818), (1014, 30, 338, 818)], "the four windows are not in quarters"),
     ([(0, 30, 200, 150), (1152, 30, 200, 150), (0, 698, 200, 150), (1152, 698, 200, 150)], "the four windows are not in quarters"),
     ([*Q[:3], (100, 100, 676, 409)], "the four windows are not in quarters"),
+    # #736: a screen too short for two rows of Goose's smallest windows (400): the rows overlap by what is missing, and that
+    # is as tiled as the screen allows
+    (SHORT, None),
+    # the same overlap with windows taller than Goose's smallest are not forced by the screen: not a tile
+    ([(0, 30, 676, 409), (676, 30, 676, 409), (0, 400, 676, 409), (676, 400, 676, 409)], "the four windows are not in quarters"),
+    # nearly stacked windows are not a short screen's rows, whatever their bounding box says
+    ([(0, 30, 676, 400), (300, 30, 676, 400), (0, 31, 676, 400), (300, 31, 676, 400)], "the four windows are not in quarters"),
+    ([(0, 30, 676, 400), (676, 30, 676, 400), (0, 31, 676, 400), (676, 31, 676, 400)], "the four windows are not in quarters"),
+    # side by side windows that overlap are never excused, whatever their height
+    ([(0, 30, 676, 400), (300, 30, 676, 400), (0, 344, 676, 400), (676, 344, 676, 400)], "the four windows are not in quarters"),
     ([*Q[:3], (676, 439, 0, 0)], "a window has no size"),
     # Goose's own launch window (or one the person opened) is not one of the four: the tile cannot be judged
     ([*Q, (676, 439, 676, 409)], "Goose shows 5 windows, not four"),
@@ -364,3 +375,18 @@ def test_the_hosted_buyer_recipe_names_dns_aid_not_the_local_registry():
     assert "DNS-AID on yzhang.io" in hosted and "stand-in registry" not in hosted and "127.0.0.1" not in hosted
     local = real.instructions("maya", "fake", env={})
     assert "(a local stand-in registry, run by the operator)" in local
+
+
+def test_a_short_screen_is_tiled_as_far_as_it_allows_and_says_so(calls, capsys):
+    # #736: four 676x400 windows overlapping by 86 points were reported as "could not tile" on every run
+    calls.result["layout"] = "0 30 676 400\n676 30 676 400\n0 344 676 400\n676 344 676 400\n"
+    assert ow.main(["--rail", "fake"]) == 0
+    out = capsys.readouterr()
+    assert out.err == "" and sum(c == ow.TILE for c in calls) == 1  # no retry
+    assert "as far as this screen allows" in out.out and "overlap the bottom two by 86 points" in out.out
+    assert "Click a window to bring it forward" in out.out
+
+
+def test_tile_note_is_none_without_an_overlap():
+    assert ow.tile_note(Q) is None
+    assert "86 points" in ow.tile_note(SHORT)

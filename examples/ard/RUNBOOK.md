@@ -1,6 +1,6 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A second path, with hosted sellers found through DNS-AID, is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, the payment rail, the catalog and the countersigner): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A second path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, the payment rail, the catalog and the countersigner): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -54,7 +54,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && 
 
 ### 4. Make the sample history
 
-Takes under a minute; open the windows (step 6) at least two minutes after it ends.
+Takes under a minute. Step 6 has you wait a little after it ends.
 
 ```
 (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py seed)
@@ -68,17 +68,19 @@ Takes under a minute; open the windows (step 6) at least two minutes after it en
 (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
 ```
 
-**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal.
+**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
 
 ### 6. Open the four windows
+
+First wait until the time step 4 printed ("counts it from …"), which is a minute or two after step 4 ended. A seller's window opened before then waits until that time to publish its card, so Maya may find no seller yet ([Troubleshooting 4](#troubleshooting)).
 
 ```
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
 ```
 
-**Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
+**Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
 
-If it prints "could not tile", or the windows are stacked or overlap, run this line; it opens nothing and puts the four windows back in quarters:
+If it prints "could not tile", or the windows are stacked or overlap (but not the overlap of the short screen above, which this line cannot remove), run this line; it opens nothing and puts the four windows back in quarters:
 
 ```
 osascript -e 'tell application "System Events" to set frontmost of process "Goose" to true' -e 'tell application "System Events" to tell process "Goose" to click (first menu item of menu "Move & Resize" of menu item "Move & Resize" of menu "Window" of menu bar 1 whose name is "Quarters" and enabled is true)'
@@ -400,7 +402,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh
    ```
 
-   **Expect:** the terminal says the sample history was made and how to reach the tmux screens, and the four Goose windows open. Carry on from step 7 and wait two minutes after the sample history before your first message. To show a screen: `tmux -L ard-testbed attach -t ard-testbed` (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
+   **Expect:** the terminal says the sample history was made and how to reach the tmux screens, and the four Goose windows open. Carry on from step 7 and wait until the time the sample history line printed ("counts it from …") before your first message. To show a screen: `tmux -L ard-testbed attach -t ard-testbed` (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
 
    **Without Goose Desktop** (an agent with no screen, or a Mac nobody sits at): add `--agents cli` (or set `agents: cli` in `testbed.yaml`). The four agents then run as goose command line sessions, one window each of the same tmux session, and no window opens on the Mac:
 
@@ -408,7 +410,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --agents cli
    ```
 
-   **Expect:** the terminal says the sample history was made and prints "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); Ctrl-C twice ends a session". Attach, go to an agent's window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window; steps 7 and 8 (Trust and Execute, the Extensions icon) do not apply. No page opens in a browser by itself: open the path an agent prints. Wait two minutes after the sample history, then follow "The run" in each agent's window. Goose's command line draws no dialog forms with Claude Code ACP: Maya prints each dialog's words with the exact reply, and you type it as your next message. The one-time set-up (step 1) still opens Goose Desktop once, to choose the model.
+   **Expect:** the terminal says the sample history was made and prints "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); press Ctrl-C in a window until it prints 'session closed' to end that session". Attach, go to an agent's window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window; steps 7 and 8 (Trust and Execute, the Extensions icon) do not apply. No page opens in a browser by itself: open the path an agent prints. Wait until the time the sample history line printed ("counts it from …"), then follow "The run" in each agent's window. Goose's command line draws no dialog forms with Claude Code ACP: Maya prints each dialog's words with the exact reply, and you type it as your next message. The one-time set-up (step 1) still opens Goose Desktop once, to choose the model.
 2. The witness. By default it is Action State's hosted witness; `up` first measures it with one test stamp from each of four throwaway profiles and asks whether to use the local test witness instead if one is slow (`--no-probe` skips this). `--witness local` starts a witness on this Mac (needs Python 3.11 or later), for test runs and as the fallback when the hosted one is slow:
 
    ```
@@ -425,6 +427,8 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ```
    (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
    ```
+
+   **Expect:** "started the … goose sessions", naming the sessions it restarted, then the line saying the agents are goose sessions in tmux.
 4. Shut down: quit Goose, then close the screens, reset and stop the local witness:
 
    ```
@@ -437,7 +441,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down --agents cli)
    ```
 
-   **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close.
+   **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close. If Goose is still closing when you run it, it waits a few seconds; if Goose is then still running it asks "Goose Desktop is still running. Quit Goose now so the testbed can shut down?": answer `y`.
 
 ## Versions
 

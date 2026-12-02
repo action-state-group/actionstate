@@ -231,6 +231,10 @@ EDGE_PT = 2
 #: A quarter is at least this share of the width and height the four windows cover (less than half: macOS can leave
 #: margins between tiled windows).
 QUARTER_MIN = 0.4
+#: Goose's windows are never shorter than this (every window read back at 676x400 on a screen too short for quarters,
+#: evidencebook-skills#736). On a screen under twice this high, Quarters puts the two rows flush to the top and bottom of
+#: the visible area and they overlap by what is missing: that overlap is as tiled as the screen allows, not a failed tile.
+MIN_WINDOW_H = 400
 
 
 def _osascript(cmd: list[str]) -> tuple[str | None, str, bool]:
@@ -263,6 +267,31 @@ def _shown(frame: tuple[int, int, int, int]) -> str:
     return f"{x},{y} {w}x{h}"
 
 
+def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> tuple[int, int]:
+    """How far two frames overlap along x and along y (negative when they do not)."""
+    return min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+
+
+def _allowed_overlap(seen: list[tuple[int, int, int, int]], height: int) -> int:
+    """How far two windows of one column may overlap vertically: :data:`EDGE_PT`, or, when every window is at Goose's
+    smallest height, what two such rows lack of ``height`` (the four windows' area, which Quarters fills to the visible
+    area's edges), at most half a window (a screen under three halves of Goose's smallest window high is not a screen
+    anyone has). A tall screen's overlap is never excused."""
+    if all(f[3] <= MIN_WINDOW_H + EDGE_PT for f in seen):
+        return min(max(0, 2 * MIN_WINDOW_H - height) + EDGE_PT, MIN_WINDOW_H // 2)
+    return EDGE_PT
+
+
+def tile_note(seen: list[tuple[int, int, int, int]]) -> str | None:
+    """The line to print when :func:`layout_problem` accepts four windows that still overlap, because the screen is too
+    short for two rows of Goose's smallest windows; None when none overlap."""
+    gap = max((_overlap(a, b)[1] for i, a in enumerate(seen) for b in seen[i + 1:] if _overlap(a, b)[0] > EDGE_PT), default=0)
+    if gap <= EDGE_PT:
+        return None
+    return (f"this screen is too short for four Goose windows at their smallest height ({MIN_WINDOW_H} points): the top two "
+            f"overlap the bottom two by {gap} points. Click a window to bring it forward")
+
+
 def layout_problem(seen: list[tuple[int, int, int, int]]) -> str | None:
     """None when Goose shows exactly the four windows, side by side in a two by two grid (no two overlap by more than
     :data:`EDGE_PT`, each in its own quarter of the area the four cover and at least :data:`QUARTER_MIN` of that area's
@@ -275,8 +304,10 @@ def layout_problem(seen: list[tuple[int, int, int, int]]) -> str | None:
     left, top = min(f[0] for f in seen), min(f[1] for f in seen)
     width, height = max(f[0] + f[2] for f in seen) - left, max(f[1] + f[3] for f in seen) - top
     quarters = {(f[0] + f[2] / 2 >= left + width / 2, f[1] + f[3] / 2 >= top + height / 2) for f in seen}
-    overlap = any(min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > EDGE_PT
-                  and min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > EDGE_PT
+    # windows side by side in a row never overlap; the two of a column may by what the screen's height forces
+    middle = top + height / 2
+    overlap = any(_overlap(a, b)[0] > EDGE_PT and _overlap(a, b)[1] > (
+        _allowed_overlap(seen, height) if (a[1] + a[3] / 2 >= middle) != (b[1] + b[3] / 2 >= middle) else EDGE_PT)
                   for i, a in enumerate(seen) for b in seen[i + 1:])
     small = any(w < QUARTER_MIN * width or h < QUARTER_MIN * height for _, _, w, h in seen)
     if overlap or small or len(quarters) != 4:
@@ -285,7 +316,7 @@ def layout_problem(seen: list[tuple[int, int, int, int]]) -> str | None:
 
 
 def _tile_once() -> tuple[bool, str, bool]:
-    """``(tiled, why, grant)``: tiled only once the frames read back after the click show the four windows in quarters,
+    """``(tiled, why, grant)``: tiled (``why`` then holds :func:`tile_note`'s line, or nothing) only once the frames read back after the click show the four windows in quarters,
     read again every :data:`SETTLE_S` seconds :data:`SETTLE_READS` times while the windows move; else the cause on one
     line (what the last read showed), and whether it is a permission (or a timeout). Never raises."""
     out, why, grant = _osascript(TILE)
@@ -297,11 +328,12 @@ def _tile_once() -> tuple[bool, str, bool]:
         if out is None:
             return False, f"could not read the windows back: {why}", grant
         try:
-            why = layout_problem(frames(out))
+            seen = frames(out)
+            why = layout_problem(seen)
         except ValueError:
-            why = "could not read the windows back: " + " ".join(out.split())[:200]
+            seen, why = [], "could not read the windows back: " + " ".join(out.split())[:200]
         if not why:
-            return True, "", False
+            return True, tile_note(seen) or "", False
     return False, why, False
 
 
@@ -320,13 +352,16 @@ def screen_locked() -> bool:
 LOCKED = "this Mac's screen is locked. Unlock it, then run the line below to tile again (no new windows)."
 
 
-def tile(say=lambda line: print(line, file=sys.stderr)) -> str | None:
+def tile(say=lambda line: print(line, file=sys.stderr), note: list[str] | None = None) -> str | None:
     """Tile the four windows with Maya in front, trying again every :data:`RETRY_S` seconds :data:`RETRIES` times
     (time to allow the permission macOS asks for, or for the last window to open); None once the windows read back side
-    by side, else the message to print, which ends with the command after a blank line. Never raises."""
+    by side, else the message to print, which ends with the command after a blank line. A tile as far as a short screen
+    allows appends :func:`tile_note`'s line to ``note``. Never raises."""
     for attempt in range(RETRIES + 1):
         tiled, why, grant = _tile_once()
         if tiled:
+            if why and note is not None:
+                note.append(why)
             return None
         locked = screen_locked()
         if attempt < RETRIES:
@@ -701,8 +736,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"printed with placeholder paths for {', '.join(unset)}: set them before opening the windows "
               "(open-windows.py without --print checks them)", file=sys.stderr)
     if not args.show and not args.only:
-        if failed := tile():
+        short: list[str] = []
+        if failed := tile(note=short):
             print(failed, file=sys.stderr)  # the windows are open either way: tiling is a convenience
+        elif short:
+            print(f"tiled the four windows in quarters as far as this screen allows: {short[0]}.")
         else:
             print("tiled the four windows in quarters (read back from the screen)")  # where, not which window is where
     return 0
