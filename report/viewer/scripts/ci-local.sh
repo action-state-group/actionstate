@@ -5,6 +5,10 @@
 #                                # the whole ts/ check on Node 22 and 24 included
 #   scripts/ci-local.sh --full   # the same: nothing main or the nightly runs
 #                                # is left out of the default
+#   scripts/ci-local.sh --ack https://github.com/OWNER/REPO/pull/N
+#                                # also names a downstream pull request for
+#                                # the downstream wording check (repeatable;
+#                                # the pull request body's links count too)
 #
 # Needs python3, Node and npm, Go, Google Chrome (the ts/ browser tests skip
 # without one; CI fails instead, and so does this), network access to
@@ -14,10 +18,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-case "${1:-}" in
-  "" | --full) ;;
-  *) echo "usage: scripts/ci-local.sh [--full]" >&2; exit 2 ;;
-esac
+acks=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --full) shift ;;
+    --ack) acks+=(--ack "${2:?--ack needs a URL}"); shift 2 ;;
+    *) echo "usage: scripts/ci-local.sh [--full] [--ack PR_URL]..." >&2; exit 2 ;;
+  esac
+done
 
 tmp="$(mktemp -d)"
 light_pid=
@@ -58,6 +66,10 @@ aac=https://github.com/action-state-group/agent-action-capsule.git
 # when the diff against origin/main changes the runtime.
 git fetch -q origin main
 scripts/pageruntime.sh --pr
+# AGENTS.md "Changing shipped wording": a removed or changed wording string
+# that a downstream repository uses needs that repository's pull request named.
+scripts/tests/downstream-wording-check-test.sh
+scripts/downstream-wording-check.sh "${acks[@]+"${acks[@]}"}"
 scripts/pageruntime-squash-test.sh
 scripts/pageruntime-refresh-test.sh
 

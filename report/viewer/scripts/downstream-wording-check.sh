@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# Downstream wording check (#808, AGENTS.md "Changing shipped wording").
+#
+# A change that removes or rewrites a shipped wording string can break a
+# downstream repository's tests that assert the old words (capsule-viewer#796
+# changed "Time-stamped by" and evidencebook-skills' e2e went red, #729/#732).
+# This script lists every wording string the working tree removes or changes
+# against the merge base with origin/main, searches the downstream
+# repositories at their main for each, prints each hit as repo:path:line, and
+# fails unless the pull request names a pull request of every hit repository.
+#
+#   scripts/downstream-wording-check.sh [--base REF] [--ack PR_URL]...
+#                                       [--pr-body-file FILE] [--repos-dir DIR]
+#                                       [--strict]
+#
+#   --base REF           compare against REF (default: merge base with origin/main)
+#   --ack PR_URL         a downstream pull request for the hit repository; the
+#                        pull request body's own links count too (read with
+#                        `gh pr view`, or from --pr-body-file)
+#   --repos-dir DIR      use DIR/<repo> checkouts instead of cloning (tests)
+#   --strict             a downstream repository that cannot be searched fails
+#                        the check; by default it is reported as SKIPPED and
+#                        the check passes, so an offline run still works
+#
+# Wording files: go/receipt/*.js and *.json, ts/src/*.ts and *.json. A string
+# counts as removed when the changed wording files hold fewer copies of it
+# after the change than before, so a string moved between files is not
+# removed. Code strings must have 8+ characters and a space; strings in JSON
+# wording packs need 3+ characters. A string with placeholders ({x}, ${x},
+# %s) is searched by each literal piece.
+#
+# Exit: 0 clean, acknowledged or skipped; 1 an unacknowledged hit; 2 usage.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# owner/name of each downstream repository, searched at its default branch.
+downstream=(
+  action-state-group/evidencebook-skills
+  action-state-group/evidencebook
+  action-state-group/capsule-cli
+  action-state-group/actionstate-site
+  Mesh-LLM/capsules-plugin
+)
+
+base=""
+acks=()
+body_file=""
+repos_dir=""
+strict=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base) base="${2:?--base needs a ref}"; shift 2 ;;
+    --ack) acks+=("${2:?--ack needs a URL}"); shift 2 ;;
+    --pr-body-file) body_file="${2:?--pr-body-file needs a file}"; shift 2 ;;
+    --repos-dir) repos_dir="${2:?--repos-dir needs a directory}"; shift 2 ;;
+    --strict) strict=1; shift ;;
+    *) echo "usage: scripts/downstream-wording-check.sh [--base REF] [--ack PR_URL]... [--pr-body-file FILE] [--repos-dir DIR] [--strict]" >&2; exit 2 ;;
+  esac
+done
+
+if [ -z "$base" ]; then
+  base="$(git merge-base HEAD origin/main 2>/dev/null)" || {
+    echo "downstream-wording-check: no origin/main to compare against; fetch it or pass --base" >&2
+    exit 2
+  }
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# 1. The removed or changed wording strings, one "file<TAB>string" per line.
+python3 -I - "$base" > "$tmp/strings.tsv" <<'PY'
+import collections, re, subprocess, sys
+
+base = sys.argv[1]
+SPECS = ["go/receipt/*.js", "go/receipt/*.json", "ts/src/*.ts", "ts/src/*.json"]
+QUOTED = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`((?:[^`\\\n]|\\.)*)`')
+PLACEHOLDER = re.compile(r'\$\{[^}]*\}|\{[^{}]*\}|%[sdv]')
+
+
+def git(*args):
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+
+def unescape(s):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), s)
+
+
+def counts(text):
+    c = collections.Counter()
+    for m in QUOTED.finditer(text):
+        c[unescape(next(g for g in m.groups() if g is not None))] += 1
+    return c
+
+
+def show(rev, path):
+    try:
+        return git("show", f"{rev}:{path}")
+    except subprocess.CalledProcessError:
+        return ""
+
+
+changed = [p for p in git("diff", "--name-only", "--no-renames", base, "--", *SPECS).splitlines() if p]
+before, after = collections.Counter(), collections.Counter()
+origin = {}
+for path in changed:
+    old = counts(show(base, path))
+    try:
+        with open(path, encoding="utf-8") as f:
+            new = counts(f.read())
+    except FileNotFoundError:
+        new = collections.Counter()
+    before.update(old)
+    after.update(new)
+    for s in old:
+        origin.setdefault(s, path)
+
+seen = set()
+for s, n in before.items():
+    if after[s] >= n:
+        continue
+    json_pack = origin[s].endswith(".json")
+    for seg in PLACEHOLDER.split(s):
+        seg = seg.strip(" \t,.;:")
+        if not any(ch.isalpha() for ch in seg) or "\n" in seg:
+            continue
+        if len(seg) < (3 if json_pack else 8) or (not json_pack and " " not in seg):
+            continue
+        if seg not in seen:
+            seen.add(seg)
+            print(f"{origin[s]}\t{seg}")
+PY
+
+if [ ! -s "$tmp/strings.tsv" ]; then
+  echo "downstream-wording-check: no wording string removed or changed against ${base:0:12}"
+  exit 0
+fi
+echo "downstream-wording-check: $(wc -l < "$tmp/strings.tsv" | tr -d ' ') removed or changed wording string(s) against ${base:0:12}:"
+sed 's/^/  /' "$tmp/strings.tsv"
+
+# 2. Downstream checkouts at main: shallow clones kept in a cache, refreshed
+# on each run. A repository that cannot be fetched is SKIPPED (or fails under
+# --strict); a stale cached copy is never searched.
+cache="${CAPSULE_VIEWER_DOWNSTREAM_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/capsule-viewer-downstream}"
+searched=()
+skipped=()
+dirs=()
+for repo in "${downstream[@]}"; do
+  name="${repo#*/}"
+  if [ -n "$repos_dir" ]; then
+    if [ -d "$repos_dir/$name" ]; then
+      searched+=("$repo"); dirs+=("$repo=$repos_dir/$name")
+    else
+      skipped+=("$repo")
+    fi
+    continue
+  fi
+  dir="$cache/$repo"
+  if [ -d "$dir/.git" ]; then
+    if git -C "$dir" fetch -q --depth 1 origin HEAD 2>/dev/null \
+      && git -C "$dir" reset -q --hard FETCH_HEAD 2>/dev/null; then
+      :
+    else
+      skipped+=("$repo"); continue
+    fi
+  else
+    mkdir -p "$(dirname "$dir")"
+    if ! git clone -q --depth 1 "https://github.com/$repo.git" "$dir" 2>/dev/null; then
+      rm -rf "$dir"; skipped+=("$repo"); continue
+    fi
+  fi
+  searched+=("$repo@$(git -C "$dir" rev-parse --short=12 HEAD)")
+  dirs+=("$repo=$dir")
+done
+
+if [ "${#skipped[@]}" -gt 0 ]; then
+  echo "downstream-wording-check: SKIPPED (could not fetch; offline or no access): ${skipped[*]}" >&2
+  if [ "$strict" -eq 1 ]; then
+    echo "downstream-wording-check: --strict: a repository was not searched" >&2
+    exit 1
+  fi
+fi
+[ "${#searched[@]}" -gt 0 ] && echo "downstream-wording-check: searched ${searched[*]}"
+
+# 3. Search them. Prints "HIT repo:path:line: text" and "REPO owner/name".
+python3 -I - "$tmp/strings.tsv" "${dirs[@]+"${dirs[@]}"}" > "$tmp/hits.txt" <<'PY'
+import os, re, sys
+
+segments = [line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8")]
+hit_repos = set()
+for spec in sys.argv[2:]:
+    repo, root = spec.split("=", 1)
+    pats = []
+    for src, seg in segments:
+        # A single word is matched as a whole word, so a short label does not hit inside others.
+        rx = re.compile(r"\b" + re.escape(seg) + r"\b") if re.fullmatch(r"[\w-]+", seg) else None
+        pats.append((src, seg, rx))
+    shown = {}
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if d not in (".git", "node_modules")]
+        for name in fn:
+            path = os.path.join(dp, name)
+            try:
+                if os.path.getsize(path) > 2_000_000:
+                    continue
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            # Look in the whole file first; only a file that holds a segment is scanned by line.
+            present = [p for p in pats if (p[2].search(text) if p[2] else p[1] in text)]
+            if not present:
+                continue
+            rel = os.path.relpath(path, root)
+            for i, line in enumerate(text.split("\n"), 1):
+                for src, seg, rx in present:
+                    if (rx.search(line) if rx else seg in line):
+                        if shown.get(seg, 0) >= 5:
+                            continue
+                        shown[seg] = shown.get(seg, 0) + 1
+                        hit_repos.add(repo)
+                        print(f"HIT {repo}:{rel}:{i}: [{seg}] {line.strip()[:160]}")
+for r in sorted(hit_repos):
+    print(f"REPO {r}")
+PY
+
+if ! grep -q '^REPO ' "$tmp/hits.txt"; then
+  echo "downstream-wording-check: no downstream use of the removed or changed strings"
+  exit 0
+fi
+grep '^HIT ' "$tmp/hits.txt" | sed 's/^HIT //'
+
+# 4. A hit repository passes only when a pull request of it is named: by
+# --ack, or in this branch's pull request body.
+{
+  [ "${#acks[@]}" -gt 0 ] && printf '%s\n' "${acks[@]}"
+  if [ -n "$body_file" ]; then
+    cat "$body_file"
+  else
+    gh pr view --json body -q .body 2>/dev/null || true
+  fi
+} | grep -Eio 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+' \
+  | sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' | tr 'A-Z' 'a-z' | sort -u > "$tmp/acked.txt" || true
+
+status=0
+while read -r _ repo; do
+  if grep -qxF "$(printf '%s' "$repo" | tr 'A-Z' 'a-z')" "$tmp/acked.txt"; then
+    echo "downstream-wording-check: $repo acknowledged by a downstream pull request"
+  else
+    echo "downstream-wording-check: FAIL: $repo uses a removed or changed string; open its pull request and link it in this pull request's body (or pass --ack <url>)" >&2
+    status=1
+  fi
+done < <(grep '^REPO ' "$tmp/hits.txt")
+exit "$status"

@@ -11,6 +11,22 @@ main or the nightly run checks is left out, so `scripts/ci-local.sh --full` is
 the same command. The nightly `.github/workflows/ts-full.yml` runs the `ts/`
 check again against the hosted runner's current Chrome.
 
+## Changing shipped wording
+
+A pull request that removes or changes a wording string the pages ship
+(`go/receipt/*.js` and `*.json`, `ts/src/*.ts` and `*.json`) breaks any
+downstream repository whose tests or pages assert the old words
+(capsule-viewer#796 turned red evidencebook-skills' e2e, #729, #732).
+`scripts/downstream-wording-check.sh`, which `scripts/ci-local.sh` runs, lists
+each removed or changed string, searches shallow clones of evidencebook-skills,
+evidencebook, capsule-cli, actionstate-site and Mesh-LLM/capsules-plugin at
+their main, and prints each hit as `repo:path:line`. For every hit repository,
+open its pull request at the same time and name it in this pull request's body
+(or pass `scripts/ci-local.sh --ack <url>`); the check fails until each hit
+repository has one. A repository it cannot reach is reported as SKIPPED, not
+searched: run again with network access before the push (`--strict` fails on a
+skip).
+
 ## The built page runtime
 
 `go/pageruntime/evidence-graph.iife.js`, its `.sha256` and `pageruntime.go`'s
