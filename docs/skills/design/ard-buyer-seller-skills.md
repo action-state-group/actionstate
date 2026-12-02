@@ -13,7 +13,7 @@ The Goose Desktop ARD two-seller demo (evidencebook `python/examples/ard-commerc
 - **Buyer (Maya):** find sellers in an ARD catalogue, check each seller's signed `evidence-commitment/1`, ask each seller for its History card and selection over the mailbox its commitment names, verify the answers, assess each seller under an admission pack, show the person the comparison, let the person pick, get the person's approval to pay, pay, and show a receipt and the updated History card.
 - **Seller (Alder, Kestrel):** advertise one signed commitment with a stapled History card, answer evidence requests, take a deal at its listed price, check the buyer's records, record the sale and its own checkpoint.
 
-Today the decisions (what to ask, when to stop, when to ask the person, what to say) live in each Goose recipe's instructions (`goose/open-windows.py`), and the steps live in a demo MCP server (`desktop_server.py`). Nothing of it is a skill: `skills/` here has daily-judge-and-close, evaluation-compiler, evidence-contract-compile, evidencebook-report, terms-pack-author and weekly-blind-expert.
+Today the decisions (what to ask, when to stop, when to ask the person, what to say) live in each Goose recipe's instructions (`goose/open-windows.py`), and the steps live in a demo MCP server (`desktop_server.py`). Nothing of it is a skill: `skills/` here has daily-judge-and-close, evidencebook-report, outcome-pack-author, terms-pack-author and weekly-blind-expert.
 
 ## 2. What already exists, and is reused as is
 

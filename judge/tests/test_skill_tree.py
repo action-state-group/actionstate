@@ -106,7 +106,7 @@ class OneSkillTree(unittest.TestCase):
 
     def test_each_skill_is_named_for_its_directory(self):
         dirs = skill_dirs()
-        self.assertIn(SKILLS / "evaluation-compiler", dirs)
+        self.assertIn(SKILLS / "outcome-pack-author", dirs)
         for d in dirs:
             self.assertEqual(skill_name((d / "SKILL.md").read_text()), d.name,
                              f"{d.name}/SKILL.md's front-matter name")

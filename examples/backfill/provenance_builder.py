@@ -40,7 +40,7 @@ over the event's minimal identity tuple, `{source_type, external_id}}` --
 see `compute_source_ref`.
 
 Known gap, same class as the one `[batch3-aac-05-backfill-provenance-mode]`
-flagged (evaluation-compiler, 2026-09-22): `capsule-emit-go`'s
+flagged (the retired evaluation-compiler skill, 2026-09-22): `capsule-emit-go`'s
 `emit.Input` has no `ProvenanceMode`/`Chain`-at-seal-request-level field
 today and `capsulectl`'s seal-request decoder rejects unknown fields
 (`json.Decoder.DisallowUnknownFields()`), so a request this module writes

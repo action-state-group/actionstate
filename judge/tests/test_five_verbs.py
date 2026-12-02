@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 
 AGENT_SKILLS = ("buy-with-evidence", "sell-with-evidence", "adjudicate-deal", "evidencebook-report")
-PACK_AUTHOR_SKILLS = ("evaluation-compiler", "evidence-contract-compile", "daily-judge-and-close",
+PACK_AUTHOR_SKILLS = ("outcome-pack-author", "daily-judge-and-close",
                       "weekly-blind-expert", "terms-pack-author")
 VERBS = {"check", "record", "ask", "verify", "show"}
 

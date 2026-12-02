@@ -10,9 +10,9 @@ that seal evaluation reports. `scripts/skill_record.py` builds it.
 ```json
 {
   "record_type": "skill-action/v1",
-  "skill": "evidence-contract-compile",
-  "action": "contract-validate",
-  "inputs": [{"role": "contract", "digest": "<sha256 of the file>"}],
+  "skill": "outcome-pack-author",
+  "action": "pack-validate",
+  "inputs": [{"role": "source", "digest": "<sha256 of the file>"}],
   "output_digest": "<sha256 of the action's stdout>",
   "argv_digest": "<JSON-DIGEST of the argv array>",
   "outcome": "ok",

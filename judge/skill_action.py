@@ -7,9 +7,9 @@ for the actions a skill runs by hand from its SKILL.md: install, discover, map,
 passes its stdout and stderr through unchanged, and seals one record of it with
 `capsulectl publish` (scripts/capsulectl_calls.py: skill_action_record).
 
-    skill_action.py --profile NAME --skill evidence-contract-compile --action contract-validate \\
-        --input contract=CONTRACT.yaml --input schema=SCHEMA.json \\
-        -- capsulectl contract validate CONTRACT.yaml --schema SCHEMA.json --json
+    skill_action.py --profile NAME --skill outcome-pack-author --action pack-validate \\
+        --input source=pack-source.yaml \\
+        -- python3 scripts/pack_compile.py validate pack-source.yaml
 
 The record carries digests only: of each --input file, of the command's stdout,
 and of its argv. It never carries file contents, paths, the profile or the

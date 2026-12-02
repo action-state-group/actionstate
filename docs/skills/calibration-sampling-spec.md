@@ -126,8 +126,9 @@ just the envelope. A mismatch is a verification error.
 ## Capsule: `human-rating/v1`
 
 One Capsule per human rating, appended to the same CLL, chained to the
-`case-evaluation/v1` Capsule it audits (reuse of the `chain` mechanism — see
-`skills/evaluation-compiler/references/capsule-cli.md`), forming the provenance chain
+`case-evaluation/v1` Capsule it audits (reuse of the `chain` mechanism, as the retired
+evaluation-compiler's CLI reference described it; see
+[`retired-evaluation-records.md`](retired-evaluation-records.md)), forming the provenance chain
 interaction ← report ← rating. The sampling skill sets the chain parent to the report;
 the **rater sees the full packet defined in "Blinding"** (the interaction plus the
 independently-sourced desired-outcome materials) and none of the judge-derived report
@@ -202,8 +203,8 @@ Resources (mirrors the aggregate bundle):
 - `SKILL.md` — purpose, runtime inputs (`profile`, period window, `rated_quantity`),
   and the reduce-then-publish steps. It does **not** draw samples — that is the
   sampling bundle's job; calibration only consumes the ratings that already exist.
-- `references/calibration.md` — adapted from a new `assets/calibration.md`
-  (`skills/evaluation-compiler/assets/calibration.md`).
+- `references/calibration.md` — adapted from a `calibration.md` asset of the retired
+  evaluation-compiler (see [`retired-evaluation-records.md`](retired-evaluation-records.md)).
 - `references/capsule-cli.md` — copied as usual (`capsulectl` stays a host prereq).
 
 Steps:
@@ -250,8 +251,8 @@ Steps:
      publishes a `human-rating/v1` Capsule chained to the audited report;
   2. a **calibration** bundle (`<scenario>-calibrate/`) — reduces the reports and
      ratings into `calibration-summary/v1`.
-- New `assets/sampling.md` and `assets/calibration.md` under
-  `skills/evaluation-compiler/`, referenced the way `assets/aggregation.md` is.
+- `sampling.md` and `calibration.md` assets of the retired evaluation-compiler,
+  referenced the way its `aggregation.md` was.
   `resolved-spec.json` records the audited quantity and sampling design so both
   skills agree.
 - `human-rating/v1` is created only by the sampling-and-rating skill's

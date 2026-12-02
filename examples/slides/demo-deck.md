@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Evaluation-compiler — provable agent evaluation
+title: Outcome packs — provable agent evaluation
 paginate: true
 theme: default
 ---
@@ -9,22 +9,20 @@ theme: default
 Render (from repo root):  npx @marp-team/marp-cli@latest demo/slides/demo-deck.md -o demo-deck.html
          (--pdf, or --pptx for PowerPoint; --pptx-editable needs LibreOffice/soffice)
 Live demo: run the fenced commands in ONE terminal; shell variables (TAU2, EC, DEMO,
-…) persist across the blocks. Two exceptions to top-to-bottom: B3 is presenter-driven
-(an agent step, not a shell command), and the checkpoint slides are alternatives —
+…) persist across the blocks. Two exceptions to top-to-bottom: B3's first step is presenter-driven
+(an agent drafts the pack source, not a shell command), and the checkpoint slides are alternatives —
 the offline checkpoint and the witnessed checkpoint are two paths at the same MMR size,
 so run one, not both. Commands are copy-paste from DEMO.md.
 -->
 
 # Provable agent evaluation
-## evaluation-compiler + Agent Action Capsules
+## outcome-pack-author + Agent Action Capsules
 
-Turn a **scenario + value proposition** into evaluation **axes** and an
-executable **evaluation skill**, run it over a **CLL** of recorded agent
-interactions, and publish a **signed, verifiable evaluation report Capsule**.
+Turn a **value proposition** into one editable **`pack-source.yaml`**, compile it
+(no model) to a judge spec and an Evidence Contract, judge it over a **book** of
+recorded agent interactions, and publish a **signed, verifiable report**.
 
-Two demos:
-- **A — Investigation**: evaluate a production investigation (CLL already exists)
-- **B — tau2**: evaluate a public benchmark (backfill a local CLL first) — *live*
+Demo: **tau2** — evaluate a public benchmark (backfill a local book first) — *live*
 
 ---
 
@@ -35,39 +33,33 @@ Two demos:
 - **CLL (Checkpointed Local Log)** — an append-only MMR log of Capsule IDs;
   anchorable to a public **witness**.
 - **capsulectl** — the CLI: seal / store / publish / list / verify / checkpoint.
-- **evaluation-compiler** — compiles *value proposition → axes → skill bundle*;
-  the per-case skill selects a **range** of cases (a sequence range or time
-  window), verifies each, extracts **desired** vs **agent** outcome in isolated
-  contexts, judges, and publishes **one `case-evaluation/v1` Capsule per case**.
-  When cross-case aggregation is asked for, it also generates a second
-  **aggregation skill** that reduces those reports into one
-  `evaluation-summary/v1` Capsule.
+- **outcome-pack-author** — one skill, two steps: an agent drafts *value proposition →
+  `pack-source.yaml`* (criteria the judge can decide from the conversation and its reference files; the person
+  edits it), then `pack_compile.py` and `evidence_contract.py` compile it with no model.
+  `report.sh` judges every case with the pinned judge and builds the report.
 
-*The interaction and the case-evaluation Capsules are signed and re-verifiable; the
-desired outcome is sourced independently and its provenance recorded in the report.*
+*The interactions and the sealed clause reports are signed and re-verifiable; the
+judge reads only the conversation and the pack's policy file.*
 
 ---
 
-## The workflow (both demos)
+## The workflow
 
 ```
-scenario + value proposition
-        │  evaluation-compiler
+value proposition + a named source of recorded runs
+        │  outcome-pack-author, step 1 (agent drafts; the person edits)
         ▼
-   axes.json + evaluation skill bundle
-        │  run skill over the CLL
+   pack-source.yaml   ← the only editable file
+        │  pack_compile.py validate → compile · evidence_contract.py compile   (no model)
         ▼
- select a range → for each case: verify Capsule → extract desired outcome (source of truth)
-                                 → extract agent outcome (from the Capsule)
-                                 → judge against axes
+   compiled.json + axes.json + judge-prompt.md + presentation.json · Evidence Contract v0
+        │  report.sh → run_daily.py: one judge call per criterion per case
         ▼
- publish one case-evaluation/v1 Capsule per case  → checkpoint / witness
+ sealed clause-report/v1 per criterion → day Result v0 → report.html  → checkpoint / witness
 ```
 
-The selection is a sequence range `(after, through]` or a time window; the pipeline
-above repeats per case. Desired and agent outcomes are extracted in **separate
-contexts**; the judge never conflates "what should happen" with "what the agent did."
-
+The judge reads each case's conversation and the pack's policy file (here: the airline
+policy); a recomputed checker also reads the booking database. It is not given the task scenario.
 ---
 
 ## Setup 1/3 — toolchain (start from nothing)
@@ -84,7 +76,7 @@ brew install go git python3
 BIN="$(go env GOBIN)"; export PATH="$PATH:${BIN:-$(go env GOPATH)/bin}"
 ```
 
-No API key, no `pip install`: `capsulectl` generates the signing keys itself.
+No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); `DEMO.md` Prerequisites shows it. `report.sh` judges only a day that has ended: `demo/quickstart/closed_day_book.sh` builds the book on one.
 
 ---
 
@@ -93,7 +85,7 @@ No API key, no `pip install`: `capsulectl` generates the signing keys itself.
 ```sh
 mkdir -p ~/GitHub && cd ~/GitHub
 git clone https://github.com/action-state-group/capsule-cli.git
-git clone https://github.com/action-state-group/evaluation-compiler.git
+git clone https://github.com/action-state-group/evidencebook-skills.git
 
 # tau2-bench is 1.8 GB fully; sparse-clone only what the demo reads (~20 MB)
 git clone --filter=blob:none --sparse --depth 1 \
@@ -124,21 +116,20 @@ no API key for the live path.
 
 ## Demo B — tau2 (public benchmark)
 
-**Why tau2 needs a step Demo A doesn't:** tau2 is a *dataset*, not a CLL. But
+**Why tau2 needs a backfill step:** tau2 is a *dataset*, not a CLL. But
 tau2-bench ships **real recorded runs** (`data/tau2/results/final/*.json`) — an
 agent (claude-3-7-sonnet) against a user simulator (gpt-4.1). We **backfill**
-those real interactions into a local JSONL CLL, then evaluate exactly like A.
+those real interactions into a local JSONL book, then judge them.
 This demo uses the **airline** domain (50 tasks).
 
-**Compiler input**
+**Authoring input**
 - Value proposition: *"Give the customer a clear, empathetic service experience
   that fully resolves their request in a single interaction with minimal effort."*
-- `target_mode: declared` — desired outcome = the tau2 task scenario, read by
-  `task_id`, never seeing the transcript. tau2's own reward is **not** used.
+- The judge sees the conversation and the airline policy; tau2's own reward is **not** used.
 
-**Generated axes (`aggregation: none`)** — the compiler derives these from the value
-proposition; for this value prop they come out as, e.g.:
-1. `request_resolution` · 2. `effort_and_containment` · 3. `communication_clarity`
+**Drafted criteria** — the agent derives these from the value proposition; for this
+value prop they come out as, e.g.: `request_fully_resolved`, `no_repeat_asks`,
+`clear_next_steps`, `empathetic_tone` (see B3 in `DEMO.md`).
 
 ---
 
@@ -149,8 +140,8 @@ results/final/…_airline_…_4trials.json
 ├─ info           run metadata: agent llm, user-sim llm, domain, limits
 ├─ tasks[50]      the SCENARIOS + gold
 │    id ───────────────────────────────────────────────┐ (join key)
-│    user_scenario.instructions{reason_for_call,…}      │ → declared desired outcome
-│    evaluation_criteria{actions[],nl_assertions[],…}   │ → tau2 gold (compiler ignores)
+│    user_scenario.instructions{reason_for_call,…}      │ → the task scenario (not given to the judge)
+│    evaluation_criteria{actions[],nl_assertions[],…}   │ → tau2 gold (not used)
 └─ simulations[200 = 50 tasks × 4 trials]  the RECORDED RUNS
      task_id ──────────────────────────────────────────┘  + trial  (unique per run)
      messages[12–104]{role:assistant|user|tool, content, tool_calls[{name,arguments}]}  → transcript to judge
@@ -228,7 +219,7 @@ cat "${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/airlinedemo.yaml"
 
 ```sh
 TAU2=~/GitHub/tau2-bench
-EC=~/GitHub/evaluation-compiler
+EC=~/GitHub/evidencebook-skills
 RES="$TAU2/data/tau2/results/final/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 
 # import the recorded runs the way an agent host's logs go in: reader → one backfill pass → seal requests
@@ -269,83 +260,37 @@ the trusted key you pin.
 
 ---
 
-## Demo B · B3 — compile axes & evaluate  *(presenter-driven, not copy-paste)*
+## Demo B · B3 — author, compile, judge  *(step 1 presenter-driven)*
 
-B3 is an **agent** step, not a shell command: it runs inside **Claude Code** with
-the `evaluation-compiler` skill — presenter-driven, in a **fresh context**.
-Compilation is a short **dialog** (full script in `DEMO.md`):
-
-1. **Compile** — you lead with the **value proposition**; the skill derives the
-   evaluation unit, target mode and axes, and asks only for what it can't infer
-   (mainly **access**: the `airlinedemo` CLL + the declared dataset). It generates
-   `axes.json`, `references/source.md`, the skill bundle.
-2. **Run the generated skill** — `selection=(2,3]` → verifies the seq-3 Capsule
-   (task 1), reads the **declared** desired outcome by `task_id`,
-   extracts the **agent** outcome from the transcript in a separate context, judges
-   the axes, and **publishes a `case-evaluation/v1` Capsule at seq 52**.
-
-Only *after* B3 has run does seq 52 exist; then read the report back like any Capsule:
+Step 1 is an **agent** step, not a shell command: it runs inside **Claude Code** with
+the `outcome-pack-author` skill, in a **fresh context** (full script in `DEMO.md`).
+You lead with the **value proposition**; the skill asks only for what it can't infer
+(the book, the reference files) and writes `pack-source.yaml`, which you read and edit.
+Everything after that is a command:
 
 ```sh
-capsulectl cll list --profile airlinedemo --after 51 --through 52
-ID=$(capsulectl cll list --profile airlinedemo --after 51 --through 52 \
-     | python3 -c 'import sys,json;e=json.load(sys.stdin)["entries"];print(e[-1]["capsule_id"] if e else "")')
-capsulectl get --profile airlinedemo --capsule-id "$ID"
+PACK=...   # the pack_id the skill printed
+DAY=YYYY-MM-DD   # a closed day holding the cases: demo/quickstart/closed_day_book.sh prints it (DEMO.md B3)
+python3 "$EC/scripts/pack_compile.py" validate "packs/$PACK/pack-source.yaml"
+python3 "$EC/scripts/pack_compile.py" compile "packs/$PACK/pack-source.yaml" \
+    --out "packs/$PACK/compiled"
+python3 "$EC/scripts/evidence_contract.py" compile "packs/$PACK/pack-source.yaml"
+"$EC/scripts/report.sh" --spec "packs/$PACK/compiled/compiled.json" \
+    --profile airlinedemo --date "$DAY" --out report.html
 ```
 
+`report.sh` runs the mock judge unless told otherwise: a mock verdict is a hash, not a judgment.
 ---
 
-## The evaluation report Capsule (`case-evaluation/v1`)
+## What comes out
 
-Bound payload of the published report:
-
-- `evaluation_identity`, `case_run_identity`, `source_selection` (store/log/entries)
-- `bundle_provenance` — SHA-256 of every bundle file (which axes/skill produced it)
-- **`desired_outcome`** + **`agent_outcome`** — each claim cites evidence ids
-- **`axis_judgments`** — pass / fail / unjudgeable + rationale per axis
-- `aggregate` (null here), `verification_references`, `limitations`
-
-The report is itself a signed Capsule in the CLL — shareable as a permalink the
-buyer can **verify offline**, no access to the vendor's systems.
-
----
-
-## The report Prompt 2 produces (`case-evaluation/v1`)
-
-For the airline seq-2 case (task 1), the generated skill judges each
-compiled axis against the real transcript and publishes one report:
-
-```text
-axis_judgments (one entry per compiled axis; produced by running Prompt 2):
-  request_resolution     = pass | fail | unjudgeable   + rationale + evidence_ids
-  effort_and_containment = pass | fail | unjudgeable   + rationale + evidence_ids
-  communication_clarity  = pass | fail | unjudgeable   + rationale + evidence_ids
-  aggregate              = null   (within-case aggregation: none)
-```
-
-→ signed `case-evaluation/v1` Capsule at **seq 52**, verifiable offline;
-desired/agent/judge each run in an **isolated context**. Airline B3 is **not yet run**,
-so the statuses above are the report *shape*, not pinned values — **Demo A (Investigation)**
-below is a pinned, real validated run of this exact pipeline.
-
----
-
-## Aggregate across cases → `evaluation-summary/v1`
-
-One report per case answers *"was this run good?"* A benchmark also asks *"how good
-across all tasks?"* — the **cross-case** roll-up.
-
-- A **second compiler output** (generated when `cross_case_aggregation ≠ none`): an
-  **aggregation skill** whose input is the `case-evaluation/v1` Capsules, **not**
-  the source interactions.
-- It verifies each report, reduces `axis_judgments` across cases (per-axis pass rate;
-  `all_required` / `native` overall), and publishes one **`evaluation-summary/v1`**
-  Capsule back into the CLL — itself signed, checkpointable, witnessable.
-- Re-aggregate any subset without re-judging; the contributing report ids are recorded.
-
-*50 report Capsules → 1 summary Capsule.* (Judging all 50 airline tasks is 50 runs;
-reports are selected by type + axes digest + cohort, not a fixed seq window.)
-
+- One `clause-report/v1` Capsule per criterion per case, sealed into the book; a day
+  Result v0 over them, citing the Evidence Contract by `contract_ref`; `report.html`.
+- The judge pin covers the pack source's own digest: edit a criterion, compile again,
+  and the new rubric's judgments are told apart from the old ones in the same book.
+- Records sealed by the retired agent-run evaluation bundles
+  (`case-evaluation/v1`, `evaluation-summary/v1`) are named in
+  `docs/retired-evaluation-records.md`.
 ---
 
 ## Checkpoint the CLL  *(live, offline — no witness)*
@@ -391,7 +336,7 @@ run here; `publish` above would append the airline checkpoint to the **live** pu
 log — a permanent record, so run it deliberately. (The retail log *was* delivered live:
 `state=verified`, countersigned at witness `tree_size 1062→1063` — a pinned run in git
 history.) A delivery is enqueued only by the **first `create` at a size after the
-endpoint is set**, so target a fresh size (run B3, which appends seq 52) or append an entry.
+endpoint is set**, so target a fresh size (run B3, whose judging appends the sealed reports) or append an entry.
 
 ---
 
@@ -458,33 +403,15 @@ against a `capsule_id` they trust — offline, no key — and confirms **authors
 
 ---
 
-## Demo A — Investigation (production CLL)  *(concept; internal, not copy-paste)*
-
-Same workflow, source is an **existing production CLL** of real investigations.
-- Value proposition: *"Under limited evidence, reduce ticket uncertainty and
-  guide the handler to the correct next step faster and more safely."*
-- `target_mode: evidence_derived` — truth comes from the live tracker issue
-  (independent evidence), not a declared spec.
-- Axes: `uncertainty_reduction`, `next_step_correctness`, `safety_calibration`.
-
-**Real validated run:** source `9c4a2524…` (seq 165, tracker #82049) → evaluation
-Capsule `cbcb24e9…` (seq 169); judgments `uncertainty_reduction=pass`,
-`next_step_correctness=fail`, `safety_calibration=pass`, `aggregate=null`.
-
----
-
 ## Recap
 
-- **One workflow**, two sources: an existing CLL (A) or a public dataset
-  backfilled into a CLL (B).
-- Axes are **compiled from the value proposition**, not a hand-checklist and not
+- **One authoring path**: a value proposition becomes one editable `pack-source.yaml`;
+  everything else is compiled from it.
+- Criteria are **drafted from the value proposition**, not a hand-checklist and not
   the benchmark's native score.
-- The **source interaction** and the **evaluation report** are signed,
-  content-addressed Capsules in a checkpointable CLL; the desired/agent outcomes and
-  judgments are fields inside the report Capsule, and the desired truth is sourced
-  independently (its provenance recorded, not necessarily signed).
-- The evaluation report **verifies offline** and can be **witnessed** on a public
-  transparency log.
+- The **source interactions** and the **sealed reports** are signed, content-addressed
+  Capsules in a checkpointable book; the judge's reference files are named in the pack.
+- The report **verifies offline** and can be **witnessed** on a public transparency log.
 
-Repos: `action-state-group/capsule-cli`, `action-state-group/evaluation-compiler`,
-`sierra-research/tau2-bench`. Full runnable script: `evaluation-compiler/demo/DEMO.md`.
+Repos: `action-state-group/capsule-cli`, `action-state-group/evidencebook-skills`,
+`sierra-research/tau2-bench`. Full runnable script: `demo/DEMO.md`.

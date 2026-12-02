@@ -5,16 +5,16 @@ directory here, with its `SKILL.md`, a byte-identical `AGENTS.md`, and any `asse
 `references/` it reads. Nothing outside `skills/` is a skill. `tests/test_skill_tree.py`
 holds that layout.
 
-`evaluation-compiler` is the existing compiler, still live and still the thing generated
-bundles are exercised against. The other three are its evolution and the two cron-run
-skills that evolution compiles. The two cron skills run (see "Running the two cron skills").
+`outcome-pack-author` is the one authoring path for an outcome pack: an agent drafts
+`pack-source.yaml`, the person edits it, and `scripts/pack_compile.py` and
+`scripts/evidence_contract.py` compile it. It replaced `evaluation-compiler` and
+`evidence-contract-compile`. The two cron skills run what it compiles (see "Running the two cron skills").
 
 ## The skills, and where each one lives
 
 | # | Skill | Here | Status |
 |---|---|---|---|
-| 0 | `evaluation-compiler` | [`evaluation-compiler/SKILL.md`](evaluation-compiler/SKILL.md), with its `assets/` and `references/` | live |
-| 1 | `evidence-contract-compile` | [`evidence-contract-compile/SKILL.md`](evidence-contract-compile/SKILL.md) | drafted, unwired |
+| 0 | `outcome-pack-author` | [`outcome-pack-author/SKILL.md`](outcome-pack-author/SKILL.md) | runnable: draft `pack-source.yaml`, then `scripts/pack_compile.py`, `scripts/evidence_contract.py`, `scripts/report.sh` |
 | 2 | `daily-judge-and-close` | [`daily-judge-and-close/SKILL.md`](daily-judge-and-close/SKILL.md) | runnable: `scripts/run_daily.py` |
 | 3 | `weekly-blind-expert` | [`weekly-blind-expert/SKILL.md`](weekly-blind-expert/SKILL.md) | runnable: `scripts/run_weekly.py` |
 | 5 | `evidencebook-report` | [`evidencebook-report/SKILL.md`](evidencebook-report/SKILL.md) | drafted: the three grades (narrated, sealed and checked, stamped) over `capsulectl book result build`, `report build --seal`, `report check`; `scripts/report.sh --seal`, `scripts/packs.py`, `scripts/narration_check.py` |
@@ -36,7 +36,7 @@ this. The agent skills here are `buy-with-evidence`, `sell-with-evidence`, `adju
 `evidencebook-report`.
 
 **Pack-author skills** are for whoever writes and runs a Terms Pack, and keep their authoring commands:
-`evaluation-compiler`, `evidence-contract-compile`, `daily-judge-and-close`, `weekly-blind-expert` and
+`outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert` and
 `terms-pack-author`. No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
 `daily-judge-and-close`'s judge step only to judge a pack's cases for a sealed report.
 
@@ -48,7 +48,7 @@ Skill 4 is consumed, not vendored. Nothing in this repo copies its `SKILL.md`/`A
 `spec.yaml` — a customer installs `capsulectl` and gets that skill with it. Duplicating the
 files here would create a second copy that drifts from the binary it describes.
 
-## Why skills 1–3 are not `spec.yaml`-rendered
+## Why skills 0, 2 and 3 are not `spec.yaml`-rendered
 
 `capsule-cli` renders skills from a `skill-spec/v0` document (`skills/SKILL-SPEC.md` there), so
 that `SKILL.md` and `AGENTS.md` come out byte-identical from one source. That format is scoped,
@@ -58,15 +58,15 @@ by its own text, to thin tool-calling skills:
 > contract, request evidence, verify a bundle, or inspect a result. It never reasons about
 > business meaning... Contrast a **reasoning-heavy** skill (a compiler that decomposes a value
 > proposition into axes and writes new instructions) — that shape does not fit this
-> schema... See `evaluation-compiler`'s `SKILL.md`."
+> schema... See `outcome-pack-author`'s `SKILL.md`."
 
-`evidence-contract-compile` *is* that reasoning-heavy compiler (it is `evaluation-compiler`,
-evolved). `daily-judge-and-close` and `weekly-blind-expert` judge, sample, and blind a human —
+`outcome-pack-author` *is* that reasoning-heavy author (it decomposes a value proposition into
+criteria). `daily-judge-and-close` and `weekly-blind-expert` judge, sample, and blind a human —
 also reasoning, not a closed verb list. Forcing any of the three into `skill-spec/v0` would mean
 either misstating their verb surface or stripping the reasoning out.
 
 So all three are hand-authored `SKILL.md` prose, in the same voice and rigor as the
-`evaluation-compiler` skill, with `AGENTS.md` a literal byte-identical copy — Claude Code and
+`outcome-pack-author` skill, with `AGENTS.md` a literal byte-identical copy — Claude Code and
 Codex read the same text. Only skill 4 goes through `skillgen`, because only skill 4 is thin.
 This is the intended pattern for reasoning-heavy skills: hand-authored `SKILL.md`, with
 `AGENTS.md` a byte-identical copy.
@@ -125,5 +125,4 @@ copy, and record names are kept in step with the monthly aggregation stage that 
 
 ## Not yet done
 
-Retiring the older compiler and judge programs, replacing `evaluation-compiler` with
-`evidence-contract-compile`, and the `capsulectl-engine` plugin for recomputed clauses.
+The `capsulectl-engine` plugin for recomputed clauses.

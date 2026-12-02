@@ -1,0 +1,149 @@
+---
+name: outcome-pack-author
+description: Turn a value proposition and a named source of recorded agent runs into one editable pack-source.yaml, then compile it to a judge spec and an Evidence Contract and judge it into a report. Use when someone wants a new outcome pack ("judge whether the agent resolved the request"), changes the criteria of an after-the-fact pack, or says to recompile one.
+---
+# Outcome pack author
+
+> **Pack-author skill.** For whoever writes and runs a Terms Pack (an Evidence Contract), not for an agent
+> buying, selling or adjudicating; the agent skills teach only five verbs (check, record, ask, verify, show).
+> This skill keeps its authoring commands.
+
+One authoring path with one editable file between its two steps: **`pack-source.yaml`**
+(SEAMS ruling 1, quoted at the top of `scripts/evidence_contract.py`). The agent drafts it, the
+person edits it, and scripts compile it. Nothing else is edited: compiled files are outputs, so
+fix the source and compile again, never patch `compiled.json`, `axes.json` or a contract.
+
+1. **Draft (LLM).** From the person's value proposition and a named source, write `pack-source.yaml`.
+2. **Compile (no LLM).** `scripts/pack_compile.py` writes the judge spec;
+   `scripts/evidence_contract.py` writes the Evidence Contract v0. Judging stays with
+   `scripts/run_daily.py` (the pinned judge, through `scripts/report.sh`) and the audit with
+   [`weekly-blind-expert`](../weekly-blind-expert/SKILL.md). This skill judges nothing in prose.
+
+## Step 1: draft the source
+
+Start from the **value proposition**: what should improve, and for whom. Derive the rest from it and
+the source, adopt a sensible default where one clearly exists, and ask **one focused question at a
+time** about what is still missing and material, never a questionnaire and never a request that
+the person write a spec.
+
+Resolve, deriving first:
+
+- **The unit judged**: one case (a conversation, a run), usually implied by the source.
+- **Outcomes and criteria**: decompose the value proposition into the goal dimensions that should
+  improve (`checks[]`, each a question) and, under each, the observable criteria (`criteria[]`: `id`,
+  `label`, `text`, `tier`). Derive the number the value proposition implies; do not invent checks to
+  split what belongs together or merge distinct goals. Group by the outcome the person cares
+  about, not by output features, and claim no proxy as measured time saved or risk reduced.
+- **What the judge can see, and so what a criterion can ask.** One judged criterion is decided from a case's
+  conversation (`agent_interaction.messages`) and the `policy` reference file, and nothing else
+  (`scripts/judges/jev_judge.py`, `_transcript_sample`). The `booking_db` file is read only by a
+  `recomputed` criterion's registered checker, never by the judge. The judge is not given a task's
+  declared scenario or any other per-case ground truth. So every judged criterion must be decidable from the
+  conversation and the policy, and the independent source is the policy file, not the agent's own account
+  of what it did. If the value proposition needs a per-case source the judge is not
+  given, say so to the person and stop: do not write a criterion that quietly judges from the transcript
+  alone, and do not add the source yourself.
+- **Tier**: `judged` for a semantic call. `recomputed` only when the criterion's id
+  (`<check>.<criterion>`) is already a key of `RECOMPUTE_CHECKS` in `scripts/recompute.py`, because
+  the checker is chosen by that id and a `fold_id` alone does not make it run. Any other
+  `recomputed` criterion stops the draft: tell the person, never downgrade it to `judged` and
+  never invent a checker. One judged criterion, one claim.
+- **The pack's own fields**: copy the shape of `packs/airline-support-outcomes/pack-source.yaml`, whose
+  comments explain each field. `pack_id`, `pack_version`, `rubric_version`, `outcome_statement`,
+  `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl close`
+  requires one today), `checks` and the `judge` pin are required; the switches, `report` template,
+  `sample_policy` and `disclosure` follow that example. The reference files are the one place a path is
+  allowed: `judge.reference_files` with exactly the keys `policy` and `booking_db`, each relative to the
+  repository root with no `..` (the run requires both keys); without it the run uses
+  `airline-data/policy.md` (read by the judge) and `airline-data/db.json` (read only by a recomputed checker).
+  Pass `sample_policy` and `disclosure` through; do not choose what to withhold from a disclosure or invent a sampling rule
+  (`docs/calibration-sampling-spec.md` owns it). Record no pack currency and fetch no newer pack.
+- **`scope.kind: after_the_fact`** is this skill's kind. A deal terms pack is
+  [`terms-pack-author`](../terms-pack-author/SKILL.md)'s.
+
+### The named source gate
+
+The source is always recorded runs in a book, which `scripts/report.sh` reads (`--profile` names a book that
+is already set up; nothing here seals data into it). A judge request reads each case's `case` and
+`agent_interaction`, and the policy (judge) and booking-database (recomputed checkers) reference files default to
+`airline-data/policy.md` and `airline-data/db.json`. So before drafting, learn from the person where the
+runs are recorded, read one record for its shape only, and check that it has that shape:
+
+- A benchmark or dataset not yet in a book enters through the existing backfill route
+  (`demo/quickstart/tau2_reader.py rows`, then `capsulectl book backfill run`, then `tau2_reader.py
+  cases`; the steps are in `tests/tau2_book.sh`). Do not stand up a book or backfill just to look.
+- Name the policy file the judge reads and the booking database a recomputed checker reads, and who owns
+  them; set `judge.reference_files` to them unless they are the airline defaults.
+- A source in another shape, or whose criteria need a per-case reference the judge is not given, **stops here** with the reason. Do not
+  write an adapter, and do not draft criteria the run cannot judge.
+
+Never infer the domain, dataset or source from the working directory or from the value proposition's
+wording. When the person gives only a value proposition, ask where the runs are recorded. Ignore
+`demo/` and any earlier pack or bundle as input; read `packs/airline-support-outcomes/pack-source.yaml`
+only as the field shape. Never put a profile name, date range or secret in the source, nor a path other than `judge.reference_files`.
+
+### Write it, show it, check it
+
+Write the file where the person says, by default `packs/<pack_id>/pack-source.yaml` (compiled
+files then sit beside it in `compiled/`). Tell the person about any placeholder you copied (`counterparty` is a marked placeholder, not a party). Show the criteria in plain words (each check's question and
+each criterion's label and text, its tier, and which conversation facts or reference file it rests on) and say it is theirs to
+edit. Wait for their read-through; do not compile on silence.
+
+Check every draft and every later edit before it goes on:
+
+```sh
+python3 scripts/pack_compile.py validate packs/NAME/pack-source.yaml
+```
+
+It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validation stops everything
+downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
+report the `issues[]` verbatim. Never read an offending field loosely to get past it.
+
+## Step 2: compile and judge
+
+Only a valid source goes on. The pack's compiled files sit at its `packs/NAME/compiled` (the compiler refuses
+an `--out` outside the repository or one segment deep):
+
+```sh
+python3 scripts/pack_compile.py compile packs/NAME/pack-source.yaml --out packs/NAME/compiled
+python3 scripts/evidence_contract.py compile packs/NAME/pack-source.yaml
+scripts/report.sh --spec packs/NAME/compiled/compiled.json --profile BOOK --date YYYY-MM-DD \
+    --out report.html --capsulectl capsulectl
+```
+
+`compile` is deterministic: the same source gives the same bytes. The judge pin covers the source's own
+digest, so any edit to a criterion or switch separates the new rubric's judgments from the old ones in the
+same book. `report.sh` runs the mock judge unless `--judge-backend live` is passed, which spends money on
+the pinned judge and needs the person's key and word. `evidence_contract.py publish` writes the immutable
+`contracts/<id>/<version>.json`; a changed row needs a new `pack_version`, and publishing is the person's
+call, not a step of compiling.
+
+A mock verdict is a hash, not a judgment: say so when reporting a mock run, and report the counts the
+run printed, not what the criteria mean for the agent.
+
+To change a criterion, edit `pack-source.yaml`, validate, compile and run again. Audit of the judge is
+`weekly-blind-expert`.
+
+## Every action seals a record
+
+Every action this skill takes (validate, compile, the report run) seals one `skill-action/v1` capsule
+through `scripts/skill_action.py`: digests only (inputs, stdout, argv), never contents, paths, profile or
+environment.
+
+```sh
+python3 scripts/skill_action.py --profile NAME --skill outcome-pack-author --action pack-validate \
+    --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --input source=packs/NAME/pack-source.yaml \
+    -- python3 scripts/pack_compile.py validate packs/NAME/pack-source.yaml
+```
+
+`--at` is required and is the capsule's timestamp: pass the time the action ran, read from the clock when you run it (never a time copied from an example), because the same `--at` on a re-run seals nothing new. To retry one action without sealing twice, repeat the `--at` you used for it. A failed action is
+sealed too (`outcome: failed`). If its record cannot be sealed, the action reports `evidence unavailable`
+and the skill stops there. See `docs/skill-action-capsules.md`.
+
+## What this skill never produces
+
+A bundle, a runner, a script, a Go module or a Makefile; an agent-run compile of a pack; a second
+Evidence Contract schema, sampling rule or judge; a judgment made in code, or a signature made in a
+prompt; an adapter for a source whose records do not have the shape the judge reads. The per-case
+`case-evaluation/v1` and `evaluation-summary/v1` records of the retired evaluation-compiler are named in
+[`docs/retired-evaluation-records.md`](../../docs/retired-evaluation-records.md).

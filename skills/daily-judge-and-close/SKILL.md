@@ -8,7 +8,7 @@ description: Cron-run, once per day. Judge the day's cases against a compiled co
 > buying, selling or adjudicating; the agent skills teach only five verbs (check, record, ask, verify, show).
 > This skill keeps its authoring commands.
 
-Compiled per contract by `evidence-contract-compile`; this file is the template the
+Compiled per pack by `pack_compile.py` from the `pack-source.yaml` that `outcome-pack-author` drafts; this file is the template the
 compiler specialises, not something a customer edits by hand. Runs unattended, nightly.
 There is no approval point in this loop by design — every judgment is pinned and every
 seal either succeeds or the run stops and says so; nothing here waits on a human.
@@ -95,7 +95,7 @@ exactly that: which clauses closed, which did not, and why.
 ## What this skill never does
 
 Invent a fold for a `recomputed` clause that names no registered fold — that is a
-compile-time rejection in `evidence-contract-compile`, not something this skill papers
+compile-time rejection in `pack_compile.py` (`outcome-pack-author`), not something this skill papers
 over at run time. Judge a `recomputed` clause, or fold-check a `judged` one — the tier
 is fixed at compile time. Reconcile against a live counterparty query. Re-open or
 re-judge a case a prior day already sealed a report for. Decide the disclosure policy —

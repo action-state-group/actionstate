@@ -3,26 +3,17 @@
 presentation extension, so a person can change the criteria, recompile and rerun
 against the same data, and select the report template the results render through.
 
-Relationship to this repo's other two compilers:
+Relationship to the skill: skills/outcome-pack-author/SKILL.md has an agent draft
+the pack source from a value proposition (step 1, the only LLM step) and runs this
+script on it (step 2). Report templates are a presentation concern kept outside
+the contract and judging layer, carried as a bundle `extensions` block.
 
-  - `evaluation-compiler` (skills/evaluation-compiler/SKILL.md) turns a free-form value proposition
-    into a new evaluation bundle from scratch, for a scenario with no existing
-    Evidence Contract. A pack already names its criteria, so there is nothing to
-    decompose from zero.
-  - `evidence-contract-compile` (skills/evidence-contract-compile/SKILL.md) is the
-    generic, agent-run prose skill that turns any validated Evidence Contract into
-    the same pair of compiled skills this script writes. It says nothing about
-    report templates; those are a presentation concern kept outside the contract
-    and judging layer, carried as a bundle `extensions` block.
-
-This script is NOT a generic implementation of evidence-contract-compile: it does
-not compile an arbitrary contract's counterparty/join/weekly-blind-expert parts. It
-is a concrete realization of that skill's clause/tier rules (one clause per judged
-criterion decomposed into one axis; `tier: recomputed` rejected unless a fold
-answers it; disclosure/sample_policy passed through unchanged), scoped to one
+This script does not compile an arbitrary contract's counterparty/join/
+weekly-blind-expert parts. It realizes the clause/tier rules (one clause per
+judged criterion decomposed into one axis; `tier: recomputed` rejected unless a
+fold answers it; disclosure/sample_policy passed through unchanged), scoped to one
 family of contract: an outcomes pack whose clauses are grouped into named
-"checks" (a presentational grouping evidence-contract-compile's schema does not
-have) plus a selected, switchable report template.
+"checks" (a presentational grouping) plus a selected, switchable report template.
 
 Input: a pack source (YAML; see packs/airline-support-outcomes/pack-source.yaml
 for the worked example and field-by-field comments). Output, under --out (a pack's
@@ -375,7 +366,7 @@ def _validate_deterministic(source, checks):
 
 def validate_source(source, base_dir=None):
     """Every issue found, not just the first -- same `issues[]` convention
-    evidence-contract-compile's own `capsulectl contract validate --json` uses.
+    `capsulectl contract validate --json` uses.
     A failing validation means nothing downstream is compiled. base_dir is the
     source's directory, which a live pack's fold files are read relative to."""
     issues = []
@@ -488,7 +479,7 @@ def validate_source(source, base_dir=None):
                     f"{cwhere}: tier 'recomputed' needs a fold_id naming the "
                     "capsulectl-engine fold that answers it -- a recomputed clause naming "
                     "none is rejected here rather than approximated with a judge "
-                    "(skills/evidence-contract-compile/SKILL.md's own rule for this tier). "
+                    "(skills/outcome-pack-author/SKILL.md's own rule for this tier). "
                     "This only checks that a fold_id is named, not that it matches a real, "
                     "registered fold -- the capsulectl-engine plugin that would run one "
                     "doesn't exist yet (skills/README.md, \"Still pending\")."

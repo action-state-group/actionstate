@@ -47,11 +47,11 @@ FAKE_CAPSULECTL = textwrap.dedent("""\
 
 class SkillActionRecord(unittest.TestCase):
     def test_shape_is_digests_only(self):
-        record = skill_action_record("evidence-contract-compile", "contract-validate",
+        record = skill_action_record("outcome-pack-author", "pack-validate",
                                      inputs=[("schema", D2), ("contract", D1)], output_digest=D3,
                                      argv_digest=D1)
-        self.assertEqual(record, {"record_type": SKILL_ACTION, "skill": "evidence-contract-compile",
-                                  "action": "contract-validate",
+        self.assertEqual(record, {"record_type": SKILL_ACTION, "skill": "outcome-pack-author",
+                                  "action": "pack-validate",
                                   "inputs": [{"role": "contract", "digest": D1}, {"role": "schema", "digest": D2}],
                                   "outcome": "ok", "exit_code": 0, "output_digest": D3, "argv_digest": D1})
 
@@ -136,7 +136,7 @@ class Wrapper(unittest.TestCase):
         return [json.loads(p.read_text()) for p in sorted(self.log.iterdir())]
 
     def test_seals_one_record_and_passes_stdout_through(self):
-        proc = self.wrap("--skill", "evidence-contract-compile", "--action", "contract-validate",
+        proc = self.wrap("--skill", "outcome-pack-author", "--action", "pack-validate",
                          "--input", f"contract={self.contract}")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, '{"valid": true}\n')
@@ -216,7 +216,7 @@ class AgainstCapsulectl(unittest.TestCase):
         for _ in range(2):
             proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "skill_action.py"), "--profile", "t",
                                    "--capsulectl", ctl, "--work", str(tmp / "work"), "--skill", "s",
-                                   "--action", "contract-validate", "--input", f"contract={contract}",
+                                   "--action", "pack-validate", "--input", f"contract={contract}",
                                    "--at", "2026-09-23T12:00:00Z", "--", "echo", "ok"],
                                   capture_output=True, text=True, env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr)
