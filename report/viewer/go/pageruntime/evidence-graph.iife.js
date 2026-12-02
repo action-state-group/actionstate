@@ -27059,7 +27059,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("b166a136c8261155ad37db6f7ef4ae9121fa795f");
+    return commitPrefix("ad8f599d35a98444019a1a5a1bd8b5e16629b945");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -42291,10 +42291,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "deals.trust.sub": "Every check in plain words, and who ran it.",
       "deals.checks.heading": "Checks",
       "deals.checks.ran": "This page ran {k} of {n} checks",
-      "deals.checks.count.one": "{k} of {n} check passed",
-      "deals.checks.count.other": "{k} of {n} checks passed",
+      "deals.checks.count.one": "\u2713 {k} passed",
+      "deals.checks.count.other": "\u2713 {k} passed",
       "deals.checks.none": "not countersigned",
-      "deals.legend.passed": "\u2713 checked by this page or your capsulectl",
+      "deals.legend.passed": "\u2713 checked by this page or your verifier",
       "deals.legend.reported": "\u25D0 reported by someone else",
       "deals.legend.not-checked": "\u25CB not checked",
       "deals.legend.failed": "\u2717 failed",
@@ -42316,7 +42316,6 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "deals.checked.builder": "These checks cover the records as of {at}.",
       "deals.trust.sub.none": "not countersigned",
       "deals.trust.sub.partial.signed": "Another key also signed {k} of {n} deals.",
-      "deals.trust.sub.partial.verified": "Another key also signed {k} of {n} deals: checked by your {by} at {at}.",
       "deals.trust.sub.partial.rest.one": "The other deal wasn't signed by another key.",
       "deals.trust.sub.partial.rest.other": "The other {n} deals weren't signed by another key.",
       "badge.none": "none",
@@ -42334,6 +42333,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "deals.side.buyer.not_met": "Buyer's side: not met",
       "deals.side.seller.met": "Seller's side: met",
       "deals.side.seller.not_met": "Seller's side: not met",
+      "deals.next": "Next",
       "deals.share.button": "Make a card you can share",
       "deals.share.hint": "A separate copy with no names, items or prices. Don't send this page.",
       "deals.seller.site.bare": "{site} \xB7 nothing proves who runs it",
@@ -46575,7 +46575,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const header = el15(
       "header",
       {
-        class: "cvh-header" + (dealsMode && String(title).length > 16 ? " cvh-header--long" : ""),
+        class: "cvh-header",
         "data-history": "header"
       },
       el15("h1", { class: "cvh-title" }, title),
@@ -47275,22 +47275,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const dealsTrustLine = (r2) => {
       const key = r2.id === "deal_report" ? "deal_report" : r2.id;
       const words2 = r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" || r2.id === "deal_report" ? say2(`deals.trust.title.${key}`) : void 0;
-      const verifiedAt = () => {
-        const ran = ranWords(r2, CHECK_OF_BADGE[r2.id] ?? r2.id);
-        return ran === void 0 ? [] : [
-          el15(
-            "span",
-            { class: "cvh-trust-sub" },
-            say2("deals.trust.sub.verifier", ran)
-          )
-        ];
-      };
       if (words2 === void 0)
         return [
           ...[typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
             (t) => el15("span", { class: "cvh-trust-title" }, t)
-          ),
-          ...verifiedAt()
+          )
         ];
       if (r2.none)
         return [
@@ -47299,9 +47288,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ];
       const fraction = TRUST_FRACTION[r2.id];
       const partialCounter = r2.id === "countersigned" && r2.state === "passed" && countersigned > 0 && countersigned < nRows;
-      const ranAtOf = () => ranWords(r2, CHECK_OF_BADGE[r2.id] ?? r2.id);
       if (partialCounter) {
-        const ranAt = ranAtOf();
         const noneN = shown2.filter((x) => x.second.state === "none").length;
         return [
           el15("span", { class: "cvh-trust-title" }, words2),
@@ -47310,10 +47297,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             { class: "cvh-trust-sub" },
             say2("trust.state.passed"),
             " \xB7 ",
-            ranAt === void 0 ? say2("deals.trust.sub.partial.signed", kCounter) : say2("deals.trust.sub.partial.verified", {
-              ...kCounter,
-              ...ranAt
-            }),
+            say2("deals.trust.sub.partial.signed", kCounter),
             ...noneN > 0 ? [
               " ",
               plural2(
@@ -47337,11 +47321,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           { class: "cvh-trust-sub" },
           say2(`trust.state.${r2.state}`),
           ...fraction !== void 0 ? [" \xB7 ", say2("tile.fraction", fraction)] : [],
-          ...r2.id === "signed" ? [" \xB7 ", say2("deals.trust.sub.signed")] : [],
-          ...(() => {
-            const ranAt = ranAtOf();
-            return ranAt === void 0 ? [] : [" \xB7 ", say2("deals.trust.sub.verifier", ranAt)];
-          })()
+          ...r2.id === "signed" ? [" \xB7 ", say2("deals.trust.sub.signed")] : []
         )
       ];
     };
@@ -47355,8 +47335,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       say2(
         `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : verifierPassed ? ".verifier" : ".unchecked"}`
       ),
-      " ",
-      say2("closing.at", { at: minuteV(built) })
+      ...dealsMode ? [] : [" ", say2("closing.at", { at: minuteV(built) })]
     ) : null;
     const passedN = countedRows.filter((r2) => r2.state === "passed").length;
     const countLine = el15(
@@ -47410,7 +47389,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       // The tally stays in the markup for the page checks that read its counts (#692) but is not drawn in the v3 card.
       dealsMode ? tally2 : pills.length > 0 ? el15("ul", { class: "cvh-pills" }, ...pills) : null,
       // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
-      uncheckedNote,
+      dealsMode ? null : uncheckedNote,
       // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
       dealsMode ? coverage : null,
       el15(
@@ -47523,11 +47502,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               )
             )
           ),
+          ...uncheckedNote === null ? [] : [uncheckedNote],
           ...records
         )
       ] : records
     );
     let dealsLayout;
+    let dealsNext = null;
     if (dealsMode) {
       const real = rows.filter((x) => !x.sample);
       const samples = rows.filter((x) => x.sample);
@@ -47668,24 +47649,26 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
         el15("p", { class: "cvh-deal-what" }, mainLine(x)),
-        isRuledResult(x) && x.outcome !== "" ? el15(
-          "p",
-          { class: "cvh-deal-detail" },
-          x.result === "ruled_not_met" ? say2("deals.tile.ruled") : resultLine(x)
-        ) : x.result !== void 0 && !isRuledResult(x) ? el15(
-          "p",
-          { class: "cvh-deal-detail" },
-          inputText(`${x.at}/outcome`, x.outcome)
-        ) : null,
-        // Drawn only when the record it cites is one of this book's own records.
-        x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el15(
-          "p",
-          {
-            class: "cvh-deal-side",
-            "data-other-side": x.otherSide.result
-          },
-          say2(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
-        ) : null,
+        ...(() => {
+          const side = x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el15(
+            "span",
+            {
+              class: "cvh-deal-side",
+              "data-other-side": x.otherSide.result
+            },
+            say2(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
+          ) : null;
+          const status3 = isRuledResult(x) && x.outcome !== "" ? x.result === "ruled_not_met" ? say2("deals.tile.ruled") : resultLine(x) : x.result !== void 0 && !isRuledResult(x) ? inputText(`${x.at}/outcome`, x.outcome) : null;
+          return status3 === null && side === null ? [] : [
+            el15(
+              "p",
+              { class: "cvh-deal-detail" },
+              ...status3 === null ? [] : [status3],
+              ...status3 !== null && side !== null ? [" \xB7 "] : [],
+              ...side === null ? [] : [side]
+            )
+          ];
+        })(),
         // The last step, when it is not the opening: said in the reader's zone like every time here.
         x.last.ms !== x.opened.ms && x.result !== "ruled_not_met" && x.result !== "ruled_for_holder" ? el15(
           "p",
@@ -47700,6 +47683,20 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ];
       const otherRows = rows.filter((x) => x.sample || !isRuled(x));
       const mood = !realKnown || real.length === 0 ? "" : ruledN > 0 ? "not_as_agreed" : real.some((x) => x.result === "open" || x.result === "not_met") ? "waiting" : real.some((x) => x.result === "not_evaluable") ? "" : "done";
+      dealsNext = shareHref !== void 0 ? el15(
+        "section",
+        { class: "cvh-share", "data-history": "share" },
+        el15("h2", null, say2("deals.next")),
+        el15(
+          "a",
+          {
+            class: "cvh-share-button",
+            href: inputText("/share/href", shareHref)
+          },
+          say2("deals.share.button")
+        ),
+        el15("p", { class: "cvh-note" }, say2("deals.share.hint"))
+      ) : null;
       dealsLayout = [
         // Who this is, small, above the card (not inside it: the v3 target has no such block; #692 keeps it).
         site !== void 0 ? el15(
@@ -47752,19 +47749,6 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           badges === null ? null : el15("p", { class: "cvh-backed" }, say2("deals.backed")),
           badges
         ),
-        shareHref !== void 0 ? el15(
-          "section",
-          { class: "cvh-share", "data-history": "share" },
-          el15(
-            "a",
-            {
-              class: "cvh-share-button",
-              href: inputText("/share/href", shareHref)
-            },
-            say2("deals.share.button")
-          ),
-          el15("p", { class: "cvh-note" }, say2("deals.share.hint"))
-        ) : null,
         el15(
           "section",
           { class: "cvh-rows-block" },
@@ -47831,13 +47815,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           shares
         ],
         trust,
+        dealsNext,
         // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
         dealsMode && trust !== null ? null : closing,
         dealsMode ? el15(
           "p",
           { class: "cvh-note", "data-history": "times" },
-          say2("card.footer.utc"),
-          " ",
           say2("card.asof.newer")
         ) : null
       )
@@ -48008,9 +47991,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 .cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
 .cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
 .cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:10px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
-@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:62%;text-align:right}}
+@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right}}
 .cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:12px;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
-.cv-history[data-layout=deals] .cvh-header--long .cvh-header-side{text-align:left;max-width:none}.cvh-header--long:has(>.cvh-header-side){display:block!important}.cvh-header--long .cvh-header-side{max-width:none}
+/* The owner page draws its headings and numbers in the mono face, as the v3 targets do (#713 step 8b). */
+.cv-history[data-layout=deals] .cvh-deal{border-left-color:var(--cvh-line)}
+.cv-history[data-layout=deals]{grid-template-columns:minmax(0,600px);--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}.cv-history[data-layout=deals] :is(h1,h2,h3,h4,.cvh-tile-n,.cvh-hero-line){font-family:var(--cvh-mono);font-weight:600}
 .cv-history[data-layout=deals] .cvh-seller{display:block;margin:0 0 -4px}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" \xB7 "}
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
@@ -48051,7 +48036,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "be1ef419c933c2f40ea58a8eb8657bb49e808c0eb453eacf192e63fe5c45ae71"
+        "556c082af89c8f3699504be60cddf3faeebb18c117f67110b01d281db3013ab6"
       ]
     }
   });
