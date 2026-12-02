@@ -24,6 +24,7 @@ import {
   type OutcomeReportDating,
   type ReportState,
 } from "@action-state-group/agent-action-capsule";
+import { caseDayOf, casePeriodOf } from "./case-day.js";
 import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
 import {
   REQUIREMENT_CLAIM,
@@ -407,10 +408,18 @@ function buildSessions(
     // A backfilled case record is dated by its source's own time, a plain
     // one by its own timestamp, else by the sealed day: the outcome card's
     // rule (conversationDate), so the two cards never date a session apart.
-    const dated = conversationDate(
-      caseRecord(result, conversationClaims, sourceCapsuleId),
-      judgedDay,
-    );
+    //
+    // A case-set Result is dated by the day of its case's first source row,
+    // which the page was given (case-day.ts); judgedDay stays what the
+    // reports say, since it is drawn as the day sealed.
+    const caseDay = caseDayOf(result, conversationClaims);
+    const dated: ConversationDate =
+      caseDay === undefined
+        ? conversationDate(
+            caseRecord(result, conversationClaims, sourceCapsuleId),
+            judgedDay,
+          )
+        : { basis: "source", date: caseDay };
     sessions.push({
       conversationId,
       day: dated.date,
@@ -631,7 +640,12 @@ function buildFindings(
   return findings;
 }
 
-function complianceDating(sessions: readonly Session[]): ComplianceDating {
+function complianceDating(
+  sessions: readonly Session[],
+  /** The period the Result's case set states, when it does (case-day.ts): the card's period, not the span of the days that hold a session. */
+  stated?: { readonly from: string; readonly to: string },
+): ComplianceDating {
+  if (stated !== undefined) return { ...buildDating(sessions), ...stated };
   const days = sessions
     .map((s) => s.day)
     .filter((d) => d !== NOT_STATED)
@@ -685,7 +699,7 @@ export function buildComplianceModel(
     sessions,
     findings: buildFindings(obligations),
     totalSessions: sessions.length,
-    dating: complianceDating(sessions),
+    dating: complianceDating(sessions, casePeriodOf(result)),
     runInfo: buildRunInfo(result, sessions),
     qualityProtocol:
       presentation.qualityProtocol === undefined

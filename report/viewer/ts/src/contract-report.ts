@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { registerCaseDays, type CaseDays } from "./case-day.js";
 import { markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   expandMarksIn,
@@ -285,7 +286,7 @@ export function citesOneContract(result: ResultRoot): boolean {
  * section 3). The presentation builder refuses to write such a page.
  */
 export async function renderContractReport(
-  result: ResultRoot,
+  sealed: ResultRoot,
   input: ContractReportInput,
   bundle: unknown,
   verified: BundleVerificationResult,
@@ -294,7 +295,12 @@ export async function renderContractReport(
   contract?: CheckedContract,
   receipts?: ReceiptsInput,
   trust?: TrustOptions,
+  caseDays?: CaseDays,
 ): Promise<void> {
+  // This render's own Result root: the page's case days belong to this
+  // render, never to the root a context caches for every render of it.
+  const result: ResultRoot = { ...sealed };
+  registerCaseDays(result, caseDays);
   markCaseTextWithheld(result);
   const tierOf = tierReader(result, contract);
   // The card's own words carry their keys (#533); the core strip is handed plain ones.

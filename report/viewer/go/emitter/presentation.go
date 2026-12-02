@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf16"
 
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -208,6 +209,33 @@ type OfflineOptions struct {
 	// trust.copy, the only member of trust a host sets; the page's check time
 	// stays the page's own. Any other value refuses the build.
 	TrustCopy string
+	// CaseDays is the UTC day (YYYY-MM-DD) of each case of a case-set Result,
+	// by the id of the case_bundle record a claim cites (capsule-viewer#828):
+	// the day of the case's first source row, which evidencebook's report
+	// build decides (report.CaseLine.FirstSource) and the page only draws. A
+	// case with no timed source row has no entry. The page draws a
+	// conversation under its case's day here instead of the day its reports
+	// state (a case-set Result's reports are not in the page). It reaches the
+	// page as renderOptions' caseDays; nil or empty sends none, and a
+	// Result that cites no case_bundle record ignores it. Refused for a record
+	// id that is empty or "__proto__" and for a day that is not a calendar date.
+	CaseDays map[string]string
+}
+
+// checkCaseDays refuses a case day the page cannot read: an empty or
+// "__proto__" record id (the page reads its options as an object literal) or
+// a day that is not a real YYYY-MM-DD date.
+func checkCaseDays(days map[string]string) error {
+	for record, day := range days {
+		if record == "" || record == "__proto__" {
+			return fmt.Errorf("case days: record id %q is empty or __proto__", record)
+		}
+		parsed, err := time.Parse("2006-01-02", day)
+		if err != nil || parsed.Format("2006-01-02") != day {
+			return fmt.Errorf("case days: day %q of record %q is not a YYYY-MM-DD date", day, record)
+		}
+	}
+	return nil
 }
 
 // checkReceipts refuses a receipt that is not JSON, or one named by an empty
@@ -518,6 +546,13 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.VerifierHint != "" {
 		options["verifierHint"] = o.VerifierHint
 	}
+	if len(o.CaseDays) > 0 {
+		days := make(map[string]interface{}, len(o.CaseDays))
+		for record, day := range o.CaseDays {
+			days[record] = day
+		}
+		options["caseDays"] = days
+	}
 	if o.TrustCopy != "" {
 		options["trust"] = map[string]interface{}{"copy": o.TrustCopy}
 	}
@@ -551,8 +586,11 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 	if err := checkReceipts(o.Receipts, o.ReceiptsWithheld, o.ReceiptsNotClosed, o.ReceiptDeals); err != nil {
 		return "", err
 	}
+	if err := checkCaseDays(o.CaseDays); err != nil {
+		return "", err
+	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.TrustCopy != "" {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err

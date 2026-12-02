@@ -95,6 +95,9 @@ func BuildEmbeddedHTML(value interface{}, runtime []byte, o OfflineOptions) (*Bu
 	if err := checkReceipts(o.Receipts, o.ReceiptsWithheld, o.ReceiptsNotClosed, o.ReceiptDeals); err != nil {
 		return nil, err
 	}
+	if err := checkCaseDays(o.CaseDays); err != nil {
+		return nil, err
+	}
 	options, err := renderOptions(o, "embedded", charts)
 	if err != nil {
 		return nil, err

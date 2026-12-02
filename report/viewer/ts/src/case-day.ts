@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// capsule-viewer#828: a page built over a case set (one Result over many case
+// books, evidencebook's `report.Build`) dates a conversation by the day its
+// case's first source row falls on, which evidencebook decides
+// (`report.CaseLine.FirstSource`, UTC) and hands the page as the `caseDays`
+// render option, by the id of the `case_bundle` record a claim cites. The
+// viewer draws that day and invents none. The Result's own period is the
+// `case_set` record's `selection.period`, which the claims cite (evidencebook
+// report/caseset.go, `CaseSetSelection`). Both are read for a Result whose
+// claims cite those records; every other Result is dated as before.
+import type {
+  ResultClaim,
+  ResultRoot,
+} from "@action-state-group/agent-action-capsule";
+
+/** Each case's UTC day (YYYY-MM-DD), by the id of the case_bundle record a claim cites. */
+export type CaseDays = ReadonlyMap<string, string>;
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
+
+/** Whether `value` is a real calendar date written YYYY-MM-DD. */
+export function isDay(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const m = DAY.exec(value);
+  if (m === null) return false;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * The page's `caseDays` option as the builder wrote it. An entry that is not
+ * a calendar day, or whose key is `__proto__`, is dropped: the page never
+ * draws a day it cannot read. Undefined when nothing usable is given.
+ */
+export function readCaseDays(value: unknown): CaseDays | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  const days = new Map<string, string>();
+  for (const [record, day] of Object.entries(value))
+    if (record !== "__proto__" && isDay(day)) days.set(record, day);
+  return days.size === 0 ? undefined : days;
+}
+
+const registered = new WeakMap<ResultRoot, CaseDays>();
+
+/** Remember the page's case days for this render's Result root (a copy made per render, so renders never share them). */
+export function registerCaseDays(
+  result: ResultRoot,
+  days: CaseDays | undefined,
+): void {
+  if (days === undefined) registered.delete(result);
+  else registered.set(result, days);
+}
+
+export function caseDaysOf(result: ResultRoot): CaseDays | undefined {
+  return registered.get(result);
+}
+
+const recordTypeOf = (header: unknown): unknown =>
+  typeof header === "object" && header !== null
+    ? (header as Record<string, unknown>).record_type
+    : undefined;
+
+/**
+ * The one day the case_bundle records these claims cite give, or undefined
+ * when they cite none the page was given a day for, or cite cases on
+ * different days (a conversation is one case).
+ */
+export function caseDayOf(
+  result: ResultRoot,
+  claims: readonly ResultClaim[],
+): string | undefined {
+  const days = registered.get(result);
+  if (days === undefined) return undefined;
+  const found = new Set<string>();
+  for (const claim of claims)
+    for (const ref of claim.evidence) {
+      const day = days.get(ref.digest);
+      if (day === undefined) continue;
+      // The builder keys a day by a case_bundle record: its disclosed header
+      // must say so (a report, the case_set, a withheld or missing record is
+      // not one).
+      const record = result.records.get(ref.digest);
+      if (
+        record?.agentInput.state !== "disclosed" ||
+        recordTypeOf(record.agentInput.payload) !== "case_bundle"
+      )
+        continue;
+      found.add(day);
+    }
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
+ * The period the Result's case set states (`selection.period`, UTC days, both
+ * ends inclusive), read from the one `case_set` record the claims cite. A
+ * set sealed without a period, no disclosed header, a period that is not two
+ * calendar days in order, or two case sets that state different periods,
+ * state none.
+ */
+export function casePeriodOf(
+  result: ResultRoot,
+): { readonly from: string; readonly to: string } | undefined {
+  const obj = (v: unknown): Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : {};
+  let found: { from: string; to: string } | undefined;
+  const seen = new Set<string>();
+  for (const claim of result.claims)
+    for (const ref of claim.evidence) {
+      if (seen.has(ref.digest)) continue;
+      seen.add(ref.digest);
+      const record = result.records.get(ref.digest);
+      if (record === undefined || record.agentInput.state !== "disclosed")
+        continue;
+      const header = obj(record.agentInput.payload);
+      if (header.record_type !== "case_set") continue;
+      const period = obj(obj(obj(header.statement).selection).period);
+      const { from, to } = period;
+      if (!isDay(from) || !isDay(to) || from > to) return undefined;
+      if (found !== undefined && (found.from !== from || found.to !== to))
+        return undefined;
+      found = { from, to };
+    }
+  return found;
+}

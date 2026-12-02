@@ -329,6 +329,7 @@
     "prov.judge.none": "not stated: no result in this bundle cites a report",
     "prov.judge.model.does-not-recompute": "model not shown (the model the reports state does not recompute to the pin)",
     "prov.judge.model.differs": "model not shown (the reports with this pin state different models)",
+    "prov.judge.producer-stated": "{n} of these are the pin the Result's producer states on its claim, not read from a report, so the page has not checked it against one",
     "prov.judge.model.partly-stated": "model not shown (some reports with this pin state no model)",
     "prov.judge.model.not-stated": "model not stated",
     "prov.judge.pin": "{model}, pinned, pin {pin} ({of} results)",

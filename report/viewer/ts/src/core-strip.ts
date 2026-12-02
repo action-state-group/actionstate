@@ -25,7 +25,11 @@ import { DEFAULT_PACKS } from "./contract-report-wording.js";
 import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
-import { judgedByMock, tallyJudges } from "./report-provenance.js";
+import {
+  judgedByMock,
+  registerStatedJudgePins,
+  tallyJudges,
+} from "./report-provenance.js";
 
 /** The strip's marker attribute: the core's alone, refused anywhere else on a page. */
 export const CORE_STRIP_ATTRIBUTE = "data-core-strip";
@@ -605,6 +609,7 @@ export async function coreStripModel(
   document?: unknown,
   copy: "private" | "shared" = "private",
 ): Promise<CoreStripModel> {
+  registerStatedJudgePins(result, document);
   const tally = await tallyJudges(result.records, result.claims);
   return {
     result,

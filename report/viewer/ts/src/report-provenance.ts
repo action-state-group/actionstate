@@ -46,6 +46,12 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 export interface JudgePinCount {
   readonly digest: string;
   readonly count: number;
+  /**
+   * How many of `count` are the Result's own `x-judge-pin` on a claim whose
+   * report is not disclosed (capsule-viewer#828): the producer's sealed
+   * statement, not a read of the withheld report.
+   */
+  readonly producerStated?: number;
   /** The model the reports name for this pin, only when every report with this pin names the same components and they recompute to it. */
   readonly model?: string;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
@@ -117,6 +123,41 @@ function pinComponents(value: unknown): JudgePinComponents | undefined {
   };
 }
 
+/** A claim's own `x-judge-pin`: `{pin_digest, pin}`, as the Result's producer sealed it. */
+export interface StatedJudgePin {
+  readonly digest: string;
+  readonly components: JudgePinComponents | undefined;
+}
+
+const stated = new WeakMap<ResultClaim, StatedJudgePin>();
+
+/**
+ * Remember each claim's `x-judge-pin` as the Result document states it, by
+ * the claim object (evidencebook-skills#749's run_case_set.py writes it on a
+ * judged claim; a recomputed claim carries none). AAC's `ResultClaim` drops
+ * claim members it does not read, so they are read from the document, where
+ * the Result root is built (idempotent, like `markCaseTextWithheld`). A claim
+ * whose pin has no `pin_digest` string is left out. `tallyJudges` reads it
+ * only for a claim whose report names no pin the page can read.
+ */
+export function registerStatedJudgePins(
+  result: { readonly claims: readonly ResultClaim[] },
+  document: unknown,
+): void {
+  if (!isObject(document) || !Array.isArray(document.claims)) return;
+  const byId = new Map<string, unknown>();
+  for (const claim of document.claims)
+    if (isObject(claim) && asString(claim.id) !== undefined)
+      byId.set(claim.id as string, claim["x-judge-pin"]);
+  for (const claim of result.claims) {
+    const pin = byId.get(claim.id);
+    if (!isObject(pin)) continue;
+    const digest = asString(pin.pin_digest);
+    if (digest === undefined) continue;
+    stated.set(claim, { digest, components: pinComponents(pin.pin) });
+  }
+}
+
 /**
  * Count the judge pins the cited reports state, each distinct pin with its
  * count (never one picked for all), with the model named only where the
@@ -134,21 +175,53 @@ export async function tallyJudges(
   let recomputedUnnamed = 0;
   const pins = new Map<
     string,
-    { count: number; parts: Map<string, JudgePinComponents>; bare: number }
+    {
+      count: number;
+      parts: Map<string, JudgePinComponents>;
+      bare: number;
+      producerStated: number;
+    }
   >();
   const checkers = new Map<string, number>();
+  const addPin = (
+    digest: string,
+    parts: JudgePinComponents | undefined,
+    producerStated: boolean,
+  ): void => {
+    const entry = pins.get(digest) ?? {
+      count: 0,
+      parts: new Map<string, JudgePinComponents>(),
+      bare: 0,
+      producerStated: 0,
+    };
+    entry.count += 1;
+    if (producerStated) entry.producerStated += 1;
+    if (parts === undefined) entry.bare += 1;
+    // Keyed by jcs's canonical bytes, not JSON.stringify: two reports
+    // can state the same pin components with their keys in a different
+    // order and still recompute to the same digest.
+    else entry.parts.set(new TextDecoder().decode(jcs(parts)), parts);
+    pins.set(digest, entry);
+  };
   for (const claim of claims) {
     // A claim with no evidence cites no report; one whose report is not in
     // the bundle still counts toward "N of M", as not carried.
     if (claim.evidence[0]?.digest === undefined) continue;
     const state = reportState(records, claim);
     cited += 1;
-    if (state === "not_carried") {
-      notCarried += 1;
-      continue;
-    }
-    if (state === "withheld") {
-      withheld += 1;
+    // The Result's own `x-judge-pin`, only for a claim whose report names no
+    // pin the page can read: a withheld or uncarried report, or a cited
+    // record (a case_bundle's header) that is not a report. A recomputed
+    // claim carries none and is never read as judged.
+    const producer =
+      claim.tier === "recomputed" ? undefined : stated.get(claim);
+    if (state === "not_carried" || state === "withheld") {
+      if (producer !== undefined) {
+        addPin(producer.digest, producer.components, true);
+        continue;
+      }
+      if (state === "not_carried") notCarried += 1;
+      else withheld += 1;
       continue;
     }
     if (state !== "disclosed") {
@@ -171,19 +244,11 @@ export async function tallyJudges(
     }
     const digest = asString(payload?.judge_pin_digest);
     if (digest !== undefined) {
-      const entry = pins.get(digest) ?? {
-        count: 0,
-        parts: new Map<string, JudgePinComponents>(),
-        bare: 0,
-      };
-      entry.count += 1;
-      const parts = pinComponents(payload?.judge_pin);
-      if (parts === undefined) entry.bare += 1;
-      // Keyed by jcs's canonical bytes, not JSON.stringify: two reports
-      // can state the same pin components with their keys in a different
-      // order and still recompute to the same digest.
-      else entry.parts.set(new TextDecoder().decode(jcs(parts)), parts);
-      pins.set(digest, entry);
+      addPin(digest, pinComponents(payload?.judge_pin), false);
+      continue;
+    }
+    if (producer !== undefined) {
+      addPin(producer.digest, producer.components, true);
       continue;
     }
     unnamed += 1;
@@ -213,6 +278,9 @@ export async function tallyJudges(
     counted.push({
       digest,
       count: entry.count,
+      ...(entry.producerStated === 0
+        ? {}
+        : { producerStated: entry.producerStated }),
       ...(model === undefined ? {} : { model }),
       ...(modelNotShown === undefined ? {} : { modelNotShown }),
     });
@@ -324,7 +392,12 @@ export function judgeLine(
         model,
         pin: t(`pin.${i}.digest`, short(pin.digest)),
         of: of(`pin.${i}.count`, pin.count),
-      }),
+      }) +
+        (pin.producerStated === undefined
+          ? ""
+          : ` ${w.t("prov.judge.producer-stated", {
+              n: t(`pin.${i}.producerStated`, fmt(pin.producerStated)),
+            })}`),
     );
   }
   if (tally.withheld > 0)

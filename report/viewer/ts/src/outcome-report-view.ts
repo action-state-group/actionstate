@@ -12,6 +12,7 @@ import {
 } from "./report-marks.js";
 import { upperFirstVisible } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
+import { casePeriodOf, caseDaysOf } from "./case-day.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
   disclosureOf,
@@ -1582,6 +1583,8 @@ function renderMeta(
   model: LinesModel,
   w: Words,
   notes: HTMLElement,
+  /** The period the Result's case set states, when it states one (case-day.ts): the header shows it, not the span of the days that hold a conversation. */
+  stated?: { readonly from: string; readonly to: string },
 ): void {
   const section = el("section", "");
   section.dataset.section = "meta";
@@ -1626,12 +1629,18 @@ function renderMeta(
   };
   metaRow(
     w.t("lines.meta.period"),
-    first === undefined || last === undefined
-      ? w.t("lines.meta.no-conversations")
-      : first === last
-        ? firstShown
-        : w.t("card.span", { from: firstShown, to: lastShown }),
+    stated !== undefined
+      ? stated.from === stated.to
+        ? stated.from
+        : w.t("card.span", { from: stated.from, to: stated.to })
+      : first === undefined || last === undefined
+        ? w.t("lines.meta.no-conversations")
+        : first === last
+          ? firstShown
+          : w.t("card.span", { from: firstShown, to: lastShown }),
   );
+  if (stated !== undefined)
+    details.lastElementChild!.setAttribute("data-period", "case-set");
   const note = datingNote(model, w);
   if (note !== undefined) {
     metaRow(
@@ -3081,7 +3090,21 @@ export async function drawLines(
   tierOf?: TierOf,
   trust?: TrustOptions,
 ): Promise<void> {
-  const built = buildOutcomeReportModel(result, options);
+  // A case-set Result: each conversation is dated by its case's first source
+  // day, which the page was given (case-day.ts); the grouping into days is
+  // agent-action-capsule's, so the day is handed to it, never re-dated here.
+  const caseDays = caseDaysOf(result);
+  const built = buildOutcomeReportModel(
+    result,
+    caseDays === undefined
+      ? options
+      : // `caseDays` is agent-action-capsule's option for this (the pinned
+        // release that has it is the one this page needs).
+        ({
+          ...options,
+          caseDays: Object.fromEntries(caseDays),
+        } as OutcomeReportOptions),
+  );
   const model: LinesModel =
     tierOf === undefined
       ? built
@@ -3103,7 +3126,7 @@ export async function drawLines(
   // between the reader and the figures.
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
-  renderMeta(pad, model, w, notes);
+  renderMeta(pad, model, w, notes, casePeriodOf(result));
   renderLines(pad, model, runInfo, w, notes, levels.L0open);
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
