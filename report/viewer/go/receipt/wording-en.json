@@ -642,7 +642,7 @@
     "deal.top.state.not_started": "Not started",
     "deal.seal.done": "Done: recorded as settled",
     "deal.seal.not_as_agreed": "Didn't go as agreed",
-    "deal.seal.waiting": "Waiting: this deal isn't settled yet",
+    "deal.seal.waiting": "Waiting",
     "deal.top.ruled.line.count.named": "{name}'s own record says it delivered {count}. The ruling records that. It doesn't move money.",
     "deal.top.ruled.line.count": "The seller's own record says it delivered {count}. The ruling records that. It doesn't move money.",
     "deal.top.ruled.line.named": "{name}'s own record says {term} was not met. The ruling records that. It doesn't move money.",
