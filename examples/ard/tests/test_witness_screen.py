@@ -128,6 +128,22 @@ def test_routine_stamps_fold_into_one_line_per_party_with_any_still_waiting(tmp_
     assert feeds._every("1m") == "one a minute" and feeds._every("") == "on the cadence"
 
 
+def test_stamps_cut_again_while_the_witness_is_slow_fold_into_one_line_and_the_deals_own_stay(tmp_path):  # #728
+    feeds.stamp(tmp_path, "kestrel", W, _ticked(20, 200, pending=[{"checkpoint": 200, "tick": 20}]), "deal", "1m")
+    for n in range(21, 66):  # the wait's retries each cut a new checkpoint the witness has not taken
+        feeds.stamp(tmp_path, "kestrel", W, _ticked(n, 10 * n, pending=[{"checkpoint": 10 * n, "tick": n, "not_tried_this_run": n < 60}]),
+                    "retry", "1m")  # a made-up feed, not a real order: 23 to 59 not yet tried, 60 to 65 tried and unanswered
+    feeds.stamp(tmp_path, "kestrel", W, _not_due([(210, 21), (220, 22)], pending=[{"checkpoint": 200, "tick": 20}]),
+                "retry", "1m")
+    events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
+    deals, folded = feeds.witness_screen(events, label)
+    assert len(deals) == 1 and "hash no. 20" in deals[0], deals  # the step's own stamp keeps its line
+    assert len(folded) == 1
+    assert re.fullmatch(r"Kestrel Print's book, stamps cut again while Action State's witness was slow: 6 sent with no "
+                        r"time-stamp back yet \(no\. 60 to 65\); 37 waiting to send \(no\. 23 to 59\); 2 sent and "
+                        r"time-stamped by Action State's witness \(the last, no\. 22, at \d\d:\d\d:\d\d\)\.", folded[0]), folded[0]
+
+
 def test_a_poll_with_only_stamps_waiting_is_kept(tmp_path):
     # `deal agree` cut no. 40; the next poll is not due and could not send it: that poll is its first report
     feeds.stamp(tmp_path, "maya", W, {"state": "not_due", "delivered": [], "pending": [

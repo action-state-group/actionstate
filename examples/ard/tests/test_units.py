@@ -747,7 +747,7 @@ def test_a_stamp_is_tried_again_only_with_time_left(monkeypatch):
     p = pt.Party.__new__(pt.Party)
     p.name, tries = "x", []
 
-    def slow_refused():
+    def slow_refused(*_):
         tries.append(clock[0])
         clock[0] += 5  # each try takes 5 s and the witness does not take it
         return {"state": "ticked", "checkpoint": 1, "delivered": []}
@@ -757,7 +757,7 @@ def test_a_stamp_is_tried_again_only_with_time_left(monkeypatch):
     assert tries == [0.0, 6.0] and clock[0] == 12.0  # a third try (at 12 s) would not end by the bound
     clock[0], tries[:] = 0.0, []
 
-    def slower():
+    def slower(*_):
         tries.append(clock[0])
         clock[0] += 6
         return {"state": "ticked", "checkpoint": 1, "delivered": []}

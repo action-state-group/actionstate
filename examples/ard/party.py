@@ -300,15 +300,15 @@ class Party:
         """The cadence's poll: a checkpoint when one is due (a minute after the last), else nothing new."""
         return self._fed(self.run("tick"), "routine")
 
-    def stamp(self) -> dict:
+    def stamp(self, kind: str = "deal") -> dict:
         """A checkpoint now, whatever the cadence (``deal tick --now``, evidencebook's on-demand stamp, as ``deal agree``
         takes): for a step that needs its records stamped, so no one waits for the cadence. The witness then sees a stamp
         off the cadence; the demo's parties accept that."""
-        return self._fed(self.run("tick", "--now"), "deal")
+        return self._fed(self.run("tick", "--now"), kind)
 
     def _fed(self, tick: dict, kind: str) -> dict:
         """A tick, also written to the witness's screen (:func:`feeds.stamp`): a ``routine`` stamp of the cadence's, or
-        a ``deal`` stamp a step asked for."""
+        a ``deal`` stamp a step asked for, or a ``retry`` of one while the witness took none (:meth:`wait_checkpoint`)."""
         feeds.stamp(self.dir.parent, self.name, WITNESS_NAME, tick, kind, CADENCE_INTERVAL)
         return tick
 
@@ -319,9 +319,11 @@ class Party:
         ``seconds``, so the whole wait stays near ``seconds``; a try already under way is not cut off (capsulectl is
         then mid-delivery), and what it did not deliver goes with the next tick."""
         stop, wait, failed = time.monotonic() + seconds, StampWait(), None
+        tries = 0
         while True:
-            try:
-                t, failed = self.stamp(), None
+            try:  # the first checkpoint is the step's; each one cut while the witness is behind is a retry (#728)
+                t, failed = self.stamp("deal" if not tries else "retry"), None
+                tries += 1
             except Refused as exc:
                 t, failed = {"error": str(exc)}, exc
             if wait.add(t):

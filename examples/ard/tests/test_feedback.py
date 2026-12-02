@@ -71,7 +71,7 @@ def test_a_wait_the_witness_does_not_answer_raises_plain_words_and_logs_the_tick
     p = pt.Party.__new__(pt.Party)
     p.name, p.dir = "maya", tmp_path
 
-    def untaken():
+    def untaken(*_):
         clock[0] += 5
         return {"state": "ticked", "checkpoint": 1, "delivered": [], "cadence_log": ["x"]}
     p.stamp = untaken
@@ -395,7 +395,7 @@ def test_a_local_checkpoint_failure_is_not_called_a_slow_witness(tmp_path, monke
     p = pt.Party.__new__(pt.Party)
     p.name, p.dir = "maya", tmp_path
 
-    def broken():
+    def broken(*_):
         clock[0] += 5
         raise pt.Refused("local profile is invalid")
     p.stamp = broken

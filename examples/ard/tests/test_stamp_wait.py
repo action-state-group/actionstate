@@ -105,7 +105,7 @@ def test_a_stamp_the_witness_has_not_taken_yet_is_cut_again_until_it_does(monkey
     p = pt.Party.__new__(pt.Party)
     p.name, ticks = "x", [{"state": "ticked", "checkpoint": 1, "delivered": []},
                           {"state": "ticked", "checkpoint": 2, "delivered": [2]}]
-    p.stamp = lambda: ticks.pop(0)
+    p.stamp = lambda *a: ticks.pop(0)
     assert p.wait_checkpoint(pt.STAMP_WAIT_S)["delivered"] == [2] and not ticks
 
 
@@ -122,5 +122,23 @@ def test_with_no_witness_the_wait_ends_at_the_cut_stamp(monkeypatch):
     monkeypatch.setenv("ARD_WITNESS", "off")
     p = pt.Party.__new__(pt.Party)
     p.name, ticks = "x", [{"state": "ticked", "checkpoint": 1, "delivered": []}]
-    p.stamp = lambda: ticks.pop(0)  # a second call would raise IndexError: no 30 s of retries
+    p.stamp = lambda *a: ticks.pop(0)  # a second call would raise IndexError: no 30 s of retries
     assert p.wait_checkpoint(pt.STAMP_WAIT_S)["state"] == "ticked"
+
+
+def test_the_first_checkpoint_of_a_wait_is_the_steps_and_each_one_cut_again_is_a_retry(monkeypatch):  # #728
+    kinds, ticks = [], iter([{"state": "ticked", "checkpoint": 1, "delivered": []},
+                             {"state": "ticked", "checkpoint": 2, "delivered": []},
+                             {"state": "ticked", "checkpoint": 3, "delivered": [3]}])
+    monkeypatch.setattr(pt, "witnessed", lambda: True)
+    monkeypatch.setattr(pt.time, "sleep", lambda s: None)
+
+    class P:
+        def stamp(self, kind="deal"):
+            kinds.append(kind)
+            return next(ticks)
+
+        def log(self, line):
+            pass
+    pt.Party.wait_checkpoint(P(), 600)
+    assert kinds == ["deal", "retry", "retry"], kinds

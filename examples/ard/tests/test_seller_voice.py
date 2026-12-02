@@ -279,6 +279,9 @@ LAG = ("A ruling above was entered after that checkpoint, and Action State's wit
        "this card does not count it yet.")
 
 
+NOT_ON_CARD = "A ruling shown above is not on this card yet, so the card still counts that dispute as open."
+
+
 @pytest.mark.parametrize("entered,stamped,lags", [
     ("2026-11-27T21:16:00Z", "2026-11-27T21:16:00Z", True), ("2026-11-27T21:14:00Z", "2026-11-27T21:14:00Z", False),
     # entered after the checkpoint, its witness stamp (which came back later) before it: the card still lacks it
@@ -302,6 +305,55 @@ def test_the_activity_says_when_the_card_lags_a_ruling(tmp_path, monkeypatch, en
     out = ds.ard_seller_activity()
     assert (LAG in out) == lags, out
     assert not clean(out), clean(out)
+
+
+@pytest.mark.parametrize("received,lags", [
+    ({"by_outcome": {"open": 1}}, True),  # the ruling is above, the card still says 1 open and counts none decided
+    ({"by_outcome": {"against": 1, "open": 0}}, False),  # the card counts it
+    ({"by_outcome": {"against": 1, "open": 1}}, False),  # another dispute is open: not this ruling
+    ({}, False)])
+def test_the_activity_says_when_the_card_counts_a_dispute_open_beside_its_ruling(tmp_path, monkeypatch, received, lags):  # #727
+    agent = _Agent(tmp_path)
+    # entered 12:37:14, checkpoint 12:38:00: the time test alone says nothing, but the card did not count the ruling
+    agent.party.notes = lambda kind: ([{"statement": {"deal_id": "deal-fedcba9876543210"},
+                                        "committed_at": "2026-11-27T21:14:00Z"}] if kind == flow.RULING_ENTERED else [])
+    (tmp_path / "kestrel").mkdir()
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": "2026-11-27T21:14:30Z"})
+    monkeypatch.setattr(agent.party, "report", lambda d: {"report": {"rows": []}}, raising=False)
+    monkeypatch.setattr(screens, "ruled_for_seller", lambda *a, **k: ["The adjudicator ruled against you."])
+    monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
+    card = {"outcomes": {"of": 11, "held": 10, "did_not_hold": 0, "undecided": 1}, "disputes": {"received": received}}
+    monkeypatch.setattr(flow, "read_card", lambda b: (card, {"anchor_time": "2026-11-27T21:15:00Z"}, None))
+    out = ds.ard_seller_activity()
+    assert (NOT_ON_CARD in out) == lags and LAG not in out, out
+    assert not clean(out), clean(out)
+
+
+def test_a_ruling_whose_report_cannot_be_read_does_not_hide_another_rulings_lag(tmp_path, monkeypatch):  # #727, Codex
+    agent = _Agent(tmp_path)
+    agent.party.notes = lambda kind: ([{"statement": {"deal_id": d}, "committed_at": "2026-11-27T21:14:00Z"}
+                                       for d in ("deal-aaaaaaaaaaaaaaaa", "deal-bbbbbbbbbbbbbbbb")]
+                                      if kind == flow.RULING_ENTERED else [])
+    (tmp_path / "kestrel").mkdir()
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-aaaaaaaaaaaaaaaa": "2026-11-27T21:14:30Z",
+                                                            "deal-bbbbbbbbbbbbbbbb": "2026-11-27T21:14:30Z"})
+
+    def report(deal_id):
+        if deal_id == "deal-aaaaaaaaaaaaaaaa":
+            raise ds.pt.Refused("no report")
+        return {"report": {"rows": []}}
+    monkeypatch.setattr(agent.party, "report", report, raising=False)
+    monkeypatch.setattr(screens, "ruled_for_seller", lambda *a, **k: ["The adjudicator ruled against you."])
+    monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
+    card = {"outcomes": {"of": 11, "held": 9, "did_not_hold": 1, "undecided": 1},
+            "disputes": {"received": {"by_outcome": {"against": 1, "open": 1}}}}
+    monkeypatch.setattr(flow, "read_card", lambda b: (card, {"anchor_time": "2026-11-27T21:15:00Z"}, None))
+    out = ds.ard_seller_activity()
+    assert NOT_ON_CARD in out, out
 
 
 def test_the_buyer_is_told_to_search_before_asking_the_limit():  # #476

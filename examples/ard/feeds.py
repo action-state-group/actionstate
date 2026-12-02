@@ -177,15 +177,51 @@ def _nos(hs: list[Hash]) -> str:
     return "no. " + ", ".join(str(n) for n in nos)
 
 
+def _folded(opening: str, hs: list[Hash], witness: str, backlog: bool = False) -> str:
+    """One party's folded stamps as one line. The routine line keeps Sherlock2's words (#458): how many the witness
+    time-stamped (the newest's number and time), then how many wait, every stamp not taken counting as waiting. The
+    backlog line of stamps cut again while the witness was slow (Sherlock2 on #728) orders its parts by what needs
+    attention, stuck first, then waiting, then done, names each part's numbers, puts each hash in exactly one part and
+    leaves out a part that is empty."""
+    taken = [h for h in hs if h.taken]
+    if not backlog:
+        line = f"{opening}: {witness} time-stamped "
+        if taken:
+            last = taken[-1]  # the newest: a party's hashes are in the order they were cut
+            line += f"{len(taken)}, the last {'no. ' + str(last.no) if last.no is not None else 'one'} at {_clock(last.taken)}"
+        else:
+            line += "none yet"
+        waiting = [h for h in hs if not h.taken]
+        if waiting:
+            nos = _nos(waiting)
+            line += f"; {len(waiting)} waiting" + (f" ({nos})" if nos else "")
+        return line + "."
+    parts = []
+    for name, group in (("sent with no time-stamp back yet", [h for h in hs if not h.taken and h.tried]),
+                        ("waiting to send", [h for h in hs if not h.taken and not h.tried])):
+        if group:
+            nos = _nos(group)
+            parts.append(f"{len(group)} {name}" + (f" ({nos})" if nos else ""))
+    if taken:
+        last = taken[-1]
+        parts.append(f"{len(taken)} sent and time-stamped by {witness} (the last, "
+                     f"{'no. ' + str(last.no) if last.no is not None else 'one'}, at {_clock(last.taken)})")
+    return f"{opening}: " + "; ".join(parts) + "."
+
+
 def witness_lines(events: list[dict], label: Callable[[str], str]) -> tuple[list[Line], list[str]]:
     """The witness's screen (Sherlock2's ruling and wording on #458 and #461): a line for each stamp a deal step asked
     for, and one line for each party's routine stamps, folded. Every line says only what the party's book knows: what
     it sent, and whether a time-stamp came back."""
     lines: list[Line] = []
     routine: dict[str, list[Hash]] = {}
+    retries: dict[str, list[Hash]] = {}  # checkpoints cut again while the witness took none (#728)
     for h in witness_hashes(events):
         if h.kind == "routine":
             routine.setdefault(h.party, []).append(h)
+            continue
+        if h.kind == "retry":
+            retries.setdefault(h.party, []).append(h)
             continue
         who, key = label(h.party), (h.party, h.size)
         if h.no is None:
@@ -201,17 +237,10 @@ def witness_lines(events: list[dict], label: Callable[[str], str]) -> tuple[list
     folded = []
     for party, hs in routine.items():
         witness, every = hs[-1].witness, next((h.every for h in reversed(hs) if h.every), "")
-        taken, waiting = [h for h in hs if h.taken], [h for h in hs if not h.taken]
-        line = f"{label(party)}'s routine stamps, {_every(every)}: {witness} time-stamped "
-        if taken:
-            last = taken[-1]  # the newest: a party's hashes are in the order they were cut
-            line += f"{len(taken)}, the last {'no. ' + str(last.no) if last.no is not None else 'one'} at {_clock(last.taken)}"
-        else:
-            line += "none yet"
-        if waiting:
-            nos = _nos(waiting)
-            line += f"; {len(waiting)} waiting" + (f" ({nos})" if nos else "")
-        folded.append(line + ".")
+        folded.append(_folded(f"{label(party)}'s routine stamps, {_every(every)}", hs, witness))
+    for party, hs in retries.items():
+        folded.append(_folded(f"{label(party)}'s book, stamps cut again while {hs[-1].witness} was slow", hs, hs[-1].witness,
+                              backlog=True))
     return sorted(lines, key=lambda x: (x.at, x.key)), folded
 
 
@@ -252,7 +281,8 @@ HEADINGS = {
     "witness": "The witness, as each party's book reports it: each party sends it a hash over its own book (never a "
                "record), and it signs back the time it saw that hash. The names are this demo's labels: the witness "
                "sees only each book's key and log id. A stamp a deal step asks for gets its own line; each party's "
-               "routine stamps share one line per party at the bottom.",
+               "routine stamps share one line per party at the bottom, and so do stamps cut again while the witness "
+               "was slow.",
     "rail": "The payment rail, as the buyer's agent reports each invoice and payment.",
     "countersigner": "The countersigner, as each party's book reports it: a party sends it its own records of one deal "
                      "as digests with their seal times, and for each of its own payments whether it sent or received "

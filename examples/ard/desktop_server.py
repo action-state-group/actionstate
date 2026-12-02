@@ -1352,6 +1352,15 @@ def _later(stamp: str, checkpoint: str) -> bool:
         return False
 
 
+def _card_lags(card: dict, rulings: int) -> bool:
+    """Whether the card still counts a dispute open that a ruling entered has decided: it shows an open dispute about
+    the holder and fewer decided ones than the rulings entered (each ruling is one received dispute; one whose report
+    could not be read counts too, so it cannot hide another's lag)."""
+    received = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
+    decided = sum(received.get(k, 0) for k in ("for", "against", "split", "no_finding"))
+    return bool(rulings) and received.get("open", 0) > 0 and decided < rulings
+
+
 def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
     """The rulings this party entered with each one's stamp, once every stamp is in (the adjudicator sends the
     stamped ruling on its own, after the party's checkpoint): waited for until ``stop``, then as they are."""
@@ -1377,6 +1386,7 @@ def ard_seller_activity() -> None:
     print("Your own profile, keys and records (this window only)")  # no shop name: the agent echoes a name it is handed (#456, u263)
     for line in list(sel.log):
         print("  " + line)
+    ruled = set()  # the deals whose ruling lines are printed below
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
     # the note's own commit time, not the witness's stamp of the ruling, which can come later than the entry (Codex on #474)
     entered_at = {n["statement"]["deal_id"]: n.get("committed_at", "") for n in sel.party.notes(flow.RULING_ENTERED)}
@@ -1393,6 +1403,7 @@ def ard_seller_activity() -> None:
                                              flow.delivery_record(sel.party, deal_id)):
             print(f"  ruling on deal {deal_id[5:13]}: {line}")
             shown.append(entered_at.get(deal_id, ""))
+            ruled.add(deal_id)
     # the card as of its last checkpoint, said with that time: it can lag the lines above by one stamp, and a line
     # that read "now" beside a deal it does not count yet read as a contradiction (#456's hand run)
     card, as_of, _ = flow.read_card(sel.party.card_bundle(shared=True))
@@ -1404,6 +1415,10 @@ def ard_seller_activity() -> None:
         # never explains the difference with a cause no tool gave
         print(f"  A ruling above was entered after that checkpoint, and {pt.WITNESS_NAME} has not taken a later one, "
               "so this card does not count it yet.")
+    elif ruled and _card_lags(card, len(entered)):
+        # the checkpoint is later than the ruling's entry and the card still holds the dispute open (#727): only what
+        # the card's own counts show is said, never why
+        print("  A ruling shown above is not on this card yet, so the card still counts that dispute as open.")
     print("  " + screens.own_sample_note(sel.name, flow.deals_made(sel.party), _real()))
 
 
