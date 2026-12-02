@@ -160,6 +160,55 @@ def _result(rows: list[dict]) -> str:
     return "open" if status in _OPEN else "not_evaluable"
 
 
+#: The own-row statuses a live report may give a row the card still reads as ``not_due`` (evidencebook-skills#767). The card is
+#: counted as of the last witness stamp, so for a minute or so after the sides have spoken it says ``not_due`` while the
+#: party's own report (the receipt's source) already says ``agreed_so_far``; one deal state must read one sentence, and
+#: "Nothing is due yet" with a term in another state is a contradiction (capsule-viewer docs/design/history-view.md, the
+#: row line; receipt-view-model.md, "Nothing is due yet"). Only the two open states of what has been said are taken: a
+#: ruling or a dispute is never promoted from a report, so a row's result still rests on the card's own records.
+_LAGGED = {"agreed_so_far", "waiting"}
+
+#: The report row id of this party's own term, by the role it played.
+_OWN_REPORT_ROW = {"provided": pt.DELIVERED, "bought": pt.PAID}
+
+
+def _caught_up(rows: list[dict], live: dict | None) -> list[dict]:
+    """The card's rows with this party's own row as the live report says it, when the card still reads it ``not_due``
+    and ``live`` (:func:`_live_own_rows`) names a status of :data:`_LAGGED`; else the rows as they are."""
+    own = _own_row(rows)
+    if not live or own is None or own.get("status") != "not_due" or live.get("status") not in _LAGGED:
+        return rows
+    caught = {**own, "status": live["status"], **({"value": live["value"]} if live.get("value") else {})}
+    return [caught if r is own else r for r in rows]
+
+
+def _live_own_rows(p: pt.Party, entries: list[dict], sample_before: float | None,
+                   joined: dict[str, dict]) -> dict[str, dict]:
+    """Each card entry's own row as the party's live report says it (``deal report --read-only``), only for a deal whose
+    own row the card reads ``not_due`` and whose report names a status of :data:`_LAGGED`, and none when the report has a
+    ruled or disputed row. A sample deal and a report that cannot be read are left out (logged): the card's word stands."""
+    out = {}
+    for deal, listed in joined.items():
+        entry = next(e for e in entries if e["deal"] == deal)
+        own = _own_row(entry.get("rows", []))
+        if own is None or own.get("status") != "not_due":
+            continue
+        if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
+            continue
+        try:
+            rep = p.report(listed["deal_id"])
+            rows = rep.get("report", rep).get("rows", [])
+            if any(r.get("status") in ("ruled", "in_dispute", "in_disagreement") for r in rows):
+                continue
+            row = next((r for r in rows if r.get("id") == _OWN_REPORT_ROW.get(entry.get("role", ""))), None)
+            status, value = (row.get("status"), row.get("value")) if row else (None, None)
+            if isinstance(status, str) and status in _LAGGED:  # a report of another shape leaves the card's word, never fails the page
+                out[deal] = {"status": status, "value": value if isinstance(value, str) else ""}
+        except (pt.Refused, AttributeError, TypeError) as exc:
+            p.log(f"report of {listed['deal_id']} for the History page: {exc!r}")
+    return out
+
+
 def _money(amount: dict) -> str:
     """A /3 entry's amount is its value band's floor (evidencebook ``bandAmount``), not the price: say "or more"."""
     value, code, scale = amount.get("value", ""), amount.get("assetCode", ""), amount.get("assetScale")
@@ -277,7 +326,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
                   listing: list[dict] | None = None, sample_before: float | None = None,
                   countersigns: dict[str, dict] | None = None, v5: dict | None = None,
                   deal_reports: dict[str, bool] | None = None, sealed: dict[str, dict] | None = None,
-                  joined: dict[str, dict] | None = None) -> dict:
+                  joined: dict[str, dict] | None = None, live: dict[str, dict] | None = None) -> dict:
     """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
     ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
     party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
@@ -300,8 +349,13 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     when every read deal verified, ``fail`` when any did not, ``not_run`` when none was read (evidencebook-skills#713).
 
     ``sealed`` is each card entry's own price and the seller's name from its own book (:func:`_sealed_details`); an owner row
-    says them, and a deal with none keeps the card's band text and the counterparty's key reference (#674)."""
+    says them, and a deal with none keeps the card's band text and the counterparty's key reference (#674).
+
+    ``live`` is each card entry's own row as the party's live report says it (:func:`_live_own_rows`): a row the card, counted
+    as of the last stamp, still reads ``not_due`` says what the report says, so one deal reads one sentence whatever the
+    stamp timing (#767)."""
     countersigns = countersigns or {}
+    live = live or {}
     joined = _joined(deals, listing or []) if joined is None else joined  # card_page passes the one join its details used
     times = {deal: (x["opened_at"], x["last_record_at"]) for deal, x in joined.items()}
     oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
@@ -309,6 +363,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
                if sample_before is not None and _when(d["agreed_at"]).timestamp() < sample_before}
     rows = []
     for d in reversed(oldest_first):
+        d = {**d, "rows": _caught_up(d.get("rows", []), live.get(d["deal"]))}
         verb = {"provided": "Sold", "bought": "Bought"}.get(d.get("role", ""), "Deal")
         both = ({"state": "passed", "by": "the other party", "at": d["agreed_at"]}
                 if d.get("happened") == "stamped_by_both" else {"state": "none"})
@@ -617,6 +672,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          listing=listing, sample_before=before, joined=joined,
                          countersigns=_countersigns(p, entries, listing, before, joined),
                          deal_reports=_deal_reports(p, entries, listing, before, joined),
+                         live=_live_own_rows(p, entries, before, joined),
                          sealed=_sealed_details(p, entries, listing, before, joined) if main_viewer_dir() is not None else None,
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))

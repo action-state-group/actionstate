@@ -695,3 +695,86 @@ def test_the_card_page_gives_two_overlapping_deals_each_its_own_price_and_name_7
     assert {r["opened_at"]: (r["money"], r["counterparty"], r["last_at"]) for r in rows} == {
         "2026-11-29T10:00:00Z": ("2,000 msat", "Alder Print Co.", "2026-11-29T10:09:00Z"),
         "2026-11-29T10:00:30Z": ("3,000 msat", "Birch Press", "2026-11-29T10:09:30Z")}
+
+
+# evidencebook-skills#767: the card is counted as of the last witness stamp, so for a minute or so after both sides have
+# spoken it reads the own row "not_due" while the party's live report already reads "agreed_so_far". One deal state, one sentence.
+
+class Live:
+    """A party's live report (``deal report --read-only``) of its one deal: the rows' ids and statuses it says."""
+    def __init__(self, rows, refuse=False):
+        self.rows, self.refuse, self.logged = rows, refuse, []
+
+    def log(self, text):
+        self.logged.append(text)
+
+    def report(self, deal_id):
+        if self.refuse:
+            raise pages.pt.Refused("no report")
+        return {"report": {"rows": self.rows}}
+
+
+def _report_rows(own_id, status, other="agreed_so_far", value="met"):
+    other_id = pages.pt.PAID if own_id == pages.pt.DELIVERED else pages.pt.DELIVERED
+    return [{"id": own_id, "status": status, "value": value}, {"id": other_id, "status": other, "value": "met"}]
+
+
+def _page_sentence(card_status, report, role="bought", refuse=False):
+    """The row's sentence for a card whose own row reads ``card_status``, drawn the way card_page draws it."""
+    d = deal(1, role=role, rows=[{"owed_by": "counterparty", "status": card_status}, {"owed_by": "holder", "status": card_status}])
+    joined = {d["deal"]: live_listed(1, role={"bought": "buyer", "provided": "seller"}[role])}
+    book = Live(report, refuse=refuse)
+    live = pages._live_own_rows(book, [d], None, joined)
+    row = pages.history_input([d], name="Maya", built_at="2026-11-29T11:00:00Z", witnessed=None, live=live)["rows"][0]
+    return row["outcome"], row["result"], book
+
+
+@pytest.mark.parametrize("role, own_id", [("bought", pages.pt.PAID), ("provided", pages.pt.DELIVERED)])
+def test_one_deal_state_reads_one_sentence_whichever_the_stamp_has_reached_767(role, own_id):
+    # the stamp has not reached the statements (card not_due) and has (card agreed_so_far): the live report says the same
+    report = _report_rows(own_id, "agreed_so_far")
+    before = _page_sentence("not_due", report, role)[:2]
+    after = _page_sentence("agreed_so_far", report, role)[:2]
+    assert before == after == ("Going as agreed so far", "open")
+
+
+def test_the_live_report_waiting_is_taken_too_767():
+    assert _page_sentence("not_due", _report_rows(pages.pt.PAID, "waiting"))[:2] == (
+        "Waiting for the other party to say how it went", "open")
+
+
+def test_a_report_that_also_says_not_due_keeps_nothing_is_due_yet_767():
+    assert _page_sentence("not_due", _report_rows(pages.pt.PAID, "not_due", other="not_due", value=None))[:2] == (
+        "Nothing is due yet", "open")
+
+
+@pytest.mark.parametrize("other", ["ruled", "in_dispute", "in_disagreement"])
+def test_a_ruling_or_dispute_in_the_report_is_never_promoted_over_the_card_767(other):
+    # a stale card must not draw "Payment met" or "Going as agreed" for a deal whose report holds a ruling or a dispute
+    assert _page_sentence("not_due", _report_rows(pages.pt.PAID, "agreed_so_far", other=other))[0] == "Nothing is due yet"
+    assert _page_sentence("not_due", _report_rows(pages.pt.PAID, "ruled", value="not_met"))[0] == "Nothing is due yet"
+
+
+def test_only_a_not_due_row_reads_the_report_and_an_unreadable_report_keeps_the_card_767():
+    # a card row that already says something is never replaced, and the report is not even read for it
+    assert _page_sentence("agreed", _report_rows(pages.pt.PAID, "waiting"))[0] == "Payment met · both sides said so"
+    assert _page_sentence("agreed", _report_rows(pages.pt.PAID, "waiting"))[2].logged == []
+    outcome, result, book = _page_sentence("not_due", [], refuse=True)
+    assert (outcome, result) == ("Nothing is due yet", "open") and "no report" in book.logged[0]
+
+
+def test_a_sample_deal_and_the_other_partys_row_are_left_alone_767():
+    d = deal(1, role="bought", at="2026-11-29T10:00:01Z", rows=[{"owed_by": "counterparty", "status": "not_due"},
+                                                                {"owed_by": "holder", "status": "not_due"}])
+    joined = {d["deal"]: live_listed(1, role="buyer")}
+    sampled = pages._live_own_rows(Live(_report_rows(pages.pt.PAID, "agreed_so_far")), [d], 1e12, joined)
+    assert sampled == {}  # a sample deal is history from before this run
+    rows = pages._caught_up(d["rows"], {"status": "agreed_so_far", "value": "met"})
+    assert rows[0] == {"owed_by": "counterparty", "status": "not_due"} and rows[1]["status"] == "agreed_so_far"
+
+
+@pytest.mark.parametrize("odd", [[{"id": pages.pt.PAID, "status": []}], [{"id": pages.pt.PAID, "status": {"a": 1}}],
+                                 [{"id": pages.pt.PAID, "status": "waiting", "value": ["met"]}], ["not a row"], None])
+def test_a_report_of_another_shape_keeps_the_card_and_never_fails_the_page_767(odd):
+    outcome, result, book = _page_sentence("not_due", odd)
+    assert result == "open" and outcome in ("Nothing is due yet", "Waiting for the other party to say how it went")
