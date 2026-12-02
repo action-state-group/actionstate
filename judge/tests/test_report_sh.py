@@ -34,7 +34,18 @@ def _system_bash_3():
 BASH_3 = _system_bash_3()
 
 STUB_RUN_DAILY = r'''#!/usr/bin/env python3
-import json, os, sys
+import json, os, pathlib, sys
+argv = sys.argv[1:]
+day = argv[argv.index("--date") + 1]
+out = pathlib.Path(argv[argv.index("--out") + 1]) / f"day-{day}"
+out.mkdir(parents=True, exist_ok=True)
+# The day's cases: one for a day the stub's rollup writes a result for, and for a day named in
+# STUB_CASES_NO_RESULT (cases the rollup left out); none otherwise.
+cases = 1 if day in os.environ.get("STUB_DAYS", "").split(",") + os.environ.get("STUB_CASES_NO_RESULT", "").split(",") else 0
+(out / "run.json").write_text(json.dumps({"day": day, "cases": cases}))
+if day in os.environ.get("STUB_FAIL_DAY", "").split(","):
+    print('{"evidence_unavailable": "stub: this day cannot be run"}')
+    sys.exit(2)
 with open(os.environ["STUB_LOG"], "a") as f:
     f.write(json.dumps({"script": "run_daily", "JEV_JUDGE_BACKEND": os.environ.get("JEV_JUDGE_BACKEND"),
                         "argv": sys.argv[1:]}) + "\n")
@@ -67,13 +78,34 @@ def opt(name):
 cap = os.environ["STUB_CAPTURE"]
 if argv[:3] == ["book", "result", "build"]:
     shutil.copy(opt("--result"), os.path.join(cap, "sealed-result.json"))
+    if "--plan" in argv:
+        shutil.copy(opt("--plan"), os.path.join(cap, "plan.json"))
     shutil.copy(opt("--result"), opt("--out"))
     print(json.dumps({"record_id": "rec-1"}))
+elif argv[:3] == ["book", "record", "append"]:
+    if os.environ.get("STUB_NO_APPEND"):
+        sys.exit("unknown command")
+    if "--help" in argv:
+        print("usage")
+    else:
+        n = len(open(cap + "/appends.log").read().splitlines()) + 1 if os.path.exists(cap + "/appends.log") else 1
+        with open(cap + "/appends.log", "a") as f:
+            f.write(json.dumps(argv) + "\n")
+        print(json.dumps({"record_id": f"r{n}", "seq": n, "book_id": "book-1", "already_recorded": False}))
 elif argv[:3] == ["cll", "checkpoint", "create"]:
     print("{}")
 elif argv[:1] == ["disclose"]:
     json.dump({"records": [], "completeness_certificate": {"memberships": {}}}, open(opt("--out"), "w"))
 elif argv[:3] == ["book", "report", "build"]:
+    if "--help" in argv:
+        print("--receipts" if os.environ.get("STUB_NO_CHARTS") else "--receipts --charts")
+        sys.exit(0)
+    if "--charts" in argv:
+        if os.environ.get("STUB_REFUSE_CHARTS"):
+            sys.exit(os.environ["STUB_REFUSE_CHARTS"])
+        shutil.copy(opt("--charts"), os.path.join(cap, "charts.json"))
+    if "--charts" not in argv and os.environ.get("STUB_REFUSE_PLAIN"):
+        sys.exit(os.environ["STUB_REFUSE_PLAIN"])
     shutil.copy(opt("--presentation"), os.path.join(cap, "page-presentation.json"))
     open(opt("--out"), "w").write("<html></html>")
     print("{}")
@@ -160,11 +192,222 @@ class ReportShJudgedPath(unittest.TestCase):
         days = sorted({c["id"].split("::")[0] for c in self.sealed()["claims"]})
         self.assertEqual(days, ["case-2026-10-01", "case-2026-10-02"])
 
-    def test_a_day_in_the_range_with_no_result_stops_the_run(self):
-        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03")
+    def test_a_day_in_the_range_with_no_result_is_an_empty_day_not_a_failure(self):
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="2026-10-01,2026-10-03")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn("empty days, shown as not run", proc.stdout)
+        days = sorted({c["id"].split("::")[0] for c in self.sealed()["claims"]})
+        self.assertEqual(days, ["case-2026-10-01", "case-2026-10-03"])
+        empty = list(self.tmp.glob("work/last-run/empty-days.txt"))
+        self.assertEqual(empty[0].read_text().split(), ["2026-10-02"])
+
+    def test_a_range_with_one_populated_day_still_states_the_requested_range(self):
+        spec = json.loads(self.spec.read_text())
+        spec["title"] = "Stub pack"
+        self.spec.write_text(json.dumps(spec))
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="2026-10-02")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.sealed()["view"]["title"], "Stub pack — 2026-10-01 to 2026-10-03")
+
+    def test_a_day_whose_cases_the_rollup_left_out_is_not_an_empty_day(self):
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="2026-10-01,2026-10-03",
+                               env_extra={"STUB_CASES_NO_RESULT": "2026-10-02"})
         self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("no judged result for 2026-10-03", proc.stderr)
+        self.assertIn("no judged result for 2026-10-02", proc.stderr)
         self.assertFalse((self.capture / "sealed-result.json").exists())
+
+    def calendar_pack(self):
+        """The spec as the airline pack, whose chart_views declaration has a calendar."""
+        spec = self.tmp / "calendar-pack.json"  # not compiled.json: no presentation block to seal here
+        spec.write_text(json.dumps({"contract": "airline-support-outcomes/v1", "contract_ref": "airline-support-outcomes@9",
+                                    "clauses": [{"id": "c1"}], "judge": {"model_id": "jev-1.13.0"}}))
+        self.spec = spec
+
+    def appends(self):
+        return [json.loads(l) for l in (self.capture / "appends.log").read_text().splitlines()]
+
+    def test_a_calendar_pack_has_its_days_rows_appended_and_the_result_built_over_the_plan(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="2026-10-01,2026-10-03")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        kinds = [a[3] for a in self.appends()]
+        self.assertEqual(kinds, ["daily-run", "case", "daily-run", "case"])  # 10-02 is empty: no daily_run
+        self.assertTrue(all("airline-support-outcomes@9" in a for a in self.appends()))
+        plan = json.loads((self.capture / "plan.json").read_text())
+        window = [n for n in plan["nodes"] if n["operator"] == "traditional.window"][0]["params"]
+        self.assertEqual((window["from"], window["to"]), ("2026-10-01", "2026-10-03"))
+        self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 4)
+
+    def test_the_calendar_packs_chart_views_are_passed_to_the_page_build(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        charts = json.loads((self.capture / "charts.json").read_text())
+        self.assertEqual([c["view"] for c in charts], ["calendar"])
+
+    def test_a_capsulectl_without_charts_builds_the_page_without_them_and_says_so(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_NO_CHARTS": "1"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertFalse((self.capture / "charts.json").exists())
+        self.assertIn("has no --charts", proc.stderr)
+
+    def test_a_viewer_that_refuses_the_window_gets_a_page_without_the_calendar_and_a_warning(self):
+        self.calendar_pack()
+        refusal = "charts[0]: the filled view is refused: view-window-not-months: 2026-10-01 to 2026-10-01"
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_REFUSE_CHARTS": refusal})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertTrue((self.tmp / "report.html").exists())
+        self.assertIn("cannot draw the calendar", proc.stderr)
+        self.assertFalse((self.capture / "charts.json").exists())
+
+    def test_a_capsulectl_that_fills_an_empty_lane_as_null_gets_a_page_without_the_calendar_too(self):
+        self.calendar_pack()
+        refusal = "charts[0]: the filled chart is refused: chart-unsupported-member: /usermeta/capsule/values must be a list of groups"
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_REFUSE_CHARTS": refusal})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn("cannot draw the calendar", proc.stderr)
+
+    def test_any_other_chart_refusal_stops_the_run(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01",
+                               env_extra={"STUB_REFUSE_CHARTS": "chart-unsupported-member: /usermeta/capsule/x-other"})
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("chart-unsupported-member", proc.stderr)
+        self.assertFalse((self.tmp / "report.html").exists())
+
+    def test_a_day_whose_run_fails_stops_the_run_and_says_which(self):
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
+        self.assertEqual(proc.returncode, 1, proc.stderr + proc.stdout)
+        self.assertIn("daily judge-and-close failed for 2026-10-01", proc.stderr)
+        self.assertFalse((self.tmp / "report.html").exists())
+
+    def test_a_failing_rebuild_without_the_calendar_stops_the_run(self):
+        self.calendar_pack()
+        refusal = "charts[0]: the filled view is refused: view-window-not-months: 2026-10-01 to 2026-10-01"
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01",
+                               env_extra={"STUB_REFUSE_CHARTS": refusal, "STUB_REFUSE_PLAIN": "page-render-failed: second build"})
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("page-render-failed: second build", proc.stderr)
+        self.assertFalse((self.tmp / "report.html").exists())
+
+    def test_no_chart_views_are_passed_without_the_calendar_plan(self):
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01")  # the stub pack declares no calendar
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertFalse((self.capture / "charts.json").exists())
+
+    def test_a_week_plan_window_is_the_weeks_days_through_the_given_date(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-07", "--period", "week", "--now", "2026-10-08T00:00:00Z", days="2026-10-05,2026-10-06,2026-10-07,2026-10-08")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        plan = json.loads((self.capture / "plan.json").read_text())
+        window = [n for n in plan["nodes"] if n["operator"] == "traditional.window"][0]["params"]
+        self.assertEqual((window["from"], window["to"]), ("2026-10-05", "2026-10-07"))
+
+    def test_a_capsulectl_without_record_append_builds_the_result_without_a_plan(self):
+        self.calendar_pack()
+        proc = self.run_report("--date", "2026-10-01", env_extra={"STUB_NO_APPEND": "1"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn("book record append", proc.stderr)
+        self.assertFalse((self.capture / "plan.json").exists())
+
+    def test_a_pack_without_a_calendar_appends_nothing(self):
+        proc = self.run_report("--date", "2026-10-01")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertFalse((self.capture / "appends.log").exists())
+        self.assertFalse((self.capture / "plan.json").exists())
+
+    def test_a_range_with_no_result_on_any_day_still_stops_the_run(self):
+        proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("nothing to report on", proc.stderr)
+        self.assertFalse((self.capture / "sealed-result.json").exists())
+
+    def reported_days(self):
+        return sorted({c["id"].split("::")[0][5:] for c in self.sealed()["claims"]})
+
+    def test_a_week_is_the_iso_week_monday_to_sunday(self):
+        # 2026-10-07 is a Wednesday; the week is 10-05 (Mon) to 10-11 (Sun), and the whole week is over.
+        days = ",".join(f"2026-10-{d:02d}" for d in range(1, 15))
+        proc = self.run_report("--date", "2026-10-07", "--period", "week", "--now", "2026-10-08T00:00:00Z", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-10-{d:02d}" for d in (5, 6, 7)])  # open: through 10-07
+
+    def test_a_closed_week_covers_all_seven_days(self):
+        days = ",".join(f"2026-10-{d:02d}" for d in range(1, 15))
+        proc = self.run_report("--date", "2026-10-11", "--period", "week", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-10-{d:02d}" for d in range(5, 12)])
+        self.assertTrue(self.sealed()["view"]["title"].endswith("2026-10-05 to 2026-10-11 (week)"))
+
+    def test_a_period_that_has_ended_covers_its_whole_window_whatever_date_inside_it_is_given(self):
+        # 2026-11-23 to 11-29 is over by the real clock: a mid-week --date must not cap it.
+        days = ",".join(f"2026-11-{d:02d}" for d in range(20, 31))
+        proc = self.run_report("--date", "2026-11-25", "--period", "week", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-11-{d:02d}" for d in range(23, 30)])
+        self.assertTrue(self.sealed()["view"]["title"].endswith("2026-11-23 to 2026-11-29 (week)"))
+        # The same date, with the clock inside that week: still open, through --date.
+        proc = self.run_report("--date", "2026-11-25", "--period", "week", "--now", "2026-11-26T00:00:00Z", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-11-{d:02d}" for d in (23, 24, 25)])
+
+    def test_now_is_read_as_a_utc_date_and_a_bad_one_is_refused(self):
+        days = ",".join(f"2026-11-{d:02d}" for d in range(20, 31))
+        # 2026-11-30T00:30+02:00 is still 2026-11-29 in UTC: the week ending 11-29 has not ended.
+        proc = self.run_report("--date", "2026-11-25", "--period", "week", "--now", "2026-11-30T00:30:00+02:00", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-11-{d:02d}" for d in (23, 24, 25)])
+        self.assertTrue(self.sealed()["view"]["title"].endswith("(week, through 2026-11-25, period open)"))
+        proc = self.run_report("--date", "2026-11-25", "--period", "week", "--now", "yesterday", days=days)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("not an RFC 3339 time", proc.stderr)
+
+    def test_a_month_is_the_calendar_month_and_an_open_one_says_so(self):
+        days = ",".join(f"2026-09-{d:02d}" for d in range(28, 31)) + "," + ",".join(f"2026-10-{d:02d}" for d in range(1, 10))
+        proc = self.run_report("--date", "2026-10-04", "--period", "month", "--now", "2026-10-05T00:00:00Z", days=days)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), [f"2026-10-0{d}" for d in range(1, 5)])
+        self.assertTrue(self.sealed()["view"]["title"].endswith("2026-10-01 to 2026-10-04 (month, through 2026-10-04, period open)"))
+
+    def test_a_quarter_runs_from_the_quarter_start_and_a_december_month_ends_on_the_31st(self):
+        proc = self.run_report("--date", "2026-11-02", "--period", "quarter", "--now", "2026-11-03T00:00:00Z", days="2026-09-30,2026-10-01,2026-10-02,2026-11-02,2026-11-03")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), ["2026-10-01", "2026-10-02", "2026-11-02"])  # empty days are not run
+        proc = self.run_report("--date", "2025-12-31", "--period", "month", days="2025-12-01,2025-12-31,2026-01-01")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.reported_days(), ["2025-12-01", "2025-12-31"])
+        self.assertTrue(self.sealed()["view"]["title"].endswith("2025-12-01 to 2025-12-31 (month)"))
+
+    def test_a_period_with_one_day_still_states_its_window(self):
+        proc = self.run_report("--date", "2026-10-05", "--period", "week", "--now", "2026-10-06T00:00:00Z", days="2026-10-05")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertTrue(self.sealed()["view"]["title"].endswith("2026-10-05 to 2026-10-05 (week, through 2026-10-05, period open)"))
+
+    def test_a_day_that_has_not_ended_is_refused_before_anything_is_judged(self):
+        for args in (("--date", "2999-01-01"), ("--date", "2999-01-01", "--period", "week")):
+            proc = self.run_report(*args, days="2999-01-01")
+            self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
+            self.assertIn("has not ended yet", proc.stderr)
+            self.assertFalse(self.log.exists() and self.log.read_text().strip(), "something ran before the refusal")
+
+    def test_the_boundary_is_todays_utc_date_and_a_window_crossing_it_is_refused_whole(self):
+        import datetime
+        today = datetime.datetime.now(datetime.timezone.utc).date()
+        yesterday = today - datetime.timedelta(days=1)
+        proc = self.run_report("--date", str(yesterday), days=str(yesterday))
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.log.unlink()
+        for args in (("--date", str(today)), ("--date", str(yesterday), "--to", str(today))):
+            proc = self.run_report(*args, days=f"{yesterday},{today}")
+            self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
+            self.assertIn(str(today), proc.stderr)
+            self.assertFalse(self.log.exists() and self.log.read_text().strip(), "something ran before the refusal")
+
+    def test_period_and_to_are_refused_together_and_an_unknown_period_too(self):
+        for args in (("--period", "week", "--to", "2026-10-09"), ("--period", "year")):
+            proc = self.run_report("--date", "2026-10-07", *args)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
 
     def test_a_reused_work_dir_never_mixes_in_an_earlier_runs_results(self):
         work = self.tmp / "work"

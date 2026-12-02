@@ -64,10 +64,18 @@ def _x():
     return {"field": WINDOW_FIELD, "type": "temporal", "timeUnit": "utcyearmonthdate"}
 
 
+def _describe(lane):
+    """The text alternative a chart needs (evidencebook report/check.go refuses a page whose chart
+    has none): what is counted and how it is split, from the declaration alone."""
+    what = f"count of {lane['id']} rows per UTC day"
+    return what + (f", split by {lane['key']}" if lane.get("key") else "")
+
+
 def lane_chart(lane):
     """The chart spec for one lane: a bar of counts per UTC day, or, on a keyed
     lane, a rect of day by key value."""
     spec = {"$schema": VEGA_LITE, "data": {"name": "dataset"},
+            "description": _describe(lane),
             "transform": [_filter(lane["where"])]}
     if lane.get("key"):
         spec["mark"] = "rect"
@@ -83,6 +91,7 @@ def cofail_chart(count):
     """The by-period count chart of a co-failure: the failing rows, one key channel
     (the requirement)."""
     return {"$schema": VEGA_LITE, "data": {"name": "dataset"},
+            "description": f"count of {count['id']} rows per UTC day, split by {count['key']}",
             "transform": [_filter(count["where"])], "mark": "bar",
             "encoding": {"x": _x(), "y": {"aggregate": "count", "type": "quantitative"},
                          "color": {"field": count["key"], "type": "nominal"}}}
@@ -230,8 +239,8 @@ PACK_VIEWS = {
             {"id": "adjudications_close", "mark": "diamond",
              "where": [("record_type", "adjudication"), ("statement.phase", "close")]},
         ],
-        "cofail": {"id": "failing", "where": [("record_type", "case"), ("statement.verdict", "not_met")],
-                   "key": "statement.requirement", "subject": "statement.session"},
+        # No co-failure view: it keys `case` rows by statement.requirement, and a case row is one per
+        # session (Sherlock2, evidencebook-skills#747), so a page with a not-met session would be refused.
         "wording": {
             "calendar.activity.one": "{n} session",
             "calendar.activity.other": "{n} sessions",
@@ -241,8 +250,6 @@ PACK_VIEWS = {
             "calendar.legend.good": "all, or all but one, met all",
             "calendar.legend.some": "some did not or are undecided",
             "calendar.legend.most": "most did not",
-            "cofail.failing.one": "{n} session did not meet at least one requirement",
-            "cofail.failing.other": "{n} sessions did not meet at least one requirement",
             "lane.routed.title": "Routed to a person",
             "lane.effects_unconfirmed.title": "Effects not confirmed",
             "lane.incident_flags.title": "Incident flags",

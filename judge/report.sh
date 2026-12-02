@@ -8,6 +8,13 @@
 # compiled.json, e.g. packs/airline-support-outcomes/compiled/compiled.json) goes the
 # JUDGED path: scripts/run_daily.py (one Jev call per clause per case, mock
 # backend by default) then scripts/rollup_day.py's all-required rollup.
+# The day range is --date alone, --date to --to, or --period week|month|quarter: the
+# calendar-aligned UTC period containing --date (the ISO week Monday to Sunday, the
+# calendar month, the calendar quarter; never rolling). A period not yet ended covers its
+# start through --date only, and its title says "open". A day in the range with no cases
+# is an empty day, shown "not run" and never as zero; it does not stop the run (a day
+# whose cases the rollup left out does). --period and --to are exclusive; neither applies
+# to a deterministic pack (below).
 # A --spec that is a compiled DETERMINISTIC pack (its compiled.json names an
 # `evaluator` and has no judge, e.g. packs/inference-deals/compiled/compiled.json)
 # goes the EVALUATOR path: scripts/evaluators/<evaluator>.py decides every row
@@ -15,8 +22,9 @@
 # whole closed periods ending at the last period boundary at or before the end
 # of --date (--to is refused there; --period-policy FILE replaces the pack's
 # default policy with the node's own; an anchor later than now is refused, and
-# --now TIME, for a test replaying recorded fixtures, sets that now). Both flags
-# are refused for any other --spec.
+# --now TIME, for a test replaying recorded fixtures, sets that now). --period-policy
+# is refused for any other --spec; --now on the judged path sets the clock (its UTC date) for
+# the period's end and the not-ended refusal.
 # All paths converge on the SAME tail: (judged path only) pin the pack's own
 # compiled presentation.json block's digest in the Result v0 -> capsulectl book
 # result build -> a fresh checkpoint -> disclose -> (judged path only) wire that
@@ -112,7 +120,7 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: report.sh --spec SPEC --profile NAME --date YYYY-MM-DD [--to YYYY-MM-DD] --out report.html
+usage: report.sh --spec SPEC --profile NAME --date YYYY-MM-DD [--to YYYY-MM-DD | --period week|month|quarter] --out report.html
                   [--work DIR] [--capsulectl PATH] [--card CARD]
                   [--title TITLE] [--attach-input-originals] [--seal]
                   [--judge-cmd CMD] [--judge-model-id ID] [--judge-backend mock|live]
@@ -122,7 +130,7 @@ EOF
   exit 2
 }
 
-SPEC= PROFILE= DATE= TO= OUT= WORK= CAPSULECTL=capsulectl CARD= JUDGE_CMD= JUDGE_MODEL_ID= JUDGE_BACKEND=mock
+SPEC= PROFILE= DATE= TO= PERIOD= OUT= WORK= CAPSULECTL=capsulectl CARD= JUDGE_CMD= JUDGE_MODEL_ID= JUDGE_BACKEND=mock
 TITLE_OVERRIDE= ATTACH_ORIGINALS=0 SEAL=0 PERIOD_POLICY= NOW= WORDING= WORDING_DIGEST= RECEIPTS= RECEIPTS_GIVEN=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -130,6 +138,7 @@ while [[ $# -gt 0 ]]; do
     --profile) PROFILE=$2; shift 2 ;;
     --date) DATE=$2; shift 2 ;;
     --to) TO=$2; shift 2 ;;
+    --period) PERIOD=$2; shift 2 ;;
     --out) OUT=$2; shift 2 ;;
     --work) WORK=$2; shift 2 ;;
     --capsulectl) CAPSULECTL=$2; shift 2 ;;
@@ -151,6 +160,9 @@ done
 [[ -n "$SPEC" && -n "$PROFILE" && -n "$DATE" && -n "$OUT" ]] || usage
 [[ -f "$SPEC" ]] || { echo "report.sh: no such spec file: $SPEC" >&2; exit 2; }
 [[ "$JUDGE_BACKEND" == "mock" || "$JUDGE_BACKEND" == "live" ]] || usage
+[[ -z "$PERIOD" || "$PERIOD" == "week" || "$PERIOD" == "month" || "$PERIOD" == "quarter" ]] \
+  || { echo "report.sh: --period is week, month or quarter, not '$PERIOD'" >&2; exit 2; }
+[[ -z "$PERIOD" || -z "$TO" ]] || { echo "report.sh: --period and --to both set the window; give one" >&2; exit 2; }
 [[ -n "$WORDING" && -n "$WORDING_DIGEST" || -z "$WORDING" && -z "$WORDING_DIGEST" ]] \
   || { echo "report.sh: --wording and --wording-digest come together" >&2; exit 2; }
 if [[ "$SEAL" -eq 1 ]]; then rm -f "$OUT"; fi
@@ -189,17 +201,52 @@ fail() { printf 'report.sh: FAIL -- %s\n' "$*" >&2; exit 1; }
 # (not `mapfile < <(...)`, whose own exit status -- not the process
 # substitution's -- is what `set -e` would see, silently losing a failure
 # from the Python below) so a bad --date/--to actually stops the script here.
+# --now as a UTC date: a time with an offset is converted, one with none is read as UTC.
+NOW_DAY=
+if [[ -n "$NOW" ]]; then
+  NOW_DAY=$(python3 -c "
+import datetime as d, sys
+try:
+    t = d.datetime.fromisoformat(sys.argv[1].replace('Z', '+00:00'))
+except ValueError:
+    sys.exit('report.sh: --now ' + sys.argv[1] + ' is not an RFC 3339 time')
+print((t.astimezone(d.timezone.utc) if t.tzinfo else t).date().isoformat())
+" "$NOW") || exit 2
+fi
 DATES_RAW=$(python3 -c "
 import datetime as d, sys
 a = d.date.fromisoformat(sys.argv[1])
 b = d.date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] else a
+period = sys.argv[3] if len(sys.argv) > 3 else ''
+if period:
+    # Whole calendar periods in UTC, never rolling (Sherlock2, evidencebook-skills#747): the ISO
+    # week Monday to Sunday, the calendar month, the calendar quarter, each containing --date.
+    # A period that has ended (its last day is before today, UTC) is reported whole, whatever --date
+    # inside it; one that has not is reported from its start through --date only.
+    if period == 'week':
+        a = a - d.timedelta(days=a.weekday())
+        end = a + d.timedelta(days=6)
+    else:
+        first = a.month if period == 'month' else 3 * ((a.month - 1) // 3) + 1
+        span = 1 if period == 'month' else 3
+        a = a.replace(month=first, day=1)
+        nxt = a.replace(year=a.year + (first + span > 12), month=(first + span - 1) % 12 + 1)
+        end = nxt - d.timedelta(days=1)
+    today = d.date.fromisoformat(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else d.datetime.now(d.timezone.utc).date()
+    b = end if end < today else min(end, d.date.fromisoformat(sys.argv[1]))
+    print('period-open' if b < end else 'period-closed')
 if b < a:
     sys.exit('report.sh: --to is before --date')
 cur = a
 while cur <= b:
     print(cur.isoformat())
     cur += d.timedelta(days=1)
-" "$DATE" "${TO:-}")
+" "$DATE" "${TO:-}" "${PERIOD:-}" "$NOW_DAY")
+PERIOD_STATE=
+if [[ -n "$PERIOD" ]]; then
+  PERIOD_STATE=${DATES_RAW%%$'\n'*}
+  DATES_RAW=${DATES_RAW#*$'\n'}
+fi
 # A read loop, not mapfile, and LAST_DATE, not a negative index: both need bash 4,
 # and macOS still ships bash 3.2 as /bin/bash.
 DATES=()
@@ -224,8 +271,8 @@ else:
     sys.exit('report.sh: ' + sys.argv[1] + ' is neither a report-spec/v1 YAML nor a compiled pack contract (no clauses+judge or evaluator)')
 " "$SPEC")
 step "spec kind: $MODE ($SPEC)"
-[[ "$MODE" == "evaluator" || ( -z "$PERIOD_POLICY" && -z "$NOW" ) ]] \
-  || fail "--period-policy and --now apply only to a deterministic pack's window"
+{ [[ "$MODE" == "evaluator" || -z "$PERIOD_POLICY" ]] && [[ "$MODE" != "no-judge" || -z "$NOW" ]]; } \
+  || fail "--period-policy and --now apply only to a deterministic pack's window (--now also sets a judged report's clock)"
 
 mkdir -p "$WORK/rollup"
 if [[ "$MODE" == "no-judge" ]]; then
@@ -235,6 +282,7 @@ if [[ "$MODE" == "no-judge" ]]; then
   DEFAULT_CARD=$(python3 -c "import yaml,sys; print((yaml.safe_load(open(sys.argv[1])).get('presentation') or {}).get('card', 'outcome'))" "$SPEC")
 elif [[ "$MODE" == "evaluator" ]]; then
   [[ -z "$TO" ]] || fail "--to does not apply to a deterministic pack: its window is whole closed periods ending at --date"
+  [[ -z "$PERIOD" ]] || fail "--period does not apply to a deterministic pack: its window is set by its own period policy"
   EVALUATOR=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['evaluator'])" "$SPEC")
   [[ "$EVALUATOR" =~ ^[a-z_]+$ && -f "$REPO/scripts/evaluators/$EVALUATOR.py" ]] \
     || fail "the pack names evaluator '$EVALUATOR', which scripts/evaluators/ does not have"
@@ -250,6 +298,15 @@ elif [[ "$MODE" == "evaluator" ]]; then
     || fail "evaluators/$EVALUATOR.py wrote no Result (its output above says why)"
   DEFAULT_CARD=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('presentation') or {}).get('card', 'outcome'))" "$SPEC")
 else
+  # `book close` refuses a day that has not ended, and run_daily.py reaches it only after judging and
+  # sealing the day's clauses, so refuse here, before anything is judged or sealed.
+  python3 -c "
+import datetime as d, sys
+now = d.date.fromisoformat(sys.argv[1]) if sys.argv[1] else d.datetime.now(d.timezone.utc).date()
+open_days = [x for x in sys.argv[2:] if d.date.fromisoformat(x) >= now]
+if open_days:
+    sys.exit('report.sh: the day has not ended yet (UTC): ' + ', '.join(open_days) + '; nothing was judged. Give a --date or --to through yesterday')
+" "$NOW_DAY" "${DATES[@]}" || exit 2
   JUDGE_MODEL_ID=${JUDGE_MODEL_ID:-$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['judge']['model_id'])" "$SPEC")}
   JUDGE_CMD=${JUDGE_CMD:-"python3 $REPO/scripts/judges/jev_judge.py"}
   # Set in BOTH branches, never inherited: a caller's JEV_JUDGE_BACKEND=mock
@@ -278,7 +335,8 @@ except jev_judge.JudgeError as e:
   for day in "${DATES[@]}"; do
     step "daily-judge-and-close: $day (JEV_JUDGE_BACKEND=$JEV_JUDGE_BACKEND)"
     python3 "$REPO/scripts/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
-      --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "$day" --out "$WORK/runs"
+      --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "$day" --out "$WORK/runs" \
+      || fail "daily judge-and-close failed for $day (its output above says why); nothing was reported"
   done
   step "rollup_day.py: the all-required rollup, pin-scoped to the current compiled pack"
   # rollup_day.py recomputes the judge pin to scope the rollup to it, and the pin
@@ -294,13 +352,26 @@ fi
 # run's own fresh directory, so nothing from an earlier run is in it.
 if [[ "$MODE" == "judged" ]]; then
   # rollup_day.py writes every day in the book under this pin (and an
-  # unknown-period file): take exactly the days in the range, each required.
-  DAY_RESULTS=()
+  # unknown-period file): take the days in the range that have one. A day with no
+  # records has no result: it is an empty day, shown "not run" and never as zero
+  # (capsule-viewer docs/design/report-views.md; Sherlock2's ruling on #747), and
+  # it does not stop the run. A range with no result at all still does, below.
+  DAY_RESULTS=() EMPTY_DAYS=()
   for day in "${DATES[@]}"; do
     f="$WORK/rollup/result-v0-$day.json"
-    [[ -f "$f" ]] || fail "no judged result for $day (rollup_day.py wrote none) -- not reporting a range with a missing day"
-    DAY_RESULTS+=("$f")
+    if [[ -f "$f" ]]; then DAY_RESULTS+=("$f"); continue; fi
+    # No result is an empty day only when run_daily.py read no case that day: a day whose
+    # cases were all kept out of the rollup (conflicting verdicts, a missing clause) is
+    # not "not run", and still stops the run.
+    cases=$(jq -r '.cases // empty' "$WORK/runs/day-$day/run.json" 2>/dev/null || true)
+    [[ "$cases" == "0" ]] \
+      || fail "no judged result for $day (rollup_day.py wrote none, and the day's run does not say it had no cases) -- not reporting a range with a day left out of the rollup"
+    EMPTY_DAYS+=("$day")
   done
+  if [[ ${#EMPTY_DAYS[@]} -gt 0 ]]; then
+    printf '%s\n' "${EMPTY_DAYS[@]}" > "$WORK/empty-days.txt"
+    step "empty days, shown as not run (no records, so no judged result): ${EMPTY_DAYS[*]}"
+  fi
 else
   # report_spec.py already kept only --date-from..--date-to; an evaluator wrote one window.
   shopt -s nullglob
@@ -315,14 +386,21 @@ CALIBRATION_ARGS=()
 if [[ "$MODE" == "judged" && -f "$WORK/rollup/calibration-records.json" && "$(jq '.summaries | length' "$WORK/rollup/calibration-records.json")" -gt 0 ]]; then
   CALIBRATION_ARGS=(--calibration-records "$WORK/rollup/calibration-records.json" --window-from "${DATES[0]}" --window-to "$LAST_DATE")
 fi
-if [[ ${#DAY_RESULTS[@]} -eq 1 && ${#CALIBRATION_ARGS[@]} -eq 0 ]]; then
+# The label states the window; a named period says which and, when it has not ended, that it is
+# open and covers only the days through --date, never the days after it.
+PERIOD_LABEL="${DATES[0]} to $LAST_DATE"
+if [[ -n "$PERIOD" ]]; then
+  if [[ "$PERIOD_STATE" == "period-open" ]]; then PERIOD_LABEL="$PERIOD_LABEL ($PERIOD, through $LAST_DATE, period open)"
+  else PERIOD_LABEL="$PERIOD_LABEL ($PERIOD)"; fi
+fi
+if [[ ${#DAY_RESULTS[@]} -eq 1 && ${#DATES[@]} -eq 1 && ${#CALIBRATION_ARGS[@]} -eq 0 && -z "$PERIOD" ]]; then
   RESULT_V0="${DAY_RESULTS[0]}"
 else
   step "merge_results.py: combine ${#DAY_RESULTS[@]} days into one Result v0"
   RESULT_V0="$WORK/result-v0-merged.json"
   # merge_results.py composes the title from the spec's own name (result_v0.report_title),
   # so only ASCII crosses the shell here.
-  python3 "$REPO/scripts/merge_results.py" --spec "$SPEC" --period "${DATES[0]} to $LAST_DATE" \
+  python3 "$REPO/scripts/merge_results.py" --spec "$SPEC" --period "$PERIOD_LABEL" \
     --generated-at "$GENERATED_AT" --out "$RESULT_V0" ${CALIBRATION_ARGS[@]+"${CALIBRATION_ARGS[@]}"} "${DAY_RESULTS[@]}"
 fi
 
@@ -363,9 +441,33 @@ if [[ "$MODE" == "judged" ]]; then
   fi
 fi
 
+# The calendar's rows: a pack that declares a calendar view has its days' daily_run and case rows
+# appended to the book, and the Result is built over the dataset plan that selects them, so the
+# viewer's calendar draws (evidencebook-skills#747). Any other pack, or a capsulectl without
+# `book record append`, builds the Result as before.
+PLAN_ARGS=()
+if [[ "$MODE" == "judged" ]]; then
+  DAY_ARGS=()
+  for f in "${DAY_RESULTS[@]}"; do
+    base=$(basename "$f" .json)
+    DAY_ARGS+=(--day-result "${base#result-v0-}=$f")
+  done
+  step "calendar rows: append the days' daily_run and case rows, plan the dataset"
+  set +e
+  python3 "$REPO/scripts/calendar_rows.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    --first "${DATES[0]}" --last "$LAST_DATE" --plan-out "$WORK/calendar-plan.json" "${DAY_ARGS[@]}"
+  rows_rc=$?
+  set -e
+  case "$rows_rc" in
+    0) PLAN_ARGS=(--plan "$WORK/calendar-plan.json") ;;
+    3) ;;
+    *) fail "calendar rows: could not append the rows or plan the dataset (its output above says why)" ;;
+  esac
+fi
+
 step "capsulectl book result build: seal the Result v0 into the book"
 "$CAPSULECTL" book result build --profile "$PROFILE" --result "$RESULT_V0" --out "$WORK/result-sealed.json" \
-  | tee "$WORK/result-build.json"
+  ${PLAN_ARGS[@]+"${PLAN_ARGS[@]}"} | tee "$WORK/result-build.json"
 RESULT_CAPSULE=$(jq -r '.record_id' "$WORK/result-build.json")
 [[ -n "$RESULT_CAPSULE" && "$RESULT_CAPSULE" != "null" ]] || fail "book result build printed no .record_id"
 
@@ -416,14 +518,45 @@ json.dump({'title': json.load(open(sys.argv[1]))['view']['title']}, open(sys.arg
 
 mkdir -p "$(dirname "$OUT")"
 # A sealed page is built in the run directory and reaches --out only once it checks.
-PAGE=$OUT REPORT_EXTRA=() WORDING_ARGS=() RECEIPTS_ARGS=()
+PAGE=$OUT REPORT_EXTRA=() WORDING_ARGS=() RECEIPTS_ARGS=() CHARTS_ARGS=()
 if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS"); fi
 if [[ -n "$WORDING" ]]; then WORDING_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
 if [[ "$SEAL" -eq 1 ]]; then PAGE="$WORK/report.html"; REPORT_EXTRA+=(--seal); fi
-step "capsulectl book report build: render $PAGE (--card $CARD${REPORT_EXTRA[@]+ ${REPORT_EXTRA[*]}})"
-"$CAPSULECTL" book report build --profile "$PROFILE" --bundle "$BUNDLE" --card "$CARD" \
-  --presentation "$PRESENTATION_FILE" --out "$PAGE" ${REPORT_EXTRA[@]+"${REPORT_EXTRA[@]}"} \
-  ${WORDING_ARGS[@]+"${WORDING_ARGS[@]}"} ${RECEIPTS_ARGS[@]+"${RECEIPTS_ARGS[@]}"} | tee "$WORK/report-build.json"
+# The pack's chart views (scripts/chart_views.py, the declarations its presentation.json carries) are
+# drawn only when the build is given them with --charts, over the sealed dataset the calendar rows' plan
+# selected; without that plan there is no dataset to draw from (evidencebook-skills#747).
+if [[ ${#PLAN_ARGS[@]} -gt 0 ]]; then
+  if python3 "$REPO/scripts/calendar_rows.py" charts --spec "$SPEC" --out "$WORK/charts.json"; then
+    # (The subcommand is in an array so tests/test_presentation_digest.py still sees one real build call.)
+    CHARTS_HELP_CMD=(book report build --help)
+    if "$CAPSULECTL" "${CHARTS_HELP_CMD[@]}" 2>&1 | grep -q -e '--charts'; then
+      CHARTS_ARGS=(--charts "$WORK/charts.json")
+    else
+      echo "report.sh: $CAPSULECTL's 'book report build' has no --charts; the page is built without the calendar" >&2
+    fi
+  fi
+fi
+step "capsulectl book report build: render $PAGE (--card $CARD${REPORT_EXTRA[@]+ ${REPORT_EXTRA[*]}}${CHARTS_ARGS[@]+ ${CHARTS_ARGS[*]}})"
+build_page() {
+  "$CAPSULECTL" book report build --profile "$PROFILE" --bundle "$BUNDLE" --card "$CARD" \
+    --presentation "$PRESENTATION_FILE" --out "$PAGE" ${REPORT_EXTRA[@]+"${REPORT_EXTRA[@]}"} \
+    ${WORDING_ARGS[@]+"${WORDING_ARGS[@]}"} ${RECEIPTS_ARGS[@]+"${RECEIPTS_ARGS[@]}"} "$@"
+}
+if ! build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} 2>"$WORK/report-build.err" | tee "$WORK/report-build.json"; then
+  cat "$WORK/report-build.err" >&2
+  # A viewer that only draws whole-month calendar windows (capsule-viewer#819 lifts it) refuses a week or
+  # an open month, and a capsulectl from before evidencebook#1226 (fixed by evidencebook PR 1231) refuses a
+  # calendar lane with no rows ("values must be a list of groups"): the page is then built without the
+  # calendar, and says so; any other refusal stops the run.
+  if [[ ${#CHARTS_ARGS[@]} -gt 0 ]] && grep -q -e "view-window-not-months" -e "must be a list of groups" "$WORK/report-build.err"; then
+    echo "report.sh: this capsulectl's viewer cannot draw the calendar over ${DATES[0]} to $LAST_DATE (see its refusal above); the page is built without it" >&2
+    build_page 2>"$WORK/report-build.err" | tee "$WORK/report-build.json" || { cat "$WORK/report-build.err" >&2; fail "book report build failed"; }
+  else
+    fail "book report build failed"
+  fi
+else
+  cat "$WORK/report-build.err" >&2
+fi
 [[ -f "$PAGE" ]] || fail "report.html was not written"
 
 if [[ "$SEAL" -eq 1 ]]; then

@@ -45,17 +45,14 @@ class Registry(unittest.TestCase):
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
                          ("{n} conversations", "{n} met all checks", "{n} did not"))
 
-    def test_eu_pack_has_the_four_timeline_lanes_and_a_cofailure(self):
+    def test_eu_pack_has_the_four_timeline_lanes_and_no_cofailure(self):
         block = build_block("eu-ai-act-obligations")
         views = {c["view"]: c for c in block["charts"]}
-        self.assertEqual(set(views), {"calendar", "timeline", "co-failure"})
+        self.assertEqual(set(views), {"calendar", "timeline"})  # a case row is one per session: no co-failure
         titles = [block["wording"][f"lane.{l['id']}.title"] for l in views["timeline"]["lanes"]]
         self.assertEqual(titles, ["Routed to a person", "Effects not confirmed", "Incident flags",
                                   "Close-out adjudications"])
         self.assertEqual({l["mark"] for l in views["timeline"]["lanes"]}, {"tick", "diamond"})
-        self.assertEqual(views["co-failure"]["subject"], "statement.session")
-        self.assertEqual(views["co-failure"]["count"]["chart"]["encoding"]["color"]["field"],
-                         "statement.requirement")
         w = block["wording"]
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
                          ("{n} sessions", "{n} met all", "{n} did not"))
