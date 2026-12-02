@@ -114,13 +114,13 @@ export const KNOWN: Record<string, string> = {
     "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
   "H card-yours-partial-stamps|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
-  "H muse-owner|1440|V8-private-not-local-named:Oct 20, 2026, 15:48 UTC":
+  "H muse-owner|1440|V8-private-not-local-named:: Oct 20, 2026, 15:48 UTC":
     "#556 step 4 (H History)",
-  "H muse-owner|1440|V8-private-not-local-named:Oct 23, 2026, 10:16 UTC":
+  "H muse-owner|1440|V8-private-not-local-named:: Oct 23, 2026, 10:16 UTC":
     "#556 step 4 (H History)",
-  "H muse-owner|393|V8-private-not-local-named:Oct 23, 2026, 10:16 UTC":
+  "H muse-owner|393|V8-private-not-local-named:: Oct 23, 2026, 10:16 UTC":
     "#556 step 4 (H History)",
-  "H muse-owner|393|V8-private-not-local-named:Oct 20, 2026, 15:48 UTC":
+  "H muse-owner|393|V8-private-not-local-named:: Oct 20, 2026, 15:48 UTC":
     "#556 step 4 (H History)",
   "H muse-owner|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC.":
     "#556 step 4 (H History)",

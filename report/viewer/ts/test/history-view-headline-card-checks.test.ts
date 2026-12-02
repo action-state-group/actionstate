@@ -168,7 +168,7 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
       .map(text)
       .filter((t) => t.includes("witness"));
     expect(lines).toEqual([
-      "Nov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
+      "Witnessed: Nov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
     ]);
   });
   it("the settings list does not repeat a witness a row already named", () => {

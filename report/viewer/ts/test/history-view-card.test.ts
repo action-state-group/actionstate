@@ -758,14 +758,14 @@ describe("the two perspectives", () => {
       expect(stampOf(r, 0).getAttribute("data-shape")).toBe("reported");
       expect(stampOf(r, 0).getAttribute("data-filled")).toBe("no");
       expect(stampOf(r, 0).textContent).toBe(
-        "Both sides signedReported, not checked hereTheir signed agreement is in your records: the agreement, not its outcome.",
+        "Both sides signedReported, not checked hereBoth sides signed: Their signed agreement is in your records: the agreement, not its outcome.",
       );
       if (!r.textContent?.includes("Ledger Notary"))
         expect(stampOf(r, 2).getAttribute("data-filled")).toBe("no");
     }
     const lines = rows.map((r) => stampOf(r, 0).textContent);
     expect(lines).toContain(
-      "Both sides signedNo signed agreement from the other side in your records",
+      "Both sides signedBoth sides signed: No signed agreement from the other side in your records",
     );
     expect(p.textContent).not.toContain("RECORDED");
     expect(p.textContent).not.toContain(
@@ -1004,8 +1004,8 @@ describe("round 1 of the review", () => {
       "partial",
     ]);
     expect(stamps.map((s) => s.textContent)).toEqual([
-      "WitnessedAction State's witness · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
-      "CountersignedReported, not checked hereLedger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
+      "WitnessedWitnessed: Action State's witness · Time-stamped through step 2 of 4 · Nov 27, 2026, 03:13 UTC",
+      "CountersignedReported, not checked hereCountersigned: Ledger Notary signed this record too · Countersigned through step 2 of 4 · Nov 27, 2026, 03:14 UTC",
     ]);
     // The committed golden shows the same two rings, so a regenerated page
     // cannot silently lose them.

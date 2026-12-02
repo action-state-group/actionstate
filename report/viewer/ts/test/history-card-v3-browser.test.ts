@@ -167,6 +167,64 @@ describe.skipIf(executablePath === undefined)(
         expect(seals).toBeGreaterThan(0);
       });
 
+    for (const width of [393, 1280])
+      it(`at ${width}px a deal row's stamps are small marks with the name beside them, on one line or two, not 104 px discs`, async () => {
+        const file = join(DIR, "card-yours.html");
+        const tab = await browser.newPage({ viewport: { width, height: 900 } });
+        try {
+          await tab.emulateMedia({ media: "screen" });
+          await tab.goto(pathToFileURL(file).href);
+          const rows =
+            (await tab.evaluate(`[...document.querySelectorAll(".cvh-row .cvh-stamps")].map((ul) => [...ul.querySelectorAll(".cvh-stamp")].map((li) => {
+            const box = (sel) => { const e = li.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
+            const m = box(".cvh-stamp-mark"), n = box(".cvh-stamp-name"), l = box(".cvh-stamp-line");
+            const r = m;
+            return { w: m.width, h: m.height, nameRight: n.left >= m.right, lineBelow: l === null || l.height === 0 || l.top >= n.bottom, lineWide: l === null || l.height === 0 || l.width >= li.parentElement.getBoundingClientRect().width - 2, named: l === null || l.height === 0 || li.querySelector('.cvh-stamp-line').textContent.startsWith(li.querySelector('.cvh-stamp-name').textContent + ': '), rowH: li.parentElement.getBoundingClientRect().height, top: r.top, bottom: r.bottom,
+              after: getComputedStyle(li.querySelector(".cvh-stamp-name"), "::after").content,
+              sr: [...li.querySelectorAll(".cvh-sr")].every((e) => e.textContent.trim() !== "") };
+          }))`)) as {
+              w: number;
+              h: number;
+              nameRight: boolean;
+              lineBelow: boolean;
+              lineWide: boolean;
+              named: boolean;
+              rowH: number;
+              top: number;
+              bottom: number;
+              after: string;
+              sr: boolean;
+            }[][];
+          expect(rows.length).toBeGreaterThan(0);
+          for (const stamps of rows) {
+            expect(stamps.length).toBe(3);
+            stamps.forEach((r, i) => {
+              expect(r.w).toBe(18);
+              expect(r.h).toBe(18);
+              expect(r.nameRight).toBe(true);
+              expect(r.lineBelow).toBe(true);
+              // The found sentence is full width under the marks and names its mark; the stamps block, with the longest found sentences of the card goldens, stays under 160 px at 393 and 115 px at 1280.
+              expect(r.lineWide).toBe(true);
+              expect(r.named).toBe(true);
+              expect(r.rowH).toBeLessThanOrEqual(width >= 1280 ? 115 : 160);
+              expect(r.after).toBe("none");
+              expect(r.sr).toBe(true);
+              void i;
+            });
+            // The three marks share one line where they fit (1280) and wrap to at most two lines at 393.
+            const lines = new Set(stamps.map((r) => Math.round(r.top / 4)));
+            expect(lines.size).toBeLessThanOrEqual(width >= 1280 ? 1 : 2);
+          }
+          // Negative control: the Backed by stamps keep their 56 px circles, so the check can fail.
+          const backed = (await tab.evaluate(
+            `parseFloat(getComputedStyle(document.querySelector(".cvh-badge-item"), "::before").width)`,
+          )) as number;
+          expect(backed).toBe(56);
+        } finally {
+          await tab.close();
+        }
+      });
+
     it("the mood rule sees a card that did not hold and one still open (negative control on the rule)", () => {
       const base: Read = {
         layout: "card",

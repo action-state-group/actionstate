@@ -1028,7 +1028,7 @@ describe("the page verdict", () => {
       ...page.querySelectorAll('.cvh-stamp[data-filled="yes"]'),
     ].map((e) => e.textContent);
     expect(filled).toContain(
-      "WitnessedNov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
+      "WitnessedWitnessed: Nov 3, 2026, 12:00 UTC · by witness.agentactioncapsule.org",
     );
     for (const e of page.querySelectorAll(
       '.cvh-stamp[data-state="not_checked"], .cvh-stamp[data-state="none"]',
