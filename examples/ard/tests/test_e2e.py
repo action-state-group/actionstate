@@ -313,14 +313,15 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # sentence (capsule-viewer#513's two witness sentences; the ladder's static rung text says "independent" too), since
     # the directory marks it as the reader's own. The text above leaves out the page's script, which carries every
     # wording, those sentences included.
-    # The v14 receipt (capsule-viewer#684, cb726b76) shows the witness and the time in two parts of the proof list: the
-    # title "Time-stamped by {witness}" (deal.proof.witness.title, go/pageruntime/evidence-graph.iife.js:21457) names the
-    # witness, with its host after its name, and the line under it "{at}, on your own book" (deal.proof.witness.sub,
-    # :21458) gives the time. Both are asserted: the witness's name and a time, in that order.
-    assert re.search(rf"Time-stamped by {re.escape(pt.WITNESS_NAME)}( \([^)]*\))?\s*[A-Z][a-z]{{2}} \d{{1,2}}, \d{{4}}, "
-                     rf"\d{{1,2}}:\d\d [AP]M [A-Z]{{2,4}}, on your own book", text), text
+    # The receipt's proof list says the witness once, as one line: "Witness time stamp: {witness} at {at}, on your own
+    # book" (deal.proof.witness.filled_checked, go/pageruntime/evidence-graph.iife.js:22128; capsule-viewer#796,
+    # Sherlock2's #790 words). Both are asserted: the witness's name (its host may follow it) and a time, in that order.
+    assert re.search(rf"Witness time stamp: {re.escape(pt.WITNESS_NAME)}( \([^)]*\))? at [A-Z][a-z]{{2}} \d{{1,2}}, "
+                     rf"\d{{4}}, \d{{1,2}}:\d\d [AP]M [A-Z]{{2,4}}, on your own book", text), text
     assert f"The directory entry for {pt.WITNESS_NAME} does not list it as independent" not in text, text
-    assert not re.search(rf"Witness time stamp: {re.escape(pt.WITNESS_NAME)}[^.]*\. Its directory entry does not list", text), text
+    # the witness line's not-listed variant (deal.proof.witness.filled_checked_not_listed) appends this sentence; the host
+    # after the name may hold a period, so the sentence is matched alone
+    assert "Its directory entry does not list it as independent of the parties" not in text, text
 
     # a reopened window remembers Maya's deals from her own records, and routes the ruling to that deal's seller
     import buyer as b
