@@ -96,6 +96,45 @@ git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
 git -C "$repo" mv go/receipt/wording-en.json go/receipt/wording-fr.json
 out="$(run)" || fail "a pure rename failed: $out"
 git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
+
+# capsule-viewer#820. A removed string with placeholders whose only downstream hits are a built
+# viewer page and a short fragment in unrelated prose passes; a downstream test file quoting the
+# removed string still fails, with the built page in the same checkout.
+cat > "$repo/ts/src/cal.ts" <<'TS'
+export const R = `a calendar's window runs from a month's first day to a month's last day; ${window.from} to ${window.to} does not`;
+export const P1 = "Alpha {n} eleven char";
+export const P2 = "Beta {n} twelve chars";
+TS
+git -C "$repo" add ts/src/cal.ts && git -C "$repo" commit -q -m cal && git -C "$repo" update-ref refs/remotes/origin/main HEAD
+rm "$repo/ts/src/cal.ts"
+mkdir -p "$down/capsule-cli/cli/testdata/presentation/1"
+{
+  echo '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src '"'"'none'"'"'; script-src '"'"'sha256-abc='"'"'"></head>'
+  echo "<body>a calendar's window runs from a month's first day to a month's last day; a to b does not</body></html>"
+} > "$down/capsule-cli/cli/testdata/presentation/1/page.html"
+echo 'This file does not grant a license; it does not matter.' > "$down/capsule-cli/LICENSE"
+echo 'a plain page: a calendar'"'"'s window runs from a month'"'"'s first day to a month'"'"'s last day' > "$down/capsule-cli/doc.html"
+out="$(run)" && fail "a plain (not built) html page holding the string passed: $out"
+case "$out" in *"capsule-cli:doc.html:1:"*) ;; *) fail "plain html not reported: $out" ;; esac
+case "$out" in *"page.html"*) fail "a built page was searched: $out" ;; esac
+case "$out" in *"LICENSE"*) fail "a short piece hit unrelated prose: $out" ;; esac
+rm "$down/capsule-cli/doc.html"
+out="$(run)" || fail "the generated-copy-only case failed: $out"
+case "$out" in *"no downstream use"*) ;; *) fail "generated-copy-only: $out" ;; esac
+echo 'require.Contains(t, msg, "a calendar'"'"'s window runs from a month'"'"'s first day to a month'"'"'s last day")' > "$down/capsule-cli/cli/cal_test.go"
+if out="$(run)"; then fail "a real downstream assertion of the removed string passed: $out"; fi
+case "$out" in *"capsule-cli:cli/cal_test.go:1:"*) ;; *) fail "real assertion not reported: $out" ;; esac
+rm "$down/capsule-cli/cli/cal_test.go"
+# A placeholder piece needs 12+ characters: an 11-character one is not searched, a 12-character one is.
+echo 'an eleven char fragment' > "$down/capsule-cli/p1.txt"
+out="$(run)" || fail "an 11-character piece was searched: $out"
+echo 'a twelve chars fragment' > "$down/capsule-cli/p2.txt"
+if out="$(run)"; then fail "a 12-character piece was not searched: $out"; fi
+case "$out" in *"capsule-cli:p2.txt:1:"*) ;; *) fail "12-character piece not reported: $out" ;; esac
+case "$out" in *"p1.txt"*) fail "11-character piece reported: $out" ;; esac
+rm "$down/capsule-cli/p1.txt" "$down/capsule-cli/p2.txt" "$down/capsule-cli/LICENSE"
+rm -r "$down/capsule-cli/cli"
+git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
 sed -i.bak 's/Time-stamped by {witness}/Witness time stamp: {witness}/' "$repo/ts/src/words.ts" && rm "$repo/ts/src/words.ts.bak"
 
 # A repository that cannot be searched is skipped by default and fails under --strict.

@@ -27,7 +27,12 @@
 # after the change than before, so a string moved between files is not
 # removed. Code strings must have 8+ characters and a space; strings in JSON
 # wording packs need 3+ characters. A string with placeholders ({x}, ${x},
-# %s) is searched by each literal piece.
+# %s) is searched by each literal piece; a code-string piece (not a JSON pack
+# piece) needs 12+ characters and a space, so "does not" is not searched.
+# A built viewer page (HTML holding the viewer's own CSP) in a downstream
+# checkout is not searched: its words are the pinned runtime's and refresh with
+# the repository's viewer pin bump, so no pull request beside this one can change
+# them (capsule-viewer#820).
 #
 # Exit: 0 clean, acknowledged or skipped; 1 an unacknowledged hit; 2 usage.
 set -euo pipefail
@@ -76,6 +81,7 @@ base = sys.argv[1]
 SPECS = ["go/receipt/*.js", "go/receipt/*.json", "ts/src/*.ts", "ts/src/*.json"]
 QUOTED = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`((?:[^`\\\n]|\\.)*)`')
 PLACEHOLDER = re.compile(r'\$\{[^}]*\}|\{[^{}]*\}|%[sdv]')
+PIECE_MIN = 12  # characters a code-string piece beside a placeholder needs (a whole string: 8)
 
 
 def git(*args):
@@ -120,11 +126,16 @@ for s, n in before.items():
     if after[s] >= n:
         continue
     json_pack = origin[s].endswith(".json")
-    for seg in PLACEHOLDER.split(s):
+    pieces = PLACEHOLDER.split(s)
+    for seg in pieces:
         seg = seg.strip(" \t,.;:")
         if not any(ch.isalpha() for ch in seg) or "\n" in seg:
             continue
         if len(seg) < (3 if json_pack else 8) or (not json_pack and " " not in seg):
+            continue
+        # A piece cut out beside a placeholder is a fragment ("does not" after
+        # ${to}), common in unrelated prose: it needs more than a whole string does.
+        if len(pieces) > 1 and not json_pack and len(seg) < PIECE_MIN:
             continue
         if seg not in seen:
             seen.add(seg)
@@ -186,6 +197,15 @@ fi
 python3 -I - "$tmp/strings.tsv" "${dirs[@]+"${dirs[@]}"}" > "$tmp/hits.txt" <<'PY'
 import os, re, sys
 
+BUILT_MARK = "default-src 'none'; script-src 'sha256-"
+
+
+def built_page(text, name):
+    # The head of a built viewer page: doctype plus the CSP the emitter writes.
+    head = text[:4096].lower()
+    return name.endswith(".html") and "<!doctype html>" in head and BUILT_MARK in text[:8192]
+
+
 segments = [line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8")]
 hit_repos = set()
 for spec in sys.argv[2:]:
@@ -206,6 +226,8 @@ for spec in sys.argv[2:]:
                 with open(path, encoding="utf-8") as f:
                     text = f.read()
             except (UnicodeDecodeError, OSError):
+                continue
+            if built_page(text, name):
                 continue
             # Look in the whole file first; only a file that holds a segment is scanned by line.
             present = [p for p in pats if (p[2].search(text) if p[2] else p[1] in text)]
