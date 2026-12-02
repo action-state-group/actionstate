@@ -104,9 +104,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
           root.querySelectorAll<HTMLElement>("[data-proof]"),
         )) {
           ledes += 1;
-          // The lede says "the verifier"; the one line under "For checkers" glosses it (#549, Sherlock2).
+          // The lede says "the verifier" (or "your verifier" on the holder's own copy); the one line under "For checkers" glosses it (#549, Sherlock2).
           expect(lede.textContent, `${where}: proof lede`).toMatch(
-            /\bthe verifier\b/i,
+            /\b(the|your) verifier\b/i,
           );
         }
       }

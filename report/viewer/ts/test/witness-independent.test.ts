@@ -170,7 +170,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         // The row says who checked it and when (#790); the witness is named in the tip and on rung 7 (#693 step 5).
         expect(text, `${why}: ${where}`).toMatch(
           where === "stamp"
-            ? /Public time-stamp · checked by your capsulectl at /
+            ? /Public time-stamp · checked by your verifier at /
             : NAMED,
         );
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);
@@ -190,7 +190,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
       const host = await alone(v1Copy(), v1Report(witnessed));
       expect(stampText(host).includes(NOT_LISTED), why).toBe(notListed);
       expect(proofRow(host), why).toMatch(
-        /Public time-stamp · checked by your capsulectl at /,
+        /Public time-stamp · checked by your verifier at /,
       );
       expect(proofRow(host).includes(NOT_LISTED), why).toBe(notListed);
     }
@@ -214,7 +214,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         "failed",
         "Witness time stamp from Example Witness: didn't verify",
         "Witness time stamp from Example Witness: didn't verify",
-        "Your capsulectl could not confirm the witness's time-stamp on your own book.",
+        "Your verifier could not confirm the witness's time-stamp on your own book.",
       ],
       [
         "withheld",
@@ -251,7 +251,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     expect(host.textContent).not.toContain(NOT_LISTED);
     const root = await fullPage(v1Report(witnessed));
     expect(checkRow(root)).toContain(
-      "Your capsulectl could not confirm the time-stamp on your own book.",
+      "Your verifier could not confirm the time-stamp on your own book.",
     );
     expect(root.textContent).not.toContain(NOT_LISTED);
     expect(root.textContent).not.toContain(LINE_NOT_LISTED);
@@ -292,7 +292,7 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
         // The row says who checked it and when (#790); the witness is named in the tip and on rung 7 (#693 step 5).
         expect(text, `${why}: ${where}`).toMatch(
           where === "stamp"
-            ? /Public time-stamp · checked by your capsulectl at /
+            ? /Public time-stamp · checked by your verifier at /
             : NAMED,
         );
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);

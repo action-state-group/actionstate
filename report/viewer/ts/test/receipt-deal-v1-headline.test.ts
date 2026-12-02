@@ -428,7 +428,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     );
     // The line says which is which and does not say the page re-checked nothing.
     const lede = text(root.querySelector("[data-proof]"));
-    expect(lede).toMatch(/A ✓ is a test this page ran itself too/u);
+    expect(lede).toMatch(/A ✓ is a test this page or your verifier checked/u);
     expect(lede).not.toMatch(/^Yes\.|did not re-check/u);
   });
 
@@ -444,7 +444,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
       "Signed by the keys named in the deal",
     );
     expect(title("witnesses")).toMatch(
-      /^Public time-stamp · checked by your capsulectl at /u,
+      /^Public time-stamp · checked by your verifier at /u,
     );
   });
 

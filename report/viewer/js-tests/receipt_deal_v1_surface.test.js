@@ -321,7 +321,7 @@ describe("the tiles and the badges", () => {
     // The holder's own capsulectl checked the stamp on the holder's own book: it reads as checked, named (#790 item 4).
     expect(row(own.host, "witnesses")).toBe("passed");
     expect(badge(own.host, "witnesses")).toBe("passed");
-    expect(q(own.host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(/Public time-stamp · checked by your capsulectl at /);
+    expect(q(own.host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(/Public time-stamp · checked by your verifier at /);
     // The carrier is the page's, known only when it draws (#556 plan review, P1): the same model drawn on a shared page shows no witness time.
     for (const carrier of ["report", "page"]) {
       const shown = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed, carrier });
@@ -500,7 +500,7 @@ describe("is this record intact, and check it yourself", () => {
     const l0 = host.L0.cloneNode(true);
     l0.querySelectorAll("[data-command]").forEach((e) => e.remove());
     // Sherlock2's words on the owner's receipt name the holder's own capsulectl twice on the face: the legend and the witness row (#790).
-    const above = (l0.textContent + host.L2.textContent.slice(0, host.L2.textContent.indexOf(checkers.textContent))).replace(/checked by your capsulectl|or your capsulectl/g, "");
+    const above = (l0.textContent + host.L2.textContent.slice(0, host.L2.textContent.indexOf(checkers.textContent)));
     const hit = above.match(/.{60}capsulectl.{60}/i);
     expect(hit && hit[0]).toBeNull();
     expect(q(host.L0, '[data-surface="check"]')).toBeNull();
@@ -764,8 +764,7 @@ describe("#461: who and what, and capsulectl said once", () => {
   const attributions = (host) => {
     const l0 = host.L0.cloneNode(true);
     l0.querySelectorAll("[data-command]").forEach((e) => e.remove());
-    // Sherlock2's words for the holder's own capsulectl (legend, witness row; #790) are not an attribution of the answers.
-    return (l0.textContent.replace(/checked by your capsulectl|or your capsulectl/g, "").match(/capsulectl/g) || []).length;
+    return (l0.textContent.match(/capsulectl/g) || []).length;
   };
 
   it("item 1: the hero names no party and no item when the copy carries none, and fills nothing in", async () => {
@@ -787,14 +786,14 @@ describe("#461: who and what, and capsulectl said once", () => {
     ];
     for (const { host } of cases) {
       expect(attributions(host)).toBeLessThanOrEqual(1);
-      expect(q(host.L0, '[data-surface="trust"] [data-proof]').textContent).toMatch(/\bthe verifier\b/i);
+      expect(q(host.L0, '[data-surface="trust"] [data-proof]').textContent).toMatch(/\b(the|your) verifier\b/i);
     }
   });
 
   it("item 2: the row, badge and tile say what was checked", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
     expect(q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The buyer's half matches yours");
-    expect(q(host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(/Public time-stamp · checked by your capsulectl at /);
+    expect(q(host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(/Public time-stamp · checked by your verifier at /);
     expect(q(host.L2, '[data-else="half"]').textContent).toContain("This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.");
     const shared = await draw(bundleOf(SELLER));
     expect(q(shared.host.L2, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
@@ -1391,7 +1390,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
   it("the closing line says what the copy proves and what it does not, by mode: a verifier's pass is 'The verifier reported', never a fact this page ran (Sherlock2, §3, #581)", async () => {
     // The closing sentence itself: its paragraph ends with the payment sentence where a payment row exists (step 6b), which is its own element.
     const closing = async (drawn) => q(drawn.host.L0, '[data-surface="closing"]').firstChild.textContent;
-    expect(await closing(await draw(bundleOf(SELLER, asKeep)))).toBe("The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.");
+    expect(await closing(await draw(bundleOf(SELLER, asKeep)))).toBe("Your verifier checked these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.");
     expect(await closing(await draw(bundleOf(SELLER)))).toBe("The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.");
     const adj = await draw(JSON.parse(readFileSync(join(DATA, "view-model", "adjudicator-copy.bundle.json"), "utf8")));
     expect(await closing(adj)).toBe("The verifier reported both books' records unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.");
@@ -1464,7 +1463,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(q(unchecked.host.L0, "[data-trust-disclaimer]").textContent).toBe("Intact, not true: the seal says the records are unchanged, not that what they say is true.");
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain("Not that what they say is true");
     expect(trust.querySelector("[data-trust-sub]")).toBeNull();
-    expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ checked by this page or your capsulectl · ◐ reported by someone else · ○ not checked · ✗ failed");
+    expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed");
     // The legend says a ✓ is checked by this page or by the holder's own capsulectl (#790): every passed row is the page's own,
     // or the witness row, which the holder's own capsulectl checked on the holder's own book.
     for (const r of trust.querySelectorAll('[data-check-state="passed"]')) expect(r.getAttribute("data-by") === "page" || r.hasAttribute("data-page-ran") || (r.getAttribute("data-trust-row") === "witnesses" && r.getAttribute("data-by") === "capsulectl"), r.getAttribute("data-trust-row")).toBe(true);
@@ -1531,10 +1530,21 @@ describe("#556 step 2: review round 1 (Codex)", () => {
     expect(q(remedied.host.L0, '[data-tile="state"]')).toBeNull();
   });
 
+  it("#794: the holder's own copy says a check by their own verifier is checked; a received copy keeps 'reported by the verifier'", async () => {
+    const lede = (d) => q(d.host.L0, '[data-surface="trust"] .cv-rcpt-lede').textContent;
+    const closing = (d) => q(d.host.L0, '[data-surface="closing"]').firstChild.textContent;
+    const own = await draw(bundleOf(SELLER, asKeep), { assurance: witnessedOk });
+    const received = await draw(bundleOf(SELLER));
+    expect(closing(own)).toMatch(/^Your verifier checked these records unchanged/);
+    expect(closing(received)).toMatch(/^The verifier reported these records unchanged/);
+    expect(lede(own)).not.toMatch(/ran itself too|answer alone/);
+    expect(lede(received)).not.toMatch(/checked by this page or your verifier/);
+  });
+
   it("the closing line claims the records are unchanged and signed only while no check failed", async () => {
     const closing = (d) => q(d.host.L0, '[data-surface="closing"]').firstChild.textContent;
     const ok = await draw(bundleOf(SELLER, asKeep), { assurance: witnessedOk });
-    expect(closing(ok)).toMatch(/^The verifier reported these records unchanged/);
+    expect(closing(ok)).toMatch(/^Your verifier checked these records unchanged/);
     for (const assurance of [{ checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } }, { book_witnessed: { status: "failed" } }, { countersigned: [{ kind: "invalid", name: null, at: null }] }, { counterparty_half: "failed" }]) {
       const failed = await draw(bundleOf(SELLER, asKeep), { assurance });
       expect(closing(failed)).toBe("A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.");

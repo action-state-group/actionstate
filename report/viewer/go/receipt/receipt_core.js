@@ -6194,6 +6194,8 @@
   };
   P.trustSection = function (model, list, verdict, after) {
     var d = this.d;
+    // The holder's own copy says the verifier is theirs; capsulectl itself is named once, above (Steven's #461 bar).
+    var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
     // Every check, one row each, with the counts above them (the v14/v11 mocks). Beside the page core, its own list stays in
     // Technical details as the checker's; this one is the reader's, in plain words.
@@ -6270,13 +6272,15 @@
     if (failedPage || list.some(function (c) { return c.state === "failed"; })) lede = "deal.proof.lede.failed";
     else if (lede === "deal.proof.lede.none" && (signed === "reported" || witnessed === "reported" || witnessed === "passed")) lede = "deal.proof.lede.answers.some";
     if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
+    // On the holder's own copy the verifier is the holder's own capsulectl, so the legend lines (the ones that say which marks this page ran) use the History page's rule (#794).
+    if (ownCopy && /^deal\.proof\.lede\.(passed|partial)\.here$/.test(lede)) lede += ".own";
     var parts = [
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.trust.title")]),
       // One legend line for the marks the rows carry (Sherlock2's ruling on #724); a failed copy lists only failed rows, which say it themselves.
       failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
-      this.p(w(lede), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?$/.test(lede) ? { hidden: "" } : {})),
+      this.p(w(lede), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
@@ -6527,7 +6531,7 @@
     else {
       var records = list.filter(function (c) { return PROOF_ROWS.indexOf(c.key) >= 0; });
       if (records.length && records.every(function (c) { return c.state === "passed"; })) key = "deal.closing." + tail;
-      else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
+      else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + (this.ownPage(model) ? "own" : tail);
       else key = "deal.closing.unchecked";
     }
     return key;

@@ -177,7 +177,7 @@ describe("the one witness line is the core's", () => {
         n.textContent?.includes(text),
       ).length;
     // The core's line in Technical details says who checked it (#790 item 4, #693 step 5).
-    expect(said("checked by your capsulectl on your own book")).toBe(1);
+    expect(said("checked by your verifier on your own book")).toBe(1);
     expect(
       section
         .querySelector("[data-witness-line]")
@@ -203,7 +203,7 @@ describe("the one witness line is the core's", () => {
         { status: "failed", reason: "x" },
         "failed",
         "fail",
-        "Your capsulectl could not confirm the time-stamp on your own book.",
+        "Your verifier could not confirm the time-stamp on your own book.",
       ],
       [
         { status: "withheld" },

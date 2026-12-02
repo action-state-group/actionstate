@@ -200,7 +200,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     const text = root.textContent ?? "";
     expect(count(text, "Example Witness")).toBe(1);
     expect(text).not.toContain("witness.agentactioncapsule.org");
-    expect(text).toMatch(/Public time-stamp · checked by your capsulectl at /u);
+    expect(text).toMatch(/Public time-stamp · checked by your verifier at /u);
   });
 
   it("the short name is capitalised where it opens a line and lower-case inside a sentence", () => {
