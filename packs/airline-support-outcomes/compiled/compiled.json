@@ -128,7 +128,7 @@
   "disclosure": {
     "suppress": []
   },
-  "pack_source_digest": "b1ff048352d2d39f5548674a6da7d4127cb4ab4df3d8b243d8f70bb06b655f87",
+  "pack_source_digest": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
   "title": "Airline support outcomes",
   "switches": {
     "within_fare_rules_recomputed": false,

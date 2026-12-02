@@ -46,6 +46,8 @@
 # declares none; this is a true statement about this vocabulary's coverage,
 # never a placeholder to fill in later.
 
+scope:
+  kind: after_the_fact
 pack_id: asg/everyday-rules
 pack_version: "0.2.0"
 rubric_version: "0.2"

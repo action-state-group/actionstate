@@ -49,7 +49,7 @@ uses.
 
 A pack source with `scope: {kind: conduct}` is a private pack (judged only for its
 owner, never sent to a counterparty) in the same form as an after-the-fact one.
-A pack source with `scope: {kind: live}` (absent means `after_the_fact`) is a
+A pack source with `scope: {kind: live}` is a
 capsule-engine live pack; scripts/live_pack.py validates it, and `compile` writes
 contract.json (the Evidence Contract) and pack-definition.json (the engine's pack
 definition and its definition_digest, also printed by `project`) instead of the
@@ -381,7 +381,7 @@ def validate_source(source, base_dir=None):
     if not isinstance(source, dict):
         return ["pack source must be a mapping"]
 
-    # `scope.kind` (absent means after_the_fact, which is everything below).
+    # `scope.kind`, required (#708); after_the_fact is everything below.
     scope_issues = live_pack.validate_scope(source)
     if scope_issues:
         return scope_issues

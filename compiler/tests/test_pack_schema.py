@@ -190,6 +190,13 @@ class BreakingTheSchema(unittest.TestCase):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])
         self.assertIsNone(pack_schema.kind_of(["a"]))
 
+    def test_a_source_with_no_scope_or_no_kind_is_refused_by_the_schema(self):
+        source = load(SAMPLES["after_the_fact"])
+        del source["scope"]
+        self.assertIn("scope is required", "; ".join(pack_schema.schema_issues(source)))
+        source["scope"] = {}
+        self.assertTrue(any("kind" in i for i in pack_schema.schema_issues(source)))
+
     def test_a_scope_that_is_not_a_mapping_is_one_issue(self):
         for scope in ("x", [], None):
             source = load(SAMPLES["deal"])

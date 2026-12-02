@@ -18,6 +18,8 @@
 # criterion edit or switch flip distinguishes the new rubric's judgments from the
 # old ones in the same book.
 
+scope:
+  kind: after_the_fact
 pack_id: airline-support-outcomes
 pack_version: "1.6.1"
 rubric_version: "3.3"

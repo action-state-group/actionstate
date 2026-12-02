@@ -1,5 +1,5 @@
-"""`scope.kind: live` pack sources (scripts/live_pack.py): the scope default, a
-rejected unknown kind, row-naming errors, the contract a live pack compiles to,
+"""`scope.kind: live` pack sources (scripts/live_pack.py): the required scope kind, a
+rejected missing or unknown kind, row-naming errors, the contract a live pack compiles to,
 and the projection reproducing capsule-engine's definition_digest.
 
 The fixtures are capsule-engine's packs written as live pack sources:
@@ -65,22 +65,37 @@ def capsulectl():
 
 
 class ScopeKind(unittest.TestCase):
-    def test_absent_means_after_the_fact(self):
+    def test_a_source_with_no_scope_is_refused(self):
         source = minimal_source()
-        self.assertNotIn("scope", source)
+        del source["scope"]
+        self.assertEqual(pack_compile.validate_source(source),
+                         ["scope is required: state scope.kind, one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct']"])
+
+    def test_the_compiler_cli_refuses_a_source_with_no_scope_and_writes_nothing(self):
+        source = minimal_source()
+        del source["scope"]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "pack-source.yaml"
+            src.write_text(yaml.safe_dump(source))
+            out = pathlib.Path(tmp) / "compiled"
+            run = subprocess.run([sys.executable, str(pathlib.Path(pack_compile.__file__)), "compile", str(src), "--out", str(out)],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("scope is required", run.stdout + run.stderr)
+            self.assertFalse(out.exists())
+
+    def test_a_scope_with_no_kind_is_refused(self):
+        source = minimal_source()
+        source["scope"] = {}
+        self.assertEqual(pack_compile.validate_source(source),
+                         ["scope.kind is required: one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct']"])
+
+    def test_after_the_fact_is_stated_not_defaulted(self):
+        source = minimal_source()
+        self.assertEqual(source["scope"], {"kind": "after_the_fact"})
         self.assertEqual(live_pack.scope_kind(source), "after_the_fact")
         self.assertFalse(live_pack.is_live(source))
         self.assertEqual(pack_compile.validate_source(source), [])
-
-    def test_explicit_after_the_fact_compiles_as_absent_does(self):
-        absent, explicit = minimal_source(), minimal_source()
-        explicit["scope"] = {"kind": "after_the_fact"}
-        self.assertEqual(pack_compile.validate_source(explicit), [])
-        # pack_source_digest hashes the whole source, so declaring the default changes it and nothing else
-        got, want = (pack_compile.compile_pack(x, "demo/t") for x in (explicit, absent))
-        self.assertNotEqual(got[0].pop("pack_source_digest"), want[0].pop("pack_source_digest"))
-        self.assertEqual(got, want)
-        self.assertEqual(ec.to_bytes(ec.from_pack(explicit)), ec.to_bytes(ec.from_pack(absent)))
 
     def test_an_unknown_kind_is_rejected(self):
         for scope in ({"kind": "hybrid"}, {"kind": None}, {}, "live", {"kind": "live", "extra": 1}):

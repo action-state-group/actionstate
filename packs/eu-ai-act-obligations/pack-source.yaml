@@ -32,6 +32,8 @@ decision_note: >
   is therefore always not_evaluable here and carries no `finding` block --
   never a finding against the agent.
 
+scope:
+  kind: after_the_fact
 pack_id: eu-ai-act-obligations
 pack_version: "0.3.0"
 rubric_version: "0.2"

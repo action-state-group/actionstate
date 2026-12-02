@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/action-state-group/evidencebook-skills/schemas/pack-source.schema.json",
   "title": "pack-source.yaml",
-  "description": "One authoring form for every Terms Pack, told apart by scope.kind: admission, deal, conduct, live, and the report kind (after_the_fact, which is also what an absent scope means). A conduct pack is private to its owner and is never sent to a counterparty.",
+  "description": "One authoring form for every Terms Pack, told apart by scope.kind: admission, deal, conduct, live, and the report kind (after_the_fact, and every pack states its scope.kind). A conduct pack is private to its owner and is never sent to a counterparty.",
   "type": "object",
   "properties": {
     "scope": {
@@ -1828,5 +1828,8 @@
     "conduct": {
       "$ref": "#/$defs/after_the_fact"
     }
-  }
+  },
+  "required": [
+    "scope"
+  ]
 }

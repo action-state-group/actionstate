@@ -22,8 +22,9 @@ recomputes it and fails on any difference:
     the compiler digests an admission pack's definition bytes;
   - a report spec listed in scripts/packs.py SPEC_PACKS: sha256 of the spec file.
 
-scope is the source's `scope.kind`; a pack without one is `outcome` until #708 gives every pack
-its own scope.kind. A directory under packs/ with no entry, or an entry whose path is missing,
+scope is the pack's `scope.kind`, one of live_pack.SCOPE_KINDS (#708): a pack-source.yaml states it;
+the packs with no source (tau2-outcomes, tau2-airline-policy, goose-record-keeping) have it in
+SOURCELESS_SCOPE below, and airline-support-admission's is its `admission-pack/v0` format. A directory under packs/ with no entry, or an entry whose path is missing,
 fails too.
 """
 import argparse
@@ -44,9 +45,12 @@ import packs as packs_module  # noqa: E402
 CATALOG = ROOT / "packs" / "catalog.json"
 FORMAT = "terms-pack-catalog/v1"
 LABELS = ("supported", "example")
-DEFAULT_SCOPE = "outcome"
 # Packs with no pack-source.yaml: the compiled contract (or pack document) is the artifact.
 COMPILED_ONLY = ("tau2-outcomes", "tau2-airline-policy")
+# The scope.kind of the packs with no pack-source.yaml to state it (the compiled contracts and the
+# record-keeping pack.json, whose canonical digest a requester names it by, carry no scope field).
+SOURCELESS_SCOPE = {"tau2-outcomes": "after_the_fact", "tau2-airline-policy": "after_the_fact",
+                    "goose-record-keeping": "after_the_fact"}
 PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
 
 
@@ -60,11 +64,6 @@ def _canonical_digest(pack):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.canonical_digest(pack)
-
-
-def _scope(source):
-    scope = source.get("scope")
-    return scope.get("kind") if isinstance(scope, dict) and scope.get("kind") else DEFAULT_SCOPE
 
 
 def _rel(path, root=ROOT):
@@ -99,7 +98,7 @@ def _derive_from_source(root, directory, problems):
             digest = summary.get("definition_digest") or summary.get("pack_source_digest")
     return {
         "path": _rel(directory, root), "id": source["pack_id"], "version": str(source["pack_version"]),
-        "scope": _scope(source), "definition_digest": digest,
+        "scope": source["scope"]["kind"], "definition_digest": digest,
         "source": _rel(source_path, root), "compiled": out_rel,
     }
 
@@ -118,7 +117,7 @@ def derive(root=ROOT, names=None):
             compiled = directory / "compiled" / "compiled.json"
             spec = json.loads(compiled.read_text())
             entry = {"path": _rel(directory, root), "id": spec["contract"], "version": str(spec.get("contract_version") or "1"),
-                     "scope": DEFAULT_SCOPE, "definition_digest": sha256_file(compiled),
+                     "scope": SOURCELESS_SCOPE[name], "definition_digest": sha256_file(compiled),
                      "source": None, "compiled": _rel(directory / "compiled", root)}
         elif name in PACK_DOCUMENT:
             document = directory / PACK_DOCUMENT[name]
@@ -126,7 +125,7 @@ def derive(root=ROOT, names=None):
             if pack.get("format") == "admission-pack/v0":
                 scope, digest = "admission", sha256_file(document)
             else:
-                scope, digest = "report", _canonical_digest(pack)
+                scope, digest = SOURCELESS_SCOPE[name], _canonical_digest(pack)
             entry = {"path": _rel(directory, root), "id": pack["pack_id"], "version": str(pack["pack_version"]),
                      "scope": scope, "definition_digest": digest,
                      "source": None, "compiled": _rel(document, root)}

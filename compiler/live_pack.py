@@ -5,8 +5,8 @@ compiles to, and the projection to capsule-engine's pack definition.
 SEAMS ruling 1: one pack format. A pack source declares `scope.kind`, `live`
 (rules a guard enforces on an agent's action before it runs, capsule-engine's
 `pack.yaml` packs) or `after_the_fact` (outcome and obligation rows judged over a
-finished session, the rest of scripts/pack_compile.py). Absent means
-`after_the_fact`, so no existing pack changes.
+finished session, the rest of scripts/pack_compile.py). Every source states its
+kind: one with no `scope.kind` is refused (#708).
 
 A live source states what capsule-engine's `pack.yaml` states, under the same
 key names, and the engine's loader (`packs/loader.py` `load_pack_dir`) reads the
@@ -149,8 +149,10 @@ _ISO_DATE = re.compile(r"\A\d{4}-\d{2}-\d{2}\Z")
 
 
 def scope_kind(source):
-    """The source's scope kind, `after_the_fact` when it declares none. A value
-    outside SCOPE_KINDS is returned as is, for validate_scope to refuse."""
+    """The source's scope kind, for a caller that reads a source before it is
+    validated: `after_the_fact` when it declares none, which validate_scope refuses,
+    so no source without one is ever accepted. A value outside SCOPE_KINDS is
+    returned as is, for validate_scope to refuse."""
     scope = source.get("scope") if isinstance(source, dict) else None
     if isinstance(scope, dict) and "kind" in scope:
         return scope["kind"]
@@ -162,15 +164,20 @@ def is_live(source):
 
 
 def validate_scope(source):
-    """Issues with the `scope` block, for any pack source."""
-    if not isinstance(source, dict) or "scope" not in source:
+    """Issues with the `scope` block, for any pack source: every source states
+    exactly one scope.kind from SCOPE_KINDS (#708), so an absent block is refused."""
+    if not isinstance(source, dict):
         return []
+    if "scope" not in source:
+        return [f"scope is required: state scope.kind, one of {list(SCOPE_KINDS)}"]
     scope = source["scope"]
     if not isinstance(scope, dict):
         return ["scope must be a mapping with a kind"]
     issues = [f"scope.{k} is not a known scope field (only kind)" for k in scope if k != "kind"]
     kind = scope.get("kind")
-    if kind not in SCOPE_KINDS:
+    if "kind" not in scope:
+        issues.append(f"scope.kind is required: one of {list(SCOPE_KINDS)}")
+    elif kind not in SCOPE_KINDS:
         issues.append(f"scope.kind {kind!r} must be one of {list(SCOPE_KINDS)}")
     return issues
 

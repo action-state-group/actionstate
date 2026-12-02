@@ -3,8 +3,8 @@
 checks a pack-source.yaml against it (Terms Pack Studio PRD v5 section 15 item 1).
 
 Every Terms Pack is one `pack-source.yaml`, told apart by `scope.kind`:
-admission, deal, conduct, live, and the report kind (`after_the_fact`, which is
-also what an absent scope means). The schema owns a source's structure: its
+admission, deal, conduct, live, and the report kind (`after_the_fact`); a source
+with no scope.kind is refused. The schema owns a source's structure: its
 members, their types and closed sets. The validators the kinds already have
 (pack_compile.validate_source) own the rules that read across members, and run
 only on a source the schema accepts.

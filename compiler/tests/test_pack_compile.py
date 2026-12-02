@@ -34,6 +34,7 @@ def minimal_source():
     """The smallest pack source validate_source() accepts -- two checks, two
     criteria each, a judge, and an outcome-report/v1 report block."""
     return {
+        "scope": {"kind": "after_the_fact"},
         "pack_id": "test-pack",
         "pack_version": "1.0.0",
         "rubric_version": "1",
@@ -76,7 +77,7 @@ class ValidateSource(unittest.TestCase):
         self.assertTrue(any("pack_version" in i and "whitespace" in i for i in issues), issues)
 
     def test_missing_top_level_fields_are_all_reported_at_once(self):
-        issues = validate_source({})
+        issues = validate_source({"scope": {"kind": "after_the_fact"}})
         for key in ("pack_id", "pack_version", "rubric_version", "outcome_statement", "resolution_rule", "counterparty"):
             self.assertTrue(any(key in i for i in issues), f"expected an issue mentioning {key!r}, got {issues}")
         self.assertTrue(any("checks" in i for i in issues))
@@ -723,6 +724,7 @@ def _eu_ai_act_check(check_id, crit_id, tier="judged", finding=None, **extra_cri
 
 def eu_ai_act_source(**overrides):
     source = {
+        "scope": {"kind": "after_the_fact"},
         "pack_id": "eu-ai-act-test", "pack_version": "0.1.0", "rubric_version": "0.1",
         "outcome_statement": "The agent meets its obligations",
         "resolution_rule": "counts only, no percentage",

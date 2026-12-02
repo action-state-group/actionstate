@@ -81,13 +81,13 @@ class PackCompiles(unittest.TestCase):
         contract = evidence_contract.from_pack(pack_compile._strip_strings(source))
         self.assertEqual([r["tier"] for r in contract["requirements"]], ["must_have"] * 3)
         self.assertTrue(all(r["backward_verdict"] == "DETERMINISTIC" for r in contract["requirements"]))
-        published = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.2.json").read_text())
+        published = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.3.json").read_text())
         self.assertEqual(published, contract)
 
     def test_packs_list_shows_it_on_card_settlement(self):
         entry = {p["name"]: p for p in packs.list_packs()}["inference-deals"]
         self.assertEqual(entry["card"], "settlement")
-        self.assertEqual(entry["contract_ref"], "inference-deals@0.1.2")
+        self.assertEqual(entry["contract_ref"], "inference-deals@0.1.3")
         self.assertEqual(packs.require("inference-deals")[0], 0)
 
     def test_default_policy_is_the_nodes_service_history_policy(self):
@@ -566,7 +566,7 @@ class PackDigestCited(unittest.TestCase):
         # it: release the plugin with the new constant in the same batch, or
         # nodes refuse each other's proposals and this judge refuses their deals.
         self.assertEqual(compiled()["pack_source_digest"],
-                         "cfcc3ce44fecb3ea2b5378d9a905151d2197f4f2dd9be28f29717d5313f636ae")
+                         "f110746cc5be8c28509c3a6659e5876ce66be58b19bc457d7354f77261c0d958")
 
     def test_records_citing_the_packs_own_digest_are_judged_as_before(self):
         provider = load("provider")

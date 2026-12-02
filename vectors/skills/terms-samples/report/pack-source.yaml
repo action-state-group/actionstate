@@ -1,4 +1,6 @@
 # A small report sample for `terms test`: one judged criterion over a recorded case.
+scope:
+  kind: after_the_fact
 pack_id: report-sample
 pack_version: "0.1.0"
 rubric_version: "0.1"
