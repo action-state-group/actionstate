@@ -4,6 +4,9 @@
 #   capsulectl book backfill run           one pass over the rows: the import record (window, gaps)
 #   demo/quickstart/tau2_reader.py cases   one seal request per conversation, provenance_mode "backfilled"
 #
+# One book per ticket (tau2_pass_case_books, below) is the other way in: `rows --case-books` and `book backfill run
+# --case-books` place each conversation in its own case book on the profile's shelf, with its person.
+#
 # Needs the caller's step/fail, TAU2_REPO (the skills checkout), and in $work the producer and checkpoint
 # seeds and key files (producer.seed, checkpoint.seed, producer.json, checkpoint.json).
 #
@@ -42,6 +45,22 @@ tau2_pass_scratch() {
   [[ $rc -eq 0 || $rc -eq 3 ]] || fail "capsulectl book backfill run exited $rc"
   jq 'del(.summary, .import_record_id)' "$work/tau2/pass.json" >"$work/tau2/import-record.json"
   tau2_cases "$work"
+}
+
+# tau2_case_books CTL PROFILE RESULTS WORK: one book per ticket. The pass runs over EVERY ticket of RESULTS (trial 0) in
+# PROFILE, a profile whose store is initialised, at the wall clock: each conversation is its own case book on the
+# profile's case shelf (evidencebook#1209), with its person. The pipelines that judge or report over many tickets read
+# one book (tau2_pass_live, tau2_pass_scratch) until one Result over many case books exists (evidencebook#1210).
+# The seal requests (WORK/tau2/requests/task-*.json) each go to its ticket's book with `book case publish --case`.
+tau2_pass_case_books() {
+  local ctl=$1 profile=$2 results=$3 work=$4 rc=0
+  python3 "${TAU2_REPO:-.}/demo/quickstart/tau2_reader.py" rows --results "$results" --case-books --no-handoff --out "$work/tau2" >/dev/null
+  "$ctl" book backfill run --profile "$profile" --case-books --source "$work/tau2/rows.jsonl" >"$work/tau2/pass.json" || rc=$?
+  [[ $rc -eq 0 || $rc -eq 3 ]] || fail "capsulectl book backfill run --case-books exited $rc"
+  # each ticket's request names the import batch of its own book's record, which a repeated pass keeps
+  python3 "${TAU2_REPO:-.}/demo/quickstart/tau2_reader.py" cases --plan "$work/tau2" --pass "$work/tau2/pass.json" >/dev/null
+  printf 'import pass %s: %s rows read, %s case books; %s seal requests\n' "$(jq -r .import_batch "$work/tau2/pass.json")" \
+    "$(jq -r .rows_read "$work/tau2/pass.json")" "$(jq '.cases | length' "$work/tau2/pass.json")" "$(ls "$work/tau2/requests" | wc -l | tr -d ' ')"
 }
 
 tau2_cases() {

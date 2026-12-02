@@ -15,7 +15,7 @@ time is the host time the backfill records (self-attested; no witness corroborat
 and each case record states the replay in words and keeps the original time.
 Leave --replay-from out and the original times are used unchanged.
 
-    tau2_reader.py rows --results FILE [--tasks 0,1,4] [--trial 0] [--case-model] \\
+    tau2_reader.py rows --results FILE [--tasks 0,1,4] [--trial 0] [--case-model] [--case-books] \\
         [--replay-from 2025-07-01 --replay-step-days 18] --out DIR
         writes DIR/rows.jsonl (one backfill-source-record/v0 row per agent tool
         call, cursor monotonic per source in host-time order, `handoff` signal
@@ -23,13 +23,21 @@ Leave --replay-from out and the original times are used unchanged.
         DIR/plan.json (what was chosen, each conversation's host time, its book id
         (the capsule's ActionID) and its person: the tau2 task's own user id, or
         null with a note when the task names none; never guessed). Without
-        --tasks, every task's run for the trial is chosen.
+        --tasks, every task's run for the trial is chosen. With --case-books
+        the file also declares each conversation as a case (a `case` line: its
+        book id and its person, or why there is none) and every row names its
+        case, for `capsulectl book backfill run --case-books`: one book per
+        ticket on the profile's shelf, a person's books listed together
+        (`book case list --person`).
 
-    tau2_reader.py cases --plan DIR --import-batch B --imported-at T
+    tau2_reader.py cases --plan DIR (--import-batch B --imported-at T | --pass PASS.json)
         writes DIR/requests/<task>.json: one capsule-seal-request/v1 per
         conversation, provenance_mode "backfilled", source_asserted_at its host
         time, import_batch/imported_at from the backfill pass that committed its
-        rows, time_rung self_attested.
+        rows, time_rung self_attested. For a plan written with --case-books, pass
+        capsulectl's output (--pass): each ticket takes the batch and time of its
+        own case book's import record, which a repeated pass keeps from the pass
+        that brought it its rows.
 """
 from __future__ import annotations
 
@@ -49,6 +57,8 @@ DEVELOPER = "tau2@backfill-v1"
 # a colon or quotes in a few tasks).
 USER_ID = re.compile(r"\buser id is:?\s+'?([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)")
 NO_PERSON = "no person named"
+# capsulectl's case id: lowercase letters, digits and `. _ : -` (capsulectl/BACKFILL.md, One book per source case).
+CASE_ID = re.compile(r"^[a-z0-9][a-z0-9._:-]*$")
 
 HANDOFF_TOOLS = {"transfer_to_human_agents"}
 
@@ -110,6 +120,15 @@ def case_block(domain, task_id, trial, agent_llm, with_model: bool) -> dict:
 def action_id(domain: str, task_id, trial, model: str | None) -> str:
     """The capsule's ActionID, which is also the ticket's book id."""
     return f"urn:tau2:{domain}:{model + ':' if model else ''}task-{task_id}:trial-{trial}"
+
+
+def case_line(book_id: str, person: str | None, note: str | None) -> dict:
+    """The `case` line `capsulectl book backfill run --case-books` reads: the ticket's book id and
+    exactly one of the person (the task's own user id) and why the task names none."""
+    if not CASE_ID.match(book_id):
+        raise SystemExit(f"--case-books: {book_id!r} can't be a case id; it must be lowercase letters, digits and . _ : - "
+                         "(an agent model with an uppercase letter can't go in one)")
+    return {"kind": "case", "case": book_id, **({"person": person} if person else {"no_person": note})}
 
 
 def person_of(task: dict | None) -> tuple[str | None, str | None]:
@@ -188,10 +207,15 @@ def rows(a) -> None:
             day = dt.date.fromisoformat(a.replay_from) + dt.timedelta(days=i * a.replay_step_days)
             shift = dt.datetime.combine(day, dt.time()) - dt.datetime.combine(orig.date(), dt.time())
         convs.append((sim, orig, shift))
-    out_rows, cursor, plan = [], 0, []
+    out_rows, cursor, plan, case_lines = [], 0, [], []
     # the cursor follows the host's own order (host time), never a timestamp watermark
     for sim, orig, shift in sorted(convs, key=lambda c: c[1] + c[2]):
         case_id = f"tau2:{dom}:task-{sim['task_id']}:trial-{sim['trial']}"
+        person, note = person_of(task_defs.get(str(sim["task_id"])))
+        model = case_block(dom, sim["task_id"], sim["trial"], llm, a.case_model).get("agent_model")
+        book_id = action_id(dom, sim["task_id"], sim["trial"], model)
+        if a.case_books:
+            case_lines.append(case_line(book_id, person, note))
         results = {m.get("id"): m for m in sim["messages"] if m.get("role") == "tool"}
         for msg in sim["messages"]:
             for call in msg.get("tool_calls") or []:
@@ -204,23 +228,24 @@ def rows(a) -> None:
                        "status": "missing" if result is None else ("error" if result.get("error") else "ok"),
                        # SHA-256 of the whole row as the host stored it: the call and its result
                        "raw_digest": jcs_digest({"tool_call": call, "tool_result": result})}
+                if a.case_books:
+                    row["case"] = book_id
                 if call["name"] in HANDOFF_TOOLS and not a.no_handoff:
                     row["signals"] = ["handoff"]
                 out_rows.append(row)
                 cursor += 1
-        person, note = person_of(task_defs.get(str(sim["task_id"])))
-        model = case_block(dom, sim["task_id"], sim["trial"], llm, a.case_model).get("agent_model")
         plan.append({"task_id": str(sim["task_id"]), "trial": sim["trial"], "case_id": case_id,
-                     "book_id": action_id(dom, sim["task_id"], sim["trial"], model),
+                     "book_id": book_id,
                      "person": person, **({"person_note": note} if note else {}),
                      "original_recorded_at": sim["timestamp"], "host_time": rfc(orig + shift),
                      "shift_days": shift.days})
     if out_rows:
         out_rows.append({"kind": "horizon", "source": source, "cursor": 0, "at": out_rows[0]["at"], "limited": False})
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "rows.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in out_rows))
+    # the case lines come first: capsulectl reads each case declared before its rows
+    (a.out / "rows.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in case_lines + out_rows))
     (a.out / "plan.json").write_text(json.dumps({
-        "results": str(a.results.resolve()), "trial": a.trial, "source": source, "case_model": a.case_model,
+        "results": str(a.results.resolve()), "trial": a.trial, "source": source, "case_model": a.case_model, "case_books": a.case_books,
         "replay": ({"from": a.replay_from, "step_days": a.replay_step_days} if a.replay_from else None),
         "conversations": plan}, indent=1) + "\n")
     print(json.dumps({"conversations": len(plan), "rows": len(out_rows) - (1 if out_rows else 0),
@@ -229,6 +254,18 @@ def rows(a) -> None:
 
 def cases(a) -> None:
     plan = json.loads((a.plan / "plan.json").read_text())
+    per_case = {}
+    if a.pass_file:
+        if not plan.get("case_books"):
+            raise SystemExit("--pass: the plan was not written with --case-books; give --import-batch and --imported-at")
+        per_case = {c["case"]: c for c in json.loads(a.pass_file.read_text())["cases"]}
+        absent = [c["book_id"] for c in plan["conversations"] if c["book_id"] not in per_case]
+        if absent:
+            raise SystemExit(f"--pass: the pass has no case book for {', '.join(absent)}")
+    elif not (a.import_batch and a.imported_at):
+        raise SystemExit("cases: give --pass, or --import-batch and --imported-at")
+    elif plan.get("case_books"):
+        raise SystemExit("cases: a plan written with --case-books takes --pass: each ticket's own import record names its batch")
     tasks = [c["task_id"] for c in plan["conversations"]]
     info, sims, _ = load(pathlib.Path(plan["results"]), tasks, plan["trial"])
     dom = info["environment_info"]["domain_name"]
@@ -244,13 +281,14 @@ def cases(a) -> None:
             prov["replay"] = (f"Replay schedule: originally recorded {conv['original_recorded_at'][:10]}, moved "
                               f"{conv['shift_days']} days onto {conv['host_time'][:10]}, clock time kept. "
                               "The date is the replay schedule's, not when the run happened.")
-        req["capsule"]["Timestamp"] = a.imported_at
+        batch = per_case[conv["book_id"]] if per_case else {"import_batch": a.import_batch, "imported_at": a.imported_at}
+        req["capsule"]["Timestamp"] = batch["imported_at"]
         req["provenance_mode"] = {
             "mode": "backfilled",
             "source_ref": {"type": "tau2-simulation", "digest_alg": "SHA-256", "digest": jcs_digest(sim)},
             "source_asserted_at": conv["host_time"],
-            "import_batch": a.import_batch,
-            "imported_at": a.imported_at,
+            "import_batch": batch["import_batch"],
+            "imported_at": batch["imported_at"],
             "time_rung": "self_attested",
         }
         (out / f"task-{re.sub(r'[^A-Za-z0-9._-]', '_', conv['task_id'])}.json").write_text(json.dumps(req, indent=1) + "\n")
@@ -265,6 +303,9 @@ def main(argv) -> None:
     r.add_argument("--tasks", help="comma-separated tau2 task ids (default: every task's run for the trial)")
     r.add_argument("--case-model", action="store_true",
                    help="name the agent model in each case and book id, so several agents' runs of one task and trial can share a book")
+    r.add_argument("--case-books", action="store_true",
+                   help="declare each conversation as a case (its book id and its person) and name it on every row, for "
+                        "`capsulectl book backfill run --case-books`: one book per ticket, the person's books listed together")
     r.add_argument("--trial", type=int, default=0)
     r.add_argument("--no-handoff", action="store_true",
                    help="mark no row with the handoff signal, so the pass retains none as a Tier B Capsule "
@@ -274,8 +315,10 @@ def main(argv) -> None:
     r.add_argument("--out", type=pathlib.Path, required=True)
     c = sub.add_parser("cases")
     c.add_argument("--plan", type=pathlib.Path, required=True, help="the --out DIR of `rows`")
-    c.add_argument("--import-batch", required=True)
-    c.add_argument("--imported-at", required=True)
+    c.add_argument("--import-batch")
+    c.add_argument("--imported-at")
+    c.add_argument("--pass", dest="pass_file", type=pathlib.Path,
+                   help="capsulectl's `book backfill run --case-books` output: each ticket's batch and time come from its own case book")
     a = ap.parse_args(argv)
     if a.cmd == "rows" and a.trial < 0:
         ap.error("--trial must be 0 or more")

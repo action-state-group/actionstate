@@ -148,6 +148,13 @@ calls, with each call's `requestor` attribution), a `case` block, and
 operator/developer are fixed labels. The reader also names each ticket's book id
 (the Capsule's ActionID) and its person (the task's own user id) in `plan.json`.
 
+B2 puts all fifty tickets in one book, which the evaluation in B3 onward reads as
+one set. With a capsulectl that has case books (on evidencebook `main`; an older release refuses the flag), `tau2_reader.py rows --case-books`
+and `capsulectl book backfill run --case-books` put each ticket in its own book
+instead and `capsulectl book case list --person ID` lists one person's tickets
+(`docs/quickstart.md`, One book per ticket); the evaluation here stays on the one book
+until one Result over many case books exists (evidencebook#1210).
+
 ```sh
 TAU2=~/GitHub/tau2-bench            # cloned tau2-bench repo
 EC=~/GitHub/evaluation-compiler     # this repo

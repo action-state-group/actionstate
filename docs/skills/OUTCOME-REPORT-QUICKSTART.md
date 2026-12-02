@@ -144,7 +144,10 @@ This uses the full 50-case trial-0 set from the shipped `claude-3-7-sonnet`
 tau2 airline results file, imported the way an agent host's logs are: a reader
 writes the rows, `capsulectl book backfill run` imports them in one pass (its
 import record declares the window and any gap), and each case is sealed with
-`provenance_mode` `backfilled`, so the report reads as imported. A real producer
+`provenance_mode` `backfilled`, so the report reads as imported. The report reads all fifty
+cases as one set, so this guide keeps them in one book; one book per ticket
+(`tau2_reader.py rows --case-books`, `docs/quickstart.md`) waits on one Result
+over many case books (evidencebook#1210). A real producer
 seals its own agent interactions here instead. `capsulectl seal` writes a sealed artifact; `tests/bookfixture`
 (this repo's test fixture) places the sealed cases in the book at an exact
 time, which is how step 6's `--date` finds them. It is its own Go module, so

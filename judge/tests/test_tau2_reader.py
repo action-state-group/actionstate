@@ -206,5 +206,132 @@ class Backfilled(unittest.TestCase):
             self._plan(RESULTS, "--trial", "-1")
 
 
+class CaseBooks(unittest.TestCase):
+    """--case-books: one `case` line per conversation (its book id and its person) before the rows,
+    and `case` on every row, in the format `capsulectl book backfill run --case-books` reads
+    (evidencebook capsulectl/BACKFILL.md, One book per source case)."""
+
+    def _lines(self, results, *extra):
+        d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (d / "results.json").write_text(json.dumps(results))
+        with contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["rows", "--results", str(d / "results.json"), "--out", str(d / "out"), *extra])
+        lines = [json.loads(l) for l in (d / "out" / "rows.jsonl").read_text().splitlines()]
+        return lines, json.loads((d / "out" / "plan.json").read_text())
+
+    @staticmethod
+    def _with_calls(results):
+        out = json.loads(json.dumps(results))
+        for sim in out["simulations"]:
+            sim["messages"] = [
+                {"role": "assistant", "id": "m", "timestamp": sim["timestamp"], "tool_calls": [
+                    {"id": f"call-{sim['task_id']}-{sim['trial']}", "name": "get_user_details", "arguments": {},
+                     "requestor": "assistant"}]},
+                {"role": "tool", "id": f"call-{sim['task_id']}-{sim['trial']}", "content": "ok",
+                 "timestamp": sim["timestamp"], "requestor": "assistant"}]
+        return out
+
+    def test_without_the_flag_the_file_has_no_case_line_and_no_row_case(self):
+        lines, plan = self._lines(self._with_calls(RESULTS))
+        self.assertEqual({l["kind"] for l in lines}, {"row", "horizon"})
+        self.assertTrue(all("case" not in l for l in lines))
+        self.assertFalse(plan["case_books"])
+
+    def test_a_case_line_per_conversation_comes_first_with_its_book_id_and_person(self):
+        lines, plan = self._lines(self._with_calls(RESULTS), "--case-books")
+        cases = [l for l in lines if l["kind"] == "case"]
+        self.assertEqual(lines[:len(cases)], cases)
+        self.assertEqual(sorted(c["case"] for c in cases), sorted(c["book_id"] for c in plan["conversations"]))
+        self.assertEqual({(c["case"], c["person"]) for c in cases},
+                         {("urn:tau2:airline:task-1:trial-0", "emma_kim_9957"),
+                          ("urn:tau2:airline:task-2:trial-0", "raj_sanchez_7340")})
+        self.assertTrue(all(set(c) == {"kind", "case", "person"} for c in cases))
+
+    def test_every_row_names_a_declared_case(self):
+        lines, _ = self._lines(self._with_calls(RESULTS), "--case-books")
+        declared = {l["case"] for l in lines if l["kind"] == "case"}
+        rows = [l for l in lines if l["kind"] == "row"]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(r["case"] in declared for r in rows))
+        self.assertTrue(all("case" not in l for l in lines if l["kind"] == "horizon"))
+
+    def test_a_task_naming_no_person_says_so_never_a_guess(self):
+        results = self._with_calls(dict(RESULTS, tasks=[_task("1", "You are Emma Kim."), RESULTS["tasks"][1]]))
+        lines, _ = self._lines(results, "--case-books")
+        case = next(l for l in lines if l["kind"] == "case" and l["case"].endswith("task-1:trial-0"))
+        self.assertEqual(case, {"kind": "case", "case": "urn:tau2:airline:task-1:trial-0",
+                                "no_person": tau2_reader.NO_PERSON})
+
+    def test_case_model_goes_into_the_case_id(self):
+        results = self._with_calls(dict(RESULTS, info={**RESULTS["info"], "agent_info": {"llm": "claude-3-7-sonnet"}}))
+        lines, plan = self._lines(results, "--case-books", "--case-model")
+        self.assertTrue(all(c["case"].startswith("urn:tau2:airline:claude-3-7-sonnet:task-")
+                            for c in lines if c["kind"] == "case"))
+        self.assertEqual({c["book_id"] for c in plan["conversations"]},
+                         {c["case"] for c in lines if c["kind"] == "case"})
+
+    def test_a_model_with_an_uppercase_letter_is_refused_for_a_case_id(self):
+        results = self._with_calls(dict(RESULTS, info={**RESULTS["info"], "agent_info": {"llm": "Claude-3"}}))
+        with self.assertRaisesRegex(SystemExit, "can't be a case id"):
+            self._lines(results, "--case-books", "--case-model")
+
+    def test_the_shipped_airline_file_gives_one_person_five_tickets_and_ten_people_two_to_five(self):
+        lines, _ = self._lines_of(ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json")
+        cases = [l for l in lines if l["kind"] == "case"]
+        self.assertEqual(len(cases), 50)
+        per_person = {}
+        for c in cases:
+            per_person[c["person"]] = per_person.get(c["person"], 0) + 1
+        self.assertEqual(per_person["sophia_silva_7557"], 5)
+        self.assertEqual(sum(1 for n in per_person.values() if 2 <= n <= 5), 10)
+
+    def _plan_for(self, *extra):
+        d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (d / "results.json").write_text(json.dumps(self._with_calls(RESULTS)))
+        with contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["rows", "--results", str(d / "results.json"), "--out", str(d / "out"), *extra])
+        return d
+
+    def _cases(self, d, *args):
+        with contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["cases", "--plan", str(d / "out"), *args])
+        return {p.name: json.loads(p.read_text()) for p in sorted((d / "out" / "requests").glob("task-*.json"))}
+
+    def test_each_ticket_names_the_batch_of_its_own_case_book(self):
+        d = self._plan_for("--case-books")
+        (d / "pass.json").write_text(json.dumps({"import_batch": "backfill:later#2", "imported_at": "2026-12-02T00:00:00Z", "cases": [
+            {"case": "urn:tau2:airline:task-1:trial-0", "import_batch": "backfill:first#1", "imported_at": "2026-12-01T00:00:00Z"},
+            {"case": "urn:tau2:airline:task-2:trial-0", "import_batch": "backfill:later#2", "imported_at": "2026-12-02T00:00:00Z"}]}))
+        out = self._cases(d, "--pass", str(d / "pass.json"))
+        modes = {n: (r["provenance_mode"]["import_batch"], r["provenance_mode"]["imported_at"], r["capsule"]["Timestamp"])
+                 for n, r in out.items()}
+        self.assertEqual(modes, {"task-1.json": ("backfill:first#1", "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"),
+                                 "task-2.json": ("backfill:later#2", "2026-12-02T00:00:00Z", "2026-12-02T00:00:00Z")})
+
+    def test_a_case_books_plan_refuses_one_batch_for_every_ticket(self):
+        d = self._plan_for("--case-books")
+        with self.assertRaisesRegex(SystemExit, "takes --pass"):
+            self._cases(d, "--import-batch", "b", "--imported-at", IMPORTED_AT)
+
+    def test_a_pass_that_lacks_a_ticket_s_book_is_refused(self):
+        d = self._plan_for("--case-books")
+        (d / "pass.json").write_text(json.dumps({"cases": [{"case": "urn:tau2:airline:task-1:trial-0",
+                                                             "import_batch": "b", "imported_at": IMPORTED_AT}]}))
+        with self.assertRaisesRegex(SystemExit, "has no case book for urn:tau2:airline:task-2:trial-0"):
+            self._cases(d, "--pass", str(d / "pass.json"))
+
+    def test_pass_with_a_plan_that_has_no_case_books_is_refused(self):
+        d = self._plan_for()
+        (d / "pass.json").write_text("{}")
+        with self.assertRaisesRegex(SystemExit, "not written with --case-books"):
+            self._cases(d, "--pass", str(d / "pass.json"))
+
+    def _lines_of(self, path):
+        d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["rows", "--results", str(path), "--out", str(d), "--case-books", "--no-handoff"])
+        return [json.loads(l) for l in (d / "rows.jsonl").read_text().splitlines()], None
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -212,6 +212,42 @@ capsulectl cll checkpoint create --profile airline | jq -c '{checkpoint, indexed
 corroborates a time your own logs state. The book also records when each
 record was appended, which is today.
 
+### One book per ticket
+
+The book above holds every conversation, which is what a Result over all of
+them needs. A support ticket can also be a book of its own, and one person's
+tickets then sit side by side on the book's shelf. The reader's `--case-books`
+adds one `case` line per conversation (its book id and the person its task
+names, or why there is none) and names the case on every row;
+`capsulectl book backfill run --case-books` places each case in its own book.
+Needs a capsulectl that has case books: they are on evidencebook `main`, and
+a release made before them refuses `--case-books`.
+
+```sh
+capsulectl profile create --name tickets --type jsonl --jsonl-path $QS/tickets-store \
+  --namespace tau2 --log-id tickets --log book --operator tau2-demo \
+  --signing-key-file $QS/producer.seed --trusted-key "$(jq -r .public_key $QS/producer.json)" \
+  --checkpoint-signing-key-file $QS/checkpoint.seed \
+  --checkpoint-trusted-key "$(jq -r .public_key $QS/checkpoint.json)" > /dev/null
+capsulectl store init --profile tickets
+python3 demo/quickstart/tau2_reader.py rows --case-books --no-handoff \
+  --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
+  --out $QS/tickets
+capsulectl book backfill run --profile tickets --case-books --source $QS/tickets/rows.jsonl > $QS/tickets/pass.json
+capsulectl book case list --profile tickets | jq '.cases | length'
+capsulectl book case list --profile tickets --person sophia_silva_7557 | jq -c '.cases[].case'
+```
+
+All 50 airline tickets are on the shelf; `sophia_silva_7557` has five of them
+(ten people have two to five). The listing comes from your own copy of the
+book: the person is stored as a commitment, so a copy given to anyone else
+carries the commitment only. `tau2_reader.py cases --plan $QS/tickets --pass
+$QS/tickets/pass.json` writes the seal requests, each naming the import record
+of its own ticket's book, and `capsulectl book case publish --case ID --request
+FILE` seals one into that ticket's book. One Result over many tickets waits on
+evidencebook#1210, so the sections below, which report over all of them,
+use the single book.
+
 ## 3. Pick or define a pack
 
 A Terms Pack is one versioned file, `pack-source.yaml`, that you edit by

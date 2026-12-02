@@ -2,7 +2,9 @@
 # The evidencebook-report skill's done-means, run for real against capsulectl
 # and the capsulectl-book plugin: a sealed and checked EvidenceBook report
 # (grade 2) whose page `book report check` matches, the same page tampered with
-# no longer matching, and a question with no Terms Pack refused honestly.
+# no longer matching, and a question with no Terms Pack refused honestly. A last
+# step imports every ticket of the file one book each (`book backfill run
+# --case-books`) and lists one person's books from the shelf.
 #
 #   tests/fresh_env_report.sh [LOG_FILE]
 #
@@ -148,5 +150,51 @@ jq -e '.refused == "no_pack" and (.packs | index("everyday-rules"))
        and (reduce .titles[] as $t (.say; split($t) | join("")) | test("[0-9]") | not)' \
   "$work/refusal.json" >/dev/null || fail "the refusal is not the honest one: $(cat "$work/refusal.json")"
 printf 'refused: %s\n' "$(jq -r .say "$work/refusal.json")"
+
+step "the same airline tickets, one book each: the shelf lists one person's books"
+# A second profile (its own store): every ticket of the file is its own case book, with the person its task names.
+"$CTL" profile create --name tickets --type jsonl --jsonl-path "$work/tickets-store" \
+  --namespace report --log-id report-tickets --log book --operator report-demo \
+  --signing-key-file "$work/producer.seed" --trusted-key "$(jq -r .public_key "$work/producer.json")" \
+  --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
+"$CTL" store init --profile tickets >/dev/null
+mkdir -p "$work/tickets"
+tau2_pass_case_books "$CTL" tickets "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work/tickets"
+shelf=$("$CTL" book case list --profile tickets) || fail "book case list failed"
+[[ $(jq '.cases | length' <<<"$shelf") -eq 50 ]] || fail "the shelf lists $(jq '.cases | length' <<<"$shelf") ticket books, not 50"
+[[ $(jq '[.cases[] | select(.person.named)] | length' <<<"$shelf") -eq 50 ]] || fail "a ticket book does not name its person"
+person=sophia_silva_7557
+mine=$("$CTL" book case list --profile tickets --person "$person") || fail "book case list --person failed"
+[[ $(jq '.cases | length' <<<"$mine") -eq 5 ]] || fail "$person has $(jq '.cases | length' <<<"$mine") ticket books on the shelf, not 5"
+# every person on the shelf lists the same books the reader's plan puts under them
+people=0
+for p in $(jq -r '[.conversations[].person] | unique[]' "$work/tickets/tau2/plan.json"); do
+  want=$(jq -r --arg p "$p" '[.conversations[] | select(.person == $p) | .book_id] | sort | join(",")' "$work/tickets/tau2/plan.json")
+  got=$("$CTL" book case list --profile tickets --person "$p" | jq -r '[.cases[].case] | sort | join(",")')
+  [[ "$got" == "$want" ]] || fail "the shelf lists $got for $p, the plan has $want"
+  people=$((people + 1))
+done
+several=$(jq '[.conversations[].person] | group_by(.) | map(select(length >= 2 and length <= 5)) | length' "$work/tickets/tau2/plan.json")
+[[ "$several" -eq 10 ]] || fail "$several people have 2 to 5 ticket books, not 10"
+printf '50 ticket books on the shelf, %s people; %s has 5 of them; %s people have 2 to 5\n' "$people" "$person" "$several"
+
+step "the pass again: each ticket keeps the batch of the pass that brought it its rows"
+first_batch=$(jq -r .import_batch "$work/tickets/tau2/pass.json")
+cp "$work/tickets/tau2/pass.json" "$work/tickets/tau2/pass-1.json"
+tau2_pass_case_books "$CTL" tickets "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work/tickets"
+[[ $(jq -r .import_batch "$work/tickets/tau2/pass.json") != "$first_batch" ]] || fail "the second pass has the first pass's batch"
+[[ $(jq -s '[.[].provenance_mode.import_batch] | unique | length' "$work/tickets/tau2/requests"/task-*.json) -eq 1 \
+  && $(jq -rs '.[0].provenance_mode.import_batch' "$work/tickets/tau2/requests"/task-*.json) == "$first_batch" ]] \
+  || fail "a ticket's seal request names a batch other than the pass that brought it its rows ($first_batch)"
+printf 'second pass %s found nothing new; every request still names %s\n' "$(jq -r .import_batch "$work/tickets/tau2/pass.json")" "$first_batch"
+
+step "one ticket's Capsule goes into its own book"
+ticket=$(jq -r '.conversations[0].book_id' "$work/tickets/tau2/plan.json")
+request=$work/tickets/tau2/requests/task-$(jq -r '.conversations[0].task_id' "$work/tickets/tau2/plan.json").json
+"$CTL" book case publish --profile tickets --case "$ticket" --request "$request" >"$work/tickets/published.json" \
+  || fail "book case publish refuses the ticket's seal request: $(cat "$work/tickets/published.json")"
+[[ $(jq -r '[.cases[] | select(.case == "'"$ticket"'") | .records] | first' <("$CTL" book case list --profile tickets)) -ge 3 ]] \
+  || fail "the ticket's own book did not take its Capsule"
+printf '%s: its Capsule is in its own book\n' "$ticket"
 
 printf '\nFRESH-ENV-REPORT: PASS\n'
