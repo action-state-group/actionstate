@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { caseTextNote } from "./case-text-withheld.js";
 import {
   modelDerived,
   modelRef,
@@ -1431,6 +1432,13 @@ function renderSession(
       parts.model ?? modelText(w, session, "day", session.day),
     ),
   );
+  // One note for the session's judged tests, in the header: seen with the
+  // block folded, and with the block however a test is reached.
+  const withheldNote = caseTextNote(
+    "conversation",
+    ...session.tests.map((t) => t.claim),
+  );
+  if (withheldNote !== undefined) head.append(withheldNote);
   item.append(head);
   const body = el("div", "conv-slot");
   item.append(body);

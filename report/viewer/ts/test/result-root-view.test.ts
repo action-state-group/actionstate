@@ -125,3 +125,76 @@ it("a claim not yet in force is shown in its own section, after the in-force buc
   );
   expect(headingIndex).toBeGreaterThan(metHeadingIndex);
 });
+
+// capsule-viewer#791: Sherlock2's condition on the headers-only case-set
+// default (rule R13, withheld is shown as withheld): the judged rows say the
+// conversation text they were judged on is not in this copy.
+const CASE_TEXT_NOTE =
+  "The conversation text this claim was judged on is not in this copy.";
+
+async function renderCaseBundles(
+  payloadsByEvidence: Record<string, string | undefined>,
+): Promise<HTMLElement> {
+  const source = fixture();
+  const disclosures = source.disclosures as Obj;
+  for (const [id, payloads] of Object.entries(payloadsByEvidence)) {
+    if (payloads === undefined) continue;
+    (disclosures[id] as Obj).agent_input = {
+      v: 1,
+      record_type: "case_bundle",
+      statement: {
+        record_version: "case_bundle/v1",
+        case: id,
+        payloads,
+      },
+    };
+  }
+  return render(source);
+}
+
+function claimNote(root: HTMLElement, claimId: string): Element | null {
+  return root.querySelector(
+    `[data-claim-row="${claimId}"] [data-case-text-withheld]`,
+  );
+}
+
+it("a claim citing a case_bundle with payloads none says the conversation text is not in this copy, on its row and in its detail", async () => {
+  const root = await renderCaseBundles({ "day-1": "none", "day-2": "none" });
+  const note = claimNote(root, "claim-1");
+  expect(note).not.toBeNull();
+  expect(note!.textContent).toContain(CASE_TEXT_NOTE);
+  // claim-3 cites day-2, also withheld: it says so; claim-2 cites neither
+  expect(claimNote(root, "claim-3")).not.toBeNull();
+  expect(claimNote(root, "claim-2")).toBeNull();
+  root
+    .querySelector<HTMLButtonElement>('button[data-claim-id="claim-1"]')!
+    .click();
+  expect(
+    root.querySelector("section > section [data-case-text-withheld]"),
+  ).not.toBeNull();
+});
+
+it("a claim citing only case_bundle records with payloads selected shows no such note", async () => {
+  const root = await renderCaseBundles({
+    "day-1": "selected",
+    "day-2": "selected",
+  });
+  expect(root.querySelector("[data-case-text-withheld]")).toBeNull();
+  expect(root.textContent).not.toContain(CASE_TEXT_NOTE);
+});
+
+it("a report that cites no case_bundle shows no such note", async () => {
+  const root = await render(fixture());
+  expect(root.querySelector("[data-case-text-withheld]")).toBeNull();
+  expect(root.textContent).not.toContain(CASE_TEXT_NOTE);
+});
+
+it("a claim citing one withheld and one carried case_bundle says the text is not in this copy", async () => {
+  const root = await renderCaseBundles({
+    "day-1": "none",
+    "day-2": "selected",
+  });
+  expect(claimNote(root, "claim-1")).not.toBeNull();
+  // claim-3 cites only the carried one: no note
+  expect(claimNote(root, "claim-3")).toBeNull();
+});

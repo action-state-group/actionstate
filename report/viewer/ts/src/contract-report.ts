@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   expandMarksIn,
   registerClaims,
@@ -294,6 +295,7 @@ export async function renderContractReport(
   receipts?: ReceiptsInput,
   trust?: TrustOptions,
 ): Promise<void> {
+  markCaseTextWithheld(result);
   const tierOf = tierReader(result, contract);
   // The card's own words carry their keys (#533); the core strip is handed plain ones.
   const w = markWords(

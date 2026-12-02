@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
 import { markNotMetRow } from "./core-strip.js";
+import { caseTextNote } from "./case-text-withheld.js";
 import {
   subjectBundleBinding,
   type BundleVerificationResult,
@@ -495,8 +496,10 @@ function claimItem(
   const claimBox = el("div", "claim");
   claimBox.append(el("div", "claim-head", ""), claimProofs(claim, w));
   claimBox.firstElementChild!.append(head);
+  const withheldNote = caseTextNote("claim", claim);
   item.append(
     claimBox,
+    ...(withheldNote === undefined ? [] : [withheldNote]),
     ...reasonLines(claim, w, reasons),
     ...(receipts === undefined ? [] : receiptLine(claim, w, receipts)),
   );

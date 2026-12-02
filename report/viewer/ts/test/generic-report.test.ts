@@ -18,7 +18,13 @@ import {
   wordingProblems,
 } from "../src/contract-report-wording.js";
 import { nestingProblems } from "../src/report-levels.js";
+import {
+  buildResultRoot,
+  buildVerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
+import { renderContractReport } from "../src/contract-report.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { citeCaseBundle } from "./helpers/case-bundle.js";
 
 type Obj = Record<string, unknown>;
 
@@ -303,4 +309,57 @@ it("a pack cannot swap the tier-section titles or retitle the not-yet-in-force s
     }),
   ).not.toEqual([]);
   expect(problems({ "generic.later.title": "met" })).not.toEqual([]);
+});
+
+// capsule-viewer#791: each claim of a report whose cited case_bundle record
+// carries headers only says the conversation text is not in this copy.
+it("a claim citing a case_bundle with payloads none says its conversation text is not in this copy; selected and no case_bundle do not", async () => {
+  const withheld = source();
+  citeCaseBundle(withheld, "none");
+  const none = await draw(withheld);
+  const notes = none.querySelectorAll("[data-case-text-withheld]");
+  expect(notes.length).toBe(3);
+  expect(notes[0]!.textContent).toContain(
+    "The conversation text this claim was judged on is not in this copy.",
+  );
+  const selected = source();
+  citeCaseBundle(selected, "selected");
+  expect(
+    (await draw(selected)).querySelector("[data-case-text-withheld]"),
+  ).toBeNull();
+  expect(
+    (await draw(source())).querySelector("[data-case-text-withheld]"),
+  ).toBeNull();
+});
+
+// A host that builds the Result with the exported buildResultRoot and calls
+// the exported renderContractReport never passes renderEvidenceGraph's own
+// marking step: the renderer marks the claims itself.
+it("renderContractReport called on a Result from the exported buildResultRoot still notes a withheld case_bundle", async () => {
+  const withheld = source();
+  citeCaseBundle(withheld, "none");
+  const { bundle } = await sealEvidenceBundle(withheld);
+  const context = await buildVerifiedBundleContext(bundle);
+  const result = await buildResultRoot(context);
+  const host = document.createElement("main");
+  await renderContractReport(
+    result,
+    { grouping: "generic" },
+    bundle,
+    context.strict === undefined
+      ? context.verification
+      : { ...context.verification, strict: context.strict },
+    host,
+  );
+  for (let again = true; again; ) {
+    const closed = [
+      ...host.querySelectorAll<HTMLDetailsElement>("details"),
+    ].filter((d) => !d.open);
+    again = closed.length > 0;
+    for (const d of closed) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+  }
+  expect(host.querySelectorAll("[data-case-text-withheld]").length).toBe(3);
 });

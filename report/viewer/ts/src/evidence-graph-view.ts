@@ -211,6 +211,7 @@ import {
   type ResultClaim,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
+import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -3107,6 +3108,8 @@ function renderClaim(
     note.dataset.claimMissing = String(claim.missing.length);
     host.append(note);
   }
+  const withheldNote = caseTextNote("claim", claim);
+  if (withheldNote !== undefined) host.append(withheldNote);
   host.append(element("h4", "Presentation"));
   const carrier = element("dl");
   appendValue(carrier, "carrier", claim.presentation.kind);
@@ -3181,6 +3184,7 @@ export const CARD_UNFIT_NOTE =
 // shows as a `count mismatch` marker beside it. Each claim keeps its own
 // tier and grade on its row.
 function renderResultPage(result: ResultRoot, root: HTMLElement): void {
+  markCaseTextWithheld(result);
   const section = element("section");
   section.dataset.page = "result";
   section.append(element("h1", "Evidence result"));
@@ -3307,6 +3311,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
       type.append(" · ");
       appendCloseState(type, claim.close, "span");
     }
+    const withheldNote = caseTextNote("claim", claim);
+    if (withheldNote !== undefined) type.append(withheldNote);
     tr.append(tier, grade, type);
     table.append(tr);
   }
@@ -3552,7 +3558,9 @@ const reportRowsOf = memo(buildReportRows);
 // throw rejects renderEvidenceGraph before anything is written, exactly as
 // before the registry: a malformed Result is refused, never rendered as one.
 const resultRootOf = memo(async (context: VerifiedBundleContext) =>
-  (await isResultRoot(context)) ? buildResultRoot(context) : undefined,
+  (await isResultRoot(context))
+    ? markCaseTextWithheld(await buildResultRoot(context))
+    : undefined,
 );
 // EvidenceGraphError means "no evaluation-summary graph here" (the module
 // declines and the fallback renders); any other error propagates.
