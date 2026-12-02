@@ -9,7 +9,69 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
-## Unreleased
+## ts 0.30.0 (2026-12-02)
+
+Everything merged to main after ts 0.29.0. The pull requests in this release; the seven commits with no pull request number are listed by commit:
+
+- #674 feat(report): a contract report's first screen holds the result before the checks (#605)
+- #697 feat(history-view): the owner's History page draws the rest of the v5 mock (#692)
+- #699 feat(receipt): the deal receipt follows the v14 and v11 mocks in content; circle labels never break mid-word (#689, #691)
+- #703 feat(receipt): Both sides signed is drawn checked where the page checked the other side's agreement (#701)
+- #709 feat(seal): every receipt and owner History page draws the mood its own facts support (#690, #705)
+- #711 feat(history-view): the owner page has one list and one count, sample rows marked and uncounted (#706)
+- #712 feat(receipt): the other side's half opens as a page of its own from the receipt (#708)
+- #715 feat(history-view): a received History card opens as a page headed 'History card' with its signing key, made for the reader (#707)
+- #717 feat(history-view): the input path draws a received card with no holder name under 'History card' with its signing key (#707)
+- #718 feat(restyle): v3 tokens and CSS, step 1 of 8 (#713)
+- #720 feat(restyle): one opens-here signal, step 2 of 8 (#713)
+- #721 feat(restyle): stamps on a line, step 3 of 8 (#713)
+- #723 feat(restyle): a timeline rail through the who-marks, step 4 of 8 (#713)
+- #724 feat(restyle): the checks fold, step 5 of 8 (#713)
+- #728 feat(restyle): Next, grey lines in their rows, the half page in the receipt's frame, step 6 of 8 (#713)
+- #729 feat(restyle): the reported checks fold, the disclaimer once, n steps for the lede, the payment sentence in the closing, step 6b of #713
+- #731 feat(restyle): the seal re-inked to the library's slate and amber, no emoji in the step marks or the private tag, step 7 of #713
+- #734 feat(restyle): History's header on one line, the outcome as a centred card with a 96 px seal, stamps as circles, a card per deal with a 44 px seal, the samples as one chevron card, no lock, step 8a of #713
+- #735 fix(receipt): the fingerprint claim, the countersigner wording, the other side's half stays its own row (#733)
+- #737 fix(restyle): who-marks carry a letter, a star or the joint arrow, the Witnessed stamp draws ◐, step 7 regressions of #713
+- #739 feat(restyle): the proof ladder holds its column widths, the share command names who the copy is for, the face word count pinned, step 8 of #713
+- #746 fix(leak-lint): sync verdict text from checkpointed-local-log
+- #750 feat(contract-report): the report's words carry their pack key; the anti-hardcode check runs (#533, 3a)
+- #751 fix(receipt,history): the Done line says the outcome is reported (#742), a shared History copy says This copy (#745)
+- #752 test(receipt): the ARD demo's paid, ruled deal as an audit-copy fixture (evidencebook#1058)
+- #766 feat(contract-report): a claim pointer registry; the generic page's values carry their sources (#533, 3b-1)
+- #767 fix(history): the card page's styles read tokens; the owner page's KNOWN time entries follow its header (#713 step 8b)
+- #770 feat(report-page): the Evidence Bundle report page explains its checks, statuses and records (#756-#762)
+- #773 feat(report-page): the evidence report explains a failing file; one rule box width (#505, #603)
+- #776 feat(history): say "not checked here" once, what a log entry is, and why a copy shows no agreement (#713 step 9, PR C)
+- #777 feat(contract-report): a model pointer registry; the EU page's values carry their sources (#533, 3b-2)
+- #779 fix(receipt): the deal receipt says who the seller is by key, what a History card is, and who can dispute until when (#741, #743, #744)
+- #783 feat(contract-report): the Outcomes page's values carry their sources, picked phrases name their state; the contract report row runs the anti-hardcode check (#533, 3b-3)
+- #784 fix(receipt): the History card gloss says what a card and a checkpoint are and how to get one (#743)
+- #786 fix(runtime): the shipped runtime and embedded receipt CSS carry no company name or licence header (#782)
+- #789 feat(report-page): a Result page draws only section 6.2's items before the banner (#769)
+- #792 fix(history): an owner page counts what the holder's own capsulectl checked; none is not a check (#790)
+- #796 feat(receipt): Technical details drop the repeated trust blocks and say the witness once (#693 step 5)
+- #797 fix(history): a failed owner page still says who ran each passed check (#793)
+- #799 feat(receipt): the owner's receipt says its own verifier checked, not reported (#794)
+- #802 test(receipt): pin the simulated-rail marker and the header and row agreement on the ARD run receipt (#764, #765)
+- #803 feat(history): a deal row's three stamps are small marks with the name beside them (#713 step 8b)
+- #805 feat(history): the owner deals page is a 600 px column with a header that wraps by width and mono headings (#713 step 8b)
+- #810 feat(report-page): say on judged rows when the conversation text is not in this copy (#791)
+- #811 fix(receipt): the seal's waiting head reads "Waiting" alone (#806)
+- #813 ci: search downstream repositories for removed wording strings before merge (#808)
+- #821 fix(ci): downstream wording check skips built viewer pages and short placeholder fragments (#820)
+- #822 feat(views): a calendar takes any whole-day window and draws the days outside it as outside the report (#819)
+- #835 fix(ci): downstream wording check skips a phrase the changed wording still says (#830)
+- #837 fix(receipt,history): stamped witness row body matches its check; Checks strip is one tally with no tick on a zero (#823, #825)
+- #838 ci: downstream wording check accepts an audit comment of the pull request for hits that do not consume the viewer string (#837)
+- #840 ci: an audit comment URL in the pull request body acknowledges hits like --ack (#837)
+- commit 2e021547 feat(restyle): the History card page on the v3 target's structure: 600 px column, mono headings and numbers, one header row, label-over-value tiles, the Checks card with one closing paragraph and the Technical details row
+- commit 2fa6236b fix(restyle): the card header is one wrapping row at a desktop width; the stamp test reads each glyph, the joining line and a failed card's empty stamps (review round 1)
+- commit 595fa81e feat(restyle): the History card page in step 8a's look: paper, one column, the outcome as one card, stamps as circles, a small SHARED chip, the owner's card sealed by its counts, step 8b of #713
+- commit 8dd333c1 feat(restyle): the History card and owner pages in the v3 look: Backed by stamps with counts, one Checks card with the strip, legend, rows, closing and Technical details, step 8b of #713
+- commit c577b84e test(restyle): the stamp test reads the drawn joining line, not only its class (review round 2, P2)
+- commit dafc867b fix(restyle): the card's sample line sits on the card's white, aligned with the tiles
+- commit ee4fe27b feat(history): the card page closes on the v3 target: hero seal on every card, short stamp words, row form, one closing paragraph
 
 ### Changed
 
