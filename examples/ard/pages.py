@@ -198,11 +198,6 @@ def _joined(entries: list[dict], listing: list[dict]) -> dict[str, dict]:
             for deal, ids in fits.items() if len(ids) == 1 and taken.count(ids[0]) == 1}
 
 
-def _deal_times(entries: list[dict], listing: list[dict]) -> dict[str, tuple[str, str]]:
-    """Each card entry's real ``(opened_at, last_record_at)`` from ``deal list --json`` (see :func:`_joined`)."""
-    return {deal: (x["opened_at"], x["last_record_at"]) for deal, x in _joined(entries, listing).items()}
-
-
 def countersign_slot(stamp: dict | None) -> dict:
     """The row's ``second_signature`` slot from capsulectl's countersign stamp for the deal (``deal report --read-only``,
     ``countersign``), the same stamp the receipt line says: passed only for the rung ``countersigned`` or
@@ -220,19 +215,28 @@ def countersign_slot(stamp: dict | None) -> dict:
     return slot
 
 
-def value_band(amount: dict) -> dict | None:
-    """A /3 entry's amount as the viewer's raw ``value_band`` (``currency``, ``decade``): the power of ten of the band's floor
-    in the asset's own unit (a BTC amount of 1,000 sats is ``{"BTC", -5}``). A /3 entry's ``amount`` is already the book's band
-    floor (:func:`_money`), so this is the book's own band, not a second derivation; the card entry carries no separate band
-    member. None when the amount is not a positive number."""
-    code, scale = amount.get("assetCode", ""), amount.get("assetScale")
-    try:
-        value = Decimal(amount.get("value", "")).scaleb(-int(scale))
-    except (ArithmeticError, TypeError, ValueError):
+def _exact_money(sealed: dict | None) -> str | None:
+    """The deal's own price as its owner's book says it: the payment row's ``owed`` in the party's own report (the amount the
+    receipt reads), where the card entry carries only the value band's floor (:func:`_money`). A BTC ``amount_minor`` is msat
+    (party.py CURRENCY). None when no report was read or it holds no such amount: the row then keeps the card's band text,
+    which says "or more" and so claims nothing more. ``deal list --json`` is not the source: its ``summary`` says "not
+    recorded" and no amount for a live deal."""
+    msat = (sealed or {}).get("msat")
+    return f"{msat:,} msat" if type(msat) is int and msat >= 0 else None
+
+
+def _counterparty(listed: dict | None, sealed: dict | None) -> str | None:
+    """The other side of a deal as the owner's own page names it (the viewer's ``counterparty``, owner rows only): the seller's
+    name the buyer's own verified copy carries (:func:`_sealed_details`, the name the receipt says), else the counterparty's key
+    reference (``deal list --json`` ``counterparty_key``, the first 16 characters as ``deal list`` itself shortens it; a
+    seller's book holds no buyer name). None when the entry has no listed deal (:func:`_joined`): nothing is guessed or made up."""
+    if not listed:
         return None
-    if not code or value <= 0:
-        return None
-    return {"currency": code, "decade": value.adjusted()}
+    name = (sealed or {}).get("name")
+    if isinstance(name, str) and name.strip():
+        return name.strip()[:200]
+    key = listed.get("counterparty_key")
+    return key[:16] if isinstance(key, str) and key else None
 
 
 def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
@@ -248,7 +252,7 @@ def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
 def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None,
                   listing: list[dict] | None = None, sample_before: float | None = None,
                   countersigns: dict[str, dict] | None = None, v5: dict | None = None,
-                  deal_reports: dict[str, bool] | None = None) -> dict:
+                  deal_reports: dict[str, bool] | None = None, sealed: dict[str, dict] | None = None) -> dict:
     """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
     ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
     party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
@@ -268,9 +272,13 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
 
     ``deal_reports`` is capsulectl's own ``deal verify`` result per card entry's deal (:func:`_deal_reports`: True for VALID,
     False for any other verdict; a deal whose copy could not be read is absent). It makes the ``deal_report`` check: ``pass``
-    when every read deal verified, ``fail`` when any did not, ``not_run`` when none was read (evidencebook-skills#713)."""
+    when every read deal verified, ``fail`` when any did not, ``not_run`` when none was read (evidencebook-skills#713).
+
+    ``sealed`` is each card entry's own price and the seller's name from its own book (:func:`_sealed_details`); an owner row
+    says them, and a deal with none keeps the card's band text and the counterparty's key reference (#674)."""
     countersigns = countersigns or {}
-    times = _deal_times(deals, listing or [])
+    joined = _joined(deals, listing or [])
+    times = {deal: (x["opened_at"], x["last_record_at"]) for deal, x in joined.items()}
     oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
     sampled = {d["deal"] for d in oldest_first
                if sample_before is not None and _when(d["agreed_at"]).timestamp() < sample_before}
@@ -288,10 +296,15 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
-            band = value_band(d["amount"])
-            if band:
-                del row["money"]
-                row["value_band"] = band
+            # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
+            # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674).
+            details = (sealed or {}).get(d["deal"])
+            exact = _exact_money(details)
+            if exact:
+                row["money"] = exact
+            who = _counterparty(joined.get(d["deal"]), details)
+            if who:
+                row["counterparty"] = who
             side = _other_side(d.get("rows", []), d.get("role", ""), row["record"])
             if side:
                 row["other_side"] = side
@@ -418,6 +431,40 @@ def _deal_reports(p: pt.Party, entries: list[dict], listing: list[dict], sample_
     return out
 
 
+def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, dict]:
+    """What the party's own book says of each card entry that joins one book deal (:func:`_joined`), read where the receipt reads
+    it: ``msat``, the payment row's ``owed`` in capsulectl's report (receipt.py ``receipt_text``); and, on a buyer's deal, ``name``,
+    the seller's name its own verified copy carries (receipt.py ``sealed_seller``, only from a copy ``verify`` found VALID). A
+    seller's book holds no buyer name, so it has none. A sample deal is skipped, and anything unreadable is left out and logged,
+    never guessed (evidencebook-skills#674: ``deal list --json`` says "not recorded" and no amount for a live deal)."""
+    import receipt  # imports this module
+    out = {}
+    for deal, listed in _joined(entries, listing).items():
+        entry = next(e for e in entries if e["deal"] == deal)
+        if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
+            continue
+        found = {}
+        try:
+            rep = p.report(listed["deal_id"])
+            owed = next((r.get("owed") for r in rep.get("report", rep).get("rows", []) if r.get("id") == pt.PAID), None)
+            if isinstance(owed, dict) and owed.get("currency", "BTC") == "BTC" and type(owed.get("amount_minor")) is int:
+                found["msat"] = owed["amount_minor"]
+        except (pt.Refused, AttributeError, TypeError) as exc:  # a report of another shape leaves the price out, never the card
+            p.log(f"report of {listed['deal_id']} for the History page: {exc!r}")
+        if entry.get("role") == "bought":
+            try:
+                copy = p.bundle(listed["deal_id"])
+                if p.verify(copy, report_on_fail=True).get("verdict") == "VALID":
+                    body = json.loads(Path(copy).read_text())
+                    name = receipt.sealed_seller(body, domain=False) if isinstance(body, dict) else ""
+                    if name:
+                        found["name"] = name
+            except (pt.Refused, OSError, ValueError, AttributeError, TypeError) as exc:
+                p.log(f"copy of {listed['deal_id']} for the History page: {exc!r}")
+        out[deal] = found
+    return out
+
+
 def _v5(p: pt.Party, doc: dict, seller: bool) -> dict:
     """The owner page's members only capsule-viewer main draws (see :func:`history_input`): a seller's demo site, which is
     its ``.test`` publisher domain (discovery.py), and the dispute counts of the party's own card (``disputes`` received and
@@ -523,6 +570,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          listing=listing, sample_before=before,
                          countersigns=_countersigns(p, entries, listing, before),
                          deal_reports=_deal_reports(p, entries, listing, before),
+                         sealed=_sealed_details(p, entries, listing, before) if main_viewer_dir() is not None else None,
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse

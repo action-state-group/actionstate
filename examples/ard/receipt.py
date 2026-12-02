@@ -202,12 +202,12 @@ def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str
     return _proof(p, deal_id, name)[0]
 
 
-def sealed_seller(copy: dict) -> str:
+def sealed_seller(copy: dict, *, domain: bool = True) -> str:
     """The seller's name (and domain) the buyer sealed, as the buyer's own keep copy carries them in its x-deal-v1
     extension's ``book.opening`` (evidencebook#1174), or "" when the copy carries no usable name. Read only from a copy
     ``capsulectl verify`` found VALID, whose check of the opening (evidencebook ``VerifyReportBundle``) is the one that
     makes the name the buyer's sealed one (the chat line relies on that result and does not repeat the check); a blank or
-    non-text name is no name."""
+    non-text name is no name. ``domain=False`` gives the name alone (a History row names the other side by it)."""
     ext = copy.get("extensions")
     book = ext.get("x-deal-v1", {}).get("book") if isinstance(ext, dict) and isinstance(ext.get("x-deal-v1"), dict) else None
     seller = book.get("opening", {}).get("seller") if isinstance(book, dict) and isinstance(book.get("opening"), dict) else None
@@ -218,8 +218,8 @@ def sealed_seller(copy: dict) -> str:
         opened = seller.get(member)
         value = opened.get("text") if isinstance(opened, dict) else None
         return value.strip() if isinstance(value, str) else ""
-    name, domain = text("name"), text("domain")
-    return f"{name} ({domain})" if name and domain else name
+    name, site = text("name"), text("domain")
+    return f"{name} ({site})" if name and site and domain else name
 
 
 def _proof(p: pt.Party, deal_id: str, name: str = "this party") -> tuple[list[str], str]:
