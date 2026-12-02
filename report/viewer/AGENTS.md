@@ -23,7 +23,10 @@ evidencebook, capsule-cli, actionstate-site and Mesh-LLM/capsules-plugin at
 their main, and prints each hit as `repo:path:line`. For every hit repository,
 open its pull request at the same time and name it in this pull request's body
 (or pass `scripts/ci-local.sh --ack <url>`); the check fails until each hit
-repository has one. It does not search a built viewer page in a downstream repository (an HTML file holding the viewer's own CSP, such as the `testdata/presentation/*/page.html` golden pages: their words are the pinned runtime's and refresh with that repository's viewer pin bump, so no pull request can change them), and a code-string piece beside a placeholder needs 12 characters and a space (JSON pack pieces keep 3). A piece that a string the changed wording files still say contains ("passed", "not checked here" beside a mark that went) counts as kept, not removed (#830); an assertion on one element's exact text can still break then, so check such assertions by hand. A repository it cannot reach is reported as SKIPPED, not
+repository has one. A hit that is plainly not a consumer of the viewer's string (a comment, a
+CHANGELOG, another tool's own text that shares the phrase) is acknowledged instead by a comment on
+this pull request that lists each hit of that repository as `repo:path:line` with the reason, passed
+as `--ack <comment URL>` (`.../pull/N#issuecomment-ID`); it must name every hit of the repository. It does not search a built viewer page in a downstream repository (an HTML file holding the viewer's own CSP, such as the `testdata/presentation/*/page.html` golden pages: their words are the pinned runtime's and refresh with that repository's viewer pin bump, so no pull request can change them), and a code-string piece beside a placeholder needs 12 characters and a space (JSON pack pieces keep 3). A piece that a string the changed wording files still say contains ("passed", "not checked here" beside a mark that went) counts as kept, not removed (#830); an assertion on one element's exact text can still break then, so check such assertions by hand. A repository it cannot reach is reported as SKIPPED, not
 searched: run again with network access before the push (`--strict` fails on a
 skip).
 

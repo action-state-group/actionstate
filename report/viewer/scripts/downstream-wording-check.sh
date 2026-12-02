@@ -14,6 +14,14 @@
 #                                       [--strict]
 #
 #   --base REF           compare against REF (default: merge base with origin/main)
+#   --ack COMMENT_URL    a comment of THIS pull request (.../pull/N#issuecomment-ID,
+#                        N the branch's pull request) that lists each hit of a
+#                        repository as repo:path:line with why it does not
+#                        consume the viewer string; every hit of that repository
+#                        must be named in it, else it does not acknowledge it
+#                        (a false positive audited by hand, #837)
+#   --pr-number N        this branch's pull request number (default: gh pr view)
+#   --comment-file ID=FILE  read comment ID's body from FILE (tests)
 #   --ack PR_URL         a downstream pull request for the hit repository; the
 #                        pull request body's own links count too (read with
 #                        `gh pr view`, or from --pr-body-file)
@@ -53,16 +61,20 @@ downstream=(
 base=""
 acks=()
 body_file=""
+pr_number=""
+comment_files=()
 repos_dir=""
 strict=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="${2:?--base needs a ref}"; shift 2 ;;
     --ack) acks+=("${2:?--ack needs a URL}"); shift 2 ;;
+    --pr-number) pr_number="${2:?--pr-number needs a number}"; shift 2 ;;
+    --comment-file) comment_files+=("${2:?--comment-file needs ID=FILE}"); shift 2 ;;
     --pr-body-file) body_file="${2:?--pr-body-file needs a file}"; shift 2 ;;
     --repos-dir) repos_dir="${2:?--repos-dir needs a directory}"; shift 2 ;;
     --strict) strict=1; shift ;;
-    *) echo "usage: scripts/downstream-wording-check.sh [--base REF] [--ack PR_URL]... [--pr-body-file FILE] [--repos-dir DIR] [--strict]" >&2; exit 2 ;;
+    *) echo "usage: scripts/downstream-wording-check.sh [--base REF] [--ack PR_URL|COMMENT_URL]... [--pr-number N] [--comment-file ID=FILE]... [--pr-body-file FILE] [--repos-dir DIR] [--strict]" >&2; exit 2 ;;
   esac
 done
 
@@ -286,11 +298,69 @@ grep '^HIT ' "$tmp/hits.txt" | sed 's/^HIT //'
 } | grep -Eio 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+' \
   | sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' | tr 'A-Z' 'a-z' | sort -u > "$tmp/acked.txt" || true
 
+# An audit comment of this pull request (--ack .../pull/N#issuecomment-ID): the comment must be on this branch's own
+# pull request and name every hit of a repository as repo:path:line; then that repository is acknowledged without a
+# downstream pull request (the hits were read and none consumes the viewer string).
+: > "$tmp/audit.txt"
+for a in "${acks[@]+"${acks[@]}"}"; do
+  if [[ "$a" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(pull|issues)/([0-9]+)#issuecomment-([0-9]+)$ ]]; then
+    crepo="${BASH_REMATCH[1]}"; cpr="${BASH_REMATCH[3]}"; cid="${BASH_REMATCH[4]}"
+    if [ -z "$pr_number" ]; then pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"; fi
+    if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || [ "$crepo" != "action-state-group/capsule-viewer" ]; then
+      echo "downstream-wording-check: FAIL: comment $a is not on this pull request (${pr_number:-no pull request found} of action-state-group/capsule-viewer)" >&2
+      exit 1
+    fi
+    cbody=""
+    for cf in "${comment_files[@]+"${comment_files[@]}"}"; do
+      [ "${cf%%=*}" = "$cid" ] && cbody="$(cat "${cf#*=}")"
+    done
+    if [ -z "$cbody" ]; then
+      # The comment must belong to this pull request: its issue_url ends in /issues/N.
+      cbody="$(gh api "repos/$crepo/issues/comments/$cid" 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    c = json.load(sys.stdin)
+except ValueError:
+    sys.exit(0)
+if str(c.get("issue_url", "")).endswith("/issues/" + sys.argv[1]):
+    sys.stdout.write(c.get("body") or "")
+' "$cpr" || true)"
+    fi
+    if [ -z "$cbody" ]; then
+      echo "downstream-wording-check: FAIL: comment $a was not found on this pull request" >&2
+      exit 1
+    fi
+    printf '%s\n' "$cbody" >> "$tmp/audit.txt"
+  fi
+done
+
 status=0
 while read -r _ repo; do
   if grep -qxF "$(printf '%s' "$repo" | tr 'A-Z' 'a-z')" "$tmp/acked.txt"; then
     echo "downstream-wording-check: $repo acknowledged by a downstream pull request"
+    continue
+  fi
+  missing="$(python3 -I - "$tmp/hits.txt" "$tmp/audit.txt" "$repo" <<'PYM'
+import re, sys
+
+hits, audit, repo = sys.argv[1:4]
+text = open(audit, encoding="utf-8").read()
+for line in open(hits, encoding="utf-8"):
+    m = re.match(r"HIT (.+?:[0-9]+): \[", line)
+    if not m or not m.group(1).startswith(repo + ":"):
+        continue
+    hit = m.group(1)
+    # the line number ends the hit: "repo:file:1" is not named by "repo:file:12"
+    if not re.search(re.escape(hit) + r"(?![0-9])", text):
+        print(hit, end=" ")
+PYM
+)"
+  if [ -s "$tmp/audit.txt" ] && [ -z "$missing" ]; then
+    echo "downstream-wording-check: $repo acknowledged by the audit comment of this pull request"
   else
+    if [ -s "$tmp/audit.txt" ] && [ -n "$missing" ]; then
+      echo "downstream-wording-check: the audit comment does not name:$missing" >&2
+    fi
     echo "downstream-wording-check: FAIL: $repo uses a removed or changed string; open its pull request and link it in this pull request's body (or pass --ack <url>)" >&2
     status=1
   fi

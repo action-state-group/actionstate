@@ -52,6 +52,53 @@ out="$(run --ack https://github.com/action-state-group/evidencebook-skills/pull/
 echo 'Fixes https://github.com/action-state-group/evidencebook-skills/pull/733' > "$work/body.md"
 out="$(run --pr-body-file "$work/body.md")" || fail "body ack failed: $out"
 
+# An audit comment of this pull request that names every hit of the repository acknowledges it; one that misses a hit,
+# names a longer line number, or sits on another pull request does not (a false positive audited by hand).
+echo 'action-state-group/evidencebook-skills:e2e.ts:1 is a docs line, not a consumer.' > "$work/audit.md"
+c1=https://github.com/action-state-group/capsule-viewer/pull/837#issuecomment-111
+out="$(run --pr-number 837 --comment-file 111="$work/audit.md" --ack "$c1")" || fail "an audit comment naming the hit failed: $out"
+case "$out" in *"acknowledged by the audit comment"*) ;; *) fail "audit ack not reported: $out" ;; esac
+echo 'action-state-group/evidencebook-skills:e2e.ts:12 only' > "$work/audit-long.md"
+if out="$(run --pr-number 837 --comment-file 111="$work/audit-long.md" --ack "$c1")"; then fail "e2e.ts:12 acknowledged the hit e2e.ts:1: $out"; fi
+case "$out" in *"does not name"*) ;; *) fail "missing hit not reported: $out" ;; esac
+echo 'nothing listed' > "$work/audit-none.md"
+if out="$(run --pr-number 837 --comment-file 111="$work/audit-none.md" --ack "$c1")"; then fail "an audit comment naming no hit passed: $out"; fi
+if out="$(run --pr-number 838 --comment-file 111="$work/audit.md" --ack "$c1")"; then fail "a comment of another pull request passed: $out"; fi
+case "$out" in *"not on this pull request"*) ;; *) fail "other-PR comment not reported: $out" ;; esac
+if out="$(run --pr-number 837 --ack "https://github.com/action-state-group/capsule-cli/pull/837#issuecomment-111" --comment-file 111="$work/audit.md")"; then fail "a comment of another repository passed: $out"; fi
+if out="$(run --pr-number 837 --ack "$c1")"; then fail "a comment that cannot be read passed: $out"; fi
+
+# Paths with regex characters or spaces are matched literally: "doc(test).md" is not named by "doctest.md",
+# and "my docs.md:1" is named by itself.
+echo 'Time-stamped by a witness (see doc)' > "$down/evidencebook-skills/doc(test).md"
+echo 'Time-stamped by a witness (see doc)' > "$down/evidencebook-skills/my docs.md"
+rm "$down/evidencebook-skills/e2e.ts"
+printf 'action-state-group/evidencebook-skills:doctest.md:1\naction-state-group/evidencebook-skills:my docs.md:1\n' > "$work/audit-re.md"
+if out="$(run --pr-number 837 --comment-file 111="$work/audit-re.md" --ack "$c1")"; then fail "doctest.md acknowledged doc(test).md: $out"; fi
+case "$out" in *"does not name:action-state-group/evidencebook-skills:doc(test).md:1"*) ;; *) fail "regex path not reported literally: $out" ;; esac
+printf 'action-state-group/evidencebook-skills:doc(test).md:1 and action-state-group/evidencebook-skills:my docs.md:1\n' > "$work/audit-re2.md"
+out="$(run --pr-number 837 --comment-file 111="$work/audit-re2.md" --ack "$c1")" || fail "literal names with spaces and parentheses failed: $out"
+rm "$down/evidencebook-skills/doc(test).md" "$down/evidencebook-skills/my docs.md"
+echo 'expect(page).toContain("Time-stamped by")' > "$down/evidencebook-skills/e2e.ts"
+
+# The comment is read from the API when no file is given: it must belong to this pull request (issue_url).
+mkdir -p "$work/bin"
+cat > "$work/bin/gh" <<'GH'
+#!/usr/bin/env bash
+# fake gh: `gh api repos/R/issues/comments/ID` prints $FAKE_COMMENT_JSON; anything else prints nothing
+if [ "${1:-}" = api ]; then printf '%s\n' "${FAKE_COMMENT_JSON:-}"; fi
+exit 0
+GH
+chmod +x "$work/bin/gh"
+body='action-state-group/evidencebook-skills:e2e.ts:1'
+good="{\"issue_url\":\"https://api.github.com/repos/action-state-group/capsule-viewer/issues/837\",\"body\":\"$body\"}"
+other="{\"issue_url\":\"https://api.github.com/repos/action-state-group/capsule-viewer/issues/700\",\"body\":\"$body\"}"
+api() { (cd "$repo" && PATH="$work/bin:$PATH" FAKE_COMMENT_JSON="$1" "$script" --repos-dir "$down" --pr-number 837 --ack "$c1" 2>&1); }
+out="$(api "$good")" || fail "a comment of this pull request read from the API failed: $out"
+if out="$(api "$other")"; then fail "a comment of another pull request read from the API passed: $out"; fi
+case "$out" in *"was not found on this pull request"*) ;; *) fail "other-PR API comment not reported: $out" ;; esac
+if out="$(api "")"; then fail "an unreadable API comment passed: $out"; fi
+
 # A pull request of another repository does not.
 if out="$(run --ack https://github.com/action-state-group/capsule-cli/pull/9)"; then
   fail "an ack for another repository passed: $out"

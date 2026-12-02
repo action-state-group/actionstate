@@ -9,6 +9,10 @@
 #                                # also names a downstream pull request for
 #                                # the downstream wording check (repeatable;
 #                                # the pull request body's links count too)
+#   scripts/ci-local.sh --ack https://github.com/action-state-group/capsule-viewer/pull/N#issuecomment-ID
+#                                # an audit comment of this pull request that
+#                                # lists each hit as repo:path:line, for hits
+#                                # that do not consume the viewer's string
 #
 # Needs python3, Node and npm, Go, Google Chrome (the ts/ browser tests skip
 # without one; CI fails instead, and so does this), network access to
