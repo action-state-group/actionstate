@@ -24,8 +24,11 @@
 #
 # Wording files: go/receipt/*.js and *.json, ts/src/*.ts and *.json. A string
 # counts as removed when the changed wording files hold fewer copies of it
-# after the change than before, so a string moved between files is not
-# removed. Code strings must have 8+ characters and a space; strings in JSON
+# after the change than before and no string they still say contains it, so a
+# string moved between files, or a common phrase ("passed", "not checked
+# here") that another string still says, is not removed (#830). This is a
+# heuristic: an assertion on one element's exact text can still break while
+# a longer string elsewhere keeps the phrase, so review such assertions by hand. Code strings must have 8+ characters and a space; strings in JSON
 # wording packs need 3+ characters. A string with placeholders ({x}, ${x},
 # %s) is searched by each literal piece; a code-string piece (not a JSON pack
 # piece) needs 12+ characters and a space, so "does not" is not searched.
@@ -106,6 +109,17 @@ def show(rev, path):
         return ""
 
 
+def said(path, text):
+    """The strings a file says: a JSON pack's keys are names, not words a reader sees."""
+    out = []
+    for m in QUOTED.finditer(text):
+        if path.endswith(".json") and text[m.end():].lstrip().startswith(":"):
+            continue
+        out.append(unescape(next(g for g in m.groups() if g is not None)))
+    return out
+
+
+corpus_parts = []
 changed = [p for p in git("diff", "--name-only", "--no-renames", base, "--", *SPECS).splitlines() if p]
 before, after = collections.Counter(), collections.Counter()
 origin = {}
@@ -113,14 +127,20 @@ for path in changed:
     old = counts(show(base, path))
     try:
         with open(path, encoding="utf-8") as f:
-            new = counts(f.read())
+            text_after = f.read()
     except FileNotFoundError:
-        new = collections.Counter()
+        text_after = ""
+    new = counts(text_after)
     before.update(old)
     after.update(new)
+    corpus_parts.extend(said(path, text_after))
     for s in old:
         origin.setdefault(s, path)
 
+# The words the changed wording files still say. A removed string's piece that one of them still says (a short common
+# phrase such as "passed", or "not checked here" beside a mark that went) is not removed: a downstream page text or test
+# that asserts it still finds it (capsule-viewer#830, 81 false hits in five repositories).
+corpus = "\n".join(corpus_parts)
 seen = set()
 for s, n in before.items():
     if after[s] >= n:
@@ -136,6 +156,8 @@ for s, n in before.items():
         # A piece cut out beside a placeholder is a fragment ("does not" after
         # ${to}), common in unrelated prose: it needs more than a whole string does.
         if len(pieces) > 1 and not json_pack and len(seg) < PIECE_MIN:
+            continue
+        if seg in corpus:
             continue
         if seg not in seen:
             seen.add(seg)

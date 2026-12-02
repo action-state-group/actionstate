@@ -5,7 +5,7 @@
 # downstream checkouts: a removed string a downstream repository uses is
 # reported and fails; an unused one is not; a pull request of that repository
 # acknowledges it; a pull request of another repository does not; a moved or
-# still-present string is not removed; a short label in a JSON pack is
+# still-said string, or a common phrase another string still says, is not removed; a short label in a JSON pack is
 # searched; an unreachable repository is skipped, or fails under --strict.
 set -euo pipefail
 
@@ -63,11 +63,10 @@ sed -i.bak 's/A line nobody else uses/A different line/' "$repo/ts/src/words.ts"
 out="$(run)" || fail "an unused removed string failed: $out"
 case "$out" in *"A line nobody else uses"*"no downstream use"*) ;; *) fail "unused: $out" ;; esac
 
-# A string still present once (a duplicate went) is removed; both copies kept is not.
+# A string a duplicate of which went is not removed: the words are still said (capsule-viewer#830).
 git -C "$repo" checkout -q -- ts/src/words.ts
 sed -i.bak '/^export const D/d' "$repo/ts/src/words.ts" && rm "$repo/ts/src/words.ts.bak"
-if out="$(run)"; then fail "a removed duplicate passed: $out"; fi
-case "$out" in *"capsule-cli:notes.txt:1:"*) ;; *) fail "duplicate not reported: $out" ;; esac
+out="$(run)" || fail "a removed duplicate failed: $out"
 git -C "$repo" checkout -q -- ts/src/words.ts
 
 # A string moved to another wording file is not removed.
@@ -76,6 +75,42 @@ echo 'export const A2 = "Time-stamped by {witness}";' > "$repo/ts/src/more.ts"
 git -C "$repo" add -A
 out="$(run)" || fail "a moved string failed: $out"
 git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
+
+# capsule-viewer#830. A reworded string whose short common phrase is still said by another string is not
+# removed, however many downstream files use the phrase; a phrase no string says any more still fails.
+cat > "$repo/ts/src/phr.ts" <<'TS'
+export const X = "○ {n} not checked here";
+export const Y = "Reported, not checked here";
+export const Z = "Every check passed";
+TS
+git -C "$repo" add ts/src/phr.ts && git -C "$repo" commit -q -m phr && git -C "$repo" update-ref refs/remotes/origin/main HEAD
+echo 'every check passed and the rest is not checked here' > "$down/capsule-cli/prose.md"
+echo 'expect(text).toContain("Every check passed")' > "$down/capsule-cli/page.test.ts"
+sed -i.bak 's/○ {n} not checked here/{n} not checked here/' "$repo/ts/src/phr.ts" && rm "$repo/ts/src/phr.ts.bak"
+out="$(run)" || fail "a reworded string whose phrase is still said failed: $out"
+git -C "$repo" checkout -q -- ts/src/phr.ts
+sed -i.bak 's/Every check passed/Every check ran/' "$repo/ts/src/phr.ts" && rm "$repo/ts/src/phr.ts.bak"
+if out="$(run)"; then fail "a real assertion of a removed string passed: $out"; fi
+case "$out" in *"capsule-cli:page.test.ts:1:"*) ;; *) fail "real assertion not reported: $out" ;; esac
+git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
+rm "$down/capsule-cli/prose.md" "$down/capsule-cli/page.test.ts"
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+
+# The same for a JSON pack: "passed" is still said by another pack string, so a reworded "✓ {n} passed" is not a hit;
+# a pack label nobody says any more still is.
+cat > "$repo/go/receipt/wording-en.json" <<'JSON'
+{ "badge.demo": "DEMO", "badge.other": "Plain label", "n.passed": "✓ {n} passed", "all.passed": "Every check passed" }
+JSON
+git -C "$repo" commit -q -am pk && git -C "$repo" update-ref refs/remotes/origin/main HEAD
+echo 'they passed it' > "$down/capsule-cli/pk.md"
+sed -i.bak 's/✓ {n} passed/{n} passed/' "$repo/go/receipt/wording-en.json" && rm "$repo/go/receipt/wording-en.json.bak"
+out="$(run)" || fail "a reworded JSON pack string whose word is still said failed: $out"
+git -C "$repo" checkout -q -- go/receipt/wording-en.json
+sed -i.bak 's/"Every check passed"/"Every check ran"/; s/✓ {n} passed/{n} ran/' "$repo/go/receipt/wording-en.json" && rm "$repo/go/receipt/wording-en.json.bak"
+if out="$(run)"; then fail "a JSON pack word nobody says any more passed: $out"; fi
+case "$out" in *"capsule-cli:pk.md:1:"*) ;; *) fail "pack word not reported: $out" ;; esac
+git -C "$repo" reset -q --hard && git -C "$repo" clean -fdq
+rm "$down/capsule-cli/pk.md"
 
 # A short label in a JSON pack is searched as a whole word.
 sed -i.bak 's/"DEMO"/"SAMPLE"/' "$repo/go/receipt/wording-en.json" && rm "$repo/go/receipt/wording-en.json.bak"
