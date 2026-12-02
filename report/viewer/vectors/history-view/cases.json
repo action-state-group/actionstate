@@ -382,7 +382,11 @@
           "kind": "deal",
           "asked": "Sold 2,000 tokens to node 8146640f02…",
           "outcome": "paid",
-          "money": "2,000 msat",
+          "amount": {
+            "value": "2000",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-11-03T11:51:03Z",
           "last_at": "2026-11-03T11:59:03Z",
           "record": "e01a1b2c3000000",
@@ -930,7 +934,11 @@
           "kind": "deal",
           "asked": "Sold 2,000 tokens to node 8146640f02…",
           "outcome": "paid",
-          "money": "2,000 msat",
+          "amount": {
+            "value": "2000",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-09-27T23:51:00Z",
           "last_at": "2026-09-27T23:59:00Z",
           "record": "e0133b88581cdab",
@@ -1047,7 +1055,11 @@
           "kind": "deal",
           "asked": "Sold 2,000 tokens to node 8146640f02…",
           "outcome": "paid",
-          "money": "2,000 msat",
+          "amount": {
+            "value": "2000",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-01-07T09:51:00Z",
           "last_at": "2026-01-07T09:59:00Z",
           "record": "e01c5e642cd1dee",
@@ -1076,7 +1088,11 @@
           "kind": "deal",
           "asked": "Sold 500 tokens to node 91d2f0a4be…",
           "outcome": "paid",
-          "money": "500 msat",
+          "amount": {
+            "value": "500",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-01-14T07:51:00Z",
           "last_at": "2026-01-14T07:59:00Z",
           "record": "e038553bde7ecc6",
@@ -1091,7 +1107,11 @@
           "kind": "deal",
           "asked": "Bought a translation from node 33aa07c1d9…",
           "outcome": "paid",
-          "money": "1,200 msat",
+          "amount": {
+            "value": "1200",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-01-18T23:51:00Z",
           "last_at": "2026-01-18T23:59:00Z",
           "record": "e04d3102687f99d",
@@ -1261,7 +1281,11 @@
           "kind": "deal",
           "asked": "Sold 2,000 tokens to node 8146640f02…",
           "outcome": "paid",
-          "money": "2,000 msat",
+          "amount": {
+            "value": "2000",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-11-03T11:51:03Z",
           "last_at": "2026-11-03T11:59:03Z",
           "record": "e01a1b2c3d4e5f6",
@@ -1412,7 +1436,11 @@
           "kind": "deal",
           "asked": "Buy a fawn sticker under $2",
           "outcome": "Paid",
-          "money": "$1.90",
+          "amount": {
+            "value": "190",
+            "assetCode": "USD",
+            "assetScale": 2
+          },
           "opened_at": "2026-10-20T15:40:00Z",
           "last_at": "2026-10-20T15:48:00Z",
           "record": "49108b4c046a9e1f",
@@ -1449,7 +1477,11 @@
           "kind": "deal",
           "asked": "Order printer ink",
           "outcome": "Paid",
-          "money": "$24.00",
+          "amount": {
+            "value": "2400",
+            "assetCode": "USD",
+            "assetScale": 2
+          },
           "opened_at": "2026-10-25T08:00:00Z",
           "last_at": "2026-10-25T08:05:00Z",
           "record": "8f25c9b3ac930011",
@@ -1499,7 +1531,11 @@
           "kind": "deal",
           "asked": "Buy a fawn sticker under $2",
           "outcome": "Paid",
-          "money": "$1.90",
+          "amount": {
+            "value": "190",
+            "assetCode": "USD",
+            "assetScale": 2
+          },
           "opened_at": "2026-10-20T15:40:00Z",
           "last_at": "2026-10-20T15:48:00Z",
           "record": "49108b4c046a9e1f",
@@ -1536,7 +1572,11 @@
           "kind": "deal",
           "asked": "Order printer ink",
           "outcome": "Paid",
-          "money": "$24.00",
+          "amount": {
+            "value": "2400",
+            "assetCode": "USD",
+            "assetScale": 2
+          },
           "opened_at": "2026-10-25T08:00:00Z",
           "last_at": "2026-10-25T08:05:00Z",
           "record": "8f25c9b3ac930011",
@@ -2621,7 +2661,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Delivery ruled not met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "d92cca70d63f2719",
@@ -2644,7 +2689,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:23Z",
           "last_at": "2026-11-30T01:56:23Z",
           "record": "27a113ede9d304db",
@@ -2668,7 +2718,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:22Z",
           "last_at": "2026-11-30T01:56:22Z",
           "record": "1173ebe19d8e5b32",
@@ -2692,7 +2747,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "06b0d8df4994c31e",
@@ -2716,7 +2776,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "b4d248a4892124ac",
@@ -2740,7 +2805,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "3d0aa04faa6f48b9",
@@ -2764,7 +2834,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "ac0cdfac4c8d9f5f",
@@ -2788,7 +2863,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "8b9af8412827afd9",
@@ -2812,7 +2892,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "f977de2f3da8a80b",
@@ -2836,7 +2921,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "347ed7a1907a24ab",
@@ -2860,7 +2950,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "dd0e70c4b3e19e13",
@@ -2921,7 +3016,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Delivery ruled not met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "d92cca70d63f2719",
@@ -2944,7 +3044,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Waiting for the other side",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:23Z",
           "last_at": "2026-11-30T01:56:23Z",
           "record": "27a113ede9d304db",
@@ -2967,7 +3072,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:22Z",
           "last_at": "2026-11-30T01:56:22Z",
           "record": "1173ebe19d8e5b32",
@@ -2990,7 +3100,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "No record to judge it by",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "06b0d8df4994c31e",
@@ -3050,7 +3165,12 @@
           "kind": "deal",
           "asked": "Bought",
           "outcome": "Delivery ruled not met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "b1c2d3e4f5a60718",
@@ -3073,7 +3193,12 @@
           "kind": "deal",
           "asked": "Bought",
           "outcome": "Going as agreed so far",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T02:20:00Z",
           "last_at": "2026-11-30T02:20:00Z",
           "record": "0918273645afbecd",
@@ -3166,7 +3291,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:23Z",
           "last_at": "2026-11-30T01:56:23Z",
           "record": "27a113ede9d304db",
@@ -3190,7 +3320,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:22Z",
           "last_at": "2026-11-30T01:56:22Z",
           "record": "1173ebe19d8e5b32",
@@ -3214,7 +3349,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "06b0d8df4994c31e",
@@ -3238,7 +3378,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "b4d248a4892124ac",
@@ -3262,7 +3407,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "3d0aa04faa6f48b9",
@@ -3286,7 +3436,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "ac0cdfac4c8d9f5f",
@@ -3310,7 +3465,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "8b9af8412827afd9",
@@ -3334,7 +3494,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "f977de2f3da8a80b",
@@ -3358,7 +3523,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "347ed7a1907a24ab",
@@ -3382,7 +3552,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "dd0e70c4b3e19e13",
@@ -3454,7 +3629,11 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Delivery ruled not met",
-          "money": "2 sats",
+          "amount": {
+            "value": "2",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "d92cca70d63f2719",
@@ -3478,7 +3657,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:23Z",
           "last_at": "2026-11-30T01:56:23Z",
           "record": "27a113ede9d304db",
@@ -3502,7 +3686,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:22Z",
           "last_at": "2026-11-30T01:56:22Z",
           "record": "1173ebe19d8e5b32",
@@ -3526,7 +3715,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "06b0d8df4994c31e",
@@ -3550,7 +3744,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "b4d248a4892124ac",
@@ -3574,7 +3773,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "3d0aa04faa6f48b9",
@@ -3598,7 +3802,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "ac0cdfac4c8d9f5f",
@@ -3622,7 +3831,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "8b9af8412827afd9",
@@ -3646,7 +3860,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "f977de2f3da8a80b",
@@ -3670,7 +3889,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "347ed7a1907a24ab",
@@ -3694,7 +3918,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "dd0e70c4b3e19e13",
@@ -3755,7 +3984,11 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Delivery ruled not met",
-          "money": "1,000,000,000,000,000,000 millisatoshi-equivalents recorded as settled by the long named unit-without-break",
+          "amount": {
+            "value": "1000000000000000000000",
+            "assetCode": "BTC",
+            "assetScale": 11
+          },
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "d92cca70d63f2719",
@@ -3779,7 +4012,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:23Z",
           "last_at": "2026-11-30T01:56:23Z",
           "record": "27a113ede9d304db",
@@ -3803,7 +4041,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:22Z",
           "last_at": "2026-11-30T01:56:22Z",
           "record": "1173ebe19d8e5b32",
@@ -3827,7 +4070,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "06b0d8df4994c31e",
@@ -3851,7 +4099,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:20Z",
           "last_at": "2026-11-30T01:56:20Z",
           "record": "b4d248a4892124ac",
@@ -3875,7 +4128,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "3d0aa04faa6f48b9",
@@ -3899,7 +4157,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:18Z",
           "last_at": "2026-11-30T01:56:18Z",
           "record": "ac0cdfac4c8d9f5f",
@@ -3923,7 +4186,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "8b9af8412827afd9",
@@ -3947,7 +4215,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:16Z",
           "last_at": "2026-11-30T01:56:16Z",
           "record": "f977de2f3da8a80b",
@@ -3971,7 +4244,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "347ed7a1907a24ab",
@@ -3995,7 +4273,12 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Met",
-          "money": "100 sat or more",
+          "amount": {
+            "value": "100",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
+          "amount_is_floor": true,
           "opened_at": "2026-11-30T01:56:14Z",
           "last_at": "2026-11-30T01:56:14Z",
           "record": "dd0e70c4b3e19e13",
