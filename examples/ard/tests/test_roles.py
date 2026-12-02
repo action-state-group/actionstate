@@ -123,7 +123,7 @@ def test_a_ruling_for_her_says_the_outcome_and_no_refund():
 
 @pytest.mark.parametrize("status", ["waiting", "agreed_so_far"])
 def test_a_ruling_for_her_names_her_row_still_open(status):
-    # Sherlock2 on #462: her card counts the ruled deal "still open to dispute" while her own payment row is open, so
+    # Sherlock2 on #462: her card counts the ruled deal as one that can still be disputed while her own payment row is open, so
     # the ruled line names it; once no row is open the sentence is gone
     ruled = {"rows": [{"id": "paid_as_agreed", "status": status},
                       {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}

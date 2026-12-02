@@ -106,6 +106,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - The card is time-stamped by Action State's witness, which also runs every party here, so it is not
   independent of them: a tool's line says so where it applies, and you add nothing of your own about the witness or
   the time-stamp.
+- Say your card's count of deals that can still be disputed in the tool's words ("2 can still be disputed"), never
+  as "open" or "still open".
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser, and
   that is all the page needs. Never copy, move or link the page's file.
 - To show the receipt as a page, call `ard_open_receipt_page` once there is a deal; a request that names a page

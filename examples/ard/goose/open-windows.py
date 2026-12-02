@@ -45,7 +45,8 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed. If you are asked whether money moved or how a "
+                  "wrong, odd or unclear): say only what the tools showed, and say a count of deals that can still be disputed "
+                  "in the tool's words, never as \"open\". If you are asked whether money moved or how a "
                   "deal came about (sample history or made in this run), answer only with the tool's own line.",
     },
     "kestrel": {
@@ -56,7 +57,8 @@ PARTIES = {
         "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
                   "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
                   "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed. If you are asked whether money moved or how a "
+                  "wrong, odd or unclear): say only what the tools showed, and say a count of deals that can still be disputed "
+                  "in the tool's words, never as \"open\". If you are asked whether money moved or how a "
                   "deal came about (sample history or made in this run), answer only with the tool's own line.",
     },
     "adjudicator": {

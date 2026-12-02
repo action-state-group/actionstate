@@ -146,7 +146,8 @@ def card_line(card: dict, own: bool = False) -> str:
 
     ``own`` is the holder reading its own card, in its own window or on its own card page: the counts are worded as its
     side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · you fell
-    short on none · 2 still open to dispute", the receipt's own words), since AAC SH §11.3 counts whether the holder
+    short on none · 2 can still be disputed", Sherlock2's words on #715 item 3: no "open" in the count, which the page
+    uses for an open deal and an open dispute), since AAC SH §11.3 counts whether the holder
     came through, and its "not final yet" never stands beside a final ruling the holder's window shows under the card.
     The open count stays deal-level: §11.3 makes a deal undecided when any row is open, the other side's included. A
     card read about another party keeps the third-party words."""
@@ -164,7 +165,7 @@ def card_line(card: dict, own: bool = False) -> str:
         else:
             over = f" of the {decided_deals} decided" if o.get("undecided") and decided_deals > 0 else ""
             went = f"you fell short on {short}{over}"
-        went += f" · {o['undecided']} still open to dispute" if o.get("undecided") else ""
+        went += f" · {o['undecided']} can still be disputed" if o.get("undecided") else ""
     else:
         # Steven's words (#272 item 4): "didn't go as agreed", "every one went as agreed"; never "failed" or "did not hold"
         still = f", {o['undecided']} not final yet" if o.get("undecided") else ""
@@ -222,8 +223,8 @@ def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
     the seller. ``record`` is the seller's own signed delivery record as her files hold it (:func:`flow.delivery_record`),
     or None. Sherlock2 on #457 (buzz 7e446929, 79366361): the line says who ruled, on what, and how many were delivered,
     and names what was signed, not our reading of it; her agent had said the seller "didn't deliver", then "because".
-    While another row of the deal is still open (:data:`OPEN_ROWS`), the line says which, so her card's "still open to
-    dispute" count reads with the ruling (Sherlock2 on #462): "Another part of the deal is still open to dispute, so this
+    While another row of the deal is still open (:data:`OPEN_ROWS`), the line says which, so her card's "can still be
+    disputed" count reads with the ruling (Sherlock2 on #462): "Another part of the deal is still open to dispute, so this
     deal is too."; her payment alone reads "The payment term is still open to dispute until {date}." (Sherlock2, #674:
     the date is the row's ``window_end``, left off when the row has none). The buyer owes the payment row and the seller the delivery row (``party.Party.offer``). A row whose id
     :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`, in the ruled line and in the open list: never its raw
@@ -367,7 +368,7 @@ def hosted_build_mismatch(mine: str, theirs: str) -> str:
 
 
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show.
-HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute, counted as still open to dispute for 7 days. If nobody "
+HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute and can still be disputed for 7 days. If nobody "
                      "disputes it, it counts as final after that; this demo cannot show you that, and the seller may be replaced "
                      "before then. This seller's history is shared by every guest and grows with each deal. The guest run has no "
                      "disputes.")
