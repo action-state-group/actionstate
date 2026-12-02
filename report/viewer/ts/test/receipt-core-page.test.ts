@@ -265,6 +265,33 @@ describe("the one witness line is the core's", () => {
     }
   });
 
+  it('a stamped witness row never reads ✓ passed beside "this page can\'t check it" (#823)', async () => {
+    const stamped = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), VERIFIED),
+    );
+    const row = stamped.querySelector('[data-trust-row="witnesses"]')!;
+    expect(row.getAttribute("data-state")).toBe("passed");
+    // The opened body says who checked it and what someone sent the file cannot do (the sense of rung.book_witnessed.deal_v1).
+    expect(row.textContent).toContain(
+      "Your verifier checked this time stamp on your own book.",
+    );
+    expect(row.textContent).toContain(
+      "someone you send this file to can't check it from the file",
+    );
+    expect(row.textContent).not.toContain("this page can't check it");
+    // A row not checked keeps its own sentence.
+    const none = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), undefined),
+    );
+    const notChecked = none.querySelector('[data-trust-row="witnesses"]')!;
+    expect(notChecked.getAttribute("data-state")).not.toBe("passed");
+    expect(notChecked.textContent).not.toContain(
+      "Your verifier checked this time stamp",
+    );
+  });
+
   it("a keep copy shown as a page or in a report never shows the holder's time", async () => {
     for (const carrier of ["page", "report"] as const) {
       const root = await page(

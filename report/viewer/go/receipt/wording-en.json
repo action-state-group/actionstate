@@ -1168,6 +1168,7 @@
     "deal.mark.share": "↗",
     "deal.mark.every": "≡",
     "deal.row.witnesses.more": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time.",
+    "deal.row.witnesses.more.checked": "Your verifier checked this time stamp on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file. A stamp shows the book existed by the stamp's time.",
     "deal.row.witnesses.cmd": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM",
     "deal.drawer.sealed": "Sealed words",
     "deal.drawer.record.line": "Record",

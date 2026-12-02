@@ -174,7 +174,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
   it("counts the named checks as passed, says who ran them, and does not say it could not check", () => {
     const page = pageOf(v5());
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 2 of 3 checks passed ○ 1 not checked 0 failed",
+      "✓ 2 passed · 1 not checked · 0 failed",
     );
     const trust = trustText(page);
     // Who checked and when is said once (the legend and the footer), not on each row (Sherlock2, #713 step 8b).
@@ -348,7 +348,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     }
     const page = pageOf(input);
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "0 of this page's checks passed ○ 3 not checked here 0 failed",
+      "0 of this page's checks passed · 3 not checked here · 0 failed",
     );
     expect(trustText(page)).not.toContain("checked by your verifier");
   });
@@ -359,7 +359,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 1 of 3 checks passed ○ 2 not checked 0 failed",
+      "✓ 1 passed · 2 not checked · 0 failed",
     );
   });
 
@@ -392,7 +392,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
   it("reads the same on the static page and the scripted page: neither ran the check", () => {
     const input = v5();
     const html = unmarkHtml(historyViewHtml(input));
-    expect(html).toContain("2 of 3 checks passed");
+    expect(html).toContain("2 passed");
     expect(html).not.toContain('data-checks="page"');
   });
 });
@@ -471,4 +471,42 @@ describe("no new member is accepted where the page would not draw it (#692)", ()
       add(input);
       expect(buildHistoryView(input).ok).toBe(true);
     });
+});
+
+describe("the Checks strip is one tally with no tick on a zero (#825 item 1)", () => {
+  const owner = Object.keys(cases).filter((n) => n.startsWith("owner-deals"));
+  it("covers the owner pages", () => expect(owner.length).toBeGreaterThan(0));
+  for (const name of owner)
+    it(`${name}: one tally, no ✓ on a zero, "No countersignature" outside the count`, () => {
+      const page = pageOf(clone(cases[name] as Json));
+      expect(textOf(page)).not.toMatch(/✓\s*0\b/u);
+      const tallies = page.querySelectorAll('[data-history="tally"]');
+      // A page the builder gave no checks draws no strip at all.
+      if (tallies.length === 0) return;
+      expect(tallies).toHaveLength(1);
+      const tally = textOf(tallies[0]);
+      expect(tally).not.toMatch(/✓\s*0\b/u);
+      expect(tally).not.toMatch(/countersign/iu);
+      // The strip is drawn, not hidden, and no second "passed" count stands beside it.
+      expect(tallies[0]?.className).toContain("cvh-ran");
+      expect(
+        trustText(page).match(/\d+ (of this page's checks )?passed\b/gu),
+      ).toHaveLength(1);
+      const facts = page.querySelectorAll('[data-history="count-fact"]');
+      if (facts.length > 0) {
+        expect(textOf(facts[0])).toBe("No countersignature");
+        expect(facts[0]?.parentElement).toBe(tallies[0]?.parentElement);
+      }
+    });
+  it("says the zero as the ruling words it", () => {
+    const input = v5();
+    for (const c of checksOf(input)) {
+      delete c["by"];
+      delete c["at"];
+    }
+    const page = pageOf(input);
+    expect(textOf(page.querySelector(".cvh-tally"))).toBe(
+      "0 of this page's checks passed · 3 not checked here · 0 failed",
+    );
+  });
 });

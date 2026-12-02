@@ -6124,6 +6124,9 @@
       var x = own(extras, c.key) ? extras[c.key] : null;
       // A row that was not checked opens to what the check would be and why it is not here, not to its state again.
       if (c.key === "witnesses" && c.state === "not_checked") x = { detail: null, more: ["deal.row.witnesses.none.more"], cmd: null };
+      // A stamp the holder's own verifier checked on the holder's own book opens to who checked it and what someone sent the file
+      // can't do, the sense of rung.book_witnessed.deal_v1 (#823); "this page can't check it" is only for a row not checked.
+      if (c.key === "witnesses" && c.state === "passed") x = { detail: null, more: ["deal.row.witnesses.more.checked"], cmd: x === null ? null : x.cmd };
       // What a countersignature is, said for the state this copy is in: present and checked, partial, present but not checked here, or none ("has none" only for the detailed state open).
       if (c.key === "countersigned") x = { detail: null, more: [c.state === "passed" ? "deal.row.countersigned.more.passed" : c.state === "reported" ? "deal.row.countersigned.more.partial" : c.detail === "open" ? "deal.row.countersigned.more" : "deal.row.countersigned.more.unchecked"], cmd: "deal.row.countersigned.cmd", always: true };
       // A check the verifier gave no answer for opens to why it is not here, not to its state again.
