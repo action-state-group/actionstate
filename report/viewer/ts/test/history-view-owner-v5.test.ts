@@ -236,14 +236,64 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     );
   });
 
-  it("a failed page keeps its named passes reported: nothing on it backs a pass", () => {
+  it("a failed page still says who ran each passed, named check, as a page with no failure does (#793)", () => {
     const input = v5();
     checksOf(input).push({ id: "artifact_digest", status: "fail" });
     const page = pageOf(input);
+    const rowOf = (id: string) =>
+      page.querySelector(`[data-trust-row="${id}"]`);
+    // the failed verdict and the failed check stay
     expect(
-      page.querySelector('[data-trust-row][data-state="passed"]'),
-    ).toBeNull();
-    expect(trustText(page)).not.toContain("checked by your verifier");
+      page.querySelector('[data-history="verdict"], [data-verdict]'),
+    ).not.toBeNull();
+    expect(page.querySelector('[data-verdict="failed"]')).not.toBeNull();
+    expect(rowOf("artifact_digest")?.getAttribute("data-state")).toBe("failed");
+    // each passed, named check keeps its program and time
+    for (const id of ["both_sides_signed", "witness"]) {
+      expect(rowOf(id)?.getAttribute("data-state")).toBe("passed");
+      expect(rowOf(id)?.getAttribute("data-by")).toBe("capsulectl");
+      expect(textOf(rowOf(id))).toContain(
+        "checked by your capsulectl at Nov 30, 2026, 02:30 UTC",
+      );
+    }
+    // the failed check names no runner of its own, so nothing is invented for it
+    expect(textOf(rowOf("artifact_digest"))).not.toContain("checked by");
+    // the page claims no browser check, and the named list is exactly the passed, named checks
+    expect(page.querySelector('[data-checks="page"]')).toBeNull();
+    expect(
+      [...page.querySelectorAll('[data-checks="named"] [data-check]')].map(
+        (e) => e.getAttribute("data-check"),
+      ),
+    ).toEqual(["both_sides_signed", "witness"]);
+    // the failed page keeps its own layout: no deals count line, no closing line
+    expect(page.querySelector(".cvh-tally")).toBeNull();
+    expect(page.querySelector('[data-history="closing"]')).toBeNull();
+  });
+
+  it("a failed page keeps an unnamed pass reported and names a failed check's runner when it has one (#793)", () => {
+    const input = v5();
+    checksOf(input).push({ id: "artifact_digest", status: "fail" });
+    checksOf(input).push({
+      id: "consistency",
+      status: "pass",
+    });
+    checksOf(input).push({
+      id: "checkpoint_chain",
+      status: "fail",
+      by: "othertool",
+      at: "2026-11-29T20:15:00Z",
+    });
+    const page = pageOf(input);
+    const rowOf = (id: string) =>
+      page.querySelector(`[data-trust-row="${id}"]`);
+    expect(rowOf("consistency")?.getAttribute("data-state")).toBe("reported");
+    expect(textOf(rowOf("consistency"))).not.toContain("checked by");
+    expect(rowOf("checkpoint_chain")?.getAttribute("data-state")).toBe(
+      "failed",
+    );
+    expect(textOf(rowOf("checkpoint_chain"))).toContain(
+      "checked by your othertool at Nov 29, 2026, 20:15 UTC",
+    );
   });
 
   it("refuses other_side on a sample deal, which would draw none", () => {

@@ -4548,13 +4548,14 @@ export function buildHistoryView(
   const failed = failedCheck;
   // The owner's own page draws the v5 layout (#681) when the builder says what happened in each deal: a row that
   // names its result or is a sample. A page whose rows say neither draws the plain list, as before.
-  const dealsMode =
+  const ownerNamed =
     reader === "owner" &&
     !isNode &&
     !picked &&
-    !failed &&
     outcome === "answered" &&
     rows.some((x) => x.sample || x.result !== undefined);
+  // The layout stays off for a failed page (#793: only who ran each passed check follows `ownerNamed`, never the layout).
+  const dealsMode = ownerNamed && !failed;
   // A time said inside a sentence: on the owner's layout the scripted page rewrites it into the reader's zone, named
   // (D1), as it does the `<time>` elements; the static page keeps UTC.
   const minuteV = (t: Instant): string =>
@@ -5259,10 +5260,10 @@ export function buildHistoryView(
   // "reported, not checked here"; "passed" is only for a check this page ran in the reader's browser, and says so.
   // A check the builder ran reads "passed" only when the input names the check, who ran it and when (#692, Sherlock2:
   // the page shows the verifier's answer and says so); a pass with no such names stays "reported".
-  // Only where the owner's layout draws the attribution and lists the named answers: a failed page draws neither, so
-  // its named passes stay "reported" instead of claiming a pass nothing on the page backs.
+  // On every owner page that draws the builder's per-deal results, a failed one included (#793, Steven's #790 ruling):
+  // a failed check does not change who ran the checks that passed, so each named pass keeps its program and time.
   const namedRun = (id: string | undefined): boolean =>
-    dealsMode &&
+    ownerNamed &&
     id !== undefined &&
     checks.find((c) => c.id === id)?.ranBy !== undefined;
   const CHECK_OF_BADGE_EARLY: Readonly<Record<string, string>> = {
@@ -5552,7 +5553,7 @@ export function buildHistoryView(
   // Some check passed on the verifier's word, not this page's (#692): the count then says "checks passed", never
   // "of this page's checks", and the footer says the page did not re-check.
   const verifierPassed =
-    dealsMode &&
+    ownerNamed &&
     drawnWhere !== "page" &&
     checks.some((c) => c.status === "pass" && c.ranBy !== undefined);
   const trustShown = dealsMode
@@ -5692,6 +5693,22 @@ export function buildHistoryView(
       : []),
     ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`)),
   ];
+  // Who ran the check and when, from the input's own `by`/`at` (#692): the words name that program, never a fixed one.
+  const ranWords = (
+    r: { state: string },
+    id: string,
+  ): { at: string; by: string } | undefined => {
+    if (r.state !== "passed" && r.state !== "failed") return undefined;
+    if (drawnWhere === "page") return undefined;
+    const idx = checks.findIndex((c) => c.id === id);
+    const c = checks[idx];
+    return c?.ranAt === undefined || c.ranBy === undefined
+      ? undefined
+      : {
+          at: minuteV(c.ranAt),
+          by: inputText(`/checks/${idx}/by`, c.ranBy),
+        };
+  };
   // The owner layout's checklist line (#681, Sherlock2): a title, then a small grey line with the state and what it
   // covers, as the mock draws it; the state's own mark leads the grey line, and only a passed check reads green.
   const TRUST_FRACTION: Readonly<Record<string, typeof kSigned>> = {
@@ -5710,21 +5727,8 @@ export function buildHistoryView(
       r.id === "deal_report"
         ? say(`deals.trust.title.${key}`)
         : undefined;
-    // Who ran the check and when, from the input's own `by`/`at` (#692): the words name that program, never a fixed one.
-    const ranWords = (id: string): { at: string; by: string } | undefined => {
-      if (r.state !== "passed" && r.state !== "failed") return undefined;
-      if (drawnWhere === "page") return undefined;
-      const idx = checks.findIndex((c) => c.id === id);
-      const c = checks[idx];
-      return c?.ranAt === undefined || c.ranBy === undefined
-        ? undefined
-        : {
-            at: minuteV(c.ranAt),
-            by: inputText(`/checks/${idx}/by`, c.ranBy),
-          };
-    };
     const verifiedAt = (): HistoryElement[] => {
-      const ran = ranWords(CHECK_OF_BADGE[r.id] ?? r.id);
+      const ran = ranWords(r, CHECK_OF_BADGE[r.id] ?? r.id);
       return ran === undefined
         ? []
         : [
@@ -5756,7 +5760,7 @@ export function buildHistoryView(
       r.state === "passed" &&
       countersigned > 0 &&
       countersigned < nRows;
-    const ranAtOf = () => ranWords(CHECK_OF_BADGE[r.id] ?? r.id);
+    const ranAtOf = () => ranWords(r, CHECK_OF_BADGE[r.id] ?? r.id);
     if (partialCounter) {
       const ranAt = ranAtOf();
       // Only a deal the verifier found with no second signature is said to have none; one it did not check stays unsaid.
@@ -5935,9 +5939,28 @@ export function buildHistoryView(
                 },
                 ...(dealsMode
                   ? dealsTrustLine(r)
-                  : typeof r.text === "string"
-                    ? [r.text]
-                    : r.text),
+                  : [
+                      ...(typeof r.text === "string" ? [r.text] : r.text),
+                      // A failed owner page still says who ran each passed check (#793).
+                      ...(ownerNamed
+                        ? (() => {
+                            const ran = ranWords(
+                              r,
+                              CHECK_OF_BADGE[r.id] ?? r.id,
+                            );
+                            return ran === undefined
+                              ? []
+                              : [
+                                  " ",
+                                  el(
+                                    "span",
+                                    { class: "cvh-trust-sub" },
+                                    say("deals.trust.sub.verifier", ran),
+                                  ),
+                                ];
+                          })()
+                        : []),
+                    ]),
               ),
             ),
           ),
