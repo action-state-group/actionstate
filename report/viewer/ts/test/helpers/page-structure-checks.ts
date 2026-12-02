@@ -50,6 +50,8 @@ export interface PageSnapshot {
   /** Text before the trust section, in document order, scripts and styles left out; null: no trust section. */
   readonly aboveTrust: string | null;
   readonly badges: readonly { id: string; state: string }[];
+  /** The ladder's rung statuses by rung number (a receipt page, #693 step 5). */
+  readonly rungs: Readonly<Record<string, string>>;
   readonly trustRows: readonly {
     id: string;
     state: string;
@@ -271,11 +273,24 @@ export function readSnapshot(
         (e) => e.dataset.trustRow ?? "",
       ),
     ],
-    verifierRan: q<HTMLElement>('ul[data-checks="capsulectl"] > li').map(
-      (li) => ({
+    verifierRan: [
+      ...q<HTMLElement>('ul[data-checks="capsulectl"] > li').map((li) => ({
         id: (li.dataset.check ?? "").replace(/^capsulectl-/u, ""),
         status: li.dataset.checkStatus ?? "",
-      }),
+      })),
+      // capsulectl's one time-stamp line, said on the ladder's rung 7 (#693 step 5).
+      ...q<HTMLElement>("[data-witness-line]").map((e) => ({
+        id: "witnesses",
+        status: e.dataset.witnessLine ?? "",
+      })),
+    ],
+    // The ladder's rungs, each by its number with every status its records have (#693 step 5: a receipt page lists
+    // no "Checked on this page", so the rung a trust row stands on says whether the check held).
+    rungs: Object.fromEntries(
+      q<HTMLElement>("tr[data-rung]").map((tr) => [
+        tr.dataset.rung ?? "",
+        tr.dataset.rungStatus ?? "",
+      ]),
     ),
     namedRan: q<HTMLElement>('ul[data-checks="named"] > li').map((li) => ({
       id: li.dataset.check ?? "",
@@ -472,6 +487,42 @@ export const v11Offline: Check = (s) => [
  * verifier reported is one whose answer is a pass; and a headline or closing line that says a check holds needs that
  * check's own row to read passed (#619).
  */
+/**
+ * An approximation, decided with the lists' removal (#693 step 5, company-internal-all#177): the ladder has no rung for
+ * the graph's closure or for the other side's half, so those two rows lean on the nearest rung (1 and 9); the
+ * acceptance harness holds them to capsulectl's report (one-viewer-acceptance-browser.test.ts).
+ *
+ * The rungs of the ladder a trust row stands on, where the page lists no "Checked on this page" or "Reported by the
+ * verifier" (a receipt page, #693 step 5). A row the ladder holds no rung for (the other checks are the page's own
+ * words) is not backed by it.
+ */
+const ROW_RUNGS: Readonly<Record<string, readonly string[]>> = {
+  words_sealed: ["2"],
+  producer_signatures: ["3"],
+  checkpoint: ["5"],
+  interval_coverage: ["5"],
+  per_record_membership: ["5"],
+  graph_closure: ["1"],
+  counterparty_half: ["9"],
+  countersigned: ["11"],
+};
+/** Whether the ladder says this row's check held: every rung it stands on has a PASS and none a FAIL. */
+const ladderHolds = (s: PageSnapshot, id: string): boolean => {
+  const rungs = ROW_RUNGS[id];
+  return (
+    rungs !== undefined &&
+    rungs.every((n) => {
+      const st = s.rungs[n]?.split(" ") ?? [];
+      // Every record the rung covers must pass; only the references rung (9) is about some records alone (the ones
+      // that cite another), so a pass beside "not present" is its whole answer.
+      return n === "9"
+        ? st.includes("PASS") &&
+            st.every((x) => x === "PASS" || x === "NOT_PRESENT")
+        : st.length === 1 && st[0] === "PASS";
+    })
+  );
+};
+
 export const v12Verifier: Check = (s) => [
   ...s.claims.flatMap((c) =>
     c.needs.flatMap((id) =>
@@ -488,7 +539,7 @@ export const v12Verifier: Check = (s) => [
     )
     .flatMap((r) => {
       const answer = s.verifierRan.find((v) => v.id === r.id);
-      return answer?.status === "pass"
+      return answer?.status === "pass" || ladderHolds(s, r.id)
         ? []
         : [
             `V12:${r.id} reported from capsulectl, whose answer is ${answer?.status ?? "absent"}`,
@@ -498,7 +549,7 @@ export const v12Verifier: Check = (s) => [
     .filter((r) => r.state === "passed")
     .flatMap((r) => {
       if (r.by === "page")
-        return s.pageRan.includes(r.id)
+        return s.pageRan.includes(r.id) || ladderHolds(s, r.id)
           ? []
           : [`V12:${r.id} passed "by the page", which did not run it`];
       if (r.by === null || r.by === "")
@@ -516,7 +567,7 @@ export const v12Verifier: Check = (s) => [
         ];
       // The verifier's own answer decides: a row it reports withheld or failed is not passed.
       const answer = s.verifierRan.find((v) => v.id === r.id);
-      return answer?.status === "pass"
+      return answer?.status === "pass" || ladderHolds(s, r.id)
         ? []
         : [
             `V12:${r.id} passed by ${r.by}, whose answer is ${answer?.status ?? "absent"}`,

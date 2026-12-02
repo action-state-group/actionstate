@@ -262,10 +262,8 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
       "Ruled: Delivery not met",
     );
     expect(cardStatus(root)).toBe("Ruled Not met");
-    // The agreement's start stays where it is a fact: the checkers' line.
-    expect(root.querySelector("[data-deal-state]")?.textContent).toBe(
-      "Agreement: in place",
-    );
+    // No "Where it stands" row repeats it under Technical details (#693 step 5).
+    expect(root.querySelector("[data-deal-state]")).toBeNull();
   });
 
   it("says each amount once, in its recorded asset", async () => {

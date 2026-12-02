@@ -1525,6 +1525,7 @@ function renderCheckLists(
   reported: readonly ReportedRow[] = [],
   labelHint = false,
   unanchored: ReadonlySet<string> = new Set(),
+  receiptPage = false,
 ): void {
   const groups = [
     ["page", CHECKED_ON_THIS_PAGE, lists.page as readonly string[]],
@@ -1558,6 +1559,18 @@ function renderCheckLists(
     // capsulectl's own answers on a receipt page (#489) join its group.
     const extra = which === "capsulectl" ? reported : [];
     if (ids.length === 0 && extra.length === 0) continue;
+    // A receipt page's checks are said once, in the trust rows on its face
+    // and the ladder below (#693 step 5): the list of what passed, and of
+    // capsulectl's answers when none failed, would repeat them. What failed
+    // or was not checked stays.
+    if (receiptPage && which === "page") continue;
+    if (
+      receiptPage &&
+      which === "capsulectl" &&
+      ids.length === 0 &&
+      !extra.some((row) => row.status === "fail")
+    )
+      continue;
     host.append(element("h4", heading));
     const list = element("ul");
     list.dataset.checks = which;
@@ -1711,7 +1724,10 @@ async function renderVerificationPage(
     page.className = "sec";
     section.append(page);
   }
-  page.append(element("h2", "Verification"));
+  // A receipt page's checked card is its ladder: the card's own title says
+  // what it is, and the digests are in the checkers' part and the ladder
+  // (#693 step 5), so no second "Verification" heading and list stand over it.
+  if (receipt === undefined) page.append(element("h2", "Verification"));
   // Who ran the checks and when (#756): this page's own code and the
   // verifier it runs, and the time the checks ran when the page has it (a
   // supplied verified context with no time omits it, never the render time).
@@ -1826,7 +1842,7 @@ async function renderVerificationPage(
       "contract sha256",
       `${contract.refused.sha256} (not read: ${contract.refused.reason})`,
     );
-  page.append(summary);
+  if (receipt === undefined) page.append(summary);
   // A receipt page says a file with no receipt once, in "What this copy
   // carries" (Sherlock2's ruling on #518); a receipt it discloses is listed.
   if (receipt === undefined || model.receipts.length > 0)
@@ -1931,6 +1947,28 @@ async function renderVerificationPage(
             countersignedCopy: receipt.countersignedCopy,
             result,
             voice: l3.voice,
+            // The one witness line (#693 step 5): capsulectl's report of the
+            // holder's own book's time stamp, said on rung 7.
+            ...(receipt.bookWitness === undefined
+              ? {}
+              : {
+                  witnessLine: {
+                    node: bookWitnessLine(receipt.bookWitness, shared),
+                    // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
+                    status:
+                      receipt.bookWitness.status === "failed"
+                        ? ("FAIL" as const)
+                        : receipt.bookWitness.status === "verified"
+                          ? ("PASS" as const)
+                          : ("NOT_CHECKED" as const),
+                    answer:
+                      receipt.bookWitness.status === "verified"
+                        ? ("pass" as const)
+                        : receipt.bookWitness.status === "failed"
+                          ? ("fail" as const)
+                          : ("withheld" as const),
+                  },
+                }),
           },
           l3.words,
           {
@@ -1960,6 +1998,7 @@ async function renderVerificationPage(
       : reportedRows(receipt, model.checkLists, shared),
     receipt === undefined,
     explain ? unanchoredListIds(pageChecks) : new Set(),
+    receipt !== undefined,
   );
   page.append(element("p", model.verifyIndependentlyLine));
   // Folded into one section, closed for a bundle that verified; its summary
@@ -4852,7 +4891,6 @@ function receiptCoreOf(
       ? {}
       : {
           bookWitness:
-            book.status === "verified" &&
             module.manifest.id === "capsuleviewer.receipt.deal/v1"
               ? { ...book, r1: true }
               : book,
@@ -4964,10 +5002,13 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
       book.status === "failed"
         ? "rung.book_witness_failed"
         : "rung.book_witness_withheld";
-    if (book.witness === undefined) line.textContent = receiptWord(key);
+    // The x-deal-v1 receipt says it in the holder's own capsulectl's voice (#693 step 5, Sherlock2 on #790).
+    const v1 = book.r1 === true ? ".deal_v1" : "";
+    if (book.witness === undefined)
+      line.textContent = receiptWord(`${key}${v1}`);
     else
       fillNodes(
-        book.independent === false ? `${key}_named_not_listed` : `${key}_named`,
+        `${key}${book.independent === false ? "_named_not_listed" : "_named"}${v1}`,
         { witness: "\u0001" },
         () => mention(),
       );
@@ -4984,7 +5025,7 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
       book.independent === false
         ? "rung.book_witnessed_not_listed"
         : "rung.book_witnessed"
-    }${book.status === "verified" && book.r1 === true ? ".deal_v1" : ""}`,
+    }${book.r1 === true ? ".deal_v1" : ""}`,
     { witness: "\u0001", utc: utcClock(book.at), at: "\u0000" },
     (mark) => (mark === "\u0000" ? time : mention()),
   );
@@ -5076,23 +5117,10 @@ function reportedRows(
           ),
         ),
     });
-  const book = receipt.bookWitness;
-  if (book !== undefined)
-    rows.push({
-      name: "witnesses",
-      status:
-        book.status === "verified"
-          ? "pass"
-          : book.status === "failed"
-            ? "fail"
-            : "withheld",
-      node: () => {
-        const item = element("li");
-        item.append(...Array.from(bookWitnessLine(book, shared).childNodes));
-        return item;
-      },
-    });
-  else {
+  // The holder's own book's time stamp is said once, on the ladder's rung 7
+  // (#693 step 5), so a book witness line is no row here; capsulectl's
+  // `witnesses` answer is a row only when the file carries no such line.
+  if (receipt.bookWitness === undefined) {
     const status = statusOf(reading.checks?.["witnesses"]?.status);
     if (status !== undefined)
       rows.push({

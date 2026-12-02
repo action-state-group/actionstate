@@ -410,8 +410,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       // Beside the core the module draws no witness line of its own.
       expect(root.querySelector('[data-rung="witness"]')).toBeNull();
       // capsulectl's book witness is its row in the core's check list.
-      const row = root.querySelector('[data-check="capsulectl-witnesses"]');
-      return row?.textContent?.includes("your own book")
+      const row = root.querySelector("[data-witness-line]");
+      return row?.textContent?.includes("your own book") ||
+        row?.textContent?.includes("your book")
         ? row.textContent
         : undefined;
     };
@@ -422,13 +423,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by the witness at ${local("2026-11-25T14:41:19Z")}, as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`,
+      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")}: checked by your capsulectl on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
-      "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.",
+      "Your capsulectl could not confirm the time-stamp on your own book.",
     );
     expect(await rung({ status: "withheld" })).toBe(
-      "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.",
+      "No time-stamp was reported for your book.",
     );
     // Nothing reported, or not a result: no line, never "Time-stamped".
     for (const w of [

@@ -621,7 +621,7 @@ export type BookWitness =
       readonly at: string;
       /** The page's reading of the witness's directory row (witnessedOf), when it has one. */
       readonly independent?: boolean;
-      /** Set by the receipt page core for the x-deal-v1 receipt: its witness line says one zone (D1, ruled u660). */
+      /** Set by the receipt page core for the x-deal-v1 receipt: its witness line says one zone (D1, ruled u660) and, for the holder's own capsulectl, that it checked the stamp (#790 item 4). */
       readonly r1?: boolean;
       /** The reader's directory marks this witness as its own (`own_witness`): the only thing that lets a page say its domain (#607). */
       readonly own?: boolean;
@@ -634,6 +634,8 @@ export type BookWitness =
       readonly witness?: string;
       /** For a named witness, the page's reading of its directory row, when it has one. */
       readonly independent?: boolean;
+      /** Set by the receipt page core for the x-deal-v1 receipt, as above. */
+      readonly r1?: boolean;
       /** The reader's directory marks this witness as its own (see above). */
       readonly own?: boolean;
       readonly own_witness_domain?: string;

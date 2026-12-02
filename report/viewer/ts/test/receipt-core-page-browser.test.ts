@@ -174,20 +174,16 @@ describe.skipIf(executablePath === undefined)(
           // link is gone with the second list (#682). The row is in the first layer; its grey line, which holds the link, is inside the row
           // since #713 step 6, so a reader opens the row first.
           await closeTechnical();
-          await page.click('[data-trust-row="witnesses"] summary');
+          // The passed witness row sits in the passed fold (#790 item 4): open the fold, whose row is flat.
+          await page.click('[data-trust-fold="passed"] > details > summary');
           await page.click(
             '[data-trust-row="witnesses"] a[data-cites-core="witness"]',
           );
           expect(await isOpen()).toBe(true);
           // What the link lands on can be read: the core's list and line.
-          expect(
-            await page.isVisible('#cv-checked [data-checks="capsulectl"]'),
-          ).toBe(true);
-          expect(
-            await page.isVisible(
-              '#cv-checked [data-check="capsulectl-witnesses"]',
-            ),
-          ).toBe(true);
+          expect(await page.isVisible("#cv-checked [data-witness-line]")).toBe(
+            true,
+          );
           // No witness notice stands above the headline (#682).
           expect(await page.$("[data-witness-notice]")).toBeNull();
         } finally {

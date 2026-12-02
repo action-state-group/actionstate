@@ -198,27 +198,26 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
     above = out.join("\n");
   }
 
-  // The row each stamp stands for: capsulectl's counterparty-half row for Both sides signed (none when the copy
-  // carries no such check), the ladder's countersign rung, and capsulectl's witnesses row for the time stamp (the
-  // receipt's own proof row).
+  // The row each stamp stands for: the ladder's references rung for Both sides signed (none when the copy carries
+  // no such rung), its countersign rung, and its witness rung for the time stamp, which carries capsulectl's one
+  // time-stamp line (#693 step 5: the checks are said once, in the trust rows and the ladder).
   const rows: Record<string, string | null> = {};
   const rung = (re: RegExp): string | null =>
     Array.from(document.querySelectorAll("tr[data-rung]"))
       .find((r) => re.test((r.textContent ?? "").slice(0, 80)))
       ?.getAttribute("data-rung-status") ?? null;
-  rows["both_sides"] =
-    document
-      .querySelector(
-        'ul[data-checks="capsulectl"] > li[data-check="capsulectl-counterparty_half"]',
-      )
-      ?.getAttribute("data-check-status") ?? "absent";
   rows["countersigned"] = rung(/Countersign/u);
+  // Rung 7 says capsulectl's report of the stamp: "Time-stamped by ..." is capsulectl's pass, which the page did not
+  // check itself (NOT_CHECKED), and a failed stamp is FAIL.
+  const witnessRow = Array.from(
+    document.querySelectorAll("tr[data-rung]"),
+  ).find((r) => /^7/u.test((r.textContent ?? "").slice(0, 80)));
+  const witnessStatus = witnessRow?.getAttribute("data-rung-status") ?? null;
   rows["time_stamped"] =
-    document
-      .querySelector(
-        'ul[data-checks="capsulectl"] > li[data-check="capsulectl-witnesses"]',
-      )
-      ?.getAttribute("data-check-status") ?? null;
+    witnessStatus === "NOT_CHECKED" &&
+    /Time-stamped by/u.test(witnessRow?.textContent ?? "")
+      ? "pass"
+      : witnessStatus;
 
   const top = document.querySelector("[data-top-line]");
   const headline: HeadlineFacts = {
@@ -358,9 +357,14 @@ export function violations(
   }
   if (m.boundaries !== 1) out.push(`for-checkers-boundary (${m.boundaries})`);
   else if (m.above !== null) {
+    // Steven's #790 ruling puts "checked by your capsulectl" on the owner's row: the one place the face names the tool.
+    const aboveText = m.above.replace(
+      /checked by your capsulectl|or your capsulectl/giu,
+      "checked",
+    );
     const near = (m0: RegExpMatchArray): string =>
-      m
-        .above!.slice(
+      aboveText
+        .slice(
           Math.max(0, (m0.index ?? 0) - 30),
           (m0.index ?? 0) + m0[0].length + 20,
         )
@@ -368,7 +372,7 @@ export function violations(
     // Every distinct tool name is a violation of its own, so a KNOWN entry for
     // one name never hides another.
     const seen = new Set<string>();
-    for (const t of m.above.matchAll(new RegExp(TOOL_NAMES, "giu"))) {
+    for (const t of aboveText.matchAll(new RegExp(TOOL_NAMES, "giu"))) {
       const name = t[1]!.toLowerCase();
       if (seen.has(name)) continue;
       seen.add(name);
@@ -380,6 +384,12 @@ export function violations(
   for (const c of headlineContradictions(m.headline))
     out.push(`headline-contradicts-a-row:${c}`);
   for (const [name, state] of Object.entries(m.stamps)) {
+    // "Both sides signed" has no row below the face now that Technical details list no capsulectl answers
+    // (#693 step 5); the ladder's references rung is the page's own reading, not capsulectl's half check.
+    if (name === "both_sides") {
+      if (state === null) out.push(`stamp-missing:${name}`);
+      continue;
+    }
     const row = m.rows[name] ?? null;
     if (state === null) out.push(`stamp-missing:${name}`);
     else if (row === null) out.push(`stamp-row-missing:${name}`);

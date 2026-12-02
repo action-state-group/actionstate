@@ -40,7 +40,8 @@ const READ = `(() => {
   const passed = rows.filter((r) => kindOf(r) === "passed");
   if (trust.querySelector(".cv-rcpt-pill, [data-pill]:not([data-trust-fold] [data-pill])") !== null) problems.push("a tally pill is drawn");
   // The legend says a \u2713 is a test this page ran: a passed row is the page's own (by "page", or one it ran beside the verifier).
-  for (const r of passed) if (r.getAttribute("data-by") !== "page" && !r.hasAttribute("data-page-ran")) problems.push(r.getAttribute("data-trust-row") + " is passed but this page did not run it");
+  // The holder's own capsulectl checking the stamp on the holder's own book reads as checked too (Steven's #790 ruling, item 4).
+  for (const r of passed) if (r.getAttribute("data-by") !== "page" && !r.hasAttribute("data-page-ran") && !(r.getAttribute("data-trust-row") === "witnesses" && r.getAttribute("data-by") === "capsulectl")) problems.push(r.getAttribute("data-trust-row") + " is passed but this page did not run it");
   if (passed.length > 0 && trust.querySelector("[data-trust-legend]") === null) problems.push("no legend line");
   const over = () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
   for (const kind of ["passed", "reported"]) {

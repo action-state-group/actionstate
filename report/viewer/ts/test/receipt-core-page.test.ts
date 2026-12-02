@@ -67,30 +67,22 @@ const headings = (node: ParentNode): (string | null)[] =>
   [...node.querySelectorAll("h4")].map((h) => h.textContent);
 
 describe("one check list, drawn by the core, on a receipt page", () => {
-  it("lists capsulectl's answers beside the page's own, each attributed, and no second list", async () => {
+  it("says each check once: the trust rows and the ladder, no 'Checked on this page' or 'Reported by the verifier' list (#693 step 5)", async () => {
     const root = await page("keep-copy", json("keep-copy.verify.json"));
     const section = core(root);
     expect(headings(section)).not.toContain("The ten checks");
-    expect(headings(section)).toContain("Checked on this page");
-    expect(headings(section)).toContain("Reported by the verifier");
-    const rows = [
-      ...section.querySelectorAll<HTMLElement>('[data-checks="capsulectl"] li'),
-    ];
-    expect(rows.map((r) => r.dataset.check)).toEqual([
-      "capsulectl-producer_signatures",
-      "capsulectl-interval_coverage",
-      "capsulectl-graph_closure",
-      "capsulectl-per_record_membership",
-      "capsulectl-checkpoint",
-      "capsulectl-witnesses",
-    ]);
-    expect(rows[0]!.textContent).toBe(
-      "Signed by the agent's device: passed, as the verifier reported it. This page also ran this check itself, in the list above.",
-    );
-    // A test the page does not run says so.
-    expect(rows[5]!.textContent).toBe(
-      "Witness time stamp: not checked here: the verifier did not run this test on this copy.",
-    );
+    expect(headings(section)).not.toContain("Checked on this page");
+    expect(headings(section)).not.toContain("Reported by the verifier");
+    expect(headings(section)).not.toContain("Verification");
+    expect(section.querySelector('[data-checks="page"]')).toBeNull();
+    expect(section.querySelector('[data-checks="capsulectl"]')).toBeNull();
+    // The ladder is the one place a check's status and its command are.
+    expect(section.querySelector("[data-page-ladder]")).not.toBeNull();
+    expect(
+      section
+        .querySelector('tr[data-rung="3"]')
+        ?.getAttribute("data-rung-status"),
+    ).toBe("PASS");
     // The module's own checklist is the reader's, in plain words with its counts (the v14/v11 mocks, #682); the core's
     // list stays the checker's, in Technical details.
     expect(root.querySelector(".cv-rcpt-proof")).not.toBeNull();
@@ -111,18 +103,17 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     ).toContain("10 of 10 checks passed · 1 top-level record");
   });
 
-  it("a withheld answer for a test this page also ran says so without claiming it was not checked (Sherlock2, #661)", async () => {
+  it("a withheld verifier answer for a test this page also ran leaves the page's own rung as it is (#693 step 5)", async () => {
     const report = json("keep-copy.verify.json");
     (report["producer_signatures"] as Obj)["status"] = "withheld";
     const root = await page("keep-copy", report);
-    const rows = [
-      ...core(root).querySelectorAll<HTMLElement>(
-        '[data-checks="capsulectl"] li',
-      ),
-    ];
-    expect(rows[0]!.textContent).toBe(
-      "Signed by the agent's device: the verifier did not run this test on this copy. This page ran this check itself, in the list above.",
-    );
+    // No list says "the verifier did not run this test": the page ran it, and rung 3 says so.
+    expect(core(root).querySelector('[data-checks="capsulectl"]')).toBeNull();
+    expect(
+      core(root)
+        .querySelector('tr[data-rung="3"]')
+        ?.getAttribute("data-rung-status"),
+    ).toBe("PASS");
   });
 
   it("the module's link opens the core's list", async () => {
@@ -144,11 +135,11 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     expect(outer.open).toBe(true);
   });
 
-  it("with no report, the core lists only its own checks", async () => {
+  it("with no report, the core lists no capsulectl answers", async () => {
     const root = await page("keep-copy", undefined);
     const section = core(root);
     expect(section.querySelector('[data-checks="capsulectl"]')).toBeNull();
-    expect(section.querySelector('[data-checks="page"]')).not.toBeNull();
+    expect(section.querySelector('[data-checks="page"]')).toBeNull();
     // An x-deal-v1 copy with no report: the module says it can't check it (#405).
     expect(
       root.querySelector('[data-cannot-check-reason="report_rule"]'),
@@ -180,24 +171,29 @@ describe("the one witness line is the core's", () => {
     ).toMatch(/Witness time stamp: .+ at /u);
     const section = core(root);
     expect(section.querySelector('[data-witness="self"]')).toBeNull();
-    // Said once in L2, as its row in the check list (Codex, #493).
+    // Said once in L2, as the note of the ladder's rung 7 (#693 step 5; Codex, #493).
     const said = (text: string): number =>
-      [...section.querySelectorAll("p, li")].filter((n) =>
+      [...section.querySelectorAll("[data-witness-line]")].filter((n) =>
         n.textContent?.includes(text),
       ).length;
-    // The check list's row names the witness first; the core's row in Technical details says "the witness" (#607).
-    expect(said("Time-stamped by the witness at ")).toBe(1);
+    // The core's line in Technical details says who checked it (#790 item 4, #693 step 5).
+    expect(said("checked by your capsulectl on your own book")).toBe(1);
     expect(
       section
-        .querySelector('[data-check="capsulectl-witnesses"]')
-        ?.getAttribute("data-check-status"),
+        .querySelector("[data-witness-line]")
+        ?.getAttribute("data-witness-line"),
     ).toBe("pass");
     const stamp = root.querySelector('[data-stamp="time_stamped"]')!;
     expect(stamp.getAttribute("data-stamp-state")).toBe("filled");
     expect(
       stamp.querySelector('a[data-cites-core="witness"]')?.getAttribute("href"),
     ).toBe("#cv-checked");
-    // One line on the page says the time-stamp, plus its row in the list.
+    // The rung 7 note is that one line; no check-list row says it again.
+    expect(
+      section.querySelector(
+        'ul[data-checks="capsulectl"] [data-check="capsulectl-witnesses"]',
+      ),
+    ).toBeNull();
     expect(root.querySelector('[data-rung="witness"]')).toBeNull();
   });
 
@@ -207,13 +203,13 @@ describe("the one witness line is the core's", () => {
         { status: "failed", reason: "x" },
         "failed",
         "fail",
-        "The verifier reported that your own book's witness time-stamp did not verify",
+        "Your capsulectl could not confirm the time-stamp on your own book.",
       ],
       [
         { status: "withheld" },
         "open",
         "withheld",
-        "The verifier found no time-stamp for your own book",
+        "No time-stamp was reported for your book.",
       ],
     ] as const) {
       const root = await page(
@@ -221,19 +217,19 @@ describe("the one witness line is the core's", () => {
         withWitness(json("keep-copy.verify.json"), witnessed),
       );
       const section = core(root);
-      const row = section.querySelector('[data-check="capsulectl-witnesses"]');
+      const row = section.querySelector("[data-witness-line]");
       expect(row?.textContent).toContain(line);
-      // Said once in L2 (Codex, #493).
+      // Said once in L2, on rung 7 (Codex, #493; #693 step 5).
       expect(
-        [...section.querySelectorAll("p, li")].filter((n) =>
+        [...section.querySelectorAll("[data-witness-line]")].filter((n) =>
           n.textContent?.includes(line),
         ),
       ).toHaveLength(1);
       expect(section.querySelector('[data-witness="self"]')).not.toBeNull();
       expect(
         section
-          .querySelector('[data-check="capsulectl-witnesses"]')
-          ?.getAttribute("data-check-status"),
+          .querySelector("[data-witness-line]")
+          ?.getAttribute("data-witness-line"),
       ).toBe(rowStatus);
       expect(
         root
@@ -256,9 +252,7 @@ describe("the one witness line is the core's", () => {
       const report = json("keep-copy.verify.json");
       if (witnessed !== undefined) withWitness(report, witnessed);
       const root = await page("keep-copy", report);
-      expect(
-        root.querySelector('[data-check="capsulectl-witnesses"] [data-time]'),
-      ).toBeNull();
+      expect(root.querySelector("[data-witness-line] [data-time]")).toBeNull();
       expect(root.textContent).not.toContain("your own book");
       // The file's own notice no longer stands above a receipt's headline (#682); the Witnessed row says it was not checked.
       expect(
@@ -278,9 +272,7 @@ describe("the one witness line is the core's", () => {
         withWitness(json("keep-copy.verify.json"), VERIFIED),
         { carrier },
       );
-      expect(
-        root.querySelector('[data-check="capsulectl-witnesses"] [data-time]'),
-      ).toBeNull();
+      expect(root.querySelector("[data-witness-line] [data-time]")).toBeNull();
       expect(root.textContent).not.toContain("your own book");
       expect(root.textContent).not.toContain("Time-stamped by");
     }
@@ -291,9 +283,7 @@ describe("the one witness line is the core's", () => {
       "counterparty-copy",
       withWitness(json("counterparty-copy.verify.json"), VERIFIED),
     );
-    expect(
-      root.querySelector('[data-check="capsulectl-witnesses"] [data-time]'),
-    ).toBeNull();
+    expect(root.querySelector("[data-witness-line] [data-time]")).toBeNull();
     expect(root.textContent).not.toContain("your own book");
     expect(root.textContent).not.toContain("Time-stamped by");
   });

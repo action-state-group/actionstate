@@ -69,16 +69,17 @@ describe("the deal/v1 receipt", () => {
     expect(host.L2.querySelector('[data-row-status="agreed_so_far"]').textContent).toBe("Both say the same so far");
   });
 
-  // The deal-level line moved under "For checkers" (L1) with the redesign (#382); its words are unchanged.
-  it("the deal-level line is the start state, then settled or nothing; no close, no done", async () => {
+  // Technical details carry no "Where it stands" row: the headline above says it (#693 step 5), so no deal-level
+  // line repeats it, whatever the start state; and no close, no done is said anywhere.
+  it("Technical details have no deal-level 'Where it stands' row; no close, no done", async () => {
     const open = await page(content({ settled: false }), "L0");
-    expect(open.host.L2.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("started");
-    expect(open.host.L2.querySelector("[data-settled]")).toBeNull();
     const done = await page(content({ settled: true }), "L0");
-    expect(done.host.L2.querySelector("[data-settled]").textContent).toBe("Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.");
-    for (const p of [open, done]) expect(p.text).not.toMatch(/closed|close\b/i);
     const waiting = await page(content({ start: { state: "awaiting_agreement", local: false, by: null }, settled: false, rows_state: "not_started", rows: [] }), "L0");
-    expect(waiting.host.L2.querySelector("[data-deal-state]").getAttribute("data-deal-state")).toBe("awaiting_agreement");
+    for (const p of [open, done, waiting]) {
+      expect(p.host.L2.querySelector("[data-where-it-stands], [data-deal-state], [data-settled], [data-deal-terms]")).toBeNull();
+      expect(p.host.L2.textContent).not.toMatch(/Where it stands/);
+    }
+    for (const p of [open, done]) expect(p.text).not.toMatch(/closed|close\b/i);
   });
 
   it("a settled flag on a deal that has not started shows nothing", async () => {
@@ -128,7 +129,9 @@ describe("the deal/v1 receipt", () => {
     expect(withLate.text).toMatch(/Payment check: not recomputed/);
     // A time is shown as written for a page with no script (the reader's own
     // zone replaces it when the page draws), and the data keeps UTC (#423).
-    expect(without.text).toMatch(/Your copy's own reading at Nov 10, 2026, 12:00 UTC\. No witness attests this time\./);
+    expect(without.text).toMatch(/Your copy's own reading at Nov 10, 2026, 12:00 UTC\./);
+    // The witness is said once, on rung 7, not here (#693 step 5).
+    expect(without.text).not.toMatch(/No witness attests this time/);
     const asOf = [without.host.L0, without.host.L2, without.host.L2].map((h) => h.querySelector("[data-as-of] [data-time]")).find(Boolean);
     expect(asOf.getAttribute("data-time")).toBe("2026-11-10T12:00:00Z");
   });

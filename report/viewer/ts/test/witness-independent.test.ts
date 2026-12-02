@@ -102,7 +102,7 @@ const stampText = (root: ParentNode): string => {
   return sub === "" ? label : `${label} ${sub}`;
 };
 const checkRow = (root: ParentNode): string =>
-  root.querySelector('[data-check="capsulectl-witnesses"]')?.textContent ?? "";
+  root.querySelector("[data-witness-line]")?.textContent ?? "";
 // The page core no longer draws a witness line above the headline on a receipt (#682): the Witnessed circle's tip.
 const banner = (root: ParentNode): string =>
   root.querySelector('[data-tip-for="witnesses"]')?.textContent ?? "";
@@ -111,7 +111,8 @@ const proofRow = (root: ParentNode): string =>
   [...root.querySelectorAll(".cv-rcpt-proof li")]
     .map((n) => n.textContent ?? "")
     .find(
-      (t) => t.includes("Witness time stamp") || t.includes("Time-stamped by"),
+      (t) =>
+        t.includes("Witness time stamp") || t.includes("Public time-stamp"),
     ) ?? "";
 
 describe("listsParties, shared with the countersigned copy", () => {
@@ -166,7 +167,12 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         ["tip", banner(root), NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
-        expect(text, `${why}: ${where}`).toMatch(NAMED);
+        // The row says who checked it and when (#790); the witness is named in the tip and on rung 7 (#693 step 5).
+        expect(text, `${why}: ${where}`).toMatch(
+          where === "stamp"
+            ? /Public time-stamp · checked by your capsulectl at /
+            : NAMED,
+        );
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);
       }
       expect(
@@ -183,7 +189,9 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     for (const [why, witnessed, notListed] of cases) {
       const host = await alone(v1Copy(), v1Report(witnessed));
       expect(stampText(host).includes(NOT_LISTED), why).toBe(notListed);
-      expect(proofRow(host), why).toMatch(NAMED);
+      expect(proofRow(host), why).toMatch(
+        /Public time-stamp · checked by your capsulectl at /,
+      );
       expect(proofRow(host).includes(NOT_LISTED), why).toBe(notListed);
     }
   });
@@ -206,13 +214,13 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         "failed",
         "Witness time stamp from Example Witness: didn't verify",
         "Witness time stamp from Example Witness: didn't verify",
-        "The verifier reported that your own book's witness time-stamp from the witness did not verify",
+        "Your capsulectl could not confirm the witness's time-stamp on your own book.",
       ],
       [
         "withheld",
         "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
         "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
-        "The verifier found no time-stamp for your own book from the witness.",
+        "No time-stamp was reported for your book.",
       ],
     ];
     for (const [status, stamp, proof, line] of states)
@@ -227,7 +235,10 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
         expect(proofRow(host).includes(NOT_LISTED), label).toBe(notListed);
         const root = await fullPage(v1Report(witnessed));
         expect(checkRow(root), label).toContain(line);
-        expect(checkRow(root).includes(LINE_NOT_LISTED), label).toBe(notListed);
+        // Sherlock2's words for "no time-stamp reported" carry no directory sentence (#790).
+        expect(checkRow(root).includes(LINE_NOT_LISTED), label).toBe(
+          status === "withheld" ? false : notListed,
+        );
         root.remove();
       }
   });
@@ -240,7 +251,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     expect(host.textContent).not.toContain(NOT_LISTED);
     const root = await fullPage(v1Report(witnessed));
     expect(checkRow(root)).toContain(
-      "The verifier reported that your own book's witness time-stamp did not verify",
+      "Your capsulectl could not confirm the time-stamp on your own book.",
     );
     expect(root.textContent).not.toContain(NOT_LISTED);
     expect(root.textContent).not.toContain(LINE_NOT_LISTED);
@@ -278,7 +289,12 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
         ["tip", banner(root), NOT_LISTED],
         ["check list", checkRow(root), LINE_NOT_LISTED],
       ] as const) {
-        expect(text, `${why}: ${where}`).toMatch(NAMED);
+        // The row says who checked it and when (#790); the witness is named in the tip and on rung 7 (#693 step 5).
+        expect(text, `${why}: ${where}`).toMatch(
+          where === "stamp"
+            ? /Public time-stamp · checked by your capsulectl at /
+            : NAMED,
+        );
         expect(text.includes(sentence), `${why}: ${where}`).toBe(notListed);
       }
       root.remove();
@@ -301,7 +317,11 @@ describe("a witness the reader's directory marks as its own (u655)", () => {
       expect(stampText(host), status).toContain("Example Witness");
       expect(host.textContent, status).not.toContain(NOT_LISTED);
       const root = await fullPage(v1Report(witnessed));
-      expect(checkRow(root), status).toContain("from the witness");
+      expect(checkRow(root), status).toContain(
+        status === "failed"
+          ? "could not confirm the witness's time-stamp"
+          : "No time-stamp was reported for your book.",
+      );
       expect(root.textContent, status).not.toContain(LINE_NOT_LISTED);
       root.remove();
     }

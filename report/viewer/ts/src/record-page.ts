@@ -820,6 +820,9 @@ export function renderRecordPage(
   return page;
 }
 
+/** Stands for the receipt's one witness line in a rung's note; the line's own nodes are drawn in its place. */
+const WITNESS_LINE = "\u0000witness-line";
+
 /** What the page's one ladder counts each rung over: every record it shows. */
 export interface PageLadderInput {
   readonly context: VerifiedBundleContext;
@@ -828,6 +831,22 @@ export interface PageLadderInput {
   readonly countersignedCopy?: CountersignedCopyStamp | undefined;
   readonly result?: ResultRoot | undefined;
   readonly voice: RecordVoice;
+  /**
+   * The one line a receipt page says about the witness (#693 step 5): what
+   * capsulectl reported about the holder's own book's time stamp. Rung 7
+   * carries it when the file holds no witness receipt, so the witness is
+   * said once, here. `status` is PASS when the holder's own capsulectl checked
+   * the stamp on the holder's own book, FAIL when it could not confirm it and
+   * NOT_CHECKED when it reported none.
+   */
+  readonly witnessLine?:
+    | {
+        readonly node: HTMLElement;
+        readonly status: RungStatus;
+        /** capsulectl's answer, as the line says it. */
+        readonly answer: "pass" | "fail" | "withheld";
+      }
+    | undefined;
 }
 
 /** The words the page's one ladder adds: its lede, a count and a list of records. */
@@ -848,6 +867,27 @@ const STATUS_ORDER: readonly RungStatus[] = [
 ];
 
 /**
+ * Rung 7 on a receipt page carries capsulectl's one time-stamp line (#693
+ * step 5). A line that says capsulectl reported the stamp failed always
+ * shows, whatever the file's own receipts say; any other only stands in for
+ * a rung that found no receipt to check.
+ */
+export function withWitnessLine(
+  rung: Rung,
+  line: PageLadderInput["witnessLine"],
+): Rung {
+  if (rung.n !== 7 || line === undefined) return rung;
+  // A stamp capsulectl reports failed always shows; one it reports verified or not found stands in for a rung
+  // that found no receipt to check, and stays under a rung the file's own receipts already failed.
+  const shows =
+    line.status === "FAIL"
+      ? rung.status !== "FAIL"
+      : rung.status === "NOT_PRESENT" ||
+        (rung.status === "NOT_CHECKED" && line.status === "PASS");
+  return shows ? { ...rung, status: line.status, note: WITNESS_LINE } : rung;
+}
+
+/**
  * The ladder once for a whole page (a receipt page, capsule-viewer#489):
  * each rung's status over every record, as "PASS · 4 of 4 records", and
  * for a status only some records have, which ones by short id. The rung's
@@ -862,7 +902,9 @@ export function renderPageLadder(
   const n = input.capsuleIds.length;
   const per = input.capsuleIds.map((capsuleId) => ({
     capsuleId,
-    rungs: ladder({ ...input, capsuleId }, w),
+    rungs: ladder({ ...input, capsuleId }, w).map((rung) =>
+      withWitnessLine(rung, input.witnessLine),
+    ),
   }));
   const page = el("div", "cv-l3");
   page.dataset.pageLadder = "";
@@ -943,7 +985,12 @@ export function renderPageLadder(
             notes.set(note, [...(notes.get(note) ?? []), record.capsuleId]);
         }
       for (const [note, about] of notes) {
-        const said = el("div", "l3-sub", note);
+        const said = el("div", "l3-sub", note === WITNESS_LINE ? "" : note);
+        // The witness's name is a mention the page names once (#607), so the line's own nodes stand here.
+        if (note === WITNESS_LINE && input.witnessLine !== undefined) {
+          said.append(...Array.from(input.witnessLine.node.childNodes));
+          said.dataset.witnessLine = input.witnessLine.answer;
+        }
         said.dataset.rungNote = "";
         if (about.length < ids.length)
           said.append(

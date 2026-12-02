@@ -416,7 +416,8 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(state("producer_signatures")).toBe("passed");
     // The copy carries the other side's signed agreement and the page checked it itself (counterparty-half.ts).
     expect(state("counterparty_half")).toBe("passed");
-    expect(state("witnesses")).toBe("reported");
+    // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
+    expect(state("witnesses")).toBe("passed");
     expect(root.querySelector("[data-verify-summary]")?.textContent ?? "").toBe(
       "",
     );
@@ -431,7 +432,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(lede).not.toMatch(/^Yes\.|did not re-check/u);
   });
 
-  it("the check list's titles are the mocks' plain words, and the witness row is titled by the witness", async () => {
+  it("the check list's titles are the mocks' plain words, and the witness row says who checked it and when", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const title = (key: string) =>
       text(
@@ -442,9 +443,8 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(title("producer_signatures")).toBe(
       "Signed by the keys named in the deal",
     );
-    expect(title("witnesses")).toMatch(/^Time-stamped by .+witness/iu);
-    expect(text(root.querySelector('[data-trust-row="witnesses"] a'))).toMatch(
-      /, on your own book$/u,
+    expect(title("witnesses")).toMatch(
+      /^Public time-stamp · checked by your capsulectl at /u,
     );
   });
 

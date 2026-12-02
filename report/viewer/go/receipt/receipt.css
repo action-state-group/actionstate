@@ -266,4 +266,3 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] { background: var(--cv-color-paper); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] a { color: var(--cv-color-link); text-decoration: underline; text-underline-offset: 0.15em; }
 [data-receipt-module] .cv-rcpt-halfcard { max-width: 40rem; margin: 0 auto; }
-[data-receipt-module] .cv-rcpt-where dd { font-weight: 400; }

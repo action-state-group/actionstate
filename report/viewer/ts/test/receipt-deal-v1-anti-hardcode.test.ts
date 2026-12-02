@@ -110,12 +110,6 @@ describe("the anti-hardcode check refuses text that is not the pack's or the cop
     // status card says the ruling, #538) still reads the agreement's state
     // from the report.
     const p = await ruledPage();
-    const state = p.regions
-      .map((r) => r.querySelector("[data-deal-state] [data-ptr]"))
-      .find((n) => n !== null)!;
-    expect(state.getAttribute("data-ptr")).toMatch(
-      /\/agent_input\/start\/state$/,
-    );
     const node = p.regions[0]!.querySelector("[data-top-line] [data-key]")!;
     node.replaceWith(document.createTextNode(node.textContent ?? ""));
     expect(problemsOf(p).join("\n")).toMatch(

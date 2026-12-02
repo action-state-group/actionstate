@@ -71,6 +71,8 @@ export interface Shown {
   } | null;
   /** Elements outside the core's lists that name a check: `[data-check]`. */
   readonly claims: { id: string; status: string | null }[];
+  /** A receipt's trust rows (`[data-trust-row]`): the check, its state and who ran it. */
+  readonly trustRows: { id: string; state: string; by: string }[];
   /** Whether the entry point's own region was drawn (PageCase.region). */
   readonly region: boolean;
   /** Whether the page carries the `[data-checked-here]` marker. */
@@ -257,7 +259,18 @@ export async function violations(
   if (c.shape === "bundle") {
     if (shown.core === null) add("1:no core check list");
     else {
-      const core = shown.core;
+      // A receipt page lists no "Checked on this page" and no "Reported by the verifier" (#693 step 5): its trust rows
+      // and ladder stand on what AAC ran on the bundle and what capsulectl answered, which the case states
+      // (and the checks below hold to the oracle and the report), so those stand for the lists.
+      const noLists =
+        c.entry.startsWith("receipt ") &&
+        c.core !== undefined &&
+        shown.core.page.length === 0 &&
+        shown.core.capsulectl.length === 0;
+      const core =
+        noLists && c.core !== undefined
+          ? { ...shown.core, page: c.core.page, capsulectl: c.core.capsulectl }
+          : shown.core;
       if (c.core !== undefined) {
         for (const which of [
           "page",
@@ -290,6 +303,17 @@ export async function violations(
             `1:capsulectl row ${row} is not its report's (${given.get(name!) ?? "absent"})`,
           );
       }
+      // A receipt's trust row a verifier ran (✓ or ◐) says what capsulectl's report answered: with the lists gone
+      // (#693 step 5), the report itself is the evidence, so a row cannot claim more than it (Codex, round 3).
+      for (const row of shown.trustRows)
+        if (
+          row.by === "capsulectl" &&
+          (row.state === "passed" || row.state === "reported") &&
+          given.get(row.id) !== "pass"
+        )
+          add(
+            `1:trust row ${row.id} ${row.state} by capsulectl, but its report says ${given.get(row.id) ?? "absent"}`,
+          );
       // Module claims outside the lists cite the core's ids and agree with them.
       const status = new Map<string, string>();
       for (const id of core.page) status.set(id, "pass");
@@ -317,6 +341,14 @@ export async function violations(
         const [n, statuses, owner] = rung.split(":");
         // An aggregated row lists every status its records have ("NOT_CHECKED PASS").
         if (!statuses!.split(" ").includes("PASS")) continue;
+        // Rung 7 is PASS on the holder's own receipt when the holder's own capsulectl reports the stamp on the holder's own
+        // book verified (Steven's #790 ruling, item 4): its report is the rung's evidence, not a witness receipt in the file.
+        if (
+          n === "7" &&
+          c.entry.startsWith("receipt ") &&
+          given.get("witnesses") === "pass"
+        )
+          continue;
         const needs = RUNG_CHECKS[n!];
         if (needs === undefined || needs === null) {
           add(`1:rung ${n} PASS, which no page may pass`);
@@ -635,6 +667,14 @@ describe.skipIf(executablePath === undefined)(
                 id: e.dataset.check!,
                 status: e.dataset.checkStatus ?? null,
               })),
+            trustRows: Array.from(
+              document.querySelectorAll<HTMLElement>("[data-trust-row]"),
+              (e) => ({
+                id: e.dataset.trustRow!,
+                state: e.dataset.checkState ?? "",
+                by: e.dataset.by ?? "",
+              }),
+            ),
             region: document.querySelector(region) !== null,
             checkedHereMarker:
               document.querySelector("[data-checked-here]") !== null,
@@ -887,7 +927,8 @@ describe.skipIf(executablePath === undefined)(
             ...s,
             core: {
               ...s.core!,
-              capsulectl: s.core!.capsulectl.map((r) =>
+              // A receipt page lists no capsulectl rows (#693 step 5): the rows its case states stand for them.
+              capsulectl: p.c.core!.capsulectl.map((r) =>
                 r.replace("witnesses:withheld", "witnesses:pass"),
               ),
             },
@@ -906,6 +947,21 @@ describe.skipIf(executablePath === undefined)(
             core: { ...s.core!, capsulectl: ["checkpoint:pass"] },
           })),
         ).toMatch(/report for another bundle/u);
+      });
+      it("a receipt trust row passed by capsulectl that its report did not pass (#693 step 5)", async () => {
+        const p = await clean("receipt deal/v1 / keep-copy");
+        expect(
+          await after(p, (s) => ({
+            ...s,
+            trustRows: s.trustRows.map((r) =>
+              r.id === "witnesses"
+                ? { ...r, state: "passed", by: "capsulectl" }
+                : r,
+            ),
+          })),
+        ).toMatch(
+          /trust row witnesses passed by capsulectl, but its report says/u,
+        );
       });
       it("a card row that is not the verifier's answer, and a card with no attribution", async () => {
         const p = await clean("History card / person-shared");

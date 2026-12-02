@@ -217,8 +217,8 @@ async function ruledLines(edit: (m: Obj) => void) {
       text(host.L0, '[data-tile="state"] .cv-rcpt-card__value'),
     ].join(" "),
     problems: text(host.L2, '[data-else="problems"] div:last-child'),
-    // Technical details' "Where it stands" value (the deal-state line and the terms' tally beside it).
-    stands: text(host.L2, "[data-where-it-stands] dd"),
+    // Technical details have no "Where it stands" row (#693 step 5).
+    stands: host.L2.querySelector("[data-where-it-stands]"),
   };
 }
 
@@ -247,44 +247,29 @@ describe("a ruled deal's page says the outcome on the two lines under its headli
   });
 });
 
-describe("the Technical details' 'Where it stands' never calls the agreement 'started' beside a ruling (#654)", () => {
-  it("a ruled deal reads 'Agreement: in place', with the ruled term first in Terms", async () => {
-    const { stands } = await ruledLines(() => {});
-    expect(stands).toBe(
-      "Agreement: in place · Terms: Ruled (1 of 2); Payment recorded (1 of 2)",
-    );
-  });
-
-  it("lists the ruled term first whatever order the rows come in", async () => {
-    const { stands } = await ruledLines((m) => {
-      (m["rows"] as Obj[]).reverse();
-    });
-    expect(stands).toBe(
-      "Agreement: in place · Terms: Ruled (1 of 2); Payment recorded (1 of 2)",
-    );
-  });
-
-  it("an open deal reads 'Agreement: in place' beside its terms, never 'started'", async () => {
-    const { stands } = await ruledLines((m) => {
-      m["settled"] = false;
-      m["rows"] = (m["rows"] as Obj[]).map((r) => ({
-        ...r,
-        status: "agreed_so_far",
-        ruling: null,
-      }));
-    });
-    expect(stands).toBe(
-      "Agreement: in place · Terms: Both say the same so far (2 of 2)",
-    );
-    expect(stands).not.toMatch(/started/i);
-  });
-
-  it("an agreement still awaiting agreement reads 'not in place yet', not a repeat of itself", async () => {
-    const { stands } = await ruledLines((m) => {
-      (m["agreement"] as { value: { state: string } }).value.state =
-        "awaiting_agreement";
-    });
-    expect(stands).toMatch(/^Agreement: not in place yet/);
-    expect(stands).not.toMatch(/awaiting agreement/i);
+describe("Technical details carry no 'Where it stands' row (#693 step 5)", () => {
+  it.each([
+    ["a ruled deal", (): void => {}],
+    [
+      "an open deal",
+      (m: Obj): void => {
+        m["settled"] = false;
+        m["rows"] = (m["rows"] as Obj[]).map((r) => ({
+          ...r,
+          status: "agreed_so_far",
+          ruling: null,
+        }));
+      },
+    ],
+    [
+      "an agreement awaiting agreement",
+      (m: Obj): void => {
+        (m["agreement"] as { value: { state: string } }).value.state =
+          "awaiting_agreement";
+      },
+    ],
+  ])("%s: the headline says it once", async (_name, edit) => {
+    const { stands } = await ruledLines(edit);
+    expect(stands).toBeNull();
   });
 });

@@ -323,3 +323,28 @@ it("words no line says more than the page checked", async () => {
   for (const n of [6, 8])
     expect(w.t(`record.rung.${n}.check`)).toContain("not yet available");
 });
+
+it("the receipt's witness line shows on rung 7: as not checked where no receipt was found, as failed whatever the file's receipts say (#693 step 5)", async () => {
+  const { withWitnessLine } = await import("../src/record-page.js");
+  const rung = (status: string) =>
+    ({ n: 7, key: "witness", status, sub: "" }) as never;
+  const node = document.createElement("p");
+  const checked = { node, status: "NOT_CHECKED", answer: "pass" } as const;
+  const failed = { node, status: "FAIL", answer: "fail" } as const;
+  expect(withWitnessLine(rung("NOT_PRESENT"), checked).status).toBe(
+    "NOT_CHECKED",
+  );
+  // A file whose own receipts passed keeps its PASS beside a stamp capsulectl reported fine.
+  expect(withWitnessLine(rung("PASS"), checked).status).toBe("PASS");
+  // A stamp capsulectl reported failed is never hidden by passing receipts.
+  expect(withWitnessLine(rung("PASS"), failed).status).toBe("FAIL");
+  expect(withWitnessLine(rung("NOT_PRESENT"), failed).status).toBe("FAIL");
+  // Only rung 7, and only with a line.
+  expect(
+    withWitnessLine({ ...(rung("PASS") as object), n: 3 } as never, failed)
+      .status,
+  ).toBe("PASS");
+  expect(withWitnessLine(rung("NOT_PRESENT"), undefined).status).toBe(
+    "NOT_PRESENT",
+  );
+});

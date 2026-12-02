@@ -85,7 +85,7 @@ async function draw(): Promise<{ root: HTMLElement; html: string }> {
 }
 
 describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () => {
-  it("the first screen's stamps are: Both sides signed ✓, Witnessed ◐, Countersigned empty", async () => {
+  it("the first screen's stamps are: Both sides signed ✓, Witnessed ✓ (capsulectl checked it on your own book), Countersigned empty", async () => {
     const { root } = await draw();
     const circles = [
       ...root
@@ -97,7 +97,7 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
     ]);
     expect(circles).toEqual([
       ["Both sides signed", "passed"],
-      ["Witnessed", "reported"],
+      ["Witnessed", "passed"],
       ["Countersigned", "not_checked"],
     ]);
   });

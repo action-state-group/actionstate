@@ -304,10 +304,7 @@ function dealV1Pages(): PageCase[] {
     );
   };
   return [
-    page(
-      ["ruled-dispute"],
-      [...V1_REPORTED, "counterparty_half:pass", "witnesses:pass"],
-    ),
+    page(["ruled-dispute"], [...V1_REPORTED, "counterparty_half:pass"]),
     // Case: a check only capsulectl reported (the witness), and a withheld input.
     page(["keep-copy"], [...V1_REPORTED, "witnesses:withheld"]),
     page(["counterparty-copy"], [...V1_REPORTED, "witnesses:withheld"]),

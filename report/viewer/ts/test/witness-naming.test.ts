@@ -97,7 +97,8 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
       ),
     ]) {
       const all = mentions(root);
-      expect(all.length).toBeGreaterThan(1);
+      // The row names no witness now (#693 step 5): the tip and, beside the core, rung 7 do.
+      expect(all.length).toBeGreaterThan(0);
       expect(all[0]!.getAttribute("data-witness-done")).toBe("full");
       expect(all[0]!.textContent).toBe(`Action State's witness ${DOMAIN}`);
       for (const later of all.slice(1)) {
@@ -166,7 +167,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     // carries the same sentence as the check list's row.
     const banner = root.querySelector('[data-tip-for="witnesses"]')!;
     const stamp = root.querySelector('[data-stamp="time_stamped"]')!;
-    const row = root.querySelector('[data-check="capsulectl-witnesses"]')!;
+    const row = root.querySelector("[data-witness-line]")!;
     const full = [banner, stamp, row].filter((n) =>
       (n.textContent ?? "").includes("Example Witness"),
     );
@@ -199,7 +200,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
     const text = root.textContent ?? "";
     expect(count(text, "Example Witness")).toBe(1);
     expect(text).not.toContain("witness.agentactioncapsule.org");
-    expect(text).toMatch(/by the witness at /u);
+    expect(text).toMatch(/Public time-stamp · checked by your capsulectl at /u);
   });
 
   it("the short name is capitalised where it opens a line and lower-case inside a sentence", () => {

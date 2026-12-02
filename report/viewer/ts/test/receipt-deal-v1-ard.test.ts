@@ -110,30 +110,19 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
     expect(host.textContent).not.toContain("2026-11-25T14:31:31Z");
   });
 
-  it("#432: the paid deal says its records are the sides' statements, not a payment record", async () => {
+  it("#693 step 5: no section says 'No payment record' or why, and no 'Where it stands' row repeats the headline", async () => {
     const host = await drawn();
-    expect(host.querySelector("[data-legs-why]")?.textContent).toBe(
-      "These terms rest only on what the sides say, not on a payment record, so this section shows none.",
+    expect(host.querySelector("[data-legs], [data-legs-why]")).toBeNull();
+    expect(host.textContent).not.toMatch(
+      /No payment record is among|Payment records the terms/,
     );
-  });
-
-  it("#430: before the contest window ends, the deal line says where the terms stand, beside it", async () => {
-    // The run's report as drawn at 14:41, the window still open: both met so
-    // far, not settled. The module is given capsulectl's check, as a page is.
-    // The deal line sits under "For checkers", inside Technical details (L2), since #448.
-    const { L2: L1 } = await edited((content) => {
-      content["settled"] = false;
-      content["rows"] = (content["rows"] as Obj[]).map((r) => ({
-        ...r,
-        status: "agreed_so_far",
-      }));
-    });
-    expect(L1.querySelector("[data-deal-state]")?.textContent).toBe(
-      "Agreement: in place",
-    );
-    expect(L1.querySelector("[data-deal-terms]")?.textContent).toBe(
-      "Terms: Both say the same so far (2 of 2)",
-    );
+    expect(
+      host.querySelector(
+        "[data-where-it-stands], [data-deal-state], [data-deal-terms]",
+      ),
+    ).toBeNull();
+    // The terms table keeps each term's status.
+    expect(host.querySelector("[data-row-status]")).not.toBeNull();
   });
 
   it("#431 and #424: the same copy as its holder's own says each time in the reader's zone, and 'your report'", async () => {
@@ -249,17 +238,13 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
     ).toContain("not checked here");
   });
 
-  it("#430 and #432: the tally of its one term, and why no payment record is shown", async () => {
+  it("#693 step 5: a deal whose term rests on no record shows no tally and no why line", async () => {
     const root = await keepPage(keepReport());
-    expect(root.querySelector("[data-deal-state]")?.textContent).toBe(
-      "Agreement: in place",
-    );
-    expect(root.querySelector("[data-deal-terms]")?.textContent).toBe(
-      "Terms: Not due (1 of 1)",
-    );
-    expect(root.querySelector("[data-legs-why]")?.textContent).toBe(
-      "No term's status rests on any record yet, so this section has no payment record to show.",
-    );
+    expect(
+      root.querySelector(
+        "[data-deal-state], [data-deal-terms], [data-legs-why]",
+      ),
+    ).toBeNull();
     // Its term rests on no record, so there is no named-witness row to word.
     expect(root.textContent).toContain("No record is listed for any term.");
     expect(root.textContent).not.toContain("as your report states it");
