@@ -295,8 +295,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
       delete r["sample"];
     }
     const row = rowsOf(input)[0]!;
-    delete row["amount"];
-    delete row["amount_is_floor"];
+    delete row["money"];
     row["value_band"] = { currency: "BTC", decade: -8 };
     expect(buildHistoryView(input).ok).toBe(false);
   });
@@ -409,8 +408,7 @@ describe("no new member is accepted where the page would not draw it (#692)", ()
       "rows[].value_band",
       (x) => {
         const row = rowsOf(x)[0]!;
-        delete row["amount"];
-        delete row["amount_is_floor"];
+        delete row["money"];
         row["value_band"] = { currency: "BTC", decade: -8 };
       },
     ],

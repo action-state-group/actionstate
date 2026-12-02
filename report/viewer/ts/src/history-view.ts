@@ -60,20 +60,7 @@ export interface DealRow {
   readonly kind: "deal";
   readonly asked: string;
   readonly outcome: string;
-  /**
-   * What the deal moved, as the raw amount the card path's `deals[].amount` carries (#841). The view says it with
-   * `amountText`; a host sends no formatted money string (`money` is retired and refused).
-   */
-  readonly amount?: {
-    readonly value: string;
-    readonly assetCode: string;
-    readonly assetScale: number;
-  };
-  /**
-   * Only beside `amount`: the amount is a value band's floor, drawn "{amount} or more". Absent means the amount is
-   * exact. Never `false`.
-   */
-  readonly amount_is_floor?: true;
+  readonly money?: string;
   readonly opened_at: string;
   readonly last_at: string;
   readonly record: string;
@@ -852,9 +839,7 @@ interface ReadDeal {
   readonly at: string;
   readonly asked: string;
   readonly outcome: string;
-  readonly amount: Amount | undefined;
-  /** `amount` is a value band's floor: drawn "{amount} or more". */
-  readonly floor: boolean;
+  readonly money: string | undefined;
   /** The other side's display name, or its key reference when it has none (#713 step 8); owner page only, never on a card made to send. */
   readonly counterparty: string | undefined;
   readonly opened: Instant;
@@ -943,8 +928,6 @@ function readRow(
       "asked",
       "outcome",
       "money",
-      "amount",
-      "amount_is_floor",
       "opened_at",
       "last_at",
       "record",
@@ -987,39 +970,13 @@ function readRow(
       );
   if ("counterparty" in o && o["sample"] === true)
     r.refuse(`${path}.counterparty`, "is not for a sample deal");
-  // #841: the viewer says every amount, so a host-formatted string has no place in a row.
-  if ("money" in o)
-    r.refuse(
-      `${path}.money`,
-      "is retired: send amount ({value, assetCode, assetScale}), which the view says itself",
-    );
-  const rowAmount =
-    "amount" in o
-      ? readAmount(
-          r,
-          o["amount"],
-          `${path}.amount`,
-          `input:${pointerOf(path)}/amount`,
-        )
-      : undefined;
-  let floor = false;
-  if ("amount_is_floor" in o) {
-    if (o["amount_is_floor"] !== true)
-      r.refuse(
-        `${path}.amount_is_floor`,
-        "is only true, or left out for an exact amount",
-      );
-    else if (!("amount" in o))
-      r.refuse(`${path}.amount_is_floor`, "is given with no amount");
-    else floor = true;
-  }
   let band: ReadDeal["band"];
   if ("value_band" in o && ownerPage) {
     // A sample deal's expanded line draws no money or tier, so a member for it would be dropped, not shown.
     if ("sample" in o && o["sample"] === true)
       r.refuse(`${path}.value_band`, "is not for a sample deal");
-    if ("amount" in o)
-      r.refuse(`${path}.value_band`, "is given beside amount; send one");
+    if ("money" in o)
+      r.refuse(`${path}.value_band`, "is given beside money; send one");
     const bo = r.object(
       o["value_band"],
       `${path}.value_band`,
@@ -1086,8 +1043,8 @@ function readRow(
     at: pointerOf(path),
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
-    amount: rowAmount,
-    floor,
+    money:
+      "money" in o ? r.string(o["money"], `${path}.money`, 200) : undefined,
     counterparty:
       "counterparty" in o && ownerPage
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
@@ -4568,27 +4525,11 @@ export function buildHistoryView(
     values: Readonly<Record<string, string>> = {},
     /** A token word: the source whose value the key ends in. */
     ptr?: string,
-    /** The state a picked phrase is chosen by: the source it is read from. */
-    when?: string,
   ): string => {
     const text = words[key] ?? BASE[key];
     if (text === undefined)
       throw new Error(`history-view: no words for ${key}`);
-    return markedWord(key, text, values, PLACEHOLDER, when, ptr);
-  };
-  /** A row's amount in the view's own words (#841): the amount, or the floor "{amount} or more" when the row says so. */
-  const rowAmount = (x: ReadDeal): string | undefined => {
-    const a = x.amount;
-    if (a === undefined) return undefined;
-    const ptr = `input:${x.at}/amount`;
-    const text = markedDerived("amount", [ptr], amountText(a));
-    if (!x.floor) return text;
-    return say(
-      "row.amount.floor",
-      { amount: text },
-      undefined,
-      `input:${x.at}/amount_is_floor`,
-    );
+    return markedWord(key, text, values, PLACEHOLDER, undefined, ptr);
   };
   const plural = (
     key: string,
@@ -5079,7 +5020,7 @@ export function buildHistoryView(
     const items = rows.map((x) => {
       const detail = [
         inputText(`${x.at}/outcome`, x.outcome),
-        ...(x.amount !== undefined ? [rowAmount(x)!] : []),
+        ...(x.money !== undefined ? [inputText(`${x.at}/money`, x.money)] : []),
         say("row.opened", { at: minuteOf(x.opened) }),
         say("row.last", { at: minuteOf(x.last) }),
       ].join(" · ");
@@ -6275,13 +6216,15 @@ export function buildHistoryView(
                 ]
               : []),
           ),
-          ...(x.amount !== undefined || x.band !== undefined
+          ...(x.money !== undefined || x.band !== undefined
             ? [
                 el(
                   "span",
                   { class: "cvh-deal-amount" },
                   el("span", { class: "cvh-sep" }, " · "),
-                  x.amount !== undefined ? rowAmount(x)! : tierOf(x),
+                  x.money !== undefined
+                    ? inputText(`${x.at}/money`, x.money)
+                    : tierOf(x),
                 ),
               ]
             : []),

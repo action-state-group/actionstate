@@ -46,10 +46,10 @@ describe("a row names the other side and the amount (#713 step 8, #706)", () => 
       "Alder Print Co.",
     );
     expect(row.querySelector(".cvh-deal-amount")?.textContent?.trim()).toBe(
-      "· 2 sat",
+      "· 2 sats",
     );
     expect(row.querySelector(".cvh-deal-meta")?.textContent).toMatch(
-      /^Sold · Alder Print Co\. · .+2 sat$/u,
+      /^Sold · Alder Print Co\. · .+2 sats$/u,
     );
     const sample = page.querySelector("li.cvh-deal[data-sample]")!;
     expect(sample.querySelector(".cvh-deal-with")).toBeNull();
