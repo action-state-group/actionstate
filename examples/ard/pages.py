@@ -163,8 +163,17 @@ def _result(rows: list[dict]) -> str:
 def _money(amount: dict) -> str:
     """A /3 entry's amount is its value band's floor (evidencebook ``bandAmount``), not the price: say "or more"."""
     value, code, scale = amount.get("value", ""), amount.get("assetCode", ""), amount.get("assetScale")
-    if code == "BTC" and scale == 8:
+    if code == "BTC" and scale == 8:  # one unit is a satoshi
         return f"{int(value):,} sat or more"
+    if code == "BTC" and scale == 11 and isinstance(value, str) and value.isascii() and value.isdigit():
+        # One unit is a millisatoshi. A whole sat says "sat"; any other amount says its msat first and the sat beside it
+        # ("1,500 msat \u00b7 1.5 sat or more", Sherlock2 on capsule-viewer#824 and the viewer's R5 form). A value that is
+        # not a plain non-negative integer string keeps the decimal text below.
+        n = int(value)
+        if n % 1000 == 0:
+            return f"{n // 1000:,} sat or more"
+        sat = f"{n // 1000:,}.{n % 1000:03d}".rstrip("0")
+        return f"{n:,} msat \u00b7 {sat} sat or more"
     try:
         shown = f"{Decimal(value).scaleb(-int(scale)):,f}"
     except (ArithmeticError, TypeError, ValueError):

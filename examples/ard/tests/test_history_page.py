@@ -90,6 +90,17 @@ def test_the_join_does_not_depend_on_the_order_of_the_listing():
     ({"value": "1", "assetCode": "BTC", "assetScale": 8}, "1 sat or more"),
     ({"value": "1000", "assetCode": "BTC", "assetScale": 8}, "1,000 sat or more"),
     ({"value": "1000", "assetCode": "USD", "assetScale": 2}, "10.00 USD or more"),
+    # BTC at scale 11 counts millisatoshi (capsule-viewer#824): a whole sat says sat, any other amount says msat first and
+    # the sat beside it, never the raw decimal "0.00000001000 BTC".
+    ({"value": "1000", "assetCode": "BTC", "assetScale": 11}, "1 sat or more"),
+    ({"value": "1500", "assetCode": "BTC", "assetScale": 11}, "1,500 msat \u00b7 1.5 sat or more"),
+    ({"value": "250000", "assetCode": "BTC", "assetScale": 11}, "250 sat or more"),
+    ({"value": "1234567", "assetCode": "BTC", "assetScale": 11}, "1,234,567 msat \u00b7 1,234.567 sat or more"),
+    ({"value": "1", "assetCode": "BTC", "assetScale": 11}, "1 msat \u00b7 0.001 sat or more"),
+    ({"value": 1000, "assetCode": "BTC", "assetScale": 8}, "1,000 sat or more"),  # scale 8 is unchanged
+    ({"value": "1500.5", "assetCode": "BTC", "assetScale": 11}, "0.000000015005 BTC or more"),
+    ({"value": "-1", "assetCode": "BTC", "assetScale": 11}, "-0.00000000001 BTC or more"),
+    ({"value": 1500.5, "assetCode": "BTC", "assetScale": 11}, "0.000000015005 BTC or more"),
 ])
 def test_an_amount_is_a_plain_lower_bound_with_no_band_jargon(amount, said):
     assert pages._money(amount) == said and "band" not in said
