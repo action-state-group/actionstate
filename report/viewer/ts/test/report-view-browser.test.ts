@@ -116,6 +116,21 @@ describe.skipIf(executablePath === undefined)(
           styled: figures.every(
             (f) => getComputedStyle(f).borderTopStyle === "solid",
           ),
+          // A calendar shows all seven weekdays at a phone's width: its
+          // table does not scroll inside its own box (capsule-viewer#819).
+          calendarsFit: [...document.querySelectorAll("table.cv-cal")].every(
+            (t) => {
+              const box = t.parentElement!;
+              const sunday = t
+                .querySelector("thead th:last-child")!
+                .getBoundingClientRect();
+              return (
+                t.scrollWidth <= t.clientWidth &&
+                box.scrollWidth <= box.clientWidth &&
+                sunday.right <= box.getBoundingClientRect().right + 0.5
+              );
+            },
+          ),
           fits:
             figures.every(
               (f) => f.getBoundingClientRect().right <= window.innerWidth + 0.5,
@@ -177,7 +192,10 @@ describe.skipIf(executablePath === undefined)(
         expect(run.styled).toBe(true);
         expect(run.values).toEqual(runs[0]!.values);
       }
-      for (const phone of runs.slice(3)) expect(phone.fits).toBe(true);
+      for (const phone of runs.slice(3)) {
+        expect(phone.fits).toBe(true);
+        expect(phone.calendarsFit).toBe(true);
+      }
     });
   },
 );

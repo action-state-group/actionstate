@@ -193,12 +193,6 @@ func viewList(value interface{}, at string, min int) []interface{} {
 	return list
 }
 
-// wholeMonths: the window runs from a month's first day to a month's last day.
-func wholeMonths(w Window) bool {
-	ty, tm, td := parseDay(w.To)
-	return strings.HasSuffix(w.From, "-01") && td == monthDays(ty, tm)
-}
-
 // daysOf is each day of a checked chart and whether it was not run.
 func daysOf(c *Chart) map[string]bool {
 	out := make(map[string]bool, len(c.Units))
@@ -496,9 +490,6 @@ func checkView(value interface{}, dataset *Dataset) *View {
 		}
 		checkClasses(checked)
 		window := checkTogether(checked, false)
-		if !wholeMonths(window) {
-			refuse(ReasonViewWindowNotMonths, "a calendar's window runs from a month's first day to a month's last day; "+window.From+" to "+window.To+" does not", "")
-		}
 		return &View{Kind: "calendar", Window: window, Unplaced: unplacedOf(checked), Lanes: checked}
 	case "timeline":
 		viewOnlyKeys(m, []string{"view", "lanes"}, "")

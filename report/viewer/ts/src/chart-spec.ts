@@ -40,7 +40,6 @@ export type ChartRefusalReason =
   | "view-chart-shape"
   | "view-runs-unsealed"
   | "view-runs-mismatch"
-  | "view-window-not-months"
   | "view-overlap"
   | "view-lane-role";
 

@@ -3989,6 +3989,705 @@
     }
   },
   {
+    "name": "pos-calendar-window-from-the-2nd",
+    "note": "A calendar over a window that is not whole months: from the 2nd to the month's end.",
+    "view": {
+      "view": "calendar",
+      "lanes": [
+        {
+          "id": "lane_1",
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "mark": "bar",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 2,
+                      "utc": true
+                    },
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 30,
+                      "utc": true
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "field": "record_type",
+                  "equal": "case_record"
+                }
+              }
+            ],
+            "encoding": {
+              "x": {
+                "field": "event_time_claim",
+                "type": "temporal",
+                "timeUnit": "utcyearmonthdate"
+              },
+              "y": {
+                "aggregate": "count",
+                "type": "quantitative"
+              }
+            },
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 34
+                },
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2026-09-02",
+                  "to": "2026-09-30"
+                },
+                "runs": {
+                  "filter": {
+                    "field": "record_type",
+                    "equal": "daily_run"
+                  },
+                  "field": "event_time_claim"
+                },
+                "values": [
+                  {
+                    "x": "2026-09-02",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-03",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-04",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-05",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-06",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-07",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-08",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-09",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-10",
+                    "not_run": true
+                  },
+                  {
+                    "x": "2026-09-11",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-12",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-13",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-14",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-15",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-16",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-17",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-18",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-19",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-20",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-21",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-22",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-23",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-24",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-25",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-26",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-27",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-28",
+                    "not_run": true
+                  },
+                  {
+                    "x": "2026-09-29",
+                    "not_run": true
+                  },
+                  {
+                    "x": "2026-09-30",
+                    "not_run": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dataset": "view-book-window-from-the-2nd",
+    "expect": {
+      "valid": true,
+      "view": "calendar",
+      "window": {
+        "field": "event_time_claim",
+        "from": "2026-09-02",
+        "to": "2026-09-30"
+      },
+      "unplaced": 3,
+      "parts": [
+        {
+          "id": "lane_1",
+          "values": [
+            {
+              "x": "2026-09-02",
+              "y": 1
+            },
+            {
+              "x": "2026-09-03",
+              "y": 1
+            },
+            {
+              "x": "2026-09-04",
+              "y": 2
+            },
+            {
+              "x": "2026-09-05",
+              "y": 1
+            },
+            {
+              "x": "2026-09-06",
+              "y": 1
+            },
+            {
+              "x": "2026-09-07",
+              "y": 1
+            },
+            {
+              "x": "2026-09-08",
+              "y": 2
+            },
+            {
+              "x": "2026-09-09",
+              "y": 1
+            },
+            {
+              "x": "2026-09-10",
+              "not_run": true
+            },
+            {
+              "x": "2026-09-11",
+              "y": 1
+            },
+            {
+              "x": "2026-09-12",
+              "y": 2
+            },
+            {
+              "x": "2026-09-13",
+              "y": 1
+            },
+            {
+              "x": "2026-09-14",
+              "y": 1
+            },
+            {
+              "x": "2026-09-15",
+              "y": 1
+            },
+            {
+              "x": "2026-09-16",
+              "y": 2
+            },
+            {
+              "x": "2026-09-17",
+              "y": 1
+            },
+            {
+              "x": "2026-09-18",
+              "y": 1
+            },
+            {
+              "x": "2026-09-19",
+              "y": 1
+            },
+            {
+              "x": "2026-09-20",
+              "y": 2
+            },
+            {
+              "x": "2026-09-21",
+              "y": 1
+            },
+            {
+              "x": "2026-09-22",
+              "y": 1
+            },
+            {
+              "x": "2026-09-23",
+              "y": 1
+            },
+            {
+              "x": "2026-09-24",
+              "y": 2
+            },
+            {
+              "x": "2026-09-25",
+              "y": 1
+            },
+            {
+              "x": "2026-09-26",
+              "y": 1
+            },
+            {
+              "x": "2026-09-27",
+              "y": 1
+            },
+            {
+              "x": "2026-09-28",
+              "not_run": true
+            },
+            {
+              "x": "2026-09-29",
+              "not_run": true
+            },
+            {
+              "x": "2026-09-30",
+              "not_run": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-calendar-week",
+    "note": "A calendar over a calendar-aligned week, Monday to Sunday.",
+    "view": {
+      "view": "calendar",
+      "lanes": [
+        {
+          "id": "lane_1",
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "mark": "bar",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 7,
+                      "utc": true
+                    },
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 13,
+                      "utc": true
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "field": "record_type",
+                  "equal": "case_record"
+                }
+              }
+            ],
+            "encoding": {
+              "x": {
+                "field": "event_time_claim",
+                "type": "temporal",
+                "timeUnit": "utcyearmonthdate"
+              },
+              "y": {
+                "aggregate": "count",
+                "type": "quantitative"
+              }
+            },
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 9
+                },
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2026-09-07",
+                  "to": "2026-09-13"
+                },
+                "runs": {
+                  "filter": {
+                    "field": "record_type",
+                    "equal": "daily_run"
+                  },
+                  "field": "event_time_claim"
+                },
+                "values": [
+                  {
+                    "x": "2026-09-07",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-08",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-09",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-10",
+                    "not_run": true
+                  },
+                  {
+                    "x": "2026-09-11",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-12",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-13",
+                    "y": 1
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dataset": "view-book-week",
+    "expect": {
+      "valid": true,
+      "view": "calendar",
+      "window": {
+        "field": "event_time_claim",
+        "from": "2026-09-07",
+        "to": "2026-09-13"
+      },
+      "unplaced": 1,
+      "parts": [
+        {
+          "id": "lane_1",
+          "values": [
+            {
+              "x": "2026-09-07",
+              "y": 1
+            },
+            {
+              "x": "2026-09-08",
+              "y": 2
+            },
+            {
+              "x": "2026-09-09",
+              "y": 1
+            },
+            {
+              "x": "2026-09-10",
+              "not_run": true
+            },
+            {
+              "x": "2026-09-11",
+              "y": 1
+            },
+            {
+              "x": "2026-09-12",
+              "y": 2
+            },
+            {
+              "x": "2026-09-13",
+              "y": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-calendar-month-open-through-a-date",
+    "note": "A calendar over a month open through a date.",
+    "view": {
+      "view": "calendar",
+      "lanes": [
+        {
+          "id": "lane_1",
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "mark": "bar",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 1,
+                      "utc": true
+                    },
+                    {
+                      "year": 2026,
+                      "month": 9,
+                      "date": 15,
+                      "utc": true
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "field": "record_type",
+                  "equal": "case_record"
+                }
+              }
+            ],
+            "encoding": {
+              "x": {
+                "field": "event_time_claim",
+                "type": "temporal",
+                "timeUnit": "utcyearmonthdate"
+              },
+              "y": {
+                "aggregate": "count",
+                "type": "quantitative"
+              }
+            },
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 18
+                },
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2026-09-01",
+                  "to": "2026-09-15"
+                },
+                "runs": {
+                  "filter": {
+                    "field": "record_type",
+                    "equal": "daily_run"
+                  },
+                  "field": "event_time_claim"
+                },
+                "values": [
+                  {
+                    "x": "2026-09-01",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-02",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-03",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-04",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-05",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-06",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-07",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-08",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-09",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-10",
+                    "not_run": true
+                  },
+                  {
+                    "x": "2026-09-11",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-12",
+                    "y": 2
+                  },
+                  {
+                    "x": "2026-09-13",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-14",
+                    "y": 1
+                  },
+                  {
+                    "x": "2026-09-15",
+                    "y": 1
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dataset": "view-book-month-open-through-a-date",
+    "expect": {
+      "valid": true,
+      "view": "calendar",
+      "window": {
+        "field": "event_time_claim",
+        "from": "2026-09-01",
+        "to": "2026-09-15"
+      },
+      "unplaced": 1,
+      "parts": [
+        {
+          "id": "lane_1",
+          "values": [
+            {
+              "x": "2026-09-01",
+              "y": 1
+            },
+            {
+              "x": "2026-09-02",
+              "y": 1
+            },
+            {
+              "x": "2026-09-03",
+              "y": 1
+            },
+            {
+              "x": "2026-09-04",
+              "y": 2
+            },
+            {
+              "x": "2026-09-05",
+              "y": 1
+            },
+            {
+              "x": "2026-09-06",
+              "y": 1
+            },
+            {
+              "x": "2026-09-07",
+              "y": 1
+            },
+            {
+              "x": "2026-09-08",
+              "y": 2
+            },
+            {
+              "x": "2026-09-09",
+              "y": 1
+            },
+            {
+              "x": "2026-09-10",
+              "not_run": true
+            },
+            {
+              "x": "2026-09-11",
+              "y": 1
+            },
+            {
+              "x": "2026-09-12",
+              "y": 2
+            },
+            {
+              "x": "2026-09-13",
+              "y": 1
+            },
+            {
+              "x": "2026-09-14",
+              "y": 1
+            },
+            {
+              "x": "2026-09-15",
+              "y": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "name": "pos-by-period",
     "note": "A by-period table: not met, out of scope and not yet in force over the requirements.",
     "view": {
@@ -17660,206 +18359,6 @@
     "expect": {
       "reason": "chart-aggregate-mismatch",
       "pointer": "/lanes/0/chart/usermeta/capsule/values"
-    }
-  },
-  {
-    "name": "neg-window-not-months",
-    "base": "pos-calendar-one-lane",
-    "note": "A calendar over a book whose sealed window starts on the 2nd.",
-    "view": {
-      "view": "calendar",
-      "lanes": [
-        {
-          "id": "lane_1",
-          "chart": {
-            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-            "data": {
-              "name": "dataset"
-            },
-            "mark": "bar",
-            "transform": [
-              {
-                "filter": {
-                  "field": "event_time_claim",
-                  "range": [
-                    {
-                      "year": 2026,
-                      "month": 9,
-                      "date": 2,
-                      "utc": true
-                    },
-                    {
-                      "year": 2026,
-                      "month": 9,
-                      "date": 30,
-                      "utc": true
-                    }
-                  ],
-                  "timeUnit": "utcyearmonthdate"
-                }
-              },
-              {
-                "filter": {
-                  "field": "record_type",
-                  "equal": "case_record"
-                }
-              }
-            ],
-            "encoding": {
-              "x": {
-                "field": "event_time_claim",
-                "type": "temporal",
-                "timeUnit": "utcyearmonthdate"
-              },
-              "y": {
-                "aggregate": "count",
-                "type": "quantitative"
-              }
-            },
-            "usermeta": {
-              "capsule": {
-                "population": {
-                  "count": 34
-                },
-                "window": {
-                  "field": "event_time_claim",
-                  "from": "2026-09-02",
-                  "to": "2026-09-30"
-                },
-                "runs": {
-                  "filter": {
-                    "field": "record_type",
-                    "equal": "daily_run"
-                  },
-                  "field": "event_time_claim"
-                },
-                "values": [
-                  {
-                    "x": "2026-09-02",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-03",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-04",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-05",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-06",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-07",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-08",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-09",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-10",
-                    "not_run": true
-                  },
-                  {
-                    "x": "2026-09-11",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-12",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-13",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-14",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-15",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-16",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-17",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-18",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-19",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-20",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-21",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-22",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-23",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-24",
-                    "y": 2
-                  },
-                  {
-                    "x": "2026-09-25",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-26",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-27",
-                    "y": 1
-                  },
-                  {
-                    "x": "2026-09-28",
-                    "not_run": true
-                  },
-                  {
-                    "x": "2026-09-29",
-                    "not_run": true
-                  },
-                  {
-                    "x": "2026-09-30",
-                    "not_run": true
-                  }
-                ]
-              }
-            }
-          }
-        }
-      ]
-    },
-    "dataset": "view-book-window-from-the-2nd",
-    "expect": {
-      "reason": "view-window-not-months"
     }
   },
   {

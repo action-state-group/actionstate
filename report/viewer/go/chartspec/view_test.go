@@ -162,7 +162,7 @@ func TestViewVectors(t *testing.T) {
 		got = append(got, r)
 	}
 	sort.Strings(got)
-	for _, want := range []string{ReasonViewUnsupportedMember, ReasonViewChartShape, ReasonViewRunsUnsealed, ReasonViewRunsMismatch, ReasonViewWindowNotMonths, ReasonViewOverlap, ReasonViewLaneRole} {
+	for _, want := range []string{ReasonViewUnsupportedMember, ReasonViewChartShape, ReasonViewRunsUnsealed, ReasonViewRunsMismatch, ReasonViewOverlap, ReasonViewLaneRole} {
 		assert.Contains(t, got, want)
 	}
 	assert.Equal(t, map[string]bool{"calendar": true, "by-period": true, "timeline": true, "co-failure": true}, kinds)

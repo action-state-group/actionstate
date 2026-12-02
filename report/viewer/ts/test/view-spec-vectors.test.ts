@@ -89,7 +89,6 @@ it("covers every view refusal reason and every view kind", () => {
     "view-chart-shape",
     "view-runs-unsealed",
     "view-runs-mismatch",
-    "view-window-not-months",
     "view-overlap",
     "view-lane-role",
   ])

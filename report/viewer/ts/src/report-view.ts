@@ -215,25 +215,6 @@ const list = (value: unknown, at: string, min: number): unknown[] => {
   return value as unknown[];
 };
 
-// Days in a month of the proleptic Gregorian calendar, by arithmetic.
-const monthDays = (year: number, month: number): number =>
-  month === 2
-    ? (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-      ? 29
-      : 28
-    : [4, 6, 9, 11].includes(month)
-      ? 30
-      : 31;
-
-function wholeMonths(window: ChartWindow): boolean {
-  const [ty, tm, td] = window.to.split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return window.from.endsWith("-01") && td === monthDays(ty, tm);
-}
-
 /** Each day of a checked chart and whether it was not run: from its units, which an empty category domain leaves intact. */
 function daysOf(chart: CheckedChart): Map<string, boolean> {
   return new Map((chart.units ?? []).map((u) => [u.unit, u.notRun]));
@@ -497,11 +478,6 @@ export function checkView(
       checkFit(lane.id, lane.chart, (n) => n <= 1, "at most one key channel");
     checkClasses(checked);
     const window = checkTogether(checked, false);
-    if (!wholeMonths(window))
-      refuse(
-        "view-window-not-months",
-        `a calendar's window runs from a month's first day to a month's last day; ${window.from} to ${window.to} does not`,
-      );
     return {
       view: "calendar",
       window,

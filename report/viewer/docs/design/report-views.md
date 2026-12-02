@@ -102,9 +102,11 @@ exactly one window node, and `checkChart` already holds every chart's window
 to the sealed one. A by-period's charts all group by **one field**
 (`view-chart-shape`, naming both fields): the rows of its table are the union
 of their values, and two vocabularies in one row would draw a wrong figure. A
-calendar's window is whole calendar months, because the grid draws whole
-months (`view-window-not-months`); it is reachable when the sealed window is
-not (a Terms Pack month sealed from the 2nd).
+calendar's window is any whole-day window the plan seals: a calendar-aligned
+week, a month open through the report date, a month sealed from the 2nd. The
+grid still draws whole months, and a day of it that the window does not hold is
+drawn as outside the report (Calendar, below), never as a day that did not run.
+(`view-window-not-months` is no longer produced.)
 
 A refusal from `checkChart` is the view's refusal with the chart's own reason
 and the chart's id in the message: one table of reasons for charts and views.
@@ -149,9 +151,21 @@ days outside the month are empty cells. A cell holds the day (`DD`) and:
   keeps it in the population) is in no cell, so the view says so once, under
   its legend: `view.unplaced` ("2 records are dated on days that did not run,
   so they are in no cell"), counting distinct records by `seq`.
+- **a day outside the window** (the grid draws whole months, so a week or a
+  month open through a date has days of its month the report does not cover):
+  the cell is shaded and shows only its muted day number (`data-outside`). It
+  reads no `chart.not_run`, no count, no `0`, no Show evidence link and has no
+  day section, and no total ("N days not run") counts it: the window's days
+  are the chart's units, and a day that is not a unit was never in the report.
+  No cell wording is added: the caption already states the window
+  (`chart.window`). The padding before the 1st stays an empty cell with no
+  number (Sherlock2's what, capsule-viewer#819).
 
 The table is the text alternative, so there is no hidden SVG. Print keeps the
-table; at 390 px it scrolls inside its own container (the same wrapper the
+table. A calendar's seven columns are equal in width, and it fits a phone's
+width with all seven weekdays (on a screen below 600 px its cells use 10 px type
+and wrap long words, "Show evidence" only between its words), and a day section's record links wrap inside their cell; the
+other views' tables scroll inside their own container (the same wrapper the
 chart table uses). Weekday headers are core words.
 
 ### By-period
@@ -352,12 +366,16 @@ the viewer's: a second pack with other ids needs no code change.
 - **A week column:** the week of the 7th reads its sum plus "1 day not run"; the
   week of the 28th is fully not run and reads "Not run", never `0`. A column
   total carries "4 days not run".
+- **A window that is not whole months:** a week, a month open through a date
+  and a month sealed from the 2nd are positive vectors (`pos-calendar-week`,
+  `pos-calendar-month-open-through-a-date`, `pos-calendar-window-from-the-2nd`);
+  `ts/test/report-view-window.test.ts` draws them, both calendar forms, and
+  holds each outside day to its muted number alone.
 - **Refusals**, one case each, every negative naming the positive it changes:
   `view-unsupported-member`, `view-chart-shape` (a month unit, a `sum`, a
   keyless chart in a by-period, charts grouping by different fields),
   `view-runs-unsealed` (a plan with no window node), `view-runs-mismatch`
-  (two lanes naming different run records), `view-window-not-months` (a plan
-  sealed from the 2nd), `view-overlap`, a constituent chart that fails its own
+  (two lanes naming different run records), `view-overlap`, a constituent chart that fails its own
   check (`chart-field-missing` on a view field absent from the dataset), a view
   with no dataset (`chart-no-dataset`). A bar keyed by `color` as the
   requirement draws the same table as the `rect` keyed by `y`; a keyed lane

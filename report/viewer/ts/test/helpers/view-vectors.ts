@@ -115,6 +115,12 @@ export async function viewVectors(): Promise<{
   await build("view-book-window-from-the-2nd", [
     { field: "event_time_claim", from: "2026-09-02", to: "2026-09-30" },
   ]);
+  await build("view-book-week", [
+    { field: "event_time_claim", from: "2026-09-07", to: "2026-09-13" },
+  ]);
+  await build("view-book-month-open-through-a-date", [
+    { field: "event_time_claim", from: "2026-09-01", to: "2026-09-15" },
+  ]);
   await build("view-book-no-window", []);
   const mixed = headers.map((h) =>
     h.record_type === CASE_TYPE &&
@@ -129,13 +135,18 @@ export async function viewVectors(): Promise<{
   const out: ViewVector[] = [];
   const dataOf = (name: string | null): ChartDataset | undefined =>
     name === null ? undefined : toChartDataset(datasets[name]);
-  const pos = (name: string, note: string, view: Obj): void => {
+  const pos = (
+    name: string,
+    note: string,
+    view: Obj,
+    dataset = "view-book",
+  ): void => {
     out.push({
       name,
       note,
       view,
-      dataset: "view-book",
-      expect: runView(view, dataOf("view-book")),
+      dataset,
+      expect: runView(view, dataOf(dataset)),
     });
   };
   const neg = (
@@ -176,6 +187,29 @@ export async function viewVectors(): Promise<{
     "A calendar whose lanes carry roles and classes.",
     specs.cells,
   );
+  for (const [name, note, window] of [
+    [
+      "pos-calendar-window-from-the-2nd",
+      "A calendar over a window that is not whole months: from the 2nd to the month's end.",
+      { from: "2026-09-02", to: "2026-09-30" },
+    ],
+    [
+      "pos-calendar-week",
+      "A calendar over a calendar-aligned week, Monday to Sunday.",
+      { from: "2026-09-07", to: "2026-09-13" },
+    ],
+    [
+      "pos-calendar-month-open-through-a-date",
+      "A calendar over a month open through a date.",
+      { from: "2026-09-01", to: "2026-09-15" },
+    ],
+  ] as const)
+    pos(
+      name,
+      note,
+      lanes(viewCharts(headers, { window }).perDay(CASE_TYPE)),
+      `view-book-${name.slice(13)}`,
+    );
   pos(
     "pos-by-period",
     "A by-period table: not met, out of scope and not yet in force over the requirements.",
@@ -309,15 +343,6 @@ export async function viewVectors(): Promise<{
     "A day nothing ran, stated as 0.",
     "chart-aggregate-mismatch",
     lying,
-  );
-  const narrow = { from: "2026-09-02", to: "2026-09-30" };
-  neg(
-    "neg-window-not-months",
-    "pos-calendar-one-lane",
-    "A calendar over a book whose sealed window starts on the 2nd.",
-    "view-window-not-months",
-    lanes(viewCharts(headers, { window: narrow }).perDay(CASE_TYPE)),
-    "view-book-window-from-the-2nd",
   );
   neg(
     "neg-plan-without-window",

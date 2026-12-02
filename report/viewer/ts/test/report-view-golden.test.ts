@@ -737,17 +737,11 @@ describe("the refusals, each the change of a passing view", () => {
     expect(refusal(lying).reason).toBe("chart-aggregate-mismatch");
   });
 
-  it("view-window-not-months: a sealed window that starts on the 2nd", async () => {
+  it("a window that starts on the 2nd is not refused (capsule-viewer#819)", async () => {
     const part = { from: "2026-09-02", to: "2026-09-30" };
     const on = await datasetWith([{ field: "event_time_claim", ...part }]);
     const c = viewCharts(headers, { window: part });
-    // The same chart over the whole month passes; only the window differs.
-    expect(
-      checkView(lanes(viewCharts(headers).perDay(CASE_TYPE)), dataset).view,
-    ).toBe("calendar");
-    expect(refusalOn(lanes(c.perDay(CASE_TYPE)), on).reason).toBe(
-      "view-window-not-months",
-    );
+    expect(checkView(lanes(c.perDay(CASE_TYPE)), on).view).toBe("calendar");
   });
 
   it("view-runs-unsealed: a plan with no window node cannot say a day did not run", async () => {

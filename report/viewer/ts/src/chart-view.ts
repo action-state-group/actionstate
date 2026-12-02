@@ -53,6 +53,7 @@ export const CHART_CSS = `
 .cv-cal{table-layout:fixed;min-width:560px}
 .cv-cal .cv-dn{font-weight:600;font-size:12px}
 .cv-cal .cv-lane{margin:2px 0;overflow-wrap:anywhere}
+.cv-cal td[data-outside]{background:var(--cream);color:var(--slate)}
 .cv-cal td[data-not-run],.cv-period td[data-not-run]{color:var(--slate);font-style:italic;background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,#fff 4px,#fff 8px)}
 .cv-view .cv-ev-label,.cv-view .cv-nr{font-size:12px;color:var(--slate)}
 .cv-cal td[data-scale]{border-radius:6px}
@@ -73,6 +74,7 @@ export const CHART_CSS = `
 .cv-day-section h3{margin:0 0 6px;font-size:15px}
 .cv-day-section .cv-k{margin:0 0 4px;font-size:12px;color:var(--slate)}
 .cv-day-table{border-collapse:collapse;font-size:13px}
+.cv-day-table td{overflow-wrap:anywhere}
 .cv-timeline{display:block;width:100%;min-width:560px;height:auto}
 .cv-tl-text{font-size:11px;fill:var(--ink)}
 .cv-tl-lane{font-family:ui-monospace,monospace}
@@ -88,6 +90,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-cofail td[data-diagonal]{background:var(--person-l);font-weight:600}
 .cv-cofail-total{margin:0 0 8px;font-size:13px}
 @media print{.cv-view{break-inside:avoid}}
+.cv-view .cv-cal th{width:14.2857%}
+@media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:2px;overflow-wrap:anywhere}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
 `;
 
 // A fixed palette for series; the chart draws no colour from the spec.

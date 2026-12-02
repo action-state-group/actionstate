@@ -42,7 +42,7 @@ const (
 	ReasonViewChartShape        = "view-chart-shape"
 	ReasonViewRunsUnsealed      = "view-runs-unsealed"
 	ReasonViewRunsMismatch      = "view-runs-mismatch"
-	ReasonViewWindowNotMonths   = "view-window-not-months"
+	ReasonViewWindowNotMonths   = "view-window-not-months" // no longer produced: a calendar takes any whole-day window (capsule-viewer#819); kept so downstream source still compiles
 	ReasonViewOverlap           = "view-overlap"
 	ReasonViewLaneRole          = "view-lane-role"
 )
