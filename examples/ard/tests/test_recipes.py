@@ -150,6 +150,15 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     # line stay the tools' lines
     assert "name a ruling id only when a tool printed one, and when none was printed say nothing about an id" in adj
     assert "never restate a time-stamp, the witness or the independence line" in adj  # #674: Run 11 restated the witness
+    # #674/#715: Steven's 12-01c run: the id was a third sentence, then "ruling id ... was printed" described the tool
+    assert "put the id inside the sentence that says what was ruled, never in a sentence of its own" in adj
+    assert "never say that a tool printed, showed or returned anything" in adj
+    assert "not what the tool did" in adj
+    # the example takes the direction from the ruling line: a ruling for the seller must not be copied as "against"
+    assert "went <for or against, as the ruling line says>" in adj and "went against" not in adj
+    assert "never say a direction the ruling line does not give" in adj
+    # Sherlock2 (PR 730): the party slot takes the party the ruling line names too, never a fixed "the seller"
+    assert "<the party the ruling line names>" in adj and "<the seller>" not in adj
     skill = (ROOT / "skills" / "adjudicate-deal" / "SKILL.md").read_text()
     assert "say so" not in skill.lower().split("## rules")[1].split("a ruling against")[0]  # the tool's line says it, not the agent
     sell = (ROOT / "skills" / "sell-with-evidence" / "SKILL.md").read_text()

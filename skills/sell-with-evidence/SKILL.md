@@ -108,8 +108,9 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   the time-stamp.
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser, and
   that is all the page needs. Never copy, move or link the page's file.
-- To show the receipt as a page, call `ard_open_receipt_page` once there is a deal. It opens the page the
-  same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
+- To show the receipt as a page, call `ard_open_receipt_page` once there is a deal; a request that names a page
+  always goes to it, never to `ard_show_receipt`. Pass `deal` only when the person gave a deal number. It opens the
+  page the same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
 - A buyer may dispute a delivery. When the deal's adjudicator, which the operator runs, asks for your owner's books,
   the selling process answers in full, and it enters any ruling in your owner's own records. Say what the ruling found in its
   own words ("ruled against you on the delivery"), never that your owner was dishonest or failed.

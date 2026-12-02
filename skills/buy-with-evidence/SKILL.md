@@ -189,8 +189,9 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - Repeat a limit as the tool gives it, never shortened ("at or over", "under").
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser on the
   person's screen, and that is all the page needs. Never copy, move or link the page's file.
-- To show the receipt as a page, call `ard_open_receipt_page` once there is a deal. It opens the page the
-  same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
+- To show the receipt as a page, call `ard_open_receipt_page` once there is a deal; a request that names a page
+  always goes to it, never to `ard_show_receipt`. Pass `deal` only when the person gave a deal number. It opens the
+  page the same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
 - `ard_pick` seals the pick. Call `ard_pick` first, alone. When it answers, say its line, then call `ard_pay` in that
   same turn, since the payment's own question is the person's one confirmation.
   Say the pick line word for word, then show the question's words; add no sentence of your own between them, such as

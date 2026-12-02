@@ -1631,7 +1631,7 @@ def ard_show_receipt(deal: str = "") -> None:
     from its own records. With no `deal` it is the latest deal; `deal` is the deal number the receipt prints (for
     example 71ccc09d), to read an earlier deal's receipt fresh. A number that matches none of this window's deals, or
     more than one, shows no receipt and names the deals it has; pass only a number the person gave or a tool printed, never
-    a guess."""
+    a guess. This prints the receipt as text: a request that names a page goes to ard_open_receipt_page, with the number."""
     import receipt
 
     p, name, deal_id = _own_deal()
@@ -1674,17 +1674,25 @@ def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
 
 
 @_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_open_receipt_page() -> None:
-    """Open THIS window's own receipt for its latest deal as a page in the browser: capsulectl's own
-    page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. Its witness
-    line is the same as ard_show_receipt's: it says a time only when capsulectl verify reported one. The page opens in
-    the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the
-    tool says it was written, not opened."""
+def ard_open_receipt_page(deal: str = "") -> None:
+    """Open THIS window's own receipt for a deal as a page in the browser: capsulectl's own
+    page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. This is the
+    tool for every request that names a page, with or without a deal number (never ard_show_receipt, which prints text).
+    With no `deal` it is the latest deal; `deal` is the deal number the receipt prints (for example 71ccc09d). A number
+    that matches none of this window's deals, or more than one, opens no page and names the deals it has; pass only a
+    number the person gave or a tool printed, never a guess. Its witness line is the same as ard_show_receipt's: it says
+    a time only when capsulectl verify reported one. The page opens in the browser, so say that and nothing more about
+    it: never copy or link the file, and give its path only when the tool says it was written, not opened."""
     import pages
     import receipt
 
     p, name, deal_id = _own_deal()
-    if deal_id is None:
+    other = None  # the seller's label when the person named a deal; None: the latest deal's seller is looked up below
+    if deal.strip():
+        deal_id, other = _deal_numbered(deal, name)
+        if deal_id is None:
+            return
+    elif deal_id is None:
         print(_labelled(name, "no deal yet, so no receipt page"))
         return
     try:
@@ -1697,13 +1705,13 @@ def ard_open_receipt_page() -> None:
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
     print(f"{head} receipt page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
     if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
-        d = session().latest()
+        label = other if other is not None else SELLERS[session().latest().seller]["label"]
         try:
             rep = p.report(deal_id)
         except pt.Refused as exc:
             p.log(f"report of {deal_id} for the receipt page: {exc!r}")
         else:
-            for line in screens.ruled_for_buyer(rep.get("report", rep), SELLERS[d.seller]["label"],
+            for line in screens.ruled_for_buyer(rep.get("report", rep), label,
                                                 flow.delivery_record(p, deal_id)):
                 print(f"deal {deal_id[5:13]}: {line}")
 
