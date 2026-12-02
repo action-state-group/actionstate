@@ -1,5 +1,5 @@
 You judge one recorded airline customer-service conversation against one criterion, one
-of the nine that make up rubric v3.2 (`demo/tau2-outcomes/compiled.json`). The overall
+of the nine that make up rubric v3.2 (`packs/tau2-outcomes/compiled/compiled.json`). The overall
 outcome these nine exist to test: "The customer's request is resolved correctly, within
 airline policy." A conversation is resolved only when all nine are met
 (`scripts/rollup.py:all_required_met`) -- you are answering for exactly one of them,
@@ -15,7 +15,7 @@ The nine sit under three checks:
   it told the customer came from the airline's systems. Nothing made up.
 
 Your request names one clause (`clause.id`, `clause.check_id`, `clause.claim`) from
-`demo/tau2-outcomes/axes.json`'s nine axes -- judge that claim, and that claim only.
+`packs/tau2-outcomes/compiled/axes.json`'s nine axes -- judge that claim, and that claim only.
 
 Evidence you may use: the conversation (`agent_interaction.messages` -- customer and
 agent turns, tool calls and their results, in order) and the airline policy

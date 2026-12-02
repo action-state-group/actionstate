@@ -99,7 +99,7 @@ class GroupReports(unittest.TestCase):
 
     def test_a_different_contracts_reports_never_mix_into_the_same_case(self):
         # Same case_id, same clause_id, two different contracts (e.g. the original
-        # demo/tau2/compiled.json vs demo/tau2-outcomes/compiled.json, or a future
+        # packs/tau2-airline-policy/compiled/compiled.json vs packs/tau2-outcomes/compiled/compiled.json, or a future
         # rubric-v3.3 recompile reusing an id) -- without this scoping, the second
         # report would silently overwrite or merge with the first under one case.
         bodies = [
@@ -263,7 +263,7 @@ class ResolveExpectedPin(unittest.TestCase):
     def test_no_model_id_means_no_pin_scoping(self):
         # Never calls capsulectl at all when there's no model id to pin against
         # -- a hand-authored contract predating judge.model_id (e.g.
-        # demo/tau2-outcomes/compiled.json) must not crash or shell out here.
+        # packs/tau2-outcomes/compiled/compiled.json) must not crash or shell out here.
         self.assertIsNone(resolve_expected_pin("capsulectl-should-not-run", {}, None, None, None, None))
         self.assertIsNone(resolve_expected_pin("capsulectl-should-not-run", {}, "", None, None, None))
 
@@ -581,7 +581,7 @@ class PrecheckToResultV0(unittest.TestCase):
         sys.path.insert(0, str(self.ROOT / "scripts" / "judges"))
         from rollup import never_out_of_scope_from_clauses
         from run_daily import build_report, case_answers, effective_tier
-        spec = json.loads((self.ROOT / "demo" / "eu-ai-act-obligations" / "compiled.json").read_text())
+        spec = json.loads((self.ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json").read_text())
         switches = spec.get("switches") or {}
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
@@ -682,7 +682,7 @@ class ConflictingCasesAreNeverDroppedSilently(unittest.TestCase):
 
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-AIRLINE_SPEC = REPO / "demo" / "airline-support-outcomes" / "compiled.json"
+AIRLINE_SPEC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
 STUB_JUDGE = f"{sys.executable} {REPO / 'tests' / 'stub_judge.py'}"
 
 

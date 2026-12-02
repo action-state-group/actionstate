@@ -33,7 +33,7 @@ from wire_presentation import (  # noqa: E402
     PRODUCER_TERMS_LINE, SEALED_NOTE_LINES, SEALED_TERMS_LINE, WireError,
     block_digest, jcs, prepare_block, presentation_label, seal, sealed_result_of, wire)
 
-AIRLINE = json.loads((ROOT / "demo/airline-support-outcomes/presentation.json").read_text())
+AIRLINE = json.loads((ROOT / "packs/airline-support-outcomes/compiled/presentation.json").read_text())
 EVERYDAY = json.loads((ROOT / "packs/everyday-rules/compiled/presentation.json").read_text())
 EU_BLOCK = {"eu-ai-act-obligations-report/v2": {"enabled": True, "obligations": [
     {"id": "art-50", "title": "Transparency to the people using it", "summary": "Tell people it is an AI."}]}}

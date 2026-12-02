@@ -933,11 +933,11 @@ class TextIssues(unittest.TestCase):
 
 
 
-ARD_DEMO = REPO_ROOT / "demo/ard/pack"
+ARD_DEMO = REPO_ROOT / "packs/ard-demo-buyer"
 
 
 class ArdDemoBuyer(unittest.TestCase):
-    """ard-demo-buyer (#169): the ARD two-seller demo's pack, kept in demo/ard/pack (moved out of packs/ by #192).
+    """ard-demo-buyer (#169): the ARD two-seller demo's pack, kept in packs/ard-demo-buyer (moved out of packs/ by #192).
     It differs from admission-baseline@1 only in its documented demo fields."""
 
     def setUp(self):

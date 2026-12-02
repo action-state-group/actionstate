@@ -16,7 +16,7 @@ judge_pin_digest (see step 1 below) that misstates which model actually judged -
 else in this script, so a judge that pins its own model internally (e.g. a fixed
 API model string) is the only thing that can catch a mismatch.
 
-    run_daily.py --profile tau2 --spec demo/tau2/compiled.json \\
+    run_daily.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json \\
         --judge-cmd "python3 tests/stub_judge.py" --judge-model-id stub-judge/0 \\
         --date 2026-09-16 --out RUN_DIR
 
@@ -28,8 +28,8 @@ Rubric switches: a compiled contract may carry a top-level "switches" dict and,
 per clause, a "tier_switch" ({"flag", "tier_when_on"}) and/or "claim_switch"
 ({"flag", "claim_when_on"}). Every switch defaults off when the contract or the
 clause doesn't mention it, which is exactly today's behaviour -- a contract that
-predates switches (demo/tau2/compiled.json) is untouched. See effective_tier()/
-effective_claim() below and demo/tau2-outcomes/compiled.json's own "switches" block
+predates switches (packs/tau2-airline-policy/compiled/compiled.json) is untouched. See effective_tier()/
+effective_claim() below and packs/tau2-outcomes/compiled/compiled.json's own "switches" block
 for what each one does.
 
 A clause whose effective tier is "recomputed" never reaches the judge command at
@@ -66,6 +66,9 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+# The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
+# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from clause_report import CLAUSE_REPORT  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, committed_on, list_capsules,  # noqa: E402
                               payload, publish, run, seal_request, verify)
@@ -185,7 +188,7 @@ def _call_judge(cmd, request, timeout):
 
 def judge(cmd, case_payload, clause, spec_root, judge_model_id, allow_out_of_scope=False,
           min_confidence=None, timeout=DEFAULT_JUDGE_TIMEOUT, reference_files=None):
-    """Judge exactly one clause with one judge-cmd call. What demo/tau2/compiled.json
+    """Judge exactly one clause with one judge-cmd call. What packs/tau2-airline-policy/compiled/compiled.json
     (tests/stub_judge.py) and any contract without "judge_batch": true uses."""
     request = dict(_judge_request(case_payload, spec_root, judge_model_id, allow_out_of_scope, min_confidence,
                                   reference_files), clause=clause)
@@ -345,7 +348,7 @@ def main(argv):
                     help="seconds one judge-cmd call may take before the run stops with evidence unavailable")
     args = ap.parse_args(argv)
 
-    root = args.spec.resolve().parents[2]
+    root = REPO_ROOT
     spec = json.loads(args.spec.read_text())
     switches = spec.get("switches") or {}
     allow_out_of_scope = bool(switches.get("out_of_scope_verdict"))

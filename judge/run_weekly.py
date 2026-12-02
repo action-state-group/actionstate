@@ -8,7 +8,7 @@ and stops (exit 3). With --ratings it seals one human-rating per rated case, the
 calibration summary (agreement as k of n, nothing else) and the week's Close. It
 never fills in a rating and reports any shortfall against the drawn sample.
 
-    run_weekly.py --profile tau2 --spec demo/tau2/compiled.json --date 2026-09-16 --out RUN_DIR
+    run_weekly.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --date 2026-09-16 --out RUN_DIR
     run_weekly.py ... --ratings RATINGS.json
 """
 
@@ -20,6 +20,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+# The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
+# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import calibration_summaries, disagreement_with_verb  # noqa: E402
 from human_rating import counted_cases, human_rating_record  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
@@ -194,7 +197,7 @@ def main(argv):
     reference_files = (spec.get("judge") or {}).get("reference_files")
     if reference_files is not None:
         try:  # the same containment rules run_daily.py applied before judging
-            judge_reference_files(spec, args.spec.resolve().parents[2])
+            judge_reference_files(spec, REPO_ROOT)
         except EvidenceUnavailable as e:
             print(json.dumps({"skill": "weekly-blind-expert", "evidence_unavailable": str(e)}, indent=2))
             return 2

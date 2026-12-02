@@ -1,4 +1,4 @@
-"""Deterministic checkers for clauses whose tier switch (demo/tau2-outcomes/compiled.json's
+"""Deterministic checkers for clauses whose tier switch (packs/tau2-outcomes/compiled/compiled.json's
 "switches") is on -- the engine-fold plugin skills/daily-judge-and-close/SKILL.md says is
 still pending, so this is the minimal seam run_daily.py uses in its place
 (see RECOMPUTE_CHECKS below), not a fold registered with capsulectl-engine itself.

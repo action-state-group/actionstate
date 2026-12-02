@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Fresh-environment test for the outcomes adjudicator: rubric v3.2's nine jev-judged
-# clauses (demo/tau2-outcomes/compiled.json), scripts/judges/jev_judge.py as the
+# clauses (packs/tau2-outcomes/compiled/compiled.json), scripts/judges/jev_judge.py as the
 # --judge-cmd, and scripts/rollup_day.py's all-required rollup -- run end to end,
 # from a clean machine state, over all 50 trial-0 claude-3-7-sonnet airline
 # scenarios (not a 12-case sample).
 #
 # This is tests/fresh_env.sh's sibling, not a replacement: fresh_env.sh still
-# covers the original single-clause contract (demo/tau2/compiled.json) and the
+# covers the original single-clause contract (packs/tau2-airline-policy/compiled/compiled.json) and the
 # weekly-blind-expert skill; this one covers the daily skill judging all nine
 # criteria at the full 50-case scale, with every record verifying and every
 # bundle passing.
 #
-# Then the compiled airline-support-outcomes pack (demo/airline-support-outcomes,
+# Then the compiled airline-support-outcomes pack (packs/airline-support-outcomes/compiled,
 # from packs/airline-support-outcomes/pack-source.yaml) runs on a second book,
 # end to end through the paths the tau2 contract never takes: out_of_scope
 # answers (the pack's out_of_scope_verdict switch), never_out_of_scope clauses
@@ -159,7 +159,7 @@ listed=$("$ctl" cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(
 printf '%s cases in the book, as capsulectl lists them\n' "$listed"
 
 step "daily-judge-and-close for $day: all nine rubric v3.2 clauses, jev_judge.py (mock backend)"
-JEV_JUDGE_BACKEND=mock python3 scripts/run_daily.py --profile tau2 --spec demo/tau2-outcomes/compiled.json --capsulectl "$ctl" \
+JEV_JUDGE_BACKEND=mock python3 scripts/run_daily.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json --capsulectl "$ctl" \
   --judge-cmd "python3 scripts/judges/jev_judge.py" --judge-model-id "jev-1.13.0 (mock backend, no model read the conversation)" \
   --date "$day" --out "$work/runs" | tee "$work/daily.json"
 expected_reports=$((CASES * CRITERIA))
@@ -169,7 +169,7 @@ printf '%s cases x %s criteria = %s clause-report/v1 capsules sealed\n' "$CASES"
 
 step "daily-judge-and-close again for $day: nothing new is sealed"
 before=$("$ctl" cll list --profile tau2 --all --limit 1000 | jq '.entries | length')
-JEV_JUDGE_BACKEND=mock python3 scripts/run_daily.py --profile tau2 --spec demo/tau2-outcomes/compiled.json --capsulectl "$ctl" \
+JEV_JUDGE_BACKEND=mock python3 scripts/run_daily.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json --capsulectl "$ctl" \
   --judge-cmd "python3 scripts/judges/jev_judge.py" --judge-model-id "jev-1.13.0 (mock backend, no model read the conversation)" \
   --date "$day" --out "$work/runs" >"$work/daily-again.json"
 after=$("$ctl" cll list --profile tau2 --all --limit 1000 | jq '.entries | length')
@@ -179,7 +179,7 @@ diff <(jq -c .reports "$work/daily.json") <(jq -c .reports "$work/daily-again.js
 printf 're-run: same %s reports, same Close, log still %s records\n' "$expected_reports" "$after"
 
 step "the all-required rollup over every case's nine sealed reports (scripts/rollup_day.py)"
-JEV_JUDGE_BACKEND=mock python3 scripts/rollup_day.py --profile tau2 --spec demo/tau2-outcomes/compiled.json --capsulectl "$ctl" \
+JEV_JUDGE_BACKEND=mock python3 scripts/rollup_day.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json --capsulectl "$ctl" \
   --judge-cmd "python3 scripts/judges/jev_judge.py" --judge-model-id "jev-1.13.0 (mock backend, no model read the conversation)" --generated-at "${day}T23:59:59Z" --out "$work/runs/rollup" | tee "$work/rollup-summary.json"
 jq -e ".cases_complete == $CASES and (.cases_incomplete | length) == 0" "$work/rollup-summary.json" >/dev/null \
   || fail "rollup did not find all $CASES cases complete with nine reports each"
@@ -208,7 +208,7 @@ printf '%s: ' "$(basename "$(dirname "$bundle")")/$(basename "$bundle")"
 # The compiled airline-support-outcomes pack, on a second book.
 # ---------------------------------------------------------------------------
 AIRLINE_MODEL="jev-1.13.0 (mock backend, no model read the conversation)"
-AIRLINE_SPEC=demo/airline-support-outcomes/compiled.json
+AIRLINE_SPEC=packs/airline-support-outcomes/compiled/compiled.json
 VARIANT_SPEC=demo/airline-support-outcomes-variant/compiled.json
 NEVER_OOS='["grounded_communication.no_invented_policy","task_resolution.done_in_full"]'
 [[ $(jq -c '[.clauses[] | select(.never_out_of_scope) | .id] | sort' "$AIRLINE_SPEC") == "$NEVER_OOS" ]] \

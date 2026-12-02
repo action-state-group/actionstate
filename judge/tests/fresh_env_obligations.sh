@@ -21,7 +21,7 @@ set -euo pipefail
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
 CASES=${CASES:-4}
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=$REPO/demo/eu-ai-act-obligations/compiled.json
+SPEC=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
 # BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
@@ -113,7 +113,7 @@ step "the page's finding rows, as Chrome draws them"
   >"$work/report.dom" 2>"$work/chrome.log" || true
 [[ -s "$work/report.dom" ]] || fail "Chrome wrote no DOM for the page"
 result=$(ls "$work/run"/run.*/rollup/result-v0-"$day".json 2>/dev/null) || fail "no sealed Result for $day under $work/run"
-python3 - "$result" "$work/report.dom" "$REPO/demo/eu-ai-act-obligations/presentation.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
+python3 - "$result" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
 import html, json, re, sys
 result = json.load(open(sys.argv[1]))
 text = open(sys.argv[2]).read()

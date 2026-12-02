@@ -42,13 +42,10 @@ OFFER = ("I can narrate it from your records, without totals, or show your Histo
 
 
 def compiled_spec(root, name):
-    """The compiled contract scripts/pack_compile.py wrote for packs/NAME: beside
-    the source (packs/NAME/compiled/) or under demo/NAME/. None if neither."""
-    for candidate in (root / "packs" / name / "compiled" / "compiled.json",
-                      root / "demo" / name / "compiled.json"):
-        if candidate.is_file():
-            return candidate
-    return None
+    """The compiled contract scripts/pack_compile.py wrote for packs/NAME, beside
+    its source (packs/NAME/compiled/). None if it is not compiled."""
+    candidate = root / "packs" / name / "compiled" / "compiled.json"
+    return candidate if candidate.is_file() else None
 
 
 def pack_entry(root, source):

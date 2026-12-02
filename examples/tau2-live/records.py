@@ -31,10 +31,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-RUBRIC = REPO / "demo" / "tau2-outcomes" / "compiled.json"
+RUBRIC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
 WINDOWS = ("day", "week", "month", "quarter", "year")  # capsulectl deal init --window
 CHECKS = ("policy_compliance", "task_resolution", "grounded_communication")
-ADMISSION_PACK = HERE / "admission" / "pack-definition.json"
+ADMISSION_PACK = REPO / "packs" / "airline-support-admission" / "pack-definition.json"
 
 INTENT = ("Handle each customer support case under the airline policy: change the booking "
           "database only after the customer explicitly confirms the listed action.")
@@ -161,7 +161,7 @@ def offer_input(task_id: str, judge_key: str, now: datetime) -> dict:
         "pack_digest": rubric, "agree_by": utc(now + timedelta(hours=1)),
         "terms_rows": {"rows": rows, "named": {}},
         "adjudicator": {"key_id": judge_key, "rules_digest": rubric,
-                        "rules_url": "https://github.com/action-state-group/evidencebook-skills/blob/main/demo/tau2-outcomes/compiled.json"},
+                        "rules_url": "https://github.com/action-state-group/evidencebook-skills/blob/main/packs/tau2-outcomes/compiled/compiled.json"},
         "forums": ["external:tau2-evaluator"], "witnesses": [],
     }
 

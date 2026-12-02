@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""packs/catalog.json: the one list of every Terms Pack, checked against the packs themselves (#709).
+
+    check_catalog.py            check; exit 0 when the catalog is exactly what the packs say
+    check_catalog.py --write    rewrite the catalog from the packs, keeping each pack's label
+                                (a new pack starts as `example`; a person changes it to `supported`)
+
+Each entry: path, id, version, scope, definition_digest, label (`supported` or `example`,
+evidencebook-skills#192), source, compiled. Everything but the label is derived, so the check
+recomputes it and fails on any difference:
+
+  - a pack with a `pack-source.yaml`: the source is compiled into a temporary directory (the
+    compiled files cite their repo path, so it is passed as the logical `packs/<name>/compiled`),
+    the committed `compiled/` must be byte-identical and hold no other file, and
+    definition_digest is the digest the compiler reports for that kind of pack: `definition_digest`
+    (admission, deal), the `definition_digest` inside pack-definition.json (live), else
+    `pack_source_digest` (judged and evaluator packs);
+  - a pack with no source (the hand-authored tau2 contracts): sha256 of its compiled.json;
+  - goose-record-keeping: the canonical-JSON digest a requester names it by
+    (demo/terms-pack-report/evaluator.py canonical_digest);
+  - airline-support-admission, a hand-authored admission pack-definition: sha256 of the file, as
+    the compiler digests an admission pack's definition bytes;
+  - a report spec listed in scripts/packs.py SPEC_PACKS: sha256 of the spec file.
+
+scope is the source's `scope.kind`; a pack without one is `outcome` until #708 gives every pack
+its own scope.kind. A directory under packs/ with no entry, or an entry whose path is missing,
+fails too.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import pathlib
+import sys
+import tempfile
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import pack_compile  # noqa: E402
+import packs as packs_module  # noqa: E402
+
+CATALOG = ROOT / "packs" / "catalog.json"
+FORMAT = "terms-pack-catalog/v1"
+LABELS = ("supported", "example")
+DEFAULT_SCOPE = "outcome"
+# Packs with no pack-source.yaml: the compiled contract (or pack document) is the artifact.
+COMPILED_ONLY = ("tau2-outcomes", "tau2-airline-policy")
+PACK_DOCUMENT = {"goose-record-keeping": "pack.json", "airline-support-admission": "pack-definition.json"}
+
+
+def sha256_file(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _canonical_digest(pack):
+    path = ROOT / "demo" / "terms-pack-report" / "evaluator.py"
+    spec = importlib.util.spec_from_file_location("terms_pack_evaluator", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.canonical_digest(pack)
+
+
+def _scope(source):
+    scope = source.get("scope")
+    return scope.get("kind") if isinstance(scope, dict) and scope.get("kind") else DEFAULT_SCOPE
+
+
+def _rel(path, root=ROOT):
+    return path.relative_to(root).as_posix()
+
+
+def _derive_from_source(root, directory, problems):
+    """(facts, problems) for a pack directory holding a pack-source.yaml."""
+    source_path = directory / "pack-source.yaml"
+    text = source_path.read_text()
+    source = pack_compile.load_source(text)
+    issues = pack_compile.validate_source(source, directory)
+    if issues:
+        problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
+        return None
+    out_rel = f"{_rel(directory, root)}/compiled"
+    committed = directory / "compiled"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "compiled"
+        summary = pack_compile.write_compiled(source, directory, out, out_rel)
+        fresh = {p.name: p.read_bytes() for p in out.iterdir()}
+        have = {p.name: p.read_bytes() for p in committed.iterdir()} if committed.is_dir() else {}
+        if fresh.keys() != have.keys():
+            problems.append(f"{out_rel} holds {sorted(have)}, the compiler writes {sorted(fresh)}")
+        for name in sorted(fresh.keys() & have.keys()):
+            if fresh[name] != have[name]:
+                problems.append(f"{out_rel}/{name} is not what `scripts/pack_compile.py compile "
+                                f"{_rel(source_path, root)} --out {out_rel}` writes")
+        if "pack-definition.json" in fresh and source.get("scope", {}).get("kind") == "live":
+            digest = json.loads(fresh["pack-definition.json"])["definition_digest"]
+        else:
+            digest = summary.get("definition_digest") or summary.get("pack_source_digest")
+    return {
+        "path": _rel(directory, root), "id": source["pack_id"], "version": str(source["pack_version"]),
+        "scope": _scope(source), "definition_digest": digest,
+        "source": _rel(source_path, root), "compiled": out_rel,
+    }
+
+
+def derive(root=ROOT, names=None):
+    """Every pack's derived facts, and the problems found while deriving them. `names` limits it to
+    those pack directories (a test points `root` at a copy of one pack)."""
+    problems, facts = [], []
+    for directory in sorted(p for p in (root / "packs").iterdir() if p.is_dir()):
+        name = directory.name
+        if names is not None and name not in names:
+            continue
+        if (directory / "pack-source.yaml").is_file():
+            entry = _derive_from_source(root, directory, problems)
+        elif name in COMPILED_ONLY:
+            compiled = directory / "compiled" / "compiled.json"
+            spec = json.loads(compiled.read_text())
+            entry = {"path": _rel(directory, root), "id": spec["contract"], "version": str(spec.get("contract_version") or "1"),
+                     "scope": DEFAULT_SCOPE, "definition_digest": sha256_file(compiled),
+                     "source": None, "compiled": _rel(directory / "compiled", root)}
+        elif name in PACK_DOCUMENT:
+            document = directory / PACK_DOCUMENT[name]
+            pack = json.loads(document.read_text())
+            if pack.get("format") == "admission-pack/v0":
+                scope, digest = "admission", sha256_file(document)
+            else:
+                scope, digest = "report", _canonical_digest(pack)
+            entry = {"path": _rel(directory, root), "id": pack["pack_id"], "version": str(pack["pack_version"]),
+                     "scope": scope, "definition_digest": digest,
+                     "source": None, "compiled": _rel(document, root)}
+        else:
+            problems.append(f"packs/{name} is a pack directory this check does not know how to read: it has "
+                            "no pack-source.yaml and is not listed in COMPILED_ONLY or PACK_DOCUMENT")
+            continue
+        if entry:
+            facts.append(entry)
+    for name in (packs_module.SPEC_PACKS if names is None else ()):
+        path = root / "scripts" / "specs" / f"{name}.yaml"
+        spec = yaml.safe_load(path.read_text())
+        facts.append({"path": _rel(path, root), "id": spec["id"], "version": str(spec["version"]), "scope": "report-spec",
+                      "definition_digest": sha256_file(path), "source": _rel(path, root), "compiled": None})
+    return facts, problems
+
+
+def check(catalog, facts, problems):
+    """Append to problems every way the catalog differs from the derived facts."""
+    if catalog.get("catalog") != FORMAT:
+        problems.append(f"catalog is {catalog.get('catalog')!r}, not {FORMAT!r}")
+    entries = catalog.get("packs")
+    if not isinstance(entries, list):
+        problems.append("catalog has no `packs` list")
+        return problems
+    seen = {}
+    for entry in entries:
+        key = entry.get("path")
+        if key in seen:
+            problems.append(f"{key} is listed twice")
+        seen[key] = entry
+        if entry.get("label") not in LABELS:
+            problems.append(f"{key}: label {entry.get('label')!r} is not one of {LABELS}")
+        if set(entry) != {"path", "id", "version", "scope", "definition_digest", "label", "source", "compiled"}:
+            problems.append(f"{key}: fields are {sorted(entry)}")
+    derived = {f["path"]: f for f in facts}
+    for key in sorted(derived.keys() - seen.keys()):
+        problems.append(f"{key} is a pack with no catalog entry")
+    for key in sorted(seen.keys() - derived.keys()):
+        problems.append(f"{key} is in the catalog but no such pack exists")
+    for key in sorted(derived.keys() & seen.keys()):
+        for field, value in derived[key].items():
+            if seen[key].get(field) != value:
+                problems.append(f"{key}: {field} is {seen[key].get(field)!r} in the catalog, the pack says {value!r}")
+    return problems
+
+
+def build(facts, previous):
+    labels = {e["path"]: e["label"] for e in previous.get("packs", [])}
+    entries = [{**f, "label": labels.get(f["path"], "example")} for f in facts]
+    entries.sort(key=lambda e: e["path"])
+    return {"catalog": FORMAT, "packs": entries}
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--write", action="store_true", help="rewrite packs/catalog.json from the packs")
+    args = ap.parse_args(argv)
+    facts, problems = derive()
+    previous = json.loads(CATALOG.read_text()) if CATALOG.is_file() else {}
+    if args.write:
+        if problems:
+            print("\n".join(problems), file=sys.stderr)
+            return 1
+        CATALOG.write_text(json.dumps(build(facts, previous), indent=2) + "\n")
+        return 0
+    if not previous:
+        problems.append("packs/catalog.json is missing")
+    else:
+        check(previous, facts, problems)
+    if problems:
+        print("packs/catalog.json does not match the packs:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 1
+    print(f"packs/catalog.json: {len(previous['packs'])} packs match")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

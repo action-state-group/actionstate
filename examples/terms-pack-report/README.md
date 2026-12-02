@@ -75,6 +75,7 @@ Get this repository, for the pack, the fixtures, the evaluator and the page word
 ```sh
 git clone -q https://github.com/action-state-group/evidencebook-skills.git
 T=$QS/evidencebook-skills/demo/terms-pack-report
+P=$QS/evidencebook-skills/packs/goose-record-keeping
 ```
 
 ## 2. The holder's book
@@ -124,7 +125,7 @@ Now the holder opts the pack in. The file names the pack, who may be answered it
 
 ```sh
 mkdir -p $QS/holder-store/book/derivations
-jq -n --slurpfile p $T/pack.json \
+jq -n --slurpfile p $P/pack.json \
   '{document: $p[0], recipients: ["auditor"], forms: ["full_history"], fields: $p[0].fields}' \
   > $QS/holder-store/book/derivations/goose-record-keeping.json
 capsulectl book doctor --profile holder | jq -r '.findings[] | select(.check == "terms_packs_served") | .detail'
@@ -137,7 +138,7 @@ capsulectl book doctor --profile holder | jq -r '.findings[] | select(.check == 
 The auditor does not need the holder's file. It has the pack (`pack.json`, public) and names its digest, the SHA-256 of the pack's canonical JSON. `pack.json` is ASCII and holds no number, so `jq -cS` produces exactly the canonical bytes:
 
 ```sh
-D=$(jq -cS . $T/pack.json | tr -d '\n' | shasum -a 256 | cut -d' ' -f1); echo $D
+D=$(jq -cS . $P/pack.json | tr -d '\n' | shasum -a 256 | cut -d' ' -f1); echo $D
 ```
 
 **Expect:** the same digest the holder's `doctor` listed. If you change one character of `pack.json` the digest changes, and the holder's answer is refused.
@@ -177,7 +178,7 @@ jq -c '.records[] | .fields' $QS/inputs.json
 `evaluator.py` runs the pack's three terms over those rows and writes an Evidence Result whose every claim cites exactly the holder's response record (`$R`). It refuses a pack whose digest is not the one the holder answered under, and a row or field it cannot read counts as "couldn't tell", never as not met. It uses the standard library and this repository's `scripts/result_v0.py`; it calls no model.
 
 ```sh
-python3 $T/evaluator.py --pack $T/pack.json --inputs $QS/inputs.json > $QS/result.json
+python3 $T/evaluator.py --pack $P/pack.json --inputs $QS/inputs.json > $QS/result.json
 jq -c '.aggregate.buckets' $QS/result.json
 ```
 

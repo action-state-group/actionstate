@@ -77,7 +77,7 @@ PARTIES = {
         "title": "Maya buys conference badges (buyer)", "skill": "buy-with-evidence",
         # no amount here: what she will pay comes in her own words, and her spending limit from her yes to it (#361)
         "facts": "You are Maya's buying agent. Maya needs 200 conference badges by Friday. "
-                 "Your admission pack is demo/ard/pack.",
+                 "Your admission pack is packs/ard-demo-buyer.",
         # The first message searches nothing: the presenter types the ask, so all four windows can start together and
         # Maya never searches before the sellers have published their entries (Ethan, 2026-11-18).
         # the first turn shows her own card and the limit she set (#331, carrying #335); it searches nothing, so all four

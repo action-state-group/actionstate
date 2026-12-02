@@ -101,14 +101,14 @@ A person who wants different criteria edits
 `packs/airline-support-outcomes/pack-source.yaml` (tier, wording, the
 `not_applicable_verdict` / `within_fare_rules_recomputed` /
 `done_in_full_refusal_aware` switches, the report template) and recompiles it.
-`--out` names the `demo/<pack>` directory the compiler writes into:
+`--out` names the directory the compiler writes into, beside the pack's source:
 
 ```console
 $ python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
-    --out demo/airline-support-outcomes
+    --out packs/airline-support-outcomes/compiled
 ```
 
-Recompiling the unmodified pack source reproduces the committed `demo/` files
+Recompiling the unmodified pack source reproduces the committed `compiled/` files
 byte for byte. That is the whole edit-and-rerun loop.
 
 ## 3. Set the Jev key (real runs only)
@@ -175,7 +175,7 @@ build`, a fresh checkpoint, `disclose`, and `book report build`. Mock backend,
 no key, no network call:
 
 ```console
-$ scripts/report.sh --spec demo/airline-support-outcomes/compiled.json \
+$ scripts/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json \
     --profile tau2 --date "$DAY" --out report.html --capsulectl capsulectl \
     --attach-input-originals
 ```

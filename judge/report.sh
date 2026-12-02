@@ -5,7 +5,7 @@
 # scripts/specs/*.yaml) goes the NO-JUDGE path: every claim is computed
 # deterministically from the sealed records themselves, no rubric, no Jev.
 # A --spec that is a compiled pack contract (scripts/pack_compile.py's own
-# compiled.json, e.g. demo/airline-support-outcomes/compiled.json) goes the
+# compiled.json, e.g. packs/airline-support-outcomes/compiled/compiled.json) goes the
 # JUDGED path: scripts/run_daily.py (one Jev call per clause per case, mock
 # backend by default) then scripts/rollup_day.py's all-required rollup.
 # A --spec that is a compiled DETERMINISTIC pack (its compiled.json names an

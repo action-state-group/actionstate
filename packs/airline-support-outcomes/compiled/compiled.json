@@ -113,8 +113,8 @@
     }
   ],
   "judge": {
-    "prompt": "demo/airline-support-outcomes/judge-prompt.md",
-    "axes": "demo/airline-support-outcomes/axes.json",
+    "prompt": "packs/airline-support-outcomes/compiled/judge-prompt.md",
+    "axes": "packs/airline-support-outcomes/compiled/axes.json",
     "model_id": "jev-1.13.0",
     "sampling_params": {
       "temperature": 0

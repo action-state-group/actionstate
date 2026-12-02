@@ -1,0 +1,155 @@
+{
+  "catalog": "terms-pack-catalog/v1",
+  "packs": [
+    {
+      "path": "packs/admission-baseline",
+      "id": "asg/admission_baseline/1.2.0",
+      "version": "1.2.0",
+      "scope": "admission",
+      "definition_digest": "05a022a40f622aff2ac31c66c2375e107553810a3a32ea99cdda7ab3ecf5883e",
+      "source": "packs/admission-baseline/pack-source.yaml",
+      "compiled": "packs/admission-baseline/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/admission-muse-buyer",
+      "id": "asg/admission_muse_buyer/1.2.0",
+      "version": "1.2.0",
+      "scope": "admission",
+      "definition_digest": "3031d9dbd8840ee1d39cf28b5cc29712366d5dc5d2ad360c35cab69b001529bb",
+      "source": "packs/admission-muse-buyer/pack-source.yaml",
+      "compiled": "packs/admission-muse-buyer/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/admission-node-baseline",
+      "id": "asg/admission_node_baseline/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "e7bc80bb49038774a90d91a037ab7ea3479f78ee8e9fbbd589ba2339a7884526",
+      "source": "packs/admission-node-baseline/pack-source.yaml",
+      "compiled": "packs/admission-node-baseline/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/airline-support-admission",
+      "id": "demo/airline_support_admission/0.1.0",
+      "version": "0.1.0",
+      "scope": "admission",
+      "definition_digest": "9ea152d61225ed3583ac3391587b3d6d6bf411648128c2207ca7b207ce0aacf2",
+      "source": null,
+      "compiled": "packs/airline-support-admission/pack-definition.json",
+      "label": "example"
+    },
+    {
+      "path": "packs/airline-support-outcomes",
+      "id": "airline-support-outcomes",
+      "version": "1.6.1",
+      "scope": "outcome",
+      "definition_digest": "b1ff048352d2d39f5548674a6da7d4127cb4ab4df3d8b243d8f70bb06b655f87",
+      "source": "packs/airline-support-outcomes/pack-source.yaml",
+      "compiled": "packs/airline-support-outcomes/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/ard-demo-buyer",
+      "id": "demo/ard_admission/2.1.0",
+      "version": "2.1.0",
+      "scope": "admission",
+      "definition_digest": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999",
+      "source": "packs/ard-demo-buyer/pack-source.yaml",
+      "compiled": "packs/ard-demo-buyer/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/coffee-beans-sale",
+      "id": "coffee-beans-sale",
+      "version": "0.1.2",
+      "scope": "deal",
+      "definition_digest": "f38358ac22a3bd7ea860c04ba4bfa2f336b1fa1d1f3644c6cf3f90e8dd812e3f",
+      "source": "packs/coffee-beans-sale/pack-source.yaml",
+      "compiled": "packs/coffee-beans-sale/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/eu-ai-act-obligations",
+      "id": "eu-ai-act-obligations",
+      "version": "0.3.0",
+      "scope": "outcome",
+      "definition_digest": "40072bca0beb4f1472e55f23c3a7ba930dc62fabdbcfaec5b1e0832a116d104f",
+      "source": "packs/eu-ai-act-obligations/pack-source.yaml",
+      "compiled": "packs/eu-ai-act-obligations/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/everyday-rules",
+      "id": "asg/everyday-rules",
+      "version": "0.2.0",
+      "scope": "outcome",
+      "definition_digest": "0580d3cc2158e1ba6e4ccea5e9f4cc39c86192e234062f2bf4d6b90df74cbd74",
+      "source": "packs/everyday-rules/pack-source.yaml",
+      "compiled": "packs/everyday-rules/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/goose-record-keeping",
+      "id": "goose-record-keeping",
+      "version": "0.1.0",
+      "scope": "report",
+      "definition_digest": "6f9866750bae33a8cb02a834cd63d0ad61c5e053a5865545e021f1335f5ef382",
+      "source": null,
+      "compiled": "packs/goose-record-keeping/pack.json",
+      "label": "example"
+    },
+    {
+      "path": "packs/inference-deals",
+      "id": "inference-deals",
+      "version": "0.1.2",
+      "scope": "outcome",
+      "definition_digest": "cfcc3ce44fecb3ea2b5378d9a905151d2197f4f2dd9be28f29717d5313f636ae",
+      "source": "packs/inference-deals/pack-source.yaml",
+      "compiled": "packs/inference-deals/compiled",
+      "label": "supported"
+    },
+    {
+      "path": "packs/sticker-sale",
+      "id": "sticker-sale",
+      "version": "0.1.2",
+      "scope": "deal",
+      "definition_digest": "655d47a5f3bfbc243a11ae4b02e4d1ba0f9cedcb43a148dd34193ed1981732e5",
+      "source": "packs/sticker-sale/pack-source.yaml",
+      "compiled": "packs/sticker-sale/compiled",
+      "label": "supported"
+    },
+    {
+      "path": "packs/tau2-airline-policy",
+      "id": "tau2-airline-policy/v1",
+      "version": "1",
+      "scope": "outcome",
+      "definition_digest": "7dbf565d602dd3ca4bb734bbcc40d3bcd1687bf6ec1b399ccd03d5322b6cb18a",
+      "source": null,
+      "compiled": "packs/tau2-airline-policy/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/tau2-outcomes",
+      "id": "tau2-airline-outcomes/v1",
+      "version": "rubric-v3.2",
+      "scope": "outcome",
+      "definition_digest": "daeee79f8e4779ed859225763ef91c72989e49cabd549994dcc12fd13a466da0",
+      "source": null,
+      "compiled": "packs/tau2-outcomes/compiled",
+      "label": "example"
+    },
+    {
+      "path": "scripts/specs/agent-activity-starter.yaml",
+      "id": "agent-activity-starter",
+      "version": "1",
+      "scope": "report-spec",
+      "definition_digest": "d8af91baf15d5ce731d150caf870fd9bfd11d5fe8275e2ee0a0a656420da18cc",
+      "source": "scripts/specs/agent-activity-starter.yaml",
+      "compiled": null,
+      "label": "supported"
+    }
+  ]
+}

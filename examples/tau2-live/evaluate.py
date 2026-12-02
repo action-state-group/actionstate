@@ -6,7 +6,7 @@
 The evaluator is its own party with its own key and book (u534: each judge signs
 its own verdict under its own key). It reads the case's transcript and tool log,
 runs the repository's existing contract path on them (scripts/run_daily.py's
-case_answers over demo/tau2-outcomes/compiled.json: the judge for judged clauses,
+case_answers over packs/tau2-outcomes/compiled/compiled.json: the judge for judged clauses,
 scripts/recompute.py's checkers where the contract asks), rolls the nine criteria
 up into the three checks, and publishes one signed verdict record in its own book.
 The airline's journal then cites that record by its capsule id: the airline holds
@@ -31,7 +31,7 @@ import records
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-SPEC = REPO / "demo" / "tau2-outcomes" / "compiled.json"
+SPEC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
 sys.path.insert(0, str(REPO / "scripts"))
 
 MOCK_JUDGE = f"{sys.executable} {REPO / 'scripts' / 'judges' / 'jev_judge.py'}"

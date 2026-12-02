@@ -15,7 +15,7 @@ Known, flagged gaps against the schema:
     not_met}; otherwise verdict MUST be not_evaluable).
   - `contract_ref` is the compiled contract's own `contract_ref` field when present
     (scripts/pack_compile.py writes "<pack_id>@<pack_version>"); a hand-authored
-    contract without one (demo/tau2-outcomes/compiled.json) falls back to a "@1"
+    contract without one (packs/tau2-outcomes/compiled/compiled.json) falls back to a "@1"
     placeholder suffix on the contract id.
 
 `out_of_scope`: scripts/rollup.py accepts `out_of_scope` as a criterion verdict
@@ -58,7 +58,7 @@ def _digest_ref(hex_digest):
 def resolve_contract_ref(spec):
     """A compiled contract's contract_ref, or the "@1" placeholder fallback this
     module's docstring documents for a contract compiled before that field existed
-    (e.g. demo/tau2-outcomes/compiled.json) -- never a bare, unversioned contract
+    (e.g. packs/tau2-outcomes/compiled/compiled.json) -- never a bare, unversioned contract
     id, which the <contract_id>@<version> schema shape (read from the PR diff)
     does not accept."""
     return spec.get("contract_ref") or f"{spec['contract']}@1"

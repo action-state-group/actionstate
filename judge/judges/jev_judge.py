@@ -13,7 +13,7 @@ Two request shapes on stdin, both built by run_daily.py:
            clause of ONE conversation, prints exactly {"answers": {clause_id: {verdict,
            rationale}, ...}}, one entry per clause given. What run_daily.py's
            judge_batch() sends for a contract with "judge_batch": true
-           (demo/tau2-outcomes/compiled.json) -- a cost fix: the policy text and the
+           (packs/tau2-outcomes/compiled/compiled.json) -- a cost fix: the policy text and the
            whole conversation were being sent once per criterion, nine times per
            conversation, instead of once. Both shapes build one ChoiceEval
            per clause from the clause's own wording (build_eval()) over
@@ -114,7 +114,7 @@ truth; docs/jev-judge.md says more.
 Known gap, flagged rather than papered over: jevals' ChoiceEval wire format
 (jevals/backends/_wire.py -- TypeSafe System One's /v1/systemone choice answers) is
 {choice, probabilities, confidence} only. There is no free-text reasoning field on the
-wire. demo/tau2-outcomes/judge-prompt.md asks the judge to "cite the specific turns and
+wire. packs/tau2-outcomes/compiled/judge-prompt.md asks the judge to "cite the specific turns and
 tool results you relied on," but jevals as installed (0.1.4) cannot carry that back
 through a ChoiceEval -- so the `rationale` this script prints is synthesized from the
 probabilities and confidence jevals does return, not a real explanation quoting turns.
@@ -130,7 +130,7 @@ injection inside the transcript could still sway a real judge model's verdict, a
 judged, resolution-determining criteria is a meaningfully large attack surface. This is not
 fixable from inside this one script -- it is the inherent risk of any LLM-as-judge
 design reading arbitrary conversation content, and the product-level mitigation this
-rubric already has a seam for is `recompute_eligible` (demo/tau2-outcomes/compiled.json):
+rubric already has a seam for is `recompute_eligible` (packs/tau2-outcomes/compiled/compiled.json):
 a criterion judged deterministically from tool-result data never asks a model to read
 attacker-reachable text at all. Left as a flagged, open risk rather than a false claim
 of having solved it.

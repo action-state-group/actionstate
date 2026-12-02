@@ -250,7 +250,7 @@ sed -e 's/^pack_id: airline-support-outcomes/pack_id: my-airline-pack/' \
     -e 's/within_fare_rules_recomputed: false/within_fare_rules_recomputed: true/' \
     packs/airline-support-outcomes/pack-source.yaml > packs/my-airline-pack/pack-source.yaml
 python3 scripts/pack_compile.py validate packs/my-airline-pack/pack-source.yaml
-python3 scripts/pack_compile.py compile packs/my-airline-pack/pack-source.yaml --out demo/my-airline-pack
+python3 scripts/pack_compile.py compile packs/my-airline-pack/pack-source.yaml --out packs/my-airline-pack/compiled
 ```
 
 ```
@@ -267,15 +267,18 @@ python3 scripts/pack_compile.py compile packs/my-airline-pack/pack-source.yaml -
   "contract_ref": "my-airline-pack@1.6.0",
   "pack_source_digest": "f7c081f14c13b64db135cee8788909a87566e2c5b1d23d0947a8f366833025c5",
   "clauses": 9,
-  "out": "demo/my-airline-pack",
+  "out": "packs/my-airline-pack/compiled",
   "files": [
-    "demo/my-airline-pack/compiled.json",
-    "demo/my-airline-pack/axes.json",
-    "demo/my-airline-pack/judge-prompt.md",
-    "demo/my-airline-pack/presentation.json"
+    "packs/my-airline-pack/compiled/compiled.json",
+    "packs/my-airline-pack/compiled/axes.json",
+    "packs/my-airline-pack/compiled/judge-prompt.md",
+    "packs/my-airline-pack/compiled/presentation.json"
   ]
 }
 ```
+
+`scripts/check_catalog.py --write` then adds the pack to `packs/catalog.json` as an `example`
+(a person changes its label to `supported`); CI fails a pack the catalog does not list.
 
 `compiled.json` is the contract the judge runs, `judge-prompt.md` the
 judge's instructions, and `presentation.json` the words the report card

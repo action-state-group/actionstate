@@ -29,12 +29,12 @@ in that day's "cases_skipped".
 This script SEALS NOTHING: it is a read of the book plus a pure computation,
 written to --out as plain files.
 
-    python3 scripts/rollup_day.py --profile tau2 --spec demo/tau2-outcomes/compiled.json \\
+    python3 scripts/rollup_day.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json \\
         --capsulectl CTL --judge-cmd "python3 scripts/judges/jev_judge.py" \\
         --judge-model-id MODEL_ID --generated-at 2026-09-23T23:59:59Z --out RUN_DIR/rollup
 
---judge-model-id is required here: demo/tau2-outcomes/compiled.json (like
-demo/tau2/compiled.json) compiles no judge.model_id, and a contract with judged
+--judge-model-id is required here: packs/tau2-outcomes/compiled/compiled.json (like
+packs/tau2-airline-policy/compiled/compiled.json) compiles no judge.model_id, and a contract with judged
 clauses and no model id is refused.
 
 Each claim's tier is what that session's own report records (its
@@ -52,6 +52,9 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+# The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
+# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from capsulectl_calls import EvidenceUnavailable, list_capsules, payload, run  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
 from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, headline_from_result, report_title,  # noqa: E402
@@ -426,7 +429,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--spec", required=True, type=pathlib.Path,
-                     help="the compiled contract (e.g. demo/tau2-outcomes/compiled.json) -- its "
+                     help="the compiled contract (e.g. packs/tau2-outcomes/compiled/compiled.json) -- its "
                           "spec['contract'] id scopes which reports this rollup combines, and its "
                           "clauses[] define the check groupings and full criteria set")
     ap.add_argument("--capsulectl", default="capsulectl")
@@ -478,7 +481,7 @@ def main(argv):
                  "reports sealed under any pin")
 
     spec = json.loads(args.spec.read_text())
-    root = args.spec.resolve().parents[2]
+    root = REPO_ROOT
     contract = spec["contract"]
     contract_ref = resolve_contract_ref(spec)
     checks = checks_from_clauses(spec["clauses"])

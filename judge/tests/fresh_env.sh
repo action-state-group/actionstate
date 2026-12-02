@@ -143,7 +143,7 @@ listed=$("$ctl" cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(
 printf '%s cases in the book, as capsulectl lists them\n' "$listed"
 
 step "daily-judge-and-close for $day"
-python3 scripts/run_daily.py --profile tau2 --spec demo/tau2/compiled.json --capsulectl "$ctl" \
+python3 scripts/run_daily.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --capsulectl "$ctl" \
   --judge-cmd "python3 tests/stub_judge.py" --judge-model-id "stub-judge/0 (deterministic, no model)" \
   --date "$day" --out "$work/runs" | tee "$work/daily.json"
 [[ $(jq '.reports | length' "$work/daily.json") -eq "$CASES" ]] || fail "not one report per case"
@@ -151,7 +151,7 @@ python3 scripts/run_daily.py --profile tau2 --spec demo/tau2/compiled.json --cap
 
 step "daily-judge-and-close again for $day: nothing new is sealed"
 before=$("$ctl" cll list --profile tau2 --all --limit 1000 | jq '.entries | length')
-python3 scripts/run_daily.py --profile tau2 --spec demo/tau2/compiled.json --capsulectl "$ctl" \
+python3 scripts/run_daily.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --capsulectl "$ctl" \
   --judge-cmd "python3 tests/stub_judge.py" --judge-model-id "stub-judge/0 (deterministic, no model)" \
   --date "$day" --out "$work/runs" >"$work/daily-again.json"
 after=$("$ctl" cll list --profile tau2 --all --limit 1000 | jq '.entries | length')
@@ -162,7 +162,7 @@ printf 're-run: same %s reports, same Close, log still %s records\n' "$CASES" "$
 
 step "weekly-blind-expert: sample, then pause for the human"
 set +e
-python3 scripts/run_weekly.py --profile tau2 --spec demo/tau2/compiled.json --capsulectl "$ctl" \
+python3 scripts/run_weekly.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --capsulectl "$ctl" \
   --date "$day" --out "$work/runs" | tee "$work/weekly-paused.json"
 paused=${PIPESTATUS[0]}
 set -e
@@ -177,7 +177,7 @@ step "duplicate ratings for one case are refused before any rating is sealed"
 before=$("$ctl" cll list --profile tau2 --all --limit 1000 | jq '.entries | length')
 python3 tests/stub_rater.py "$packets" | jq '. + [.[0]]' >"$work/ratings-duplicated.json"
 set +e
-python3 scripts/run_weekly.py --profile tau2 --spec demo/tau2/compiled.json --capsulectl "$ctl" \
+python3 scripts/run_weekly.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --capsulectl "$ctl" \
   --date "$day" --out "$work/runs" --ratings "$work/ratings-duplicated.json" --rater-ref "rater:stub-expert" >"$work/weekly-duplicated.json"
 refused=$?
 set -e
@@ -188,7 +188,7 @@ printf 'refused: %s\n' "$(jq -r .evidence_unavailable "$work/weekly-duplicated.j
 
 step "the human's ratings (stand-in), then resume"
 python3 tests/stub_rater.py "$packets" >"$work/ratings.json"
-python3 scripts/run_weekly.py --profile tau2 --spec demo/tau2/compiled.json --capsulectl "$ctl" \
+python3 scripts/run_weekly.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json --capsulectl "$ctl" \
   --date "$day" --out "$work/runs" --ratings "$work/ratings.json" --rater-ref "rater:stub-expert" | tee "$work/weekly.json"
 jq -e '.shortfall == 0 and (.agreement | length) == 1 and (.calibration_summaries | length) == 1' "$work/weekly.json" >/dev/null || fail "calibration summary is not one pin's k of n"
 

@@ -536,9 +536,9 @@ class CompilePack(unittest.TestCase):
         for name in sorted(pack_compile.CONTRACT_REPORT_PACKS):
             with self.subTest(name):
                 source = _strip_strings(yaml.safe_load((REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
-                compiled, _, _, presentation = compile_pack(copy.deepcopy(source), f"demo/{name}")
+                compiled, _, _, presentation = compile_pack(copy.deepcopy(source), f"packs/{name}/compiled")
                 self.assertEqual(presentation[pack_compile.CONTRACT_REPORT_KEY], {})
-                committed = json.loads((REPO_ROOT / "demo" / name / "compiled.json").read_text())
+                committed = json.loads((REPO_ROOT / "packs" / name / "compiled" / "compiled.json").read_text())
                 self.assertEqual(compiled["pack_source_digest"], committed["pack_source_digest"])
 
     def test_every_rubric_switch_flip_changes_the_pack_source_digest(self):
@@ -561,7 +561,7 @@ class AirlinePinUnchanged(unittest.TestCase):
     (it predates them) -- so build_judge_prompt() must fall back to the exact
     airline wording these were extracted from, and compiled.json/judge-prompt.md
     must compile byte-for-byte identical to what is already committed under
-    demo/airline-support-outcomes/. A later pack naming its own subject/evidence/
+    packs/airline-support-outcomes/compiled/. A later pack naming its own subject/evidence/
     citation_note (packs/everyday-rules) never touches this path."""
 
     def _load(self):
@@ -576,14 +576,14 @@ class AirlinePinUnchanged(unittest.TestCase):
 
     def test_compiled_json_matches_the_committed_copy_byte_for_byte(self):
         source = self._load()
-        compiled, _axes, _prompt, _presentation = compile_pack(source, "demo/airline-support-outcomes")
-        committed = json.loads((REPO_ROOT / "demo" / "airline-support-outcomes" / "compiled.json").read_text())
+        compiled, _axes, _prompt, _presentation = compile_pack(source, "packs/airline-support-outcomes/compiled")
+        committed = json.loads((REPO_ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json").read_text())
         self.assertEqual(compiled, committed)
 
     def test_judge_prompt_matches_the_committed_copy_byte_for_byte(self):
         source = self._load()
-        _compiled, _axes, prompt, _presentation = compile_pack(source, "demo/airline-support-outcomes")
-        committed = (REPO_ROOT / "demo" / "airline-support-outcomes" / "judge-prompt.md").read_text()
+        _compiled, _axes, prompt, _presentation = compile_pack(source, "packs/airline-support-outcomes/compiled")
+        committed = (REPO_ROOT / "packs" / "airline-support-outcomes" / "compiled" / "judge-prompt.md").read_text()
         self.assertEqual(prompt, committed)
         self.assertIn("the transcript shows the criterion was satisfied", prompt)
         self.assertNotIn("the evidence shows the criterion was satisfied", prompt)
@@ -597,7 +597,7 @@ class ContractReportShippedPacks(unittest.TestCase):
 
     def _compiled(self, name):
         source = _strip_strings(yaml.safe_load((REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
-        return compile_pack(source, f"demo/{name}")
+        return compile_pack(source, f"packs/{name}/compiled")
 
     def test_eu_and_airline_carry_the_block_exactly_empty_beside_their_card(self):
         for name, card in (("eu-ai-act-obligations", "eu-ai-act-obligations-report/v2"),
@@ -623,7 +623,7 @@ class ContractReportShippedPacks(unittest.TestCase):
                 source = _strip_strings(yaml.safe_load(
                     (REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
                 _, _, _, presentation = compile_pack(source, f"packs/{name}/compiled")
-                committed = json.loads((REPO_ROOT / "demo" / name / "presentation.json").read_text())
+                committed = json.loads((REPO_ROOT / "packs" / name / "compiled" / "presentation.json").read_text())
                 self.assertEqual(presentation, committed)
                 self.assertEqual(committed[pack_compile.CONTRACT_REPORT_KEY], {})
 
@@ -635,8 +635,8 @@ class CommittedOutputsAreCompilerOutput(unittest.TestCase):
     and judge-prompt.md). A hand edit to a committed file, or a compiler change
     that moves its output without a recompile, fails here."""
     PACKS = (
-        ("packs/airline-support-outcomes/pack-source.yaml", "demo/airline-support-outcomes"),
-        ("packs/eu-ai-act-obligations/pack-source.yaml", "demo/eu-ai-act-obligations"),
+        ("packs/airline-support-outcomes/pack-source.yaml", "packs/airline-support-outcomes/compiled"),
+        ("packs/eu-ai-act-obligations/pack-source.yaml", "packs/eu-ai-act-obligations/compiled"),
         ("packs/everyday-rules/pack-source.yaml", "packs/everyday-rules/compiled"),
     )
     FILES = ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json")
@@ -673,9 +673,10 @@ class ResolveOutDir(unittest.TestCase):
         self.assertEqual(out_rel, "demo/some-pack")
         self.assertEqual(out_abs, REPO_ROOT / "demo" / "some-pack")
 
-    def test_rejects_wrong_depth(self):
-        with self.assertRaises(ValueError):
-            resolve_out_dir(pathlib.Path("demo/nested/too-deep"))
+    def test_a_demo_path_has_no_depth_rule(self):
+        # run_daily.py, rollup_day.py and run_weekly.py take the repo root from their own location (#709).
+        out_abs, out_rel = resolve_out_dir(pathlib.Path("demo/nested/deep"))
+        self.assertEqual(out_rel, "demo/nested/deep")
 
     def test_rejects_outside_repo_root(self):
         with self.assertRaises(ValueError):

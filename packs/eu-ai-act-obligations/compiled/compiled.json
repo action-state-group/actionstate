@@ -162,8 +162,8 @@
     }
   ],
   "judge": {
-    "prompt": "demo/eu-ai-act-obligations/judge-prompt.md",
-    "axes": "demo/eu-ai-act-obligations/axes.json",
+    "prompt": "packs/eu-ai-act-obligations/compiled/judge-prompt.md",
+    "axes": "packs/eu-ai-act-obligations/compiled/axes.json",
     "model_id": "jev-1.13.0",
     "sampling_params": {
       "temperature": 0

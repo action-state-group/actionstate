@@ -30,16 +30,16 @@ def _load(rel):
 class ShippedPacks(unittest.TestCase):
     """Every compiled pack in this repo wires, and selects the card that renders it."""
 
-    @unittest.skipUnless((ROOT / "demo/eu-ai-act-obligations/presentation.json").exists(),
+    @unittest.skipUnless((ROOT / "packs/eu-ai-act-obligations/compiled/presentation.json").exists(),
                          "the EU AI Act pack lands with PR #8")
     def test_the_eu_pack_wires_its_compliance_block_verbatim_and_selects_the_obligation_card(self):
-        presentation = _load("demo/eu-ai-act-obligations/presentation.json")
+        presentation = _load("packs/eu-ai-act-obligations/compiled/presentation.json")
         wired, template, card = wire(BUNDLE, presentation)
         self.assertEqual((template, card), ("eu-ai-act-obligations-report/v2", "obligation"))
         self.assertEqual(wired["extensions"]["eu-ai-act-obligations-report/v2"], presentation["eu-ai-act-obligations-report/v2"])
 
     def test_the_airline_pack_wires_its_outcome_report_block_and_selects_the_outcome_card(self):
-        presentation = _load("demo/airline-support-outcomes/presentation.json")
+        presentation = _load("packs/airline-support-outcomes/compiled/presentation.json")
         wired, template, card = wire(BUNDLE, presentation)
         self.assertEqual((template, card), ("outcome-report/v1", "outcome"))
         block = dict(wired["extensions"]["outcome-report/v1"])
@@ -50,7 +50,7 @@ class ShippedPacks(unittest.TestCase):
                                 "lines": [*PRODUCER_NOTE_LINES, PRODUCER_TERMS_LINE]})
 
     def test_every_shipped_outcome_block_is_labelled_producer_supplied(self):
-        for rel in ("demo/airline-support-outcomes/presentation.json",
+        for rel in ("packs/airline-support-outcomes/compiled/presentation.json",
                     "packs/everyday-rules/compiled/presentation.json"):
             with self.subTest(rel):
                 wired, _, _ = wire(BUNDLE, _load(rel))
@@ -209,7 +209,7 @@ class ProducerNote(unittest.TestCase):
     def test_the_note_is_inside_the_renderers_limits_so_it_is_never_dropped(self):
         # readProducerNote drops a note whole if any line is empty or over-long,
         # or there are too many lines -- which would leave the page unlabelled.
-        presentation = _load("demo/airline-support-outcomes/presentation.json")
+        presentation = _load("packs/airline-support-outcomes/compiled/presentation.json")
         note = self._note(presentation)
         self.assertLessEqual(len(note["lines"]), MAX_NOTE_LINES)
         self.assertTrue(0 < len(note["title"].strip()) and len(note["title"]) <= MAX_NOTE_TITLE)

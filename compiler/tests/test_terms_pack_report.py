@@ -22,6 +22,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo" / "terms-pack-report"
+PACK_DIR = ROOT / "packs" / "goose-record-keeping"
 sys.path.insert(0, str(ROOT / "scripts"))
 import wording_pack  # noqa: E402
 
@@ -29,7 +30,7 @@ _spec = importlib.util.spec_from_file_location("terms_pack_evaluator", DEMO / "e
 evaluator = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(evaluator)
 
-PACK = json.loads((DEMO / "pack.json").read_text())
+PACK = json.loads((PACK_DIR / "pack.json").read_text())
 RESPONSE = "b" * 64
 GENERATED_AT = "2026-11-23T00:00:00Z"
 GAP = {"source": "goose.tool_calls", "from_cursor": "6", "to_cursor": "7", "reason": "expired"}
@@ -181,7 +182,7 @@ class ThePack(unittest.TestCase):
     def test_the_digest_the_runbook_names_is_the_jcs_digest(self):
         # The runbook computes it as `jq -cS . pack.json | tr -d '\n' | shasum -a 256`, which is JCS for a
         # document that is ASCII and holds no number.
-        text = (DEMO / "pack.json").read_text()
+        text = (PACK_DIR / "pack.json").read_text()
         self.assertTrue(text.isascii())
         self.assertNotRegex(json.dumps(PACK), r"[0-9]\s*[,}\]]")  # no bare number: every digit run sits in a string
         canonical = json.dumps(PACK, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -197,7 +198,7 @@ class ThePack(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("jq") and shutil.which("shasum"), "needs jq and shasum")
     def test_the_runbooks_hashing_pipeline_gives_the_evaluators_digest(self):
-        out = subprocess.run("jq -cS . pack.json | tr -d '\\n' | shasum -a 256 | cut -d' ' -f1", shell=True, cwd=DEMO,
+        out = subprocess.run("jq -cS . pack.json | tr -d '\\n' | shasum -a 256 | cut -d' ' -f1", shell=True, cwd=PACK_DIR,
                              capture_output=True, text=True, check=True).stdout.strip()
         self.assertEqual(out, DERIVATION)
 

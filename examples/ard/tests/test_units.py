@@ -845,7 +845,7 @@ def test_the_sellers_sample_histories_differ_and_neither_falls_below_the_packs_b
     import yaml
 
     from cast import SAMPLE_DEALS
-    rows = yaml.safe_load((packs.HERE / "pack" / "pack-source.yaml").read_text())["rows"]
+    rows = yaml.safe_load((packs.source_path()).read_text())["rows"]
     k = next(r for r in rows if r["id"] == "band-history")["params"]["k"]
     assert SAMPLE_DEALS["alder"] > SAMPLE_DEALS["kestrel"] >= k
 

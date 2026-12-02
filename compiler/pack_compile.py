@@ -25,9 +25,9 @@ family of contract: an outcomes pack whose clauses are grouped into named
 have) plus a selected, switchable report template.
 
 Input: a pack source (YAML; see packs/airline-support-outcomes/pack-source.yaml
-for the worked example and field-by-field comments). Output, under --out (must be
-exactly `demo/<name>`, matching the depth scripts/run_daily.py's
-`--spec.resolve().parents[2]` assumes):
+for the worked example and field-by-field comments). Output, under --out (a pack's
+compiled files live beside its source, `packs/<name>/compiled`; at least two path
+segments inside the repo):
 
   - compiled.json      -- the specialised daily-judge-and-close spec, the shape
                            scripts/run_daily.py / rollup_day.py run.
@@ -61,7 +61,7 @@ pinned artifact the evaluator reads.
 
     python3 scripts/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml
     python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \\
-        --out demo/airline-support-outcomes
+        --out packs/airline-support-outcomes/compiled
 """
 import argparse
 import hashlib
@@ -1007,16 +1007,9 @@ def write_admission_pack(source, out_dir):
 
 
 def resolve_out_dir(out_arg):
-    """--out must resolve inside this repo's root. A path under `demo/` must be
-    exactly `demo/<name>` (two segments): scripts/run_daily.py derives its own repo
-    root as `args.spec.resolve().parents[2]` from wherever --spec sits, which only
-    lands on the real root at that exact depth -- a pack compiled for run_daily.py
-    keeps that constraint. A pack compiled anywhere else carries no such depth rule:
-    nothing outside demo/ derives a repo root from the compiled spec's own path
-    (scripts/judge_bundle.py, for one, takes --pack as a plain path and never
-    does that derivation), so a pack that is not airline's -- and not meant for
-    run_daily.py at all -- compiles to wherever its own source names, e.g.
-    packs/everyday-rules/compiled/.
+    """--out must resolve inside this repo's root, at least two segments deep. A compiled pack
+    lives beside its source, packs/<name>/compiled/ (#709); no script derives the repo root from the
+    spec's own depth any more (run_daily.py, rollup_day.py and run_weekly.py use their own location).
     Returns (out_dir_abs, out_rel) or raises ValueError with the reason."""
     root = pathlib.Path(__file__).resolve().parents[1]
     out_abs = (root / out_arg) if not out_arg.is_absolute() else out_arg
@@ -1028,11 +1021,6 @@ def resolve_out_dir(out_arg):
         raise ValueError(f"--out must not be the repo root itself ({root}): a compiled pack's four files "
                          "would land directly among the repo's own top-level files")
     parts = out_rel.split("/")
-    if parts[0] == "demo" and len(parts) != 2:
-        raise ValueError(
-            f"a demo/ pack's --out must be exactly demo/<name> (got {out_rel!r}): scripts/run_daily.py "
-            "resolves its repo root as --spec.resolve().parents[2], which assumes this exact depth"
-        )
     if len(parts) < 2:
         raise ValueError(
             f"--out must be at least two path segments deep (got {out_rel!r}): write_pack() always writes "
@@ -1040,6 +1028,64 @@ def resolve_out_dir(out_arg):
             "into (and over anything already in) one of this repo's own top-level directories"
         )
     return out_abs, out_rel
+
+
+def write_compiled(source, source_dir, out_abs, out_rel):
+    """Write the compiled files of one valid pack source into out_abs, whose repo-relative name is
+    out_rel (the compiled files cite it), and return the summary `compile` prints. out_abs may be a
+    temporary directory while out_rel names the committed one (scripts/check_catalog.py does that)."""
+    if live_pack.is_live(source):
+        write_live_pack(source, out_abs, source_dir)
+        return {
+            "valid": True,
+            "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"],
+            "scope": "live",
+            "out": out_rel,
+            "files": [f"{out_rel}/contract.json", f"{out_rel}/pack-definition.json"],
+        }
+
+    if admission_pack.is_admission(source):
+        write_admission_pack(source, out_abs)
+        return {
+            "valid": True,
+            "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"],
+            "scope": "admission",
+            "out": out_rel,
+            "files": [f"{out_rel}/contract.json", f"{out_rel}/pack-definition.json"],
+            "definition_digest": hashlib.sha256(admission_pack.compiled_bytes(source)).hexdigest(),
+        }
+
+    if deal_pack.is_deal(source):
+        out_abs.mkdir(parents=True, exist_ok=True)
+        compiled = deal_pack.compiled(source)
+        (out_abs / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
+        return {
+            "valid": True,
+            "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"],
+            "scope": "deal",
+            "out": out_rel,
+            "files": [f"{out_rel}/compiled.json"],
+            "definition_digest": compiled["definition_digest"],
+        }
+
+    compiled = write_pack(source, out_abs, out_rel)
+    return {
+        "valid": True,
+        "pack_id": source["pack_id"],
+        "pack_version": source["pack_version"],
+        "rubric_version": source["rubric_version"],
+        "contract": compiled["contract"],
+        "contract_ref": compiled["contract_ref"],
+        "pack_source_digest": compiled["pack_source_digest"],
+        "clauses": len(compiled["clauses"]),
+        "out": out_rel,
+        "files": [f"{out_rel}/{name}" for name in
+                  (("compiled.json",) if source.get("evaluator") is not None else
+                   ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json"))],
+    }
 
 
 def main(argv):
@@ -1084,61 +1130,7 @@ def main(argv):
         print(json.dumps({"valid": False, "issues": [str(e)]}, indent=2))
         return 1
 
-    if live_pack.is_live(source):
-        write_live_pack(source, out_abs, args.source.parent)
-        print(json.dumps({
-            "valid": True,
-            "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"],
-            "scope": "live",
-            "out": out_rel,
-            "files": [f"{out_rel}/contract.json", f"{out_rel}/pack-definition.json"],
-        }, indent=2))
-        return 0
-
-    if admission_pack.is_admission(source):
-        write_admission_pack(source, out_abs)
-        print(json.dumps({
-            "valid": True,
-            "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"],
-            "scope": "admission",
-            "out": out_rel,
-            "files": [f"{out_rel}/contract.json", f"{out_rel}/pack-definition.json"],
-            "definition_digest": hashlib.sha256(admission_pack.compiled_bytes(source)).hexdigest(),
-        }, indent=2))
-        return 0
-
-    if deal_pack.is_deal(source):
-        out_abs.mkdir(parents=True, exist_ok=True)
-        compiled = deal_pack.compiled(source)
-        (out_abs / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
-        print(json.dumps({
-            "valid": True,
-            "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"],
-            "scope": "deal",
-            "out": out_rel,
-            "files": [f"{out_rel}/compiled.json"],
-            "definition_digest": compiled["definition_digest"],
-        }, indent=2))
-        return 0
-
-    compiled = write_pack(source, out_abs, out_rel)
-    print(json.dumps({
-        "valid": True,
-        "pack_id": source["pack_id"],
-        "pack_version": source["pack_version"],
-        "rubric_version": source["rubric_version"],
-        "contract": compiled["contract"],
-        "contract_ref": compiled["contract_ref"],
-        "pack_source_digest": compiled["pack_source_digest"],
-        "clauses": len(compiled["clauses"]),
-        "out": out_rel,
-        "files": [f"{out_rel}/{name}" for name in
-                  (("compiled.json",) if source.get("evaluator") is not None else
-                   ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json"))],
-    }, indent=2))
+    print(json.dumps(write_compiled(source, args.source.parent, out_abs, out_rel), indent=2))
     return 0
 
 

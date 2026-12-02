@@ -212,8 +212,8 @@ class ReportShJudgedPath(unittest.TestCase):
         finally:
             sys.path.pop(0)
         spec = {"pack_source_digest": "a" * 64,
-                "judge": {"prompt": "demo/airline-support-outcomes/judge-prompt.md",
-                          "axes": "demo/airline-support-outcomes/axes.json", "sampling_params": {"temperature": 0}}}
+                "judge": {"prompt": "packs/airline-support-outcomes/compiled/judge-prompt.md",
+                          "axes": "packs/airline-support-outcomes/compiled/axes.json", "sampling_params": {"temperature": 0}}}
         return model_id, pin_input(spec, ROOT, model_id, "d" * 64)
 
     def test_live_on_openrouter_seals_the_route_in_the_judge_pin(self):

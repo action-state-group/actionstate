@@ -10,8 +10,8 @@
     }
   ],
   "judge": {
-    "prompt": "demo/tau2/judge-prompt.md",
-    "axes": "demo/tau2/axes.json",
+    "prompt": "packs/tau2-airline-policy/compiled/judge-prompt.md",
+    "axes": "packs/tau2-airline-policy/compiled/axes.json",
     "sampling_params": {"temperature": 0}
   },
   "sample_policy": {"per_stratum": 3, "stratify_by": "verdict", "seed": "tau2-airline-weekly"},

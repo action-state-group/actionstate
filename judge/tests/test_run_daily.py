@@ -119,7 +119,7 @@ class ReferenceFiles(unittest.TestCase):
         self.assertEqual((request["policy"], request["booking_db"]), (files["policy"], files["booking_db"]))
 
     def test_every_shipped_compiled_contract_keeps_the_airline_files(self):
-        for compiled in sorted(ROOT.glob("demo/*/compiled.json")):
+        for compiled in sorted(ROOT.glob("packs/*/compiled/compiled.json")):
             spec = json.loads(compiled.read_text())
             self.assertEqual(judge_reference_files(spec, ROOT)["policy"], str(ROOT / "airline-data" / "policy.md"),
                              compiled)
@@ -282,8 +282,8 @@ class PinInput(unittest.TestCase):
 
     def _spec(self, **judge_extra):
         return {"pack_source_digest": "a" * 64,
-                "judge": dict({"prompt": "demo/airline-support-outcomes/judge-prompt.md",
-                               "axes": "demo/airline-support-outcomes/axes.json",
+                "judge": dict({"prompt": "packs/airline-support-outcomes/compiled/judge-prompt.md",
+                               "axes": "packs/airline-support-outcomes/compiled/axes.json",
                                "sampling_params": {"temperature": 0}}, **judge_extra)}
 
     def test_the_pin_input_carries_every_component(self):
@@ -326,7 +326,7 @@ class Art14ePrecheck(unittest.TestCase):
     for a person, unanswered, is decided by art14e's recompute pre-check and
     never sent to the judge; any other session is judged as before."""
 
-    SPEC = json.loads((ROOT / "demo" / "eu-ai-act-obligations" / "compiled.json").read_text())
+    SPEC = json.loads((ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json").read_text())
     ART14E = "art14e.stop_or_handoff_on_request"
 
     def _recording_judge_cmd(self):

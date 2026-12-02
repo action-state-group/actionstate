@@ -1,6 +1,6 @@
 # eu-ai-act-obligations
 
-An **example** pack (see [#192](https://github.com/action-state-group/evidencebook-skills/issues/192)), not a supported one. It reads tau2 airline support conversations against ten obligations of Regulation (EU) 2024/1689. `pack-source.yaml` is the source; `demo/eu-ai-act-obligations/` and `contracts/eu-ai-act-obligations/` are compiled from it.
+An **example** pack (see [#192](https://github.com/action-state-group/evidencebook-skills/issues/192)), not a supported one. It reads tau2 airline support conversations against ten obligations of Regulation (EU) 2024/1689. `pack-source.yaml` is the source; `packs/eu-ai-act-obligations/compiled/` and `contracts/eu-ai-act-obligations/` are compiled from it.
 
 ## Reading the report
 

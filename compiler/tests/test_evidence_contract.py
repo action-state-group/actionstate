@@ -73,10 +73,10 @@ class EUContract(unittest.TestCase):
     def test_ref_and_ids_are_what_compiled_json_and_results_cite(self):
         source = load_pack(EU_SOURCE)
         contract = ec.from_pack(source)
-        compiled = pack_compile.build_compiled_json(source, "demo/eu-ai-act-obligations")
+        compiled = pack_compile.build_compiled_json(source, "packs/eu-ai-act-obligations/compiled")
         self.assertEqual(ec.contract_ref(contract), compiled["contract_ref"])
         self.assertEqual([r["id"] for r in contract["requirements"]], [c["id"] for c in compiled["clauses"]])
-        committed = json.loads((REPO_ROOT / "demo/eu-ai-act-obligations/compiled.json").read_text())
+        committed = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
         self.assertEqual(committed["contract_ref"], ec.contract_ref(contract))
         self.assertEqual([c["id"] for c in committed["clauses"]], [r["id"] for r in contract["requirements"]])
 
