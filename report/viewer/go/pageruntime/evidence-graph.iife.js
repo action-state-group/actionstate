@@ -5934,7 +5934,8 @@ var EvidenceGraph = (() => {
       "ran_under",
       "corroborates_source_time",
       "counterparty_half",
-      "counterparty_inclusion"
+      "counterparty_inclusion",
+      "checkpoint_equivocation"
     ])
   });
   var disclosureEligibleFields = Object.freeze({
@@ -6394,35 +6395,35 @@ var EvidenceGraph = (() => {
       ledger_mode: chain === void 0 ? "standalone" : "chained",
       ...crossPartyRung === void 0 ? {} : { cross_party_rung: crossPartyRung }
     };
-    const stated = object2(top.assurance);
+    const stated2 = object2(top.assurance);
     const rank = {
       not_applicable: 0,
       dispatched_unconfirmed: 0,
       confirmed: 1
     };
-    if (typeof stated?.effect_mode === "string" && (rank[stated.effect_mode] ?? -1) > rank[effectMode])
-      add3("assurance_overclaim", `claimed effect_mode ${JSON.stringify(stated.effect_mode)} but verifier derived ${JSON.stringify(effectMode)} (\xA75.3)`, 7);
+    if (typeof stated2?.effect_mode === "string" && (rank[stated2.effect_mode] ?? -1) > rank[effectMode])
+      add3("assurance_overclaim", `claimed effect_mode ${JSON.stringify(stated2.effect_mode)} but verifier derived ${JSON.stringify(effectMode)} (\xA75.3)`, 7);
     const attestationRank = {
       self_attested: 0,
       anchored: 1
     };
-    if (typeof stated?.attestation_mode === "string" && (attestationRank[stated.attestation_mode] ?? -1) > attestationRank.self_attested)
-      add3("assurance_overclaim", `claimed attestation_mode ${JSON.stringify(stated.attestation_mode)} but verifier derived "self_attested" (\xA75.3)`, 7, "info");
+    if (typeof stated2?.attestation_mode === "string" && (attestationRank[stated2.attestation_mode] ?? -1) > attestationRank.self_attested)
+      add3("assurance_overclaim", `claimed attestation_mode ${JSON.stringify(stated2.attestation_mode)} but verifier derived "self_attested" (\xA75.3)`, 7, "info");
     const ledgerRank = {
       standalone: 0,
       chained: 1,
       anchored: 2
     };
     const ledgerMode = chain === void 0 ? "standalone" : "chained";
-    if (typeof stated?.ledger_mode === "string" && (ledgerRank[stated.ledger_mode] ?? -1) > ledgerRank[ledgerMode])
-      add3("assurance_overclaim", `claimed ledger_mode ${JSON.stringify(stated.ledger_mode)} but verifier derived ${JSON.stringify(ledgerMode)} (\xA75.3)`, 7, "info");
+    if (typeof stated2?.ledger_mode === "string" && (ledgerRank[stated2.ledger_mode] ?? -1) > ledgerRank[ledgerMode])
+      add3("assurance_overclaim", `claimed ledger_mode ${JSON.stringify(stated2.ledger_mode)} but verifier derived ${JSON.stringify(ledgerMode)} (\xA75.3)`, 7, "info");
     const crossRank = {
       unilateral_fallback: 0,
       acknowledged_receipt: 1,
       full_bilateral: 2
     };
-    if (typeof stated?.cross_party_rung === "string" && (crossRank[stated.cross_party_rung] ?? -1) > crossRank[crossPartyRung ?? "unilateral_fallback"])
-      add3("assurance_overclaim", `claimed cross_party_rung ${JSON.stringify(stated.cross_party_rung)} but verifier derived ${JSON.stringify(crossPartyRung ?? "unilateral_fallback")} (\xA75.3 Cross-party assurance)`, 7, "info");
+    if (typeof stated2?.cross_party_rung === "string" && (crossRank[stated2.cross_party_rung] ?? -1) > crossRank[crossPartyRung ?? "unilateral_fallback"])
+      add3("assurance_overclaim", `claimed cross_party_rung ${JSON.stringify(stated2.cross_party_rung)} but verifier derived ${JSON.stringify(crossPartyRung ?? "unilateral_fallback")} (\xA75.3 Cross-party assurance)`, 7, "info");
     const fields2 = [
       ["verdict_class", disposition, "verdict_class"],
       ["disposition.decision", disposition, "decision"],
@@ -8531,15 +8532,15 @@ var EvidenceGraph = (() => {
       const record = rootRecord(other);
       if (record === void 0)
         return void 0;
-      const stated = record.timestamp;
-      const at = parseRecordTime(stated);
-      if (at === void 0 || !isString(stated))
+      const stated2 = record.timestamp;
+      const at = parseRecordTime(stated2);
+      if (at === void 0 || !isString(stated2))
         return void 0;
       return {
         history: history.id,
         historyTime: view.time,
         record: other.id,
-        recordTime: stated,
+        recordTime: stated2,
         relation: view.at < at ? "before" : view.at > at ? "after" : "equal"
       };
     }
@@ -8719,8 +8720,8 @@ var EvidenceGraph = (() => {
     }
     if (!(outer instanceof CborTag) || outer.tag !== 18n || !Array.isArray(outer.value) || outer.value.length !== 4 || !(outer.value[1] instanceof CborMap) || outer.value[1].entries.length !== 0)
       return { state: "invalid" };
-    const stated = (await signedCheckpointFields(cose, verify))?.timestamp;
-    return isString(stated) && parseRecordTime(stated) !== void 0 ? { timestamp: stated, state: "verified" } : { state: "invalid" };
+    const stated2 = (await signedCheckpointFields(cose, verify))?.timestamp;
+    return isString(stated2) && parseRecordTime(stated2) !== void 0 ? { timestamp: stated2, state: "verified" } : { state: "invalid" };
   }
   async function verifyHistory(m) {
     const body = m.body;
@@ -9938,8 +9939,8 @@ ${body}
       h = Math.floor(index / 2 ** level) % 2 === 0 ? await digest(Uint8Array.of(1), h, sibling) : await digest(Uint8Array.of(1), sibling, h);
     return h;
   }
-  async function signedCheckpoint(stated) {
-    const checkpoint = object3(stated) ? stated.checkpoint : void 0;
+  async function signedCheckpoint(stated2) {
+    const checkpoint = object3(stated2) ? stated2.checkpoint : void 0;
     const cose = decodeCose(object3(checkpoint) ? checkpoint.cose : void 0);
     if (cose === void 0)
       return "malformed";
@@ -9997,14 +9998,14 @@ ${body}
     const parentSigned = parentCheckpoint.signed;
     if (parentSigned.key_id !== signed.key_id)
       return failed2("parent_witness_parent_signer_differs");
-    const stated = parent2;
-    if (typeof stated.log_id !== "string" || stated.log_id !== parentSigned.log_id)
+    const stated2 = parent2;
+    if (typeof stated2.log_id !== "string" || stated2.log_id !== parentSigned.log_id)
       return failed2("parent_witness_parent_log_id_mismatch");
-    const entryIndex = stated.entry_index;
-    const inclusion = parseProof(stated.inclusion_proof);
+    const entryIndex = stated2.entry_index;
+    const inclusion = parseProof(stated2.inclusion_proof);
     if (!uint(entryIndex) || inclusion === void 0 || inclusion.size !== parentSigned.mmr_size || inclusion.leaf_index !== entryIndex || !await verifyProof(hex2(parentSigned.root), Array.from(root2, (byte) => byte.toString(16).padStart(2, "0")).join(""), inclusion, entryIndex))
       return failed2("parent_witness_entry_not_included");
-    const { status: status3, findings, receipts: receipts2 } = await verifyWitnessReceipts(stated.witnesses, parentSigned, parentCheckpoint.cose, directory);
+    const { status: status3, findings, receipts: receipts2 } = await verifyWitnessReceipts(stated2.witnesses, parentSigned, parentCheckpoint.cose, directory);
     const entries = leafCount(BigInt(covered.mmr_size)), of = leafCount(BigInt(signed.mmr_size));
     return {
       status: status3,
@@ -10219,8 +10220,8 @@ ${body}
       status: unclaimed.length ? "withheld" : "pass",
       findings: signatureFindings
     };
-    const stated = object3(bundle.checkpoint) ? bundle.checkpoint : {};
-    const checkpoint = await strictCheckpoint(stated, object3(bundle.completeness_certificate) ? bundle.completeness_certificate : {});
+    const stated2 = object3(bundle.checkpoint) ? bundle.checkpoint : {};
+    const checkpoint = await strictCheckpoint(stated2, object3(bundle.completeness_certificate) ? bundle.completeness_certificate : {});
     const authenticated2 = checkpoint.signed !== void 0;
     let intervalCoverage = plain3.intervalCoverage, perRecordMembership = plain3.perRecordMembership;
     if (object3(bundle.completeness) && bundle.completeness.selection === SELECTION_PRODUCER_SELECTED) {
@@ -10252,7 +10253,7 @@ ${body}
         ...failed4.length ? fail(...failed4) : pass()
       });
     }
-    const witnesses = await verifyWitnessReceipts(stated.witnesses, checkpoint.signed, checkpoint.cose, options.witnessDirectory);
+    const witnesses = await verifyWitnessReceipts(stated2.witnesses, checkpoint.signed, checkpoint.cose, options.witnessDirectory);
     const parentWitness = object3(bundle.extensions) && Object.hasOwn(bundle.extensions, PARENT_LOG_WITNESS_KIND) ? await verifyParentLogWitness(bundle.extensions[PARENT_LOG_WITNESS_KIND], checkpoint.signed, checkpoint.cose, options.witnessDirectory) : null;
     const checkpointKey = checkpoint.signed?.key_id;
     const failed3 = claims.some((claim) => claim.status === "fail") || witnesses.status === "fail" || parentWitness?.status === "fail" || categoryCoverageFails(plain3.categoryCoverage);
@@ -10281,7 +10282,7 @@ ${body}
         ...checkpoint.signed === void 0 ? {} : {
           signedCheckpoint: {
             ...checkpoint.signed,
-            witnesses: Array.isArray(stated.witnesses) ? stated.witnesses : []
+            witnesses: Array.isArray(stated2.witnesses) ? stated2.witnesses : []
           }
         },
         signerMatchesCheckpoint: checkpointKey && records.length ? records.every((r) => r.keyId === checkpointKey) : null,
@@ -10317,9 +10318,9 @@ ${body}
         return left[i] - right[i];
     return left.length - right.length;
   }
-  var sameJson = (stated, signed) => typeof stated === typeof signed && stated === signed;
-  async function strictCheckpoint(stated, certificate) {
-    const encoded = stated.cose;
+  var sameJson = (stated2, signed) => typeof stated2 === typeof signed && stated2 === signed;
+  async function strictCheckpoint(stated2, certificate) {
+    const encoded = stated2.cose;
     if (encoded === void 0 || encoded === null)
       return {
         claim: { status: "withheld", findings: ["checkpoint_signature_absent"] }
@@ -10339,10 +10340,10 @@ ${body}
     if (signed === void 0)
       return { claim: fail("checkpoint_signature_invalid") };
     const findings = [
-      ...SIGNED_CHECKPOINT_FIELDS.filter((name) => Object.hasOwn(stated, name) && !sameJson(stated[name], signed[name]) || // The certificate's log_id is a second stated copy of the signed one
+      ...SIGNED_CHECKPOINT_FIELDS.filter((name) => Object.hasOwn(stated2, name) && !sameJson(stated2[name], signed[name]) || // The certificate's log_id is a second stated copy of the signed one
       // (bundle -01 §Completeness): either copy differing is one mismatch.
       name === "log_id" && Object.hasOwn(certificate, "log_id") && !sameJson(certificate.log_id, signed.log_id)).map((name) => `checkpoint_field_mismatch:${name}`),
-      ...["log_id", "mmr_size", "root"].filter((name) => !Object.hasOwn(stated, name)).map((name) => `checkpoint_field_missing:${name}`)
+      ...["log_id", "mmr_size", "root"].filter((name) => !Object.hasOwn(stated2, name)).map((name) => `checkpoint_field_missing:${name}`)
     ];
     if (findings.length)
       return { claim: fail(...findings) };
@@ -10387,11 +10388,11 @@ ${body}
     return findings.length ? fail(...findings) : pass();
   }
   async function recordLoggedUnderCheckpoint(bundle, capsuleId) {
-    const stated = bundle.checkpoint;
+    const stated2 = bundle.checkpoint;
     const certificate = bundle.completeness_certificate;
-    if (!object3(stated) || !object3(certificate))
+    if (!object3(stated2) || !object3(certificate))
       return void 0;
-    const { claim, signed } = await strictCheckpoint(stated, certificate);
+    const { claim, signed } = await strictCheckpoint(stated2, certificate);
     if (claim.status !== "pass" || signed === void 0)
       return void 0;
     if (!isHex64(capsuleId) || !Array.isArray(bundle.records))
@@ -11793,7 +11794,7 @@ ${body}
     const standing = inForce.filter((claim) => !failed3.has(claim.id));
     const fourth = Object.hasOwn(buckets, "out_of_scope");
     const verdictCount = (verdict2) => standing.filter((claim) => claim.verdict === verdict2).length;
-    const stated = {
+    const stated2 = {
       evaluated_population: countOf(coverage.evaluated_population),
       unknown_count: countOf(coverage.unknown_count),
       "buckets.met": buckets.met.length,
@@ -11808,19 +11809,19 @@ ${body}
       "buckets.not_evaluable": verdictCount("not_evaluable")
     };
     if (fourth) {
-      stated["buckets.out_of_scope"] = buckets.out_of_scope.length;
+      stated2["buckets.out_of_scope"] = buckets.out_of_scope.length;
       recomputed["buckets.out_of_scope"] = verdictCount("out_of_scope");
     }
     if (later.size > 0 || Object.hasOwn(coverage, "not_yet_in_force")) {
-      stated.not_yet_in_force = countOf(coverage.not_yet_in_force);
+      stated2.not_yet_in_force = countOf(coverage.not_yet_in_force);
       recomputed.not_yet_in_force = later.size;
     }
     const mismatches = [];
     for (const field of Object.keys(recomputed))
-      if (stated[field] !== recomputed[field])
+      if (stated2[field] !== recomputed[field])
         mismatches.push({
           field,
-          stated: stated[field],
+          stated: stated2[field],
           recomputed: recomputed[field]
         });
     return {
@@ -12539,12 +12540,38 @@ ${body}
       }
     return void 0;
   }
+  var CASE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
+  function isCalendarDay(day) {
+    const m = CASE_DAY.exec(day);
+    if (m === null)
+      return false;
+    const [year, month, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (month < 1 || month > 12 || d < 1)
+      return false;
+    const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+    const last = month === 2 ? leap ? 29 : 28 : [4, 6, 9, 11].includes(month) ? 30 : 31;
+    return d <= last;
+  }
+  function hostCaseDay(caseDays, claims) {
+    if (caseDays === void 0)
+      return void 0;
+    const days = /* @__PURE__ */ new Set();
+    for (const claim of claims)
+      for (const ref of claim.evidence) {
+        if (!Object.prototype.hasOwnProperty.call(caseDays, ref.digest))
+          continue;
+        const day = caseDays[ref.digest];
+        if (typeof day === "string" && isCalendarDay(day))
+          days.add(day);
+      }
+    return days.size === 1 ? [...days][0] : void 0;
+  }
   function conversationDate(record, judgedDay) {
     const judged = { basis: "judged", date: judgedDay };
-    const stated = record?.stated;
-    if (stated === void 0)
+    const stated2 = record?.stated;
+    if (stated2 === void 0)
       return judged;
-    const mode = stated.provenanceMode;
+    const mode = stated2.provenanceMode;
     if (asString2(mode?.mode) === "backfilled") {
       const source = asString2(mode?.source_asserted_at);
       const day2 = source === void 0 ? void 0 : STATED_DAY.exec(source)?.[1];
@@ -12559,7 +12586,7 @@ ${body}
         ...importedAt === void 0 ? {} : { importedAt }
       };
     }
-    const timestamp = stated.timestamp;
+    const timestamp = stated2.timestamp;
     const day = timestamp === void 0 ? void 0 : STATED_DAY.exec(timestamp)?.[1];
     if (timestamp === void 0 || day === void 0)
       return judged;
@@ -12687,7 +12714,7 @@ ${body}
       reason: "a cited transcript does not commit to the same input as the case record the judge read"
     };
   }
-  function groupClaims(result2, terms) {
+  function groupClaims(result2, terms, caseDays) {
     const order = checksById(terms);
     const byConversation = /* @__PURE__ */ new Map();
     for (const claim of result2.claims) {
@@ -12784,7 +12811,8 @@ ${body}
           caseFrom = "claims";
         }
       }
-      const dated = conversationDate(caseRecord(result2, claims, sources.size === 1 ? [...sources][0] : void 0), judgedDay);
+      const hostDay = hostCaseDay(caseDays, claims);
+      const dated = hostDay !== void 0 ? { basis: "source", date: hostDay } : conversationDate(caseRecord(result2, claims, sources.size === 1 ? [...sources][0] : void 0), judgedDay);
       const date = dated.date;
       const conversation = {
         conversationId,
@@ -12974,8 +13002,8 @@ ${body}
           k: bound.filter((entry) => entry.agrees === true).length,
           n: bound.length
         };
-        const stated = tally2.agreement;
-        const agreementCheck = recomputed.k > stated.k || recomputed.n - recomputed.k > stated.n - stated.k ? "mismatch" : recomputed.k === stated.k && recomputed.n === stated.n ? "matches" : "not_recomputable";
+        const stated2 = tally2.agreement;
+        const agreementCheck = recomputed.k > stated2.k || recomputed.n - recomputed.k > stated2.n - stated2.k ? "mismatch" : recomputed.k === stated2.k && recomputed.n === stated2.n ? "matches" : "not_recomputable";
         return { ...tally2, recomputedAgreement: recomputed, agreementCheck };
       });
       const clauseRefs = new Set(summary.clauses.map((c) => c.clauseRef));
@@ -13166,7 +13194,7 @@ ${body}
   }
   function buildOutcomeReportModel(result2, options) {
     const terms = readOutcomeReportTerms(result2);
-    const { conversations, days, notYetInForce } = groupClaims(result2, terms);
+    const { conversations, days, notYetInForce } = groupClaims(result2, terms, options.caseDays);
     const dayList = [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, convos]) => ({
       date,
       // No evaluation-report/v1 record carries a day-level policy-change
@@ -15633,7 +15661,7 @@ body.cv-kit { margin: 0; }
         v.records.forEach(function(cid) {
           var p = v.disclosed(cid, "agent_input");
           var named = str4(get(map(get(p, "body")), "rail"));
-          if (rail === null && isMap(p) && recordTypeOf(p) === "action" && named !== null && named !== "" && named !== TEST_RAIL) {
+          if (rail === null && isMap(p) && recordTypeOf2(p) === "action" && named !== null && named !== "" && named !== TEST_RAIL) {
             rail = named;
             railAt = inRecord(cid, "/agent_input/body/rail");
           }
@@ -17511,7 +17539,7 @@ body.cv-kit { margin: 0; }
       }
       return null;
     }
-    function recordTypeOf(payload) {
+    function recordTypeOf2(payload) {
       return or(str4(get(payload, "type")), str4(get(map(get(payload, EXTENSION2)), "record_type")));
     }
     function refDigests(payload, rel) {
@@ -17580,7 +17608,7 @@ body.cv-kit { margin: 0; }
       var bodies = function(recordType) {
         var out = [];
         payloads.forEach(function(p, cid) {
-          if (recordTypeOf(p) === recordType) out.push([cid, map(get(p, "body"))]);
+          if (recordTypeOf2(p) === recordType) out.push([cid, map(get(p, "body"))]);
         });
         return out;
       };
@@ -23051,22 +23079,22 @@ body.cv-kit { margin: 0; }
       for (const v of domains[i]) product(i + 1, { ...key, [keys2[i]]: v });
     };
     product(0, {});
-    const stated = /* @__PURE__ */ new Map();
+    const stated2 = /* @__PURE__ */ new Map();
     statement.values.forEach((v, i) => {
       const key = {};
       for (const name of keys2)
         if (Object.hasOwn(v, name)) key[name] = v[name];
       const text3 = keyText(keys2, key);
-      if (stated.has(text3))
+      if (stated2.has(text3))
         refuse(
           "chart-aggregate-mismatch",
           `the group ${text3} is listed twice`,
           pointerOf("/usermeta/capsule/values", i)
         );
-      stated.set(text3, v);
+      stated2.set(text3, v);
     });
     const want = new Map(groups.map((g) => [keyText(keys2, g.key), g]));
-    for (const [text3, v] of stated) {
+    for (const [text3, v] of stated2) {
       const g = want.get(text3);
       const extra = Object.keys(v).filter(
         (k) => k !== "not_run" && k !== spec.aggregate && !keys2.includes(k)
@@ -23080,7 +23108,7 @@ body.cv-kit { margin: 0; }
         );
     }
     for (const [text3, g] of want)
-      if (!stated.has(text3))
+      if (!stated2.has(text3))
         refuse(
           "chart-aggregate-mismatch",
           `the group ${text3} (${g.notRun ? "not run" : String(g.value)}) is missing from the stated values`,
@@ -25831,6 +25859,70 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     }
   }
 
+  // src/case-day.ts
+  var DAY2 = /^(\d{4})-(\d{2})-(\d{2})$/u;
+  function isDay(value) {
+    if (typeof value !== "string") return false;
+    const m = DAY2.exec(value);
+    if (m === null) return false;
+    const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return date.toISOString().slice(0, 10) === value;
+  }
+  function readCaseDays(value) {
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+      return void 0;
+    const days = /* @__PURE__ */ new Map();
+    for (const [record, day] of Object.entries(value))
+      if (record !== "__proto__" && isDay(day)) days.set(record, day);
+    return days.size === 0 ? void 0 : days;
+  }
+  var registered = /* @__PURE__ */ new WeakMap();
+  function registerCaseDays(result2, days) {
+    if (days === void 0) registered.delete(result2);
+    else registered.set(result2, days);
+  }
+  function caseDaysOf(result2) {
+    return registered.get(result2);
+  }
+  var recordTypeOf = (header) => typeof header === "object" && header !== null ? header.record_type : void 0;
+  function caseDayOf(result2, claims) {
+    const days = registered.get(result2);
+    if (days === void 0) return void 0;
+    const found = /* @__PURE__ */ new Set();
+    for (const claim of claims)
+      for (const ref of claim.evidence) {
+        const day = days.get(ref.digest);
+        if (day === void 0) continue;
+        const record = result2.records.get(ref.digest);
+        if (record?.agentInput.state !== "disclosed" || recordTypeOf(record.agentInput.payload) !== "case_bundle")
+          continue;
+        found.add(day);
+      }
+    return found.size === 1 ? [...found][0] : void 0;
+  }
+  function casePeriodOf(result2) {
+    const obj6 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
+    let found;
+    const seen = /* @__PURE__ */ new Set();
+    for (const claim of result2.claims)
+      for (const ref of claim.evidence) {
+        if (seen.has(ref.digest)) continue;
+        seen.add(ref.digest);
+        const record = result2.records.get(ref.digest);
+        if (record === void 0 || record.agentInput.state !== "disclosed")
+          continue;
+        const header = obj6(record.agentInput.payload);
+        if (header.record_type !== "case_set") continue;
+        const period = obj6(obj6(obj6(header.statement).selection).period);
+        const { from, to } = period;
+        if (!isDay(from) || !isDay(to) || from > to) return void 0;
+        if (found !== void 0 && (found.from !== from || found.to !== to))
+          return void 0;
+        found = { from, to };
+      }
+    return found;
+  }
+
   // src/case-text-withheld.ts
   var CASE_TEXT_WITHHELD_CLAIM_NOTE = "The conversation text this claim was judged on is not in this copy.";
   var CASE_TEXT_WITHHELD_CONVERSATION_NOTE = "The text of this conversation is not in this copy.";
@@ -25878,9 +25970,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   }
   function conversationDate2(record, judgedDay) {
     const judged = { basis: "judged", date: judgedDay };
-    const stated = record?.stated;
-    if (stated === void 0) return judged;
-    const mode = stated.provenanceMode;
+    const stated2 = record?.stated;
+    if (stated2 === void 0) return judged;
+    const mode = stated2.provenanceMode;
     if (asString2(mode?.mode) === "backfilled") {
       const source = asString2(mode?.source_asserted_at);
       const day2 = source === void 0 ? void 0 : STATED_DAY2.exec(source)?.[1];
@@ -25894,7 +25986,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         ...importedAt === void 0 ? {} : { importedAt }
       };
     }
-    const timestamp = stated.timestamp;
+    const timestamp = stated2.timestamp;
     const day = timestamp === void 0 ? void 0 : STATED_DAY2.exec(timestamp)?.[1];
     if (timestamp === void 0 || day === void 0) return judged;
     return {
@@ -26059,10 +26151,11 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         }
       }
       const sourceCapsuleId = sources.size === 1 ? [...sources][0] : void 0;
-      const dated = conversationDate2(
+      const caseDay = caseDayOf(result2, conversationClaims);
+      const dated = caseDay === void 0 ? conversationDate2(
         caseRecord2(result2, conversationClaims, sourceCapsuleId),
         judgedDay
-      );
+      ) : { basis: "source", date: caseDay };
       sessions.push({
         conversationId,
         day: dated.date,
@@ -26210,7 +26303,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       }
     return findings;
   }
-  function complianceDating(sessions) {
+  function complianceDating(sessions, stated2) {
+    if (stated2 !== void 0) return { ...buildDating2(sessions), ...stated2 };
     const days = sessions.map((s) => s.day).filter((d) => d !== NOT_STATED).sort();
     return {
       ...buildDating2(sessions),
@@ -26254,7 +26348,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       sessions,
       findings: buildFindings(obligations),
       totalSessions: sessions.length,
-      dating: complianceDating(sessions),
+      dating: complianceDating(sessions, casePeriodOf(result2)),
       runInfo: buildRunInfo2(result2, sessions),
       qualityProtocol: presentation.qualityProtocol === void 0 ? void 0 : { ...presentation.qualityProtocol },
       capsuleId: result2.capsuleId
@@ -27057,15 +27151,15 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("40c65164cddc1b4011c876db9dd39a026febc9c2");
+    return commitPrefix("4bb17cc291bfa346102ef5d55bac6df19efaafce");
   }
   var commit = builtCommit();
-  var unreleased = false;
+  var unreleased = true;
   var VIEWER_BUILD = {
     viewer: "@action-state-group/capsule-viewer",
     viewerVersion: "0.30.0",
     verifier: "@action-state-group/agent-action-capsule",
-    verifierVersion: "0.17.0",
+    verifierVersion: "0.17.1",
     cllVersion: "0.4.0",
     ...commit === void 0 ? {} : { commit },
     ...unreleased ? { unreleased: true } : {}
@@ -27503,6 +27597,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "prov.judge.none": "not stated: no result in this bundle cites a report",
       "prov.judge.model.does-not-recompute": "model not shown (the model the reports state does not recompute to the pin)",
       "prov.judge.model.differs": "model not shown (the reports with this pin state different models)",
+      "prov.judge.producer-stated": "{n} of these are the pin the Result's producer states on its claim, not read from a report, so the page has not checked it against one",
       "prov.judge.model.partly-stated": "model not shown (some reports with this pin state no model)",
       "prov.judge.model.not-stated": "model not stated",
       "prov.judge.pin": "{model}, pinned, pin {pin} ({of} results)",
@@ -28149,6 +28244,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "prov.judge.none": "not stated: no result in this bundle cites a report",
       "prov.judge.model.does-not-recompute": "model not shown (the model the reports state does not recompute to the pin)",
       "prov.judge.model.differs": "model not shown (the reports with this pin state different models)",
+      "prov.judge.producer-stated": "{n} of these are the pin the Result's producer states on its claim, not read from a report, so the page has not checked it against one",
       "prov.judge.model.partly-stated": "model not shown (some reports with this pin state no model)",
       "prov.judge.model.not-stated": "model not stated",
       "prov.judge.pin": "{model}, pinned, pin {pin} ({of} results)",
@@ -28629,6 +28725,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "prov.judge.none": "not stated: no result in this bundle cites a report",
       "prov.judge.model.does-not-recompute": "model not shown (the model the reports state does not recompute to the pin)",
       "prov.judge.model.differs": "model not shown (the reports with this pin state different models)",
+      "prov.judge.producer-stated": "{n} of these are the pin the Result's producer states on its claim, not read from a report, so the page has not checked it against one",
       "prov.judge.model.partly-stated": "model not shown (some reports with this pin state no model)",
       "prov.judge.model.not-stated": "model not stated",
       "prov.judge.pin": "{model}, pinned, pin {pin} ({of} results)",
@@ -29652,6 +29749,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "prov.judge.none",
     "prov.judge.model.does-not-recompute",
     "prov.judge.model.differs",
+    "prov.judge.producer-stated",
     "prov.judge.model.partly-stated",
     "prov.judge.model.not-stated",
     "prov.judge.all-withheld",
@@ -30177,9 +30275,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "a21f3ff4b3fe87581f07bc6545dcc77fdbce994efb5faf16f637f3af94fa0e5f",
-    groups: "13350a499df1f6de6d4f00b4310a9929b3298d751ecab9f880d2eb1ad900526d",
-    generic: "81eb07e1f3373484dba8cdc87eff99b5f78f334234c619cae78bfe58b917ad39"
+    lines: "7cfde82bd1e09e765705cab541723b29be9ea72b95c908c5cd016a99636e63fd",
+    groups: "4ca9dc7601dd1d450313b880e1b4a62bb9cb38346c7896c6d05938f84eefd74c",
+    generic: "2a8b11a1286ad9f5dbd04d89088e02ed71291b128b2f370c5a94812815c93fe7"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -30326,6 +30424,21 @@ ${key}`);
       ...isObject3(value.sampling_params) ? { samplingParams: value.sampling_params } : {}
     };
   }
+  var stated = /* @__PURE__ */ new WeakMap();
+  function registerStatedJudgePins(result2, document2) {
+    if (!isObject3(document2) || !Array.isArray(document2.claims)) return;
+    const byId = /* @__PURE__ */ new Map();
+    for (const claim of document2.claims)
+      if (isObject3(claim) && asString2(claim.id) !== void 0)
+        byId.set(claim.id, claim["x-judge-pin"]);
+    for (const claim of result2.claims) {
+      const pin = byId.get(claim.id);
+      if (!isObject3(pin)) continue;
+      const digest2 = asString2(pin.pin_digest);
+      if (digest2 === void 0) continue;
+      stated.set(claim, { digest: digest2, components: pinComponents2(pin.pin) });
+    }
+  }
   async function tallyJudges(records, claims) {
     let cited = 0;
     let notCarried = 0;
@@ -30335,16 +30448,31 @@ ${key}`);
     let recomputedUnnamed = 0;
     const pins = /* @__PURE__ */ new Map();
     const checkers = /* @__PURE__ */ new Map();
+    const addPin = (digest2, parts2, producerStated) => {
+      const entry = pins.get(digest2) ?? {
+        count: 0,
+        parts: /* @__PURE__ */ new Map(),
+        bare: 0,
+        producerStated: 0
+      };
+      entry.count += 1;
+      if (producerStated) entry.producerStated += 1;
+      if (parts2 === void 0) entry.bare += 1;
+      else entry.parts.set(new TextDecoder().decode(jcs(parts2)), parts2);
+      pins.set(digest2, entry);
+    };
     for (const claim of claims) {
       if (claim.evidence[0]?.digest === void 0) continue;
       const state = reportState(records, claim);
       cited += 1;
-      if (state === "not_carried") {
-        notCarried += 1;
-        continue;
-      }
-      if (state === "withheld") {
-        withheld2 += 1;
+      const producer = claim.tier === "recomputed" ? void 0 : stated.get(claim);
+      if (state === "not_carried" || state === "withheld") {
+        if (producer !== void 0) {
+          addPin(producer.digest, producer.components, true);
+          continue;
+        }
+        if (state === "not_carried") notCarried += 1;
+        else withheld2 += 1;
         continue;
       }
       if (state !== "disclosed") {
@@ -30361,16 +30489,11 @@ ${key}`);
       }
       const digest2 = asString2(payload?.judge_pin_digest);
       if (digest2 !== void 0) {
-        const entry = pins.get(digest2) ?? {
-          count: 0,
-          parts: /* @__PURE__ */ new Map(),
-          bare: 0
-        };
-        entry.count += 1;
-        const parts2 = pinComponents2(payload?.judge_pin);
-        if (parts2 === void 0) entry.bare += 1;
-        else entry.parts.set(new TextDecoder().decode(jcs(parts2)), parts2);
-        pins.set(digest2, entry);
+        addPin(digest2, pinComponents2(payload?.judge_pin), false);
+        continue;
+      }
+      if (producer !== void 0) {
+        addPin(producer.digest, producer.components, true);
         continue;
       }
       unnamed += 1;
@@ -30398,6 +30521,7 @@ ${key}`);
       counted2.push({
         digest: digest2,
         count: entry.count,
+        ...entry.producerStated === 0 ? {} : { producerStated: entry.producerStated },
         ...model === void 0 ? {} : { model },
         ...modelNotShown === void 0 ? {} : { modelNotShown }
       });
@@ -30448,7 +30572,9 @@ ${key}`);
           model,
           pin: t(`pin.${i}.digest`, short(pin.digest)),
           of: of(`pin.${i}.count`, pin.count)
-        })
+        }) + (pin.producerStated === void 0 ? "" : ` ${w.t("prov.judge.producer-stated", {
+          n: t(`pin.${i}.producerStated`, fmt2(pin.producerStated))
+        })}`)
       );
     }
     if (tally2.withheld > 0)
@@ -30721,18 +30847,18 @@ ${key}`);
       });
     };
     const passed = entries.filter((e) => e.passed).map(name);
-    const stated = entries.filter((e) => !e.passed).map(name);
+    const stated2 = entries.filter((e) => !e.passed).map(name);
     return {
       key: "witness",
       label,
       text: [
         ...passed.length === 0 ? [] : [w.t("prov.witness.verified", { witnesses: passed.join("; ") })],
-        ...stated.length === 0 ? [] : [w.t("prov.witness.stated", { witnesses: stated.join("; ") })],
+        ...stated2.length === 0 ? [] : [w.t("prov.witness.stated", { witnesses: stated2.join("; ") })],
         ...besides,
         ...about
       ].join(" "),
       brief: w.t(
-        passed.length > 0 ? stated.length === 0 && others.length === 0 ? "prov.brief.witness.verified" : "prov.brief.witness.partly-checked" : others.length === 0 ? "prov.brief.witness.stated" : "prov.brief.witness.mixed"
+        passed.length > 0 ? stated2.length === 0 && others.length === 0 ? "prov.brief.witness.verified" : "prov.brief.witness.partly-checked" : others.length === 0 ? "prov.brief.witness.stated" : "prov.brief.witness.mixed"
       ),
       state: others.length === 0 ? "stated" : "mixed",
       witness: status3
@@ -31311,7 +31437,7 @@ ${key}`);
       "not_yet_in_force",
       sealed.notYetInForce ?? 0
     );
-    const stated = {
+    const stated2 = {
       evaluatedPopulation: population2.drawn,
       excludedNotApplicable: sealed.excludedNotApplicable
     };
@@ -31328,8 +31454,8 @@ ${key}`);
     };
     marked(
       w.t("front.agg.evaluated", {
-        evaluations: w.p("front.agg.evaluations", stated.evaluatedPopulation, {
-          n: fmt4(stated.evaluatedPopulation)
+        evaluations: w.p("front.agg.evaluations", stated2.evaluatedPopulation, {
+          n: fmt4(stated2.evaluatedPopulation)
         }),
         requirements: w.p("front.agg.requirements", requirements, {
           n: fmt4(requirements)
@@ -31341,7 +31467,7 @@ ${key}`);
     line.append(
       " \xB7 ",
       w.t("front.agg.excluded", {
-        excluded: fmt4(stated.excludedNotApplicable)
+        excluded: fmt4(stated2.excludedNotApplicable)
       }),
       " \xB7 "
     );
@@ -31363,9 +31489,9 @@ ${key}`);
       );
       line.dataset.notYetInForce = String(laterCount.drawn);
     }
-    line.dataset.evaluated = String(stated.evaluatedPopulation);
+    line.dataset.evaluated = String(stated2.evaluatedPopulation);
     line.dataset.requirements = String(requirements);
-    line.dataset.excluded = String(stated.excludedNotApplicable);
+    line.dataset.excluded = String(stated2.excludedNotApplicable);
     line.dataset.unknown = String(unknown.drawn);
     out.append(line);
     if (calibrationInForce.length > 0) {
@@ -31380,7 +31506,7 @@ ${key}`);
       out.append(calibration);
     }
     const buckets = el8("div", "agg-buckets");
-    const of = w.t("front.agg.of", { n: fmt4(stated.evaluatedPopulation) });
+    const of = w.t("front.agg.of", { n: fmt4(stated2.evaluatedPopulation) });
     const entries = [
       ["met", result2.buckets.met, "buckets.met"],
       ["not_met", result2.buckets.notMet, "buckets.not_met"],
@@ -31393,7 +31519,7 @@ ${key}`);
       const box = el8("div", `agg-bucket ${verdict2}`);
       box.dataset.bucket = verdict2;
       box.dataset.count = String(figure.drawn);
-      box.dataset.of = String(stated.evaluatedPopulation);
+      box.dataset.of = String(stated2.evaluatedPopulation);
       box.append(el8("b", "", fmt4(figure.drawn)));
       const caption = el8("div", "agg-cap");
       caption.append(
@@ -31500,6 +31626,7 @@ ${key}`);
     return records > 0;
   }
   async function coreStripModel(result2, words, document2, copy = "private") {
+    registerStatedJudgePins(result2, document2);
     const tally2 = await tallyJudges(result2.records, result2.claims);
     return {
       result: result2,
@@ -32819,7 +32946,7 @@ ${key}`);
       year: modelDerived(w, "firstyear", [[model.days]], month[1])
     });
   }
-  function renderMeta(host, model, w, notes) {
+  function renderMeta(host, model, w, notes, stated2) {
     const section = el11("section", "");
     section.dataset.section = "meta";
     const row1 = el11("div", "ih-row");
@@ -32854,8 +32981,10 @@ ${key}`);
     };
     metaRow(
       w.t("lines.meta.period"),
-      first === void 0 || last === void 0 ? w.t("lines.meta.no-conversations") : first === last ? firstShown : w.t("card.span", { from: firstShown, to: lastShown })
+      stated2 !== void 0 ? stated2.from === stated2.to ? stated2.from : w.t("card.span", { from: stated2.from, to: stated2.to }) : first === void 0 || last === void 0 ? w.t("lines.meta.no-conversations") : first === last ? firstShown : w.t("card.span", { from: firstShown, to: lastShown })
     );
+    if (stated2 !== void 0)
+      details.lastElementChild.setAttribute("data-period", "case-set");
     const note = datingNote(model, w);
     if (note !== void 0) {
       metaRow(
@@ -33970,7 +34099,18 @@ ${key}`);
     );
   }
   async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust) {
-    const built = buildOutcomeReportModel(result2, options);
+    const caseDays = caseDaysOf(result2);
+    const built = buildOutcomeReportModel(
+      result2,
+      caseDays === void 0 ? options : (
+        // `caseDays` is agent-action-capsule's option for this (the pinned
+        // release that has it is the one this page needs).
+        {
+          ...options,
+          caseDays: Object.fromEntries(caseDays)
+        }
+      )
+    );
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
     registerModel(model);
     const runInfo = await verifyJudgePin(model.runInfo);
@@ -33982,7 +34122,7 @@ ${key}`);
     const pad = el11("div", "pad");
     const notes = el11("aside", "footnotes");
     notes.dataset.section = "footnotes";
-    renderMeta(pad, model, w, notes);
+    renderMeta(pad, model, w, notes, casePeriodOf(result2));
     renderLines(pad, model, runInfo, w, notes, levels.L0open);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
@@ -36002,7 +36142,9 @@ ${key}`);
   function citesOneContract(result2) {
     return new Set(result2.claims.map((claim) => claim.contractRef)).size <= 1;
   }
-  async function renderContractReport(result2, input, bundle, verified, host, wording, contract, receipts2, trust) {
+  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays) {
+    const result2 = { ...sealed };
+    registerCaseDays(result2, caseDays);
     markCaseTextWithheld(result2);
     const tierOf = tierReader(result2, contract);
     const w = markWords(
@@ -40115,9 +40257,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     };
   }
   var reportRowsOf = memo(buildReportRows);
-  var resultRootOf = memo(
-    async (context) => await isResultRoot(context) ? markCaseTextWithheld(await buildResultRoot(context)) : void 0
-  );
+  var resultRootOf = memo(async (context) => {
+    if (!await isResultRoot(context)) return void 0;
+    const root2 = markCaseTextWithheld(await buildResultRoot(context));
+    registerStatedJudgePins(root2, resultDocument2(context, root2));
+    return root2;
+  });
   var evidenceGraphOf = memo(async (context) => {
     try {
       return await buildEvidenceGraph(context);
@@ -40171,7 +40316,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.wording,
         host.contract,
         void 0,
-        host.trust
+        host.trust,
+        host.caseDays
       );
     }
   };
@@ -40201,7 +40347,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.wording,
         host.contract,
         void 0,
-        host.trust
+        host.trust,
+        host.caseDays
       );
     }
   };
@@ -40292,7 +40439,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.wording,
         host.contract,
         host.receipts,
-        host.trust
+        host.trust,
+        host.caseDays
       );
     }
   };
@@ -41425,6 +41573,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ...options.verifierHint === void 0 ? {} : { verifierHint: options.verifierHint }
         },
         ...contract.checked === void 0 ? {} : { contract: contract.checked },
+        ...readCaseDays(options.caseDays) === void 0 ? {} : { caseDays: readCaseDays(options.caseDays) },
         ...options.receipts === void 0 ? {} : {
           receipts: {
             texts: options.receipts,
@@ -45184,13 +45333,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           else if (t.some(
             (x2) => x2.value === "not_met" && (x2.status === "agreed" || x2.status === "agreed_so_far" || x2.status === "uncontested")
           )) {
-            const stated = t.find(
+            const stated2 = t.find(
               (x2) => x2.value === "not_met" && (x2.status === "agreed" || x2.status === "agreed_so_far" || x2.status === "uncontested")
             );
             line = say2("card.row.not_met", {
-              term: say2(stated?.holder ? "card.term.yours" : "card.term.theirs")
+              term: say2(stated2?.holder ? "card.term.yours" : "card.term.theirs")
             });
-            if (stated?.remedy === "made") line += say2("card.row.remedy.made");
+            if (stated2?.remedy === "made") line += say2("card.row.remedy.made");
           } else if (t.every((x2) => x2.status === "agreed" && x2.value === "met")) {
             if (x?.settle !== void 0) mood2 = "done";
             line = say2(
@@ -46369,13 +46518,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             }
           else r.refuse("input.sharing.stranger_safe", "is not a list");
         }
-        const stated = {};
+        const stated2 = {};
         let wrong = false;
         const take = (k, parse) => {
           if (!(k in so)) return;
           const v = parse();
           if (v === void 0) wrong = true;
-          else stated[k] = v;
+          else stated2[k] = v;
         };
         const on = (k) => take(k, () => r.bool(so[k], `input.sharing.${k}`));
         const one = (k, values) => take(k, () => r.oneOf(so[k], `input.sharing.${k}`, values));
@@ -46402,7 +46551,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         one("share_deal_half", ["counterparty"]);
         if (!wrong)
           sharing = {
-            ...stated,
+            ...stated2,
             ...witnesses !== void 0 ? { witnesses } : {},
             ...ownWitnesses !== void 0 && ownWitnesses.length > 0 ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) } : {},
             ...ownWitnessDomain !== void 0 ? { own_witness_domain: ownWitnessDomain } : {},
