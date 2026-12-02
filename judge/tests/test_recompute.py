@@ -6,7 +6,7 @@ The headline case: tau2:airline:task-1:trial-0, the real conversation the first 
 run's audit flagged -- Jev certified
 a cancellation ~29h after booking (outside the 24h window) as met .96. This test reads
 that exact conversation out of airline-data/*.json (no fixture, no paraphrase) through
-demo/backfill/backfill.py's own trim_message(), the same transform run_daily.py's book
+demo/quickstart/tau2_reader.py's own trim_message(), the same transform run_daily.py's book
 would have applied, and asserts the checker calls it not_met.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -18,9 +18,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "demo" / "backfill"))
+sys.path.insert(0, str(ROOT / "demo" / "quickstart"))
 
-from backfill import trim_message  # noqa: E402
+from tau2_reader import trim_message  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, check_within_fare_rules  # noqa: E402
 
 POLICY_PATH = str(ROOT / "airline-data" / "policy.md")

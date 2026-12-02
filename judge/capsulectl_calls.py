@@ -90,6 +90,17 @@ def payload(capsulectl, profile, capsule_id):
     return None
 
 
+def provenance_mode_of(capsulectl, profile, capsule_id):
+    """The `provenance_mode.mode` a stored capsule states ("backfilled", "contemporaneous"), or None
+    when it states none or cannot be read: never a guess."""
+    try:
+        record = run(capsulectl, "get", "--profile", profile, "--capsule-id", capsule_id)
+    except EvidenceUnavailable:
+        return None
+    mode = ((record or {}).get("capsule") or {}).get("provenance_mode")
+    return mode.get("mode") if isinstance(mode, dict) else None
+
+
 def verify(capsulectl, profile, capsule_id, workdir):
     """Authenticate one stored capsule before acting on it: get --raw, then verify."""
     path = pathlib.Path(workdir) / f"{capsule_id}.json"
@@ -126,7 +137,7 @@ AGENT_MODEL_PATTERN = re.compile(r"[A-Za-z0-9._-]+")
 
 def check_agent_model(model):
     """The one check on a case's agent_model, shared by the writer
-    (demo/backfill/backfill.py, at seal time) and every reader (case_id_of).
+    (demo/quickstart/tau2_reader.py, at seal time) and every reader (case_id_of).
     The model goes into the case id, the ActionID and, via the case id, file
     names (blind packets, per-case results), so it is restricted to
     [A-Za-z0-9._-]+: no ':' (the case id's own separator) and no '/' (a path
@@ -141,11 +152,11 @@ def check_agent_model(model):
 def case_id_of(case):
     """The one case_id convention every reader of a sealed tau2 case shares
     (scripts/run_daily.py, scripts/rollup_day.py's per-case output filenames,
-    scripts/report_spec.py's own case rows) -- demo/backfill/backfill.py's own
+    scripts/report_spec.py's own case rows) -- demo/quickstart/tau2_reader.py's own
     `case` block shape (benchmark/domain/task_id/trial, plus agent_model when
     sealed with --case-model), never redefined per-caller."""
     model = case.get("agent_model")
-    if model is not None:  # demo/backfill/backfill.py --case-model: one agent's run of a task+trial
+    if model is not None:  # demo/quickstart/tau2_reader.py rows --case-model: one agent's run of a task+trial
         check_agent_model(model)
         return f"{case['benchmark']}:{case['domain']}:{model}:task-{case['task_id']}:trial-{case['trial']}"
     return f"{case['benchmark']}:{case['domain']}:task-{case['task_id']}:trial-{case['trial']}"

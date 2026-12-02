@@ -1,45 +1,21 @@
-# tau2 backfill
+# Provenance-mode builder
 
-`backfill.py` turns real [tau2-bench](https://github.com/sierra-research/tau2-bench)
-runs into `capsule-seal-request/v1` files for Demo B. tau2-bench is a runnable
-benchmark and ships its recorded runs under `data/tau2/results/final/*.json`;
-each file holds `simulations[]` for every `(task_id, trial)`, with the real agent
-and user-simulator transcript. This script reads those shipped results only — no
-agent run, no user simulator, no model/LLM API key, and nothing is synthesized.
-It takes two required arguments:
+`provenance_builder.py` maps an arbitrary source export (JSONL or CSV) into
+`capsule-seal-request/v1` files that carry a `provenance_mode: backfilled` block
+(`demo/backfill/test_provenance_builder.py` has its tests); `strip_labels.py`
+removes hand labels from a record before it is sealed. Both are
+operator-side data-prep scripts, not a compiler input.
 
-```sh
-DEMO=~/.local/share/evaluation-runs/tau2-airline-eval
-RES=~/GitHub/tau2-bench/data/tau2/results/final/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
-python3 backfill.py --results "$RES" --out "$DEMO/backfill"
-```
+tau2 runs do not come through here. They enter the way an agent host's own logs
+do: `demo/quickstart/tau2_reader.py rows` writes the `backfill-source-record/v0`
+rows, `capsulectl book backfill run` imports them in one pass (the import record
+declares the pass's window and gaps), and `tau2_reader.py cases` writes one seal
+request per conversation with its `provenance_mode`. See
+[docs/quickstart.md](../../docs/quickstart.md) and
+[demo/DEMO.md](../DEMO.md) (B2) for the steps, and `tests/tau2_book.sh` for the
+sequence the pipelines run.
 
-It writes **one request per task — that task's trial-0 run** (`--trial N` picks
-another of the file's trials, e.g. `--trial 1`) — named
-`task-<id>.json` (task ids are sanitized for the filesystem; the airline file
-yields 50, the retail file 114). Publish them all into a profile you have already
-created (see [demo/DEMO.md](../DEMO.md) for creating the `airlinedemo` profile):
-
-```sh
-for f in "$DEMO"/backfill/*.json; do capsulectl publish --profile airlinedemo --request "$f"; done
-```
-
-The domain is read from the results file (`environment_info.domain_name`). The
-Capsule's Operator/Developer are fixed backfill-provenance labels (`tau2-demo`,
-`tau2@backfill-v1`), and the Timestamp is the simulation's own timestamp; a
-simulation without a usable one is rejected rather than stamped with `now()`.
-
-### `--case-model`: several agents in one book
-
-By default a case is one task and trial, so two agents' runs of the same task
-and trial would be the same case. `--case-model` also names the agent model
-(the results file's `agent_info.llm`) in each case:
-
-```sh
-python3 backfill.py --results "$RES" --out "$DEMO/backfill" --case-model
-```
-
-The flag changes the case's identity, not only its payload:
+The seal request's `case` block, with `--case-model`:
 
 - the `case` block gains `agent_model`;
 - the case id becomes `tau2:<domain>:<agent_model>:task-<id>:trial-<n>`
@@ -47,32 +23,15 @@ The flag changes the case's identity, not only its payload:
 - the ActionID becomes `urn:tau2:<domain>:<agent_model>:task-<id>:trial-<n>`.
 
 The model must match `[A-Za-z0-9._-]+`: no `:` (the case id's separator) and no
-`/` (a path separator; the case id names files). A model such as `...-v1:0` or
-`openai/gpt-4.1` is refused before anything is written, because the book is
-append-only and every reader would refuse the record later. A results file with
-no `agent_info.llm` is refused too.
+`/` (the case id names files). A model such as `...-v1:0` or `openai/gpt-4.1` is
+refused by `tau2_reader.py rows` before anything is written, because the book is
+append-only and every reader would refuse the record later. **Use one mode per
+book:** a book that mixes cases with and without `--case-model` holds two case-id
+shapes for the same task and trial, and nothing merges them.
 
-**Use one mode per book.** A book that mixes cases sealed with and without
-`--case-model` holds two case-id shapes for the same task and trial, and
-nothing merges them.
-
-## Payload layout
-
-The bound `payload` carries the authenticated interaction:
-
-- `case`: `{benchmark, domain, task_id, trial}`, plus `agent_model` with
-  `--case-model` (see above)
-- `provenance`: results file, agent LLM, user-simulator LLM, simulation id, seed,
-  termination reason
-- `agent_interaction`: `{messages: [...]}` — the real transcript (role, content,
-  tool calls and tool results, each with its `requestor` attribution), trimmed of
-  cost/usage/raw-data bookkeeping
-
-The gold outcome is deliberately excluded: neither the task's
-`evaluation_criteria` nor the simulation's `reward_info` goes in the payload. The
-judge reads the desired outcome independently from the dataset by
-`payload.case.task_id`, so it must never travel inside the bound payload.
-
-Capsule IDs are content-addressed (JCS over the metadata and payload digest), so
-publishing the same simulation reproduces the same Capsule ID regardless of the
-signing key.
+The bound `payload` carries `case`, `provenance` (results file, agent LLM,
+user-simulator LLM, simulation id, seed, termination reason) and
+`agent_interaction` (the real transcript, each tool call with its `requestor`
+attribution). The gold outcome (`evaluation_criteria`, `reward_info`) is
+deliberately excluded: the judge reads the desired outcome independently from the
+dataset by `payload.case.task_id`.

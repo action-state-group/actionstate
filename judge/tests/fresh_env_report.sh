@@ -17,7 +17,7 @@
 # The book is new, in a temporary HOME, and the report goes the no-judge path
 # (scripts/specs/tau2-airline-no-judge.yaml): every claim is computed from the
 # sealed records, so no model and no judge runs. The cases are the recorded
-# runs in airline-data/, sealed by demo/backfill.
+# runs in airline-data/, imported through tau2_reader.py and `capsulectl book backfill run`.
 set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
@@ -65,11 +65,17 @@ step "a book: keys, profile, store"
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
 "$CTL" store init --profile report >/dev/null
 
-step "seal $CASES recorded tau2 airline runs into the book"
-python3 "$REPO/demo/backfill/backfill.py" \
-  --results "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" \
-  --out "$work/requests" >/dev/null
-for request in $(ls "$work/requests"/task-*.json | sort | head -n "$CASES"); do
+# the reader needs rfc8785
+python3 -m venv "$work/venv" >/dev/null
+"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+export PATH="$work/venv/bin:$PATH"
+
+step "import $CASES recorded tau2 airline runs (a book backfill run pass), then publish them as cases"
+# shellcheck source=tests/tau2_book.sh
+source "$REPO/tests/tau2_book.sh"
+TAU2_REPO=$REPO
+tau2_pass_live "$CTL" report "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work" "$CASES"
+for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
   "$CTL" publish --profile report --request "$request" >/dev/null
 done
 day=$(date -u +%F)

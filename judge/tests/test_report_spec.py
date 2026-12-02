@@ -135,10 +135,12 @@ class TaskRecordChecks(unittest.TestCase):
         body = {"case": {"benchmark": "s", "domain": "d", "task_id": "t", "trial": 0},
                 "agent_interaction": {"mode": "structure", "messages": self.GOOD}}
         with mock.patch("report_spec.list_capsules", return_value=[entry]), \
-                mock.patch("report_spec.payload", return_value=body):
+                mock.patch("report_spec.payload", return_value=body), \
+                mock.patch("report_spec.provenance_mode_of", return_value="backfilled"):
             rows = select_case_rows(None, "p")
         self.assertEqual({k: rows[0][k] for k in self.ALL}, dict.fromkeys(self.ALL, "yes"))
         self.assertEqual(rows[0]["tool_call_count"], 1)
+        self.assertEqual(rows[0]["__provenance_mode"], "backfilled")
 
     def test_a_malformed_record_makes_a_row_with_cannot_tell_not_a_crash(self):
         entry = {"capsule_id": "c1", "appended_at": "2026-11-20T10:00:00Z"}
@@ -146,7 +148,8 @@ class TaskRecordChecks(unittest.TestCase):
             body = {"case": {"benchmark": "s", "domain": "d", "task_id": "t", "trial": 0},
                     "agent_interaction": {"messages": [{"role": "assistant", "tool_calls": bad}]}}
             with mock.patch("report_spec.list_capsules", return_value=[entry]), \
-                    mock.patch("report_spec.payload", return_value=body):
+                    mock.patch("report_spec.payload", return_value=body), \
+                    mock.patch("report_spec.provenance_mode_of", return_value=None):
                 rows = select_case_rows(None, "p")
             self.assertEqual({k: rows[0][k] for k in self.ALL}, dict.fromkeys(self.ALL, "cannot_tell"), bad)
 
@@ -772,6 +775,37 @@ class BuildDocuments(unittest.TestCase):
         by_day = {g["day"]: g for g in group_results}
         self.assertEqual(by_day["2026-09-23"]["metrics"]["conversation_count"], 2)
         self.assertEqual(by_day["2026-09-24"]["metrics"]["conversation_count"], 1)
+
+    def _with_modes(self, *modes):
+        rows = [dict(r, __capsule_id=f"{i:02x}" * 32, __provenance_mode=m)
+                for i, (r, m) in enumerate(zip(self.ROWS["conversations"], modes), 1)]
+        return {"conversations": rows}
+
+    def test_a_day_of_backfilled_conversations_carries_a_backfill_only_coverage_report(self):
+        docs, _ = build_documents(self.SPEC, self._with_modes("backfilled", "backfilled", "backfilled"), "2026-09-25T00:00:00Z")
+        report = docs["2026-09-23"]["coverage_report"]
+        (row,) = report["requirements"]
+        (source,) = row["sources"]
+        self.assertEqual((row["requirement_ref"], row["claim_ids"]), ("has_activity", [docs["2026-09-23"]["claims"][0]["id"]]))
+        self.assertEqual((source["record_count"], source["backfilled_count"], source["contemporaneous_count"]), (2, 2, 0))
+        self.assertEqual(len(source["evidence"]), 2)
+        self.assertEqual(docs["2026-09-24"]["coverage_report"]["requirements"][0]["sources"][0]["record_count"], 1)
+
+    def test_a_day_with_a_conversation_stating_no_mode_has_no_coverage_report(self):
+        docs, _ = build_documents(self.SPEC, self._with_modes("backfilled", None, "backfilled"), "2026-09-25T00:00:00Z")
+        self.assertNotIn("coverage_report", docs["2026-09-23"])
+        self.assertIn("coverage_report", docs["2026-09-24"])
+
+    def test_a_spec_reading_other_records_carries_no_coverage_report(self):
+        # a claim over records of another kind must not be counted as resting on the conversations' provenance
+        spec = dict(self.SPEC, sources=self.SPEC["sources"] + [{"name": "settlements", "kind": "record"}])
+        docs, _ = build_documents(spec, dict(self._with_modes("backfilled", "backfilled", "backfilled"), settlements=[]),
+                                  "2026-09-25T00:00:00Z")
+        self.assertNotIn("coverage_report", docs["2026-09-23"])
+
+    def test_rows_without_provenance_build_no_coverage_report(self):
+        docs, _ = build_documents(self.SPEC, self.ROWS, "2026-09-25T00:00:00Z")
+        self.assertNotIn("coverage_report", docs["2026-09-23"])
 
 
 class ContractRef(unittest.TestCase):

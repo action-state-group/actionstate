@@ -20,7 +20,7 @@ steps below use one variable, `V`, for both. If a step fails on a release newer
 than the one this page was last run on, say so in an issue on this repository
 instead of trying an older release by hand.
 
-Status (last run by hand, evidencebook-skills#515): 2026-11-29, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status (last run by hand, evidencebook-skills#707, on its branch before merge): 2026-12-01, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## Prerequisites
 
@@ -141,25 +141,41 @@ then reads.
 ## 5. Seal the 50 tau2 scenarios
 
 This uses the full 50-case trial-0 set from the shipped `claude-3-7-sonnet`
-tau2 airline results file. A real producer seals its own agent interactions
-here instead. `capsulectl seal` writes a sealed artifact; `tests/bookfixture`
+tau2 airline results file, imported the way an agent host's logs are: a reader
+writes the rows, `capsulectl book backfill run` imports them in one pass (its
+import record declares the window and any gap), and each case is sealed with
+`provenance_mode` `backfilled`, so the report reads as imported. A real producer
+seals its own agent interactions here instead. `capsulectl seal` writes a sealed artifact; `tests/bookfixture`
 (this repo's test fixture) places the sealed cases in the book at an exact
 time, which is how step 6's `--date` finds them. It is its own Go module, so
 build it from inside its directory:
 
 ```console
 $ (cd tests/bookfixture && go build -o ../../bookfixture .)
-$ python3 demo/backfill/backfill.py \
+$ python3 demo/quickstart/tau2_reader.py rows \
     --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
-    --out ./requests
+    --no-handoff --out ./tau2
+$ DAY=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t.weekday()+7); print(m+d.timedelta(days=2))')
+$ # the pass stamps imported_at with the clock, and step 6 needs the cases in a week that has ended, so it
+$ # runs in a scratch profile (same keys, namespace, log and operator) and its import record is seeded below
+$ capsulectl profile create --name tau2-pass --type jsonl --jsonl-path ./pass-store \
+    --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
+    --signing-key-file producer.seed --trusted-key "$(jq -r .public_key producer.json)" \
+    --checkpoint-signing-key-file checkpoint.seed --checkpoint-trusted-key "$(jq -r .public_key checkpoint.json)"
+$ ./bookfixture seed --store ./pass-store --log-id tau2-airline --operator tau2-demo --namespace tau2 \
+    --signing-key-file producer.seed --checkpoint-key-file checkpoint.seed --at "${DAY}T12:00:00Z"
+$ capsulectl store init --profile tau2-pass
+$ capsulectl book backfill run --profile tau2-pass --source ./tau2/rows.jsonl > ./tau2/pass.json
+$ jq 'del(.summary, .import_record_id)' ./tau2/pass.json > ./tau2/import-record.json
+$ python3 demo/quickstart/tau2_reader.py cases --plan ./tau2 \
+    --import-batch "$(jq -r .import_batch ./tau2/pass.json)" --imported-at "$(jq -r .imported_at ./tau2/pass.json)"
 $ mkdir -p ./cases
-$ for request in $(ls ./requests/task-*.json | sort | head -n 50); do
+$ for request in $(ls ./tau2/requests/task-*.json | sort | head -n 50); do
     capsulectl seal --profile tau2 --request "$request" --output "./cases/$(basename "$request")"
   done
-$ DAY=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t.weekday()+7); print(m+d.timedelta(days=2))')
 $ ./bookfixture seed --store ./store --log-id tau2-airline --operator tau2-demo --namespace tau2 \
     --signing-key-file producer.seed --checkpoint-key-file checkpoint.seed \
-    --at "${DAY}T12:00:00Z" ./cases/*.json
+    --at "${DAY}T12:00:00Z" --import-record ./tau2/import-record.json ./cases/*.json
 $ capsulectl store init --profile tau2
 $ capsulectl book cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length'
 50
@@ -217,6 +233,10 @@ from the sealed claims and reports, or marked "not stated". The pack's
 producer's text, carried outside the signed records; the sealed Result pins
 its SHA-256, so a block changed after sealing reads as unsigned producer text.
 Verdicts and counts always come from the signed claims.
+The cases here were imported (each case record states `provenance_mode` `backfilled`),
+so the Result carries a coverage report counting them and the page opens with the line
+"Imported: the records behind this result were all backfilled after the fact; none was
+recorded at the time."
 
 ## What this page does not cover
 

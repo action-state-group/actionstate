@@ -18,6 +18,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -886,6 +887,45 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
                 self.assertEqual(cm.exception.code, 2)
                 self.assertIn("--judge-model-id must name the judge's model id", err.getvalue())
                 self.assertFalse((self.tmp / "out").exists())
+
+
+class CaseProvenanceOf(unittest.TestCase):
+    """case_provenance_of: the mode each case's one cited case record states, read through
+    capsulectl's `get` (capsulectl_calls.provenance_mode_of); never a guess."""
+
+    def modes(self, by_case, states):
+        calls = []
+
+        def fake(capsulectl, profile, capsule_id):
+            calls.append(capsule_id)
+            return states.get(capsule_id)
+        with mock.patch.object(rollup_day, "provenance_mode_of", fake):
+            return rollup_day.case_provenance_of("ctl", "p", by_case), calls
+
+    def test_a_case_citing_one_record_that_states_a_mode_is_counted_with_that_record(self):
+        by_case = {"case-a": {"c1": ("met", "r1", "src-a"), "c2": ("met", "r2", "src-a")}}
+        out, calls = self.modes(by_case, {"src-a": "backfilled"})
+        self.assertEqual(out, {"case-a": ("backfilled", "src-a")})
+        self.assertEqual(calls, ["src-a"])
+
+    def test_a_case_citing_no_record_two_records_or_one_stating_no_mode_is_left_out(self):
+        by_case = {"none": {"c1": ("met", "r1", None)},
+                   "two": {"c1": ("met", "r1", "src-1"), "c2": ("met", "r2", "src-2")},
+                   "silent": {"c1": ("met", "r1", "src-3")}}
+        out, _ = self.modes(by_case, {"src-1": "backfilled", "src-2": "backfilled"})
+        self.assertEqual(out, {})
+
+    def test_provenance_reaches_the_day_document_only_when_every_case_states_it(self):
+        sources = {"case-a": "aa" * 32, "case-b": "bb" * 32}
+        day_cases = {c: {cid: ("met", "cd" * 32, src) for cid in ALL_CRITERIA} for c, src in sources.items()}
+
+        def doc(provenance):
+            return day_document("day:2026-09-23", day_cases, "2026-09-23T23:59:59Z", ALL_CRITERIA, "airline@1", TIERS,
+                                case_provenance=provenance)[0]
+        both = {c: ("backfilled", s) for c, s in sources.items()}
+        self.assertEqual(doc(both)["coverage_report"]["requirements"][0]["sources"][0]["backfilled_count"], 2)
+        self.assertNotIn("coverage_report", doc({"case-a": both["case-a"]}))
+        self.assertNotIn("coverage_report", doc(None))
 
 
 if __name__ == "__main__":

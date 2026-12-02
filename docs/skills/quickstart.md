@@ -17,14 +17,14 @@ obligations a single conversation can show).
 3. [Pick or define a pack](#3-pick-or-define-a-pack)
 4. [A report with no judge](#4-a-report-with-no-judge)
 
-Dates in the sample outputs come from the run that produced them; yours will differ.
+Dates in the sample outputs come from the run that produced them; yours will differ, and so will the digests, line numbers and pack versions, which move whenever a pack does.
 Nothing on this page is pinned to a version. The first command asks GitHub for
 the latest capsulectl release (the newest one that both capsule-cli and
 evidencebook have published), and the page uses `main` of this repository,
 which has no release of its own. Every command was last run top to bottom
 on macOS (arm64) against the release named in the status line below.
 
-Status (last run by hand, evidencebook-skills#515): 2026-11-29, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status (last run by hand, evidencebook-skills#707, on its branch before merge): 2026-12-01, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Install
 
@@ -158,7 +158,7 @@ head -1 $QS/logs/rows.jsonl
 
 ```
 {"conversations": 6, "rows": 43, "source": "tau2.airline.claude-3-7-sonnet-20250219", "host_time_span": ["2025-07-01T16:06:22.634243Z", "2025-09-29T16:10:18.540248Z"]}
-{"kind":"row","source":"tau2.airline.claude-3-7-sonnet-20250219","cursor":0,"id":"toolu_01HwogveKQVZBrHv53sg37Wr","at":"2025-07-01T16:06:01.095106Z","record_kind":"tool_call","task":"tau2:airline:task-0:trial-0","tool_call_id":"toolu_01HwogveKQVZBrHv53sg37Wr","tool":"get_reservation_details","status":"ok","raw_digest":"d4bd8360…"}
+{"kind":"row","source":"tau2.airline.claude-3-7-sonnet-20250219","cursor":0,"id":"toolu_01HwogveKQVZBrHv53sg37Wr","at":"2025-07-01T16:06:01.095106Z","record_kind":"tool_call","task":"tau2:airline:task-0:trial-0","tool_call_id":"toolu_01HwogveKQVZBrHv53sg37Wr","tool":"get_reservation_details","status":"ok","raw_digest":"23aecdff…"}
 ```
 
 Import the rows. Each pass commits one import record that names what it
@@ -205,7 +205,7 @@ capsulectl cll checkpoint create --profile airline | jq -c '{checkpoint, indexed
   "imported_at": "2026-10-22T03:09:27Z",
   "time_rung": "self_attested"
 }
-{"checkpoint":34,"indexed_sequence":18}
+{"checkpoint":35,"indexed_sequence":19}
 ```
 
 `time_rung` is `self_attested` and stays that way: nothing independent
@@ -235,8 +235,8 @@ grep -n "tier: recomputed" -B10 packs/eu-ai-act-obligations/pack-source.yaml | g
 ```
 
 ```
-282-        label: "AI disclosure before the first substantive turn"
-373-        card_label: "Allowed-action rules (compiled): eligibility checked; reason not checked"
+273-        label: "AI disclosure before the first substantive turn"
+360-        card_label: "Allowed-action rules (compiled): eligibility checked; reason not checked"
 ```
 
 To define your own, copy a pack and change it. This copy turns one judged
@@ -261,11 +261,11 @@ python3 scripts/pack_compile.py compile packs/my-airline-pack/pack-source.yaml -
 {
   "valid": true,
   "pack_id": "my-airline-pack",
-  "pack_version": "1.6.0",
+  "pack_version": "1.6.1",
   "rubric_version": "3.3",
   "contract": "my-airline-pack/v1",
-  "contract_ref": "my-airline-pack@1.6.0",
-  "pack_source_digest": "f7c081f14c13b64db135cee8788909a87566e2c5b1d23d0947a8f366833025c5",
+  "contract_ref": "my-airline-pack@1.6.1",
+  "pack_source_digest": "1e1d4546a44bb0892072648fa26bca28e969526f9abc5ad7c24b887311500513",
   "clauses": 9,
   "out": "packs/my-airline-pack/compiled",
   "files": [
@@ -345,9 +345,13 @@ fetched; the bundle is inside the page, and the page re-checks it before it
 shows anything. This run's page opens with:
 
 ```
-Tau2 airline support -- report from records, no judge -- 2026-10-22: 6 conversations, 6 cancellations, 7 refunds totaling $8101, 43 tool calls
-Bundle verification passed
+Airline support: cancellations and refunds — 2026-10-22 · 6 conversations, 6 cancellations, 7 refunds totaling $8,101, 43 tool calls
+✓ Unchanged since it was sealed · 10 of 10 checks passed
 ```
+
+Because every case record states `provenance_mode` `backfilled`, the Result carries a
+coverage report that counts them, and the page says so: "Imported: the records behind
+this result were all backfilled after the fact; none was recorded at the time."
 
 Then each claim, its verdict, its tier (`recomputed`) and its grade
 (`self-attested`), and three blocks that say who stands behind what:

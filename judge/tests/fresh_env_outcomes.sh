@@ -37,7 +37,7 @@
 # No model runs anywhere: JEV_JUDGE_BACKEND=mock makes scripts/judges/jev_judge.py a
 # deterministic hash-of-request stand-in (see its own docstring) -- no
 # TYPESAFE_API_KEY, no network call to Jev, no judging performed. The tau2 cases are
-# the recorded runs in airline-data/, sealed by demo/backfill (no model either).
+# the recorded runs in airline-data/, imported through tau2_reader.py and `capsulectl book backfill run` (no model either).
 set -euo pipefail
 
 SKILLS_REPO=${SKILLS_REPO:-https://github.com/action-state-group/evidencebook-skills.git}
@@ -143,15 +143,19 @@ day=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t
 printf 'cases committed on %s (week ended)\n' "$day"
 
 step "seal all $CASES trial-0 claude-3-7-sonnet airline runs and put them in the book on $day"
-python3 demo/backfill/backfill.py --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json --out "$work/requests" >/dev/null
-request_count=$(ls "$work/requests"/task-*.json | wc -l | tr -d ' ')
-[[ "$request_count" -ge "$CASES" ]] || fail "backfill only produced $request_count seal requests, fewer than CASES=$CASES (the claude file's own trial-0 count is the ceiling)"
+# shellcheck source=tests/tau2_book.sh
+source tests/tau2_book.sh
+TAU2_REPO=.
+tau2_pass_scratch "$ctl" "$work/bin/bookfixture" airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json "$work" "${day}T12:00:00Z" "$CASES"
+request_count=$(ls "$work/tau2/requests"/task-*.json | wc -l | tr -d ' ')
+[[ "$request_count" -ge "$CASES" ]] || fail "the reader only produced $request_count seal requests, fewer than CASES=$CASES (the claude file's own trial-0 count is the ceiling)"
 mkdir -p "$work/cases"
-for request in $(ls "$work/requests"/task-*.json | sort | head -n "$CASES"); do
+for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
   "$ctl" seal --profile tau2 --request "$request" --output "$work/cases/$(basename "$request")" >/dev/null
 done
 "$work/bin/bookfixture" seed --store "$work/store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" "$work/cases"/*.json
+  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" \
+  --import-record "$work/tau2/import-record.json" "$work/cases"/*.json
 # store init makes a new store a windowed shelf, so the seeded book log comes first.
 "$ctl" store init --profile tau2
 listed=$("$ctl" cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length')
@@ -185,6 +189,11 @@ jq -e ".cases_complete == $CASES and (.cases_incomplete | length) == 0" "$work/r
   || fail "rollup did not find all $CASES cases complete with nine reports each"
 printf 'rollup: %s cases judged, %s complete (nine of nine), %s resolved (all nine met)\n' \
   "$(jq -r .cases_judged "$work/rollup-summary.json")" "$(jq -r .cases_complete "$work/rollup-summary.json")" "$(jq -r .cases_resolved "$work/rollup-summary.json")"
+
+step "the Result over these cases reads backfill-only: every source counts the $CASES imported cases, none contemporaneous"
+jq -e --argjson n "$CASES" '[.coverage_report.requirements[].sources[]] | length > 0 and all(.record_count == $n and .backfilled_count == $n and .contemporaneous_count == 0)' \
+  "$work/runs/rollup/result-v0-$day.json" >/dev/null || fail "the day's Result is not backfill-only over $CASES cases (coverage_report missing or counts a contemporaneous record)"
+printf 'coverage_report: %s requirements, each over %s backfilled records\n' "$(jq '.coverage_report.requirements | length' "$work/runs/rollup/result-v0-$day.json")" "$CASES"
 
 step "every capsule in the book verifies offline"
 verified=0
@@ -223,6 +232,7 @@ step "an airline-support-outcomes book: $AIRLINE_CASES of the same sealed cases 
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")"
 "$work/bin/bookfixture" seed --store "$work/airline-store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
   --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" \
+  --import-record "$work/tau2/import-record.json" \
   $(ls "$work/cases"/task-*.json | sort | head -n "$AIRLINE_CASES")
 "$ctl" store init --profile airline
 

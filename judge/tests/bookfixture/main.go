@@ -1,7 +1,9 @@
 // Command bookfixture is a test fixture for tests/fresh_env.sh, not part of
 // any skill. It does two things the skills never do:
 //
-//   - seed: put already-sealed tau2 capsules into a jsonl profile's store
+//   - seed: put already-sealed tau2 capsules (and, with --import-record, the
+//     import record of the `capsulectl book backfill run` pass that read them)
+//     into a jsonl profile's store
 //     and evidence book as if `capsulectl cll append` had run at a past time
 //     (--at). `capsulectl close` refuses a period that has not ended, so a
 //     test that runs in one sitting needs its cases in an earlier, ended
@@ -78,6 +80,7 @@ func seed(args []string) (err error) {
 	signing := fs.String("signing-key-file", "", "the profile's record signing seed")
 	checkpoint := fs.String("checkpoint-key-file", "", "the profile's checkpoint signing seed")
 	at := fs.String("at", "", "RFC 3339 commit time for every seeded record")
+	importRecord := fs.String("import-record", "", "a backfill import record's statement (the JSON `capsulectl book backfill run` committed, without its summary and import_record_id), appended before the cases")
 	if err = fs.Parse(args); err != nil {
 		return err
 	}
@@ -138,6 +141,29 @@ func seed(args []string) (err error) {
 		return errors.Join(err, records.Release(), substrate.Release())
 	}
 	defer func() { err = errors.Join(err, book.Release()) }()
+	if *importRecord != "" {
+		statement, err := os.ReadFile(*importRecord)
+		if err != nil {
+			return err
+		}
+		if !json.Valid(statement) {
+			return fmt.Errorf("--import-record %s: not JSON", *importRecord)
+		}
+		// The statement is copied as capsulectl wrote it. A pass that retained rows as Tier B Capsules
+		// names them by id, and a re-appended Capsule gets a new id, so such a pass cannot be seeded.
+		var pass struct {
+			Retained []json.RawMessage `json:"retained"`
+		}
+		if err = json.Unmarshal(statement, &pass); err != nil {
+			return fmt.Errorf("--import-record %s: %w", *importRecord, err)
+		}
+		if len(pass.Retained) > 0 {
+			return fmt.Errorf("--import-record %s retains %d Tier B Capsules, which a seed cannot carry over: read the source without handoff signals", *importRecord, len(pass.Retained))
+		}
+		if _, err = book.Append(ctx, evidencebook.Entry{RecordType: "backfill_import", EpistemicType: evidencebook.ProducerClaim, Statement: statement}); err != nil {
+			return fmt.Errorf("--import-record %s: %w", *importRecord, err)
+		}
+	}
 	for _, path := range fs.Args() {
 		raw, err := os.ReadFile(path)
 		if err != nil {

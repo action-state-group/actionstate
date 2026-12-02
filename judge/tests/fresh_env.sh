@@ -16,7 +16,7 @@
 #
 # No model runs anywhere: the judge is tests/stub_judge.py and the human expert is
 # tests/stub_rater.py, both deterministic stand-ins that say so. The tau2 cases are
-# the recorded runs in airline-data/, sealed by demo/backfill (no model either).
+# the recorded runs in airline-data/, imported through tau2_reader.py and `capsulectl book backfill run` (no model either).
 set -euo pipefail
 
 SKILLS_REPO=${SKILLS_REPO:-https://github.com/action-state-group/evidencebook-skills.git}
@@ -129,13 +129,17 @@ day=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t
 printf 'cases committed on %s (week ended)\n' "$day"
 
 step "seal $CASES recorded tau2 airline runs and put them in the book on $day"
-python3 demo/backfill/backfill.py --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json --out "$work/requests" >/dev/null
+# shellcheck source=tests/tau2_book.sh
+source tests/tau2_book.sh
+TAU2_REPO=.
+tau2_pass_scratch "$ctl" "$work/bin/bookfixture" airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json "$work" "${day}T12:00:00Z" "$CASES"
 mkdir -p "$work/cases"
-for request in $(ls "$work/requests"/task-*.json | sort | head -n "$CASES"); do
+for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
   "$ctl" seal --profile tau2 --request "$request" --output "$work/cases/$(basename "$request")" >/dev/null
 done
 "$work/bin/bookfixture" seed --store "$work/store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" "$work/cases"/*.json
+  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" \
+  --import-record "$work/tau2/import-record.json" "$work/cases"/*.json
 # store init makes a new store a windowed shelf, so the seeded book log comes first.
 "$ctl" store init --profile tau2
 listed=$("$ctl" cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length')

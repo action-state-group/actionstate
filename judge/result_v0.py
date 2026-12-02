@@ -39,6 +39,7 @@ document only when it has at least one evaluated claim (an all-out_of_scope
 case resolves nothing and is refused here, reported by the caller instead) and a
 never_out_of_scope criterion is never out_of_scope.
 """
+import copy
 import pathlib
 import sys
 
@@ -280,9 +281,90 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     return document, resolved
 
 
+CONVERSATION_SOURCE = "tau2-conversations"
+PROVENANCE_MODES = ("backfilled", "contemporaneous")
+
+
+def coverage_report_for_cases(claims, contract_ref, case_provenance):
+    """The Result's `coverage_report` (coverage-report/v0) for a day of conversations: per
+    requirement, one source of conversation records whose backfilled_count and
+    contemporaneous_count come from each case record's own `provenance_mode.mode`, so a Result
+    over backfilled records alone reads as imported (capsule-viewer's backfillOnly: every
+    source has contemporaneous_count 0 and backfilled_count equal to record_count).
+
+    `case_provenance`: case_id -> (mode, evidence digest), for every case the claims name.
+    Returns None, never a guess, when a case states neither mode: the spec needs
+    contemporaneous + backfilled == record_count, so a case with no stated provenance has no
+    place in the counts."""
+    by_requirement = {}
+    for claim in claims:
+        case_id = claim["id"].split(CASE_SEPARATOR)[0]
+        by_requirement.setdefault(claim["requirement_ref"], {}).setdefault(case_id, []).append(claim["id"])
+    cases = {c for per in by_requirement.values() for c in per}
+    if not cases or any((case_provenance.get(c) or (None,))[0] not in PROVENANCE_MODES for c in cases):
+        return None
+    return coverage_report_from_records(contract_ref, {
+        requirement: ([i for c in sorted(per) for i in per[c]], [case_provenance[c] for c in sorted(per)])
+        for requirement, per in by_requirement.items()})
+
+
+def coverage_report_from_records(contract_ref, records_by_requirement):
+    """The coverage_report body both builders share. `records_by_requirement`: requirement_ref ->
+    (claim ids, [(mode, evidence digest), ...]), one pair per record behind that requirement.
+    Conversation records name no independent producer, so a row's status is UNKNOWN and its
+    independence unmet, as scripts/studio/terms.py's coverage_report has it."""
+    requirements = []
+    for requirement, (claim_ids, records) in records_by_requirement.items():
+        modes = [mode for mode, _ in records]
+        requirements.append({
+            "requirement_ref": requirement, "obligation_refs": [], "status": "UNKNOWN", "sufficiency": "UNKNOWN",
+            "claim_ids": list(claim_ids),
+            "sources": [{
+                "source": CONVERSATION_SOURCE, "status": "SATISFIED", "record_count": len(modes),
+                "contemporaneous_count": modes.count("contemporaneous"), "backfilled_count": modes.count("backfilled"),
+                "duplicates_collapsed": 0, "producer_count": 0,
+                "evidence": [_digest_ref(digest) for _, digest in records]}],
+            "independence": {"required_producers": 1, "independent_producers": 0, "correlated_records": 0,
+                             "unattributed_records": len(modes), "producer_basis": "none", "met": False},
+            "gaps": []})
+    return {"spec_version": "coverage-report/v0", "contract_ref": contract_ref, "requirements": requirements,
+            "summary": {"requirements": len(requirements), "satisfied": 0, "with_gaps": 0, "gaps": 0,
+                        "gaps_without_remedy": 0}}
+
+
+def merge_coverage_reports(reports):
+    """One coverage_report over several days', summed per requirement: counts add, claim ids and
+    evidence concatenate. None when any day has none: a day that states no provenance leaves the
+    merged Result unable to claim anything about it."""
+    reports = list(reports)
+    if not reports or any(r is None for r in reports):
+        return None
+    if len({r["contract_ref"] for r in reports}) > 1:
+        raise RollupError("coverage reports carry more than one contract_ref")
+    merged = {}
+    for report in reports:
+        for row in report["requirements"]:
+            into = merged.get(row["requirement_ref"])
+            if into is None:
+                merged[row["requirement_ref"]] = copy.deepcopy(row)
+                continue
+            # days are disjoint (merge_result_v0_documents refuses a shared claim id), so rows add up
+            into["claim_ids"].extend(row["claim_ids"])
+            src, add = into["sources"][0], row["sources"][0]
+            for key in ("record_count", "contemporaneous_count", "backfilled_count"):
+                src[key] += add[key]
+            src["evidence"].extend(add["evidence"])
+            into["independence"]["unattributed_records"] += row["independence"]["unattributed_records"]
+    rows = list(merged.values())
+    return {"spec_version": "coverage-report/v0", "contract_ref": reports[0]["contract_ref"], "requirements": rows,
+            "summary": {"requirements": len(rows), "satisfied": 0, "with_gaps": 0, "gaps": 0,
+                        "gaps_without_remedy": 0}}
+
+
 def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                              allow_out_of_scope=False, never_out_of_scope=frozenset(),
-                             source_capsule_ids=None, claim_extras=None, informational=frozenset()):
+                             source_capsule_ids=None, claim_extras=None, informational=frozenset(),
+                             case_provenance=None):
     """One Result v0 document spanning every complete case judged for one day/
     period: an outcome report renders from a single Result root, so a
     conversation's criteria live beside every other conversation's in one document
@@ -307,6 +389,10 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
 
     `claim_extras`: optional dict[case_id -> dict[criterion_id -> {"grade": ...,
     "x-...": ...}]], passed to claim_for() as that claim's grade and x- members.
+
+    `case_provenance`: optional dict[case_id -> (provenance mode, digest of the case record)].
+    When every case in the document states a mode, the document carries a coverage_report
+    (coverage_report_for_cases) counting them, so a day of backfilled cases reads as imported.
 
     `allow_out_of_scope`: same switch build_result_v0() takes -- threaded through
     only so this function can tell a legitimate out_of_scope input verdict apart
@@ -353,7 +439,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     buckets = {"met": [], "not_met": [], "not_evaluable": []}
     for c in claims:
         buckets[c["verdict"]].append(c["id"])
-    return {
+    document = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
@@ -370,6 +456,11 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
             "title": f"Outcome result -- {period}",
         },
     }
+    if case_provenance and claims:
+        report = coverage_report_for_cases(claims, claims[0]["contract_ref"], case_provenance)
+        if report:
+            document["coverage_report"] = report
+    return document
 
 
 TITLE_SEPARATOR = " \u2014 "
@@ -463,6 +554,9 @@ def merge_result_v0_documents(docs, title, generated_at):
             "title": title,
         },
     }
+    coverage = merge_coverage_reports(d.get("coverage_report") for d in docs)
+    if coverage:
+        merged["coverage_report"] = coverage
     # A pack's subject-history and day-record sections (scripts/subject_history.py, scripts/day_record.py)
     # are combined across the days and must be on every day or none; any other document-level x- member
     # is per-document and not carried.

@@ -259,7 +259,7 @@ def main(argv):
             case = payload(ctl, profile, body["source_capsule_id"])
             packet = blind_packet(body, case, reference_files)
             # A case id is book-sourced data (it can carry an agent model,
-            # demo/backfill/backfill.py --case-model): escaped the same way
+            # demo/quickstart/tau2_reader.py rows --case-model): escaped the same way
             # every other per-case file name is, never interpolated raw.
             name = safe_filename(body["case_id"])
             (packets / f"{name}.json").write_text(json.dumps(packet, indent=2))

@@ -15,12 +15,15 @@ time is the host time the backfill records (self-attested; no witness corroborat
 and each case record states the replay in words and keeps the original time.
 Leave --replay-from out and the original times are used unchanged.
 
-    tau2_reader.py rows --results FILE --tasks 0,1,4 [--trial 0] \\
+    tau2_reader.py rows --results FILE [--tasks 0,1,4] [--trial 0] [--case-model] \\
         [--replay-from 2025-07-01 --replay-step-days 18] --out DIR
         writes DIR/rows.jsonl (one backfill-source-record/v0 row per agent tool
         call, cursor monotonic per source in host-time order, `handoff` signal
         on transfer_to_human_agents, one horizon line per source) and
-        DIR/plan.json (what was chosen and each conversation's host time).
+        DIR/plan.json (what was chosen, each conversation's host time, its book id
+        (the capsule's ActionID) and its person: the tau2 task's own user id, or
+        null with a note when the task names none; never guessed). Without
+        --tasks, every task's run for the trial is chosen.
 
     tau2_reader.py cases --plan DIR --import-batch B --imported-at T
         writes DIR/requests/<task>.json: one capsule-seal-request/v1 per
@@ -35,14 +38,112 @@ import datetime as dt
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 import rfc8785
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backfill"))
-import backfill as bf  # noqa: E402  demo/backfill: the {case, agent_interaction} builder
+OPERATOR = "tau2-demo"
+DEVELOPER = "tau2@backfill-v1"
+# A tau2 task states who calls in its known_info ("Your user id is emma_kim_9957", with
+# a colon or quotes in a few tasks).
+USER_ID = re.compile(r"\buser id is:?\s+'?([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)")
+NO_PERSON = "no person named"
 
 HANDOFF_TOOLS = {"transfer_to_human_agents"}
+
+
+def normalize_timestamp(value: object, simulation_id: object) -> str:
+    """Whole-seconds UTC RFC3339 from the simulation's own timestamp. A fabricated
+    (wall-clock) stamp would make the content-addressed Capsule ID non-reproducible,
+    so a missing or unparseable stamp is a hard error."""
+    if not isinstance(value, str) or not value:
+        raise SystemExit(f"simulation {simulation_id!r} has no usable timestamp")
+    try:
+        parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise SystemExit(f"simulation {simulation_id!r} has an unparseable timestamp {value!r}")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def trim_message(message: dict) -> dict:
+    """Keep the interaction-bearing fields and tool-call attribution; drop cost/usage/raw
+    bookkeeping but keep `requestor`, so an agent tool call is never confused with a
+    user-simulator one."""
+    kept: dict = {"role": message.get("role"), "content": message.get("content")}
+    if message.get("tool_calls"):
+        kept["tool_calls"] = [{"id": c.get("id"), "name": c.get("name"),
+                               "arguments": c.get("arguments"), "requestor": c.get("requestor")}
+                              for c in message["tool_calls"]]
+    if message.get("role") == "tool":
+        kept["tool_call_id"] = message.get("id")
+        kept["requestor"] = message.get("requestor")
+        if message.get("error"):
+            kept["error"] = message["error"]
+    return kept
+
+
+def check_agent_model(model: str) -> str:
+    """The agent model as a case-id segment (scripts/capsulectl_calls.check_agent_model)."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+    from capsulectl_calls import check_agent_model as check  # noqa: E402
+    return check(model)
+
+
+def case_block(domain, task_id, trial, agent_llm, with_model: bool) -> dict:
+    """The sealed `case` block. With `with_model` it names the agent model too, so runs of
+    one task and trial by different agents are different cases."""
+    case = {"benchmark": "tau2", "domain": domain, "task_id": task_id, "trial": trial}
+    if with_model:
+        if not isinstance(agent_llm, str) or not agent_llm:
+            raise SystemExit("--case-model: the results file names no agent_info.llm")
+        try:  # checked before sealing: the book is append-only
+            case["agent_model"] = check_agent_model(agent_llm)
+        except ValueError:
+            raise SystemExit(f"--case-model: agent model {agent_llm!r} can't go in a case id; it must match "
+                             f"[A-Za-z0-9._-]+ (no ':' or '/')")
+    return case
+
+
+def action_id(domain: str, task_id, trial, model: str | None) -> str:
+    """The capsule's ActionID, which is also the ticket's book id."""
+    return f"urn:tau2:{domain}:{model + ':' if model else ''}task-{task_id}:trial-{trial}"
+
+
+def person_of(task: dict | None) -> tuple[str | None, str | None]:
+    """(person, note): the user id the task's known_info states, else (None, NO_PERSON)."""
+    known = (((task or {}).get("user_scenario") or {}).get("instructions") or {}).get("known_info") or ""
+    m = USER_ID.search(known)
+    return (m.group(1), None) if m else (None, NO_PERSON)
+
+
+def build_request(sim: dict, info: dict, results_name: str, domain: str, with_model: bool = False) -> dict:
+    task_id, trial = sim["task_id"], sim["trial"]
+    case = case_block(domain, task_id, trial, (info.get("agent_info") or {}).get("llm"), with_model)
+    return {
+        "spec_version": "capsule-seal-request/v1",
+        "capsule": {
+            "ActionID": action_id(domain, task_id, trial, case.get("agent_model")),
+            "ActionType": "fyi",
+            "Operator": OPERATOR,
+            "Developer": DEVELOPER,
+            "Timestamp": normalize_timestamp(sim.get("timestamp") or sim.get("start_time"), sim.get("id")),
+        },
+        "payload": {
+            "case": case,
+            "provenance": {
+                "results_file": results_name,
+                "agent_llm": (info.get("agent_info") or {}).get("llm"),
+                "user_simulator_llm": (info.get("user_info") or {}).get("llm"),
+                "simulation_id": sim.get("id"),
+                "seed": sim.get("seed"),
+                "termination_reason": sim.get("termination_reason"),
+            },
+            "agent_interaction": {"messages": [trim_message(m) for m in sim.get("messages", [])]},
+        },
+    }
 
 
 def jcs_digest(value) -> str:
@@ -59,21 +160,26 @@ def rfc(t: dt.datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%S") + (f".{t.microsecond:06d}" if t.microsecond else "") + "Z"
 
 
-def load(results: pathlib.Path, tasks: list[str], trial: int):
+def load(results: pathlib.Path, tasks: list[str] | None, trial: int):
     data = json.loads(results.read_text())
     info = data["info"]
     sims = {str(s["task_id"]): s for s in data["simulations"] if s["trial"] == trial}
+    if tasks is None:  # every task's run for the trial, in task-id order
+        tasks = sorted(sims, key=lambda t: (len(t), t))
     missing = [t for t in tasks if t not in sims]
     if missing:
         sys.exit(f"{results.name} has no trial-{trial} run for task(s) {', '.join(missing)}")
-    return info, [sims[t] for t in tasks]
+    if not tasks:
+        sys.exit(f"{results.name} has no trial-{trial} simulations")
+    by_id = {str(t["id"]): t for t in data.get("tasks", [])}
+    return info, [sims[t] for t in tasks], by_id
 
 
 def rows(a) -> None:
-    tasks = [t.strip() for t in a.tasks.split(",") if t.strip()]
-    info, sims = load(a.results, tasks, a.trial)
-    dom, llm = info["environment_info"]["domain_name"], info["agent_info"]["llm"]
-    source = f"tau2.{dom}.{llm}".lower()
+    tasks = [t.strip() for t in a.tasks.split(",") if t.strip()] if a.tasks else None
+    info, sims, task_defs = load(a.results, tasks, a.trial)
+    dom, llm = info["environment_info"]["domain_name"], (info.get("agent_info") or {}).get("llm")
+    source = f"tau2.{dom}.{llm}".lower() if llm else f"tau2.{dom}"
     convs = []
     for i, sim in enumerate(sims):
         orig = utc(sim["timestamp"])
@@ -98,11 +204,15 @@ def rows(a) -> None:
                        "status": "missing" if result is None else ("error" if result.get("error") else "ok"),
                        # SHA-256 of the whole row as the host stored it: the call and its result
                        "raw_digest": jcs_digest({"tool_call": call, "tool_result": result})}
-                if call["name"] in HANDOFF_TOOLS:
+                if call["name"] in HANDOFF_TOOLS and not a.no_handoff:
                     row["signals"] = ["handoff"]
                 out_rows.append(row)
                 cursor += 1
+        person, note = person_of(task_defs.get(str(sim["task_id"])))
+        model = case_block(dom, sim["task_id"], sim["trial"], llm, a.case_model).get("agent_model")
         plan.append({"task_id": str(sim["task_id"]), "trial": sim["trial"], "case_id": case_id,
+                     "book_id": action_id(dom, sim["task_id"], sim["trial"], model),
+                     "person": person, **({"person_note": note} if note else {}),
                      "original_recorded_at": sim["timestamp"], "host_time": rfc(orig + shift),
                      "shift_days": shift.days})
     if out_rows:
@@ -110,7 +220,7 @@ def rows(a) -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "rows.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in out_rows))
     (a.out / "plan.json").write_text(json.dumps({
-        "results": str(a.results.resolve()), "trial": a.trial, "source": source,
+        "results": str(a.results.resolve()), "trial": a.trial, "source": source, "case_model": a.case_model,
         "replay": ({"from": a.replay_from, "step_days": a.replay_step_days} if a.replay_from else None),
         "conversations": plan}, indent=1) + "\n")
     print(json.dumps({"conversations": len(plan), "rows": len(out_rows) - (1 if out_rows else 0),
@@ -120,12 +230,14 @@ def rows(a) -> None:
 def cases(a) -> None:
     plan = json.loads((a.plan / "plan.json").read_text())
     tasks = [c["task_id"] for c in plan["conversations"]]
-    info, sims = load(pathlib.Path(plan["results"]), tasks, plan["trial"])
+    info, sims, _ = load(pathlib.Path(plan["results"]), tasks, plan["trial"])
     dom = info["environment_info"]["domain_name"]
     out = a.plan / "requests"
     out.mkdir(parents=True, exist_ok=True)
+    for stale in out.glob("task-*.json"):  # a reused plan dir must not leak an earlier run's tasks
+        stale.unlink()
     for conv, sim in zip(plan["conversations"], sims):
-        req = bf.build_request(sim, info, pathlib.Path(plan["results"]).name, dom)
+        req = build_request(sim, info, pathlib.Path(plan["results"]).name, dom, plan.get("case_model", False))
         prov = req["payload"]["provenance"]
         if conv["shift_days"]:
             prov["original_recorded_at"] = conv["original_recorded_at"]
@@ -141,7 +253,7 @@ def cases(a) -> None:
             "imported_at": a.imported_at,
             "time_rung": "self_attested",
         }
-        (out / f"task-{conv['task_id']}.json").write_text(json.dumps(req, indent=1) + "\n")
+        (out / f"task-{re.sub(r'[^A-Za-z0-9._-]', '_', conv['task_id'])}.json").write_text(json.dumps(req, indent=1) + "\n")
     print(json.dumps({"seal_requests": len(sims), "dir": str(out)}))
 
 
@@ -150,8 +262,13 @@ def main(argv) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("rows")
     r.add_argument("--results", type=pathlib.Path, required=True)
-    r.add_argument("--tasks", required=True, help="comma-separated tau2 task ids")
+    r.add_argument("--tasks", help="comma-separated tau2 task ids (default: every task's run for the trial)")
+    r.add_argument("--case-model", action="store_true",
+                   help="name the agent model in each case and book id, so several agents' runs of one task and trial can share a book")
     r.add_argument("--trial", type=int, default=0)
+    r.add_argument("--no-handoff", action="store_true",
+                   help="mark no row with the handoff signal, so the pass retains none as a Tier B Capsule "
+                        "(a pipeline that judges conversations and never shows handoffs)")
     r.add_argument("--replay-from", help="YYYY-MM-DD: spread the conversations over a replay schedule from this day")
     r.add_argument("--replay-step-days", type=int, default=1)
     r.add_argument("--out", type=pathlib.Path, required=True)
@@ -160,6 +277,8 @@ def main(argv) -> None:
     c.add_argument("--import-batch", required=True)
     c.add_argument("--imported-at", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "rows" and a.trial < 0:
+        ap.error("--trial must be 0 or more")
     rows(a) if a.cmd == "rows" else cases(a)
 
 

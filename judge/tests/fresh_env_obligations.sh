@@ -68,28 +68,33 @@ step "a book: keys, profile, store"
   --signing-key-file "$work/producer.seed" --trusted-key "$(jq -r .public_key "$work/producer.json")" \
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
 
+# the reader needs rfc8785, the report pack_compile's pyyaml and the judge's jevals
+python3 -m venv "$work/venv" >/dev/null
+"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+export PATH="$work/venv/bin:$PATH"
+
 # The cases go into the previous ISO week's Wednesday: a day that has ended, so the
 # judged path can close its period.
 day=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t.weekday()+7); print(m+d.timedelta(days=2))')
 step "seal $CASES recorded tau2 airline runs and seed them into the book on $day"
-python3 "$REPO/demo/backfill/backfill.py" \
-  --results "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" \
-  --out "$work/requests" >/dev/null
+# shellcheck source=tests/tau2_book.sh
+source "$REPO/tests/tau2_book.sh"
+TAU2_REPO=$REPO
+tau2_pass_scratch "$CTL" "$work/bin/bookfixture" "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work" "${day}T12:00:00Z" "$CASES"
 mkdir -p "$work/cases"
-for request in $(ls "$work/requests"/task-*.json | sort | head -n "$CASES"); do
+for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
   "$CTL" seal --profile eu --request "$request" --output "$work/cases/$(basename "$request")" >/dev/null
 done
 "$work/bin/bookfixture" seed --store "$work/store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" "$work/cases"/*.json
+  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" \
+  --import-record "$work/tau2/import-record.json" "$work/cases"/*.json
 "$CTL" store init --profile eu >/dev/null
 listed=$("$CTL" cll list --profile eu --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length')
 [[ "$listed" -eq "$CASES" ]] || fail "capsulectl lists $listed cases, not $CASES: the seeded book is not the one this capsulectl reads"
 printf '%s cases in the book, as capsulectl lists them\n' "$listed"
 
 step "report.sh over the closed day $day: the eu-ai-act-obligations pack, mock judge"
-python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
-PATH="$work/venv/bin:$PATH" bash "$REPO/scripts/report.sh" --spec "$SPEC" --profile eu --date "$day" \
+bash "$REPO/scripts/report.sh" --spec "$SPEC" --profile eu --date "$day" \
   --out "$work/report.html" --capsulectl "$CTL" --work "$work/run" --judge-backend mock \
   || fail "report.sh did not build the report"
 [[ -s "$work/report.html" ]] || fail "no page handed over"
@@ -125,6 +130,13 @@ if not not_met:
     sys.exit("no obligation is read not met in the sealed Result: the finding rows have nothing to show")
 if "The presentation for this bundle failed" in text:
     sys.exit("the viewer refused the presentation")
+# the cases were imported (provenance_mode backfilled), so the Result reads as imported: every source of its
+# coverage_report counts backfilled records only, and the page draws capsule-viewer's Imported stamp
+sources = [s for r in (result.get("coverage_report") or {}).get("requirements", []) for s in r["sources"]]
+if not sources or any(s["contemporaneous_count"] != 0 or s["backfilled_count"] != s["record_count"] for s in sources):
+    sys.exit("the sealed Result is not backfill-only: it has no coverage_report, or a source counts a contemporaneous record")
+if "were all backfilled after the fact" not in text:
+    sys.exit("the page does not carry the Imported stamp")
 problems, shown = [], []
 rows = {row["criterion_id"] for obligation in block["obligations"] for row in obligation["rows"]}
 for ref in sorted(not_met - rows):

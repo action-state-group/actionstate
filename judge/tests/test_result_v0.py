@@ -15,6 +15,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
 from result_v0 import (build_result_v0, build_result_v0_for_day, claim_for,  # noqa: E402
+                       coverage_report_for_cases, merge_coverage_reports,
                        merge_result_v0_documents, resolve_contract_ref)
 from rollup import RollupError, all_criteria_from_clauses  # noqa: E402
 
@@ -399,6 +400,96 @@ class MergeResultV0Documents(unittest.TestCase):
         d2["aggregate"]["coverage"]["excluded_not_applicable"] = 5
         merged = merge_result_v0_documents([d1, d2], "t", "2026-09-25T00:00:00Z")
         self.assertEqual(merged["aggregate"]["coverage"]["excluded_not_applicable"], 8)
+
+
+def _provenance_day(cases, modes, period="day:2026-09-23"):
+    """A day document over `cases`, each stating the mode `modes` gives it (a case missing from it
+    states none)."""
+    provenance = {c: (modes[c], f"{i:02x}" * 32) for i, c in enumerate(cases, 1) if c in modes}
+    return build_result_v0_for_day(period, [(c, ALL_MET, DIGESTS, {k: "judged" for k in ALL_CRITERIA}) for c in cases],
+                                   "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, case_provenance=provenance)
+
+
+def _backfill_only(doc):
+    """capsule-viewer's reading (scripts/studio/terms.py backfill_only)."""
+    rows = (doc.get("coverage_report") or {}).get("requirements", [])
+    sources = [s for r in rows for s in r["sources"]]
+    return bool(sources) and all(s["contemporaneous_count"] == 0 and s["backfilled_count"] == s["record_count"]
+                                 for s in sources)
+
+
+class CoverageReport(unittest.TestCase):
+    """A Result over conversations counts each case record's own provenance mode, so a day of
+    backfilled cases reads as imported; a case that states none leaves the report out."""
+
+    def test_backfilled_cases_make_a_backfill_only_result(self):
+        doc = _provenance_day(["case-a", "case-b"], {"case-a": "backfilled", "case-b": "backfilled"})
+        report = doc["coverage_report"]
+        self.assertEqual(report["spec_version"], "coverage-report/v0")
+        self.assertEqual(report["contract_ref"], CONTRACT_REF)
+        self.assertEqual({r["requirement_ref"] for r in report["requirements"]}, set(ALL_CRITERIA))
+        for row in report["requirements"]:
+            (source,) = row["sources"]
+            self.assertEqual((source["record_count"], source["backfilled_count"], source["contemporaneous_count"]), (2, 2, 0))
+            self.assertEqual(len(source["evidence"]), 2)
+            self.assertEqual(len(row["claim_ids"]), 2)
+        self.assertEqual(report["summary"]["requirements"], len(ALL_CRITERIA))
+        self.assertTrue(_backfill_only(doc))
+
+    def test_one_contemporaneous_case_is_not_backfill_only(self):
+        doc = _provenance_day(["case-a", "case-b"], {"case-a": "backfilled", "case-b": "contemporaneous"})
+        source = doc["coverage_report"]["requirements"][0]["sources"][0]
+        self.assertEqual((source["backfilled_count"], source["contemporaneous_count"]), (1, 1))
+        self.assertFalse(_backfill_only(doc))
+
+    def test_a_case_that_states_no_mode_leaves_the_report_out(self):
+        doc = _provenance_day(["case-a", "case-b"], {"case-a": "backfilled"})
+        self.assertNotIn("coverage_report", doc)
+        self.assertFalse(_backfill_only(doc))
+
+    def test_an_unknown_mode_leaves_the_report_out(self):
+        self.assertIsNone(coverage_report_for_cases(
+            [{"id": "c::x", "requirement_ref": "x"}], CONTRACT_REF, {"c": ("replayed", "ab" * 32)}))
+
+    def test_no_provenance_given_builds_no_report(self):
+        doc = build_result_v0_for_day("day:2026-09-23", [("case-a", ALL_MET, DIGESTS, {c: "judged" for c in ALL_CRITERIA})],
+                                       "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF)
+        self.assertNotIn("coverage_report", doc)
+
+    def test_an_out_of_scope_criterion_has_no_source_row_for_that_case(self):
+        verdicts = dict(ALL_MET, **{ALL_CRITERIA[0]: "out_of_scope"})
+        doc = build_result_v0_for_day(
+            "day:2026-09-23", [("case-a", verdicts, DIGESTS, {c: "judged" for c in ALL_CRITERIA}),
+                               ("case-b", ALL_MET, DIGESTS, {c: "judged" for c in ALL_CRITERIA})],
+            "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True,
+            case_provenance={"case-a": ("backfilled", "aa" * 32), "case-b": ("backfilled", "bb" * 32)})
+        rows = {r["requirement_ref"]: r["sources"][0] for r in doc["coverage_report"]["requirements"]}
+        self.assertEqual(rows[ALL_CRITERIA[0]]["record_count"], 1)
+        self.assertEqual(rows[ALL_CRITERIA[1]]["record_count"], 2)
+
+    def test_the_merge_sums_the_days_and_stays_backfill_only(self):
+        d1 = _provenance_day(["case-a"], {"case-a": "backfilled"}, "day:2026-09-23")
+        d2 = _provenance_day(["case-b", "case-c"], {"case-b": "backfilled", "case-c": "backfilled"}, "day:2026-09-24")
+        merged = merge_result_v0_documents([d1, d2], "two days", "2026-09-25T00:00:00Z")
+        for row in merged["coverage_report"]["requirements"]:
+            (source,) = row["sources"]
+            self.assertEqual((source["record_count"], source["backfilled_count"]), (3, 3))
+            self.assertEqual(len(source["evidence"]), 3)
+            self.assertEqual(len(row["claim_ids"]), 3)
+        self.assertTrue(_backfill_only(merged))
+
+    def test_the_merge_drops_the_report_when_a_day_has_none(self):
+        d1 = _provenance_day(["case-a"], {"case-a": "backfilled"}, "day:2026-09-23")
+        d2 = _provenance_day(["case-b"], {}, "day:2026-09-24")
+        merged = merge_result_v0_documents([d1, d2], "two days", "2026-09-25T00:00:00Z")
+        self.assertNotIn("coverage_report", merged)
+        self.assertIsNone(merge_coverage_reports([d1["coverage_report"], None]))
+
+    def test_the_merge_does_not_change_the_days_it_was_given(self):
+        d1 = _provenance_day(["case-a"], {"case-a": "backfilled"}, "day:2026-09-23")
+        d2 = _provenance_day(["case-b"], {"case-b": "backfilled"}, "day:2026-09-24")
+        merge_result_v0_documents([d1, d2], "two days", "2026-09-25T00:00:00Z")
+        self.assertEqual(d1["coverage_report"]["requirements"][0]["sources"][0]["record_count"], 1)
 
 
 if __name__ == "__main__":

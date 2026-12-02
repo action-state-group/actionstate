@@ -1,26 +1,25 @@
 #!/usr/bin/env python3
-"""Generalise `backfill.py`'s per-run mechanics into a domain-agnostic
+"""Generalise the tau2 reader's per-run mechanics into a domain-agnostic
 provenance-mode builder ([batch3-backfill-builder-provenance-mode]).
 
     provenance_builder.py --source <export.jsonl|export.csv> --out <dir>
         [--format jsonl|csv] [--source-type <label>] [--import-batch <id>]
         [--contemporaneous <dir of already-sealed capsule JSON files>]
 
-Where `backfill.py` reads exactly one shipped shape (a tau2 results file,
+Where `demo/quickstart/tau2_reader.py` reads exactly one shipped shape (a tau2 results file,
 per-act), this module reads an arbitrary source export -- one JSON object
 per line (JSONL) or one row per line (CSV) -- and maps each row/object to a
 `capsule-seal-request/v1` file carrying an AAC -05
 (`draft-mih-scitt-agent-action-capsule-05` §provenancemode) top-level
 `provenance_mode: {mode: "backfilled", source_ref, source_asserted_at,
-import_batch, imported_at}` block. It reuses `backfill.py`'s established
+import_batch, imported_at}` block. It reuses the tau2 reader's established
 conventions -- the seal-request envelope shape, whole-second-UTC RFC3339
 timestamps, filesystem-safe naming -- rather than reinventing them; it does
-NOT modify `backfill.py`, which remains Demo B's tau2-specific, already-
-shipped path.
+NOT replace `tau2_reader.py`, which is the tau2-specific path (Demo B).
 
 Digest binding (do not hash the capsule's own payload here)
 -------------------------------------------------------------
-Exactly like `backfill.py`: this module computes no digest of the capsule's
+Exactly like `tau2_reader.py`: this module computes no digest of the capsule's
 `payload` itself -- `capsulectl publish` (capsule-cli -> capsule-emit-go)
 owns that path (SHA-256 over RFC 8785 JCS), and introducing a second one
 would be a bug. `provenance_mode.source_ref`, by contrast, is a NEW,
@@ -41,7 +40,7 @@ over the event's minimal identity tuple, `{source_type, external_id}}` --
 see `compute_source_ref`.
 
 Known gap, same class as the one `[batch3-aac-05-backfill-provenance-mode]`
-flagged (evaluation-compiler `backfill.py`, 2026-09-22): `capsule-emit-go`'s
+flagged (evaluation-compiler, 2026-09-22): `capsule-emit-go`'s
 `emit.Input` has no `ProvenanceMode`/`Chain`-at-seal-request-level field
 today and `capsulectl`'s seal-request decoder rejects unknown fields
 (`json.Decoder.DisallowUnknownFields()`), so a request this module writes
@@ -94,7 +93,7 @@ _RESERVED_FIELDS = frozenset({"external_id", "source_type", "asserted_at", "acti
 
 
 def normalize_timestamp(value: object, record_ref: object) -> str:
-    """Whole-seconds UTC RFC3339 -- identical contract to `backfill.py`'s
+    """Whole-seconds UTC RFC3339 -- identical contract to `tau2_reader.py`'s
     own `normalize_timestamp`: a missing/unparseable stamp is a hard error,
     since a fabricated timestamp would make the eventual content-addressed
     Capsule id non-reproducible."""
@@ -243,7 +242,7 @@ def load_contemporaneous_index(
     """Build `{source_ref_digest: capsule_id}` over an already-sealed,
     contemporaneous capsule stream, for dedup matching against backfilled
     imports of the SAME logical events. `external_id_of` is REQUIRED, no
-    default -- same explicit-injection convention `backfill.py`'s own
+    default -- same explicit-injection convention `tau2_reader.py`'s own
     per-domain fields use: this module has no built-in notion of a
     contemporaneous capsule's natural external id.
     """

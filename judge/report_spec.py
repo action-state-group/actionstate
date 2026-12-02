@@ -142,8 +142,9 @@ import string
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from capsulectl_calls import case_id_of, list_capsules, parse_rfc3339, payload  # noqa: E402
-from result_v0 import build_result_v0_for_day, report_title  # noqa: E402
+from capsulectl_calls import case_id_of, list_capsules, parse_rfc3339, payload, provenance_mode_of  # noqa: E402
+from result_v0 import (PROVENANCE_MODES, build_result_v0_for_day, coverage_report_from_records,  # noqa: E402
+                       report_title)
 from rollup import RollupError  # noqa: E402
 from safe_expr import ExprError, MissingField, eval_expr  # noqa: E402
 
@@ -366,6 +367,7 @@ def select_case_rows(capsulectl, profile, date_from=None, date_to=None, fields=N
             "tool_call_count": _tool_call_count(messages),
             **task_record_checks(messages),
             "__capsule_id": entry["capsule_id"],
+            "__provenance_mode": provenance_mode_of(capsulectl, profile, entry["capsule_id"]),
             "__messages": messages,
         }
         apply_field_projections(row, body, fields)
@@ -887,6 +889,20 @@ def safe_filename(value):
     return f"{escaped}-{hashlib.sha256(value.encode()).hexdigest()[:12]}"
 
 
+def _conversation_coverage(spec, rows, group_field, group_key, doc, cref):
+    """The group's coverage_report: every claim rests on the group's conversation rows, each counted by
+    the provenance mode its own case record states. None, never a guess, when a row states none or when
+    a source reads records other than conversations (`kind: record`): a claim over those would be
+    counted as resting on the conversations' provenance."""
+    if any(source["kind"] not in ("case", "tool_result", "flatten") for source in spec["sources"]):
+        return None
+    mine = [r for r in rows if r.get(group_field) == group_key]
+    if not mine or not doc["claims"] or any(r.get("__provenance_mode") not in PROVENANCE_MODES for r in mine):
+        return None
+    records = [(r["__provenance_mode"], r["__capsule_id"]) for r in mine]
+    return coverage_report_from_records(cref, {c["requirement_ref"]: ([c["id"]], records) for c in doc["claims"]})
+
+
 def build_documents(spec, rows_by_name, generated_at):
     """Pure: rows_by_name (already built, no I/O) -> {group_key: Result v0
     document}, plus the per-group metric values -- groups them by
@@ -923,6 +939,9 @@ def build_documents(spec, rows_by_name, generated_at):
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)
+        report = _conversation_coverage(spec, rows_by_name.get(base_source, []), group_field, group_key, doc, cref)
+        if report:
+            doc["coverage_report"] = report
         docs[group_key] = doc
         entry = {group_field: str(group_key), "claims": len(doc["claims"]), "metrics": metric_values}
         if reasons:

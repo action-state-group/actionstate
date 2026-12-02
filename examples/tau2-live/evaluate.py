@@ -59,7 +59,7 @@ def ensure_evaluator(store: records.Store) -> str:
 
 
 def messages(case_dir: Path) -> list[dict]:
-    """The case as tau2 messages (the shape demo/backfill/backfill.py seals): the
+    """The case as tau2 messages (the shape demo/quickstart/tau2_reader.py seals): the
     conversation turns and the airline agent's tool calls, in time order."""
     turns = json.loads((case_dir / "transcript.json").read_text())
     calls_path = case_dir / "tool_calls.jsonl"

@@ -20,7 +20,7 @@ Two request shapes on stdin, both built by run_daily.py:
            {met, not_met, not_evaluable} (plus out_of_scope when the request's
            allow_out_of_scope is true), the conversation (agent_interaction.messages,
            OpenAI-chat-shaped, tool calls and their tool-role results, exactly as
-           demo/backfill/backfill.py emits them) and the policy text (read from the
+           demo/quickstart/tau2_reader.py emits them) and the policy text (read from the
            `policy` path). Batch mode's N ChoiceEvals share one state() -- same
            conversation, same policy, same case -- so jevals' own packing
            (jevals/_runner.py: evals whose state() dicts agree land in one group) folds

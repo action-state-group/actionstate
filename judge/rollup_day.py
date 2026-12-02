@@ -55,7 +55,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
 # packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-from capsulectl_calls import EvidenceUnavailable, list_capsules, payload, run  # noqa: E402
+from capsulectl_calls import EvidenceUnavailable, list_capsules, payload, provenance_mode_of, run  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
 from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, headline_from_result, report_title,  # noqa: E402
                        resolve_contract_ref)
@@ -71,9 +71,9 @@ from run_daily import effective_tier  # noqa: E402
 
 
 def safe_filename(case_id):
-    """Same convention as demo/backfill/backfill.py's own safe_name(): case_id is
+    """Same convention as the file-name rule of demo/quickstart/tau2_reader.py's seal requests: case_id is
     built from fixed literals and dataset fields, plus the agent model when a
-    case was sealed with backfill --case-model (capsulectl_calls.check_agent_model
+    case was sealed with tau2_reader.py rows --case-model (capsulectl_calls.check_agent_model
     restricts it to [A-Za-z0-9._-]+). A report body is still book-sourced data,
     not a trusted literal -- never interpolate it into a filesystem path
     unescaped. scripts/run_weekly.py's blind packet names use this too."""
@@ -315,14 +315,16 @@ REASON_CONFLICTING = "conflicting verdicts under one pin"
 
 def day_document(period, day_cases, generated_at, all_criteria, contract_ref, tiers,
                  allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
-                 conflicting=None, informational=frozenset()):
+                 conflicting=None, informational=frozenset(), case_provenance=None):
     """Pure: one day's Result v0 over every case that can be rolled up, plus the
     list of cases left out and why -- nothing is dropped silently. Returns
     (document or None, skipped). `determinations` (report_determinations())
     sets each case's claim tiers from its own reports (case_tiers()).
     `conflicting` (case_id -> {clause_id: sorted verdicts}) names the cases this
     day carried reports for that were kept out of every rollup for a conflict
-    (see _group); each is listed in `skipped` too, with the conflicting clauses."""
+    (see _group); each is listed in `skipped` too, with the conflicting clauses.
+    `case_provenance` (case_id -> (mode, case record id), case_provenance_of()) gives the document a
+    coverage_report when every case in it states its provenance."""
     case_rollups, skipped, source_capsule_ids = [], [], {}
     for case_id, clauses in sorted((conflicting or {}).items()):
         skipped.append({"case_id": case_id, "reason": REASON_CONFLICTING, "clauses": clauses})
@@ -349,7 +351,21 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
         return None, skipped
     return build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                                    allow_out_of_scope, never_out_of_scope,
-                                   source_capsule_ids=source_capsule_ids, informational=informational), skipped
+                                   source_capsule_ids=source_capsule_ids, informational=informational,
+                                   case_provenance=case_provenance), skipped
+
+
+def case_provenance_of(capsulectl, profile, by_case):
+    """case_id -> (provenance mode, case record id) for every case whose reports cite exactly one case
+    record that states a mode. A case that cites none, several or one stating no mode is left out, so the
+    Result carries no coverage_report rather than a guess."""
+    out = {}
+    for case_id, clause_verdicts in by_case.items():
+        sources = sorted({src for _, _, src in clause_verdicts.values() if src})
+        mode = provenance_mode_of(capsulectl, profile, sources[0]) if len(sources) == 1 else None
+        if mode:
+            out[case_id] = (mode, sources[0])
+    return out
 
 
 def case_messages(capsulectl, profile, clause_verdicts):
@@ -408,7 +424,7 @@ def conflicting_cases_by_day(capsule_bodies, contract, expected_pin, expected_pa
 
 def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts, generated_at, all_criteria,
                 contract_ref, tiers, allow_out_of_scope=False, never_out_of_scope=frozenset(),
-                determinations=None, informational=frozenset()):
+                determinations=None, informational=frozenset(), case_provenance=None):
     """Pure: [(period, day document or None, cases_skipped)] for every period
     the book carries an in-scope report for. `conflicts` is the record
     collect_reports() already filled (per case, across days); the per-day
@@ -420,7 +436,7 @@ def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts
     for period in sorted(set(by_day) | set(conflicted), key=lambda p: (p is None, p)):
         doc, skipped = day_document(period, by_day.get(period, {}), generated_at, all_criteria, contract_ref,
                                     tiers, allow_out_of_scope, never_out_of_scope, determinations,
-                                    conflicted.get(period), informational)
+                                    conflicted.get(period), informational, case_provenance)
         out.append((period, doc, skipped))
     return out
 
@@ -505,7 +521,8 @@ def main(argv):
                                           conflicts)
         determinations = report_determinations(bodies)
         days = day_results(bodies, contract, expected_pin, expected_pack, conflicts, args.generated_at,
-                           all_criteria, contract_ref, tiers, allow_out_of_scope, never_oos, determinations, informational)
+                           all_criteria, contract_ref, tiers, allow_out_of_scope, never_oos, determinations, informational,
+                           case_provenance_of(args.capsulectl, args.profile, by_case))
     except (EvidenceUnavailable, RollupError) as e:
         print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
         return 2
