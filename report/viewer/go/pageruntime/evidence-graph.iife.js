@@ -24088,6 +24088,18 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   }
   var pendingToggles = /* @__PURE__ */ new WeakMap();
   var bodyOwners = /* @__PURE__ */ new WeakMap();
+  function fillPendingBodies(root2, selector = '[data-body="pending"]') {
+    let built = 0;
+    for (; ; ) {
+      const pending = [...root2.querySelectorAll(selector)];
+      const fills = pending.map(
+        (host) => host.localName === "details" ? pendingToggles.get(host) : pendingBodies.get(host)
+      ).filter((fill2) => fill2 !== void 0);
+      if (fills.length === 0) return built;
+      for (const fill2 of fills) fill2();
+      built += fills.length;
+    }
+  }
   function openBuiltToDepth(body) {
     if (body.closest("[data-open-all]") === null) return;
     for (const toggle of body.querySelectorAll("details.lv"))
@@ -27011,7 +27023,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("63b795e42e7ad4ed0552270f1d12638bd3ac777c");
+    return commitPrefix("486b1dda5cd915ed565bc9bac4f6e2d21af01e0c");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27283,8 +27295,8 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "lines.line.held.help": "A person's spot check disagreed with a resolved result.",
       "lines.line.added": "Added after a person's check",
       "lines.line.added.help": "a person's spot check graded a missed result as resolved",
-      "lines.headline.one": "{resolved} of {n} conversation resolved: every rule that applied was met.",
-      "lines.headline.other": "{resolved} of {n} conversations resolved: every rule that applied was met.",
+      "lines.headline.one": "{resolved} of {n} conversation met every rule that applied to it.",
+      "lines.headline.other": "{resolved} of {n} conversations met every rule that applied to them.",
       "lines.headline.missed": "{n} missed at least one.",
       "lines.headline.unverified": "{n} could not be verified.",
       "lines.headline.undecided": "{n} could not be decided.",
@@ -27557,6 +27569,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.requirements.other": "{n} requirements",
       "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.none": "{n} evaluations with an unknown result",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -28206,6 +28219,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.requirements.other": "{n} requirements",
       "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.none": "{n} evaluations with an unknown result",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -28676,6 +28690,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "front.agg.requirements.other": "{n} requirements",
       "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
       "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.none": "{n} evaluations with an unknown result",
       "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
       "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
       "front.agg.later.one": "{n} evaluation not yet in force",
@@ -29514,6 +29529,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "front.agg.imported",
     "front.agg.unknown.one",
     "front.agg.unknown.other",
+    "front.agg.unknown.none",
     "front.agg.mismatch",
     // Module spec section 2, "Copied facts": a pack cannot make a date or a
     // switch copied from the contract read as checked here, and cannot
@@ -30127,9 +30143,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "f9fb190e307036b34ff43fb1d86a7417a735cf2e0e1e0db9c5df9528ccc9a3ae",
-    groups: "81154f864aa91836973b0cd107905c0076f3dcc7df0ac0587e3000fee9d56dbf",
-    generic: "fbd1320b601f3ea43966cef75809941efa5f802cc0585fbf752264ca2c49b797"
+    lines: "a21f3ff4b3fe87581f07bc6545dcc77fdbce994efb5faf16f637f3af94fa0e5f",
+    groups: "13350a499df1f6de6d4f00b4310a9929b3298d751ecab9f880d2eb1ad900526d",
+    generic: "81eb07e1f3373484dba8cdc87eff99b5f78f334234c619cae78bfe58b917ad39"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -31120,6 +31136,8 @@ ${key}`);
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
 .cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
+.cv-core-id{max-width:1080px;margin:0 auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99;overflow-wrap:anywhere}
+.cv-core-id .agg-note{font-size:12.5px;color:#1F5C99;margin:0 0 4px}
 .cv-counts{max-width:1080px;margin:-4px auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,#B3261E)}
@@ -31129,7 +31147,7 @@ ${key}`);
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
-@media print{.cv-strip,.cv-counts{break-inside:avoid}}
+@media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 `;
   var CORE_COUNTS_ATTRIBUTE = "data-core-counts";
   function renderCoreCounts(words) {
@@ -31169,9 +31187,15 @@ ${key}`);
     return node2;
   }
   var NOT_MET_ROW_ATTRIBUTE = "data-not-met-row";
-  function markNotMetRow(row2, name, count4) {
-    row2.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(count4));
+  function markNotMetRow(row2, name, claims) {
+    row2.setAttribute(NOT_MET_ROW_ATTRIBUTE, String(claims.length));
     row2.dataset.rowName = name;
+    row2.dataset.notMetClaims = JSON.stringify(claims);
+  }
+  function notMetClaimIds(result2) {
+    return result2.claims.filter(
+      (claim) => claim.verdict === "not_met" && !claim.later && !isCalibration(claim)
+    ).map((claim) => claim.id);
   }
   function fillCoreCounts(node2, counts2, failedRows) {
     node2.dataset.passed = String(counts2.passed);
@@ -31192,7 +31216,7 @@ ${key}`);
     failedRows.forEach((row2, at) => {
       const item = at === 0 ? list2.firstElementChild : document.createElement("li");
       const link = at === 0 ? item.querySelector("a") : item.appendChild(el8("a", ""));
-      link.textContent = row2.text;
+      link.textContent = `${row2.text} \xB7 ${fmt4(row2.count)} ${node2.dataset.notMetWord ?? ""}`.trim();
       link.setAttribute("href", `#${row2.id}`);
       link.addEventListener("click", row2.open);
       if (at > 0) list2.append(item);
@@ -31288,7 +31312,8 @@ ${key}`);
       " \xB7 "
     );
     marked(
-      w.p("front.agg.unknown", unknown.drawn, {
+      // With none, the line does not explain a zero (Sherlock2, #769).
+      unknown.drawn === 0 ? w.t("front.agg.unknown.none", { n: fmt4(0) }) : w.p("front.agg.unknown", unknown.drawn, {
         n: fmt4(unknown.drawn)
       }),
       "unknown_count",
@@ -31403,7 +31428,7 @@ ${key}`);
       facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]) }));
     else if (model.pins.length > 1)
       facts.push(w.t("front.core.pins", { n: fmt4(model.pins.length) }));
-    const block = el8("div", "core-id");
+    const block = el8("div", "core-id cv-core-id");
     block.dataset.section = "core-identity";
     const top = tagSource(
       el8("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
@@ -31471,7 +31496,6 @@ ${key}`);
       note.dataset.imported = "";
       strip.append(note);
     }
-    strip.append(renderCoreIdentity(model));
     strip.append(renderAggregate(model.result, model.words));
     return strip;
   }
@@ -32173,6 +32197,7 @@ ${key}`);
       const tr = element4("tr");
       tr.dataset.crit = ref;
       tr.dataset.critVerdict = criterion2.verdict;
+      if (criterion2.claim !== void 0) tr.dataset.claimRef = criterion2.claim.id;
       const label = criterionLabel(
         model,
         criterion2.checkId,
@@ -32859,7 +32884,7 @@ ${key}`);
       (c) => c.transcript.state !== "verified" && c.transcript.state !== "cited"
     );
   }
-  function renderLines(host, model, runInfo, w, notes) {
+  function renderLines(host, model, runInfo, w, notes, opening) {
     const section = el11("section", "");
     section.dataset.section = "lines";
     const table3 = document.createElement("table");
@@ -32867,7 +32892,7 @@ ${key}`);
     table3.dataset.rows = "report-lines";
     const headline = el11("p", "headline");
     headline.dataset.headline = "lines";
-    section.append(headline);
+    opening.append(headline);
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     headRow.append(
@@ -33262,7 +33287,17 @@ ${key}`);
             markNotMetRow(
               tr,
               criterionLabel(model, check.id, criterion2.id, w).label,
-              notMet.length
+              notMet.flatMap(
+                (c) => c.criteria.flatMap(
+                  (cr) => cr.checkId === check.id && cr.criterionId === criterion2.id && isMiss(cr.verdict) && cr.claim !== void 0 ? [
+                    {
+                      id: cr.claim.id,
+                      // The claim is in its conversation's card.
+                      caseId: c.conversationId
+                    }
+                  ] : []
+                )
+              )
             );
           tr.dataset.tier = model.criterionTiers.get(ref) ?? "unknown";
           const label = criterionLabel(model, check.id, criterion2.id, w);
@@ -33909,7 +33944,7 @@ ${key}`);
     const notes = el11("aside", "footnotes");
     notes.dataset.section = "footnotes";
     renderMeta(pad, model, w, notes);
-    renderLines(pad, model, runInfo, w, notes);
+    renderLines(pad, model, runInfo, w, notes, levels.L0open);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
     sheet.append(pad);
@@ -34151,7 +34186,7 @@ ${key}`);
     if (inForce.some((r) => r.metCount === 0)) return void 0;
     return { kind: "clean", text: w.t("groups.ob.worst.clean") };
   }
-  function renderHeader(host, model, w, tierOf) {
+  function renderHeader(host, model, w, tierOf, opening) {
     const hd = el12("div", "hd");
     hd.dataset.section = "header";
     hd.append(el12("h1", "", w.t("groups.kicker")));
@@ -34191,7 +34226,7 @@ ${key}`);
     if (sentence !== "") {
       const headline = el12("p", "sub headline", sentence);
       headline.dataset.headline = "groups";
-      hd.append(headline);
+      opening.append(headline);
     }
     host.append(hd);
   }
@@ -34548,7 +34583,10 @@ ${key}`);
             markNotMetRow(
               tr,
               testName.textContent ?? test.criterionId,
-              test.notMetCount
+              (test.sessionsByVerdict.get("not_met") ?? []).flatMap((id) => {
+                const claim = claimOf(model, id, test.criterionId);
+                return claim === void 0 ? [] : [{ id: claim.id, caseId: id }];
+              })
             );
           const rowTier2 = tier ?? (later ? tierOfRow(test) : void 0);
           if (rowTier2 !== void 0) {
@@ -34867,6 +34905,7 @@ ${key}`);
       const box = el12("div", "ck");
       box.dataset.crit = test.criterionId;
       box.dataset.critVerdict = test.verdict;
+      if (test.claim !== void 0) box.dataset.claimRef = test.claim.id;
       const h = el12("div", "h");
       h.append(
         wordPill(
@@ -35307,7 +35346,7 @@ ${key}`);
     );
     levels.L0.append(renderLegend(w));
     const sheet = el12("div", "l0-card");
-    renderHeader(sheet, model, w, tierOf);
+    renderHeader(sheet, model, w, tierOf, levels.L0open);
     levels.L0.append(sheet);
     renderSummary(levels.L1, model, presentation, result2, w, tierOf);
     renderFindings(levels.L1, model, w);
@@ -35695,8 +35734,13 @@ ${key}`);
     );
     toggle.dataset.row = row2.requirementRef;
     toggle.dataset.contract = row2.contractRef;
-    const notMet = later ? 0 : row2.claims.filter((claim) => shownVerdict(claim) === "not_met").length;
-    if (notMet > 0) markNotMetRow(toggle, label ?? row2.requirementRef, notMet);
+    const notMet = later ? [] : row2.claims.filter((claim) => shownVerdict(claim) === "not_met");
+    if (notMet.length > 0)
+      markNotMetRow(
+        toggle,
+        label ?? row2.requirementRef,
+        notMet.map((claim) => ({ id: claim.id }))
+      );
     return toggle;
   }
   function groupedRows(rows, w, later, tierOf, reasons, receipts2) {
@@ -35784,7 +35828,7 @@ ${key}`);
       })}`
     );
     counts2.dataset.counts = "";
-    sheet.append(counts2);
+    levels.L0open.append(counts2);
     levels.L0.append(sheet);
     const section = el13("section", "front-card");
     section.dataset.section = "rows";
@@ -35934,7 +35978,15 @@ ${key}`);
       wrapper.dataset.levels = "2";
       return wrapper;
     };
-    const levels = { L0: wrap("L0"), L1: wrap("L1"), L2: wrap("L2") };
+    const opening = document.createElement(frame2.tag);
+    opening.className = frame2.className;
+    opening.dataset.opening = "";
+    const levels = {
+      L0: wrap("L0"),
+      L0open: opening,
+      L1: wrap("L1"),
+      L2: wrap("L2")
+    };
     const style = document.createElement("style");
     style.textContent = frame2.css;
     levels.L0.append(style);
@@ -36059,6 +36111,8 @@ ${key}`);
         receipts2,
         trust
       );
+    levels.L0open.hidden = levels.L0open.childElementCount === 0;
+    regions.L0.append(expandMarksIn(levels.L0open));
     regions.L0.append(expandMarksIn(levels.L0));
     regions.L1.append(expandMarksIn(levels.L1));
     regions.L2.append(expandMarksIn(levels.L2));
@@ -38969,23 +39023,62 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       })
     );
   }
-  function notMetRowLinks(root2, base) {
+  function notMetRowLinks(root2, base, result2) {
     const doc = root2.ownerDocument;
+    const eligible = new Set(notMetClaimIds(result2));
     return [
       ...root2.querySelectorAll(`[${NOT_MET_ROW_ATTRIBUTE}]`)
-    ].map((row2, at) => {
+    ].flatMap((row2, at) => {
+      const claims = JSON.parse(row2.dataset.notMetClaims ?? "[]").filter((mark2) => eligible.has(mark2.id));
+      if (claims.length === 0) return [];
       if (row2.id === "") {
         let id = `${base}-notmet-${at + 1}`;
         for (let n = 2; doc.getElementById(id) !== null; n++)
           id = `${base}-notmet-${at + 1}-${n}`;
         row2.id = id;
       }
-      return {
-        text: row2.dataset.rowName ?? row2.id,
-        id: row2.id,
-        // The row itself, not a lookup by id: another render's row may share it.
-        open: () => openWithAncestors(row2)
-      };
+      const first = claims[0];
+      return [
+        {
+          text: row2.dataset.rowName ?? row2.id,
+          id: row2.id,
+          count: claims.length,
+          // The row opens with its not_met claims visible and focus lands on
+          // the first (6.2, #769): the row's own toggle builds its body, the
+          // card the first claim is in is revealed, and a task later the claim
+          // takes focus, as toggles build then.
+          open: () => {
+            openWithAncestors(row2);
+            openWithAncestors(row2.querySelector("details"));
+            if (first.caseId !== void 0) revealCase(doc, first.caseId);
+            const land = () => {
+              const find = () => {
+                const inCard = first.caseId === void 0 ? null : doc.getElementById(caseAddress(first.caseId));
+                return [inCard, row2, root2].flatMap(
+                  (from) => from === null ? [] : [
+                    ...from.querySelectorAll(
+                      "[data-claim-ref]"
+                    )
+                  ]
+                ).find((node2) => node2.dataset.claimRef === first.id);
+              };
+              let drawn = find();
+              if (drawn === void 0) {
+                fillPendingBodies(root2);
+                drawn = find();
+              }
+              if (drawn === void 0) return;
+              openWithAncestors(drawn);
+              if (!drawn.hasAttribute("tabindex")) drawn.tabIndex = -1;
+              drawn.focus?.({ preventScroll: false });
+              drawn.scrollIntoView?.();
+            };
+            const view = doc.defaultView;
+            if (view === null) land();
+            else view.setTimeout(land, 0);
+          }
+        }
+      ];
     });
   }
   function metRate(report) {
@@ -41017,6 +41110,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     };
     let bar;
     let stripNode;
+    let restNode;
+    let identityNode;
     let countsNode;
     const receipt = verified ? receiptCoreOf(selected?.module, context, reading, root2, countersignedCopy) : void 0;
     const bannerBook = receipt?.bookWitness?.status === "verified" ? receipt.bookWitness : void 0;
@@ -41049,14 +41144,19 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
         stripNode = strip === void 0 ? void 0 : renderCoreStrip(strip);
         countsNode = void 0;
+        identityNode = void 0;
+        restNode = void 0;
         if (stripNode !== void 0) {
           countsNode = renderCoreCounts(strip.words);
           regions.L0.append(stripNode, countsNode);
+          identityNode = renderCoreIdentity(strip);
+          restNode = region("L0-rest");
+          restNode.append(identityNode);
         }
         if (chartsNode !== void 0) regions.L1.append(chartsNode);
         if (stripNode !== void 0) {
           root2.insertBefore(regions.L0, bar);
-          root2.append(regions.L1, L2);
+          root2.append(restNode, regions.L1, L2);
         } else root2.append(regions.L0, regions.L1, L2);
       } else {
         regions = { L0: root2, L1: root2, L2: L2module, core };
@@ -41089,6 +41189,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ...ancestors,
         root2,
         ...stripNode === void 0 ? [] : [regions.L0],
+        ...restNode === void 0 ? [] : [restNode],
         ...parts2.flatMap((part) => [part, ...part.querySelectorAll("*")])
       ];
       const jsdom = view2.navigator.userAgent.includes("jsdom");
@@ -41175,7 +41276,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const held2 = [
         ...parts2,
         ...stripNode === void 0 ? [] : [stripNode],
-        ...countsNode === void 0 ? [] : [countsNode]
+        ...countsNode === void 0 ? [] : [countsNode],
+        ...identityNode === void 0 ? [] : [identityNode]
       ];
       return {
         parts: parts2,
@@ -41190,10 +41292,53 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       };
     };
     let frame2 = selected !== void 0 || section !== void 0 ? frameOf() : void 0;
+    const isElement = (node2) => node2.nodeType === 1;
+    const drawsNothing = (node2) => isElement(node2) && node2.tagName === "STYLE" || node2.nodeType === 3 && (node2.textContent ?? "").trim() === "";
+    const openingNodes = () => {
+      const nodes = [];
+      for (let at = countsNode?.nextSibling ?? null; at !== null; at = at.nextSibling)
+        if (!drawsNothing(at)) nodes.push(at);
+      return nodes;
+    };
+    const INLINE = /* @__PURE__ */ new Set([
+      "SPAN",
+      "DATA",
+      "B",
+      "I",
+      "EM",
+      "STRONG",
+      "A",
+      "SMALL",
+      "SUP",
+      "SUB",
+      "ABBR",
+      "CODE",
+      "TIME",
+      "MARK"
+    ]);
+    const openingIntact = (node2) => {
+      if (!isElement(node2) || !node2.hasAttribute("data-opening")) return false;
+      const inner = [...node2.childNodes].filter((child) => !drawsNothing(child));
+      if (inner.length === 0) return true;
+      const line = inner[0];
+      return inner.length === 1 && isElement(line) && line.tagName === "P" && [...line.querySelectorAll("*")].every(
+        (part) => INLINE.has(part.tagName) && // Not turned into a block or a box with a height by CSS (jsdom
+        // computes no default display and says "").
+        ["inline", ""].includes(
+          part.ownerDocument.defaultView?.getComputedStyle(part).display ?? ""
+        )
+      );
+    };
+    const splitOpening = () => {
+      if (restNode === void 0) return;
+      const [first, ...others] = openingNodes();
+      const keep = first !== void 0 && isElement(first) && first.hasAttribute("data-opening");
+      for (const node2 of keep ? others : openingNodes()) restNode.append(node2);
+    };
     const stripIntact = (header) => {
       if (stripNode === void 0)
         return root2.querySelector(RESULT_COUNT_MARKS) === null;
-      return regions.L0.parentNode === root2 && regions.L0.previousSibling === header && regions.L0.firstChild === stripNode && stripNode.nextSibling === countsNode && !stripNode.hidden && root2.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1 && root2.querySelectorAll(`[${CORE_COUNTS_ATTRIBUTE}], .cv-counts`).length === 1;
+      return regions.L0.parentNode === root2 && regions.L0.previousSibling === header && regions.L0.firstChild === stripNode && stripNode.nextSibling === countsNode && !stripNode.hidden && openingNodes().length <= 1 && openingNodes().every(openingIntact) && restNode !== void 0 && restNode.parentNode === root2 && restNode.firstChild === identityNode && root2.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length === 1 && root2.querySelectorAll(`[${CORE_COUNTS_ATTRIBUTE}], .cv-counts`).length === 1;
     };
     const assertFrameIntact = () => {
       const at = frame2;
@@ -41205,7 +41350,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const expected = [pill, ...below];
       if (pill === null || banners.length !== expected.length || expected.some((part, i) => banners[i] !== part) || // Nodes, not elements: a bare text node before the banner is words
       // too. The core draws no text node at the root.
-      root2.firstChild !== (at.header ?? (stripNode === void 0 ? top : regions.L0)) || top.previousSibling !== (stripNode === void 0 ? at.header : regions.L0) || at.header !== null && at.header.parentNode !== root2 || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || top.parentNode !== root2 || top.hidden || !stripIntact(at.header) || snapshot(at.held) !== at.words || !sameLook(
+      root2.firstChild !== (at.header ?? (stripNode === void 0 ? top : regions.L0)) || top.previousSibling !== (stripNode === void 0 ? at.header : regions.L0) || at.header !== null && at.header.parentNode !== root2 || below.some((part, i) => part.previousElementSibling !== at.parts[i]) || restNode !== void 0 && restNode.previousElementSibling !== at.parts[at.parts.length - 1] || top.parentNode !== root2 || top.hidden || !stripIntact(at.header) || snapshot(at.held) !== at.words || !sameLook(
         looks(at.held, root2.classList.contains("cv-shell-chrome")),
         root2.classList.contains("cv-shell-chrome") ? at.looks.chrome : at.looks.plain
       ))
@@ -41248,6 +41393,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           host,
           presentationServices(context)
         );
+        splitOpening();
         assertFrameIntact();
       } catch {
         chrome = void 0;
@@ -41280,6 +41426,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           },
           presentationServices(context)
         );
+        splitOpening();
         assertFrameIntact();
       } catch {
         chrome = void 0;
@@ -41403,7 +41550,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       fillCoreCounts(
         countsNode,
         checked2.counts,
-        notMetRowLinks(root2, checkedSectionId(root2))
+        notMetRowLinks(root2, checkedSectionId(root2), strip.result)
       );
     if (receipt !== void 0) {
       const checkedId = checkedSectionId(root2);
