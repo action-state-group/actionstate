@@ -604,3 +604,83 @@ def test_a_report_or_copy_of_another_shape_leaves_the_field_out_and_never_stops_
     for report in (paid("2000 msat"), paid(None), {"report": {"rows": None}}, {"report": None}, {}):
         assert pages._sealed_details(Odd(tmp_path, report), *args) == {key: {}}, report  # copy "null": no name either
     assert pages._sealed_details(Odd(tmp_path, paid({"amount_minor": 5, "currency": "BTC"}), copy="[1]"), *args) == {key: {"msat": 5}}
+
+
+def _overlap_rows(entries, listing, records_of=None):
+    return pages._joined(entries, listing, records_of)
+
+
+def test_two_overlapping_deals_each_join_their_own_book_by_the_first_record_743():
+    """Deal 2 is agreed while deal 1 is still open, so its ``agreed_at`` sits in both deals' log windows: the time window alone
+    joins neither (#743). The card entry's book id is its deal book's first record, which the party's own copy of that deal holds."""
+    a, b = deal(1, role="bought", at="2026-11-29T10:00:05Z"), deal(2, role="bought", at="2026-11-29T10:00:40Z")
+    listing = [listed(1, "2026-11-29T10:00:00Z", "2026-11-29T10:09:00Z", role="buyer"),
+               listed(2, "2026-11-29T10:00:30Z", "2026-11-29T10:09:30Z", role="buyer")]
+    assert _overlap_rows([a, b], listing) == {}  # the first pass guesses nothing
+    held, asked = {listing[0]["deal_id"]: {a["deal"], "rec-a2"}, listing[1]["deal_id"]: {b["deal"], "rec-b2"}}, []
+
+    def records_of(deal_id):
+        asked.append(deal_id)
+        return held[deal_id]
+    got = _overlap_rows([a, b], listing, records_of)
+    assert {k: v["deal_id"] for k, v in got.items()} == {a["deal"]: listing[0]["deal_id"], b["deal"]: listing[1]["deal_id"]}
+    # a copy that cannot be read, or holds no such record, or two that do, leaves the entry unjoined: never a guess
+    assert _overlap_rows([a, b], listing, lambda d: set()) == {}
+    assert b["deal"] not in _overlap_rows([a, b], listing, lambda d: {a["deal"], b["deal"]})  # two copies hold it: no pick
+
+
+def test_deals_that_join_by_time_alone_read_no_copy_743():
+    a, b = deal(1, role="bought", at=AT.format(20)), deal(2, role="bought", at=AT.format(40))
+    listing = [listed(n, AT.format(n * 20), AT.format(n * 20), role="buyer") for n in (1, 2)]
+
+    def never(deal_id):
+        raise AssertionError("a deal the time window settles needs no copy")
+    assert len(_overlap_rows([a, b], listing, never)) == 2
+
+
+class Overlapping(Maya):
+    """Maya's book with two deals open at once (#743): each has its own price and seller, and its own copy holds its own first
+    record (a record's ``capsule_id``, as the card's own bundle and every evidencebook bundle name them)."""
+    SELLERS = {1: ("Alder Print Co.", 2000), 2: ("Birch Press", 3000)}
+
+    def deals(self):
+        return [{**live_listed(1, role="buyer"), "opened_at": "2026-11-29T10:00:00Z", "last_record_at": "2026-11-29T10:09:00Z"},
+                {**live_listed(2, role="buyer"), "opened_at": "2026-11-29T10:00:30Z", "last_record_at": "2026-11-29T10:09:30Z"}]
+
+    def card_bundle(self, shared):
+        path = super().card_bundle(shared)
+        doc = json.loads(path.read_text())
+        doc["extensions"]["x-standard-history/v0"]["deals"] = [deal(1, role="bought", at="2026-11-29T10:00:05Z"),
+                                                               deal(2, role="bought", at="2026-11-29T10:00:40Z")]
+        path.write_text(json.dumps(doc))
+        return path
+
+    def _n(self, deal_id):
+        return int(deal_id[-1])
+
+    def report(self, deal_id):
+        return {"report": {"rows": [{"id": pages.pt.PAID, "owed": {"amount_minor": self.SELLERS[self._n(deal_id)][1],
+                                                                   "currency": "BTC"}}]}}
+
+    def bundle(self, deal_id):
+        n, name = self._n(deal_id), self.SELLERS[self._n(deal_id)][0]
+        path = self.tmp_path / f"{deal_id}.json"
+        path.write_text(json.dumps({"records": [{"capsule_id": deal(n)["deal"]}, {"capsule_id": f"later-{n}"}],
+                                    "extensions": {"x-deal-v1": {"book": {"opening": {"seller": {
+                                        "name": {"text": name}, "domain": {"text": "x.test"}}}}}}}))
+        return path
+
+
+def test_the_card_page_gives_two_overlapping_deals_each_its_own_price_and_name_743(monkeypatch, tmp_path):
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages.pt, "anchor_witness", lambda out: "pass")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr(pages, "main_viewer_dir", lambda: tmp_path)
+    monkeypatch.setattr(pages, "viewer_script", lambda: "")
+    p = Overlapping(tmp_path, {f"deal-{n:016x}": STAMP for n in (1, 2)})
+    page = pages.card_page(p, "Maya", rail="simulated", seller=False).read_text()
+    rows = json.loads(page.split('id="history-input">')[1].split("</script>")[0])["rows"]
+    # each row keeps the details of its own deal, told apart by its own log's first and last record times
+    assert {r["opened_at"]: (r["money"], r["counterparty"], r["last_at"]) for r in rows} == {
+        "2026-11-29T10:00:00Z": ("2,000 msat", "Alder Print Co.", "2026-11-29T10:09:00Z"),
+        "2026-11-29T10:00:30Z": ("3,000 msat", "Birch Press", "2026-11-29T10:09:30Z")}

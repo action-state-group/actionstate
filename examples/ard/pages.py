@@ -36,6 +36,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from typing import Callable
 
 import party as pt
 from cast import HELD_FROM, SAMPLE_DEALS, label as seller_label
@@ -181,12 +182,18 @@ def _when(stamp: str) -> datetime:
 _JOIN_SKEW = timedelta(seconds=2)
 
 
-def _joined(entries: list[dict], listing: list[dict]) -> dict[str, dict]:
+def _joined(entries: list[dict], listing: list[dict], records_of: Callable[[str], set[str]] | None = None) -> dict[str, dict]:
     """Each card entry's one sure listed deal from ``deal list --json``, keyed by the entry's deal. The card's deal entry carries
-    only ``agreed_at`` and its book id, which no listing or report field repeats, so an entry is joined to a listed deal
+    only ``agreed_at`` and its book id, which no listing field repeats, so the first pass joins an entry to a listed deal
     only when the two pick each other alone: the listed deals of its role whose log's first and last record times hold its
-    ``agreed_at`` are that one deal, and that deal fits no other entry. Anything less (deals made seconds apart, as a
-    seed makes them) has no join and the caller falls back to ``agreed_at`` and to nothing said about the book: never a guess."""
+    ``agreed_at`` are that one deal, and that deal fits no other entry.
+
+    An entry that pass cannot settle (two same-role deals open at once, so a deal agreed while the other was open fits both
+    windows: #743) is settled by what both sides do carry: the entry's book id is the record id of its deal book's first
+    record (evidencebook ``Shelf.bookIDOf``), and the party's own copy of a deal holds that record. ``records_of(deal_id)``
+    gives the record ids of that copy (empty when it cannot be read); an entry joins the one candidate deal whose copy holds
+    its book id, and none when no or more than one candidate does. Without ``records_of`` an entry the first pass cannot
+    settle has no join and the caller falls back to ``agreed_at`` and to nothing said about the book: never a guess."""
     side = {"provided": "seller", "bought": "buyer"}
     listed = [x for x in listing if x.get("kind") == "deal" and x.get("opened_at") and x.get("last_record_at")]
     fits = {e["deal"]: [x["deal_id"] for x in listed if x.get("role") == side.get(e.get("role", ""))
@@ -194,8 +201,16 @@ def _joined(entries: list[dict], listing: list[dict]) -> dict[str, dict]:
             for e in entries}
     taken = [d for ids in fits.values() for d in ids]
     by_id = {x["deal_id"]: x for x in listed}
-    return {deal: by_id[ids[0]]
-            for deal, ids in fits.items() if len(ids) == 1 and taken.count(ids[0]) == 1}
+    out = {deal: by_id[ids[0]]
+           for deal, ids in fits.items() if len(ids) == 1 and taken.count(ids[0]) == 1}
+    if records_of is not None:
+        for deal, ids in fits.items():
+            if deal in out or not ids:
+                continue
+            held = [d for d in ids if deal in records_of(d)]
+            if len(held) == 1:
+                out[deal] = by_id[held[0]]
+    return out
 
 
 def countersign_slot(stamp: dict | None) -> dict:
@@ -252,7 +267,8 @@ def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
 def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dict | None,
                   listing: list[dict] | None = None, sample_before: float | None = None,
                   countersigns: dict[str, dict] | None = None, v5: dict | None = None,
-                  deal_reports: dict[str, bool] | None = None, sealed: dict[str, dict] | None = None) -> dict:
+                  deal_reports: dict[str, bool] | None = None, sealed: dict[str, dict] | None = None,
+                  joined: dict[str, dict] | None = None) -> dict:
     """The ``history-view/v0`` rows model of a party's own card: one row per deal the card counts, newest first.
     ``witnessed`` is ``{"by", "at"}`` of the witnessed checkpoint the card is anchored on, or ``None``; ``listing`` is the
     party's ``deal list --json`` (the deals' real first and last record times); ``sample_before`` is the time (seconds since
@@ -277,7 +293,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     ``sealed`` is each card entry's own price and the seller's name from its own book (:func:`_sealed_details`); an owner row
     says them, and a deal with none keeps the card's band text and the counterparty's key reference (#674)."""
     countersigns = countersigns or {}
-    joined = _joined(deals, listing or [])
+    joined = _joined(deals, listing or []) if joined is None else joined  # card_page passes the one join its details used
     times = {deal: (x["opened_at"], x["last_record_at"]) for deal, x in joined.items()}
     oldest_first = sorted(deals, key=lambda d: _when(d["agreed_at"]))
     sampled = {d["deal"] for d in oldest_first
@@ -398,12 +414,31 @@ def _sample_boundary(name: str) -> float:
     return at
 
 
-def _countersigns(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, dict]:
+def _records_of(p: pt.Party) -> Callable[[str], set[str]]:
+    """``_joined``'s ``records_of`` for the party's own book: the record ids its own copy of a deal holds (``deal report
+    --bundle``, each record's ``capsule_id``), read once per deal. A copy that cannot be made or read gives no ids, logged:
+    the entry then has no join, never a guess."""
+    seen: dict[str, set[str]] = {}
+
+    def records_of(deal_id: str) -> set[str]:
+        if deal_id not in seen:
+            try:
+                body = json.loads(Path(p.bundle(deal_id)).read_text())
+                seen[deal_id] = {r["capsule_id"] for r in body["records"] if isinstance(r.get("capsule_id"), str)}
+            except (pt.Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                p.log(f"records of {deal_id} for the History page's join: {exc!r}")
+                seen[deal_id] = set()
+        return seen[deal_id]
+    return records_of
+
+
+def _countersigns(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None,
+                  joined: dict[str, dict] | None = None) -> dict[str, dict]:
     """capsulectl's countersign stamp for each card entry that joins one book deal (:func:`_joined`), read the way the receipt
     reads it (``Party.countersigned``). A sample deal is skipped (its row is drawn collapsed and the operator made it), and a
     deal whose report cannot be read has no stamp here: its row stays ``none``, never a guess."""
     out = {}
-    for deal, listed in _joined(entries, listing).items():
+    for deal, listed in (_joined(entries, listing) if joined is None else joined).items():
         entry = next(e for e in entries if e["deal"] == deal)
         if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
             continue
@@ -414,13 +449,14 @@ def _countersigns(p: pt.Party, entries: list[dict], listing: list[dict], sample_
     return out
 
 
-def _deal_reports(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, bool]:
+def _deal_reports(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None,
+                  joined: dict[str, dict] | None = None) -> dict[str, bool]:
     """capsulectl's ``deal verify`` of the party's own copy of each card entry that joins one book deal (:func:`_joined`), the
     pair the receipt runs (receipt.py ``_proof``): True when the verdict is VALID, False for any other verdict (verify's report
     is kept, so an INVALID copy is a failed check, not an unread one). A sample deal is skipped, as in :func:`_countersigns`,
     and a copy that cannot be made or read is left out and logged, never guessed (evidencebook-skills#713)."""
     out = {}
-    for deal, listed in _joined(entries, listing).items():
+    for deal, listed in (_joined(entries, listing) if joined is None else joined).items():
         entry = next(e for e in entries if e["deal"] == deal)
         if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
             continue
@@ -431,7 +467,8 @@ def _deal_reports(p: pt.Party, entries: list[dict], listing: list[dict], sample_
     return out
 
 
-def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None) -> dict[str, dict]:
+def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sample_before: float | None,
+                    joined: dict[str, dict] | None = None) -> dict[str, dict]:
     """What the party's own book says of each card entry that joins one book deal (:func:`_joined`), read where the receipt reads
     it: ``msat``, the payment row's ``owed`` in capsulectl's report (receipt.py ``receipt_text``); and, on a buyer's deal, ``name``,
     the seller's name its own verified copy carries (receipt.py ``sealed_seller``, only from a copy ``verify`` found VALID). A
@@ -439,7 +476,7 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
     never guessed (evidencebook-skills#674: ``deal list --json`` says "not recorded" and no amount for a live deal)."""
     import receipt  # imports this module
     out = {}
-    for deal, listed in _joined(entries, listing).items():
+    for deal, listed in (_joined(entries, listing) if joined is None else joined).items():
         entry = next(e for e in entries if e["deal"] == deal)
         if sample_before is not None and _when(entry["agreed_at"]).timestamp() < sample_before:
             continue
@@ -565,12 +602,13 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     entries = ext.get("deals") or []
     before = _sample_boundary(p.name) if seller else None
     listing = p.deals()
+    joined = _joined(entries, listing, _records_of(p))  # once: the row and every detail below read the same join (#743)
     view = history_input(entries, name=label, witnessed=witnessed,
                          built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                         listing=listing, sample_before=before,
-                         countersigns=_countersigns(p, entries, listing, before),
-                         deal_reports=_deal_reports(p, entries, listing, before),
-                         sealed=_sealed_details(p, entries, listing, before) if main_viewer_dir() is not None else None,
+                         listing=listing, sample_before=before, joined=joined,
+                         countersigns=_countersigns(p, entries, listing, before, joined),
+                         deal_reports=_deal_reports(p, entries, listing, before, joined),
+                         sealed=_sealed_details(p, entries, listing, before, joined) if main_viewer_dir() is not None else None,
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse

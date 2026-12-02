@@ -11,6 +11,7 @@ import random
 import re
 import pytest
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -20,6 +21,11 @@ import watch  # noqa: E402
 from cast import label  # noqa: E402
 
 W = "Action State's witness"
+
+
+def _after_time(line: str) -> str:
+    """A screen line without its leading "HH:MM:SS ZONE  " (#742: every time carries its zone)."""
+    return re.sub(r"^\d\d:\d\d:\d\d \S+  ", "", line)
 
 
 def _ticked(no, size, delivered=(), numbered=True, pending=()):
@@ -61,7 +67,7 @@ def test_stamps_cut_inside_agree_and_ruling_reach_the_screen_numbered_with_their
     assert any(line.endswith("the adjudicator's book sent hash no. 8; Action State's witness time-stamped it.")
                for line in deals)
     for line in deals:  # every line names whose book: none starts with the witness
-        assert re.fullmatch(r"\d\d:\d\d:\d\d  (Kestrel Print|the adjudicator)'s book sent hash no\. \d+; "
+        assert re.fullmatch(r"\d\d:\d\d:\d\d \S+  (Kestrel Print|the adjudicator)'s book sent hash no\. \d+; "
                             r"Action State's witness time-stamped it\.", line), line
     # no number skipped: Kestrel's 18 to 21 and the adjudicator's 7 and 8 are all on the screen
     events = _run(tmp_path / "again")
@@ -99,13 +105,13 @@ def test_a_stamp_still_waiting_never_reads_as_time_stamped(tmp_path):
         {"checkpoint": 210, "tick": 31, "reason": "waiting", "not_tried_this_run": True}]), "deal")
     events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
     deals, _ = feeds.witness_screen(events, label)
-    assert [d[10:] for d in deals] == [
+    assert [_after_time(d) for d in deals] == [
         "Alder Print Co.'s book sent hash no. 30; no time-stamp back from Action State's witness yet.",
         "Alder Print Co.'s book has hash no. 31 waiting to send to Action State's witness."]
     feeds.stamp(tmp_path, "alder", W, _not_due([(200, 30), (210, 31)]), "routine")
     events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
     deals, _ = feeds.witness_screen(events, label)
-    assert [d[10:] for d in deals] == [
+    assert [_after_time(d) for d in deals] == [
         "Alder Print Co.'s book sent hash no. 30; Action State's witness time-stamped it.",
         "Alder Print Co.'s book sent hash no. 31; Action State's witness time-stamped it."]
 
@@ -121,10 +127,10 @@ def test_routine_stamps_fold_into_one_line_per_party_with_any_still_waiting(tmp_
     deals, routine = feeds.witness_screen(events, label)
     assert deals == []
     assert re.fullmatch(r"Alder Print Co\.'s routine stamps, one a minute: Action State's witness time-stamped 5, the "
-                        r"last no\. 5 at \d\d:\d\d:\d\d\.", routine[0]), routine[0]
+                        r"last no\. 5 at \d\d:\d\d:\d\d \S+\.", routine[0]), routine[0]
     # the cadence's interval as the party reports it, never a literal; the waiting ones counted, sent too
     assert re.fullmatch(r"Kestrel Print's routine stamps, one every 5 minutes: Action State's witness time-stamped 1, "
-                        r"the last no\. 1 at \d\d:\d\d:\d\d; 2 waiting \(no\. 2 to 3\)\.", routine[1]), routine[1]
+                        r"the last no\. 1 at \d\d:\d\d:\d\d \S+; 2 waiting \(no\. 2 to 3\)\.", routine[1]), routine[1]
     assert len(routine) == 2
     assert feeds._every("1m") == "one a minute" and feeds._every("") == "on the cadence"
 
@@ -142,7 +148,7 @@ def test_stamps_cut_again_while_the_witness_is_slow_fold_into_one_line_and_the_d
     assert len(folded) == 1
     assert re.fullmatch(r"Kestrel Print's book, stamps cut again while Action State's witness was slow: 6 sent with no "
                         r"time-stamp back yet \(no\. 60 to 65\); 37 waiting to send \(no\. 23 to 59\); 2 sent and "
-                        r"time-stamped by Action State's witness \(the last, no\. 22, at \d\d:\d\d:\d\d\)\.", folded[0]), folded[0]
+                        r"time-stamped by Action State's witness \(the last, no\. 22, at \d\d:\d\d:\d\d \S+\)\.", folded[0]), folded[0]
 
 
 def test_a_poll_with_only_stamps_waiting_is_kept(tmp_path):
@@ -151,11 +157,11 @@ def test_a_poll_with_only_stamps_waiting_is_kept(tmp_path):
         {"checkpoint": 400, "tick": 40, "reason": "waiting", "not_tried_this_run": True}]}, "routine", "1m")
     read = lambda: feeds.witness_screen(  # noqa: E731
         [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()], label)[0]
-    assert [d[10:] for d in read()] == ["Maya's book has hash no. 40 waiting to send to Action State's witness."]
+    assert [_after_time(d) for d in read()] == ["Maya's book has hash no. 40 waiting to send to Action State's witness."]
     # a later poll tried it and got no time-stamp back: the line says so, without a time-stamp
     feeds.stamp(tmp_path, "maya", W, {"state": "not_due", "delivered": [], "pending": [
         {"checkpoint": 400, "tick": 40, "reason": "slow"}]}, "routine", "1m")
-    assert [d[10:] for d in read()] == ["Maya's book sent hash no. 40; no time-stamp back from Action State's witness yet."]
+    assert [_after_time(d) for d in read()] == ["Maya's book sent hash no. 40; no time-stamp back from Action State's witness yet."]
 
 
 def test_the_feed_never_holds_a_record_and_skips_what_the_witness_never_saw(tmp_path):
@@ -276,3 +282,18 @@ def test_the_overwrite_goes_up_over_the_rows_the_footer_took_when_written(tmp_pa
 def test_rows_count_the_rows_a_word_longer_than_the_terminal_runs_over(monkeypatch):
     _tty_width(monkeypatch, 10)
     assert watch._rows(["time-stamped now", "x" * 25], _Tty()) == (2 + 1) + 3  # "time-stamped" is 12 wide: two rows, then "now"; 25 x take three
+
+
+def test_a_screen_time_carries_its_zone(monkeypatch):
+    """#742: every time on a witness or seller screen says its zone, from the demo's one formatter."""
+    import screens
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    try:
+        assert feeds._clock("2026-12-01T18:16:32Z") == "12:16:32 CST" == screens.local_time("2026-12-01T18:16:32Z")
+        assert feeds._clock("2026-07-01T17:16:32Z") == "12:16:32 CDT"
+        line = feeds.words("catalog", {"at": "2026-12-01T18:16:32Z", "seller": "kestrel", "product": "p1"}, lambda p: p)
+        assert line.startswith("12:16:32 CST  ")
+    finally:
+        monkeypatch.undo()
+        time.tzset()

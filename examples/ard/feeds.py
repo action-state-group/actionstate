@@ -142,7 +142,10 @@ def witness_hashes(events: list[dict]) -> list[Hash]:
 
 
 def _clock(at: str) -> str:
-    return datetime.fromisoformat(at).astimezone().strftime("%H:%M:%S")
+    """A screen line's time with its zone ("12:16:32 CST"), from the demo's one formatter, ``screens.local_time`` (#742). Imported
+    here because screens imports party, which imports this module."""
+    from screens import local_time
+    return local_time(at)
 
 
 @dataclass

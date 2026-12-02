@@ -268,7 +268,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     deal_lines, routine_lines = feeds.witness_screen(events, label)
     who = "|".join(re.escape(label(p)) for p in ("maya", "kestrel", "alder", "adjudicator"))
     for line in deal_lines:
-        assert re.match(rf"\d\d:\d\d:\d\d  ({who})'s book (sent|has) ", line), line
+        assert re.match(rf"\d\d:\d\d:\d\d \S+  ({who})'s book (sent|has) ", line), line
     for line in routine_lines:
         assert re.match(rf"({who})'s routine stamps, one a minute: ", line), line
     hashes = feeds.witness_hashes(events)
