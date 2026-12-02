@@ -14,6 +14,7 @@ import {
   createPresentationRegistry,
   renderEvidenceGraph,
 } from "../../src/evidence-graph-view.js";
+import { RECEIPT_CORE } from "../../src/receipt-core.generated.js";
 import { receiptModules } from "../../src/receipt.js";
 
 export type Obj = Record<string, unknown>;
@@ -183,4 +184,54 @@ export function moduleRegions(root: HTMLElement): HTMLElement[] {
       `[data-receipt-module="${DEAL_MODULE}"]`,
     ),
   );
+}
+
+/**
+ * One run fixture's receipt model, edited by *edit* (the way the receipt tests vary a state the fixtures do not carry,
+ * a settle record's sealed rail say), drawn on the holder's own page at L0 and L2 with the verifier and assurance
+ * answered as passing.
+ */
+export async function editedDealPage(
+  fixture: Fixture,
+  edit: (model: Obj) => void,
+): Promise<HTMLElement> {
+  const bundle = fixture.bundle();
+  const mod = (
+    RECEIPT_CORE as unknown as {
+      createModule(
+        kind: string,
+        env: object,
+      ): {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        buildModel(context: unknown): Promise<any>;
+        render(model: unknown, host: object): void;
+      };
+    }
+  ).createModule("deal", {
+    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    assurance: () => ({
+      bundle_digest: "ab".repeat(32),
+      witnesses: "withheld",
+      countersignatures: [],
+      report_checked: "pass",
+    }),
+  });
+  const model = await mod.buildModel({
+    bundle,
+    records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+    resolvedDisclosures: new Map(),
+    root: null,
+    completeness: { memberships: {} },
+  });
+  edit(model);
+  const host = {
+    L0: document.createElement("div"),
+    L1: document.createElement("div"),
+    L2: document.createElement("div"),
+    depth: "L2",
+  };
+  mod.render(model, host);
+  const both = document.createElement("div");
+  both.append(host.L0, host.L2);
+  return both;
 }
