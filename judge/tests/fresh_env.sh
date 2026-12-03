@@ -20,11 +20,12 @@
 #   tickets' books are made today, and the Close for their (ended) replay day covers none of their records: the
 #   window is empty, which is the day rule's own consequence. Which later Close covers them is shown with a
 #   clock the test sets, in tests/test_cron_day_rule.py.
-# - store init splits a new store by month, and a week Close is taken only inside one window (evidencebook
-#   capsulectl/internal/book/window.go forPeriod). The week this test uses is the last one that has ended; when
-#   it lies inside the current month the weekly Close is sealed and verified, otherwise the run's exit 2 and
-#   capsulectl's refusal (either wording, before and after evidencebook#1275) are checked and the sealed path is
-#   reported NOT RUN for that date.
+#
+# The profile's own book is one book with no window (`book window init --period none`, then `store init`, #842),
+# so any ended week closes. The week this test uses is the newest ended ISO week that spans two months: the
+# tickets are replayed onto its last day of the first month and, from a second results file (a source of its own,
+# so its import cursor starts afresh), its first day of the second month. The weekly frame holds both months'
+# reports, and the week's Close is sealed and verified after the second month has begun.
 set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
@@ -85,15 +86,20 @@ step "a tau2 book profile: keys, profile, store"
   --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
   --signing-key-file "$work/producer.seed" --trusted-key "$(jq -r .public_key "$work/producer.json")" \
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
+"$CTL" book window init --profile tau2 --period none | jq -e '.period == "none"' >/dev/null || fail "book window init did not make one book"
 "$CTL" store init --profile tau2
 
-# The day: the Wednesday of the last ISO week that has ended. Its week is then ended too.
-read -r day week_in_month < <(python3 -c '
+# The days: the newest ISO week that has ended and spans two months, its last day of the first month ($day) and
+# its first day of the second ($day2).
+read -r day day2 < <(python3 -c '
 import datetime as d
 t = d.datetime.now(d.timezone.utc).date()
 monday = t - d.timedelta(days=t.weekday() + 7)
-print(monday + d.timedelta(days=2), "yes" if monday.month == (monday + d.timedelta(days=6)).month == t.month else "no")')
-printf 'tickets replayed onto %s (an ended day of an ended week)\n' "$day"
+while monday.month == (monday + d.timedelta(days=6)).month:
+    monday -= d.timedelta(days=7)
+first = next(monday + d.timedelta(days=i) for i in range(1, 7) if (monday + d.timedelta(days=i)).day == 1)
+print(first - d.timedelta(days=1), first)')
+printf 'tickets replayed onto %s and %s (two months, one ended week)\n' "$day" "$day2"
 
 step "import $CASES recorded tau2 airline tickets, one case book each, their conversations on $day"
 # shellcheck source=tests/tau2_book.sh
@@ -154,6 +160,20 @@ set -e
 shelf_state >"$work/state-today"
 diff "$work/state-after" "$work/state-today" >/dev/null || fail "the refused run wrote records"
 
+CASES2=${CASES2:-3}
+RESULTS2=$REPO/airline-data/gpt-4.1-2025-04-14_airline_default_gpt-4.1-2025-04-14_4trials.json
+step "import $CASES2 more tickets (other tasks, another agent's results file) onto $day2, then judge $day2"
+tasks2=$(jq -r --argjson n "$CASES" --argjson m "$CASES2" '[.simulations[] | select(.trial == 0) | .task_id | tostring] | unique | sort | .[$n:$n + $m] | join(",")' "$RESULTS2")
+mkdir -p "$work/second"
+tau2_pass "$CTL" tau2 "$RESULTS2" "$work/second" --tasks "$tasks2" --replay-from "$day2" --replay-step-days 0
+jq -e '.rows_read > 0 and ((.anomalies // []) | length) == 0 and (.late // "") == ""' "$work/second/tau2/pass.json" >/dev/null \
+  || fail "the second import read no rows or reported anomalies: $(jq -c '{rows_read, anomalies}' "$work/second/tau2/pass.json")"
+tau2_publish "$CTL" tau2 "$work/second"
+listed=$("$CTL" book case list --profile tau2 | jq '.cases | length')
+[[ "$listed" -eq $((CASES + CASES2)) ]] || fail "capsulectl lists $listed case books, not $((CASES + CASES2))"
+daily "$day2" >"$work/daily2.json"
+[[ $(jq '.reports | length' "$work/daily2.json") -eq "$CASES2" ]] || fail "not one report per case of $day2"
+
 step "weekly-blind-expert: sample, then pause for the human"
 set +e
 python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
@@ -161,7 +181,8 @@ python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" 
 paused=${PIPESTATUS[0]}
 set -e
 [[ "$paused" -eq 3 ]] || fail "the weekly skill did not pause for ratings (exit $paused)"
-[[ $(jq .frame "$work/weekly-paused.json") -eq "$CASES" ]] || fail "the week's frame is not the $CASES reports of $day"
+[[ $(jq .frame "$work/weekly-paused.json") -eq $((CASES + CASES2)) ]] \
+  || fail "the week's frame is not the $((CASES + CASES2)) reports of $day and $day2"
 packets=$(jq -r '.status' "$work/weekly-paused.json" | sed 's/.* in //')
 if grep -l '"verdict"\|"rationale"\|"stratum"' "$packets"/*.json >/dev/null; then fail "a blind packet shows the judge's verdict"; fi
 run_dir="$(cd "$work/runs" && pwd)/$(jq -r .week "$work/weekly-paused.json" | tr ':' '-')/"
@@ -191,19 +212,11 @@ resumed=${PIPESTATUS[0]}
 set -e
 jq -e '.shortfall == 0 and (.agreement | length) == 1 and (.calibration_summaries | length) == 1' "$work/weekly.json" >/dev/null \
   || fail "calibration summary is not one pin's k of n"
-weekly_close=
-if [[ "$week_in_month" == yes ]]; then
-  [[ "$resumed" -eq 0 ]] && jq -e '.close.already_closed == false' "$work/weekly.json" >/dev/null \
-    || fail "the week lies in this month's window, yet its Close was not sealed (exit $resumed)"
-  weekly_close=sealed
-else
-  # The refusal: the store's first window is this month's, so an earlier week has no window. Either of
-  # capsulectl's wordings: today's, or the one evidencebook#1275 gives a week across two month windows.
-  [[ "$resumed" -eq 2 ]] && jq -e '.evidence_unavailable | contains("is neither inside the current window") or contains("this store is split by month")' "$work/weekly.json" >/dev/null \
-    || fail "the week lies outside this month's window, yet the run did not report capsulectl's refusal (exit $resumed)"
-  printf 'weekly Close: refused as expected (%s); the sealed weekly Close is NOT RUN on this date\n' \
-    "$(jq -r .evidence_unavailable "$work/weekly.json")"
-fi
+[[ "$resumed" -eq 0 ]] && jq -e '.close.already_closed == false and .sample_manifest_reused' "$work/weekly.json" >/dev/null \
+  || fail "the week across $day and $day2 did not close on its first sample (exit $resumed)"
+[[ $(jq -r .sample_manifest "$work/weekly.json") == $(jq -r .sample_manifest "$work/weekly-paused.json") ]] \
+  || fail "the resume sealed another sample manifest"
+weekly_close=sealed
 
 step "every capsule verifies offline: each case book's published capsules, the profile book, the Close files"
 # Each case book's published capsules (conversation, clause reports) are read from its case_bundle; the book's own
@@ -237,8 +250,7 @@ while read -r id; do
   "$CTL" verify --profile tau2 --capsule "$work/verify-$id.json" >/dev/null || fail "capsule $id does not verify"
   verified=$((verified + 1))
 done < <(sort -u "$work/record-ids.txt")
-closes=$(jq -r '.closes[].capsule' "$work/daily.json")
-if [[ "$weekly_close" == sealed ]]; then closes+=$'\n'$(jq -r .close.capsule "$work/weekly.json"); fi
+closes=$(jq -r '.closes[].capsule' "$work/daily.json" "$work/daily2.json")$'\n'$(jq -r .close.capsule "$work/weekly.json")
 for close in $closes; do
   "$CTL" verify --profile tau2 --capsule "$close" >/dev/null || fail "Close $close does not verify"
   verified=$((verified + 1))
@@ -247,8 +259,8 @@ printf '%s records verified with capsulectl verify (case books, profile book, Cl
 
 step "bundles verify with the neutral AAC bundle verifier (tests/aacverify)"
 "$CTL" bundle --profile tau2 --root "$(jq -r ".calibration_summaries[0]" "$work/weekly.json")" --out "$work/calibration-bundle.json"
-bundles=$(jq -r '.closes[].bundle' "$work/daily.json")$'\n'$work/calibration-bundle.json$'\n'$(ls "$work/case-bundles"/*.json)
-if [[ "$weekly_close" == sealed ]]; then bundles+=$'\n'$(jq -r .close.bundle "$work/weekly.json"); fi
+bundles=$(jq -r '.closes[].bundle' "$work/daily.json" "$work/daily2.json")$'\n'$work/calibration-bundle.json$'\n'$(ls "$work/case-bundles"/*.json)
+bundles+=$'\n'$(jq -r .close.bundle "$work/weekly.json")
 for bundle in $bundles; do
   printf '%s: ' "$(basename "$(dirname "$bundle")")/$(basename "$bundle")"
   "$work/bin/aacverify" "$bundle" || fail "$bundle does not verify"
@@ -257,4 +269,4 @@ done
 step "summary"
 jq -c '{day, cases, verdicts, closes: (.closes | length)}' "$work/daily.json"
 jq -c '{week, frame, drawn, rated, shortfall, agreement, close, evidence_unavailable}' "$work/weekly.json"
-printf 'elapsed: %ss\nFRESH-ENV: PASS (weekly Close %s)\n' "$(($(date +%s) - start))" "${weekly_close:-refused; sealed path NOT RUN on this date}"
+printf 'elapsed: %ss\nFRESH-ENV: PASS (weekly Close %s for the week of %s and %s)\n' "$(($(date +%s) - start))" "$weekly_close" "$day" "$day2"

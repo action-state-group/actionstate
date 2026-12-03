@@ -85,7 +85,7 @@ def safe_filename(case_id):
     case was sealed with tau2_reader.py rows --case-model (capsulectl_calls.check_agent_model
     restricts it to [A-Za-z0-9._-]+). A report body is still book-sourced data,
     not a trusted literal -- never interpolate it into a filesystem path
-    unescaped. scripts/run_weekly.py's blind packet names use this too."""
+    unescaped."""
     return re.sub(r"[^A-Za-z0-9._-]", "_", case_id)
 
 

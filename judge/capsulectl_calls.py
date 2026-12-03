@@ -149,7 +149,7 @@ def check_agent_model(model):
     """The one check on a case's agent_model, shared by the writer
     (demo/quickstart/tau2_reader.py, at seal time) and every reader (case_id_of).
     The model goes into the case id, the ActionID and, via the case id, file
-    names (blind packets, per-case results), so it is restricted to
+    names (per-case results), so it is restricted to
     [A-Za-z0-9._-]+: no ':' (the case id's own separator) and no '/' (a path
     separator). Real ids such as Bedrock's `...-v1:0` or `openai/gpt-4.1` are
     refused rather than sealed in a form every reader would later refuse: the

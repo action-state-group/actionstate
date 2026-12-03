@@ -28,7 +28,7 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): step 1 from both its entry points (and again, installing nothing), then every command of steps 2 to 9 works as written and all four pages verify. The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): step 1 from both its entry points (and again, installing nothing), then every command of steps 2 to 9 works as written and all four pages verify. Step 6's `book window init --period none` (#842) was run by hand on v0.1.4 the same day, with steps 1 to 3 and 6 to 9 on a fresh setup: it prints the lines shown. The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
@@ -174,19 +174,36 @@ $ capsulectl profile create --name tau2 --type jsonl --jsonl-path ./store \
     --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
     --signing-key-file producer.seed --trusted-key "$(jq -r .public_key producer.json)" \
     --checkpoint-signing-key-file checkpoint.seed --checkpoint-trusted-key "$(jq -r .public_key checkpoint.json)"
+$ capsulectl book window init --profile tau2 --period none
+{"notice":"no window: one book for this store's whole history, fixed for this store","period":"none","profile":"tau2","spec_version":"capsule-cli-result/v1","voice":"silent"}
 $ capsulectl store init --profile tau2
-capsulectl: window: month (calendar months, UTC), closes 7 days after it ends, fixed for this store
 {"log_id":"tau2-airline","spec_version":"capsule-cli-result/v1","status":"initialized","voice":"silent"}
 ```
 
 `profile create` prints the profile it saved as one JSON line
-(`"status":"saved"`); `store init` prints the two lines shown.
+(`"status":"saved"`); the other two commands print the lines shown.
 
-`store init` fixes the store's window at its default, one calendar month
-(UTC). The window belongs to the profile's own store. The conversations in
-the next step do not go there: each goes to a case book of its own on the
-profile's **case shelf** (`book/cases.db` under the store), an ordinary shelf
-that is not windowed.
+`book window init --period none` gives the profile's own store one book for
+its whole history, with no window, and the choice is fixed for the store.
+Run it before `store init`, which then creates the store's files. Without it,
+`store init` splits the store by calendar month, and the weekly blind check
+(`skills/weekly-blind-expert`), which seals its records and closes each week in
+this store, refuses a store split by window (on month windows a week across two
+months could never close). The conversations in the next step do not go to the
+profile's own store: each goes to a case book of its own on the profile's
+**case shelf** (`book/cases.db` under the store), an ordinary shelf that is not
+windowed.
+
+`book window init` runs once per store: run again, or on a store `store init`
+has already set up, it refuses (`this profile already has a book store`), while
+`store init` runs again without harm. To start the store over, remove `./store`
+and run the last two commands again (`profile create` refuses a name it
+already has).
+
+This guide does not run the weekly blind check. When you run it on this
+profile, run it once per pack, each with its own `--out`: steps 8 and 9 judge two
+packs into the same case books, and a run's packets directory holds one pack's
+sample (`skills/weekly-blind-expert` says why).
 
 ## 7. Backfill the 50 tau2 conversations, one case book each
 

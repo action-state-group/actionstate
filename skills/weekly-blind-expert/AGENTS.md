@@ -18,7 +18,12 @@ with fewer ratings than were drawn without reporting the shortfall.
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over the
 same book profile as the daily skill: the clause reports are in the case books of its case shelf,
 and everything this skill seals (the manifest, ratings, summaries, its skill actions and the week's
-Close) goes in the profile's own book.
+Close) goes in the profile's own book. Set that profile up with one book and no window,
+`book window init --profile NAME --period none` and then `store init --profile NAME`, so every
+ended week can close, including one that spans two months, and `cll list` reads the whole book.
+The quickstart judges more than one pack into the same case books: run this skill once per pack,
+each with its own `--out`, because a packets directory holds one pack's sample for one week and the
+run refuses a directory that holds another's.
 [`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
 below for one week: without the human's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
@@ -27,13 +32,18 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
 
 ## Verbs this skill may call, and nothing else
 
+- `book window list` — first, whether the profile's own book is split by window; the run refuses a
+  split one, and any other failure of the call, before it writes anything.
+- `cll list` / `get` — the profile's own book, for the week's sealed `sample-manifest/v1`.
 - `book case list` — whether the profile has a case shelf at all; an error stops the run.
 - `book case set seal --cases all --payloads none` / `get` / `verify --capsule FILE` — resolve
   and authenticate the week's judged `clause-report/v1` records before sampling from them:
   the reports in the case books of the week's days (a case belongs to the UTC day of its first
   source row, the earliest source time among the rows imported into its book: the daily skill's day
   rule. A ticket imported weeks later belongs to the week it happened in, never the week it was
-  imported, and is in that week's frame only once the daily run for its day has judged it) that name a `judge_pin_digest`; a recomputed
+  imported, and is in that week's frame only once the daily run for its day has judged it) whose
+  `contract` and `pack_source_digest` are the `--spec` pack's and that name a `judge_pin_digest`; another pack's
+  reports are not in the frame. A recomputed
   report has no judge to calibrate, so it is skipped unverified and only counted in the run's
   log as `frame_unjudged_skipped`.
 - Draw the sample per the contract's `sample_policy` (`weekly: N`, `stratify_by`),
@@ -44,7 +54,17 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   skill. Seal the draw as `sample-manifest/v1` (frame, strata sizes, seed, exact rule,
   selected report ids) via `publish` **before** any human sees a case — the
   manifest is what makes the sample unable to be cherry-picked or redrawn after the
-  fact.
+  fact. Every later run of the week (`cll list` / `get` on the profile's own book) reads that sealed
+  manifest and draws nothing, even when reports were added to the week since: the run given the
+  ratings refuses when no manifest of this pack and week is sealed. Two manifests of one pack and
+  week should never exist; if they do, the run names both capsule ids and stops: do not rate that
+  week, and report it in an issue on this repository with both ids. A week paused before this rule
+  (#841): its packets were named by case and its ratings file by `case_id`, so run the week again
+  without ratings into a new `--out` (a pack with no `pack_source_digest` reuses its sealed manifest
+  and writes the packets again, by `packet_id`). This hits only a week drawn before #841 for a pack
+  that has a `pack_source_digest`: its manifest cannot be told to be that pack's, so the run refuses
+  it, and there is no way to rate that week yet; open an issue on this repository naming the week
+  and the manifest's capsule id, and cite it where the week's result is reported.
 - For each sampled report, resolve the source interaction and the same
   independently-sourced desired-outcome materials the judge used (the audited axis
   rubric, the declared criteria or evidence procedure) — transcript-blind, as the
@@ -53,12 +73,18 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   directory, which holds the report capsules with their verdicts. Assemble a packet that
   **excludes** the report's verdict,
   rationale, axis judgments and stratum label, and withholds any field the contract's
-  `disclosure.suppress` list names (with digest, never silently dropped).
+  `disclosure.suppress` list names (with digest, never silently dropped). Each packet carries a
+  `packet_id`, opaque to the reviewer, that the run maps back to the sampled report; the packet file
+  is named by it, so two reports of one case are two packets. The run refuses a packets directory
+  that holds a packet of another sample (another pack's or week's run with the same `--out`).
 - Present the packet to a human expert; record their rating (`met`, `not_met`,
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
   (epistemic type `human_report`, `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
-  digest), via `publish`. Each rating carries the rater as an opaque principal reference
+  digest), via `publish`. The ratings file is `[{packet_id, rating, rater_ref?}]`, one entry per
+  packet; a `packet_id` outside this sample is refused. A rating sealed in an earlier run of the
+  week stands: the same rating again seals nothing, a different one is refused, and once the week's
+  calibration summaries are sealed no further rating is added. Each rating carries the rater as an opaque principal reference
   (`rater_ref` in the ratings file, or `--rater-ref`), never a name; the run refuses a rating
   with neither. A case counts toward agreement only when the rating and the judge's verdict are both `met` or
   `not_met`: `not_evaluable` and `out_of_scope`, on either side, are in neither k nor n.
@@ -79,13 +105,12 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   pre-existing calibration estimators.
 - `book close --period week --date DAY --counterparty BOOK_ID [--peer FILE --peer-checkpoint-key HEX]`
   — seal the week's Close on the profile's own book, with the same counterparty and refusal rules
-  as the daily skill: unilateral when no peer bundle is held. A store made by `store init` alone
-  is split by month and takes a week Close only inside one window, so `capsulectl` refuses a week
-  that straddles two months or ended before the store's first window; the run reports that refusal
-  verbatim as `evidence unavailable` (exit 2) after the ratings and summaries are sealed. Making
-  the profile's store with one book (`book window init --profile NAME --period none`, then
-  `store init --profile NAME`), so every week can close, is #842; it waits on evidencebook#1276
-  (fix in evidencebook#1280).
+  as the daily skill: unilateral when no peer bundle is held. On the one-book store set up above,
+  any ended week closes. The run refuses, before it writes anything, a week that has not ended
+  (UTC) and a profile whose own book is split by window (`book window list`; a store made by
+  `store init` alone is split by month): there `cll list` reads only the newest window and a week
+  across two months can never close. A store's window cannot be changed, and evidencebook offers
+  no way to keep such a profile working for this skill (evidencebook#1275): set up a new profile.
 
 ## `calibration-summary/v1` is k-of-n only
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # demo/quickstart/RUNBOOK.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
-# default-window store, the 50 tau2 conversations spread over an ended month with a fixed seed and backfilled
+# one-book store (no window, #842), the 50 tau2 conversations spread over an ended month with a fixed seed and backfilled
 # into one case book each, the airline pack compiled from its source, then scripts/run_case_set.py over the case
 # shelf for the airline outcomes pack (all 50) and the EU AI Act obligations pack (one person's five, until
 # evidencebook#1216), mock judge. Each page must verify (VALID, 0 unsupported claims) and is read in a headless
@@ -70,15 +70,17 @@ git -C "$REPO" diff --exit-code --stat -- packs/airline-support-outcomes/compile
   || fail "compiling the unmodified airline pack source changed its committed compiled/ files"
 echo "compiled files unchanged"
 
-step "step 6: keys, profile, store at its default window"
+step "step 6: keys, profile, a store with one book and no window"
 "$CTL" key generate --output producer.seed >producer.json
 "$CTL" key generate --output checkpoint.seed >checkpoint.json
 "$CTL" profile create --name tau2 --type jsonl --jsonl-path ./store \
   --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
   --signing-key-file producer.seed --trusted-key "$(jq -r .public_key producer.json)" \
   --checkpoint-signing-key-file checkpoint.seed --checkpoint-trusted-key "$(jq -r .public_key checkpoint.json)" >/dev/null
+"$CTL" book window init --profile tau2 --period none >"$work/window-init.json"
+jq -e '.period == "none"' "$work/window-init.json" >/dev/null || fail "book window init did not fix one book with no window: $(cat "$work/window-init.json")"
 "$CTL" store init --profile tau2 2>"$work/store-init.err" >/dev/null
-grep -q "window: month" "$work/store-init.err" || fail "store init did not fix the default month window: $(cat "$work/store-init.err")"
+if grep -q "window:" "$work/store-init.err"; then fail "store init split the store into windows: $(cat "$work/store-init.err")"; fi
 
 step "step 7: backfill the 50 conversations over 2025-11 (seed 1), one case book each"
 python3 "$REPO/demo/quickstart/tau2_reader.py" rows --results "$RESULTS" \

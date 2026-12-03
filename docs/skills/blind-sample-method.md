@@ -49,7 +49,10 @@ any of them yet (see [Not yet run](#not-yet-run)).
 
 The grader receives the packets directory and nothing else. A packet carries the case and
 the evidence the judge had (the rule text, the disclosed facts, the criteria), never the
-verdict, rationale, axis judgments, stratum or report id. The grader answers `met`,
+verdict, rationale, axis judgments, stratum or report id. Each packet carries an opaque
+`packet_id`, and the ratings file names it (`[{packet_id, rating, rater_ref?}]`), so a rating
+binds to the one report its packet shows, even when two reports of one case were drawn. The
+grader answers `met`,
 `not_met` or `not_evaluable` for the one rule the packet names. When the pack turns on
 `switches.out_of_scope_verdict` (all three packs on main do), the grader may also answer
 `out_of_scope`, except on a criterion marked `never_out_of_scope`. `scripts/run_weekly.py`

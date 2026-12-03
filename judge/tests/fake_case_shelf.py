@@ -9,7 +9,9 @@ It keeps what the cron skills depend on, as capsulectl and capsulectl-book on ma
   window, and either writes the --capsule-out/--bundle-out files it is given (book.go closeOutputs);
 - `book case set seal` selects cases by the first source row (`--from/--to`, report.CaseSourceStart),
   adds an index record to a book that changed since its last case_bundle and reuses an unchanged one;
-- `book case publish` and `publish` are idempotent by content.
+- `book case publish` and `publish` are idempotent by content;
+- `calibration summarize` pairs by case_id and refuses a repeated one (capsule-cli cli/judge.go);
+- `book window list` refuses, as on a store with one book and no window, unless FAKE_WINDOW names a period.
 Signatures, digests and bundles are not real: nothing here verifies anything. Its seed is
 tests/test_cron_day_rule.py's `ticket` (books of root, import and conversation records)."""
 import datetime
@@ -69,6 +71,10 @@ def main(argv):
                       "each), and a reader verifies at most 64 MiB; at that size about 1 cases fit (the case bundles "
                       "alone, inside the Result's bundle). Nothing was sealed: seal one person's cases with "
                       "--cases person=<id>")
+    if (argv[:4] == ["book", "case", "set", "seal"] and "--from" in opts
+            and not any((s := first_source(b)) and opts["--from"] <= day_of(s) <= opts["--to"] for b in st["books"].values())):
+        # evidencebook capsulectl/internal/book/caseset.go: a period that holds no case seals nothing.
+        return refuse(f"no case book's first source row is on {opts['--from']} to {opts['--to']} (UTC): nothing was sealed")
     if argv[:4] == ["book", "case", "set", "seal"]:
         cases = []
         for case, book in sorted(st["books"].items()):
@@ -109,7 +115,9 @@ def main(argv):
             for r in book:
                 if r["capsule_id"] == cid and "body" in r:
                     return out({"artifacts": [{"name": "payload", "content": r["body"]}],
-                                "capsule": {"provenance_mode": {"mode": "backfilled"}}})
+                                "capsule": {"action_id": r["action_id"], "provenance_mode": {"mode": "backfilled"}}})
+                if r["capsule_id"] == cid and r["kind"] == "capsule":  # a Capsule that carries no payload
+                    return out({"artifacts": [], "capsule": {"action_id": r["action_id"]}})
         return refuse(f"no capsule {cid}")
     if argv[:1] == ["verify"]:
         return out({"verdict": "VALID"})
@@ -124,8 +132,34 @@ def main(argv):
     if argv[:2] == ["cll", "list"]:
         after = int(opts.get("--after", 0))
         page = st["profile_book"][after:after + 1000]
-        return out({"entries": [{"capsule_id": r["capsule_id"], "appended_at": r["committed_at"]} for r in page],
+        return out({"entries": [{"capsule_id": r["capsule_id"], "appended_at": r["committed_at"],
+                                 "record_type": "own_capsule" if r["kind"] == "capsule" else r["kind"]} for r in page],
                     "next_after": after + len(page)})
+    if argv[:3] == ["book", "window", "list"] and fail == "window-list":
+        return refuse("unknown command \"window\" for \"capsulectl book\"")
+    if argv[:3] == ["book", "window", "list"]:
+        # A store made by `book window init --period none` has no windows to list; FAKE_WINDOW=month is one
+        # `store init` alone split by month.
+        if os.environ.get("FAKE_WINDOW"):
+            return out({"period": os.environ["FAKE_WINDOW"], "windows": []})
+        return refuse("invalid input or profile configuration: this profile's book store is not split by window")
+    if argv[:2] == ["calibration", "summarize"]:
+        # capsule-cli cli/judge.go: pairs reports and ratings by case_id, refuses a repeated case_id on
+        # either side, and returns per-pin agreement as k of n over the rated reports.
+        reports, ratings = (json.loads(pathlib.Path(f).read_text()) for f in argv[2:4])
+        for kind, rows in (("report", reports), ("human-rating", ratings)):
+            ids = [r["case_id"] for r in rows]
+            if len(ids) != len(set(ids)):
+                return refuse(f"invalid input: duplicate case_id in {kind} set")
+        rating_of = {r["case_id"]: r["rating"] for r in ratings}
+        pins = {}
+        for r in reports:
+            if r["case_id"] in rating_of:
+                k_n = pins.setdefault(r["judge_pin_digest"], [0, 0])
+                k_n[0] += rating_of[r["case_id"]] == r["verdict"]
+                k_n[1] += 1
+        return out({"pins": [{"judge_pin_digest": pin, "agreement_count": k, "rated_count": n}
+                             for pin, (k, n) in sorted(pins.items())]})
     if argv[:2] == ["book", "close"]:
         day = opts["--date"]
         if datetime.date.fromisoformat(day) >= datetime.date.fromisoformat(day_of(NOW)):

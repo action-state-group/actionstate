@@ -7,7 +7,8 @@ report it rates: without that pin every criterion claim matches and every rating
 reads not_recomputable. The rater is an opaque principal reference
 (`rater_ref`), never a name. The period and the sample manifest are not members
 of this record; the sample manifest lists the report ids it drew and the report
-is the case.
+is the case. The record id names the report too, so two sampled reports of one
+case (two clauses, or two judge pins) are two ratings, never one overwritten.
 """
 
 URN = "urn:evidencebook-skills:human-rating"
@@ -17,7 +18,7 @@ COUNTED = ("met", "not_met")
 def human_rating_record(case_id, week_key, report_capsule_id, label, rater_ref, rated_at):
     return {
         "record_version": "human-rating/v1",
-        "record_id": f"{URN}:{case_id}:{week_key}",
+        "record_id": f"{URN}:{case_id}:{week_key}:{report_capsule_id}",
         "epistemic_type": "human_report",
         "rated_at": rated_at,
         "blind": True,
@@ -29,11 +30,12 @@ def human_rating_record(case_id, week_key, report_capsule_id, label, rater_ref, 
 
 
 def counted_cases(selected, rated):
-    """The case ids that count toward a judge's agreement: the human's rating
-    and the judge's verdict are both `met` or `not_met`. `not_evaluable` and
-    `out_of_scope`, on either side, are neither agreement nor disagreement, so
-    they are in neither k nor n (AAC#488's reader counts the same pairs).
+    """The sampled report ids that count toward a judge's agreement: the human's
+    rating and the judge's verdict are both `met` or `not_met`. `not_evaluable`
+    and `out_of_scope`, on either side, are neither agreement nor disagreement,
+    so they are in neither k nor n (AAC#488's reader counts the same pairs).
     `selected` is the drawn (report capsule id, clause-report body) list;
-    `rated` the {"case_id", "rating"} list."""
-    verdict_of = {body["case_id"]: body["verdict"] for _, body in selected}
-    return {r["case_id"] for r in rated if r["rating"] in COUNTED and verdict_of.get(r["case_id"]) in COUNTED}
+    `rated` the {"report_id", "rating"} list. Pairs are by report, not case: one
+    case can have more than one sampled report (#841)."""
+    verdict_of = {rid: body["verdict"] for rid, body in selected}
+    return {r["report_id"] for r in rated if r["rating"] in COUNTED and verdict_of.get(r["report_id"]) in COUNTED}

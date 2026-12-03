@@ -24,16 +24,19 @@ URN = "urn:evidencebook-skills:calibration-summary"
 def calibration_summaries(selected, rated, contract, week_key, computed_at):
     """One calibration-summary/v1 body per judge pin in `selected` (a list of
     (report capsule id, clause-report body)), from `rated` (a list of
-    {"case_id", "rating"}), in pin order. A pin's clauses are those of its
-    drawn reports, so a clause drawn but not rated reports agreement 0 of 0."""
-    rating_of = {r["case_id"]: r["rating"] for r in rated if r["case_id"] in counted_cases(selected, rated)}
+    {"report_id", "rating"}), in pin order. A pin's clauses are those of its
+    drawn reports, so a clause drawn but not rated reports agreement 0 of 0.
+    Each rating pairs with the one report it rates, never with every report of
+    its case."""
+    counted = counted_cases(selected, rated)
+    rating_of = {r["report_id"]: r["rating"] for r in rated if r["report_id"] in counted}
     pins = {}
-    for _, body in selected:
+    for rid, body in selected:
         clauses = pins.setdefault(body["judge_pin_digest"], {})
         k_n = clauses.setdefault(body["clause_id"], [0, 0])
-        if body["case_id"] in rating_of:
+        if rid in rating_of:
             k_n[1] += 1
-            k_n[0] += rating_of[body["case_id"]] == body["verdict"]
+            k_n[0] += rating_of[rid] == body["verdict"]
     return [{
         "record_version": "calibration-summary/v1",
         "record_id": f"{URN}:{contract}:{week_key}:{pin[:16]}",

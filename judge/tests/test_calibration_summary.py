@@ -50,16 +50,16 @@ class CalibrationSummaryMatchesSchema(unittest.TestCase):
                 self.assertLessEqual(clause[member]["k"], clause[member]["n"], f"{clause['clause_ref']} {member}")
 
     def test_every_record_validates_and_k_does_not_exceed_n(self):
-        rated = [{"case_id": "c1", "rating": "met"}, {"case_id": "c2", "rating": "met"},
-                 {"case_id": "c3", "rating": "not_met"}, {"case_id": "c4", "rating": "met"}]
+        rated = [{"report_id": "capsule-c1", "rating": "met"}, {"report_id": "capsule-c2", "rating": "met"},
+                 {"report_id": "capsule-c3", "rating": "not_met"}, {"report_id": "capsule-c4", "rating": "met"}]
         records = summaries(rated)
         self.assertEqual(len(records), 2, "one record per judge pin")
         for record in records:
             self.assert_valid(record)
 
     def test_agreement_is_counted_per_clause_and_pin(self):
-        rated = [{"case_id": "c1", "rating": "met"}, {"case_id": "c2", "rating": "met"},
-                 {"case_id": "c3", "rating": "not_met"}, {"case_id": "c4", "rating": "met"}]
+        rated = [{"report_id": "capsule-c1", "rating": "met"}, {"report_id": "capsule-c2", "rating": "met"},
+                 {"report_id": "capsule-c3", "rating": "not_met"}, {"report_id": "capsule-c4", "rating": "met"}]
         a, b = summaries(rated)
         self.assertEqual(a["judge_pin"], {"type": "judge_pin", "digest_alg": "SHA-256", "digest": PIN_A,
                                           "citation_purpose": "calibrates"})
@@ -68,36 +68,36 @@ class CalibrationSummaryMatchesSchema(unittest.TestCase):
         self.assertEqual([(c["clause_ref"], c["agreement"]) for c in b["clauses"]], [("a.two", {"k": 1, "n": 1})])
 
     def test_a_drawn_case_without_a_rating_is_not_in_n(self):
-        a, _ = summaries([{"case_id": "c1", "rating": "met"}])
+        a, _ = summaries([{"report_id": "capsule-c1", "rating": "met"}])
         self.assert_valid(a)
         self.assertEqual([(c["clause_ref"], c["agreement"]) for c in a["clauses"]],
                          [("a.one", {"k": 1, "n": 1}), ("a.two", {"k": 0, "n": 0})])
 
     def test_drift_is_unmeasured_not_zero_drift(self):
-        for record in summaries([{"case_id": "c1", "rating": "met"}]):
+        for record in summaries([{"report_id": "capsule-c1", "rating": "met"}]):
             self.assertTrue(all(c["drift"] == {"k": 0, "n": 0} for c in record["clauses"]))
 
     def test_no_rate_and_no_member_the_schema_lacks(self):
-        for record in summaries([{"case_id": "c1", "rating": "met"}]):
+        for record in summaries([{"report_id": "capsule-c1", "rating": "met"}]):
             self.assertEqual(set(record), {"record_version", "record_id", "epistemic_type", "computed_at", "judge_pin", "clauses"})
             self.assertFalse([k for c in record["clauses"] for m in ("agreement", "drift") for k in c[m]
                               if k not in ("k", "n")], "k and n only, never a rate")
 
     def test_not_evaluable_and_out_of_scope_ratings_are_in_neither_k_nor_n(self):
-        rated = [{"case_id": "c1", "rating": "met"}, {"case_id": "c2", "rating": "not_evaluable"},
-                 {"case_id": "c3", "rating": "out_of_scope"}]
+        rated = [{"report_id": "capsule-c1", "rating": "met"}, {"report_id": "capsule-c2", "rating": "not_evaluable"},
+                 {"report_id": "capsule-c3", "rating": "out_of_scope"}]
         a, _ = summaries(rated)
         self.assertEqual([(c["clause_ref"], c["agreement"]) for c in a["clauses"]],
                          [("a.one", {"k": 1, "n": 1}), ("a.two", {"k": 0, "n": 0})])
 
     def test_a_judge_verdict_that_is_not_met_or_not_met_is_in_neither_k_nor_n(self):
         selected = [report("c1", "a.one", "met"), report("c5", "a.one", "not_evaluable")]
-        a, = calibration_summaries(selected, [{"case_id": "c1", "rating": "met"}, {"case_id": "c5", "rating": "met"}],
+        a, = calibration_summaries(selected, [{"report_id": "capsule-c1", "rating": "met"}, {"report_id": "capsule-c5", "rating": "met"}],
                                    "contract@1.0.0", "2026-W43", NOW)
         self.assertEqual([(c["clause_ref"], c["agreement"]) for c in a["clauses"]], [("a.one", {"k": 1, "n": 1})])
 
     def test_the_cross_check_agrees_with_the_verb_and_reads_a_missing_pin_as_zero(self):
-        rated = [{"case_id": "c1", "rating": "met"}, {"case_id": "c2", "rating": "met"}, {"case_id": "c3", "rating": "not_met"}]
+        rated = [{"report_id": "capsule-c1", "rating": "met"}, {"report_id": "capsule-c2", "rating": "met"}, {"report_id": "capsule-c3", "rating": "not_met"}]
         a, b = summaries(rated)
         verb = [{"judge_pin_digest": PIN_A, "agreement_count": 1, "rated_count": 3}]
         self.assertEqual(disagreement_with_verb([a], verb), None)
@@ -107,9 +107,21 @@ class CalibrationSummaryMatchesSchema(unittest.TestCase):
 
     def test_a_pin_with_no_countable_case_reads_zero_of_zero_and_agrees_with_a_verb_that_omits_it(self):
         selected = [report("c1", "a.one", "not_evaluable")]
-        record, = calibration_summaries(selected, [{"case_id": "c1", "rating": "met"}], "contract@1.0.0", "2026-W43", NOW)
+        record, = calibration_summaries(selected, [{"report_id": "capsule-c1", "rating": "met"}], "contract@1.0.0", "2026-W43", NOW)
         self.assertEqual(record["clauses"][0]["agreement"], {"k": 0, "n": 0})
         self.assertIsNone(disagreement_with_verb([record], []))
+
+    def test_two_reports_of_one_case_pair_each_with_its_own_rating(self):
+        # One case, two clauses, opposite verdicts (#841): a rating pairs with the report it rates, never with
+        # every report of its case, and an unrated report of the case is in no n.
+        selected = [report("c1", "a.one", "met"), ("capsule-c1-b", {"case_id": "c1", "clause_id": "a.two",
+                                                                     "verdict": "not_met", "judge_pin_digest": PIN_A}),
+                    ("capsule-c1-c", {"case_id": "c1", "clause_id": "a.three", "verdict": "met", "judge_pin_digest": PIN_A})]
+        a, = calibration_summaries(selected, [{"report_id": "capsule-c1", "rating": "met"},
+                                              {"report_id": "capsule-c1-b", "rating": "met"}],
+                                   "contract@1.0.0", "2026-W43", NOW)
+        self.assertEqual([(c["clause_ref"], c["agreement"]) for c in a["clauses"]],
+                         [("a.one", {"k": 1, "n": 1}), ("a.three", {"k": 0, "n": 0}), ("a.two", {"k": 0, "n": 1})])
 
     def test_an_empty_sample_seals_no_summary(self):
         self.assertEqual(calibration_summaries([], [], "contract@1.0.0", "2026-W43", NOW), [])

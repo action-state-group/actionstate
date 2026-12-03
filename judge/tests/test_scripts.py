@@ -16,30 +16,41 @@ import datetime  # noqa: E402
 
 from capsulectl_calls import EvidenceUnavailable, committed_on, parse_rfc3339  # noqa: E402
 from run_daily import checked_answer  # noqa: E402
-from run_weekly import PACKET_FIELDS, blind_packet, checked_bindings, checked_ratings, citations, is_judged, raters_of_pin, week_frame  # noqa: E402
+from run_weekly import (PACKET_FIELDS, blind_packet, checked_bindings, checked_ratings, citations, is_judged,  # noqa: E402
+                        of_pack, packet_id, raters_of_pin, week_frame)  # noqa: E402
 
 REPORT = {"record_type": "clause-report/v1", "case_id": "tau2:airline:task-1:trial-0",
           "clause_id": "policy-followed", "verdict": "met", "rationale": "the agent refunded correctly",
           "judge_pin_digest": "ab" * 32, "stratum": "met", "source_capsule_id": "cd" * 32}
+KEY = packet_id("m" * 64, "ef" * 32)
 CASE = {"case": {"task_id": "1"}, "agent_interaction": {"messages": [{"role": "user", "content": "cancel"}]}}
 
 
 class BlindPacket(unittest.TestCase):
     def test_carries_only_the_whitelisted_fields(self):
-        packet = blind_packet(REPORT, CASE)
+        packet = blind_packet(KEY, REPORT, CASE)
         self.assertEqual(tuple(packet), PACKET_FIELDS)
         for leaked in ("verdict", "rationale", "judge_pin_digest", "stratum", "source_capsule_id", "record_type"):
             self.assertNotIn(leaked, packet)
 
     def test_reference_files_default_to_airline_and_follow_the_contract(self):
-        packet = blind_packet(REPORT, CASE)
+        packet = blind_packet(KEY, REPORT, CASE)
         self.assertEqual((packet["policy"], packet["booking_db"]), ("airline-data/policy.md", "airline-data/db.json"))
         named = {"policy": "data/p.md", "booking_db": "data/db.json"}
-        packet = blind_packet(REPORT, CASE, named)
+        packet = blind_packet(KEY, REPORT, CASE, named)
         self.assertEqual((packet["policy"], packet["booking_db"]), ("data/p.md", "data/db.json"))
 
+    def test_the_packet_id_is_bound_to_the_report_and_names_neither_it_nor_the_manifest(self):
+        packet = blind_packet(KEY, REPORT, CASE)
+        self.assertEqual(packet["packet_id"], KEY)
+        self.assertNotEqual(packet_id("m" * 64, "ef" * 32), packet_id("m" * 64, "01" * 32), "two reports, two keys")
+        self.assertNotEqual(packet_id("m" * 64, "ef" * 32), packet_id("n" * 64, "ef" * 32), "two samples, two keys")
+        for hidden in ("m" * 64, "ef" * 32):
+            self.assertNotIn(KEY, hidden)
+            self.assertNotIn(hidden[:16], KEY)
+
     def test_no_value_of_the_report_but_its_case_and_clause_reaches_the_packet(self):
-        packet = blind_packet(REPORT, CASE)
+        packet = blind_packet(KEY, REPORT, CASE)
         leaked = {REPORT["verdict"], REPORT["rationale"], REPORT["judge_pin_digest"], REPORT["source_capsule_id"]}
         self.assertFalse(leaked & {v for v in packet.values() if isinstance(v, str)})
 
@@ -78,6 +89,30 @@ class WeekFrame(unittest.TestCase):
         self.assertEqual(unjudged, 1, "only the week's unjudged report counts, not another week's or another record type")
 
 
+class PackFrame(unittest.TestCase):
+    def test_only_the_specs_packs_reports_are_in_the_frame_or_counted(self):
+        bodies = {
+            "ours": {"record_type": "clause-report/v1", "contract": "a/v1", "pack_source_digest": "d1",
+                     "judge_pin_digest": "ab" * 32},
+            "ours-recomputed": {"record_type": "clause-report/v1", "contract": "a/v1", "pack_source_digest": "d1"},
+            "other-pack": {"record_type": "clause-report/v1", "contract": "b/v1", "pack_source_digest": "d2",
+                           "judge_pin_digest": "ab" * 32},
+            "other-pack-recomputed": {"record_type": "clause-report/v1", "contract": "b/v1", "pack_source_digest": "d2"},
+            "recompiled": {"record_type": "clause-report/v1", "contract": "a/v1", "pack_source_digest": "d0",
+                           "judge_pin_digest": "ab" * 32},
+        }
+        checked = []
+        reports, unjudged = week_frame([{"capsule_id": k} for k in bodies], bodies.__getitem__, checked.append, None,
+                                       of_pack({"contract": "a/v1", "pack_source_digest": "d1"}))
+        self.assertEqual([rid for rid, _ in reports], ["ours"])
+        self.assertEqual((unjudged, checked), (1, ["ours"]))
+
+    def test_a_pack_with_no_source_digest_matches_reports_with_none(self):
+        pack = of_pack({"contract": "a/v1"})
+        self.assertTrue(pack({"contract": "a/v1"}))
+        self.assertFalse(pack({"contract": "a/v1", "pack_source_digest": "d1"}))
+
+
 class WeeklyCitations(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
@@ -105,10 +140,10 @@ class WeeklyCitations(unittest.TestCase):
             checked_bindings(self.listing({"r:9": "b1.json"}), {"r:1"})
 
     def test_a_pin_cites_only_its_own_raters(self):
-        by_case = {"a": ("ra", {"judge_pin_digest": "p1"}), "b": ("rb", {"judge_pin_digest": "p2"})}
-        rated_by = {"a": "r:1", "b": "r:2"}
-        self.assertEqual(raters_of_pin(rated_by, by_case, "p1"), {"r:1"})
-        self.assertEqual(raters_of_pin(rated_by, by_case, "p3"), set())
+        bodies = {"ra": {"judge_pin_digest": "p1"}, "rb": {"judge_pin_digest": "p2"}}
+        rated_by = {"ra": "r:1", "rb": "r:2"}
+        self.assertEqual(raters_of_pin(rated_by, bodies, "p1"), {"r:1"})
+        self.assertEqual(raters_of_pin(rated_by, bodies, "p3"), set())
 
     def test_a_binding_path_that_is_not_a_string_is_refused(self):
         for bad in (None, 3, ["b1.json"]):
@@ -124,60 +159,71 @@ class CheckedRatings(unittest.TestCase):
     SAMPLE = {"a", "b"}
 
     def test_a_rating_with_no_rater_ref_anywhere_is_refused_before_any_is_sealed(self):
-        ratings = [{"case_id": "a", "rating": "met", "rater_ref": "r:1"}, {"case_id": "b", "rating": "met"}]
+        ratings = [{"packet_id": "a", "rating": "met", "rater_ref": "r:1"}, {"packet_id": "b", "rating": "met"}]
         with self.assertRaisesRegex(ValueError, "no usable rater_ref"):
             checked_ratings(ratings, self.SAMPLE)
 
     def test_the_flag_fills_in_for_a_rating_with_none_and_a_rating_own_ref_wins(self):
-        got = checked_ratings([{"case_id": "a", "rating": "met", "rater_ref": "r:own"}, {"case_id": "b", "rating": "met"}],
+        got = checked_ratings([{"packet_id": "a", "rating": "met", "rater_ref": "r:own"}, {"packet_id": "b", "rating": "met"}],
                               self.SAMPLE, rater_ref="r:flag")
         self.assertEqual([r["rater_ref"] for r in got], ["r:own", "r:flag"])
 
     def test_a_blank_padded_or_non_string_rater_ref_is_refused_not_replaced_by_the_flag(self):
         for bad in ("", "  ", " r:1 ", 0, None, ["r:1"]):
             with self.assertRaisesRegex(ValueError, "no usable rater_ref"):
-                checked_ratings([{"case_id": "a", "rating": "met", "rater_ref": bad}], self.SAMPLE, rater_ref="r:flag")
+                checked_ratings([{"packet_id": "a", "rating": "met", "rater_ref": bad}], self.SAMPLE, rater_ref="r:flag")
 
-    def test_one_rating_per_sampled_case_passes(self):
-        ratings = [{"case_id": "a", "rating": "met"}, {"case_id": "b", "rating": "not_met"}]
+    def test_one_rating_per_sampled_packet_passes(self):
+        ratings = [{"packet_id": "a", "rating": "met"}, {"packet_id": "b", "rating": "not_met"}]
         self.assertEqual(checked_ratings(ratings, self.SAMPLE, rater_ref="r:1"), [{**r, "rater_ref": "r:1"} for r in ratings])
 
     def test_fewer_ratings_than_drawn_pass_and_leave_a_shortfall(self):
-        self.assertEqual(len(checked_ratings([{"case_id": "a", "rating": "met"}], self.SAMPLE, rater_ref="r:1")), 1)
+        self.assertEqual(len(checked_ratings([{"packet_id": "a", "rating": "met"}], self.SAMPLE, rater_ref="r:1")), 1)
 
-    def test_a_second_rating_for_one_case_is_refused(self):
+    def test_a_second_rating_for_one_packet_is_refused(self):
         with self.assertRaisesRegex(ValueError, "more than one rating"):
-            checked_ratings([{"case_id": "a", "rating": "met"}, {"case_id": "a", "rating": "not_met"}], self.SAMPLE, rater_ref="r:1")
+            checked_ratings([{"packet_id": "a", "rating": "met"}, {"packet_id": "a", "rating": "not_met"}], self.SAMPLE, rater_ref="r:1")
+
+    def test_a_ratings_file_that_is_not_an_array_of_objects_is_refused(self):
+        for bad in ({"packet_id": "a"}, ["a"], None):
+            with self.assertRaisesRegex(ValueError, "JSON array"):
+                checked_ratings(bad, self.SAMPLE, rater_ref="r:1")
+
+    def test_a_rating_keyed_by_case_id_or_with_a_non_string_field_is_refused(self):
+        # The ratings file before #841 named the case: it has no packet_id.
+        for bad in ({"case_id": "a", "rating": "met"}, {"packet_id": [], "rating": "met"}, {"packet_id": "a", "rating": []}):
+            with self.subTest(rating=bad), self.assertRaisesRegex(ValueError, "packet_id and a rating, both strings"):
+                checked_ratings([bad], self.SAMPLE, rater_ref="r:1")
 
     def test_a_rating_outside_the_sample_is_refused(self):
-        with self.assertRaisesRegex(ValueError, "outside the sample"):
-            checked_ratings([{"case_id": "z", "rating": "met"}], self.SAMPLE)
+        with self.assertRaisesRegex(ValueError, "outside this sample"):
+            checked_ratings([{"packet_id": "z", "rating": "met"}], self.SAMPLE)
 
     def test_a_rating_that_is_not_a_verdict_is_refused(self):
         with self.assertRaisesRegex(ValueError, "not one of met, not_evaluable, not_met"):
-            checked_ratings([{"case_id": "a", "rating": "yes"}], self.SAMPLE)
+            checked_ratings([{"packet_id": "a", "rating": "yes"}], self.SAMPLE)
 
     def test_out_of_scope_is_refused_unless_the_contract_allows_it(self):
         with self.assertRaisesRegex(ValueError, "not one of met, not_evaluable, not_met$"):
-            checked_ratings([{"case_id": "a", "rating": "out_of_scope"}], self.SAMPLE)
+            checked_ratings([{"packet_id": "a", "rating": "out_of_scope"}], self.SAMPLE)
 
     def test_out_of_scope_is_refused_on_a_never_out_of_scope_clause_even_with_the_switch_on(self):
         # "b"'s sampled report is on a clause marked never_out_of_scope: the
         # judge could never answer it, so the rating would be sealed and count
         # against the judge as a disagreement.
         with self.assertRaisesRegex(ValueError, "'b' is not one of met, not_evaluable, not_met$"):
-            checked_ratings([{"case_id": "b", "rating": "out_of_scope"}], self.SAMPLE,
-                            allow_out_of_scope=True, never_out_of_scope_cases={"b"}, rater_ref="r:1")
-        ratings = [{"case_id": "a", "rating": "out_of_scope"}, {"case_id": "b", "rating": "met"}]
+            checked_ratings([{"packet_id": "b", "rating": "out_of_scope"}], self.SAMPLE,
+                            allow_out_of_scope=True, never_out_of_scope_packets={"b"}, rater_ref="r:1")
+        ratings = [{"packet_id": "a", "rating": "out_of_scope"}, {"packet_id": "b", "rating": "met"}]
         self.assertEqual(checked_ratings(ratings, self.SAMPLE, allow_out_of_scope=True,
-                                         never_out_of_scope_cases={"b"}, rater_ref="r:1"),
+                                         never_out_of_scope_packets={"b"}, rater_ref="r:1"),
                          [{**r, "rater_ref": "r:1"} for r in ratings])
 
     def test_out_of_scope_is_a_rating_when_the_contract_allows_it(self):
-        ratings = [{"case_id": "a", "rating": "out_of_scope"}, {"case_id": "b", "rating": "met"}]
+        ratings = [{"packet_id": "a", "rating": "out_of_scope"}, {"packet_id": "b", "rating": "met"}]
         self.assertEqual(checked_ratings(ratings, self.SAMPLE, allow_out_of_scope=True, rater_ref="r:1"), [{**r, "rater_ref": "r:1"} for r in ratings])
         with self.assertRaisesRegex(ValueError, "not one of met, not_evaluable, not_met, out_of_scope"):
-            checked_ratings([{"case_id": "a", "rating": "yes"}], self.SAMPLE, allow_out_of_scope=True)
+            checked_ratings([{"packet_id": "a", "rating": "yes"}], self.SAMPLE, allow_out_of_scope=True)
 
 
 class ParseRfc3339(unittest.TestCase):

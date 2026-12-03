@@ -93,10 +93,11 @@ python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM
 `COMPILED.json` is a compiled contract at `packs/<name>/compiled/compiled.json`, for example
 `python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml --out packs/airline-support-outcomes/compiled`;
 `run_daily.py` takes the repository root from its own location, so the spec's depth does not matter.
-`run_weekly.py` also needs the pack's `sample_policy` (`stratify_by`, `seed`, `per_stratum`). A store made by `store init`
-alone is split by month, and `capsulectl` refuses its week Close for a week across two months;
-making the weekly profile's store with one book (`book window init --profile NAME --period none`,
-then `store init --profile NAME`) is #842, which waits on evidencebook#1276.
+`run_weekly.py` also needs the pack's `sample_policy` (`stratify_by`, `seed`, `per_stratum`). Set up the profile it
+runs on with one book and no window, `capsulectl book window init --profile NAME --period none` and then
+`capsulectl store init --profile NAME`: a store made by `store init` alone is split by month, and `capsulectl`
+refuses its week Close for a week across two months. Run it once per pack, each with its own `--out`; the
+ratings file is `[{packet_id, rating, rater_ref?}]`, one entry per blind packet.
 `everyday-rules` does not run through these skills: it compiles to `packs/everyday-rules/compiled/`
 and is judged with `scripts/judge_bundle.py`.
 

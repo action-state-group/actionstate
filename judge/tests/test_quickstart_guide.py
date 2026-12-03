@@ -16,6 +16,7 @@ SETUP = (ROOT / "demo" / "quickstart" / "setup.sh").read_text()
 
 # each: a fragment the guide shows and the same fragment the script runs
 SHARED = [
+    "book window init --profile tau2 --period none",
     "store init --profile tau2",
     "--no-handoff --spread-month 2025-11 --seed 1 --out ./tau2",
     "book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl",
@@ -84,6 +85,13 @@ class GuideAndScript(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, GUIDE)
                 self.assertIn(fragment, SCRIPT)
+
+    def test_the_store_gets_one_book_before_store_init_in_both(self):
+        """`store init` before `book window init` would split the store by month (#842)."""
+        for name, text in (("guide", GUIDE), ("script", SCRIPT)):
+            with self.subTest(text=name):
+                self.assertLess(text.index("book window init --profile tau2 --period none"),
+                                text.index("store init --profile tau2"))
 
     def test_the_set_up_and_the_script_install_the_same_packages(self):
         """The runbook's set-up (setup.sh) makes the environment the script's run makes for itself."""
