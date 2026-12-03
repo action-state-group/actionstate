@@ -27445,7 +27445,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("48554cb402a9272326aeb4343a64b37967f5371b");
+    return commitPrefix("8bb8596548a96d0b0dc000f9bb8132bc9a848873");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -42736,7 +42736,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "card.counts.other": "{n} deals",
       "card.counts.all.one": ", and it was met.",
       "card.counts.all": ", every one was met.",
+      "card.counts.all.theirs": ", every one went as agreed.",
+      "card.counts.all.one.theirs": ", and it went as agreed.",
       "card.counts.didnt": ", {k} not met",
+      "card.counts.didnt.theirs": ", {k} didn't go as agreed",
       "card.counts.open": ", {u} not final yet",
       "card.disputes.received": "Disputes received from other parties, across all counted deals: {n} (",
       "card.disputes.against": "{n} ruled against {name}",
@@ -45734,7 +45737,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       );
     };
     const oc = real;
-    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say2("card.counts.didnt", { k: cnt("didNotHold", oc.didNotHold) }) + (oc.undecided > 0 ? say2("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
+    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(
+      oc.of === 1 ? owner ? "card.counts.all.one" : "card.counts.all.one.theirs" : owner ? "card.counts.all" : "card.counts.all.theirs"
+    ) : say2(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
+      k: cnt("didNotHold", oc.didNotHold)
+    }) + (oc.undecided > 0 ? say2("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
     const heroLines = failed3 ? [
       el16(
         "p",
