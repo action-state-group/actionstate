@@ -27371,10 +27371,10 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("3f6f9f39cdb783842fb24eeae82967c1d77b4dec");
+    return commitPrefix("c8fc838a4ddf8da692ec872df6606f6b9038a756");
   }
   var commit = builtCommit();
-  var unreleased = false;
+  var unreleased = true;
   var VIEWER_BUILD = {
     viewer: "@action-state-group/capsule-viewer",
     viewerVersion: "0.30.1",

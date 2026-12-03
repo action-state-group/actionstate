@@ -33,12 +33,12 @@ import (
 // Commit is the capsule-viewer commit the runtime was built from. The page's
 // "Verified by" line names it, so after a squash merge it may name a commit
 // only the pull request's ref still holds, until the next --write.
-const Commit = "3f6f9f39cdb783842fb24eeae82967c1d77b4dec"
+const Commit = "c8fc838a4ddf8da692ec872df6606f6b9038a756"
 
 // TsTree is the git tree id of ts/ at Commit. A squash merge keeps the tree
 // but drops Commit, so scripts/pageruntime.sh accepts a Commit that is not an
 // ancestor of HEAD when HEAD's ts/ is this tree.
-const TsTree = "cc208e21f1181dece030bc0587e34040cfe79045"
+const TsTree = "e8deda1129727d5ca75fc61d78ac11b4203e0a7e"
 
 var (
 	// IIFE is the runtime's bytes, for go/emitter's runtime argument.
