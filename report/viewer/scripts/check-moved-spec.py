@@ -389,6 +389,55 @@ CONTRACT = Move(
             "The core's part of L2 is always present",
             "capsule-viewer#605: a Result page's order",
         ),
+        # Section 9.1: the Result page's order in section 6.2's wording as
+        # agent-action-capsule#735 merged it at da5e92ef (agent-action-capsule#734).
+        (
+            "this order, after the header chrome and the verification banner, except on a page whose root is an\n"
+            "Evidence Result whose state is verified or incomplete, where L0 comes right after the header chrome\n"
+            "and the banner follows L0 (below):",
+            "this order, after the header chrome and the verification banner, except on a page whose root is an\n"
+            "Evidence Result and whose banner state is verified or incomplete, where L0 begins right after the\n"
+            "header chrome and the banner follows L0's opening (below):",
+            "agent-action-capsule#734: section 6.2's merged wording",
+        ),
+        (
+            "| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip first; then the module's headline over verified content: one screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip), then the module. |",
+            "| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip and the core's check counts first, then one line from the module that states the Result; then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |",
+            "agent-action-capsule#734: section 6.2's merged wording",
+        ),
+        (
+            "On a page whose root is an Evidence Result whose state is verified or incomplete, the page's order\n"
+            "is the header chrome, L0 (the core strip, the core's check counts, then the module's headline), the\n"
+            "verification banner with its details line and witness notice, L1, then L2. The check counts say how many of the page's checks\n"
+            "passed, failed and were not checked, and link to each requirement row the module marked as having\n"
+            "Not met results; they are the core's, drawn right after the strip, and a module draws no copy of\n"
+            "them. Every other page keeps the banner first, before any record: while the checks run\n"
+            "(checking), a refused, failed or unable-to-verify bundle, and any page with no Result strip, as\n"
+            "agent-action-capsule's `spec/verification-display-v0.md` section 6.2 says; that section's amendment\n"
+            "for the Result page's order is agent-action-capsule#735.",
+            "On a page whose root is an Evidence Result and whose banner state is verified or incomplete, the\n"
+            "page's order is the header chrome, L0's opening, the verification banner with its details line and\n"
+            "witness notice, the rest of L0, L1, then L2. L0's opening holds the Result's aggregate with any\n"
+            "notice that qualifies it (the core strip, its mock-judge mark included), the page's check counts\n"
+            "with links to the Result's claims whose `verdict` is `not_met`, and one line from the module that\n"
+            "states the Result, which is the module's first node in L0; nothing else comes before the banner. The\n"
+            "check counts say how many of the page's checks passed, failed and were not checked; they are the\n"
+            "core's, drawn right after the strip, and a module draws no copy of them. Every other page keeps the\n"
+            "banner first, before any record: while the checks run (checking), when the state is failed\n"
+            "(including a refusal under that document's section 8) or unable to verify, and on any page whose\n"
+            "root is not an Evidence Result, as agent-action-capsule's `spec/verification-display-v0.md` section\n"
+            "6.2 says, in the wording agent-action-capsule#735 merged at `da5e92ef` and amended by\n"
+            "agent-action-capsule#750 at `86162f1a`.",
+            "agent-action-capsule#734: section 6.2's merged wording",
+        ),
+        # Section 9.2: the shell mapping defers to section 9.1's Result-page
+        # order (agent-action-capsule#734).
+        (
+            "creates inside `#app` at render time, after the header and the banner. The shell's base",
+            "creates inside `#app` at render time, after the header and the banner, or on a Result page in\n"
+            "section 9.1's order. The shell's base",
+            "agent-action-capsule#734: section 6.2's merged wording",
+        ),
     ],
 )
 
