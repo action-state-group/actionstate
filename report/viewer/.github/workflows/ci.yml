@@ -142,6 +142,8 @@ jobs:
     name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
     steps:
       - uses: actions/checkout@v4
+      # run.sh's Docker memory floor (#951), on a fake docker.
+      - run: scripts/tests/visual-run-memory-test.sh
       - run: ci/visual/run.sh
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -161,6 +161,7 @@ done
 # Docker on an arm64 machine (Apple silicon: Docker Desktop or Colima) and
 # fails without it; it never falls back to this machine's Chrome.
 echo "== ci/visual/run.sh (pixel goldens)"
+scripts/tests/visual-run-memory-test.sh
 ci/visual/run.sh
 
 # The light sections' result, and their log either way.
