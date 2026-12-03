@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-AFG9jl8n4fyrxkOkQg8ZaLKsLTDLPtEL+voR1wspDE4='; style-src 'sha256-lKn8D0PlkYf666PHP7mk7GokTa85pfwjgyBCO3H11LI=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-IskzqMxk4Pt6j0Z9iEnBPU4FZvl3yJPXHUfkkRZiv6k=' 'sha256-Kgaw9BP+DZiUVtzZYFPt8K5yFRXEAA6L5rE2CC8g6Y0=' 'sha256-cncT4OYMoss7phrDXOY4dpINPZZ9vGmepBpESuOrcC8=' 'sha256-tvmlu+Ztu3Jkdv9mlOVaErNYiIj9LwDxv0LfebD+ix8=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-zST8XFVT8lHq4+suD4ju2YphRY9Lv9V69DmvOw3zhrI=' 'sha256-3OWasICJ1J2P4fs7AnUTPNx8LBaOOwdRW8vw5JrEgGE=' 'sha256-WsajKpB2o51xLatB8Y3jbr/iK3MoJQRsJc1X/P9a32A=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-AFG9jl8n4fyrxkOkQg8ZaLKsLTDLPtEL+voR1wspDE4='; style-src 'sha256-wEIMJz6TE0DRy/QOwKv+bqsK3qmlPg7fEi+R78cVx+Q=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-IskzqMxk4Pt6j0Z9iEnBPU4FZvl3yJPXHUfkkRZiv6k=' 'sha256-Kgaw9BP+DZiUVtzZYFPt8K5yFRXEAA6L5rE2CC8g6Y0=' 'sha256-/XCGliZoMSK90+xn2a2RzmA5HFqzUOYxddQhDpJRiNA=' 'sha256-bi7tOlsbPUnKLD3ojq/SCz2zAhHZXcTeANuTP6hOxe0=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-zST8XFVT8lHq4+suD4ju2YphRY9Lv9V69DmvOw3zhrI=' 'sha256-3OWasICJ1J2P4fs7AnUTPNx8LBaOOwdRW8vw5JrEgGE=' 'sha256-WsajKpB2o51xLatB8Y3jbr/iK3MoJQRsJc1X/P9a32A=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -38,6 +38,30 @@
            inset every card's content starts at. */
         --aac-page-bg: #eef0f3;
         --aac-inset: clamp(20px, 5vw, 56px);
+      }
+      /* The colour tokens follow the colour scheme the host page declares
+         (color-scheme), as a receipt's kit-dark tokens do: a host that
+         declares "light dark" gets the dark values in dark mode, as one set,
+         so no text turns light on a page that stays white. A page that
+         declares no scheme, and a browser without light-dark(), keeps the
+         light values above, and a host theme that sets a token still wins
+         (capsule-viewer#899). */
+      @supports (color: light-dark(#000, #fff)) {
+        :root {
+          --aac-bg: light-dark(#ffffff, #121212);
+          --aac-fg: light-dark(#1f2733, #eef1f3);
+          --aac-muted: light-dark(#6b7482, #c2cad1);
+          --aac-line: light-dark(#e3ded3, #3d4954);
+          --aac-accent: light-dark(#232f42, #dee3e7);
+          --aac-focus: light-dark(#2b5a85, #a9c4d8);
+          --aac-ok: light-dark(#2e7d5b, #7fd8a2);
+          --aac-ok-bg: light-dark(#e3f1ea, #243b2d);
+          --aac-bad: light-dark(#b5462f, #ff9a92);
+          --aac-bad-bg: light-dark(#f8e6e1, #46271f);
+          --aac-warn: light-dark(#8a6a2f, #e8a33d);
+          --aac-warn-bg: light-dark(#fbefd9, #3a3122);
+          --aac-page-bg: light-dark(#eef0f3, #121212);
+        }
       }
       :where(html) {
         -webkit-text-size-adjust: 100%;
@@ -303,6 +327,13 @@
         }
       }
       @media print {
+        /* Paper is light: every light-dark() colour (the shell's tokens, a
+           receipt's, a record page's) resolves light in print, whatever
+           scheme the host declares. html:root outranks a host theme's own
+           :root, which comes after this sheet. */
+        html:root {
+          color-scheme: light;
+        }
         :where(body) {
           color: #000;
           background: #fff;

@@ -320,9 +320,11 @@ export interface GeometryMeasure {
 }
 
 /** Runs in the page. */
-export function measureGeometry([anchors, contrast]: readonly [
+export function measureGeometry([anchors, contrast, scope = null]: readonly [
   { header: string; card: string } | null,
   boolean,
+  /** V11 only: measure only the texts inside this selector's elements. */
+  (string | null)?,
 ]): GeometryMeasure {
   type RGBA = [number, number, number, number];
   // Any CSS colour the browser computes (rgb(), color(srgb ...), oklch() ...)
@@ -495,7 +497,8 @@ export function measureGeometry([anchors, contrast]: readonly [
       if (
         p === null ||
         raw === "" ||
-        p.closest("style,script,noscript") !== null
+        p.closest("style,script,noscript") !== null ||
+        (scope !== null && p.closest(scope) === null)
       )
         continue;
       const range = document.createRange();

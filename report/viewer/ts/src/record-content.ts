@@ -182,15 +182,18 @@ export function renderContent(
  * CORE_RUNTIME_STYLES, so the CSP carries its hash.
  */
 export const RECORD_CONTENT_CSS = `
+/* A chat's colours: in a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as the record's page around it does (capsule-viewer#899); a page that declares none, and a browser without light-dark(), keep the light ones. */
+.cv-content{--cvc-line:#E3DED3;--cvc-sunken:#FAF8F4;--cvc-surface:#fff;--cvc-user:#ECE8F7;--cvc-call:#FBEFD9}
+@supports (color: light-dark(#000, #fff)){.cv-content{--cvc-line:light-dark(#E3DED3,#3d4954);--cvc-sunken:light-dark(#FAF8F4,#2c353e);--cvc-surface:light-dark(#fff,#20272e);--cvc-user:light-dark(#ECE8F7,#332a47);--cvc-call:light-dark(#FBEFD9,#3a3122)}}
 .cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}
 .cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}
-.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}
-.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}
-.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}
+.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid var(--cvc-line);border-radius:10px;background:var(--cvc-sunken)}
+.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:var(--cvc-surface);border:1px solid var(--cvc-line);font-size:13.5px}
+.cv-content .chat li.turn.user{justify-self:end;background:var(--cvc-user);border-color:transparent}
 .cv-content .chat li.turn.assistant{justify-self:start}
 .cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}
 .cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
 .cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
 .cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}
-.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}
+.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:var(--cvc-call);border-radius:6px;padding:3px 8px;word-break:break-word}
 `;

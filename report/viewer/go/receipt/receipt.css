@@ -272,3 +272,17 @@
 /* Link ink (#713 step 6): a link is slate ink with an underline, never the browser's blue. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] a { color: var(--cv-color-link); text-decoration: underline; text-underline-offset: 0.15em; }
 [data-receipt-module] .cv-rcpt-halfcard { max-width: 40rem; margin: 0 auto; }
+
+/* The v0 header and plain lines inset like a tile (#895). On the seller, provider and unilateral receipts the first card is the metric tiles, whose
+   text starts inside the tile's 1px border and its --cv-space-3 padding, while the title and the plain lines around the tiles sat on the column edge,
+   13px to the left of it. Those lines take the tile's inset, as the deal receipt's header takes its card's (#873); the private banner, a tinted line
+   with no padding of its own, takes it as padding, so its tint still starts at the column edge with the tiles and its text where theirs does. The
+   tiles, the halves and a drill-down keep their own padding. The bilateral receipt's first card is a plain section on the column edge, so its lines
+   already share that edge and are left alone. */
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"]) [data-level="L0"] > :is(h2, p),
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"]) [data-level="L0"] > :is([data-headline], .cv-provider-receipt) > p { padding-inline: calc(var(--cv-space-3) + 1px); }
+
+/* One page background behind the bilateral cards (#896). Each half painted its tone's fill (info for ours, caution for theirs) behind its party's
+   section and tiles: a tinted band between the page and the cards. A half now paints nothing and keeps its tone's border and its label, so ours and
+   theirs still read apart. The missing half, which holds only its label and a line and no card, keeps its neutral box. */
+[data-receipt-module] .cv-half--ours, [data-receipt-module] .cv-half--theirs { background: transparent; }

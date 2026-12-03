@@ -32,6 +32,30 @@
         --aac-page-bg: #eef0f3;
         --aac-inset: clamp(20px, 5vw, 56px);
       }
+      /* The colour tokens follow the colour scheme the host page declares
+         (color-scheme), as a receipt's kit-dark tokens do: a host that
+         declares "light dark" gets the dark values in dark mode, as one set,
+         so no text turns light on a page that stays white. A page that
+         declares no scheme, and a browser without light-dark(), keeps the
+         light values above, and a host theme that sets a token still wins
+         (capsule-viewer#899). */
+      @supports (color: light-dark(#000, #fff)) {
+        :root {
+          --aac-bg: light-dark(#ffffff, #121212);
+          --aac-fg: light-dark(#1f2733, #eef1f3);
+          --aac-muted: light-dark(#6b7482, #c2cad1);
+          --aac-line: light-dark(#e3ded3, #3d4954);
+          --aac-accent: light-dark(#232f42, #dee3e7);
+          --aac-focus: light-dark(#2b5a85, #a9c4d8);
+          --aac-ok: light-dark(#2e7d5b, #7fd8a2);
+          --aac-ok-bg: light-dark(#e3f1ea, #243b2d);
+          --aac-bad: light-dark(#b5462f, #ff9a92);
+          --aac-bad-bg: light-dark(#f8e6e1, #46271f);
+          --aac-warn: light-dark(#8a6a2f, #e8a33d);
+          --aac-warn-bg: light-dark(#fbefd9, #3a3122);
+          --aac-page-bg: light-dark(#eef0f3, #121212);
+        }
+      }
       :where(html) {
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
@@ -296,6 +320,13 @@
         }
       }
       @media print {
+        /* Paper is light: every light-dark() colour (the shell's tokens, a
+           receipt's, a record page's) resolves light in print, whatever
+           scheme the host declares. html:root outranks a host theme's own
+           :root, which comes after this sheet. */
+        html:root {
+          color-scheme: light;
+        }
         :where(body) {
           color: #000;
           background: #fff;
@@ -312,51 +343,58 @@
         }
       }
     </style></head><body><div id="app"><section data-deal-failure=""><h2 data-deal-failure-headline="">This record can't be trusted</h2><p data-deal-failure-cause="">A step was changed after it was sealed.</p><p data-deal-failure-next="">Ask for the file again and open it here.</p></section><div class="cv-shell-bar cv-failed"><span class="cv-pill" data-verify="failed" data-verdict="invalid" data-checkpoint="verified" data-uncheckpointed="0">✗ This bundle did not verify: do not rely on it</span><span class="cv-shell-detail" data-verify-summary="">3 of 10 checks failed · 2 checks on this page failed · 3 top-level records</span><a class="cv-shell-link" href="#cv-checked">How this page was checked</a></div><p data-refusal="unverified-bundle">This bundle did not verify. Its records, rows and payloads are not shown; the verification page below lists which checks failed.</p><div data-region="L2"><div data-region="L2-core"><details class="cv-checked" id="cv-checked" data-checked="" open=""><summary><strong>How this page was checked</strong> · 3 of 10 checks failed · 2 checks on this page failed · 3 top-level records</summary><section data-page="verification"><h2>Verification</h2><dl><dt>bundle digest</dt><dd>"368387c851d21a9707174b570baf5c30e5e6e3c0a16421487815fa565f25976d"</dd><dt>checkpoint root</dt><dd>"2e192aafa910f6f8b85ffad9d2e408930e659cea21a28fbddee8e21debe35ff6"</dd><dt>checkpoint size</dt><dd>4</dd></dl><h4>Receipts</h4><p>no receipts disclosed</p><p data-witness="self">self-witnessed: no transparency-service receipt</p><style>
+/* A chat's colours: in a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as the record's page around it does (capsule-viewer#899); a page that declares none, and a browser without light-dark(), keep the light ones. */
+.cv-content{--cvc-line:#E3DED3;--cvc-sunken:#FAF8F4;--cvc-surface:#fff;--cvc-user:#ECE8F7;--cvc-call:#FBEFD9}
+@supports (color: light-dark(#000, #fff)){.cv-content{--cvc-line:light-dark(#E3DED3,#3d4954);--cvc-sunken:light-dark(#FAF8F4,#2c353e);--cvc-surface:light-dark(#fff,#20272e);--cvc-user:light-dark(#ECE8F7,#332a47);--cvc-call:light-dark(#FBEFD9,#3a3122)}}
 .cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}
 .cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}
-.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid #E3DED3;border-radius:10px;background:#FAF8F4}
-.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:#fff;border:1px solid #E3DED3;font-size:13.5px}
-.cv-content .chat li.turn.user{justify-self:end;background:#ECE8F7;border-color:transparent}
+.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid var(--cvc-line);border-radius:10px;background:var(--cvc-sunken)}
+.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:var(--cvc-surface);border:1px solid var(--cvc-line);font-size:13.5px}
+.cv-content .chat li.turn.user{justify-self:end;background:var(--cvc-user);border-color:transparent}
 .cv-content .chat li.turn.assistant{justify-self:start}
 .cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}
 .cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
 .cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
 .cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}
-.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:#FBEFD9;border-radius:6px;padding:3px 8px;word-break:break-word}
+.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:var(--cvc-call);border-radius:6px;padding:3px 8px;word-break:break-word}
 </style><style>
-.cv-l3{display:grid;gap:12px;margin:8px 0}
-.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}
+/* One column that never grows past its container: an implicit auto column took the widest unbreakable content, and a record's page scrolled sideways at 393px (capsule-viewer#897). */
+.cv-l3{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0}
+/* The page's colours. In a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as a receipt does (#391); a page that declares none, and a browser without light-dark(), keep the light ones (capsule-viewer#899). */
+.cv-l3{--l3-surface:#fff;--l3-line:#E3DED3;--l3-info-bg:#E4ECF7;--l3-info-line:#B9CBE4;--l3-sunken:#F4F1EA;--l3-caution-bg:#FBEFD9;--l3-caution-line:#E9CE9B;--l3-caution:#7A4A00;--l3-muted:#5B5547;--l3-ok-bg:#E8F1EA;--l3-ok:#1F5F34;--l3-bad-bg:#F8E3E0;--l3-bad:#9A1F12;--l3-neutral-bg:#ECE9E1;--l3-rule:#1F2A44}
+@supports (color: light-dark(#000, #fff)){.cv-l3{--l3-surface:light-dark(#fff,#20272e);--l3-line:light-dark(#E3DED3,#3d4954);--l3-info-bg:light-dark(#E4ECF7,#2c353e);--l3-info-line:light-dark(#B9CBE4,#3d4954);--l3-sunken:light-dark(#F4F1EA,#2c353e);--l3-caution-bg:light-dark(#FBEFD9,#3a3122);--l3-caution-line:light-dark(#E9CE9B,#8a5e12);--l3-caution:light-dark(#7A4A00,#e8a33d);--l3-muted:light-dark(#5B5547,#c2cad1);--l3-ok-bg:light-dark(#E8F1EA,#243b2d);--l3-ok:light-dark(#1F5F34,#7fd8a2);--l3-bad-bg:light-dark(#F8E3E0,#46271f);--l3-bad:light-dark(#9A1F12,#ff9a92);--l3-neutral-bg:light-dark(#ECE9E1,#2c353e);--l3-rule:light-dark(#1F2A44,#dee3e7)}}
+.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:var(--l3-info-bg);border:1px solid var(--l3-info-line);font-size:13.5px}
 .cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
-.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}
+.cv-l3 .l3-card{border:1px solid var(--l3-line);border-radius:10px;padding:12px 14px;background:var(--l3-surface);min-width:0}
 .cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
 .cv-l3 .l3-title{margin:0 0 8px;font-size:20px}
-.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
-.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}
-.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}
-.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}
+.cv-l3 .l3-box{border:1px solid var(--l3-line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
+.cv-l3 .l3-prot{background:var(--l3-info-bg);border-color:var(--l3-info-line)}
+.cv-l3 .l3-unprot{background:var(--l3-sunken);border-style:dashed}
+.cv-l3 .l3-payload{background:var(--l3-caution-bg);border-color:var(--l3-caution-line)}
 .cv-l3 .l3-h{margin:0 0 4px}
 .cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}
 .cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}
-.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}
-.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}
-.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}
-.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}
+.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--l3-muted)}
+.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:var(--l3-caution-bg);color:var(--l3-caution)}
+.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:var(--l3-muted)}
 .cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}
-.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}
-.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}
+.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid var(--l3-rule)}
+.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--l3-line)}
 .cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}
 .cv-l3 .l3-table th:first-child{white-space:nowrap}
 .cv-l3 .l3-proof{width:12.5rem}
 .cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}
-.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}
+.cv-l3 .l3-sub{font-size:12px;color:var(--l3-muted);overflow-wrap:anywhere}
 .cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}
-.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}
-.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}
-.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}
+.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:var(--l3-neutral-bg)}
+.cv-l3 .l3-s-PASS{background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-s-FAIL{background:var(--l3-bad-bg);color:var(--l3-bad)}
 .cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
 .cv-l3 .l3-foot p{margin:0}
-@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid var(--l3-line);padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
 /* A receipt page's checked section, as a card (capsule-viewer#489). */
 details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
 details.cv-checked--card>summary{cursor:pointer}

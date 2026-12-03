@@ -471,7 +471,16 @@ describe.skipIf(!chromePath)("in headless Chromium", () => {
       const scripted = scriptPage(python.slice(0, headEnd), python.slice(headEnd, start), python.slice(end), g.kind,
         { kind: g.kind, audience: g.audience, depth: "L0", context: serializeContext(context), env: c.env, members });
       const files = { python: join(dir, `golden-${g.name}-py.html`), script: join(dir, `golden-${g.name}-js.html`) };
-      writeFileSync(files.python, python);
+      // The receipt's own rules (go/receipt/receipt.css: the v0 lines inset like a tile, #895; the halves on the page's
+      // background, #896) are the viewer's, and the frozen Python twin never inserts them. The Python page is read under
+      // them too, inside a module root as the script's page has (a module root is left out of every path and list), so
+      // every element, box and pixel is still compared and both pages follow the same receipt rules.
+      const receiptCss = readFileSync(join(ROOT, "go", "receipt", "receipt.css"), "utf8");
+      const pythonHeadEnd = python.indexOf("</head>");
+      const pythonUnderReceiptRules = python.slice(0, pythonHeadEnd) + `<style id="cv-receipt-css">${receiptCss}</style>` +
+        python.slice(pythonHeadEnd, start) + `<div data-receipt-module="capsuleviewer.receipt.${g.kind}/v0">` +
+        python.slice(start, end) + "</div>" + python.slice(end);
+      writeFileSync(files.python, pythonUnderReceiptRules);
       writeFileSync(files.script, scripted);
       for (const width of [390, 1280]) {
         for (const state of ["closed", "open"]) {

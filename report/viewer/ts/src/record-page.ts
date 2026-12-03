@@ -1011,39 +1011,43 @@ export function renderPageLadder(
 
 /** The page's styles, drawn once beside the records list. */
 export const RECORD_PAGE_CSS = `
-.cv-l3{display:grid;gap:12px;margin:8px 0}
-.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:#E4ECF7;border:1px solid #B9CBE4;font-size:13.5px}
+/* One column that never grows past its container: an implicit auto column took the widest unbreakable content, and a record's page scrolled sideways at 393px (capsule-viewer#897). */
+.cv-l3{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0}
+/* The page's colours. In a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as a receipt does (#391); a page that declares none, and a browser without light-dark(), keep the light ones (capsule-viewer#899). */
+.cv-l3{--l3-surface:#fff;--l3-line:#E3DED3;--l3-info-bg:#E4ECF7;--l3-info-line:#B9CBE4;--l3-sunken:#F4F1EA;--l3-caution-bg:#FBEFD9;--l3-caution-line:#E9CE9B;--l3-caution:#7A4A00;--l3-muted:#5B5547;--l3-ok-bg:#E8F1EA;--l3-ok:#1F5F34;--l3-bad-bg:#F8E3E0;--l3-bad:#9A1F12;--l3-neutral-bg:#ECE9E1;--l3-rule:#1F2A44}
+@supports (color: light-dark(#000, #fff)){.cv-l3{--l3-surface:light-dark(#fff,#20272e);--l3-line:light-dark(#E3DED3,#3d4954);--l3-info-bg:light-dark(#E4ECF7,#2c353e);--l3-info-line:light-dark(#B9CBE4,#3d4954);--l3-sunken:light-dark(#F4F1EA,#2c353e);--l3-caution-bg:light-dark(#FBEFD9,#3a3122);--l3-caution-line:light-dark(#E9CE9B,#8a5e12);--l3-caution:light-dark(#7A4A00,#e8a33d);--l3-muted:light-dark(#5B5547,#c2cad1);--l3-ok-bg:light-dark(#E8F1EA,#243b2d);--l3-ok:light-dark(#1F5F34,#7fd8a2);--l3-bad-bg:light-dark(#F8E3E0,#46271f);--l3-bad:light-dark(#9A1F12,#ff9a92);--l3-neutral-bg:light-dark(#ECE9E1,#2c353e);--l3-rule:light-dark(#1F2A44,#dee3e7)}}
+.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:var(--l3-info-bg);border:1px solid var(--l3-info-line);font-size:13.5px}
 .cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
-.cv-l3 .l3-card{border:1px solid #E3DED3;border-radius:10px;padding:12px 14px;background:#fff;min-width:0}
+.cv-l3 .l3-card{border:1px solid var(--l3-line);border-radius:10px;padding:12px 14px;background:var(--l3-surface);min-width:0}
 .cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
 .cv-l3 .l3-title{margin:0 0 8px;font-size:20px}
-.cv-l3 .l3-box{border:1px solid #E3DED3;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
-.cv-l3 .l3-prot{background:#E4ECF7;border-color:#B9CBE4}
-.cv-l3 .l3-unprot{background:#F4F1EA;border-style:dashed}
-.cv-l3 .l3-payload{background:#FBEFD9;border-color:#E9CE9B}
+.cv-l3 .l3-box{border:1px solid var(--l3-line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
+.cv-l3 .l3-prot{background:var(--l3-info-bg);border-color:var(--l3-info-line)}
+.cv-l3 .l3-unprot{background:var(--l3-sunken);border-style:dashed}
+.cv-l3 .l3-payload{background:var(--l3-caution-bg);border-color:var(--l3-caution-line)}
 .cv-l3 .l3-h{margin:0 0 4px}
 .cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}
 .cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}
-.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#5B5547}
-.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:#E8F1EA;color:#1F5F34}
-.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:#FBEFD9;color:#7A4A00}
-.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:#5B5547}
+.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--l3-muted)}
+.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:var(--l3-caution-bg);color:var(--l3-caution)}
+.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:var(--l3-muted)}
 .cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}
-.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid #1F2A44}
-.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid #E3DED3}
+.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid var(--l3-rule)}
+.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--l3-line)}
 .cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}
 .cv-l3 .l3-table th:first-child{white-space:nowrap}
 .cv-l3 .l3-proof{width:12.5rem}
 .cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}
-.cv-l3 .l3-sub{font-size:12px;color:#5B5547;overflow-wrap:anywhere}
+.cv-l3 .l3-sub{font-size:12px;color:var(--l3-muted);overflow-wrap:anywhere}
 .cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}
-.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:#ECE9E1}
-.cv-l3 .l3-s-PASS{background:#E8F1EA;color:#1F5F34}
-.cv-l3 .l3-s-FAIL{background:#F8E3E0;color:#9A1F12}
+.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:var(--l3-neutral-bg)}
+.cv-l3 .l3-s-PASS{background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-s-FAIL{background:var(--l3-bad-bg);color:var(--l3-bad)}
 .cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
 .cv-l3 .l3-foot p{margin:0}
-@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid #E3DED3;padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid var(--l3-line);padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
 /* A receipt page's checked section, as a card (capsule-viewer#489). */
 details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
 details.cv-checked--card>summary{cursor:pointer}
