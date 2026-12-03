@@ -46,7 +46,6 @@ import argparse
 import hashlib
 import json
 import pathlib
-import re
 import sys
 
 import rfc8785
@@ -57,11 +56,10 @@ import deal_pack
 import live_pack
 import pack_compile
 import report_spec
+from published_contracts import ROOT, PublishedContractError
+from published_contracts import published_path as _published_path
 from result_v0 import legacy_ungranted
 from run_daily import effective_claim, effective_tier
-
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-CONTRACTS_DIR = ROOT / "contracts"
 
 
 def grants_out_of_scope(clause, switches, contract_ref=None, evaluator=None):
@@ -109,10 +107,6 @@ _REPORT_SPEC_RULES = (
     "Evaluated once per group_by value of the first source's rows. A row that cannot be read, an expression "
     "reading a field the row does not carry, or a sum over a value that is not a finite number makes the "
     "answer not_evaluable, never met; readable sources with no rows to check are never met.")
-
-# Path segments of a published contract's file: no empty, dot or dot-dot
-# segment can escape contracts/.
-_SEGMENT = re.compile(r"\A(?!\.{1,2}\Z)[^/\\\s@]+\Z")
 
 
 class ContractError(ValueError):
@@ -335,15 +329,15 @@ def contract_digest(contract):
     return hashlib.sha256(rfc8785.dumps(contract)).hexdigest()
 
 
-def published_path(contract, root=CONTRACTS_DIR):
-    segments = contract["id"].split("/") + [contract["version"]]
-    for seg in segments:
-        if not _SEGMENT.match(seg):
-            raise ContractError(f"{contract_ref(contract)!r} cannot name a published file: segment {seg!r}")
-    return root.joinpath(*segments[:-1], segments[-1] + ".json")
+def published_path(contract, root=None):
+    """contracts/<id>/<version>.json (scripts/published_contracts.py)."""
+    try:
+        return _published_path(contract["id"], contract["version"], root)
+    except PublishedContractError as e:
+        raise ContractError(str(e)) from e
 
 
-def publish(contract, root=CONTRACTS_DIR):
+def publish(contract, root=None):
     """Write the contract at contracts/<id>/<version>.json. Writing the same
     bytes again is a no-op; different bytes under a published id@version are
     refused (bump the version)."""

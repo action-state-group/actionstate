@@ -63,8 +63,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from capsulectl_calls import EvidenceUnavailable, list_capsules, payload, provenance_mode_of, run  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
-from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, headline_from_result, report_title,  # noqa: E402
-                       resolve_contract_ref)
+from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, contract_dates,  # noqa: E402
+                       headline_from_result, report_title, resolve_contract_ref)
 from rollup import (RollupError, all_criteria_from_clauses, all_required_met,  # noqa: E402
                     checks_from_clauses, check_verdicts, informational_from_clauses,
                     never_out_of_scope_from_clauses)
@@ -634,6 +634,9 @@ def main(argv):
     expected_pack = spec.get("pack_source_digest")
     conflicts = {}
     try:
+        # The contract's dates and generated_at, checked before any work (Result v0 section 4.3): a
+        # bad one would otherwise skip every case of every day rather than fail the run.
+        contract_dates(contract_ref, args.generated_at)
         expected_pin = resolve_expected_pin(args.capsulectl, spec, judge_model_id, args.judge_cmd, root, work,
                                             args.judge_timeout)
         require_pin_for_judged_clauses(spec, expected_pin)

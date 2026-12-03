@@ -196,7 +196,7 @@ from evidence_contract import grants_out_of_scope  # noqa: E402
 import pack_compile  # noqa: E402
 import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
-from result_v0 import build_result_v0, report_title  # noqa: E402
+from result_v0 import build_result_v0, contract_dates, report_title  # noqa: E402
 from rollup import RollupError  # noqa: E402
 from run_daily import effective_tier  # noqa: E402
 
@@ -554,6 +554,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     BadInput/RollupError/EvidenceUnavailable/OSError for bad input, JudgeBackendFailure
     for a judge backend failure -- main() is the only place that catches them."""
     check_pack(pack, pack.get("contract_ref") if isinstance(pack, dict) else None)
+    # The contract's dates and generated_at (Result v0 section 4.3), checked before the judge is consulted.
+    contract_dates(pack.get("contract_ref"), generated_at)
     completeness_of(bundle)
     clauses = select_clauses(pack, rule_ids)
     # A pure function of the pack and this --rule-ids selection, independent of

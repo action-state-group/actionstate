@@ -8,15 +8,19 @@ does.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import hashlib
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 import jsonschema
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
+import published_contracts  # noqa: E402
 import result_v0  # noqa: E402
 from result_v0 import (build_result_v0, build_result_v0_for_day, claim_for,  # noqa: E402
                        coverage_report_for_cases, headline_from_result, merge_coverage_reports,
@@ -314,7 +318,7 @@ class OutOfScopeSwitch(unittest.TestCase):
 
     def test_an_ungranted_out_of_scope_is_refused_under_any_other_contract(self):
         verdicts = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope"})
-        for ref in (CONTRACT_REF, "eu-ai-act-obligations@0.5.1", "eu-ai-act-obligations@0.6.0",
+        for ref in (CONTRACT_REF, "eu-ai-act-obligations@0.5.1", "airline-support-outcomes@9.0.0",
                     "inference-deals@0.1.4", "tau2-airline-no-judge@2", "agent-activity-starter@3", "s@1"):
             with self.subTest(ref=ref):
                 with self.assertRaisesRegex(RollupError, "does not grant it"):
@@ -572,6 +576,341 @@ class MergeResultV0Documents(unittest.TestCase):
         d2["aggregate"]["coverage"]["excluded_not_applicable"] = 5
         merged = merge_result_v0_documents([d1, d2], "t", "2026-09-25T00:00:00Z")
         self.assertEqual(merged["aggregate"]["coverage"]["excluded_not_applicable"], 8)
+
+
+DATED = "task_resolution.right_change"
+EFFECTIVE = "2027-12-02"
+
+
+def _check_applicability(test, doc):
+    """Section 4.3, asserted directly (the vendored schema checks only shapes): every in-force claim
+    is in exactly its verdict bucket, a later one in none; population, unknown_count and
+    not_yet_in_force count what the rule says; every claim of a requirement carries one date."""
+    RESULT_SCHEMA.validate(doc)
+    claims = doc["claims"]
+    as_of = result_v0.as_of_date(doc["generated_at"]) if any("applies_from" in c for c in claims) else None
+    later = {c["id"] for c in claims if as_of and c.get("applies_from", "") > as_of}
+    in_force = [c for c in claims if c["id"] not in later]
+    buckets = doc["aggregate"]["buckets"]
+    for c in claims:
+        holding = [v for v, ids in buckets.items() if c["id"] in ids]
+        test.assertEqual(holding, [] if c["id"] in later else [c["verdict"]], c["id"])
+    test.assertEqual(sum(len(ids) for ids in buckets.values()), len(in_force))
+    coverage = doc["aggregate"]["coverage"]
+    test.assertEqual(coverage["evaluated_population"], len(in_force))
+    test.assertEqual(coverage["unknown_count"], sum(1 for c in in_force if c["sufficiency"] == "UNKNOWN"))
+    if later:
+        test.assertEqual(coverage["not_yet_in_force"], len(later))
+    else:
+        test.assertNotIn("not_yet_in_force", coverage)
+    dates = {}
+    for c in claims:
+        dates.setdefault((c["contract_ref"], c["requirement_ref"]), set()).add(c.get("applies_from"))
+    test.assertTrue(all(len(v) == 1 for v in dates.values()), dates)
+    return later
+
+
+class _Contracts(unittest.TestCase):
+    """Each test reads contracts from a folder of its own (published_contracts.CONTRACTS_DIR)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        patcher = mock.patch.object(published_contracts, "CONTRACTS_DIR", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def contract(self, dates, ref="dated-test@1"):
+        """Publish `ref` with one requirement per criterion, each in `dates` dated; returns ref."""
+        id_, _, version = ref.rpartition("@")
+        reqs = [dict({"id": c, "profile": "obligation" if c in dates else "outcome"},
+                     **({"clause": {"instrument": "test", "article": "1", "effective_from": dates[c]}}
+                        if c in dates else {})) for c in ALL_CRITERIA]
+        path = published_contracts.published_path(id_, version, self.root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"id": id_, "version": version, "requirements": reqs}))
+        return ref
+
+    def day(self, generated_at, verdicts=None, dates=None, cases=("c1", "c2"), ref=None, **kw):
+        if ref is None:
+            ref = self.contract({DATED: EFFECTIVE} if dates is None else dates,
+                                f"dated-test-{len(list(self.root.iterdir()))}@1")
+        return build_result_v0_for_day("day", [(c, dict(verdicts or ALL_MET), DIGESTS, ALL_JUDGED) for c in cases],
+                                       generated_at, ALL_CRITERIA, ref, **kw)
+
+
+class AppliesFrom(_Contracts):
+    """#799, AAC spec/evidence-result-v0.md section 4.3: a claim of a dated requirement carries
+    `applies_from`; one dated after the UTC date of generated_at is later: in no bucket, in neither
+    evaluated_population nor unknown_count, counted in not_yet_in_force."""
+
+    def later_ids(self, doc):
+        return sorted(c["id"] for c in doc["claims"] if c["id"] in _check_applicability(self, doc))
+
+    def test_every_claim_of_the_dated_requirement_and_no_other_carries_the_date(self):
+        doc = self.day("2027-12-01T12:00:00Z")
+        for c in doc["claims"]:
+            self.assertEqual(c.get("applies_from"), EFFECTIVE if c["requirement_ref"] == DATED else None, c["id"])
+
+    def test_the_day_before_the_date_in_utc_the_claims_are_later(self):
+        doc = self.day("2027-12-01T23:59:59Z")
+        self.assertEqual(self.later_ids(doc), [f"c1::{DATED}", f"c2::{DATED}"])
+        self.assertEqual(doc["aggregate"]["coverage"],
+                         {"evaluated_population": 16, "excluded_not_applicable": 0, "unknown_count": 0,
+                          "not_yet_in_force": 2})
+        later = next(c for c in doc["claims"] if c["requirement_ref"] == DATED)
+        self.assertEqual((later["verdict"], later["sufficiency"]), ("met", "SATISFIED"))  # kept, as readiness
+
+    def test_on_the_date_and_after_it_the_claims_are_in_force(self):
+        for generated_at in ("2027-12-02T00:00:00Z", "2027-12-03T00:00:00Z"):
+            doc = self.day(generated_at)
+            self.assertEqual(self.later_ids(doc), [], generated_at)
+            self.assertEqual(doc["aggregate"]["coverage"],
+                             {"evaluated_population": 18, "excluded_not_applicable": 0, "unknown_count": 0})
+            self.assertIn(f"c1::{DATED}", doc["aggregate"]["buckets"]["met"])
+
+    def test_the_utc_date_decides_across_an_offset(self):
+        # 23:30 at -01:00 on the 1st is 00:30 UTC on the 2nd: in force.
+        self.assertEqual(self.later_ids(self.day("2027-12-01T23:30:00-01:00")), [])
+        # 00:30 at +01:00 on the 2nd is 23:30 UTC on the 1st: later.
+        self.assertEqual(len(self.later_ids(self.day("2027-12-02T00:30:00+01:00"))), 2)
+        # Lower-case t and z, and a fraction, are the same date-time.
+        self.assertEqual(self.later_ids(self.day("2027-12-02t00:00:00.5z")), [])
+
+    def test_a_generated_at_outside_the_grammar_is_refused_when_a_claim_is_dated(self):
+        for bad in ("2027-12-02", "2027-12-02T00:00:00", "2027-12-02 00:00:00Z", "2027-02-29T00:00:00Z",
+                    "2027-12-02T24:00:00Z", "2027-12-02T23:60:00Z", "2027-12-02T23:59:60Z",
+                    "2027-12-02T00:00:00+24:00", "2027-12-02T00:00:00+01:60", "2027-12-02T00:00:00+0100",
+                    "２027-12-02T00:00:00Z", "2027-12-02T00:00:00Z\n", "0000-01-01T00:00:00Z",
+                    "9999-12-31T23:30:00-01:00", "2027-12-02T00:00:00.Z", None,
+                    # AAC's checker reads the local date first: year 0000 is no date, even when its
+                    # UTC date would be 0001-01-01.
+                    "0000-12-31T23:30:00-01:00"):
+            with self.assertRaisesRegex(RollupError, "generated_at", msg=bad):
+                self.day(bad)
+        with self.assertRaisesRegex(RollupError, "generated_at"):
+            result_v0.as_of_date("0001-01-01T00:30:00+01:00")  # 0000-12-31 in UTC
+        self.assertEqual(result_v0.as_of_date("9999-12-31T23:30:00+01:00"), "9999-12-31")
+        self.assertEqual(result_v0.as_of_date("2028-02-29T00:00:00Z"), "2028-02-29")
+        # An undated Result keeps reading generated_at as it always did.
+        self.assertEqual(self.day("2027-12-02", dates={})["generated_at"], "2027-12-02")
+
+    def test_an_applies_from_that_is_not_a_calendar_date_is_refused(self):
+        for bad in ("2027-02-29", "2027-13-01", "2027-12-00", "0000-01-01", "2027-1-01", "27-12-02",
+                    "２027-12-02", "2027-12-02\n", "2027-12-02T00:00:00Z", 20271202):
+            with self.assertRaisesRegex(RollupError, "clause.effective_from .* is not a calendar date", msg=repr(bad)):
+                self.day("2027-12-02T00:00:00Z", dates={DATED: bad})
+        with self.assertRaisesRegex(RollupError, "applies_from"):
+            claim_for("x", "met", CONTRACT_REF, "judged", "cd" * 32, applies_from="2027-02-29")
+        self.assertEqual(self.later_ids(self.day("2027-12-02T00:00:00Z", dates={DATED: "2028-02-29"})),
+                         [f"c1::{DATED}", f"c2::{DATED}"])
+
+    def test_mixed_dated_and_undated_and_several_dates(self):
+        other = "policy_compliance.within_fare_rules"
+        doc = self.day("2026-12-02T08:00:00Z", verdicts=dict(ALL_MET, **{other: "not_met", DATED: "not_evaluable"}),
+                         dates={DATED: "2027-12-02", other: "2026-12-02", "task_resolution.done_in_full": "2025-02-02"})
+        self.assertEqual(self.later_ids(doc), [f"c1::{DATED}", f"c2::{DATED}"])
+        self.assertEqual(doc["aggregate"]["buckets"]["not_met"], [f"c1::{other}", f"c2::{other}"])
+        self.assertEqual(doc["aggregate"]["buckets"]["not_evaluable"], [])
+        self.assertEqual(doc["aggregate"]["coverage"]["not_yet_in_force"], 2)
+
+    def test_a_later_granted_out_of_scope_claim_keeps_its_verdict_evidence_and_grant_in_no_bucket(self):
+        doc = self.day("2027-12-01T00:00:00Z", verdicts=dict(ALL_MET, **{DATED: "out_of_scope"}), cases=("c1",),
+                       allow_out_of_scope=True, out_of_scope_allowed={DATED})
+        self.assertEqual(self.later_ids(doc), [f"c1::{DATED}"])
+        claim = next(c for c in doc["claims"] if c["requirement_ref"] == DATED)
+        self.assertEqual((claim["verdict"], claim["sufficiency"], claim["evidence"], claim["out_of_scope_allowed"]),
+                         ("out_of_scope", "SATISFIED", CITED, True))
+        # The bucket follows the grant (section 4.2) and stays, empty: its only carrier is later.
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], [])
+
+    def test_the_legacy_exclusion_and_the_refusal_are_unchanged_by_a_date(self):
+        other = "policy_compliance.within_fare_rules"
+        dates = {DATED: EFFECTIVE, other: EFFECTIVE}
+        verdicts = dict(ALL_MET, **{DATED: "out_of_scope"})
+        # Under a legacy contract version an ungranted out_of_scope is still the exclusion, later or not.
+        doc = self.day("2027-12-01T00:00:00Z", verdicts=verdicts, cases=("c1",), allow_out_of_scope=True,
+                       ref=self.contract(dates, LEGACY_REF))
+        self.assertNotIn(f"c1::{DATED}", [c["id"] for c in doc["claims"]])
+        self.assertEqual(self.later_ids(doc), [f"c1::{other}"])
+        self.assertEqual(doc["aggregate"]["coverage"],
+                         {"evaluated_population": 7, "excluded_not_applicable": 1, "unknown_count": 0,
+                          "not_yet_in_force": 1})
+        # Under any other version it is refused, later or not.
+        with self.assertRaisesRegex(RollupError, "does not grant it"):
+            self.day("2027-12-01T00:00:00Z", verdicts=verdicts, cases=("c1",), allow_out_of_scope=True, dates=dates)
+
+    def test_build_result_v0_dates_its_claims_too(self):
+        doc, resolved = build_result_v0("case", ALL_MET, DIGESTS, "2027-12-01T00:00:00Z", ALL_CRITERIA,
+                                        self.contract({DATED: EFFECTIVE}), ALL_JUDGED)
+        self.assertTrue(resolved)
+        self.assertEqual(self.later_ids(doc), [DATED])
+
+
+def _unknown(doc, claim_id):
+    """Mark one claim's sufficiency UNKNOWN (a Result another producer built: this module's own
+    claims never resolve UNKNOWN)."""
+    claim = next(c for c in doc["claims"] if c["id"] == claim_id)
+    claim["sufficiency"] = "UNKNOWN"
+    claim["verdict"] = "not_evaluable"
+    claim["presentation"]["status"] = "UNKNOWN"
+    return doc
+
+
+class MergeAppliesFrom(_Contracts):
+    """merge_result_v0_documents derives applicability again at the merged generated_at and refuses
+    claims of one requirement that disagree on applies_from (section 4.3)."""
+
+    def test_a_merge_whose_generated_at_crosses_the_date_puts_the_claims_in_force(self):
+        ref = self.contract({DATED: EFFECTIVE})
+        before = self.day("2027-12-01T23:59:59Z", cases=("c1",), ref=ref)
+        self.assertEqual(before["aggregate"]["coverage"]["not_yet_in_force"], 1)
+        merged = merge_result_v0_documents([before, self.day("2027-12-01T12:00:00Z", cases=("c2",), ref=ref)], "t",
+                                           "2027-12-02T00:00:00Z")
+        self.assertEqual(_check_applicability(self, merged), set())
+        self.assertEqual(merged["aggregate"]["coverage"]["evaluated_population"], 18)
+        back = merge_result_v0_documents([self.day("2027-12-03T00:00:00Z", cases=("c1",))], "t",
+                                         "2027-12-01T23:59:59+00:00")
+        self.assertEqual(_check_applicability(self, back), {f"c1::{DATED}"})
+
+    def test_a_later_unknown_claim_is_in_neither_count_an_in_force_one_is_counted(self):
+        doc = _unknown(_unknown(self.day("2027-12-01T00:00:00Z"), f"c1::{DATED}"), "c1::task_resolution.done_in_full")
+        merged = merge_result_v0_documents([doc], "t", "2027-12-01T00:00:00Z")
+        self.assertEqual(_check_applicability(self, merged), {f"c1::{DATED}", f"c2::{DATED}"})
+        self.assertEqual(merged["aggregate"]["coverage"],
+                         {"evaluated_population": 16, "excluded_not_applicable": 0, "unknown_count": 1,
+                          "not_yet_in_force": 2})
+        merged = merge_result_v0_documents([doc], "t", "2027-12-02T00:00:00Z")
+        self.assertEqual(merged["aggregate"]["coverage"]["unknown_count"], 2)
+        _check_applicability(self, merged)
+
+    def test_an_undated_merge_keeps_an_in_force_unknown_claims_count(self):
+        # d623ff8e's merge wrote unknown_count 0 here (AAC vector pos-example-org-recorded-absence-result has 1).
+        doc = _unknown(_day_doc("2026-09-23", "g1", "met"), "2026-09-23::g1::x")
+        merged = merge_result_v0_documents([doc, _day_doc("2026-09-24", "g1", "met")], "t", "2026-09-25T00:00:00Z")
+        self.assertEqual(merged["aggregate"]["coverage"],
+                         {"evaluated_population": 2, "excluded_not_applicable": 0, "unknown_count": 1})
+        self.assertEqual(merged["aggregate"]["buckets"]["not_evaluable"], ["2026-09-23::g1::x"])
+        _check_applicability(self, merged)
+
+    def test_claims_of_one_requirement_that_disagree_on_applies_from_are_refused(self):
+        # Two documents citing one contract_ref but copied from different states of it (one built
+        # before the contract was dated, or from a changed date): never merged.
+        ref = self.contract({DATED: EFFECTIVE})
+        a = self.day("2027-12-01T00:00:00Z", cases=("c1",), ref=ref)
+        for change in ({"applies_from": "2027-12-03"}, {}):
+            other = self.day("2027-12-01T00:00:00Z", cases=("c2",), ref=ref)
+            claim = next(c for c in other["claims"] if c["requirement_ref"] == DATED)
+            claim.pop("applies_from")
+            claim.update(change)
+            with self.assertRaisesRegex(RollupError, f"disagree on applies_from.*{DATED}"):
+                merge_result_v0_documents([a, other], "t", "2027-12-01T00:00:00Z")
+
+    def test_a_document_whose_claims_lack_the_published_date_is_refused_even_alone(self):
+        # A Result built before #799 copied the date, citing a dated contract: merged as it is, it
+        # would count a requirement not yet in force as in force.
+        ref = self.contract({DATED: EFFECTIVE})
+        for change in ({}, {"applies_from": "2027-12-03"}):
+            old = self.day("2027-12-01T00:00:00Z", ref=ref)
+            for c in old["claims"]:
+                if c["requirement_ref"] == DATED:
+                    c.pop("applies_from")
+                    c.update(change)
+            with self.assertRaisesRegex(RollupError, f"{DATED}.*do not carry the date the published contract"):
+                merge_result_v0_documents([old], "t", "2027-12-01T00:00:00Z")
+
+    def test_an_invented_date_on_an_undated_requirement_of_a_published_contract_is_refused(self):
+        other = "policy_compliance.within_fare_rules"
+        ref = self.contract({DATED: EFFECTIVE})
+        doc = self.day("2027-12-01T00:00:00Z", ref=ref)
+        for c in doc["claims"]:
+            if c["requirement_ref"] == other:
+                c["applies_from"] = "2027-12-02"
+        with self.assertRaisesRegex(RollupError, f"{other}.*do not carry the date the published contract"):
+            merge_result_v0_documents([doc], "t", "2027-12-01T00:00:00Z")
+        # A malformed ref, or an unpublished version of a dated contract, is refused before the
+        # fallback below applies.
+        id_ = ref.partition("@")[0]
+        for bad in (f"{id_}@1@2", f"{id_}@2", "not-published@1@2"):
+            for c in doc["claims"]:
+                c["contract_ref"] = bad
+            with self.assertRaisesRegex(RollupError, "not published|<id>@<version>", msg=bad):
+                merge_result_v0_documents([doc], "t", "2027-12-01T00:00:00Z")
+        # A contract that is not published here has no dates to hold the claims to: they only agree.
+        for c in doc["claims"]:
+            c["contract_ref"] = "not-published@1"
+        merged = merge_result_v0_documents([doc], "t", "2027-12-01T00:00:00Z")
+        self.assertEqual(merged["aggregate"]["coverage"]["not_yet_in_force"], 4)
+
+    def test_an_applies_from_that_is_not_a_date_is_refused_by_name_in_a_merge(self):
+        for bad in ([], {}, 20271202, "2027-02-29"):
+            doc = self.day("2027-12-01T00:00:00Z")
+            doc["claims"][0]["applies_from"] = bad
+            with self.assertRaisesRegex(RollupError, "applies_from", msg=repr(bad)):
+                merge_result_v0_documents([doc], "t", "2027-12-01T00:00:00Z")
+
+    def test_a_merge_refuses_a_generated_at_outside_the_grammar_when_a_claim_is_dated(self):
+        with self.assertRaisesRegex(RollupError, "generated_at"):
+            merge_result_v0_documents([self.day("2027-12-01T00:00:00Z")], "t", "2027-12-01T00:00:00")
+
+
+class EveryProducerCopiesTheDate(unittest.TestCase):
+    """The builders read the dates themselves from the published contract the Result cites, so a
+    producer that passes no date (scripts/report_spec.py, scripts/studio/terms.py,
+    demo/terms-pack-report/evaluator.py) still dates a claim of a dated requirement (#799)."""
+
+    def test_a_claim_citing_the_eu_contract_is_dated_from_it(self):
+        ids = ("art26_11.ai_decision_notice", "art26_11.eu_26_11", "art5d.eu_05d", "not.in_the_contract")
+        for ref, version_dates in (("eu-ai-act-obligations@0.5.1", ("2027-12-02", "2027-12-02", "2026-12-02")),
+                                   ("eu-ai-act-obligations@0.4.0", ("2027-12-02", "2027-12-02", "2026-12-02")),
+                                   ("eu-ai-act-obligations@0.3.0", (None, None, None))):
+            doc = build_result_v0_for_day("day", [("c", {i: "met" for i in ids}, {i: "cd" * 32 for i in ids},
+                                                   {i: "recomputed" for i in ids})],
+                                          "2026-12-02T12:00:00Z", ids, ref)
+            self.assertEqual([c.get("applies_from") for c in doc["claims"]], [*version_dates, None], ref)
+            later = _check_applicability(self, doc)
+            self.assertEqual(later, {"c::art26_11.ai_decision_notice", "c::art26_11.eu_26_11"} if version_dates[0] else set())
+
+    def test_a_contract_date_that_is_not_a_calendar_date_is_refused_before_any_claim(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with mock.patch.object(published_contracts, "CONTRACTS_DIR", pathlib.Path(tmp.name)):
+            for i, bad in enumerate(("2027-02-29", "", "2027-12-2")):
+                path = published_contracts.published_path("bad", str(i), pathlib.Path(tmp.name))
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(json.dumps({"id": "bad", "version": str(i), "requirements": [
+                    {"id": "x", "profile": "obligation",
+                     "clause": {"instrument": "i", "article": "1", "effective_from": bad}}]}))
+                with self.assertRaisesRegex(RollupError, "clause.effective_from", msg=repr(bad)):
+                    result_v0.contract_dates(f"bad@{i}", "2027-01-01T00:00:00Z")
+
+    def test_an_unpublished_version_of_the_dated_contract_is_refused(self):
+        with self.assertRaisesRegex(RollupError, "eu-ai-act-obligations@0.5.2 is not published"):
+            build_result_v0("c", {"x": "met"}, {"x": "cd" * 32}, "2026-12-02T00:00:00Z", ("x",),
+                            "eu-ai-act-obligations@0.5.2", {"x": "judged"})
+
+
+class UndatedOutputUnchanged(unittest.TestCase):
+    """At fixed inputs, an undated Result is byte for byte what origin/main d623ff8e built (#799)."""
+
+    def test_the_bytes_are_d623ff8e_s(self):
+        oos, never = "task_resolution.right_change", "grounded_communication.no_invented_policy"
+        granted = frozenset(ALL_CRITERIA) - {never}
+        verdicts = dict(ALL_MET, **{oos: "out_of_scope", "policy_compliance.within_fare_rules": "not_met",
+                                    "task_resolution.done_in_full": "not_evaluable"})
+        case, _ = build_result_v0("case-a", verdicts, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF,
+                                  ALL_JUDGED, allow_out_of_scope=True, never_out_of_scope={never},
+                                  case_scoped_ids=True, out_of_scope_allowed=granted)
+        day = build_result_v0_for_day("2026-09-30", [("case-b", verdicts, DIGESTS, ALL_JUDGED),
+                                                     ("case-c", ALL_MET, DIGESTS, ALL_JUDGED)],
+                                      "2026-09-30T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True,
+                                      never_out_of_scope={never}, out_of_scope_allowed=granted)
+        merged = merge_result_v0_documents([case, day], "two", "2026-10-01T00:00:00Z")
+        sha = [hashlib.sha256(json.dumps(d, indent=2).encode()).hexdigest() for d in (case, day, merged)]
+        self.assertEqual(sha, ["af0194133f6cdd03759e69259f201c54c0fcc41e72e26ff2964704cb8f1b868d",
+                               "4d9f6dd649ba15ccdf2ad115ac4144554bc34458aa70e8768c64d411d68f44f2",
+                               "a19705bbcadac826ab30555bfe128e5c13ab4d1b504379595145d3e2ebfabcc3"])
 
 
 def _provenance_day(cases, modes, period="day:2026-09-23"):

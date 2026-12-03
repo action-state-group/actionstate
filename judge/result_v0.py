@@ -34,9 +34,18 @@ An out_of_scope verdict on a requirement the contract does not grant is refused
 path: a Result citing a contract version published before its recomputed rows were granted
 (LEGACY_UNGRANTED_REFS, #798: inference-deals before 0.1.4, eu-ai-act-obligations before
 0.5.1, the report specs agent-activity-starter and tau2-airline-no-judge at version 1) keeps
-the output it always had, the verdict left out of `claims[]` and counted in
-`aggregate.coverage.excluded_not_applicable`, so an old input still rebuilds byte for byte.
-Merging historical Results still sums their exclusions (merge_result_v0_documents).
+the exclusion it always had, the verdict left out of `claims[]` and counted in
+`aggregate.coverage.excluded_not_applicable`. Merging historical Results still sums their
+exclusions (merge_result_v0_documents).
+
+`applies_from` (AAC spec/evidence-result-v0.md section 4.3): every claim of a requirement whose
+clause the cited Evidence Contract dates (`clause.effective_from`, read from the published
+contract by contract_ref: contract_dates) copies that date, whatever its verdict, and a claim
+dated after the UTC date of `generated_at` is later: it keeps its verdict and sufficiency but is
+in no bucket and in neither `evaluated_population` nor `unknown_count`, and
+`coverage.not_yet_in_force` counts it (aggregate_of). A Result with no dated claim is byte for
+byte what it was before section 4.3; one citing a dated contract (eu-ai-act-obligations 0.4.0
+on) now carries the dates, legacy versions included.
 
 The headline re-derives from the document plus the contract's informational clause
 ids (rollup.informational_from_clauses; a claim does not record its requirement
@@ -50,12 +59,15 @@ out_of_scope is not resolved. A document needs at least one claim, so a case who
 criterion is out_of_scope where the contract does not grant it is refused.
 """
 import copy
+import datetime
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from rollup import CASE_SEPARATOR, RollupError, all_required_met, refuse_unknown_verdicts  # noqa: E402
 from day_record import merge_day_records  # noqa: E402
+from published_contracts import PublishedContractError, is_published, requirement_dates  # noqa: E402
 from subject_history import merge_subject_history  # noqa: E402
 
 _VERDICTS = ("met", "not_met", "not_evaluable")
@@ -92,9 +104,65 @@ def resolve_contract_ref(spec):
     return spec.get("contract_ref") or f"{spec['contract']}@1"
 
 
+_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
+_DATE_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?"
+                        r"(?:([Zz])|([+-])([0-9]{2}):([0-9]{2}))")
+
+
+def applies_from_date(value, where="applies_from"):
+    """`value`, checked as section 4.3 requires of every `applies_from`: a real calendar date,
+    YYYY-MM-DD in ASCII digits, from year 0001 on (AAC's checker reads it the same way,
+    schemas/check_evidence_result_examples.py `_calendar_date`). RollupError otherwise."""
+    match = _DATE.fullmatch(value) if isinstance(value, str) else None
+    try:
+        datetime.date(*map(int, match.groups()))
+    except (AttributeError, ValueError):
+        raise RollupError(f"{where} {value!r} is not a calendar date YYYY-MM-DD from year 0001 on") from None
+    return value
+
+
+def as_of_date(generated_at):
+    """The UTC calendar date (YYYY-MM-DD) of `generated_at`, read by section 4.3's grammar as AAC's
+    checker reads it (schemas/check_evidence_result_examples.py `_utc_date`): an RFC 3339 date-time
+    with an offset (`T` and `Z` in either case), ASCII digits, a real local date and time (no leap
+    second, hour and offset hours at most 23, local year from 0001), its UTC date in years 0001 to
+    9999. RollupError otherwise."""
+    match = _DATE_TIME.fullmatch(generated_at) if isinstance(generated_at, str) else None
+    try:
+        y, mo, d, h, mi, s = (int(g) for g in match.groups()[:6])
+        sign, oh, om = match.group(8), int(match.group(9) or 0), int(match.group(10) or 0)
+        if h > 23 or mi > 59 or s > 59 or oh > 23 or om > 59:
+            raise ValueError
+        offset = datetime.timedelta(hours=oh, minutes=om)
+        return (datetime.datetime(y, mo, d, h, mi, s) - (-offset if sign == "-" else offset)).date().isoformat()
+    except (AttributeError, ValueError, OverflowError):
+        raise RollupError(f"generated_at {generated_at!r} is not an RFC 3339 date-time with an offset whose UTC "
+                          "date falls in years 0001 to 9999 (evidence-result-v0 section 4.3)") from None
+
+
+def contract_dates(contract_ref, generated_at=None):
+    """The dated requirements of the published Evidence Contract `contract_ref` names
+    ({requirement id: clause.effective_from}, scripts/published_contracts.py): the dates every claim of
+    one of them copies as `applies_from` (section 4.3). A contract_ref with no published contract has
+    no dates to copy and gets {} (a report spec, a terms pack or a test contract that is not under
+    contracts/), except one whose contract id has a published dated version, which is refused: a
+    published dated contract is never read as undated. With `generated_at`, also checks it against
+    section 4.3's grammar when any requirement is dated, so a producer can refuse a bad one before it
+    does any work. Every date is checked as a calendar date. RollupError on any refusal."""
+    try:
+        dates = requirement_dates(contract_ref)
+    except PublishedContractError as e:
+        raise RollupError(str(e)) from e
+    for requirement, date in dates.items():
+        applies_from_date(date, f"contract {contract_ref}: requirement {requirement!r} clause.effective_from")
+    if dates and generated_at is not None:
+        as_of_date(generated_at)
+    return dates
+
+
 def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, claim_id=None,
              judge_pin_digest=None, judge_pin=None, rule_id=None, source_capsule_id=None,
-             grade="self-attested", extensions=None, out_of_scope_allowed=False):
+             grade="self-attested", extensions=None, out_of_scope_allowed=False, applies_from=None):
     """One requirement-type claim (PR #19's ClaimType default: absent == requirement)
     for one criterion. `tier` is that criterion's own tier ("judged" or
     "recomputed") from the compiled contract's clause -- required, never
@@ -162,7 +230,11 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     `verdict` is one of Evidence Result v0's four: `met`/`not_met`/`not_evaluable`, or
     `out_of_scope` only when `out_of_scope_allowed` (section 4.2), the contract's switch
     for this requirement, which the claim then carries as `out_of_scope_allowed: true`
-    whatever its verdict (this module's docstring)."""
+    whatever its verdict (this module's docstring).
+
+    `applies_from` is the requirement's `clause.effective_from` from the Evidence Contract the
+    Result cites (section 4.3, contract_dates), copied as given; None for an undated requirement,
+    whose claim carries no member."""
     if verdict not in _VERDICTS_WITH_OOS:
         raise RollupError(f"not a verdict: {verdict!r}")
     if verdict == "out_of_scope" and not out_of_scope_allowed:
@@ -198,6 +270,8 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     }
     if out_of_scope_allowed:
         claim["out_of_scope_allowed"] = True
+    if applies_from is not None:
+        claim["applies_from"] = applies_from_date(applies_from, f"criterion {criterion_id!r}: applies_from")
     ext = {}
     if rule_id is not None:
         ext["rule_id"] = rule_id
@@ -251,23 +325,35 @@ def _refuse_no_claims(claims, what):
                           "contract does not grant it, or there is no criterion)")
 
 
-def aggregate_of(claims, excluded_not_applicable=0):
-    """`aggregate` over `claims`: coverage, and one bucket per verdict. `out_of_scope` is a bucket
-    exactly when a claim carries out_of_scope_allowed (section 4.2), so a Result whose contract
-    does not switch it on keeps the three buckets it always had."""
+def aggregate_of(claims, excluded_not_applicable, generated_at):
+    """`aggregate` over `claims` as of `generated_at`: coverage, and one bucket per verdict.
+    `out_of_scope` is a bucket exactly when a claim carries out_of_scope_allowed (section 4.2), so a
+    Result whose contract does not switch it on keeps the three buckets it always had.
+
+    Applicability (section 4.3) is derived here, never carried: when any claim carries
+    `applies_from`, generated_at must meet section 4.3's grammar and a claim whose date is after
+    its UTC date is later. A later claim keeps its verdict and sufficiency but is in no bucket and in
+    neither evaluated_population nor unknown_count; `not_yet_in_force` counts the later claims and
+    is written only when one is. `unknown_count` counts the in-force claims whose sufficiency is
+    UNKNOWN (section 3)."""
+    dated = [c for c in claims if "applies_from" in c]
+    as_of = as_of_date(generated_at) if dated else None
+    later = {c["id"] for c in dated
+             if applies_from_date(c["applies_from"], f"claim {c['id']!r}: applies_from") > as_of}
+    in_force = [c for c in claims if c["id"] not in later]
     buckets = {"met": [], "not_met": [], "not_evaluable": []}
     if any(c.get("out_of_scope_allowed") for c in claims):
         buckets["out_of_scope"] = []
-    for c in claims:
+    for c in in_force:
         buckets[c["verdict"]].append(c["id"])
-    return {
-        "coverage": {
-            "evaluated_population": len(claims),
-            "excluded_not_applicable": excluded_not_applicable,
-            "unknown_count": 0,
-        },
-        "buckets": buckets,
+    coverage = {
+        "evaluated_population": len(in_force),
+        "excluded_not_applicable": excluded_not_applicable,
+        "unknown_count": sum(1 for c in in_force if c.get("sufficiency") == "UNKNOWN"),
     }
+    if later:
+        coverage["not_yet_in_force"] = len(later)
+    return {"coverage": coverage, "buckets": buckets}
 
 
 def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, all_criteria, contract_ref, tiers,
@@ -313,6 +399,10 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     claim_extras: optional dict[criterion_id -> {"x-...": ...}], further x- members for that
     criterion's claim (claim_for's `extensions`).
 
+    Every claim of a requirement the published contract `contract_ref` dates carries that date as
+    `applies_from` (contract_dates, section 4.3); a claim later than generated_at's UTC date is in
+    no bucket (aggregate_of).
+
     case_scoped_ids: off by default (claim id = criterion id). On, each claim id is
     `<case_id>::<criterion_id>`, the scheme build_result_v0_for_day uses, so documents
     for different cases merge (merge_result_v0_documents refuses shared claim ids).
@@ -337,19 +427,21 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     report_digests = report_digests or {}
     source_capsule_ids = source_capsule_ids or {}
     granted = _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_of_scope)
+    applies_from = contract_dates(contract_ref)
     judge_pin_digests, judge_pins, rule_ids = judge_pin_digests or {}, judge_pins or {}, rule_ids or {}
     claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, lambda cid, allowed: claim_for(
         cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
         judge_pin_digest=judge_pin_digests.get(cid), judge_pin=judge_pins.get(cid),
         rule_id=rule_ids.get(cid), source_capsule_id=source_capsule_ids.get(cid),
         claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None,
-        extensions=(claim_extras or {}).get(cid), out_of_scope_allowed=allowed), contract_ref)
+        extensions=(claim_extras or {}).get(cid), out_of_scope_allowed=allowed,
+        applies_from=applies_from.get(cid)), contract_ref)
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": aggregate_of(claims, excluded),
+        "aggregate": aggregate_of(claims, excluded, generated_at),
         "view": {
             "spec_version": "presentation/v1",
             "title": f"Outcome result -- {case_id}",
@@ -471,14 +563,15 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     When every case in the document states a mode, the document carries a coverage_report
     (coverage_report_for_cases) counting them, so a day of backfilled cases reads as imported.
 
-    `allow_out_of_scope`/`never_out_of_scope`/`out_of_scope_allowed`: the same switch,
-    set and grant build_result_v0() takes. Every case must pass all_required_met
+    `allow_out_of_scope`/`never_out_of_scope`/`out_of_scope_allowed`: the same switch, set and
+    grant build_result_v0() takes; the claims are dated from the contract as there. Every case must pass all_required_met
     (never_out_of_scope included) and leave at least one claim, or the whole call is
     refused: the caller filters cases first and reports the ones it filtered.
     """
     claims = []
     excluded_not_applicable = 0
     granted = _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_of_scope)
+    applies_from = contract_dates(contract_ref)
     source_capsule_ids = source_capsule_ids or {}
     claim_extras = claim_extras or {}
     for case_id, criterion_verdicts, report_digests, tiers in case_rollups:
@@ -503,7 +596,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
             return claim_for(cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
                              claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
                              source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
-                             out_of_scope_allowed=allowed)
+                             out_of_scope_allowed=allowed, applies_from=applies_from.get(cid))
         case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref)
         _refuse_no_claims(case_claims, f"case {case_id!r}")
         claims.extend(case_claims)
@@ -513,7 +606,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": aggregate_of(claims, excluded_not_applicable),
+        "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {
             "spec_version": "presentation/v1",
             "title": f"Outcome result -- {period}",
@@ -584,7 +677,11 @@ def merge_result_v0_documents(docs, title, generated_at):
     module's docstring), so a bad count in one input survives into the merge.
     Refuses claims of one requirement that disagree on out_of_scope_allowed
     (section 4.2: every claim of one requirement carries the same value), which a
-    Result built before this module copied the flag would bring: rebuild it."""
+    Result built before this module copied the flag would bring: rebuild it. Likewise
+    refuses claims of one requirement that disagree on applies_from, a date against its
+    absence included (section 4.3). Applicability, not_yet_in_force and unknown_count are
+    derived again at the merged `generated_at` (aggregate_of), so a claim later on its own
+    day may be in force in the merge."""
     docs = list(docs)
     if not docs:
         raise RollupError("merge_result_v0_documents needs at least one document")
@@ -603,12 +700,32 @@ def merge_result_v0_documents(docs, title, generated_at):
     if mixed:
         raise RollupError(f"documents disagree on out_of_scope_allowed for requirement(s) {mixed!r}: "
                           "rebuild the older document(s) from their reports")
+    dates = {}
+    for c in claims:
+        if "applies_from" in c:
+            applies_from_date(c["applies_from"], f"claim {c['id']!r}: applies_from")
+        dates.setdefault((c["contract_ref"], c["requirement_ref"]), set()).add(c.get("applies_from"))
+    mixed = sorted(ref for (_, ref), seen in dates.items() if len(seen) > 1)
+    if mixed:
+        raise RollupError(f"documents disagree on applies_from for requirement(s) {mixed!r}: "
+                          "rebuild the older document(s) from their reports")
+    # Where the contract is published here, every claim carries exactly the date it gives the
+    # requirement, or none where it gives none: a Result built before its claims copied the date
+    # would count a requirement not yet in force as in force, and an invented date the reverse.
+    # contract_dates refuses a malformed ref, and any unpublished version of a dated contract, for
+    # every ref before the fallback for an unpublished one applies.
+    published = {ref: contract_dates(ref) for ref in contract_refs}
+    stale = sorted(req for (ref, req), seen in dates.items()
+                   if is_published(ref) and seen != {published[ref].get(req)})
+    if stale:
+        raise RollupError(f"claims of requirement(s) {stale!r} do not carry the date the published contract gives "
+                          "them (applies_from): rebuild the older document(s) from their reports")
     excluded_not_applicable = sum(d["aggregate"]["coverage"]["excluded_not_applicable"] for d in docs)
     merged = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": aggregate_of(claims, excluded_not_applicable),
+        "aggregate": aggregate_of(claims, excluded_not_applicable, generated_at),
         "view": {
             "spec_version": "presentation/v1",
             "title": title,

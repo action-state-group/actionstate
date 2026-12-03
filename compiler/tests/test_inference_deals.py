@@ -15,7 +15,9 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -24,6 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
 import evidence_contract  # noqa: E402
 import inference_deals as deals  # noqa: E402
 import pack_compile  # noqa: E402
+import published_contracts  # noqa: E402
 import packs  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "inference-deals"
@@ -219,6 +222,42 @@ class OutOfScopeSide(unittest.TestCase):
         buckets = doc["aggregate"]["buckets"]
         self.assertFalse(set(buckets["out_of_scope"]) & set(buckets["met"]))
         self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+
+
+class DatedContract(unittest.TestCase):
+    """#799: a row the published contract dates is dated on every claim (applies_from) and later
+    before its date (Result v0 section 4.3). No published inference-deals version is dated, so this
+    test dates one row of 0.1.4 in a contracts folder of its own."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        contract = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.4.json").read_text())
+        for req in contract["requirements"]:
+            if req["id"] == PAID:
+                req["clause"] = {"instrument": "test", "article": "1", "effective_from": "2026-11-02"}
+        (root / "inference-deals").mkdir()
+        (root / "inference-deals" / "0.1.4.json").write_text(json.dumps(contract))
+        patcher = mock.patch.object(published_contracts, "CONTRACTS_DIR", root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_dated_row_is_later_before_its_date_and_in_force_on_it(self):
+        import jsonschema
+        for generated_at, later in ((GENERATED_AT, True), ("2026-11-02T00:00:00Z", False)):
+            doc, _ = deals.build_result(records(load("payer")), compiled(), DATE, generated_at, None)
+            dated = [c for c in doc["claims"] if c["requirement_ref"] == PAID]
+            self.assertTrue(dated)
+            self.assertEqual({c.get("applies_from") for c in doc["claims"]},
+                             {"2026-11-02", None})
+            self.assertTrue(all(c["applies_from"] == "2026-11-02" for c in dated))
+            in_buckets = {i for ids in doc["aggregate"]["buckets"].values() for i in ids}
+            self.assertEqual({c["id"] for c in dated} & in_buckets, set() if later else {c["id"] for c in dated})
+            coverage = doc["aggregate"]["coverage"]
+            self.assertEqual(coverage.get("not_yet_in_force"), len(dated) if later else None)
+            self.assertEqual(coverage["evaluated_population"], len(doc["claims"]) - (len(dated) if later else 0))
+            jsonschema.validate(doc, json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text()))
 
 
 class Goldens(unittest.TestCase):

@@ -345,6 +345,16 @@ class Published(unittest.TestCase):
                                  f"{ec.contract_ref(doc)} is published and its source now compiles to "
                                  "something else: a published contract is immutable, bump the version")
 
+    def test_every_dated_contract_a_source_compiles_to_is_published(self):
+        # A Result copies applies_from from the published contract its contract_ref names
+        # (published_contracts.requirement_dates, #799): a dated contract that was never published
+        # would have its claims reported undated, so every one a source here compiles to is published.
+        for path in SOURCES:
+            contract = ec.load_input(path)
+            if any((r.get("clause") or {}).get("effective_from") for r in contract["requirements"]):
+                self.assertTrue(ec.published_path(contract).exists(),
+                                f"{ec.contract_ref(contract)} is dated and not published: run evidence_contract.py publish")
+
     def test_publish_writes_once_and_refuses_a_changed_contract(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

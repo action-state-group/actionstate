@@ -25,6 +25,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+from published_contracts import requirement_dates  # noqa: E402
 from result_v0 import headline_from_result, report_title  # noqa: E402
 from rollup import RollupError, all_criteria_from_clauses, all_required_met, checks_from_clauses  # noqa: E402
 from rollup_day import (case_tiers, clause_tiers, day_document, granted_out_of_scope, group_reports,  # noqa: E402
@@ -32,6 +33,7 @@ from rollup_day import (case_tiers, clause_tiers, day_document, granted_out_of_s
                         require_pin_for_judged_clauses,
                         resolve_expected_pin, resolve_judge_model_id, rollup_case, safe_filename)
 import rollup_day  # noqa: E402
+from test_result_v0 import _check_applicability  # noqa: E402
 import jsonschema  # noqa: E402
 
 RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
@@ -668,12 +670,17 @@ class PrecheckToResultV0(unittest.TestCase):
                                     out_of_scope_allowed=granted_out_of_scope(spec),
                                     gate_records=report_gate_records(bodies, gated_ids))
         self.assertEqual(skipped, [])
-        # #798: every gated row is an out_of_scope claim in its own bucket, granted, citing its
-        # gate report and saying which branch applied and that the declaration is the sample.
+        # #798: every gated row is an out_of_scope claim, granted, citing its gate report and saying
+        # which branch applied and that the declaration is the sample. #799: on 2026-09-23 only the
+        # ones in force (art86, from 2026-08-02) are in the out_of_scope bucket; the rest are later.
         gated = {c["id"] for c in spec["clauses"] if c.get("applies_if") == "high_risk"}
         oos = [c for c in doc["claims"] if c["verdict"] == "out_of_scope"]
         self.assertEqual({c["requirement_ref"] for c in oos}, gated)
-        self.assertEqual(sorted(doc["aggregate"]["buckets"]["out_of_scope"]), sorted(c["id"] for c in oos))
+        self.assertEqual(sorted(doc["aggregate"]["buckets"]["out_of_scope"]),
+                         sorted(c["id"] for c in oos if c["applies_from"] <= "2026-09-23"))
+        self.assertEqual({c["requirement_ref"] for c in oos if c["applies_from"] <= "2026-09-23"},
+                         {"art86.explanation_on_request"})
+        _check_applicability(self, doc)
         self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
         for c in oos:
             self.assertTrue(c["out_of_scope_allowed"])
@@ -1103,19 +1110,54 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.assertEqual(summary, json.loads((out / "summary.json").read_text()))
         return summary
 
-    def legacy_result_sha256(self, root=REPO):
-        """The 0.5.0 run and its rollup under the 0.5.0 spec: the SHA-256 of that day's Result."""
+    def legacy_result(self, root=REPO):
+        """The 0.5.0 run and its rollup under the 0.5.0 spec: that day's Result."""
         self._run_daily([sys.executable, str(root / "scripts" / "run_daily.py"), "--profile", "p",
                          "--spec", str(self.old_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
                          "--judge-model-id", "recovery-judge", "--out", str(self.tmp / "old"), "--date", self.DAY])
         (day,) = self._rollup(self.tmp / "legacy", self.old_spec, root)["day_results"]
-        return hashlib.sha256(pathlib.Path(day["out"]).read_bytes()).hexdigest()
+        return json.loads(pathlib.Path(day["out"]).read_text())
 
-    # What origin/main 48b37b92 built for legacy_result_sha256 (its run_daily and rollup_day).
-    LEGACY_RESULT_SHA256 = "d4f697409cbabf0bb9faf50a4cca331386898973fca04025d8038b7a152a520e"
+    def assert_dated(self, doc, ref):
+        """Every claim carries exactly the date the published contract `ref` gives its requirement
+        (#799, Result v0 section 4.3), and the document's buckets and counts follow from them."""
+        dates = requirement_dates(ref)
+        for c in doc["claims"]:
+            self.assertEqual(c.get("applies_from"), dates.get(c["requirement_ref"]), c["id"])
+        return {c["requirement_ref"] for c in doc["claims"] if c["id"] in _check_applicability(self, doc)}
+
+    # The rows dated after DAY (2026-09-23) in both 0.5.0 and 0.5.1: art5d on 2026-12-02, the rest on 2027-12-02.
+    LATER = {"art5d.eu_05d", "art26_5.eu_26_5", "art26_11.ai_decision_notice", "art26_11.eu_26_11",
+             "art14e.eu_14_4e", "art12_1.eu_12_1", "art12_2.eu_12_2", "art12_3.eu_12_3", "art13.eu_13",
+             "art14_3.eu_14_3", "art14d.eu_14_4d", "art15.eu_15", "art17.eu_17", "art26_2.eu_26_2",
+             "art26_6.eu_26_6", "art26_7.eu_26_7", "art27.eu_27", "art9.eu_09"}
+
+    def test_a_generated_at_outside_section_4_3_fails_the_dated_run_before_any_work(self):
+        # Checked per case it would skip every case and exit 0; checked up front the run fails (#799).
+        for bad in ("2026-09-23", "2026-09-23T23:59:60Z", "2026-02-30T00:00:00Z"):
+            argv = [sys.executable, str(REPO / "scripts" / "rollup_day.py"), "--profile", "p", "--spec",
+                    str(self.new_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
+                    "--judge-model-id", "recovery-judge", "--generated-at", bad, "--out", str(self.tmp / "bad")]
+            proc = subprocess.run(argv, capture_output=True, text=True, env=dict(self.env, JEV_JUDGE_BACKEND="mock"),
+                                  stdin=subprocess.DEVNULL)
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn("generated_at", json.loads(proc.stdout)["evidence_unavailable"])
+            self.assertFalse((self.tmp / "bad" / "summary.json").exists())
 
     def test_the_rerun_command_recovers_every_case(self):
-        self.assertEqual(self.legacy_result_sha256(), self.LEGACY_RESULT_SHA256)
+        # 0.5.0 keeps the exclusion of its ungranted recomputed gated rows; its dated rows now carry
+        # 0.5.0's dates, and those after DAY are later (this replaces origin/main 48b37b92's SHA-256
+        # of this output, which predates section 4.3).
+        legacy = self.legacy_result()
+        later = self.assert_dated(legacy, "eu-ai-act-obligations@0.5.0")
+        ungranted = self.LATER - {"art5d.eu_05d", "art26_11.ai_decision_notice"}
+        self.assertEqual(later, {"art5d.eu_05d", "art26_11.ai_decision_notice"})
+        self.assertEqual({c["requirement_ref"] for c in legacy["claims"]} & ungranted, set())
+        coverage = legacy["aggregate"]["coverage"]
+        self.assertEqual((coverage["excluded_not_applicable"], coverage["not_yet_in_force"]), (16, 2))
+        notice = next(c for c in legacy["claims"] if c["requirement_ref"] == "art26_11.ai_decision_notice")
+        self.assertEqual((notice["verdict"], notice["out_of_scope_allowed"]), ("out_of_scope", True))
+        self.assertEqual(len(legacy["aggregate"]["buckets"]["out_of_scope"]), 1)  # art86, in force since 2026-08-02
         old_run = json.loads((self.tmp / "old" / f"day-{self.DAY}" / "run.json").read_text())
         old_reports = set(old_run["reports"])
         book = {e["capsule_id"]: e["payload"] for e in json.loads(self.book.read_text())}
@@ -1153,6 +1195,18 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.assertEqual(len(gated), 18)
         self.assertEqual({c["verdict"] for c in gated}, {"out_of_scope"})
         RESULT_SCHEMA.validate(doc)
+        # 0.5.1 grants every gated row; the 17 dated after DAY are later (beside art5d), keeping their verdict,
+        # evidence, grant and gate, and only art86 (in force) is in the out_of_scope bucket.
+        self.assertEqual(self.assert_dated(doc, "eu-ai-act-obligations@0.5.1"), self.LATER)
+        self.assertEqual(doc["aggregate"]["coverage"]["not_yet_in_force"], 18)
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], [claims["art86.explanation_on_request"]["id"]])
+        for ref in ("art26_11.ai_decision_notice", "art26_11.eu_26_11"):
+            c = claims[ref]
+            self.assertEqual((c["applies_from"], c["verdict"], c["out_of_scope_allowed"]),
+                             ("2027-12-02", "out_of_scope", True))
+            self.assertIn("x-gate", c)
+            self.assertTrue(c["evidence"])
 
 
 class RerunCommands(unittest.TestCase):
