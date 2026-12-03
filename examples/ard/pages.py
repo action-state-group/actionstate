@@ -660,13 +660,30 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
         n, _, held_from = sample_deals
         out["sample"] = n
         sh = doc.get("extensions", {}).get("x-standard-history/v0", {})
-        as_of = _epoch((sh.get("as_of") or {}).get("anchor_time"))
         rec = doc["records"][0]  # the one record (``ok``); the card is its disclosed agent_input (flow.read_card)
-        held = (((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}).get(
-            "outcomes", {}).get("held")
-        if as_of is not None and as_of >= held_from and isinstance(held, int) and held >= n:
+        card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
+        if real_counts(card, (sh.get("as_of") or {}).get("anchor_time"), n, held_from) is not None:
             out["sample_outcomes"] = {"held": n, "did_not_hold": 0, "undecided": 0}
     return out
+
+
+def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | None:
+    """The card's ``outcomes`` with the operator's ``n`` sample deals taken out, or None when the card cannot say they all
+    held. The one sample rule both the received card page (:func:`received_card_input`'s ``sample_outcomes``) and the
+    chat's card line (screens.card_line) use, so the two never count a card two ways (#816). The seed makes every sample
+    deal go as agreed, and from ``held_from`` (:func:`_sample_boundary`) a stamp counts them held; so only a card as of that
+    time or later that counts at least ``n`` held deals has them all among its held ones. An older card, or one whose
+    samples aged out of its window, gives None: its outcome counts mix sample and real deals in a way nobody can split.
+
+    The caller decides whose card this is (the seeded seller's, verified): this reads only the counts."""
+    as_of = _epoch(anchor_time)
+    o = card.get("outcomes") if isinstance(card, dict) else None
+    held = o.get("held") if isinstance(o, dict) else None
+    if n <= 0 or as_of is None or as_of < held_from or not isinstance(held, int) or held < n:
+        return None
+    if not all(isinstance(o.get(k, 0), int) for k in ("of", "did_not_hold", "undecided")) or o.get("of", 0) < n:
+        return None
+    return {**o, "of": o["of"] - n, "held": held - n}
 
 
 def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None) -> Path:

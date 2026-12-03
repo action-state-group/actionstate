@@ -887,9 +887,12 @@ def ard_show_history() -> None:
         print(f"\n{e['name']}")
         print("\n".join("  " + line for line in screens.check_lines(ev)))
         if ev.card:
-            print(f"  History card: {screens.card_line(ev.card)}")
+            # counted as her received card page counts it (#816): the operator's sample deals apart, for a seeded seller
+            # whose card fetch_card verified as signed by the key its commitment names
+            samples = None if e.get("hosted") or ev.read is None else _card_samples(e["id"], ev.card, ev.read.anchor_time)
+            print(f"  History card: {screens.card_line(ev.card, samples=samples)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(s.home, s.maya, e["id"], e["commitment"]["key_id"])
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own)}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None)}")
     if limits.sealed(s.maya):  # her agent said both prices fit her limit at this step (#457 F13)
         print(f"\n{CARDS_NO_LIMIT}")
 
@@ -1409,7 +1412,9 @@ def ard_seller_activity() -> None:
     card, as_of, _ = flow.read_card(sel.party.card_bundle(shared=True))
     at = (as_of or {}).get("anchor_time")
     when = f", as of your checkpoint at {screens.local_time(at, date=True)}" if at else ""
-    print(f"your History card{when}: {screens.card_line(card, own=True)}")
+    # the count names the sample deals itself, so an answer that repeats it says so too (#814)
+    samples = _card_samples(sel.name, card, at)
+    print(f"your History card{when}: {screens.card_line(card, own=True, samples=samples)}")
     if at and any(_later(stamp, at) for stamp in shown):
         # a ruling entered after the card's checkpoint: the card cannot count it yet (#474); said here so the agent
         # never explains the difference with a cause no tool gave
@@ -1419,7 +1424,7 @@ def ard_seller_activity() -> None:
         # the checkpoint is later than the ruling's entry and the card still holds the dispute open (#727): only what
         # the card's own counts show is said, never why
         print("  A ruling shown above is not on this card yet, so the card still counts that dispute as open.")
-    print("  " + screens.own_sample_note(sel.name, flow.deals_made(sel.party), _real()))
+    print("  " + screens.own_sample_note(sel.name, flow.deals_made(sel.party), _real(), counted=samples is not None))
 
 
 # -- the adjudicator ----------------------------------------------------------------------------------
@@ -1604,9 +1609,11 @@ def ard_show_card() -> None:
     when = screens.local_time(as_of["anchor_time"], date=True)
     # the person types in its window (Sherlock2 on #456, #659), so its lines say "your" and name no one (u263)
     print(f"Your own History card, as of your checkpoint at {when}")
-    print("  " + screens.card_line(card, own=True))
+    # a seller's count names its sample deals itself, so an answer that repeats it says so too (#814)
+    samples = _card_samples(ROLE, card, as_of["anchor_time"]) if ROLE in SELLERS else None
+    print("  " + screens.card_line(card, own=True, samples=samples))
     if ROLE in SELLERS:
-        print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real()))
+        print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real(), counted=samples is not None))
         return
     s = session()
     s.pack = s.pack or packs.starting()
@@ -1731,6 +1738,33 @@ def ard_open_receipt_page(deal: str = "") -> None:
                 print(f"deal {deal_id[5:13]}: {line}")
 
 
+def _samples(key: str) -> tuple[int, float] | None:
+    """``(n, held_from)`` for a seller this demo seeded: its count of sample deals (cast.SAMPLE_DEALS) and the seed's
+    sample-held-from time (pages._sample_boundary), or None. Known only for the local sellers, not the hosted ones, and
+    only once the seed finished: it writes HELD_FROM after every seller's samples are made, and a seed that stopped
+    partway leaves a card with fewer of them (seed.py). The received card page, Maya's card lines and a seller's own card
+    line all take the count from here, so none counts a card another way (#816)."""
+    import pages
+
+    n = SAMPLE_DEALS.get(key)
+    if not n or dnsaid.sellers() != "local" or not (_home() / HELD_FROM).is_file():
+        return None
+    try:
+        return n, pages._sample_boundary(key)
+    except pt.Refused:  # an unreadable record: no count is said
+        return None
+
+
+def _card_samples(key: str, card: dict, anchor_time) -> tuple[int, dict | None] | None:
+    """screens.card_line's ``samples`` for a card of ``key`` already verified as signed by that seller's key: the sample
+    count and the card's real counts under the page's own rule (pages.real_counts), or None when ``key`` was not seeded
+    here."""
+    import pages
+
+    got = _samples(key)
+    return (got[0], pages.real_counts(card, anchor_time, *got)) if got else None
+
+
 def _open_card_page(seller: str) -> None:
     import pages
 
@@ -1738,14 +1772,10 @@ def _open_card_page(seller: str) -> None:
         s = session()
         key = _seller_key(seller)
         ev = s.evidence.get(key)
-        if ev is None or ev.read is None:
-            raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet")
-        # the seed's sample count is known only for the sellers this demo seeded itself, not for the hosted ones, and only
-        # once the seed finished: it writes HELD_FROM after every seller's samples are made, and a seed that stopped
-        # partway leaves a card with fewer of them (seed.py)
-        seeded = dnsaid.sellers() == "local" and (_home() / HELD_FROM).is_file()
-        samples = SAMPLE_DEALS.get(key) if seeded else None
-        path = pages.received_card_page(s.maya, ev.read, key, s.deals, samples)
+        if ev is None or ev.read is None:  # never looked at, or refused when last looked at (it may be published since)
+            raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
+        got = _samples(key)  # the seeded sellers' count only (:func:`_samples`)
+        path = pages.received_card_page(s.maya, ev.read, key, s.deals, got[0] if got else None)
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
         return
@@ -1766,11 +1796,14 @@ def ard_open_card_page() -> None:
 @_tool("maya")
 def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per window: a seller's has no input
     """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
-    "kestrel"), that seller's published card, the one the last assessment of it fetched and checked, headed with the
+    "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
     seller's name only when Maya's own deal with that seller names the same key. Call it when the person asks to see a
-    History card as a page; call ard_assess for a seller first if it was not assessed. The page opens in the browser, so
-    say that and nothing more about it: never copy or link the file, and give its path only when the tool says it was
-    written, not opened."""
+    History card as a page, and answer with this tool's line only: run no assessment and repeat none. Only when this
+    tool says the card has not been fetched and checked yet, call ard_show_history once, then this tool once more. If it
+    refuses again, make no further call in that answer and say only "That card's page can't be opened right now."
+    (Sherlock2's words), naming no tool; any other refusal is said as the tool gives it. The page opens in the browser,
+    so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
+    was written, not opened."""
     _open_card_page(seller)
 
 
