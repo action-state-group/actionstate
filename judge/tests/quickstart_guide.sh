@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# docs/OUTCOME-REPORT-QUICKSTART.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
+# demo/quickstart/RUNBOOK.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
 # default-window store, the 50 tau2 conversations spread over an ended month with a fixed seed and backfilled
 # into one case book each, the airline pack compiled from its source, then scripts/run_case_set.py over the case
 # shelf for the airline outcomes pack (all 50) and the EU AI Act obligations pack (one person's five, until

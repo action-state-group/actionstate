@@ -11,99 +11,79 @@ binaries and the current `main` of this repository. The conversations are the
 airline tasks of tau2-bench (Sierra Research), a public customer-support
 benchmark; the guide imports its published results file.
 
+You need macOS on Apple silicon or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
+`python3` 3.10 or later (with its `venv` module), `shasum`, `tar` and `gh` signed in to GitHub
+(`gh auth login`). Do the steps in order; each is one command or block to
+paste and what to expect. Where a step shows output, it shows the lines to
+check; a command may print a JSON summary before them, which the step names
+without repeating it. If a line a step shows differs, or a command prints an
+error, stop at that step and note which one.
+
 ## Versions
 
 Nothing on this page is pinned: step 1 asks GitHub for the latest `capsulectl`
 release when you run it (the newest one that both capsule-cli and evidencebook
-have published) and installs that, and step 2 takes the current `main` of this
-repository. `capsulectl` and the book
-plugin must be the same release: `plugin install` refuses a mismatch, and the
-steps below use one variable, `V`, for both. If a step fails on a release newer
-than the one this page was last run on, say so in an issue on this repository
-instead of trying an older release by hand.
+have published) and installs that, with the book plugin of the same release,
+and it takes the current `main` of this repository. If a step fails on a
+release newer than the one this page was last run on, say so in an issue on
+this repository instead of trying an older release by hand.
 
-Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): every command of steps 1 to 9 works as written and all four pages verify. The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): step 1 from both its entry points (and again, installing nothing), then every command of steps 2 to 9 works as written and all four pages verify. The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
-## Prerequisites
+## 1. Set up, once
 
-The commands below use `darwin-arm64` (Apple silicon). On another platform,
-replace `darwin-arm64` with `linux-amd64` or `linux-arm64` in every download
-and checksum command.
-
-`python3` with `venv`, `git`, `jq`,
-`gh` for the downloads. The scripts' few non-stdlib Python packages (`jevals`,
-`rfc8785`, `pyyaml`, `jsonschema`) are listed in the repository's
-`requirements.txt`; step 2 installs them into their own virtualenv.
-
-## 1. Install `capsulectl` and the book plugin
-
-Find the latest release, download both binaries for your platform
-(`darwin-arm64`, `linux-amd64` or `linux-arm64`), check them against the
-release's `SHA256SUMS` (the plugin's lists other binaries too, so the check
-names the one file), and install the plugin. If GitHub cannot be asked, or has
-no release that both repositories published, the block says which and prints
-"Stop:", and downloads and installs nothing; stop there instead of picking a
-version yourself. If any line after `capsulectl <version>` prints `FAILED` or an
-error, stop there too and install nothing that was downloaded.
-
-```sh
-V=$(
-  tags=$(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*') \
-    || { echo "could not list evidencebook's capsulectl tags" >&2; exit 1; }
-  for t in $(printf '%s\n' "$tags" | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
-    a=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS") \
-      || { echo "could not ask GitHub about evidencebook capsulectl/$t" >&2; exit 1; }
-    [ "$a" = 404 ] && continue
-    [ "$a" = 200 ] || { echo "GitHub answered $a about evidencebook capsulectl/$t" >&2; exit 1; }
-    b=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS") \
-      || { echo "could not ask GitHub about capsule-cli $t" >&2; exit 1; }
-    [ "$b" = 404 ] && continue
-    [ "$b" = 200 ] || { echo "GitHub answered $b about capsule-cli $t" >&2; exit 1; }
-    echo "$t"; exit 0
-  done
-  echo "no release that both capsule-cli and evidencebook have published was found" >&2
-)
-[ -n "$V" ] || echo "Stop: could not find a capsulectl release that both capsule-cli and evidencebook have published (any line above says why)." >&2
-[ -n "$V" ] && echo "capsulectl $V" \
-  && gh release download "$V" --repo action-state-group/capsule-cli \
-      -p "capsulectl-$V-darwin-arm64" -p SHA256SUMS \
-  && grep " capsulectl-$V-darwin-arm64\$" SHA256SUMS | shasum -a 256 -c \
-  && mkdir -p ~/.local/bin && export PATH="$HOME/.local/bin:$PATH" \
-  && install -m 0755 "capsulectl-$V-darwin-arm64" ~/.local/bin/capsulectl \
-  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook \
-      -p "capsulectl-book-$V-darwin-arm64" -p SHA256SUMS --clobber \
-  && grep " capsulectl-book-$V-darwin-arm64\$" SHA256SUMS | shasum -a 256 -c \
-  && install -m 0755 "capsulectl-book-$V-darwin-arm64" ./capsulectl-book \
-  && capsulectl plugin install ./capsulectl-book
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
-`plugin install` prints `"version_check":"matches capsulectl <the version V
-printed>"`. The release notes of each give a `gh attestation verify` command to
-check the build attestation too. `capsulectl book --help` now lists the book
-verbs (`book case set seal`, `book result build`, `book report build`, ...) that
-`run_case_set.py` calls.
+This runs a script from the `main` branch of this repository; read it first at
+<https://github.com/action-state-group/evidencebook-skills/blob/main/demo/quickstart/setup.sh>
+if you want to.
 
-## 2. Get the skill and pack
+On a machine that already has `~/outcome-report/evidencebook-skills`, this
+runs the same set-up:
 
-```console
-$ git clone https://github.com/action-state-group/evidencebook-skills.git
-$ cd evidencebook-skills
-$ python3 -m venv .venv && . .venv/bin/activate
-$ pip install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4
+```
+~/outcome-report/evidencebook-skills/demo/quickstart/setup.sh
 ```
 
-The four packages are what the scripts import; `requirements.txt` also lists an
-optional test-only dependency (capsule-engine), which prints a warning about an
-extra it does not provide and is not needed here.
+It checks the tools above, clones this repository into
+`~/outcome-report/evidencebook-skills` (or moves that checkout to the current
+`main`), installs `capsulectl` and its book plugin into `~/.local/bin` with
+[`install_capsulectl.sh`](install_capsulectl.sh) (it checks each download
+against the release's `SHA256SUMS`, and stops, installing nothing, if GitHub
+cannot say which release is the latest), and makes the checkout's own Python
+environment, `.venv`, with the packages the scripts import (`pyyaml`,
+`rfc8785`, `jsonschema`, `jevals`).
+
+**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same line again: it skips what is already done, and installs a newer release when one has been published.
+
+## 2. In every terminal: enter the checkout
+
+Type the two lines step 1 printed, in this terminal and in every new one you
+use for the steps below (a script cannot change the folder or `PATH` of the
+terminal that ran it). The second line puts `capsulectl` on your `PATH`, after
+the checkout's own Python:
+
+```
+cd ~/outcome-report/evidencebook-skills && . .venv/bin/activate
+export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
+```
+
+**Expect:** nothing printed. `capsulectl book --help` now lists the book verbs
+(`book case set seal`, `book result build`, `book report build`, ...) that
+`run_case_set.py` calls. The release notes of capsulectl and of the book plugin
+give a `gh attestation verify` command to check their build attestation too.
+
+Steps 3 onward all run from inside this checkout (`run_case_set.py` too: it
+reads the profile from there). Stay there: `capsulectl profile create` records
+its key-file paths exactly as given, so generating keys in one directory and
+sealing from another breaks the profile (seal fails with "invalid input or
+profile configuration").
 
 A profile name is taken once per machine: to run this page again from the top,
 start with a new `HOME` or pick another `--name`, because `profile create`
 refuses a profile that already exists.
-
-Steps 2 onward all run from inside this checkout (`run_case_set.py` too: it reads the profile from there). Stay there:
-`capsulectl profile create` records its key-file paths exactly as given, so
-generating keys in one directory and sealing from another breaks the profile
-(seal fails with "invalid input or profile configuration").
 
 `jevals` is how `scripts/judges/jev_judge.py` talks to Jev, and how the mock
 backend below stands in for it with no key and no network call.
@@ -125,6 +105,8 @@ $ git diff --exit-code --stat -- packs/airline-support-outcomes/compiled && echo
 compiled files unchanged
 ```
 
+The compile command first prints its summary as JSON (`"valid": true` and
+the files it wrote); the line to check is `compiled files unchanged`.
 Compiling the unmodified source reproduces the committed `compiled/` files
 byte for byte, which is what the second command checks. After an edit it
 prints the changed files instead: that is the whole edit-and-rerun loop. The
@@ -157,7 +139,7 @@ status` or `codex login status`):
 
 For Codex use `--cli codex --model <codex model>` and `--judge-model-id
 codex-cli:<codex model>`. The calls run on your account's quota, not a Jev
-bill; [`cli-judge.md`](cli-judge.md) says how each CLI is called and what the
+bill; [`cli-judge.md`](../../docs/cli-judge.md) says how each CLI is called and what the
 judge pin covers.
 
 **Jev.** For a real run against Jev (the
@@ -197,6 +179,9 @@ capsulectl: window: month (calendar months, UTC), closes 7 days after it ends, f
 {"log_id":"tau2-airline","spec_version":"capsule-cli-result/v1","status":"initialized","voice":"silent"}
 ```
 
+`profile create` prints the profile it saved as one JSON line
+(`"status":"saved"`); `store init` prints the two lines shown.
+
 `store init` fixes the store's window at its default, one calendar month
 (UTC). The window belongs to the profile's own store. The conversations in
 the next step do not go there: each goes to a case book of its own on the
@@ -225,6 +210,10 @@ $ capsulectl book case list --profile tau2 | jq '.cases | length'
 50
 ```
 
+`tau2_reader.py rows` first prints its summary as JSON (`"conversations": 50`
+and the number of rows it wrote); the line to check is the `50` the case list
+counts.
+
 The shipped file recorded all 50 conversations on one day. `--spread-month
 2025-11 --seed 1` gives each day of November 2025 (an ended month) a random 0 to
 3 of them, 50 in all, so the week and month reports below have days to show;
@@ -244,6 +233,9 @@ $ jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while 
     capsulectl book case publish --profile tau2 --case "$case" --request "./tau2/requests/task-$task.json" > /dev/null
   done
 ```
+
+`tau2_reader.py cases` prints `{"seal_requests": 50, ...}`; the loop prints
+nothing.
 
 `book case list` also takes `--person ID`. The listing comes from your own
 copy of the book: the person is stored as a commitment, so a copy given to
@@ -417,8 +409,8 @@ Verdicts and counts always come from the signed claims.
   conversations. Swap in a key per step 5 for real verdicts.
 - **Judge accuracy.** Against a 15-conversation expert-rated set, the judge
   (`jev-1.13.0`, this rubric) returned 6 false passes; see
-  [`jev-judge.md`](jev-judge.md). A judged `met` is the judge's reading, not
+  [`jev-judge.md`](../../docs/jev-judge.md). A judged `met` is the judge's reading, not
   ground truth.
 - **A tagged `evidencebook-skills`.** This repository has no tags or release
-  process, so step 2 takes `main`. Someone who must hold a fixed version of it
+  process, so step 1 takes `main`. Someone who must hold a fixed version of it
   checks out a commit of their own choosing and keeps it.

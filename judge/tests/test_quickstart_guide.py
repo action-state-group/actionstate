@@ -1,4 +1,4 @@
-"""docs/OUTCOME-REPORT-QUICKSTART.md and tests/quickstart_guide.sh (which runs it) say the same commands.
+"""demo/quickstart/RUNBOOK.md and tests/quickstart_guide.sh (which runs it) say the same commands.
 
 The script is the guide's run, so a command the guide shows and the script does not run is untested text,
 and a flag the script uses and the guide lacks is a step a reader cannot follow (evidencebook-skills#748).
@@ -10,8 +10,9 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-GUIDE = (ROOT / "docs" / "OUTCOME-REPORT-QUICKSTART.md").read_text()
+GUIDE = (ROOT / "demo" / "quickstart" / "RUNBOOK.md").read_text()
 SCRIPT = (ROOT / "tests" / "quickstart_guide.sh").read_text()
+SETUP = (ROOT / "demo" / "quickstart" / "setup.sh").read_text()
 
 # each: a fragment the guide shows and the same fragment the script runs
 SHARED = [
@@ -23,7 +24,6 @@ SHARED = [
     "packs/airline-support-outcomes/compiled/compiled.json",
     "packs/eu-ai-act-obligations/compiled/compiled.json",
     "--holder-checkpoint-key",
-    "install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4",
     "--seal",
     "book report check --profile tau2 --page",
     "book case list --profile tau2",
@@ -85,6 +85,17 @@ class GuideAndScript(unittest.TestCase):
                 self.assertIn(fragment, GUIDE)
                 self.assertIn(fragment, SCRIPT)
 
+    def test_the_set_up_and_the_script_install_the_same_packages(self):
+        """The runbook's set-up (setup.sh) makes the environment the script's run makes for itself."""
+        packages = re.search(r"^PACKAGES=\(([^)]*)\)", SETUP, flags=re.M).group(1).split()
+        self.assertIn(f"install --quiet {' '.join(packages)}", SCRIPT)
+
+    def test_the_guide_sets_up_with_setup_sh_and_types_no_install(self):
+        self.assertIn("demo/quickstart/setup.sh", GUIDE)
+        for typed in ("V=$(", "gh release download", "git clone", "python3 -m venv", "pip install"):
+            with self.subTest(typed=typed):
+                self.assertNotIn(typed, GUIDE)
+
     def test_the_month_is_the_same_in_both(self):
         self.assertIn("--from 2025-11-01 --to 2025-11-30", GUIDE)
         self.assertIn("2025-11-01 2025-11-30", SCRIPT)
@@ -108,7 +119,7 @@ class GuideAndScript(unittest.TestCase):
 
     def test_the_guide_steps_are_numbered_in_order(self):
         steps = [int(n) for n in re.findall(r"^## (\d+)\. ", GUIDE, flags=re.M)]
-        self.assertEqual(steps, list(range(1, len(steps) + 1)))
+        self.assertEqual(steps, list(range(1, 11)))
 
 
 if __name__ == "__main__":

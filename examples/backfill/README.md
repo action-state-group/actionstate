@@ -12,8 +12,7 @@ writes the `backfill-source-record/v0` rows, `capsulectl book backfill run --cas
 imports them in one pass (each case book's import record declares its window and
 gaps), `tau2_reader.py cases --pass` writes one seal request per conversation with
 its `provenance_mode`, and `capsulectl book case publish` seals each into its book. See
-[docs/quickstart.md](../../docs/quickstart.md) and
-[demo/DEMO.md](../DEMO.md) (B2) for the steps, and `tests/tau2_book.sh` for the
+[the outcome report runbook](../quickstart/RUNBOOK.md) (step 7) for the steps, and `tests/tau2_book.sh` for the
 sequence the pipelines run.
 
 The seal request's `case` block, with `--case-model`:

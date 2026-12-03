@@ -516,7 +516,7 @@ job_obligations_report() {
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_obligations.sh
-  # docs/OUTCOME-REPORT-QUICKSTART.md as written, both packs (#748)
+  # demo/quickstart/RUNBOOK.md as written, both packs (#748)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/quickstart_guide.sh
 }
 

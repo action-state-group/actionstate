@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A reader for the quick start (docs/quickstart.md): tau2 airline logs in, capsulectl's formats out.
+"""A reader for the outcome report runbook (demo/quickstart/RUNBOOK.md): tau2 airline logs in, capsulectl's formats out.
 
 capsulectl holds no host-specific code. A reader like this one selects what the
 host recorded and writes it in capsulectl's two input formats: the effects rows

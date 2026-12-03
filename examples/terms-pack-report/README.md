@@ -16,7 +16,7 @@ Status (last run by hand, evidencebook-skills#515): 2026-11-29, capsulectl v0.1.
 
 Two import passes of the agent host's tool-call log: five calls with nothing missing, then two later calls after the host's log had already dropped two cursors, so the second pass declares a gap. The report has three terms: the log was imported (met), no gap declared (not met), no late or refused row (met). The page is built from the same bundle `capsulectl verify --bundle` checks.
 
-The rows here are a hand-written sample, not read from a Goose host: `fixtures/pass1.jsonl` and `fixtures/pass2.jsonl` are `backfill-source-record/v0` lines in the shape a Goose reader would write from the host's own tool-call table. capsulectl has no code for any particular host; a reader for your host writes the same lines from its own store (see `docs/quickstart.md`, "Logs into a book").
+The rows here are a hand-written sample, not read from a Goose host: `fixtures/pass1.jsonl` and `fixtures/pass2.jsonl` are `backfill-source-record/v0` lines in the shape a Goose reader would write from the host's own tool-call table. capsulectl has no code for any particular host; a reader for your host writes the same lines from its own store (see `demo/quickstart/RUNBOOK.md`, step 7, where `demo/quickstart/tau2_reader.py` is such a reader for tau2).
 
 ## 1. Install
 

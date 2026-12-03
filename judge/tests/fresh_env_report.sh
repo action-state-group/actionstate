@@ -203,7 +203,7 @@ request=$work/tickets/tau2/requests/task-$(jq -r '.conversations[0].task_id' "$w
   || fail "the ticket's own book did not take its Capsule"
 printf '%s: its Capsule is in its own book\n' "$ticket"
 
-step "the ticket's Capsule reads back through the profile and verifies (DEMO.md D1)"
+step "the ticket's Capsule reads back through the profile and verifies"
 capsule=$(jq -r .capsule_id "$work/tickets/published.json")
 "$CTL" get --profile tickets --capsule-id "$capsule" --raw --output "$work/tickets/read-back.json" >/dev/null \
   || fail "get --profile tickets does not resolve the case book's Capsule $capsule"
@@ -215,7 +215,7 @@ capsule=$(jq -r .capsule_id "$work/tickets/published.json")
   || fail "the read-back Capsule's identity or signature did not pass: $(cat "$work/tickets/read-back-verify.json")"
 printf '%s: read back by id through the profile, identity and signature pass\n' "$capsule"
 
-step "the report profile's checkpoint verifies offline in the book plugin (DEMO.md C1)"
+step "the report profile's checkpoint verifies offline in the book plugin"
 cp_out=$("$CTL" cll checkpoint create --profile report) || fail "cll checkpoint create failed: $cp_out"
 window=$(jq -r .log_id <<<"$cp_out")
 [[ $window == */* ]] || fail "the checkpoint names $window, not a month window of the profile's log"

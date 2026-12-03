@@ -16,8 +16,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HELPER = ROOT / "scripts" / "latest_release.sh"
 # Every doc a person outside Action State follows to install capsulectl.
-DOCS = [ROOT / "docs" / "OUTCOME-REPORT-QUICKSTART.md", ROOT / "docs" / "quickstart.md",
-        ROOT / "demo" / "terms-pack-report" / "README.md"]
+DOCS = [ROOT / "demo" / "terms-pack-report" / "README.md"]
 # Every script that installs a released capsulectl.
 SCRIPTS = [ROOT / "demo" / "quickstart" / "install_capsulectl.sh"]
 BASH = shutil.which("bash")

@@ -12,7 +12,7 @@ Live demo: run the fenced commands in ONE terminal; shell variables (TAU2, EC, D
 …) persist across the blocks. Two exceptions to top-to-bottom: B3's first step is presenter-driven
 (an agent drafts the pack source, not a shell command), and the checkpoint slides are alternatives —
 the offline checkpoint and the witnessed checkpoint are two paths at the same MMR size,
-so run one, not both. Commands are copy-paste from DEMO.md.
+so run one, not both. Commands are excerpts of DEMO.md; for the runnable sequence use DEMO.md, kept at https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md (removed from main in evidencebook-skills#837).
 -->
 
 # Provable agent evaluation
@@ -73,7 +73,7 @@ brew install git gh jq python3
 gh auth status
 ```
 
-No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); `DEMO.md` Prerequisites shows it.
+No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); [`DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md) Prerequisites shows it.
 
 ---
 
@@ -126,7 +126,7 @@ This demo uses the **airline** domain (50 tasks).
 
 **Drafted criteria** — the agent derives these from the value proposition; for this
 value prop they come out as, e.g.: `request_fully_resolved`, `no_repeat_asks`,
-`clear_next_steps`, `empathetic_tone` (see B3 in `DEMO.md`).
+`clear_next_steps`, `empathetic_tone` (see B3 in [`DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md)).
 
 ---
 
@@ -269,7 +269,7 @@ the trusted key you pin.
 ## Demo B · B3 — author, compile, judge  *(step 1 presenter-driven)*
 
 Step 1 is an **agent** step, not a shell command: it runs inside **Claude Code** with
-the `outcome-pack-author` skill, in a **fresh context** (full script in `DEMO.md`).
+the `outcome-pack-author` skill, in a **fresh context** (full script in [`DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md)).
 You lead with the **value proposition**; the skill asks only for what it can't infer
 (the case books, the reference files) and writes `pack-source.yaml`, which you read and edit.
 Everything after that is a command:
@@ -423,4 +423,4 @@ against a `capsule_id` they trust — offline, no key — and confirms **authors
 - The report **verifies offline** and can be **witnessed** on a public transparency log.
 
 Repos: `action-state-group/capsule-cli`, `action-state-group/evidencebook-skills`,
-`sierra-research/tau2-bench`. Full runnable script: `demo/DEMO.md`.
+`sierra-research/tau2-bench`. Full runnable script: [`demo/DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md), as of evidencebook-skills d8fa0e6f; the current runbook is `demo/quickstart/RUNBOOK.md`.
