@@ -710,7 +710,7 @@ header chrome and the banner follows L0's opening (below):
 
 | Level | Name | What it holds | Who fills it |
 |---|---|---|---|
-| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip and the core's check counts first, then one line from the module that states the Result; then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |
+| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met` first, then one line from the module that states the Result; when the banner state is verified or incomplete, these come before the banner (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |
 | L1 | why | The reasons: rows, claims, joins and their cited evidence, each item a `details` disclosure. | The module. |
 | L2 | verify | The core's verification section (the three bundle claims, every record's identity and membership, disclosure states, countersignatures, every extension with its integrity and interpretation status, every refused module as section 3.2 words it), then any module-specific detail. | The core, then the module. |
 
@@ -732,14 +732,18 @@ page's order is the header chrome, L0's opening, the verification banner with it
 witness notice, the rest of L0, L1, then L2. L0's opening holds the Result's aggregate with any
 notice that qualifies it (the core strip, its mock-judge mark included), the page's check counts
 with links to the Result's claims whose `verdict` is `not_met`, and one line from the module that
-states the Result, which is the module's first node in L0; nothing else comes before the banner. The
-check counts say how many of the page's checks passed, failed and were not checked; they are the
+states the Result, which is the module's first node in L0; nothing else comes before the banner. A
+link to a module's row for one requirement counts as a link to the Result's claims on that
+requirement whose `verdict` is `not_met` when it gives the row's label and the number of those
+claims, never one verdict for the row (agent-action-capsule's `spec/evidence-result-v0.md` section
+3), and following it opens the row with every one of those claims shown in it and focus on the
+first. The check counts say how many of the page's checks passed, failed and were not checked; they are the
 core's, drawn right after the strip, and a module draws no copy of them. Every other page keeps the
 banner first, before any record: while the checks run (checking), when the state is failed
 (including a refusal under that document's section 8) or unable to verify, and on any page whose
 root is not an Evidence Result, as agent-action-capsule's `spec/verification-display-v0.md` section
 6.2 says, in the wording agent-action-capsule#735 merged at `da5e92ef` and amended by
-agent-action-capsule#750 at `86162f1a`.
+agent-action-capsule#750 at `86162f1a` and agent-action-capsule#767 at `5822407c`.
 
 The core's part of L2 is always present and always comes before any module detail in L2. A
 module MUST NOT replace, reorder or reword it; it MAY append detail (for example a

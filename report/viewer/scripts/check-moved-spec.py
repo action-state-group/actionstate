@@ -438,6 +438,31 @@ CONTRACT = Move(
             "section 9.1's order. The shell's base",
             "agent-action-capsule#734: section 6.2's merged wording",
         ),
+        # Section 9.1: the L0 row says what the order paragraph says L0's
+        # opening holds, and the order paragraph follows section 6.2's
+        # requirement-row link as agent-action-capsule#767 merged it at
+        # 5822407c (capsule-viewer#881).
+        (
+            "| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip and the core's check counts first, then one line from the module that states the Result; then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |",
+            "| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met` first, then one line from the module that states the Result; when the banner state is verified or incomplete, these come before the banner (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |",
+            "capsule-viewer#881: the L0 row says the 9.1 prose",
+        ),
+        (
+            "states the Result, which is the module's first node in L0; nothing else comes before the banner. The\n"
+            "check counts say how many",
+            "states the Result, which is the module's first node in L0; nothing else comes before the banner. A\n"
+            "link to a module's row for one requirement counts as a link to the Result's claims on that\n"
+            "requirement whose `verdict` is `not_met` when it gives the row's label and the number of those\n"
+            "claims, never one verdict for the row (agent-action-capsule's `spec/evidence-result-v0.md` section\n"
+            "3), and following it opens the row with every one of those claims shown in it and focus on the\n"
+            "first. The check counts say how many",
+            "agent-action-capsule#767: section 6.2's requirement-row link",
+        ),
+        (
+            "agent-action-capsule#750 at `86162f1a`.",
+            "agent-action-capsule#750 at `86162f1a` and agent-action-capsule#767 at `5822407c`.",
+            "agent-action-capsule#767: section 6.2's requirement-row link",
+        ),
     ],
 )
 
