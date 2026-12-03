@@ -324,7 +324,8 @@ def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_ou
 
 
 def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, day,
-                 contract_ref=None, judge_pin=None, pack_source_digest=None, prechecked=False):
+                 contract_ref=None, judge_pin=None, pack_source_digest=None, prechecked=False,
+                 reference_digests=None):
     """The clause-report/v1 body for one clause -- pure, no I/O. `judge_pin_digest`
     is sealed only for a tier judged clause: a recomputed one was never judged, and
     citing the pinned judge's digest on it would misstate which model (none) actually
@@ -346,7 +347,12 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
     `prechecked` marks a judged clause whose verdict came from its recompute
     pre-check (precheck_answer()) instead of the judge: sealed as a recomputed
     determination citing the pre-check, with no judge pin -- no model produced
-    it."""
+    it.
+
+    `reference_digests` ({"policy", "booking_db"} -> SHA-256 of the reference file the judge was given) is
+    sealed beside the pin on a judged report when given, so a blind packet can later hand a reviewer those
+    files by content and show they are the ones judged (scripts/run_weekly.py, #850). It is not in the pin:
+    adding it moves no pin and judges nothing again."""
     tier = effective_tier(clause, switches)
     report = {"record_type": CLAUSE_REPORT,
               "contract": contract, "clause_id": clause["id"], "case_id": case_id,
@@ -376,6 +382,8 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
         report["judge_pin_digest"] = pin
         if judge_pin is not None:
             report["judge_pin"] = dict(judge_pin)
+        if reference_digests is not None:
+            report["reference_digests"] = dict(reference_digests)
     else:
         report["epistemic_type"] = "recomputed_determination"
         checker = RECOMPUTE_CHECKS[clause["id"]]

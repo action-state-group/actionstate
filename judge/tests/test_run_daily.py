@@ -212,6 +212,19 @@ class BuildReport(unittest.TestCase):
         self.assertNotIn("checker_ref", report)
         self.assertEqual(report["clause_claim"], PLAIN_CLAUSE["claim"])
 
+    def test_only_a_judged_report_seals_the_reference_file_digests_it_was_given(self):
+        # #850: the weekly blind packets hand these files out only when they match the sealed digests.
+        digests = {"policy": "a" * 64, "booking_db": "b" * 64}
+        judged = build_report(PLAIN_CLAUSE, {}, self.ANSWER, "contract/v1", "case-1", "cap-1", "pin-abc",
+                              "2026-10-01", reference_digests=digests)
+        self.assertEqual(judged["reference_digests"], digests)
+        recomputed = build_report(WITHIN_FARE_RULES, {"within_fare_rules_recomputed": True}, self.ANSWER,
+                                  "contract/v1", "case-1", "cap-1", "pin-abc", "2026-10-01",
+                                  reference_digests=digests)
+        self.assertNotIn("reference_digests", recomputed)
+        self.assertNotIn("reference_digests", build_report(PLAIN_CLAUSE, {}, self.ANSWER, "contract/v1", "case-1",
+                                                           "cap-1", "pin-abc", "2026-10-01"))
+
     def test_a_recomputed_clause_never_carries_the_judge_pin(self):
         report = build_report(WITHIN_FARE_RULES, {"within_fare_rules_recomputed": True}, self.ANSWER,
                                "contract/v1", "case-1", "cap-1", "pin-abc", "2026-10-01")

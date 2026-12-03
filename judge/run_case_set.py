@@ -55,14 +55,17 @@ the conversation, and the sealed model id says so); live needs the coordinator's
 """
 
 import argparse
+import atexit
 import copy
 import datetime
 import hashlib
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
@@ -109,6 +112,33 @@ def current_reports(bodies, contract, pin, pack_digest, report_case_id, conv_id)
     return {cid: (v, cap) for cid, (v, cap, src) in (grouped.get(report_case_id) or {}).items() if src == conv_id}
 
 
+_SNAPSHOTS = {}
+
+
+def reference_snapshot(files, work):
+    """({key: snapshot path}, {key: SHA-256}) for the checked reference files `files` ({"policy",
+    "booking_db"} -> path): each read once per run (this process) into a folder of its own under `work`, so every judge and checker call of the run
+    reads the very bytes whose digest its reports seal (#850), even if the file in the checkout changes
+    mid-run. A file that cannot be read stops the run (EvidenceUnavailable)."""
+    memo = (str(pathlib.Path(work).resolve()), tuple(sorted(files.items())))
+    if memo not in _SNAPSHOTS:
+        # A folder of this run's own: another run given the same --out never writes into it.
+        pathlib.Path(work).mkdir(parents=True, exist_ok=True)
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="reference-files-", dir=work))
+        atexit.register(shutil.rmtree, folder, True)  # the run's own copies go when the run does
+        paths, digests = {}, {}
+        for key, path in sorted(files.items()):
+            try:
+                data = pathlib.Path(path).read_bytes()
+            except OSError as e:
+                raise EvidenceUnavailable(f"cannot read the {key} reference file {path}: {e}") from e
+            copy = folder / f"{key}{pathlib.PurePosixPath(path).suffix}"
+            copy.write_bytes(data)
+            paths[key], digests[key] = str(copy), hashlib.sha256(data).hexdigest()
+        _SNAPSHOTS[memo] = (paths, digests)
+    return _SNAPSHOTS[memo]
+
+
 def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, pin, pin_input, judge_cmd,
                judge_model_id, day, operator, work, root, timeout, developer=DEVELOPER):
     """Judge the clauses of one case no current report covers and publish each into its case book.
@@ -121,9 +151,9 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
         return []
     allow_oos = bool(switches.get("out_of_scope_verdict"))
     min_confidence = (spec.get("judge") or {}).get("min_confidence")
+    files, digests = reference_snapshot(judge_reference_files(spec, root), work)
     answers, prechecked = case_answers(conv, dict(spec, clauses=todo), switches, root, judge_cmd, judge_model_id,
-                                       allow_oos, bool(spec.get("judge_batch")), min_confidence, timeout,
-                                       judge_reference_files(spec, root))
+                                       allow_oos, bool(spec.get("judge_batch")), min_confidence, timeout, files)
     stamp = f"{day}T23:59:59Z"
     new = []
     for clause in todo:
@@ -132,7 +162,7 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
         report = build_report(clause, switches, answers[clause["id"]], spec["contract"], report_case_id, conv_id,
                               pin, day, contract_ref=spec.get("contract_ref"), judge_pin=pin_input,
                               pack_source_digest=spec.get("pack_source_digest"),
-                              prechecked=clause["id"] in prechecked)
+                              prechecked=clause["id"] in prechecked, reference_digests=digests)
         capsule_id = publish_into_case(
             ctl, profile, book_case,
             seal_request(f"urn:evidencebook-skills:evaluation-report:{report_case_id}:{clause['id']}", operator,

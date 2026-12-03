@@ -49,7 +49,14 @@ any of them yet (see [Not yet run](#not-yet-run)).
 
 The grader receives the packets directory and nothing else. A packet carries the case and
 the evidence the judge had (the rule text, the disclosed facts, the criteria), never the
-verdict, rationale, axis judgments, stratum or report id. Each packet carries an opaque
+verdict, rationale, axis judgments, stratum or report id. In `scripts/run_weekly.py` that is the
+conversation, the criterion's id, its wording as the judged report sealed it (`clause_claim`) and
+the ratings the grader may give it (`ratings`), and, in the directory's `materials/` folder shared by every packet, the pack's rubric, its policy
+text and its booking database, copied by content, each checked against the digest the judged
+reports sealed (the rubric's `judge_pin.axes_digest`, the reference files' `reference_digests`)
+before the sample is sealed. A file that cannot be shown to be the one judged, including any
+report judged before reports carried `reference_digests` (#850), stops the run before it seals
+anything, and no packet is written. Each packet carries an opaque
 `packet_id`, and the ratings file names it (`[{packet_id, rating, rater_ref?}]`), so a rating
 binds to the one report its packet shows, even when two reports of one case were drawn. The
 grader answers `met`,
@@ -128,6 +135,10 @@ Never a score, a rate presented as accuracy, or a rating of the agent.
   A rater's controller can be cited: `run_weekly.py --controller-bindings` makes the week's
   summaries cite each rater's Controller Binding record by digest, which names the controller
   and not the role or qualification.
-- `blind_packet()` does not apply `disclosure.suppress` yet (only `pack_compile.py`
-  checks the list), so a pack with suppressed fields can't hand out today's packets as
-  they are.
+- A pack whose `disclosure.suppress` names anything (it withholds `agent_input` or
+  `agent_output` from disclosures) has no blind packets: `run_weekly.py` refuses it before the
+  sample is sealed, since a blind check needs the whole case and the rule. Such a pack's weeks
+  have no blind check until its `disclosure.suppress` is empty.
+- The run copies every reference file the pack names into the packets directory. Every pack's
+  are the public tau2 `airline-data/` today. Do not run the weekly skill on a pack whose reference
+  file is not public (customer or personal data) until the maintainers set a rule for that case.

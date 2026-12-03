@@ -61,22 +61,52 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   week, and report it in an issue on this repository with both ids. A week paused before this rule
   (#841): its packets were named by case and its ratings file by `case_id`, so run the week again
   without ratings into a new `--out` (a pack with no `pack_source_digest` reuses its sealed manifest
-  and writes the packets again, by `packet_id`). This hits only a week drawn before #841 for a pack
+  and writes the packets again, by `packet_id`, once its reports carry `reference_digests`; a week
+  judged before #850 cannot be written again, as the next step says). This hits only a week drawn before #841 for a pack
   that has a `pack_source_digest`: its manifest cannot be told to be that pack's, so the run refuses
   it, and there is no way to rate that week yet; open an issue on this repository naming the week
   and the manifest's capsule id, and cite it where the week's result is reported.
-- For each sampled report, resolve the source interaction and the same
-  independently-sourced desired-outcome materials the judge used (the audited axis
-  rubric, the declared criteria or evidence procedure) — transcript-blind, as the
-  judge itself required. Blindness depends on the reviewer receiving the packets
-  directory and nothing else: the run writes it beside, never inside, its working
-  directory, which holds the report capsules with their verdicts. Assemble a packet that
-  **excludes** the report's verdict,
-  rationale, axis judgments and stratum label, and withholds any field the contract's
-  `disclosure.suppress` list names (with digest, never silently dropped). Each packet carries a
-  `packet_id`, opaque to the reviewer, that the run maps back to the sampled report; the packet file
-  is named by it, so two reports of one case are two packets. The run refuses a packets directory
-  that holds a packet of another sample (another pack's or week's run with the same `--out`).
+- For each sampled report, assemble a blind packet from the source interaction and the same
+  independently-sourced materials the judge used, transcript-blind as the judge itself required.
+  Blindness depends on the reviewer receiving the packets directory and nothing else: the run writes
+  it beside, never inside, its working directory, which holds the report capsules with their
+  verdicts, and a reviewer can rate from it alone.
+  - **What a packet carries.** The case (`agent_interaction`), the criterion's id (`clause`), its
+    wording as the sampled report sealed it (`clause_claim`, the exact text the judge was asked
+    against, never re-derived from the pack), the ratings the run accepts for it (`ratings`), and a
+    `packet_id`, opaque to the reviewer, that the run maps back to the sampled report; the packet
+    file is named by it, so two reports of one case are two packets. A packet **excludes** the
+    report's verdict, rationale, axis judgments, stratum label, report id and judge pin.
+  - **What the directory shares.** A `materials/` folder every packet names: `rubric.json` (the
+    pack's `judge.axes`), `policy.md` and `booking_db.json` (the pack's `judge.reference_files`,
+    named by role with the source file's suffix), each copied by content, and a `README.md` telling
+    the reviewer what each rating means, how to send the ratings back, and that a packet's
+    `clause_claim` governs where the rubric's text differs. The judge prompt is never copied (it
+    restates every criterion). The run copies every reference file the pack names, and today's
+    packs' are the public tau2 `airline-data/`; the packets are a disclosure to a person, so do not
+    run this skill on a pack whose reference file is not public (customer or personal data) until
+    the maintainers set a rule for that case.
+  - **What is checked, before the sample manifest is sealed.** Each file handed out is the one
+    judged: the rubric must have the SHA-256 each sampled report's `judge_pin.axes_digest` names,
+    and each reference file the SHA-256 its `reference_digests` names (sealed on every judged report
+    since #850, from a copy of each file read once per run, the copy every judge call of that run
+    reads). Every sampled case is read too, so a week is never left with a sealed sample whose
+    packets cannot be written.
+  - **Refusals.** A report judged before #850 carries no `reference_digests`, so its week's packets
+    cannot be written: the run says so and writes nothing. A pack whose `disclosure.suppress` names
+    anything (it withholds part of a case from disclosures, capsulectl `bundle --suppress`) has no
+    blind packets, since a blind check needs the whole case and the rule; an entry that is not a
+    bundle member is refused too, and that pack's weeks have no blind check until its
+    `disclosure.suppress` is empty. A packets directory that holds anything but this sample's
+    packets and its `materials/` folder (a packet of another sample, from another pack's or week's
+    run with the same `--out`, or any other file) is refused, so the directory holds exactly what the
+    `blind-packets` record commits to.
+  - **The run given the ratings.** Only the run without `--ratings` writes the directory. The run
+    given the ratings leaves the packets the reviewer holds as they are (it needs no folder), so a
+    week whose packets are out seals its ratings even when its packets could not be written again.
+    It does need the successful `blind-packets` record of the sealed sample: a run stopped after the
+    seal and before its packets has none, and its ratings are refused until a run without
+    `--ratings` writes them.
 - Present the packet to a human expert; record their rating (`met`, `not_met`,
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
   (epistemic type `human_report`, `blind: true`), whose `case` cites the
@@ -125,7 +155,8 @@ rules still apply.
 ## Every action seals a record
 
 `scripts/run_weekly.py` seals one `skill-action/v1` capsule each for the week's frame
-read, the blind packets handed to the reviewer (their digest, never their content) and the
+read, the blind packets handed to the reviewer (one digest over every file of the packets directory,
+by path, never their content) and the
 calibration summaries (tied to the sample manifest they summarize).
 The manifest, each rating, one calibration summary per judge pin and the Close are their own
 capsules. Any action run by hand seals one capsule too.

@@ -37,6 +37,7 @@ One record is one judged row (`scripts/run_daily.py`, `build_report`):
 | `rationale` | the judge's reason |
 | `judge_pin` | the judge's identity: `model_id`, `prompt_digest`, `axes_digest`, sampling |
 | `judge_pin_digest` | the digest of `judge_pin` |
+| `reference_digests` | the SHA-256 of each reference file the judge was given (`policy`, `booking_db`), outside the pin; absent on a report sealed before #850 |
 | `contract`, `contract_ref`, `pack_source_digest`, `clause_claim`, `period` | the contract, the clause wording judged against, and the day |
 
 ## `regrade`: a person's grade beside the judged row
