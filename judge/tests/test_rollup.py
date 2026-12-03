@@ -78,6 +78,30 @@ class ChecksFromClauses(unittest.TestCase):
         self.assertEqual(SMALL_CHECKS, {"a": ("a.one", "a.two"), "b": ("b.one", "b.two")})
         self.assertEqual(SMALL_ALL_CRITERIA, ("a.one", "a.two", "b.one", "b.two"))
 
+    def test_a_clause_without_check_id_is_a_check_of_its_own(self):
+        # packs/tau2-airline-policy/compiled/compiled.json's one clause carries no check_id (#840).
+        self.assertEqual(checks_from_clauses([{"id": "policy-followed"}]), {"policy-followed": ("policy-followed",)})
+
+    def test_clauses_without_check_id_beside_groups_keep_the_groups_and_the_order(self):
+        clauses = [{"id": "solo"}, {"id": "a.one", "check_id": "a"}, {"id": "other"}, {"id": "a.two", "check_id": "a"}]
+        checks = checks_from_clauses(clauses)
+        self.assertEqual(checks, {"solo": ("solo",), "a": ("a.one", "a.two"), "other": ("other",)})
+        self.assertEqual(list(checks), ["solo", "a", "other"])
+
+    def test_an_explicit_check_id_keeps_its_group_whatever_its_value(self):
+        # Only a missing key makes a clause stand alone; an explicit empty or null check_id groups as before.
+        for value in ("", None):
+            with self.subTest(value=value):
+                self.assertEqual(checks_from_clauses([{"id": "x", "check_id": value}, {"id": "y", "check_id": value}]),
+                                 {value: ("x", "y")})
+
+    def test_a_clause_on_its_own_whose_id_is_another_groups_check_id_is_refused(self):
+        solo, member = {"id": "a"}, {"id": "a.one", "check_id": "a"}
+        for clauses in ([solo, member], [member, solo]):
+            with self.subTest(order=[c["id"] for c in clauses]):
+                with self.assertRaisesRegex(RollupError, "would roll up as one check"):
+                    checks_from_clauses(clauses)
+
 
 class CheckVerdicts(unittest.TestCase):
     def test_all_nine_met_gives_three_met_checks(self):

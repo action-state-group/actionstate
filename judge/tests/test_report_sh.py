@@ -594,6 +594,90 @@ class ReportShJudgedPath(unittest.TestCase):
 
 
 
+# The stub capsulectl above, also serving a profile's own book of clause reports: `judge pin`
+# answers STUB_PIN, `cll list` pages through the capsule ids of STUB_RECORDS (a JSON file,
+# {capsule_id: payload}) and `get` returns one of them as its payload artifact, the shapes
+# scripts/capsulectl_calls.py reads, and `profile show` names an operator (scripts/run_daily.py reads
+# it before it finds no case books). A capsule it does not hold (the case record a report
+# cites) is refused, which provenance_mode_of() reads as "states no mode".
+STUB_CAPSULECTL_WITH_BOOK = STUB_CAPSULECTL.replace(
+    'if argv[:3] == ["book", "result", "build"]:', r'''records = json.load(open(os.environ["STUB_RECORDS"]))
+if argv[:2] == ["judge", "pin"]:
+    print(json.dumps({"judge_pin_digest": os.environ["STUB_PIN"]}))
+elif argv[:2] == ["cll", "list"]:
+    after = int(opt("--after"))
+    ids = list(records)[after:]
+    print(json.dumps({"entries": [{"capsule_id": c} for c in ids], "next_after": after + len(ids)}))
+elif argv[:1] == ["get"]:
+    body = records.get(opt("--capsule-id"))
+    if body is None:
+        sys.exit("stub capsulectl: no such capsule")
+    print(json.dumps({"artifacts": [{"name": "payload", "content": body}]}))
+elif argv[:2] == ["profile", "show"]:
+    print(json.dumps({"Operator": "stub-operator", "Checkpoint": {"TrustedKeys": ["cd" * 32]}}))
+elif argv[:3] == ["book", "result", "build"]:''', 1)
+
+
+@unittest.skipIf(BASH is None or shutil.which("jq") is None, "needs bash and jq")
+class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
+    """report.sh's judged path on a profile with no case books runs the real scripts/rollup_day.py
+    and scripts/run_daily.py (only capsulectl stands in) over packs/tau2-airline-policy/compiled/compiled.json,
+    whose one clause carries no check_id. It stopped with KeyError: 'check_id' (evidencebook-skills#840)."""
+    DAY = "2026-10-01"
+    PIN = "ef" * 32
+    CASE = "tau2:airline:task-1:trial-0"
+    REPORT_CAPSULE = "aa" * 32
+    CASE_CAPSULE = "ca" * 32
+    PACK = pathlib.Path("packs") / "tau2-airline-policy" / "compiled"
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-airline-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        # The pack at its own repo-relative path: the real rollup reads the judge prompt and axes from
+        # the root its scripts/ sits in.
+        shutil.copytree(ROOT / self.PACK, self.tmp / self.PACK)
+        self.spec = self.tmp / self.PACK / "compiled.json"
+        self.ctl = self.tmp / "capsulectl"
+        _exe(self.ctl, STUB_CAPSULECTL_WITH_BOOK)
+        self.capture = self.tmp / "capture"
+        self.capture.mkdir()
+        sys.path.insert(0, str(ROOT / "scripts"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        from run_daily import build_report
+        spec = json.loads(self.spec.read_text())
+        clause = spec["clauses"][0]
+        # The clause report the daily skill sealed earlier, as scripts/run_daily.py builds it.
+        report = build_report(clause, {}, {"verdict": "met", "rationale": "followed the policy"}, spec["contract"],
+                              self.CASE, self.CASE_CAPSULE, None, self.DAY, judge_pin=None)
+        report["judge_pin_digest"] = self.PIN
+        self.records = self.tmp / "records.json"
+        self.records.write_text(json.dumps({self.REPORT_CAPSULE: report}))
+
+    def run_report(self):
+        env = dict(os.environ)
+        env.pop("JEV_JUDGE_BACKEND", None)
+        # The real run_daily.py takes the profile's shelf lock under XDG_STATE_HOME: this test's own, never the user's.
+        env.update({"STUB_CAPTURE": str(self.capture), "STUB_RECORDS": str(self.records), "STUB_PIN": self.PIN,
+                    "XDG_STATE_HOME": str(self.tmp / "state"),
+                    "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
+        # The contract names no judge model id, so it is given (report.sh reads it from the pack otherwise).
+        cmd = [BASH, str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
+               "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
+               "--work", str(self.tmp / "work"), "--date", self.DAY, "--judge-model-id", "jev-1.13.0"]
+        return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
+
+    def test_the_report_holds_the_clause_verdict(self):
+        proc = self.run_report()
+        self.assertNotIn("KeyError", proc.stderr + proc.stdout)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        sealed = json.loads((self.capture / "sealed-result.json").read_text())
+        claims = [c for c in sealed["claims"] if c.get("requirement_ref") == "policy-followed"]
+        self.assertEqual([c["id"] for c in claims], [f"{self.CASE}::policy-followed"])
+        self.assertEqual(claims[0]["verdict"], "met")
+        self.assertIn({"digest_alg": "SHA-256", "digest": self.REPORT_CAPSULE}, claims[0]["evidence"])
+
+
 @unittest.skipIf(BASH_3 is None or shutil.which("jq") is None, "needs /bin/bash 3.x (macOS) and jq")
 class ReportShJudgedPathBash3(ReportShJudgedPath):
     """Every case above again under bash 3.2."""

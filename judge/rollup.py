@@ -5,8 +5,10 @@ clause/check shape) you hand it.
 
 Pack-driven, not hardcoded: `checks_from_clauses()`/`all_criteria_from_clauses()`
 derive the check groupings and the full criteria set from a compiled contract's own
-`clauses[]` (each clause already carries `id` and `check_id` --
-scripts/pack_compile.py writes both). `check_verdicts()`/`all_required_met()` take
+`clauses[]` (each clause carries `id`; scripts/pack_compile.py also writes `check_id`,
+and a hand-authored contract whose clause has none, such as
+packs/tau2-airline-policy/compiled/compiled.json, makes that clause a check of its
+own, evidencebook-skills#840). `check_verdicts()`/`all_required_met()` take
 that shape as an explicit argument rather than assuming any fixed count or set of
 criteria, so a pack that adds, removes or renames a criterion rolls up correctly
 without a code change here -- only scripts/rollup_day.py's caller needs to derive
@@ -48,10 +50,24 @@ class RollupError(ValueError):
 
 def checks_from_clauses(clauses):
     """check_id -> tuple of criterion/clause ids, in each check's first-seen order.
-    Pure, derived from a compiled contract's clauses[] -- never hardcoded."""
-    checks = {}
+    Pure, derived from a compiled contract's clauses[] -- never hardcoded.
+
+    A clause with no `check_id` key is a check of its own, keyed by its own id
+    (evidencebook-skills#840); a clause that has the key keeps its group, whatever
+    the value. A clause on its own whose id is also another group's check_id is
+    refused: both would share one key, so one check would silently swallow the other."""
+    checks, standalone, grouped = {}, set(), set()
     for clause in clauses:
-        checks.setdefault(clause["check_id"], []).append(clause["id"])
+        if "check_id" in clause:
+            check_id = clause["check_id"]
+            grouped.add(check_id)
+        else:
+            check_id = clause["id"]
+            standalone.add(check_id)
+        if check_id in standalone and check_id in grouped:
+            raise RollupError(f"clause {check_id!r} has no check_id, and another clause's check_id is "
+                              f"{check_id!r}: they would roll up as one check")
+        checks.setdefault(check_id, []).append(clause["id"])
     return {check_id: tuple(ids) for check_id, ids in checks.items()}
 
 
