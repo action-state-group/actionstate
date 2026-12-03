@@ -14,7 +14,7 @@
 #                                # lists each hit as repo:path:line, for hits
 #                                # that do not consume the viewer's string
 #
-# Needs python3, Node and npm, Go, Google Chrome (the ts/ browser tests skip
+# Needs python3, Node and npm, Go, Docker on arm64 (ci/visual/run.sh), Google Chrome (the ts/ browser tests skip
 # without one; CI fails instead, and so does this), network access to
 # github.com (the agent-action-capsule comparisons fetch the revisions the
 # scripts pin, as CI does) and npm's registry, to fetch Node 22 and 24 with
@@ -155,6 +155,13 @@ for v in 22 24; do
   (cd ts && npx -y -p "node@$v" -- npm ci --no-audit --no-fund \
     && npx -y -p "node@$v" -- npm run check)
 done
+
+# ci.yml: visual, the pixel goldens of the nine page kinds in the pinned
+# Playwright image (capsule-viewer#879, docs/visual-goldens.md). It needs
+# Docker on an arm64 machine (Apple silicon: Docker Desktop or Colima) and
+# fails without it; it never falls back to this machine's Chrome.
+echo "== ci/visual/run.sh (pixel goldens)"
+ci/visual/run.sh
 
 # The light sections' result, and their log either way.
 light_status=0

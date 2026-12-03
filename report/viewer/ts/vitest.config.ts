@@ -19,9 +19,17 @@ import { defineConfig } from "vitest/config";
 // reservation.
 const HANG_CEILING_MS = 20 * 60_000;
 
+// The pixel goldens of the nine page kinds (test/visual/*.visual.ts,
+// capsule-viewer#879) run only inside the pinned render environment, where
+// ci/visual/run.sh sets CV_VISUAL_INSIDE; there they are the only files run.
+// Everywhere else the default run leaves them out.
+const VISUAL = process.env["CV_VISUAL_INSIDE"] === "1";
+
 export default defineConfig({
   test: {
-    include: ["test/**/*.test.ts"],
+    include: VISUAL ? ["test/visual/**/*.visual.ts"] : ["test/**/*.test.ts"],
+    // One browser, one page at a time: a screenshot never shares the CPU with another file's.
+    ...(VISUAL ? { fileParallelism: false } : {}),
     testTimeout: HANG_CEILING_MS,
     hookTimeout: HANG_CEILING_MS,
     execArgv: ["--max-old-space-size=8192"],

@@ -1,0 +1,112 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Pixel goldens of the nine page kinds
+
+CI compares screenshots of the nine page kinds the viewer ships with checked-in
+goldens, pixel by pixel, so a layout drift from the designs fails a pull request
+(capsule-viewer#879). The other PNGs in the repository stay review pictures
+(tests/goldens/README.md).
+
+| Page | Fixture | Host page | Must have drawn | Schemes |
+|---|---|---|---|---|
+| receipt-deal | `tests/testdata/deal-v1/keep-copy.{bundle,verify}.json` | emitted page, depth left to the runtime (L0) | `[data-receipt-module="capsuleviewer.receipt.deal/v1"]` | light, dark |
+| receipt-seller | `tests/testdata/receipt/seller-keep.{bundle,verify}.json` | same | `...receipt.seller/v0` | light, dark |
+| receipt-provider | `tests/testdata/receipt/mesh-provider-selected.{bundle,verify}.json`, audience keep | same | `...receipt.provider/v0` | light, dark |
+| receipt-bilateral | `tests/testdata/receipt/bilateral-keep.{bundle,verify}.json` | same | `...receipt.bilateral/v0` | light, dark |
+| receipt-unilateral | `tests/testdata/receipt/keep.{bundle,verify}.json` | same | `...receipt.unilateral/v0` | light, dark |
+| history-owner | `vectors/history-view/cases.json` `owner-deals-v5` | `historyViewDocument` | `[data-history="view"][data-layout="deals"]` | light, dark |
+| history-card | `vectors/history-view/cases.json` `card-yours` | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
+| report-eu | `vectors/contract-report-page/cases.json` `eu-groups` | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]` | light |
+| report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
+
+Each is drawn at 393 and 1280 px, full page, every toggle closed: 32 goldens in
+`ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A receipt is dark only in
+a host that declares `color-scheme: light dark` (the Mesh saved page does), so
+its dark page is the emitted page with a host theme declaring it
+(`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History follows the
+reader's scheme itself; the reports declare none and are drawn light. Before
+each screenshot the suite checks that the page's module drew and, for a dark
+page, that the scheme really switched.
+
+## Running them
+
+Everything runs in one pinned environment, `ci/visual/env`: the linux/arm64
+image of `mcr.microsoft.com/playwright:v1.64.0-noble`, pinned by digest (Node
+24.21.0, Ubuntu 24.04, the Chromium headless shell build 1248 that
+playwright-core 1.64.0 pins, launched by its path). Fonts are fixed by
+`ci/visual/fonts.conf`: sans-serif and the system UI names map to Liberation
+Sans, serif to Liberation Serif, monospace to Liberation Mono, with FreeSerif
+and Noto Color Emoji as the only fallbacks; the suite fails if any text on a
+page is drawn in another face. In the page the clock is fixed
+(2026-11-27T12:00:00Z), the zone is America/Chicago, the locale en-US, and
+Math.random is seeded.
+
+```sh
+ci/visual/run.sh                     # compare
+UPDATE_GOLDENS=1 ci/visual/run.sh    # redraw every golden (the only writer)
+ci/visual/run.sh -t "receipt-deal"   # arguments go to vitest
+```
+
+`run.sh` starts the image with Docker and runs itself inside it; ts/'s
+dependencies are installed into a container volume, so the host's
+`node_modules` never enter. The suite refuses to run outside the image
+(`CV_VISUAL_ENV` must name its digest), and refuses another architecture than
+arm64: it fails, never skips. `scripts/ci-local.sh` runs it; CI runs it in the
+`visual` job of ci.yml (on `ubuntu-24.04-arm`), ts-full.yml and publish-ts.yml.
+
+### On a Mac
+
+An Apple-silicon Mac runs the image natively. Install Docker Desktop or Colima
+(`brew install colima docker`, then `colima start`); the first run pulls about
+2 GB. The suite uses Chromium's headless shell, which runs in a 2 GB Colima VM.
+An Intel Mac would need emulation and is refused by the architecture check.
+
+## When a golden differs
+
+The failure names the page, width and scheme, says whether the size changed
+(both sizes) or how many pixels differ, and names two files in
+`ts/test/visual/out/` (gitignored, cleared at each run):
+
+- `<page>-<width>-<scheme>.actual.png`, the fresh screenshot;
+- `<page>-<width>-<scheme>.diff.png`, the golden dimmed, each differing pixel
+  red, and where the sizes differ, the area only one image covers magenta.
+
+CI uploads that folder on a failure as the artifact
+`visual-goldens-node<node>-shard<shard>` (`visual-goldens-nightly-...` from
+ts-full.yml, `visual-goldens-publish-...` from publish-ts.yml).
+
+If the change is intended, redraw with `UPDATE_GOLDENS=1 ci/visual/run.sh` and
+commit the new PNGs in the same pull request; the pull request template asks
+you to list them for design review.
+
+## Tolerance
+
+A pixel counts as changed when any of its channels differs from the golden by
+more than 4 levels (`CHANNEL_DELTA`); one changed pixel fails, and so does any
+size change (`MAX_DIFFERING = 0`).
+
+Measured on capsule-viewer main c8fc838a, Apple-silicon Mac, Colima 2 CPUs and
+2 GiB, the pinned image: after drawing the 32 goldens, 5 compare runs of all 32
+found differences only on antialiased pixels at rounded card corners, at most
+40 pixels in one image (receipt-bilateral 393 light) with a largest channel
+difference of 2; most images were identical. One raster thread
+(`--num-raster-threads=1`) reduces it; the threshold is twice the largest
+difference measured. A 1 CSS px move of a receipt fails by far more, as the
+suite's self-tests show, and so does a page 1 px taller. The CI end (an
+`ubuntu-24.04-arm` runner) compared with goldens drawn on a Mac is recorded on
+the pull request that added the suite (#879).
+
+## Geometry rules
+
+`ts/test/layout-checks-browser.test.ts` also opens the nine at 393 and 1280 px
+in each scheme they have (in the `ts` job's Chrome; geometry needs no pinned
+pixels) and checks: no sideways scroll, closed and with every toggle open and
+every lazy body built (V3); a receipt's header text and card text start at one
+left edge (V9); one page background behind the header and the cards (V10); in
+dark, every visible text reaches 4.5:1 against the background it is drawn on
+(V11), measured as the page opens and again with every toggle open. Colours
+are read back through the browser, so any CSS colour syntax counts the same;
+a header, card or text on a background image or gradient fails as unmeasured
+rather than passing unseen. A violation a page has today is a
+`GEOMETRY_KNOWN` entry naming its issue, keyed by the colour it found (V10,
+V11) so an entry never covers another colour; an entry a page no longer has
+fails the stale-entry check.

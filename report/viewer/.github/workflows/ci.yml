@@ -124,6 +124,32 @@ jobs:
       - if: matrix.shard == 2
         run: npm run build && npm run check:package
 
+  # The pixel goldens of the nine page kinds (capsule-viewer#879,
+  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
+  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
+  # fails, never skips, without its environment. On a failure the fresh image
+  # and the diff of each page that differs are uploaded.
+  visual:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: ts/test/visual/out/
+          if-no-files-found: ignore
+
   # The Go module github.com/action-state-group/capsule-viewer/go. A Go release
   # is the pushed go/v* tag itself, so this job on main is its gate before the
   # tag; release-go.yml checks the tag again after it is pushed.
@@ -183,7 +209,7 @@ jobs:
 
   # A red run on main opens or comments on one ci-red issue.
   report-failure:
-    needs: [python, js, ts, go, pageruntime]
+    needs: [python, js, ts, visual, go, pageruntime]
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5

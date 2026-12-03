@@ -28,7 +28,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The pixel goldens of the nine page kinds (capsule-viewer#879,
+  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
+  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
+  # fails, never skips, without its environment. On a failure the fresh image
+  # and the diff of each page that differs are uploaded. It runs outside the
+  # npm environment and without id-token, and publish needs it.
+  visual:
+    if: >-
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref_name }}
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-goldens-publish-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: ts/test/visual/out/
+          if-no-files-found: ignore
+
   publish:
+    needs: [visual]
     if: >-
       (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
       (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))

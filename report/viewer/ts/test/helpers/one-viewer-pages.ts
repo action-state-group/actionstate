@@ -41,12 +41,12 @@ export type Obj = Record<string, unknown>;
 const repo = (...parts: string[]): string =>
   readFileSync(resolve(process.cwd(), "..", ...parts), "utf8");
 const json = (...parts: string[]): Obj => JSON.parse(repo(...parts)) as Obj;
-const hex = (value: string): string =>
+export const hex = (value: string): string =>
   createHash("sha256").update(value, "utf8").digest("hex");
 
 let runtime: Promise<string> | undefined;
 /** The core runtime as a page carries it, built once per run. */
-function coreRuntime(): Promise<string> {
+export function coreRuntime(): Promise<string> {
   runtime ??= build({
     entryPoints: [resolve(process.cwd(), "src", "browser.ts")],
     bundle: true,
@@ -61,7 +61,7 @@ function coreRuntime(): Promise<string> {
 }
 
 /** A go/receipt module script and the styles its manifest pins. */
-function receiptModule(kind: string) {
+export function receiptModule(kind: string) {
   const code = repo("go", "receipt", `receipt_${kind}.js`);
   const manifest = json("go", "receipt", `manifest-${kind}.json`) as {
     executable: { style_sha256: string[] };
@@ -165,7 +165,7 @@ export function modulePage(
   };
 }
 
-const receipt = (name: string): Obj =>
+export const receipt = (name: string): Obj =>
   json("tests", "testdata", "receipt", name);
 export const dealV1 = (...p: string[]): Obj =>
   json("tests", "testdata", "deal-v1", ...p);

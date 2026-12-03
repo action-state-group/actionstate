@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * The nine page kinds the viewer ships, as the pixel goldens
+ * (test/visual/visual-goldens.visual.ts) and the geometry rules
+ * (layout-checks-browser.test.ts) draw them (capsule-viewer#879): the five
+ * receipts, the owner History page and a History card, the EU AI Act report
+ * and the Outcomes report. Each names its fixture, the page that hosts it, the
+ * element its module draws (the page fails before any screenshot without it)
+ * and the colour schemes it really has in a real host.
+ *
+ * Receipts are dark only inside a host that declares `color-scheme: light
+ * dark`, as the Mesh saved page does (js-tests/receipt_module_slot.test.js,
+ * the scheme cases): the receipt's kit-dark tokens are light-dark() values
+ * that follow the host's declared scheme, so the dark page is the emitted page
+ * under such a host's theme (LIGHT_DARK_HOST). History follows
+ * prefers-color-scheme itself.
+ * The reports declare no scheme and are drawn light only.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  emitEvidenceGraphHtml,
+  escapeJsonForHtmlScript,
+} from "../../src/emitter.js";
+import { historyViewDocument } from "../../src/history-view.js";
+import { sealEvidenceBundle } from "./sealed-bundle.js";
+import {
+  coreRuntime,
+  dealV1,
+  hex,
+  HOST_HINT,
+  receipt,
+  receiptModule,
+  type Obj,
+} from "./one-viewer-pages.js";
+
+export type Scheme = "light" | "dark";
+export const WIDTHS = [393, 1280] as const;
+export type Width = (typeof WIDTHS)[number];
+
+/** How a page's scheme is read back, so a dark golden of a page that did not switch cannot be written. */
+export type SchemeProbe =
+  /** The receipt root's computed text colour: kit-dark's in dark, kit's in light. */
+  | "receipt"
+  /** The History root's computed color-scheme and background. */
+  | "history"
+  /** No dark scheme: the page is drawn light only. */
+  | "none";
+
+export interface VisualPage {
+  /** File-name id: `<id>-<width>-<scheme>.png`. */
+  readonly id: string;
+  /** Template family, for the geometry rules' per-template anchors. */
+  readonly template: "receipt" | "history" | "report";
+  /** The fixture, as the plan and the PR body list it. */
+  readonly fixture: string;
+  /** The page that hosts it. */
+  readonly host: string;
+  /** The element the page's module (or view) draws; it must be there before a screenshot. */
+  readonly region: string;
+  readonly schemes: readonly Scheme[];
+  readonly probe: SchemeProbe;
+  /** The page for a scheme (the dark receipt adds the host's scheme declaration). */
+  html(scheme: Scheme): Promise<string>;
+}
+
+/**
+ * The host of a dark receipt: the emitted page with a host theme (the
+ * emitter's `themeCss`, the hook a host styles its page with) that declares
+ * `color-scheme: light dark` and paints the system canvas, as the Mesh saved
+ * page does (it declares "light dark" and paints no page colour of its own).
+ * The shell's own colours are host tokens, so the host sets them to the
+ * system colours.
+ */
+export const LIGHT_DARK_HOST =
+  ":root{color-scheme:light dark;--aac-bg:Canvas;--aac-fg:CanvasText;--aac-page-bg:Canvas}";
+
+/**
+ * A page as a host emits it: the core runtime, the module (if any), and the
+ * options a host passes. Depth is left to the runtime's default (L0): capsulectl
+ * names none, and L0 is the page a reader opens (go/emitter/presentation.go).
+ */
+async function emitted(
+  bundle: Obj,
+  kind: string | null,
+  options: Obj,
+  themeCss = "",
+): Promise<string> {
+  const core = await coreRuntime();
+  return emitEvidenceGraphHtml(bundle, core, {
+    coreRuntimeSha256: hex(core),
+    modules: kind === null ? [] : [receiptModule(kind)],
+    ...(themeCss === "" ? {} : { themeCss }),
+    bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ ...(kind === null ? { verifierHint: HOST_HINT } : {}), ...options }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);`,
+  });
+}
+
+const visibleReceipt = (kind: string, version: string): string =>
+  `[data-receipt-module="capsuleviewer.receipt.${kind}/${version}"]`;
+
+const RECEIPTS: readonly {
+  id: string;
+  kind: string;
+  bundle: () => Obj;
+  options: () => Obj;
+  fixture: string;
+}[] = [
+  {
+    id: "receipt-deal",
+    kind: "deal",
+    bundle: () => dealV1("keep-copy.bundle.json"),
+    options: () => ({ verifierReport: dealV1("keep-copy.verify.json") }),
+    fixture: "tests/testdata/deal-v1/keep-copy.{bundle,verify}.json",
+  },
+  {
+    id: "receipt-seller",
+    kind: "seller",
+    bundle: () => receipt("seller-keep.bundle.json"),
+    options: () => ({ verifierReport: receipt("seller-keep.verify.json") }),
+    fixture: "tests/testdata/receipt/seller-keep.{bundle,verify}.json",
+  },
+  {
+    id: "receipt-provider",
+    kind: "provider",
+    bundle: () => receipt("mesh-provider-selected.bundle.json"),
+    options: () => ({
+      audience: "keep",
+      verifierReport: receipt("mesh-provider-selected.verify.json"),
+    }),
+    fixture:
+      "tests/testdata/receipt/mesh-provider-selected.{bundle,verify}.json, audience keep",
+  },
+  {
+    id: "receipt-bilateral",
+    kind: "bilateral",
+    bundle: () => receipt("bilateral-keep.bundle.json"),
+    options: () => ({ verifierReport: receipt("bilateral-keep.verify.json") }),
+    fixture: "tests/testdata/receipt/bilateral-keep.{bundle,verify}.json",
+  },
+  {
+    id: "receipt-unilateral",
+    kind: "unilateral",
+    bundle: () => receipt("keep.bundle.json"),
+    options: () => ({ verifierReport: receipt("keep.verify.json") }),
+    fixture: "tests/testdata/receipt/keep.{bundle,verify}.json",
+  },
+];
+
+const repoJson = (...parts: string[]): Obj =>
+  JSON.parse(
+    readFileSync(resolve(process.cwd(), "..", ...parts), "utf8"),
+  ) as Obj;
+
+const historyCase = (name: string): Obj => {
+  const input = (
+    repoJson("vectors", "history-view", "cases.json") as {
+      cases: Record<string, Obj>;
+    }
+  ).cases[name];
+  if (input === undefined) throw new Error(`no History case ${name}`);
+  return input;
+};
+
+let pages: VisualPage[] | undefined;
+
+/** The nine, in a fixed order. */
+export function visualPages(): VisualPage[] {
+  pages ??= [
+    ...RECEIPTS.map(
+      (r): VisualPage => ({
+        id: r.id,
+        template: "receipt",
+        fixture: r.fixture,
+        host: "emitEvidenceGraphHtml page, depth left to the runtime (L0); dark: the same page under a host theme declaring color-scheme: light dark and painting the system canvas",
+        region: visibleReceipt(r.kind, r.kind === "deal" ? "v1" : "v0"),
+        schemes: ["light", "dark"],
+        probe: "receipt",
+        html: (scheme) =>
+          emitted(
+            r.bundle(),
+            r.kind,
+            r.options(),
+            scheme === "dark" ? LIGHT_DARK_HOST : "",
+          ),
+      }),
+    ),
+    ...(
+      [
+        [
+          "history-owner",
+          "owner-deals-v5",
+          '[data-history="view"][data-layout="deals"]',
+        ],
+        [
+          "history-card",
+          "card-yours",
+          '[data-history="view"][data-layout="card"]',
+        ],
+      ] as const
+    ).map(
+      ([id, name, region]): VisualPage => ({
+        id,
+        template: "history",
+        fixture: `vectors/history-view/cases.json ${name}`,
+        host: "historyViewDocument (the History page as capsulectl writes it)",
+        region,
+        schemes: ["light", "dark"],
+        probe: "history",
+        html: async () => historyViewDocument(historyCase(name)),
+      }),
+    ),
+    {
+      id: "report-eu",
+      template: "report",
+      fixture: "vectors/contract-report-page/cases.json eu-groups",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
+      region: REPORT_ROOT.eu,
+      schemes: ["light"],
+      probe: "none",
+      html: async () => {
+        const c = (
+          repoJson("vectors", "contract-report-page", "cases.json") as {
+            cases: { name: string; bundle: Obj }[];
+          }
+        ).cases.find((x) => x.name === "eu-groups");
+        if (c === undefined)
+          throw new Error("no contract report case eu-groups");
+        return emitted(c.bundle, null, {});
+      },
+    },
+    {
+      id: "report-outcomes",
+      template: "report",
+      fixture: "ts/test/testdata/outcome-report-bundle.json, sealed unsigned",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      probe: "none",
+      html: async () => {
+        const source = JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "test",
+              "testdata",
+              "outcome-report-bundle.json",
+            ),
+            "utf8",
+          ),
+        ) as Obj;
+        return emitted(
+          (await sealEvidenceBundle(source)).bundle as Obj,
+          null,
+          {},
+        );
+      },
+    },
+  ];
+  return pages;
+}
+
+/** The visible root each report draws. */
+const REPORT_ROOT = {
+  eu: '[data-page="compliance"][data-level="L0"]',
+  outcomes: '[data-page="outcome-report"][data-level="L0"]',
+} as const;
+
+/**
+ * V9's named text anchors per receipt template (capsule-viewer#879): the
+ * header block's text and the main-column card's text, which must start at one
+ * left edge. The deal receipt (R1) names its blocks with data-surface; the v0
+ * receipts draw an h2 header and their first card in the L0 level.
+ */
+export const RECEIPT_ANCHORS: Record<string, { header: string; card: string }> =
+  {
+    "receipt-deal": {
+      header: '[data-level="L0"] [data-surface="header"]',
+      card: '[data-level="L0"] .cv-rcpt-card-top > [data-surface="party"]',
+    },
+    "receipt-seller": {
+      header: '[data-level="L0"] > h2',
+      card: '[data-level="L0"] .cv-metrics',
+    },
+    "receipt-provider": {
+      header: '[data-level="L0"] > h2',
+      card: '[data-level="L0"] .cv-metrics',
+    },
+    "receipt-bilateral": {
+      header: '[data-level="L0"] > h2',
+      card: '[data-level="L0"] > .cv-section',
+    },
+    "receipt-unilateral": {
+      header: '[data-level="L0"] > h2',
+      card: '[data-level="L0"] .cv-metrics',
+    },
+  };

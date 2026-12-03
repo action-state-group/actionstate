@@ -11,6 +11,10 @@ UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_
 
 `js-tests/goldens.test.js` draws the Rules page, the unilateral and bilateral receipts and the provider's own receipt (`rules-*`, `receipt-keep-*`, `receipt-counterparty-*`, `receipt-bilateral-*`, `receipt-provider-*`); `js-tests/adjudications_card.test.js` and `js-tests/standard_history_card.test.js` draw the `adjudications-page-*` and `standard-history-*` images.
 
+## Review pictures and the pixel goldens (#879)
+
+Every PNG in this folder, and the PNGs under `ts/test/goldens/receipt/`, `ts/test/goldens/evidence-graph/` and the other `ts/test/goldens/` folders except `visual/`, stays a review picture: drawn by the Chrome of whoever ran `UPDATE_GOLDENS=1`, checked for presence and width only, never compared pixel by pixel. The pages CI compares pixel by pixel are the nine page kinds under `ts/test/goldens/visual/`, drawn in one pinned Linux image; how to run, redraw and review them is in [docs/visual-goldens.md](../../docs/visual-goldens.md).
+
 ## The x-deal-v1 receipt
 
 `js-tests/receipt_deal_v1_surface.test.js` draws these x-deal-v1 receipt pages with the deal module (`go/receipt/receipt_deal.js`), from the copies in [`../testdata/deal-v1/`](../testdata/deal-v1/README.md) and the capsulectl verify answer the test states for each copy (`envOf` and `GOLDEN_PAGES` in the test; not a capsulectl run). Each page is checked in as HTML, and each PNG is a screenshot of that same page.
