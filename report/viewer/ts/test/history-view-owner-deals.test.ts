@@ -299,8 +299,12 @@ describe("the owner page in the v5 layout (#681)", () => {
     check["status"] = "pass";
     check["by"] = "capsulectl";
     check["at"] = "2026-11-30T02:30:05Z";
+    // two real deals, so one countersigned deal is a part; the samples are not counted (#871)
+    const second = rowsOf(input).filter((r) => r["sample"] === true)[0]!;
+    second["sample"] = false;
     const page = pageOf(input);
-    const n = rowsOf(input).length;
+    const n = rowsOf(input).filter((r) => r["sample"] !== true).length;
+    expect(n).toBe(2);
     expect(
       page
         .querySelector('[data-badge="countersigned"]')
@@ -315,7 +319,7 @@ describe("the owner page in the v5 layout (#681)", () => {
         ?.textContent,
     ).toMatch(
       new RegExp(
-        `^✓ passed · Another key also signed 1 of ${n} deals\\. The other ${n - 1} deals weren't signed by another key\\.$`,
+        `^✓ passed · Another key also signed 1 of ${n} deals\\. The other deal wasn't signed by another key\\.$`,
         "u",
       ),
     );
@@ -510,7 +514,7 @@ describe("the owner page in the v5 layout (#681)", () => {
       "Other side signed each deal's agreement",
     );
     expect(first.querySelector(".cvh-trust-sub")?.textContent).toBe(
-      "◐ reported, not checked here · 11 of 11 · not its outcome",
+      "◐ reported, not checked here · 1 of 1 · not its outcome",
     );
     // no row carries a countersignature: nothing is left to check
     expect(
@@ -637,5 +641,112 @@ describe("the owner page's hero seal reads the real deals' own results (#690)", 
   it("the sample deals never set the mood", () => {
     // ten sample deals, all met, and one real deal still open: Waiting, never Done
     expect(sealOf(withResults("open"))).toBe("waiting");
+  });
+});
+
+describe("sample deals on the owner page (capsule-viewer#871)", () => {
+  const cap = (page: HTMLElement): Element | null =>
+    page.querySelector('[data-history="sample-cap"]');
+  const withoutSamples = (): Json => {
+    const input = run();
+    input["rows"] = rowsOf(input).filter((r) => r["sample"] !== true);
+    return input;
+  };
+
+  it("says the sample deals in one line right under the headline when sample rows exist", () => {
+    const page = pageOf(run());
+    const headline = page.querySelector("[data-headline]")!;
+    expect(headline.nextElementSibling).toBe(cap(page));
+    expect(cap(page)?.textContent).toBe(
+      "Plus 10 sample deals, listed below and not counted",
+    );
+    // the line sits in the outcome card, before the tiles and badges
+    expect(
+      page.querySelector('[data-history="hero"] [data-history="sample-cap"]'),
+    ).not.toBeNull();
+    expect(page.querySelectorAll('[data-history="sample-cap"]')).toHaveLength(
+      1,
+    );
+  });
+
+  it("says one sample deal in the singular", () => {
+    const page = pageOf(cases["owner-deals-mixed"] as Json);
+    expect(cap(page)?.textContent).toBe(
+      "Plus 1 sample deal, listed below and not counted",
+    );
+  });
+
+  it("draws no line on a page without sample rows", () => {
+    const page = pageOf(withoutSamples());
+    expect(page.querySelector("[data-headline]")).not.toBeNull();
+    expect(cap(page)).toBeNull();
+    expect(page.textContent).not.toContain("not counted");
+  });
+
+  it("counts the Backed-by fractions and the Checks lines over the one real deal, not the ten samples", () => {
+    const page = pageOf(run());
+    const badge = (k: string): string | undefined =>
+      page.querySelector(`[data-badge="${k}"]`)?.textContent ?? undefined;
+    expect(badge("signed")).toMatch(/1 of 1$/u);
+    expect(badge("witnessed")).toMatch(/1 of 1$/u);
+    expect(page.textContent).not.toContain("11 of 11");
+    expect(
+      page.querySelector('[data-trust-row="signed"] .cvh-trust-sub')
+        ?.textContent,
+    ).toContain("1 of 1");
+    expect(
+      page.querySelector('[data-trust-row="witnessed"] .cvh-trust-sub')
+        ?.textContent,
+    ).toContain("1 of 1");
+    // the records still hold every sealed record, samples included, and the ten samples keep their rows
+    expect(page.querySelector(".cvh-records summary")?.textContent).toContain(
+      "11 records",
+    );
+    expect(page.querySelectorAll("li.cvh-deal[data-sample]")).toHaveLength(10);
+  });
+
+  it("totals a partly stamped page over the real deals only, however the samples are stamped", () => {
+    const input = run();
+    for (const r of rowsOf(input).filter((x) => x["sample"] === true))
+      r["witness"] = { state: "not_checked" };
+    const page = pageOf(input);
+    expect(page.querySelector('[data-badge="witnessed"]')?.textContent).toMatch(
+      /1 of 1$/u,
+    );
+  });
+
+  it("a failed countersignature on a sample deal still fails the stamp; it never reads none", () => {
+    const input = run();
+    rowsOf(input).filter((r) => r["sample"] === true)[0]!["second_signature"] =
+      { state: "failed" };
+    const page = pageOf(input);
+    const badge = page.querySelector('[data-badge="countersigned"]')!;
+    expect(badge.getAttribute("data-state")).toBe("failed");
+    expect(badge.textContent).not.toContain("none");
+  });
+
+  it("draws no 0 of 0 on a page of sample deals only: the sample line carries the page", () => {
+    const input = run();
+    for (const r of rowsOf(input)) r["sample"] = true;
+    const page = pageOf(input);
+    expect(cap(page)?.textContent).toBe(
+      "Plus 11 sample deals, listed below and not counted",
+    );
+    expect(page.querySelector('[data-history="badges"]')).toBeNull();
+    // a check that failed is still said, with no fraction beside it
+    const failing = clone(input);
+    const witness = (failing["checks"] as Json[]).find(
+      (c) => c["id"] === "witness",
+    );
+    witness!["status"] = "fail";
+    const failed = pageOf(failing);
+    expect(
+      failed
+        .querySelector('[data-trust-row="witness"]')
+        ?.getAttribute("data-state"),
+    ).toBe("failed");
+    expect(failed.textContent).not.toMatch(/\b0 of 0\b/u);
+    expect(page.textContent).not.toMatch(/\b0 of 0\b/u);
+    expect(page.textContent).not.toMatch(/\b11 of 11\b/u);
   });
 });

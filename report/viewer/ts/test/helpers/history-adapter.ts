@@ -345,25 +345,41 @@ export function deriveHistory(
         );
       }
       // How many rows say their slot passed, whatever any check found (#753).
-      const carried = /^slotcarried:(\w+)$/u.exec(how);
+      const carried = /^slotcarried:(real:)?(\w+)$/u.exec(how);
       if (carried !== null) {
         const rows = values[0];
         if (!Array.isArray(rows)) return null;
         return String(
-          rows.filter(
+          realOf(rows, carried[1] !== undefined).filter(
             (r) =>
               (r as Record<string, { state?: unknown } | undefined>)[
-                carried[1]!
+                carried[2]!
               ]?.state === "passed",
           ).length,
         );
       }
       // How many rows have a slot that passed; the signed slot counts only where the page's own check passed.
-      const m = /^slotpass:(\w+)$/u.exec(how);
+      // The rows whose countersignature slot says none: the deals "the other key did not sign".
+      if (
+        how === "slotpass:second_signature_other" ||
+        how === "slotpass:real:second_signature_other"
+      ) {
+        const all = values[0];
+        if (!Array.isArray(all)) return null;
+        return String(
+          realOf(all, how.includes(":real:")).filter(
+            (r) =>
+              (r as { second_signature?: { state?: unknown } }).second_signature
+                ?.state === "none",
+          ).length,
+        );
+      }
+      const m = /^slotpass:(real:)?(\w+)$/u.exec(how);
       if (m === null) return undefined;
-      const rows = values[0];
-      if (!Array.isArray(rows)) return null;
-      if (m[1] === "both_sides_signed") {
+      const allRows = values[0];
+      if (!Array.isArray(allRows)) return null;
+      const rows = realOf(allRows, m[1] !== undefined);
+      if (m[2] === "both_sides_signed") {
         const checks = values[1];
         const pass =
           Array.isArray(checks) &&
@@ -378,13 +394,17 @@ export function deriveHistory(
       return String(
         rows.filter(
           (r) =>
-            (r as Record<string, { state?: unknown } | undefined>)[m[1]!]
+            (r as Record<string, { state?: unknown } | undefined>)[m[2]!]
               ?.state === "passed",
         ).length,
       );
     }
   }
 }
+
+/** The rows a total covers: a sample row is left out when the mark says "real:". */
+const realOf = (rows: unknown[], real: boolean): unknown[] =>
+  real ? rows.filter((r) => (r as { sample?: unknown }).sample !== true) : rows;
 
 type Rows = { status?: unknown; value?: unknown }[];
 const termRows = (v: unknown): Rows | undefined =>

@@ -763,7 +763,7 @@ history"; the closing line; the zone line.
 - **Headline and tiles** count the real rows (`sample` absent) by `result`:
   "1 deal: ruled against you", "3 deals: 1 ruled against you,
   1 still open, 1 can't be judged from the record"; the first tile is "Deals". There is one count, no "this run"
-  (#706). Only when sample rows exist, one short line under the headline says so: "Plus 10 sample deals, marked below
+  (#706). Only when sample rows exist, one short line under the headline says so: "Plus 10 sample deals, listed below
   and not counted". The real rows say an outcome only when every one names its `result`; otherwise the page gives
   the count alone ("1 deal"). The hero's seal reads only the real rows (#690): it frowns ("Didn't go as agreed")
   when any is `ruled_not_met`; else it is Waiting ("Still open: not every deal is settled yet") when any is `open` or `not_met`

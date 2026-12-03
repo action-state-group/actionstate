@@ -187,6 +187,32 @@ describe("shapes the vectors do not hold, drawn and checked", () => {
     ).toEqual([]);
   });
 
+  it("an owner page of three real deals, one countersigned, and sample deals left out of every total (#871)", () => {
+    const input = clone(vectorCases["owner-deals-run"] as Json);
+    const rows = input["rows"] as Json[];
+    rows[1]!["sample"] = false;
+    rows[2]!["sample"] = false;
+    rows[0]!["second_signature"] = {
+      state: "passed",
+      by: "the countersigner",
+      at: "2026-11-30T02:20:00Z",
+    };
+    for (const r of rows.slice(1)) r["second_signature"] = { state: "none" };
+    const c = (input["checks"] as Json[]).find(
+      (x) => x["id"] === "second_signature",
+    )!;
+    c["status"] = "pass";
+    c["by"] = "capsulectl";
+    c["at"] = "2026-11-30T02:30:05Z";
+    const region = bare(historyViewHtml(input));
+    expect(region.textContent).toContain("1 of 3");
+    expect(
+      check(region, { input }, HISTORY_WORDS, historyAdapter()).map(
+        (p) => `${p.what} @ ${p.at}`,
+      ),
+    ).toEqual([]);
+  });
+
   for (const zone of ["America/Chicago", "UTC"])
     it(`a scripted page, its times put in the reader's zone (${zone})`, () => {
       process.env["TZ"] = zone;

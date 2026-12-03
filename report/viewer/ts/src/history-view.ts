@@ -5281,9 +5281,16 @@ export function buildHistoryView(
   const ranBy =
     drawnWhere === "page" ? "page" : checkedBy === "" ? "builder" : checkedBy;
   const shown = drawRows ? rows : [];
-  const nRows = shown.length;
+  // The owner page's totals (the Backed-by badges, the tiles' k of n and the Checks counts) cover the deals this run made;
+  // a sample deal is "not counted" and keeps its record (#871, Sherlock2 2026-12-02). `shown` stays every row for the
+  // records list and for a failed stamp, which no sample is allowed to hide.
+  const sampleOut = dealsMode && drawRows;
+  const counted = sampleOut ? shown.filter((x) => !x.sample) : shown;
+  const nRows = counted.length;
+  // A page of sample deals only has no deals to total: no "0 of 0" is drawn, the sample line carries the page.
+  const noTotals = sampleOut && nRows === 0;
   const countOf = (pick: (x: ReadDeal) => string): number =>
-    shown.filter((x) => pick(x) === "passed").length;
+    counted.filter((x) => pick(x) === "passed").length;
   const signedBoth = countOf((x) => signedOf(x).state);
   // Rows whose own slot says they carry the signed agreement, whether or not a check confirmed it.
   const signedCarried = countOf((x) => x.signed.state);
@@ -5324,28 +5331,30 @@ export function buildHistoryView(
     dealsMode &&
     drawRows &&
     nRows > 0 &&
-    shown.every((x) => x.second.state === "none") &&
+    counted.every((x) => x.second.state === "none") &&
+    // A failed countersignature on a sample row still fails the stamp; "none" never hides it.
+    !shown.some((x) => x.second.state === "failed") &&
     statusOf("second_signature") !== "fail";
-  const nShown = inputDerived(
-    drawRows ? "len" : "none",
-    ["/rows"],
-    String(nRows),
-  );
+  const nShown = sampleOut
+    ? inputDerived("count:real:all", ["/rows"], String(nRows))
+    : inputDerived(drawRows ? "len" : "none", ["/rows"], String(nRows));
+  // The same marks over the real rows alone when samples are left out of the totals.
+  const scope = sampleOut ? "real:" : "";
   const kSigned = {
     k: inputDerived(
-      "slotpass:both_sides_signed",
+      `slotpass:${scope}both_sides_signed`,
       ["/rows", "/checks"],
       String(signedBoth),
     ),
     n: nShown,
   };
   const kStamped = {
-    k: inputDerived("slotpass:witness", ["/rows"], String(stamped)),
+    k: inputDerived(`slotpass:${scope}witness`, ["/rows"], String(stamped)),
     n: nShown,
   };
   const kCounter = {
     k: inputDerived(
-      "slotpass:second_signature",
+      `slotpass:${scope}second_signature`,
       ["/rows"],
       String(countersigned),
     ),
@@ -5365,7 +5374,7 @@ export function buildHistoryView(
     text: TrustText;
     status?: CheckStatus;
   }[] = [
-    ...(drawRows
+    ...(drawRows && !noTotals
       ? (
           [
             [
@@ -5376,7 +5385,7 @@ export function buildHistoryView(
               signedCarried > 0 || statusOf("both_sides_signed") !== undefined
                 ? say("trust.badge.signed.rows", {
                     k: inputDerived(
-                      "slotcarried:both_sides_signed",
+                      `slotcarried:${scope}both_sides_signed`,
                       ["/rows"],
                       String(signedCarried),
                     ),
@@ -5462,7 +5471,7 @@ export function buildHistoryView(
       el("span", { class: "cvh-tile-label" }, label),
     );
   let tiles: HistoryElement | null = null;
-  if (drawRows)
+  if (drawRows && !noTotals)
     tiles = el(
       "ul",
       { class: "cvh-tiles", "data-history": "tiles" },
@@ -5478,62 +5487,63 @@ export function buildHistoryView(
   const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
   const checkAnchor = (k: string): string => `cvh-check-${anchorKey}-${k}`;
   let reached = true;
-  const badges = drawRows
-    ? el(
-        "ul",
-        { class: "cvh-badges", "data-history": "badges" },
-        ...(["signed", "witnessed", "countersigned"] as const).map((k, i) => {
-          // The line between stamps is solid only while every stamp so far is reached (passed or reported); a gap ends it and nothing after
-          // it rejoins (the receipt's rule, #713 step 3).
-          reached =
-            reached &&
-            (badgeStates[k] === "passed" || badgeStates[k] === "reported");
-          const state =
-            k === "countersigned" && countersignNone
-              ? // Nothing exists to check, so the stamp says none, with no count (#790, Sherlock2).
-                say("badge.none")
-              : k === "countersigned" &&
-                  badgeStates[k] === "passed" &&
-                  countersigned < nRows
-                ? // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
-                  say("badge.partial", kCounter)
-                : // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
-                  markedList(
-                    [
-                      say(`trust.state.${badgeStates[k]}`),
-                      say(
-                        "tile.fraction",
-                        {
-                          signed: kSigned,
-                          witnessed: kStamped,
-                          countersigned: kCounter,
-                        }[k],
-                      ),
-                    ],
-                    " · ",
-                  );
-          return el(
-            "li",
-            {
-              class:
-                "cvh-badge-item" +
-                (i > 0 && reached ? " cvh-badge-joined" : ""),
-              "data-badge": k,
-              "data-state": badgeStates[k],
-            },
-            // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
-            // its own line beneath.
-            el(
-              "a",
-              { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
-              say(`card.badge.${k}`),
-            ),
-            " ",
-            el("span", { class: "cvh-stamp-state" }, state),
-          );
-        }),
-      )
-    : null;
+  const badges =
+    drawRows && !noTotals
+      ? el(
+          "ul",
+          { class: "cvh-badges", "data-history": "badges" },
+          ...(["signed", "witnessed", "countersigned"] as const).map((k, i) => {
+            // The line between stamps is solid only while every stamp so far is reached (passed or reported); a gap ends it and nothing after
+            // it rejoins (the receipt's rule, #713 step 3).
+            reached =
+              reached &&
+              (badgeStates[k] === "passed" || badgeStates[k] === "reported");
+            const state =
+              k === "countersigned" && countersignNone
+                ? // Nothing exists to check, so the stamp says none, with no count (#790, Sherlock2).
+                  say("badge.none")
+                : k === "countersigned" &&
+                    badgeStates[k] === "passed" &&
+                    countersigned < nRows
+                  ? // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
+                    say("badge.partial", kCounter)
+                  : // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
+                    markedList(
+                      [
+                        say(`trust.state.${badgeStates[k]}`),
+                        say(
+                          "tile.fraction",
+                          {
+                            signed: kSigned,
+                            witnessed: kStamped,
+                            countersigned: kCounter,
+                          }[k],
+                        ),
+                      ],
+                      " · ",
+                    );
+            return el(
+              "li",
+              {
+                class:
+                  "cvh-badge-item" +
+                  (i > 0 && reached ? " cvh-badge-joined" : ""),
+                "data-badge": k,
+                "data-state": badgeStates[k],
+              },
+              // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
+              // its own line beneath.
+              el(
+                "a",
+                { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
+                say(`card.badge.${k}`),
+              ),
+              " ",
+              el("span", { class: "cvh-stamp-state" }, state),
+            );
+          }),
+        )
+      : null;
 
   // How you can trust this history: summary pills, one row per check, then the records (node key, anchors, record
   // ids), which V5 keeps out of everything above this section.
@@ -5557,7 +5567,11 @@ export function buildHistoryView(
     checks.some((c) => c.status === "pass" && c.ranBy !== undefined);
   const trustShown = dealsMode
     ? trustRows
-        .filter((r) => !(r.status !== undefined && BADGE_OF_CHECK.has(r.id)))
+        // The badge rows stand for their checks; with no badge rows (a page of sample deals only) the checks keep their own rows.
+        .filter(
+          (r) =>
+            noTotals || !(r.status !== undefined && BADGE_OF_CHECK.has(r.id)),
+        )
         .map((r) => {
           const check = CHECK_OF_BADGE[r.id];
           const status =
@@ -5750,7 +5764,7 @@ export function buildHistoryView(
       countersigned < nRows;
     if (partialCounter) {
       // Only a deal the verifier found with no second signature is said to have none; one it did not check stays unsaid.
-      const noneN = shown.filter((x) => x.second.state === "none").length;
+      const noneN = counted.filter((x) => x.second.state === "none").length;
       return [
         el("span", { class: "cvh-trust-title" }, words),
         el(
@@ -5767,7 +5781,7 @@ export function buildHistoryView(
                   noneN,
                   {},
                   inputDerived(
-                    "slotpass:second_signature_other",
+                    `slotpass:${scope}second_signature_other`,
                     ["/rows"],
                     String(noneN),
                   ),
@@ -6038,7 +6052,7 @@ export function buildHistoryView(
               ]
             : records),
         );
-  // The owner's v5 layout (#681): a headline from this run's real results, the tiles, the sample callout and badges, then
+  // The owner's v5 layout (#681): a headline from this run's real results, the sample line, the tiles and badges, then
   // the deals (ruled ones first, the operator's sample deals folded into one row). Every count and order below is read
   // from `rows[].result` and `rows[].sample`, never from the rows' words.
   let dealsLayout: (HistoryElement | null)[] | undefined;
@@ -6360,6 +6374,14 @@ export function buildHistoryView(
               },
               headline,
             ),
+            // The one line the design puts under the headline when sample rows exist (history-view.md:757-767).
+            samples.length > 0
+              ? el(
+                  "p",
+                  { class: "cvh-cap", "data-history": "sample-cap" },
+                  plural("deals.cap.samples", samples.length, {}, sampleN),
+                )
+              : null,
           ),
         ),
         el(
@@ -6602,7 +6624,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-.cvh-outcome{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}
+.cvh-outcome{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}.cvh-cap{margin:4px 0 0;font-size:14px;color:var(--cvh-slate)}.cvh-outcome .cvh-badge-item .cvh-stamp-state{padding:0 8px;text-wrap:balance}
 .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px;background:var(--cv-color-surface)}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
