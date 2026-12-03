@@ -1,0 +1,403 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// capsule-viewer#862: a page drawn over a case-set Result reads each cited
+// case's nested bundle. evidencebook's `book result build` cites, for each
+// claim, the case's `case_bundle` record and the `case_set` record, never the
+// case book's own records (design 1210, section 2): the reports, the
+// conversation and the judge pin are inside the `case_bundle`'s payload, an
+// Evidence Bundle v2 held in the outer bundle's `evidencebook/payloads`
+// extension under the digest the record's header commits to.
+//
+// This module resolves that payload with the same verifier the page uses and
+// derives a Result root whose matched claims cite the nested report and the
+// nested conversation first (what a report.sh Result already looks like), so
+// every reader of the root (agent-action-capsule's report model, the EU card,
+// the provenance tally, the core strip's mock mark, the proof rows) reads one
+// resolution. Nothing here is taken on the producer's word:
+//
+// - the payload's bytes hash to the commitment the header states, its own
+//   digest is the header's `bundle_digest`, it verifies, its signed
+//   checkpoint is the {log_id, entries, root} the statement lists, and it is
+//   rooted at the subject root of the statement's case;
+// - a case sealed with `payloads: "none"` is never opened, whatever it
+//   carries (the page says the text is withheld, case-text-withheld.ts), and
+//   a claim that cites more than one case_bundle is left as it was;
+// - a report counts for a claim only when its `case_id` is the claim's case,
+//   its `clause_id` the claim's requirement and its contract the claim's, and
+//   exactly one does; none, or two, leaves the claim as it was (a gap, never
+//   a pick);
+// - the conversation is cited only when its own case fields name the claim's
+//   case, so another case's text is never reachable from a claim;
+// - a nested record never replaces an outer one with the same id.
+import { modelText } from "./report-marks.js";
+import {
+  buildVerifiedBundleContext,
+  bundleVerified,
+  committedDigest,
+  sha256Hex,
+  unboundRecordIds,
+  verifiedPayload,
+  type CitedRecord,
+  type ResultClaim,
+  type ResultRoot,
+  type VerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
+
+type Obj = Record<string, unknown>;
+
+/** The nested record ids a derived claim cites beyond what the Result's producer signed. */
+const derived = new WeakMap<ResultClaim, ResultClaim["evidence"]>();
+
+/**
+ * A nested record's id on the page: the case bundle's record id and the id
+ * inside it. Its own namespace, so it never equals (never aliases, shadows or
+ * overwrites) a record of the outer bundle, and a link can tell it at sight.
+ */
+const NESTED = "nested:";
+
+function nestedId(bundleRecord: string, inner: string): string {
+  return `${NESTED}${bundleRecord}/${inner}`;
+}
+
+/** The record id a reader can look up: the inner id of a nested record, any other id as it is. */
+export function shownRecordId(id: string): string {
+  return isNestedRecord(id) ? id.slice(id.indexOf("/") + 1) : id;
+}
+
+/**
+ * A record id as the page says it: `modelText` for an ordinary id, the inner
+ * id alone for a nested one. A nested id's model value is the lookup key,
+ * not what the page says, marked `innerid`: the check recomputes it from the model value by dropping the key namespace.
+ */
+export function idText(
+  w: Parameters<typeof modelText>[0],
+  model: object,
+  field: string,
+  id: string,
+): string {
+  return isNestedRecord(id)
+    ? modelText(w, model, field, shownRecordId(id), "innerid")
+    : modelText(w, model, field, id);
+}
+
+/** Whether `id` names a record inside a case bundle, which the page's record list does not hold. */
+export function isNestedRecord(id: string): boolean {
+  return id.startsWith(NESTED);
+}
+
+/**
+ * The citations of `claim` as the Result's producer signed them: the nested
+ * report and conversation `withNestedCases` added are read by the report
+ * model but are not records of the page's own list, so no link points at them.
+ */
+export function signedEvidence(claim: ResultClaim): ResultClaim["evidence"] {
+  return derived.get(claim) ?? claim.evidence;
+}
+
+const BOOK_PAYLOADS = "evidencebook/payloads";
+const HEX64 = /^[0-9a-f]{64}$/u;
+/** The `record_type` of a judge's report in a case bundle. */
+const REPORT_TYPES: ReadonlySet<string> = new Set([
+  "clause-report/v1",
+  "evaluation-report/v1",
+]);
+
+function isObject(value: unknown): value is Obj {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+/** The bytes of a base64url string, or undefined when it is not one. */
+function decodeBase64Url(text: string): Uint8Array | undefined {
+  if (!/^[A-Za-z0-9_-]*={0,2}$/u.test(text)) return undefined;
+  const standard = text.replace(/-/gu, "+").replace(/_/gu, "/");
+  try {
+    const binary = atob(standard + "=".repeat((4 - (standard.length % 4)) % 4));
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The leaves of a Merkle mountain range of `size` nodes. */
+function leafCount(size: number): number | undefined {
+  if (!Number.isSafeInteger(size) || size < 0) return undefined;
+  let leaves = 0;
+  let rest = size;
+  while (rest > 0) {
+    let height = 0;
+    while (2 ** (height + 2) - 1 <= rest) height += 1;
+    leaves += 2 ** height;
+    rest -= 2 ** (height + 1) - 1;
+  }
+  return leaves;
+}
+
+/** What one verified case bundle gives: its judge's reports. */
+interface NestedCase {
+  readonly context: VerifiedBundleContext;
+  /** Disclosed reports' inputs, by capsule id. */
+  readonly reports: ReadonlyMap<string, Obj>;
+}
+
+/** Whether the record is a disclosed case_bundle, valid or not. */
+function isCaseBundle(record: CitedRecord | undefined): boolean {
+  return (
+    record !== undefined &&
+    record.agentInput.state === "disclosed" &&
+    isObject(record.agentInput.payload) &&
+    record.agentInput.payload.record_type === "case_bundle"
+  );
+}
+
+/** The outer case_bundle header's statement and payload commitment, or undefined. */
+function caseBundleHeader(
+  record: CitedRecord | undefined,
+): { statement: Obj; commitment: string } | undefined {
+  if (record === undefined || record.agentInput.state !== "disclosed")
+    return undefined;
+  const header = record.agentInput.payload;
+  if (!isObject(header) || header.record_type !== "case_bundle")
+    return undefined;
+  const statement = header.statement;
+  if (!isObject(statement)) return undefined;
+  const commitments = header.payload_commitments;
+  const commitment = Array.isArray(commitments) ? commitments[0] : undefined;
+  return typeof commitment === "string" && HEX64.test(commitment)
+    ? { statement, commitment }
+    : undefined;
+}
+
+/** Open one case bundle: every check above, or undefined. */
+async function openCase(
+  outer: Obj,
+  header: { statement: Obj; commitment: string },
+): Promise<NestedCase | undefined> {
+  const { statement, commitment } = header;
+  const carried = outer[BOOK_PAYLOADS];
+  const text = isObject(carried) ? str(carried[commitment]) : undefined;
+  if (text === undefined) return undefined;
+  const bytes = decodeBase64Url(text);
+  if (bytes === undefined) return undefined;
+  if ((await sha256Hex(bytes)) !== commitment) return undefined;
+  let nested: unknown;
+  try {
+    nested = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return undefined;
+  }
+  if (!isObject(nested)) return undefined;
+  const context = await buildVerifiedBundleContext(nested);
+  if (!bundleVerified(context.verification)) return undefined;
+  // Both digests must be there to be equal: a bundle whose digest cannot be
+  // computed, or a statement that names none, is refused.
+  const bundleDigest = context.verification.bundleDigest;
+  if (
+    typeof bundleDigest !== "string" ||
+    typeof statement.bundle_digest !== "string" ||
+    bundleDigest !== statement.bundle_digest
+  )
+    return undefined;
+  // The statement's {log_id, entries, root} is the nested bundle's signed
+  // checkpoint, read from its authenticated fields, not from the JSON copy.
+  const signed = context.strict?.signedCheckpoint;
+  if (context.strict?.checkpointAuthenticated !== true || signed === undefined)
+    return undefined;
+  if (
+    signed.log_id !== statement.log_id ||
+    signed.root !== statement.root ||
+    leafCount(signed.mmr_size) !== statement.entries
+  )
+    return undefined;
+  // Rooted at the subject root of the statement's case.
+  const root =
+    context.root === undefined || unboundAt(context, context.root)
+      ? undefined
+      : verifiedPayload(context, context.root, "agent_input");
+  if (
+    !isObject(root) ||
+    root.record_type !== "subject_root" ||
+    !isObject(root.statement) ||
+    root.statement.subject_id !== statement.case
+  )
+    return undefined;
+  // Only a record the log binds counts: the verifier lets an unbound one pass.
+  const unbound = new Set(unboundRecordIds(context.verification));
+  const reports = new Map<string, Obj>();
+  for (const record of context.records) {
+    if (unbound.has(record.capsule_id)) continue;
+    const input = verifiedPayload(context, record.capsule_id, "agent_input");
+    if (
+      isObject(input) &&
+      typeof input.record_type === "string" &&
+      REPORT_TYPES.has(input.record_type) &&
+      typeof input.case_id === "string" &&
+      typeof input.clause_id === "string"
+    )
+      reports.set(record.capsule_id, input);
+  }
+  return { context, reports };
+}
+
+/** Whether the log does not bind the nested record (the verifier lets one pass). */
+function unboundAt(context: VerifiedBundleContext, id: string): boolean {
+  return unboundRecordIds(context.verification).includes(id);
+}
+
+/** The claim's case: the part of its id before `::`. */
+function caseOf(claim: ResultClaim): string {
+  const at = claim.id.indexOf("::");
+  return at < 0 ? claim.id : claim.id.slice(0, at);
+}
+
+/** The case ids a conversation's own `case` fields state (the model-less one last). */
+function caseIdsOf(input: unknown): string[] {
+  const c = isObject(input) && isObject(input.case) ? input.case : undefined;
+  if (c === undefined) return [];
+  const part = (v: unknown): string | undefined =>
+    typeof v === "string" || typeof v === "number" ? String(v) : undefined;
+  const [benchmark, domain, task, trial] = [
+    c.benchmark,
+    c.domain,
+    c.task_id,
+    c.trial,
+  ].map(part);
+  if ([benchmark, domain, task, trial].includes(undefined)) return [];
+  const ids = [`${benchmark}:${domain}:task-${task}:trial-${trial}`];
+  const model = str(c.agent_model);
+  if (model !== undefined && model.length > 0)
+    ids.unshift(`${benchmark}:${domain}:${model}:task-${task}:trial-${trial}`);
+  return ids;
+}
+
+/** The record as the report model reads it: `carries` makes its input the case's own (a conversation). */
+function cited(
+  context: VerifiedBundleContext,
+  capsuleId: string,
+  carries: boolean,
+  pageId: string,
+): CitedRecord | undefined {
+  const record = context.recordIndex.get(capsuleId);
+  const resolved = context.resolvedDisclosures.get(capsuleId);
+  if (record === undefined || resolved === undefined) return undefined;
+  const agentInput = resolved.agent_input;
+  const inputDigest = committedDigest(record, "agent_input");
+  const actionId = str((record as unknown as Obj).action_id);
+  return {
+    capsuleId: pageId,
+    agentInput,
+    agentOutput: resolved.agent_output,
+    cites: [],
+    ...(inputDigest === undefined ? {} : { agentInputDigest: inputDigest }),
+    ...(carries && inputDigest !== undefined
+      ? {
+          carriedInput: agentInput,
+          carriedCapsuleId: capsuleId,
+          carriedInputDigest: inputDigest,
+          ...(actionId === undefined ? {} : { carriedActionId: actionId }),
+        }
+      : {}),
+  };
+}
+
+/**
+ * `root` with each claim whose case bundle yields exactly one matching report
+ * citing that report first and the case's conversation next, and the nested
+ * records added to `records`. `root` itself when nothing matches, so a page
+ * with no case bundle, a withheld one or a refused one is drawn as before.
+ */
+export async function withNestedCases(
+  root: ResultRoot,
+  bundle: unknown,
+): Promise<ResultRoot> {
+  const outer =
+    isObject(bundle) && isObject(bundle.extensions)
+      ? bundle.extensions
+      : undefined;
+  if (outer === undefined) return root;
+  const opened = new Map<string, NestedCase | undefined>();
+  const records = new Map(root.records);
+  let changed = false;
+  const claims: ResultClaim[] = [];
+  for (const claim of root.claims) {
+    // One case bundle, sealed with its text: a claim citing more than one,
+    // or a withheld one, is left as it was.
+    const bundles = claim.evidence.flatMap((ref) => {
+      const record = root.records.get(ref.digest);
+      return isCaseBundle(record) ? [record!] : [];
+    });
+    const only = bundles.length === 1 ? bundles[0] : undefined;
+    const header = caseBundleHeader(only);
+    if (
+      only === undefined ||
+      header === undefined ||
+      header.statement.payloads !== "selected"
+    ) {
+      claims.push(claim);
+      continue;
+    }
+    if (!opened.has(only.capsuleId))
+      opened.set(only.capsuleId, await openCase(outer, header));
+    const nested = opened.get(only.capsuleId);
+    const caseId = caseOf(claim);
+    const matches =
+      nested === undefined
+        ? []
+        : [...nested.reports].filter(([, report]) => {
+            const contract = str(report.contract_ref);
+            return (
+              report.case_id === caseId &&
+              report.clause_id === claim.requirementRef &&
+              (contract === undefined ||
+                claim.contractRef === "" ||
+                contract === claim.contractRef)
+            );
+          });
+    if (nested === undefined || matches.length !== 1) {
+      claims.push(claim);
+      continue;
+    }
+    const [reportId, report] = matches[0]!;
+    const reportPage = nestedId(only.capsuleId, reportId);
+    const reportRecord = cited(nested.context, reportId, false, reportPage);
+    if (reportRecord === undefined) {
+      claims.push(claim);
+      continue;
+    }
+    records.set(reportPage, reportRecord);
+    const keys = [reportPage];
+    // The conversation only when the log binds it and its own case fields
+    // say it is this case's.
+    const source = str(report.source_capsule_id);
+    const sourcePage =
+      source === undefined ? undefined : nestedId(only.capsuleId, source);
+    const conversation =
+      source === undefined ||
+      sourcePage === undefined ||
+      unboundAt(nested.context, source)
+        ? undefined
+        : cited(nested.context, source, true, sourcePage);
+    if (
+      conversation !== undefined &&
+      sourcePage !== undefined &&
+      conversation.agentInput.state === "disclosed" &&
+      caseIdsOf(conversation.agentInput.payload).includes(caseId)
+    ) {
+      records.set(sourcePage, conversation);
+      keys.push(sourcePage);
+    }
+    const next: ResultClaim = {
+      ...claim,
+      evidence: [
+        ...keys.map((digest) => ({ digest, resolved: true })),
+        ...claim.evidence.filter((ref) => !keys.includes(ref.digest)),
+      ],
+    };
+    derived.set(next, claim.evidence);
+    claims.push(next);
+    changed = true;
+  }
+  return changed ? { ...root, claims, records } : root;
+}

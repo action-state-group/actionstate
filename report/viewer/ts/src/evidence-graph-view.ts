@@ -215,6 +215,12 @@ import {
 import { readCaseDays, type CaseDays } from "./case-day.js";
 import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
 import {
+  isNestedRecord,
+  shownRecordId,
+  signedEvidence,
+  withNestedCases,
+} from "./case-nested.js";
+import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
   CHECKS_SCOPE_LINE,
@@ -1673,7 +1679,7 @@ function recordsAreReportAndItsEvidence(
   if (result === undefined) return false;
   const cited = new Set<string>([result.capsuleId]);
   for (const claim of result.claims)
-    for (const ref of claim.evidence) cited.add(ref.digest);
+    for (const ref of signedEvidence(claim)) cited.add(ref.digest);
   return records.every((r) => cited.has(r.capsuleId));
 }
 
@@ -2561,6 +2567,12 @@ function renderReportRow(row: ReportRow, host: HTMLElement): void {
     );
     row.citations.forEach((citation, i) => {
       if (i > 0) judged.append(", ");
+      if (isNestedRecord(citation.capsuleId)) {
+        // A record inside a case bundle: the page's record list holds the
+        // bundle's record, not this one, so it is named, not linked.
+        judged.append(element("code", shownRecordId(citation.capsuleId)));
+        return;
+      }
       const link = element("a", citation.capsuleId);
       link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
       link.addEventListener("click", () =>
@@ -3145,7 +3157,7 @@ function renderClaim(
     host.append(proofs);
   }
   host.append(element("h4", "Evidence"));
-  for (const ref of claim.evidence) {
+  for (const ref of signedEvidence(claim)) {
     const record = result.records.get(ref.digest);
     if (record === undefined) {
       const missing = element("p", `${ref.digest} · not in this bundle`);
@@ -3561,8 +3573,13 @@ const reportRowsOf = memo(buildReportRows);
 // before the registry: a malformed Result is refused, never rendered as one.
 const resultRootOf = memo(async (context: VerifiedBundleContext) => {
   if (!(await isResultRoot(context))) return undefined;
-  const root = markCaseTextWithheld(await buildResultRoot(context));
-  registerStatedJudgePins(root, resultDocument(context, root));
+  const built = await buildResultRoot(context);
+  // A case-set Result cites each case's `case_bundle`: its reports and
+  // conversation are read from the nested bundle (case-nested.ts, #862).
+  const root = markCaseTextWithheld(
+    await withNestedCases(built, context.bundle),
+  );
+  registerStatedJudgePins(root, resultDocument(context, built));
   return root;
 });
 // EvidenceGraphError means "no evaluation-summary graph here" (the module

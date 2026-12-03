@@ -229,6 +229,11 @@ export function deriveReport(
     const p = parseJudgeProbabilities(v).probabilities?.[sure];
     return p === undefined ? null : String(Math.round(p * 100));
   }
+  // case-nested.ts idText: a nested record's lookup key `nested:<bundle record>/<id>` says its inner id.
+  if (how === "innerid")
+    return typeof v === "string" && v.startsWith("nested:")
+      ? v.slice(v.indexOf("/") + 1)
+      : null;
   if (how === "bundledigest") return inputs?.digest ?? null;
   if (how === "witnessstubs" || how === "witnessmalformed") {
     // report-provenance.ts witnessEntries: a stub is a full receipt marked is_stub; malformed, not a receipt.

@@ -17,7 +17,11 @@ import {
   caseBundleId,
   conversationsOf,
   makeCaseSet,
+  nestCases,
   statePins,
+  transcriptOf,
+  type CaseFault,
+  type NestedOptions,
   type StatedPin,
 } from "./helpers/case-set.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -50,7 +54,7 @@ interface Seen {
   readonly mock: string | null;
   readonly headline: string | null;
   readonly title: string | null;
-  /** The headline sentence comes first, then the title, then the coverage paragraph. */
+  /** The headline sentence comes first (section 6.2), then the title, the calendar, the pack card, then the coverage paragraph. */
   readonly order: boolean;
   readonly covers: string | null;
   readonly violations: readonly string[];
@@ -136,9 +140,28 @@ describe.skipIf(executablePath === undefined)(
               (a.compareDocumentPosition(b) &
                 Node.DOCUMENT_POSITION_FOLLOWING) !==
                 0;
+            // The sample's order: the headline, the title, the pack card, the
+            // legend after it, what happened, then Day by day (its step 4).
             return (
               before(at("p.headline"), at("h1.inv-title")) &&
-              before(at("h1.inv-title"), at("[data-covers]"))
+              before(at("h1.inv-title"), at('[data-section="meta"] .party')) &&
+              before(at('[data-section="meta"] .party'), at("[data-covers]")) &&
+              before(
+                at("[data-covers]"),
+                at('[data-legend="words-and-toggles"]'),
+              ) &&
+              before(
+                at('[data-legend="words-and-toggles"]'),
+                at('[data-section="lines"]'),
+              ) &&
+              before(
+                at('[data-section="lines"]'),
+                at('[data-section="footnotes"]'),
+              ) &&
+              before(
+                at('[data-section="footnotes"]'),
+                at('[data-section="calendar"]'),
+              )
             );
           })(),
         };
@@ -212,6 +235,281 @@ describe.skipIf(executablePath === undefined)(
       const mismatch = await caseSet(() => "mismatch");
       expect((await open(mismatch.bundle, mismatch.options)).mock).toBeNull();
     });
+
+    interface Deep {
+      readonly text: string;
+      /** Each conversation's own text, after every toggle is open. */
+      readonly conversation: Readonly<Record<string, string>>;
+      readonly proofs: Readonly<Record<string, string>>;
+      readonly violations: readonly string[];
+      /** In-page links whose target is not on the page. */
+      readonly deadLinks: readonly string[];
+    }
+
+    /** Open every toggle of the page and read what it then says, per conversation. */
+    async function openDeep(
+      bundle: unknown,
+      options: Obj,
+      focus: readonly string[] = [],
+    ): Promise<Deep> {
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(
+        file,
+        emitEvidenceGraphHtml(bundle, runtime, {
+          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(options)});`,
+        }),
+      );
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const violations: string[] = [];
+      page.on("console", (m) => {
+        if (/Content Security Policy/u.test(m.text()))
+          violations.push(m.text());
+      });
+      await page.goto(pathToFileURL(file).href);
+      await page.waitForSelector('[data-section="calendar"]', {
+        state: "attached",
+      });
+      const seen = await page.evaluate(
+        async (focus: string[]) => {
+          const settle = (): Promise<void> =>
+            new Promise((r) => setTimeout(r, 120));
+          // The list of conversations is built when its toggle is opened, and
+          // each conversation's body when its own toggles are: open those of the
+          // cases looked at, until nothing new appears.
+          for (const b of Array.from(
+            document.querySelectorAll<HTMLElement>("button, summary"),
+          ))
+            if (/^Show the \d+ conversations/u.test(b.textContent ?? ""))
+              b.click();
+          for (const d of Array.from(document.querySelectorAll("details")))
+            d.open = true;
+          await settle();
+          for (let round = 0; round < 4; round++) {
+            // A conversation's body is built when it scrolls near the view.
+            for (const id of focus)
+              for (const item of Array.from(
+                document.querySelectorAll(`[data-conversation="${id}"]`),
+              )) {
+                // The same case is listed under several toggles; open those
+                // around it so it can scroll into view.
+                for (
+                  let up = item.parentElement;
+                  up !== null;
+                  up = up.parentElement
+                )
+                  if (up instanceof HTMLDetailsElement) up.open = true;
+                item.scrollIntoView();
+                await settle();
+              }
+            for (const id of focus)
+              for (const d of Array.from(
+                document.querySelectorAll<HTMLDetailsElement>(
+                  `[data-conversation="${id}"] details, [data-proofs-for="${id}"] details`,
+                ),
+              ))
+                d.open = true;
+            await settle();
+          }
+          const by = (selector: string, key: string): Record<string, string> =>
+            Object.fromEntries(
+              Array.from(
+                document.querySelectorAll<HTMLElement>(selector),
+                (e) => [e.dataset[key]!, (e.textContent ?? "") as string],
+              ),
+            );
+          const dead = Array.from(
+            document.querySelectorAll<HTMLAnchorElement>(
+              'a[href^="#"]:not([hidden])',
+            ),
+            (a) => a.getAttribute("href")!,
+          ).filter(
+            (href) =>
+              href.length > 1 &&
+              document.getElementById(decodeURIComponent(href.slice(1))) ===
+                null,
+          );
+          return {
+            deadLinks: [...new Set(dead)],
+            text: document.getElementById("app")!.textContent ?? "",
+            conversation: by("[data-conversation]", "conversation"),
+            proofs: by("[data-proofs-for]", "proofsFor"),
+          };
+        },
+        [...focus],
+      );
+      await context.close();
+      return { ...seen, violations };
+    }
+
+    /** A case-set page whose first cases carry nested case bundles. */
+    async function nested(
+      nest: NestedOptions,
+    ): Promise<{ bundle: unknown; options: Obj; cases: string[] }> {
+      const source = JSON.parse(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "test",
+            "testdata",
+            "outcome-report-bundle.json",
+          ),
+          "utf8",
+        ),
+      ) as Obj;
+      const conversations = conversationsOf(source);
+      makeCaseSet(source, { from: "2025-06-01", to: "2025-06-30" });
+      await statePins(source, () => "mock");
+      await nestCases(source, nest);
+      const { bundle, ids } = await sealEvidenceBundle(source);
+      const caseDays: Record<string, string> = {};
+      for (const [i, c] of conversations.entries())
+        caseDays[ids[caseBundleId(c)]!] = i < 20 ? "2025-06-03" : "2025-06-04";
+      return { bundle, options: { caseDays }, cases: conversations };
+    }
+
+    /** Not `toContain`: a failure must not print a whole page. */
+    const has = (text: string | undefined, part: string): boolean =>
+      text !== undefined && text.includes(part);
+    const said = (c: string): string => transcriptOf(c)[1]!;
+
+    it("a --payloads selected page draws each cited case's own transcript from its nested bundle, tied to that case", async () => {
+      const { bundle, options, cases } = await nested({ cases: 2 });
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      expect(seen.violations).toEqual([]);
+      // Citing the nested reports and conversations leaves no link without a target.
+      const plain = await nested({ cases: 0 });
+      const before = await openDeep(plain.bundle, plain.options, []);
+      expect(seen.deadLinks).toEqual(before.deadLinks);
+      // The page names a nested record by its own id, never by its lookup key.
+      console.log(
+        "NEST",
+        seen.text.slice(
+          Math.max(0, seen.text.indexOf("nested:") - 80),
+          seen.text.indexOf("nested:") + 120,
+        ),
+      );
+      expect(has(seen.text, "nested:")).toBe(false);
+      for (const c of cases.slice(0, 2)) {
+        expect(has(seen.conversation[c], said(c))).toBe(true);
+        for (const other of cases.filter((o) => o !== c))
+          expect(has(seen.conversation[c], said(other))).toBe(false);
+        // The proof block names the case record and the transcript record it read.
+        expect(has(seen.proofs[c], "Transcript record")).toBe(true);
+        expect(has(seen.proofs[c], "not stated by the reports")).toBe(false);
+      }
+      // A case with no nested bundle is drawn as before.
+      expect(has(seen.conversation[cases[2]!], said(cases[2]!))).toBe(false);
+      expect(has(seen.proofs[cases[2]!], "not stated by the reports")).toBe(
+        true,
+      );
+    }, 90000);
+
+    it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
+      const { bundle, options } = await nested({ cases: 2 });
+      const seen = await openDeep(bundle, options);
+      // 2 cases x 9 claims read their pin from a nested report; the other 432 claims carry only the producer's.
+      expect(seen.text).toMatch(
+        /432 of these are the pin the Result's producer states on its claim/u,
+      );
+      const plain = await nested({ cases: 0 });
+      const before = await openDeep(plain.bundle, plain.options);
+      expect(before.text).toMatch(
+        /450 of these are the pin the Result's producer states on its claim/u,
+      );
+    }, 90000);
+
+    it("a --payloads none page says the text is withheld, even when the bundle carries it", async () => {
+      const { bundle, options, cases } = await nested({
+        cases: 2,
+        payloads: "none",
+      });
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      expect(has(seen.text, said(cases[0]!))).toBe(false);
+      expect(
+        has(seen.text, "The text of this conversation is not in this copy."),
+      ).toBe(true);
+      expect(has(seen.proofs[cases[0]!], "not stated by the reports")).toBe(
+        true,
+      );
+    });
+
+    it.each<[CaseFault]>([
+      ["commitment"],
+      ["digest"],
+      ["checkpoint"],
+      ["log"],
+      ["root"],
+      ["case"],
+      ["verify"],
+      ["other-case"],
+      ["contract"],
+    ])(
+      "a case whose nested bundle is faulted (%s) shows none of it, and never another case's text",
+      async (fault) => {
+        const { bundle, options, cases } = await nested({
+          cases: 2,
+          fault: (i) => (i === 0 ? fault : undefined),
+        });
+        const seen = await openDeep(bundle, options, cases.slice(0, 3));
+        const [bad, good] = [cases[0]!, cases[1]!];
+        expect(has(seen.text, said(bad))).toBe(false);
+        expect(has(seen.conversation[bad], said(good))).toBe(false);
+        expect(has(seen.text, `the reasons of ${bad}`)).toBe(false);
+        expect(has(seen.proofs[bad], "not stated by the reports")).toBe(true);
+        // The honest neighbour is unaffected.
+        expect(has(seen.conversation[good], said(good))).toBe(true);
+      },
+      90000,
+    );
+
+    it("a criterion with two matching reports is left as it was, never one of them picked", async () => {
+      const { bundle, options, cases } = await nested({
+        cases: 1,
+        fault: () => "duplicate",
+      });
+      const seen = await openDeep(bundle, options, cases.slice(0, 1));
+      const reasons = (req: string): string =>
+        `the reasons of ${cases[0]!} for ${req}`;
+      expect(
+        has(seen.text, reasons("policy_compliance.confirmed_before_acting")),
+      ).toBe(false);
+      expect(has(seen.text, "(second)")).toBe(false);
+      // The case's other criteria, each with one report, are read.
+      expect(
+        has(seen.text, reasons("policy_compliance.within_fare_rules")),
+      ).toBe(true);
+    }, 90000);
+
+    it("a conversation record that is another case's is refused: its reports are read, its text is not shown", async () => {
+      const { bundle, options, cases } = await nested({
+        cases: 2,
+        fault: (i) => (i === 0 ? "wrong-conversation" : undefined),
+      });
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const [bad, other] = [cases[0]!, cases[1]!];
+      expect(has(seen.conversation[bad], said(other))).toBe(false);
+      expect(has(seen.conversation[bad], said(bad))).toBe(false);
+      expect(
+        has(
+          seen.text,
+          `the reasons of ${bad} for policy_compliance.confirmed_before_acting`,
+        ),
+      ).toBe(true);
+      expect(has(seen.proofs[bad], "Transcript record")).toBe(false);
+    }, 90000);
+
+    it("says a case's pin is the producer's when no report of that case states it, and reads it from the report when one does", async () => {
+      const { bundle, options, cases } = await nested({ cases: 2 });
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const producer =
+        "stated by the Result's producer on this conversation's claims";
+      // Case 3 has no nested bundle: its claims carry only the producer's pin.
+      expect(has(seen.proofs[cases[2]!], producer)).toBe(true);
+      // Cases 1 and 2 read their pin from their reports.
+      for (const c of cases.slice(0, 2))
+        expect(has(seen.proofs[c], producer)).toBe(false);
+    }, 90000);
 
     it("a report.sh Result (claims citing disclosed reports) is drawn as before: its reports' day, no case-set period", async () => {
       const source = JSON.parse(

@@ -14,6 +14,7 @@ import {
   type ResultClaim,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
+import { isNestedRecord, signedEvidence } from "./case-nested.js";
 import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 
@@ -783,11 +784,13 @@ export function evidenceAction(
   const cited = new Set<string>();
   const missing = new Set<string>();
   for (const claim of claims)
-    for (const ref of claim.evidence)
+    for (const ref of signedEvidence(claim))
       (ref.resolved ? cited : missing).add(ref.digest);
   // Claims that cite nothing at all (AAC reads them unsupported): counted
   // apart, so a list's parts add up to the number it stands under.
-  const citeNothing = claims.filter((c) => c.evidence.length === 0).length;
+  const citeNothing = claims.filter(
+    (c) => signedEvidence(c).length === 0,
+  ).length;
   if (cited.size === 0) {
     const kind = claims.length > 0 ? "unsupported" : "interpretation";
     const key2 =
@@ -903,7 +906,7 @@ export function conversationFold(
       });
     });
     line.append(close);
-    if (record !== undefined) {
+    if (record !== undefined && !isNestedRecord(record)) {
       const link = el("a", "chat-records", w.t("chat.in-records"));
       link.setAttribute("href", `#${recordAddress(record)}`);
       link.addEventListener("click", () => revealRecord(link, record));
@@ -917,7 +920,8 @@ export function conversationFold(
     return body;
   });
   toggle.dataset.section = "conversation";
-  if (record !== undefined) {
+  // A nested record has no entry in the page's record list to link to.
+  if (record !== undefined && !isNestedRecord(record)) {
     toggle.dataset.record = record;
     const link = el("a", "chat-static", w.t("chat.read"));
     link.setAttribute("href", `#${recordAddress(record)}`);
@@ -1254,7 +1258,7 @@ export function withheldCitations(
             // Each digest is the claim's own evidence entry (#533).
             digests: sourcedList(
               w,
-              claim.evidence.map((e, i) =>
+              signedEvidence(claim).map((e, i) =>
                 claimText(w, claim, `evidence/${i}/digest`, e.digest),
               ),
               ", ",

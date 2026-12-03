@@ -1007,6 +1007,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.gap.wording.none",
   "lines.pf.case-record.from-claims",
   "lines.pf.judge-pin.recomputed",
+  "lines.pf.judge-pin.producer",
+  "lines.pf.judge-pin.report",
+  "lines.pf.judge-pin.reports",
   "lines.pf.col.rationale",
   "lines.pf.no-claim",
   "lines.pf.not-cited",
@@ -1521,7 +1524,7 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "7cfde82bd1e09e765705cab541723b29be9ea72b95c908c5cd016a99636e63fd",
+  lines: "3889d2b01d4cd774b482ea62b1ee6639d87e450730d61f4223642f164747e7bd",
   groups: "4ca9dc7601dd1d450313b880e1b4a62bb9cb38346c7896c6d05938f84eefd74c",
   generic: "2a8b11a1286ad9f5dbd04d89088e02ed71291b128b2f370c5a94812815c93fe7",
 });

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { idText } from "./case-nested.js";
 import { caseTextNote } from "./case-text-withheld.js";
 import {
   modelDerived,
@@ -1628,10 +1629,7 @@ function sessionProofs(
     } else {
       if (test.reportDigest !== undefined)
         ev.append(
-          element(
-            "code",
-            modelText(w, test, "reportDigest", test.reportDigest),
-          ),
+          element("code", idText(w, test, "reportDigest", test.reportDigest)),
         );
       if (test.contract !== undefined)
         ev.append(

@@ -32,6 +32,8 @@ export const OUTCOME_REPORT_CSS =
 .oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
 .oi .ih-title{text-align:right}
 .oi .ih-title .inv-title{font-size:28px}
+.oi [data-section="title"] .ih-row{margin-bottom:24px}
+.oi [data-section="title"] .ih-title{text-align:left}
 .oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
 .oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
 .oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}

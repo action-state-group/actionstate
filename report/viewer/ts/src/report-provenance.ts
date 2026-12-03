@@ -158,6 +158,11 @@ export function registerStatedJudgePins(
   }
 }
 
+/** The judge pin a claim states itself (`x-judge-pin`), when the Result's producer did. */
+export function statedJudgePin(claim: ResultClaim): StatedJudgePin | undefined {
+  return stated.get(claim);
+}
+
 /**
  * Count the judge pins the cited reports state, each distinct pin with its
  * count (never one picked for all), with the model named only where the

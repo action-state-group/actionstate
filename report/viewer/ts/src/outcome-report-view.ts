@@ -54,7 +54,8 @@ import {
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
-import { provenanceLines } from "./report-provenance.js";
+import { idText } from "./case-nested.js";
+import { provenanceLines, statedJudgePin } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
 import { renderHumanChecks } from "./report-calibration.js";
@@ -929,7 +930,7 @@ export function transcriptRows(
     return [
       [
         w.t("card.pf.transcript-record"),
-        modelText(w, t, "transcriptRecordId", t.transcriptRecordId!),
+        idText(w, t, "transcriptRecordId", t.transcriptRecordId!),
       ],
       [
         w.t("card.pf.input-digest"),
@@ -942,7 +943,7 @@ export function transcriptRows(
     return [
       [
         w.t("card.pf.transcript-record"),
-        modelText(w, t, "transcriptRecordId", t.transcriptRecordId!),
+        idText(w, t, "transcriptRecordId", t.transcriptRecordId!),
       ],
       [
         w.t("card.pf.input-digest"),
@@ -1007,6 +1008,50 @@ function renderConversationProofs(
   host.append(part);
 }
 
+/**
+ * The pins this case's own reports state, when they are not the page's one
+ * pin (two cases judged under different pins have none): each case says its
+ * own, never the other's.
+ */
+function caseOwnPins(
+  conversation: Conversation,
+  runInfo: OutcomeReportRunInfo,
+): string[] | undefined {
+  const own = new Set(
+    conversation.criteria.flatMap((c) =>
+      c.judgePinDigest === undefined ? [] : [c.judgePinDigest],
+    ),
+  );
+  if (own.size === 0) return undefined;
+  return own.size === 1 && [...own][0] === runInfo.judgePinDigest
+    ? undefined
+    : [...own];
+}
+
+/**
+ * Whether a report of this case states the page's judge pin: the run's pin is
+ * the report's, so a case none of whose reports is read does not show it.
+ */
+function caseReadsPin(conversation: Conversation): boolean {
+  return (
+    conversation.criteria.length === 0 ||
+    conversation.criteria.some((c) => c.judgePinDigest !== undefined)
+  );
+}
+
+/** The pin digests the claims of a case state themselves, when no report of the case states one. */
+function producerOnlyPins(conversation: Conversation): string[] | undefined {
+  if (conversation.criteria.some((c) => c.judgePinDigest !== undefined))
+    return undefined;
+  const digests = new Set(
+    conversation.criteria.flatMap((c) => {
+      const pin = c.claim === undefined ? undefined : statedJudgePin(c.claim);
+      return pin === undefined ? [] : [pin.digest];
+    }),
+  );
+  return digests.size === 0 ? undefined : [...digests];
+}
+
 function conversationProofs(
   conversation: Conversation,
   model: LinesModel,
@@ -1063,38 +1108,59 @@ function conversationProofs(
     modelText(w, model, "capsuleId", model.capsuleId),
   ]);
   rows.push(...transcriptRows(conversation.transcript, w));
+  // A case none of whose reports states a pin, but whose claims carry the
+  // producer's own: said as the producer's, never as a pin read from a report
+  // (capsule-viewer#862).
+  const producerPins = producerOnlyPins(conversation);
   rows.push([
     w.t("lines.pf.judge-pin"),
-    runInfo.judgePinDigest === undefined
-      ? pinNotShown(runInfo, w)
-      : runInfo.judgePinRecomputes === true && runInfo.judgePin !== undefined
-        ? w.t("lines.pf.judge-pin.recomputed", {
-            digest: modelText(
-              w,
-              model.runInfo,
-              "judgePinDigest",
-              runInfo.judgePinDigest,
-            ),
-            model: modelText(
-              w,
-              runInfo.judgePin,
-              "modelId",
-              runInfo.judgePin.modelId,
-            ),
-            prompt: modelText(
-              w,
-              runInfo.judgePin,
-              "promptDigest",
-              runInfo.judgePin.promptDigest,
-            ),
-            axes: modelText(
-              w,
-              runInfo.judgePin,
-              "axesDigest",
-              runInfo.judgePin.axesDigest,
-            ),
-          })
-        : modelText(w, model.runInfo, "judgePinDigest", runInfo.judgePinDigest),
+    producerPins !== undefined
+      ? w.t("lines.pf.judge-pin.producer", {
+          digest: producerPins.join(", "),
+        })
+      : caseOwnPins(conversation, runInfo) !== undefined
+        ? w.t(
+            caseOwnPins(conversation, runInfo)!.length > 1
+              ? "lines.pf.judge-pin.reports"
+              : "lines.pf.judge-pin.report",
+            { digest: caseOwnPins(conversation, runInfo)!.join(", ") },
+          )
+        : runInfo.judgePinDigest === undefined || !caseReadsPin(conversation)
+          ? pinNotShown(runInfo, w)
+          : runInfo.judgePinRecomputes === true &&
+              runInfo.judgePin !== undefined
+            ? w.t("lines.pf.judge-pin.recomputed", {
+                digest: modelText(
+                  w,
+                  model.runInfo,
+                  "judgePinDigest",
+                  runInfo.judgePinDigest,
+                ),
+                model: modelText(
+                  w,
+                  runInfo.judgePin,
+                  "modelId",
+                  runInfo.judgePin.modelId,
+                ),
+                prompt: modelText(
+                  w,
+                  runInfo.judgePin,
+                  "promptDigest",
+                  runInfo.judgePin.promptDigest,
+                ),
+                axes: modelText(
+                  w,
+                  runInfo.judgePin,
+                  "axesDigest",
+                  runInfo.judgePin.axesDigest,
+                ),
+              })
+            : modelText(
+                w,
+                model.runInfo,
+                "judgePinDigest",
+                runInfo.judgePinDigest,
+              ),
   ]);
   const dl = proofList(rows);
   dl.dataset.checkIt = conversation.conversationId;
@@ -1144,7 +1210,7 @@ function conversationProofs(
         "mono",
         criterion.claim === undefined
           ? w.t("lines.pf.no-claim")
-          : `${criterion.reportCapsuleId === undefined ? w.t("lines.pf.not-cited") : modelText(w, criterion, "reportCapsuleId", criterion.reportCapsuleId)}${criterion.reportRecordId === undefined ? "" : ` (${modelText(w, criterion, "reportRecordId", criterion.reportRecordId)})`}`,
+          : `${criterion.reportCapsuleId === undefined ? w.t("lines.pf.not-cited") : idText(w, criterion, "reportCapsuleId", criterion.reportCapsuleId)}${criterion.reportRecordId === undefined ? "" : ` (${idText(w, criterion, "reportRecordId", criterion.reportRecordId)})`}`,
       ),
     );
     const rationale = el("td", "rat");
@@ -1578,22 +1644,8 @@ function reportTitle(model: LinesModel, w: Words): string {
   });
 }
 
-function renderMeta(
-  host: HTMLElement,
-  model: LinesModel,
-  w: Words,
-  notes: HTMLElement,
-  /** The period the Result's case set states, when it states one (case-day.ts): the header shows it, not the span of the days that hold a conversation. */
-  stated?: { readonly from: string; readonly to: string },
-): void {
-  const section = el("section", "");
-  section.dataset.section = "meta";
-
-  const row1 = el("div", "ih-row");
-  const bill = el("div", "party");
-  bill.append(el("div", "k", w.t("lines.meta.pack")));
-  bill.append(el("div", "v", packLine(model, w)));
-  row1.append(bill);
+/** The report's title, its one-line summary and when its terms were locked. */
+function titleBlock(model: LinesModel, w: Words): HTMLElement {
   const title = el("div", "ih-title");
   title.append(el("h1", "inv-title", reportTitle(model, w)));
   const summary = reportSummary(w);
@@ -1608,7 +1660,41 @@ function renderMeta(
         w.t("lines.meta.locked", { locked: model.terms.pack.locked }),
       ),
     );
-  row1.append(title);
+  return title;
+}
+
+/**
+ * A case-set page draws its title before the calendar and the pack card, as
+ * the site sample's title stands before them (capsule-viewer#862).
+ */
+function renderTitle(host: HTMLElement, model: LinesModel, w: Words): void {
+  const section = el("section", "");
+  section.dataset.section = "title";
+  const row = el("div", "ih-row");
+  row.append(titleBlock(model, w));
+  section.append(row);
+  host.append(section);
+}
+
+function renderMeta(
+  host: HTMLElement,
+  model: LinesModel,
+  w: Words,
+  notes: HTMLElement,
+  /** The period the Result's case set states, when it states one (case-day.ts): the header shows it, not the span of the days that hold a conversation. */
+  stated?: { readonly from: string; readonly to: string },
+  /** A page that draws its title elsewhere (renderTitle) leaves it out of the pack card. */
+  titleApart = false,
+): void {
+  const section = el("section", "");
+  section.dataset.section = "meta";
+
+  const row1 = el("div", "ih-row");
+  const bill = el("div", "party");
+  bill.append(el("div", "k", w.t("lines.meta.pack")));
+  bill.append(el("div", "v", packLine(model, w)));
+  row1.append(bill);
+  if (!titleApart) row1.append(titleBlock(model, w));
   section.append(row1);
 
   const row2 = el("div", "ih-row");
@@ -3119,17 +3205,29 @@ export async function drawLines(
   // L0, what matters, after the core's strip (the mock-judge mark and the
   // sealed aggregate, core-strip.ts): the header, then the per-conversation
   // lines, each opening its list.
-  levels.L0.append(renderLegend(w));
+  const caseSet = caseDays !== undefined || casePeriodOf(result) !== undefined;
+  // A report.sh page opens with its legend; a case-set page follows the
+  // sample, which puts the legend after the pack card (capsule-viewer#862).
+  if (!caseSet) levels.L0.append(renderLegend(w));
   const sheet = el("div", "sheet");
   const pad = el("div", "pad");
   // Notes that explain a figure sit under the sheet, in small type, never
   // between the reader and the figures.
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
-  renderMeta(pad, model, w, notes, casePeriodOf(result));
+  // A case-set page follows the site sample's order for what the viewer
+  // draws: the title, the pack card, the legend, what happened, then Day by
+  // day as the sample's step 4 (capsule-viewer#862); a report.sh page is
+  // drawn as before, its calendar among the details.
+  if (caseSet) renderTitle(pad, model, w);
+  renderMeta(pad, model, w, notes, casePeriodOf(result), caseSet);
+  if (caseSet) pad.append(renderLegend(w));
   renderLines(pad, model, runInfo, w, notes, levels.L0open);
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
+  // The notes stay directly under the result table they explain; Day by day
+  // follows them.
+  if (caseSet) renderCalendar(pad, model, w);
   sheet.append(pad);
   levels.L0.append(sheet);
   // Same customer in this report (Outcomes frame 5), when the Result carries
@@ -3158,7 +3256,7 @@ export async function drawLines(
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
 
   // L2, module detail after the core's verification section.
-  renderCalendar(levels.L2, model, w);
+  if (!caseSet) renderCalendar(levels.L2, model, w);
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
   // The page's last text (#593): after the core's section and the detail.
