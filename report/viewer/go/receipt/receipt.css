@@ -260,9 +260,15 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold > details > summary { grid-template-columns: minmax(0, 1fr) auto; }
 
-/* Paper behind the cards and link ink (#713 step 6; the designer's pass on the run pages): the v3 page is warm paper with white cards, and a link
-   is slate ink with an underline, never the browser's blue. Dark mode keeps the surface as its paper: the paper is painted on the receipt, which holds the
-   dark tokens, not on the body, which does not. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] { background: var(--cv-color-paper); }
+/* No paper band behind the cards, and the header block inset like a card (#873). The receipt root used to paint --cv-color-paper, which covered only the
+   module: a band that started under the verification pill the outer page draws and stopped above the pill it draws after, while the page around it kept
+   the host's own background, so the header block read as a misplaced box. Every receipt root now paints nothing (kit.css's .cv-kit would otherwise paint the surface colour, white in light, a band on a grey chrome page): the header, the as-of line and the cards sit on
+   the page's own background, whatever scheme the host declares, and the white cards keep their border and shadow. The header, the as-of line and the closing line under the cards are
+   inset by the card's own horizontal padding (1rem) plus its 1px border, so their text starts where the card's text does. The verification bars
+   belong to the outer page and a module may not restyle them (the frame check in evidence-graph-view.ts), so they are left alone. History keeps its
+   own paper (history-view.ts). */
+[data-receipt-module] { background: transparent; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-header, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-asof, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-closing { padding-inline: calc(1rem + 1px); }
+/* Link ink (#713 step 6): a link is slate ink with an underline, never the browser's blue. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] a { color: var(--cv-color-link); text-decoration: underline; text-underline-offset: 0.15em; }
 [data-receipt-module] .cv-rcpt-halfcard { max-width: 40rem; margin: 0 auto; }

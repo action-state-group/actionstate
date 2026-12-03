@@ -101,12 +101,12 @@ describe.skipIf(executablePath === undefined)(
       }
     });
 
-    it("the paper follows the host's colour scheme: warm paper in light, the dark surface in dark", async () => {
+    it("the receipt root paints no paper (#873): the page's own background shows in light and in dark, and the cards follow the scheme", async () => {
       const file = PAGES.find((f) => /ard-clean/u.test(f))!;
-      const read = `getComputedStyle(document.querySelector('[data-receipt-module]')).backgroundColor`;
+      const read = `[getComputedStyle(document.querySelector('[data-receipt-module]')).backgroundColor, getComputedStyle(document.querySelector('[data-receipt-module] .cv-rcpt-panel')).backgroundColor].join('|')`;
       for (const [scheme, want] of [
-        ["light", "rgb(250, 249, 246)"],
-        ["dark", "rgb(32, 39, 46)"],
+        ["light", "rgba(0, 0, 0, 0)|rgb(255, 255, 255)"],
+        ["dark", "rgba(0, 0, 0, 0)|rgb(32, 39, 46)"],
       ] as const) {
         const tab = await browser.newPage({
           viewport: { width: 393, height: 900 },

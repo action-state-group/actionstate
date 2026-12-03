@@ -190,5 +190,135 @@ describe.skipIf(executablePath === undefined)(
           await page.close();
         }
       });
+
+    type Box = { left: number; right: number };
+    for (const scheme of ["light", "dark"] as const)
+      for (const width of [1280, 390] as const)
+        it(`draws the header block on the page's own background, inset like the card, in ${scheme} at ${width}px`, async () => {
+          const page = await open("L0");
+          try {
+            await page.setViewportSize({ width, height: 900 });
+            await page.emulateMedia({ colorScheme: scheme });
+            // A dark host declares the dark scheme (which turns the receipt's light-dark() tokens) and paints its own dark page.
+            await page.evaluate((s) => {
+              document.documentElement.style.colorScheme = s;
+              if (s === "dark") document.body.style.background = "#14181c";
+            }, scheme);
+            const got = await page.evaluate(() => {
+              const effective = (node: Element): string => {
+                for (
+                  let at: Element | null = node;
+                  at !== null;
+                  at = at.parentElement
+                ) {
+                  const color = getComputedStyle(at).backgroundColor;
+                  if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent")
+                    return color;
+                }
+                return "canvas";
+              };
+              const textLeft = (node: Element): number => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return range.getBoundingClientRect().left;
+              };
+              const box = (node: Element): { left: number; right: number } => {
+                const r = node.getBoundingClientRect();
+                return { left: r.left, right: r.right };
+              };
+              const module = document.querySelector(
+                '[data-receipt-module="capsuleviewer.receipt.deal/v1"]',
+              )!;
+              const header = module.querySelector('[data-surface="header"]')!;
+              const asof = module.querySelector('[data-surface="asof"]')!;
+              const closing = module.querySelector('[data-surface="closing"]')!;
+              const card = module.querySelector(".cv-rcpt-panel")!;
+              const bars = [...document.querySelectorAll(".cv-shell-bar")];
+              return {
+                pageBackground: effective(document.body),
+                moduleOwn: getComputedStyle(module).backgroundColor,
+                header: effective(header),
+                asof: effective(asof),
+                bars: bars.map(effective),
+                barCount: bars.length,
+                barBoxes: bars.map(box),
+                headerText: textLeft(header.querySelector(".cv-rcpt-title")!),
+                asofText: textLeft(asof),
+                closing: effective(closing),
+                closingText: textLeft(closing),
+                cardText: textLeft(card.firstElementChild!),
+                cardBox: box(card),
+                headerInk: getComputedStyle(
+                  header.querySelector(".cv-rcpt-title")!,
+                ).color,
+                asofInk: getComputedStyle(asof).color,
+                pillInsideModule:
+                  module.querySelector("[data-verify]") !== null,
+              };
+            });
+            // One background: nothing between the page and the header block paints.
+            expect(got.moduleOwn).toBe("rgba(0, 0, 0, 0)");
+            expect(got.header).toBe(got.pageBackground);
+            expect(got.asof).toBe(got.pageBackground);
+            // The "Unchanged since it was sealed" pill's bars, drawn by the outer page, sit on it too.
+            expect(got.barCount).toBeGreaterThan(0);
+            for (const bar of got.bars) expect(bar).toBe(got.pageBackground);
+            expect(got.pillInsideModule).toBe(false);
+            // The label and the line stay readable on that background.
+            const lum = (css: string): number => {
+              const c = (css.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+                const x = Number(v) / 255;
+                return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+            };
+            const contrast = (a: string, b: string): number => {
+              const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+              return (hi! + 0.05) / (lo! + 0.05);
+            };
+            expect(contrast(got.headerInk, got.pageBackground)).toBeGreaterThan(
+              4.5,
+            );
+            expect(contrast(got.asofInk, got.pageBackground)).toBeGreaterThan(
+              4.5,
+            );
+            // The label and the as-of line start where the card's own text starts (its padding and border).
+            expect(Math.abs(got.headerText - got.cardText)).toBeLessThan(0.5);
+            expect(Math.abs(got.asofText - got.cardText)).toBeLessThan(0.5);
+            // So does the closing line under the cards.
+            expect(got.closing).toBe(got.pageBackground);
+            expect(Math.abs(got.closingText - got.cardText)).toBeLessThan(0.5);
+            expect(got.cardText - got.cardBox.left).toBeGreaterThan(16);
+            // The bars span the card's width: the pill ends at the card's edge.
+            for (const bar of got.barBoxes as Box[]) {
+              expect(Math.abs(bar.left - got.cardBox.left)).toBeLessThan(0.5);
+              expect(Math.abs(bar.right - got.cardBox.right)).toBeLessThan(0.5);
+            }
+          } finally {
+            await page.close();
+          }
+        });
+
+    it("keeps the paper off the module root in every receipt kind's script", () => {
+      for (const kind of [
+        "deal",
+        "seller",
+        "provider",
+        "bilateral",
+        "unilateral",
+      ]) {
+        const script = repo("go", "receipt", `receipt_${kind}.js`);
+        // The stylesheet is embedded as a JSON string literal.
+        const literal = /var RECEIPT_CSS = ("(?:[^"\\]|\\.)*");/.exec(script);
+        expect(literal, kind).not.toBeNull();
+        const css = JSON.parse(literal![1]!) as string;
+        expect(css, kind).toContain(
+          "[data-receipt-module] { background: transparent; }",
+        );
+        expect(css, kind).not.toMatch(
+          /\] \{ background: var\(--cv-color-paper\)/,
+        );
+      }
+    });
   },
 );

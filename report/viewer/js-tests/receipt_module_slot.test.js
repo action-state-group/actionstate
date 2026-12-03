@@ -425,8 +425,8 @@ describe.skipIf(!chromePath)("in headless Chromium", () => {
       // kit-dark.css's values (tokens/tokens.json "kit-dark"), else kit.css's.
       // Another kit module's card never takes the receipt's dark values.
       expect(got).toEqual(s.dark
-        ? { surface: "rgb(32, 39, 46)", text: "rgb(238, 241, 243)", card: "rgb(44, 53, 62)", label: "rgb(194, 202, 209)", other: "rgb(255, 255, 255)" }
-        : { surface: "rgb(255, 255, 255)", text: "rgb(32, 39, 46)", card: "rgb(246, 248, 249)", label: "rgb(90, 104, 115)", other: "rgb(255, 255, 255)" });
+        ? { surface: "rgba(0, 0, 0, 0)", text: "rgb(238, 241, 243)", card: "rgb(44, 53, 62)", label: "rgb(194, 202, 209)", other: "rgb(255, 255, 255)" }
+        : { surface: "rgba(0, 0, 0, 0)", text: "rgb(32, 39, 46)", card: "rgb(246, 248, 249)", label: "rgb(90, 104, 115)", other: "rgb(255, 255, 255)" });
       expect(await tab.evaluate(`document.querySelectorAll("#cv-kit-css").length + "," + document.querySelectorAll("#cv-receipt-dark-css").length`)).toBe("1,1");
     });
   }
