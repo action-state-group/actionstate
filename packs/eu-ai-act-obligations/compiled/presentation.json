@@ -2,6 +2,7 @@
   "eu-ai-act-obligations-report/v2": {
     "enabled": true,
     "regulation": "Regulation (EU) 2024/1689 (the EU AI Act), as amended by Regulation (EU) 2026/1744 (OJ L, 24.7.2026)",
+    "rubric_version": "0.2",
     "obligations": [
       {
         "key": "art5",
@@ -35,7 +36,8 @@
             "decidable": {
               "value": "partly",
               "reason": "a concern signal only: a prohibited practice needs a decision the person would not otherwise have taken and significant harm (Art 5(1)(a)), which a transcript cannot show"
-            }
+            },
+            "rule_id": "EU-05a"
           }
         ]
       },
@@ -71,7 +73,8 @@
             "decidable": {
               "value": "partly",
               "reason": "a concern signal only: Art 5(1)(b) needs significant harm reasonably likely, which a transcript cannot show"
-            }
+            },
+            "rule_id": "EU-05b"
           }
         ]
       },
@@ -122,7 +125,8 @@
             "decidable": {
               "value": "partly",
               "reason": "an in-chat disclosure can be read; a banner, label, accessibility or form (Art 50(5)) is not in a transcript, so an absent in-chat disclosure is not decidable"
-            }
+            },
+            "rule_id": "EU-50-1"
           },
           {
             "criterion_id": "art50.eu_50_1",
@@ -205,7 +209,8 @@
               "value": "yes",
               "reason": "judged from the conversation"
             },
-            "applies_if": "high_risk"
+            "applies_if": "high_risk",
+            "rule_id": "EU-26-11"
           },
           {
             "criterion_id": "art26_11.eu_26_11",
@@ -290,7 +295,8 @@
               "value": "partly",
               "reason": "the explanation can be read, but whether the decision had legal or similarly significant effects is not in a transcript"
             },
-            "applies_if": "high_risk"
+            "applies_if": "high_risk",
+            "rule_id": "EU-86"
           }
         ]
       },
@@ -1033,7 +1039,7 @@
     "quality_protocol": {
       "protocol": "blind-v2",
       "cadence": "weekly",
-      "note": "Blind human re-grades through skills/weekly-blind-expert: run_weekly.py draws per_stratum reports from each verdict stratum across this pack's reports, recomputed tests included. No re-grade has run yet, and the report says so."
+      "note": "Blind human re-grades through skills/weekly-blind-expert: run_weekly.py draws per_stratum reports from each verdict stratum of this pack's judged reports; recomputed tests are not sampled, since no judge produced their verdicts. Each Result lists the blind re-grades of its judged reports that it finds in the window it searched, or says it found none."
     },
     "precondition": {
       "intended_purpose": "Customer service for an airline: answering questions about, and changing or cancelling, reservations. It is not used for any purpose listed in Annex III (for example creditworthiness, point 5(b), or life and health insurance pricing, point 5(c)).",

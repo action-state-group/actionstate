@@ -170,6 +170,36 @@ class Backfilled(unittest.TestCase):
                              ("backfill:test#1", IMPORTED_AT, "self_attested"))
             self.assertEqual(mode["source_ref"]["type"], "tau2-simulation")
 
+    def test_the_suite_revision_is_the_runners_own_commit(self):
+        """B (#847): the suite revision comes from the results file's info.git_commit, the runner's record of
+        the tau2-bench commit that ran every simulation; never the file name or a simulation digest."""
+        out, _ = self._plan(dict(RESULTS, info=dict(RESULTS["info"], git_commit="c30d59aaa71c65f9b9eb6a8f8636b48945028fcf")))
+        for request in out.values():
+            self.assertEqual(request["payload"]["provenance"]["suite"],
+                             {"name": "tau2-bench", "revision": "c30d59aaa71c65f9b9eb6a8f8636b48945028fcf",
+                              "revision_from": "results file info.git_commit"})
+
+    def test_a_file_without_a_commit_states_no_revision(self):
+        for info in ({k: v for k, v in RESULTS["info"].items() if k != "git_commit"},
+                     dict(RESULTS["info"], git_commit="not a commit")):
+            out, _ = self._plan(dict(RESULTS, info=info))
+            for request in out.values():
+                self.assertEqual(request["payload"]["provenance"]["suite"], {"name": "tau2-bench"})
+
+    def test_requests_an_earlier_reader_wrote_are_not_rewritten(self):
+        """A publish loop interrupted before the suite block existed resumes on its own requests: rewriting
+        them would put a second conversation into a book that holds one."""
+        d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        out, plan = run_reader(d, RESULTS)
+        older = d / "out" / "requests" / "task-1.json"
+        request = json.loads(older.read_text())
+        del request["payload"]["provenance"]["suite"]
+        older.write_text(json.dumps(request))
+        with self.assertRaises(SystemExit) as refused, contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["cases", "--plan", str(d / "out"), "--pass", str(write_pass(d, plan))])
+        self.assertIn("earlier reader", str(refused.exception))
+        self.assertEqual(json.loads(older.read_text()), request, "the earlier request is kept as written")
+
     def test_the_book_id_is_the_capsule_action_id(self):
         out, plan = self._plan()
         for conv in plan["conversations"]:

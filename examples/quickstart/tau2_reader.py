@@ -42,7 +42,11 @@ run. The two schedules exclude each other.
         run --case-books` output: each ticket takes the import_batch and
         imported_at of its own case book's import record, which a repeated pass
         keeps from the pass that brought it its rows. Each request goes into its
-        ticket's book with `capsulectl book case publish --case BOOK_ID`.
+        ticket's book with `capsulectl book case publish --case BOOK_ID`. Each
+        request's provenance names the suite and its revision (`suite`:
+        tau2-bench at the results file's own `info.git_commit`). A book is
+        published into once: a shelf an earlier reader made (no `suite`) keeps
+        its conversations, and a rerun of the runbook starts a new profile.
 """
 from __future__ import annotations
 
@@ -144,6 +148,20 @@ def person_of(task: dict | None) -> tuple[str | None, str | None]:
     return (m.group(1), None) if m else (None, NO_PERSON)
 
 
+SUITE = "tau2-bench"
+
+
+def suite_block(info: dict) -> dict:
+    """The evaluation suite and its revision, from the benchmark runner's own record: the results file's
+    `info.git_commit`, the tau2-bench commit that ran every simulation in the file. A file name or one
+    simulation's digest identifies only that input, never the suite. A file that records no commit gives
+    no revision (never a guess)."""
+    commit = info.get("git_commit")
+    if isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{7,64}", commit):
+        return {"name": SUITE, "revision": commit, "revision_from": "results file info.git_commit"}
+    return {"name": SUITE}
+
+
 def build_request(sim: dict, info: dict, results_name: str, domain: str, with_model: bool = False) -> dict:
     task_id, trial = sim["task_id"], sim["trial"]
     case = case_block(domain, task_id, trial, (info.get("agent_info") or {}).get("llm"), with_model)
@@ -160,6 +178,7 @@ def build_request(sim: dict, info: dict, results_name: str, domain: str, with_mo
             "case": case,
             "provenance": {
                 "results_file": results_name,
+                "suite": suite_block(info),
                 "agent_llm": (info.get("agent_info") or {}).get("llm"),
                 "user_simulator_llm": (info.get("user_info") or {}).get("llm"),
                 "simulation_id": sim.get("id"),
@@ -296,6 +315,14 @@ def cases(a) -> None:
     dom = info["environment_info"]["domain_name"]
     out = a.plan / "requests"
     out.mkdir(parents=True, exist_ok=True)
+    # Requests an earlier reader wrote (no `suite`) may be half published: rewriting them would publish a
+    # second conversation into a book that holds one, which the judging then refuses. Publish them as written.
+    older = sorted(p.name for p in out.glob("task-*.json")
+                   if "suite" not in (json.loads(p.read_text()).get("payload") or {}).get("provenance", {}))
+    if older:
+        raise SystemExit(f"cases: {out} holds requests an earlier reader wrote ({', '.join(older[:3])}"
+                         f"{', ...' if len(older) > 3 else ''}); publish those as written, or start a new --out "
+                         "and a new profile")
     for stale in out.glob("task-*.json"):  # a reused plan dir must not leak an earlier run's tasks
         stale.unlink()
     for conv, sim in zip(plan["conversations"], sims):

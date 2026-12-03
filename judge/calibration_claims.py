@@ -78,12 +78,17 @@ def calibration_records(capsule_bodies, summary_prefix, expected_pin=None):
             "ratings": sorted(ratings, key=lambda r: r["capsule_id"])}
 
 
-def add_calibration_claims(document, records, first_day, last_day):
+def add_calibration_claims(document, records, first_day, last_day, cited=None):
     """Append one calibration claim per summary in `records` whose week overlaps
     first_day..last_day (datetime.date) to `document` (a merged Result v0), citing the
     summary then the week's ratings of the reports the document's requirement claims cite.
-    Updates aggregate buckets and coverage; returns the number of claims added."""
-    cited = {e["digest"] for c in document["claims"] if c.get("type") in (None, "requirement") for e in c["evidence"]}
+    `cited` names those reports when the claims cite something else: over a case set they cite
+    case_bundle records, and the clause reports they roll up are the caller's to say
+    (scripts/run_case_set.py). Updates aggregate buckets and coverage; returns the number of
+    claims added."""
+    if cited is None:
+        cited = {e["digest"] for c in document["claims"] if c.get("type") in (None, "requirement")
+                 for e in c["evidence"]}
     contract_ref = document["claims"][0]["contract_ref"].rpartition("@")[0] + "-calibration@1"
     added = 0
     for summary in records["summaries"]:

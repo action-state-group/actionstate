@@ -204,6 +204,10 @@ def _build_eu_ai_act_presentation(source):
             row["decidable"] = dict(crit["decidable"])
             if crit.get("applies_if"):
                 row["applies_if"] = crit["applies_if"]
+            # The row's own rule id where the pack names one (#847, D): with the criterion id, the rubric
+            # version and the pack release it says which rule a row was decided under; no new identifier.
+            if crit.get("rule_id"):
+                row["rule_id"] = crit["rule_id"]
             rows.append(row)
         obligations.append({
             "key": check["id"],
@@ -219,6 +223,8 @@ def _build_eu_ai_act_presentation(source):
     block = {
         "enabled": True,
         "regulation": source.get("regulation", "Regulation (EU) 2024/1689"),
+        # The pack's rubric version (#847, D): the Result pins this block's digest, so it is bound with the rows.
+        **({"rubric_version": str(source["rubric_version"])} if source.get("rubric_version") else {}),
         "obligations": obligations,
         "quality_protocol": dict(source.get("quality_protocol") or {}),
     }

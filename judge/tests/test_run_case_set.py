@@ -63,11 +63,21 @@ if verb == ["book", "case", "set", "seal"]:
                                            "provenance_mode": {"source_asserted_at": r.get("day", "2026-12-02") + "T10:00:00Z"}}
                                           for r in recs]}
         cases.append({"case": case, "log_id": "p/case/" + case, "entries": len(recs), "record": rid})
-    out({"set": h("set|" + "|".join(c["record"] for c in cases)), "cases": cases, "payloads": mode,
-         "selection": opts["--cases"]})
+    set_id = h("set|" + "|".join(c["record"] for c in cases))
+    # The case_set record's statement, as a disclosed bundle carries it (read by the companion comparison).
+    st.setdefault("sets", {})[set_id] = {"cases": cases, "selection": {
+        "kind": "all" if opts["--cases"] == "all" else "person",
+        **({"period": {"from": opts["--from"], "to": opts["--to"]}} if "--from" in opts else {})}}
+    out({"set": set_id, "cases": cases, "payloads": mode, "selection": opts["--cases"]})
+def next_seq():
+    st["seq"] = st.get("seq", 0) + 1
+    return st["seq"]
 if verb == ["get"]:
     cid = opts["--capsule-id"]
-    if cid in st["bundles"]:
+    for own in st.get("own", []):
+        if own["capsule_id"] == cid:
+            out({"artifacts": [{"name": "payload", "content": own["body"]}]})
+    if cid in st["bundles"] and cid not in st.get("purged", []):
         out({"artifacts": [{"name": "payload-1", "content": st["bundles"][cid]}]})
     for recs in st["books"].values():
         for r in recs:
@@ -96,15 +106,45 @@ if verb == ["book", "result", "build"]:
     st["plans"].append(json.load(open(opts["--plan"])) if "--plan" in opts else None)
     st["results"].append(doc)
     json.dump(doc, open(opts["--out"], "w"))
-    out({"record_id": h(json.dumps(doc, sort_keys=True))})
+    rid = h(json.dumps(doc, sort_keys=True))
+    st.setdefault("result_records", []).append({"record_id": rid, "doc": doc, "sequence": next_seq()})
+    out({"record_id": rid})
+if verb == ["publish"]:  # into the profile's own book (the weekly skill's ratings and summaries)
+    req = json.load(open(opts["--request"]))
+    cid = h(json.dumps(req, sort_keys=True))
+    st.setdefault("own", []).append({"capsule_id": cid, "body": req["payload"], "sequence": next_seq()})
+    out({"capsule_id": cid})
+if argv[:2] == ["cll", "list"]:
+    after = int(opts.get("--after", "0"))
+    if "--all" in argv:
+        entries = [{"sequence": r["sequence"], "record_type": "evidence_result", "record_id": r["record_id"],
+                    "capsule_carried": False} for r in st.get("result_records", [])]
+    else:
+        entries = [{"sequence": o["sequence"], "capsule_id": o["capsule_id"], "record_type": "own_capsule",
+                    "capsule_carried": True} for o in st.get("own", [])]
+    entries = [e for e in entries if e["sequence"] > after]
+    st["disclosed"] = st.get("disclosed", [])
+    out({"entries": entries, "log_id": "p", "next_after": max([after] + [e["sequence"] for e in entries])})
 if verb == ["cll", "checkpoint", "create"]:
     st["checkpoints"] += 1
     out({"ok": True})
 if argv[:1] == ["disclose"]:
+    if opts["--root"] in st.get("refuse_disclose", []):
+        sys.stderr.write("bundle over the size limit\n")
+        sys.exit(1)
     if os.path.exists(opts["--out"]):  # capsulectl does not write over a file an earlier run left
         sys.stderr.write("operation failed (sensitive details suppressed)\n")
         sys.exit(1)
-    json.dump({"records": [], "bundle_kind": "evidence-bundle/v2"}, open(opts["--out"], "w"))
+    disclosures = {}
+    for r in st.get("result_records", []):
+        if r["record_id"] == opts["--root"]:
+            disclosures[r["record_id"]] = {"agent_input": {"record_type": "evidence_result", "statement": r["doc"]}}
+            cited = {e["digest"] for c in r["doc"]["claims"] for e in c.get("evidence") or []}
+            for set_id, statement in st.get("sets", {}).items():
+                if set_id in cited:
+                    disclosures[set_id] = {"agent_input": {"record_type": "case_set", "statement": statement}}
+    st["disclosed"] = st.get("disclosed", []) + [opts["--root"]]
+    json.dump({"records": [], "bundle_kind": "evidence-bundle/v2", "disclosures": disclosures}, open(opts["--out"], "w"))
     out({"ok": True})
 if argv[:1] == ["verify"]:
     out({"verdict": "VALID"})
@@ -153,7 +193,9 @@ def conversation(task_id):
             "provenance": {}}
 
 
-class CaseSetRun(unittest.TestCase):
+class ShelfFixture(unittest.TestCase):
+    """The stand-in shelf, capsulectl and judge every run of these tests uses."""
+
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp(prefix="case-set-test-"))
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
@@ -196,6 +238,8 @@ class CaseSetRun(unittest.TestCase):
         self.stderr = proc.stderr
         return proc.returncode, json.loads(proc.stdout)
 
+
+class CaseSetRun(ShelfFixture):
     def test_the_whole_sequence_makes_one_result_one_bundle_one_page(self):
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
@@ -679,6 +723,271 @@ claims:
                "coverage_report": {}}
         with self.assertRaises(EvidenceUnavailable):
             run_case_set.cite_conversation_bundles(doc, {}, "s" * 64)
+
+
+class EuOutputGaps(ShelfFixture):
+    """#847: the suite each conversation names (B), the companion report over the same sessions (E) and the
+    human re-grades paired with this Result's claims by report digest (F), as `x-` members of the Result."""
+
+    def _publish_own(self, body):
+        st = self.load()
+        cid = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+        st["seq"] = st.get("seq", 0) + 1
+        st.setdefault("own", []).append({"capsule_id": cid, "body": body, "sequence": st["seq"]})
+        self.save(st)
+        return cid
+
+    def _reports(self):
+        """{(case id, clause id): report capsule id} of the reports the books hold."""
+        return {(r["body"]["case_id"], r["body"]["clause_id"]): r["capsule_id"]
+                for book in self.load()["books"].values() for r in book
+                if r["action_id"].startswith(run_case_set.REPORT_ACTION)}
+
+    def test_the_suite_each_conversation_names_is_counted_and_an_unstated_one_apart(self):
+        st = self.load()
+        suite = {"name": "tau2-bench", "revision": "c30d59aa", "revision_from": "results file info.git_commit"}
+        for n, book in enumerate(sorted(st["books"])):
+            if n < 2:
+                st["books"][book][0]["body"]["provenance"]["suite"] = suite
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        stated = self.load()["results"][0]["x-evaluation-suite"]
+        self.assertEqual(stated["suites"], [{**suite, "cases": 2}])
+        self.assertEqual(stated["cases_not_stating"], 1, "a conversation that names no suite is never counted as one")
+
+    def test_only_the_suite_identity_reaches_the_result(self):
+        st = self.load()
+        for book in st["books"].values():
+            book[0]["body"]["provenance"]["suite"] = {"name": "tau2-bench", "revision": "c30d59aa",
+                                                      "revision_from": "results file info.git_commit",
+                                                      "debug": "the customer said: my card is 4111"}
+        first, second = sorted(st["books"])[:2]
+        st["books"][first][0]["body"]["provenance"]["suite"] = {"name": "tau2 bench <b>", "revision": "x"}
+        st["books"][second][0]["body"]["provenance"]["suite"] = {"name": "tau2-bench", "revision": "c30d59aa",
+                                                                 "revision_from": ["results file info.git_commit"]}
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        stated = self.load()["results"][0]["x-evaluation-suite"]
+        self.assertCountEqual(stated["suites"], [{"name": "tau2-bench", "cases": 1},
+                                                 {"name": "tau2-bench", "revision": "c30d59aa",
+                                                  "revision_from": "results file info.git_commit", "cases": 1}],
+                         "a revision whose source is not one of the known strings is not stated")
+        self.assertEqual(stated["cases_not_stating"], 1, "a malformed name is not a suite")
+        self.assertNotIn("4111", json.dumps(self.load()["results"][0]))
+
+    def test_no_rating_in_the_book_is_an_explicit_empty_state(self):
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        doc = self.load()["results"][0]
+        self.assertEqual(doc["x-human-regrades"]["state"], "none")
+        self.assertEqual((doc["x-human-regrades"]["pairs"], doc["x-human-regrades"]["summaries"]), ([], []))
+        self.assertFalse([c for c in doc["claims"] if c.get("type") == "calibration"])
+        self.assertNotIn("x-case-set-comparison", doc, "the tau2-outcomes pack names no companion report")
+
+    def test_ratings_pair_with_claims_by_report_digest_and_others_are_not_cited(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        pin, contract = log["judge_pin_digest"], json.loads(SPEC.read_text())["contract"]
+        reports = self._reports()
+        (case, clause), report = sorted(reports.items())[0]
+        week = "week:2026-W49"  # the cases' days, 2026-11-30 and 2026-12-01
+        summary = self._publish_own({"record_version": "calibration-summary/v1",
+                                     "record_id": f"urn:evidencebook-skills:calibration-summary:{contract}:{week}:{pin[:16]}",
+                                     "judge_pin": {"digest": pin}, "computed_at": "2026-12-06T23:59:59Z"})
+        def rating(digest, label, week=week):
+            return self._publish_own({"record_version": "human-rating/v1", "record_id": f"urn:r:{digest[:8]}:{week}",
+                                      "case": {"digest": digest}, "label": label})
+        paired = rating(report, "not_met")
+        other = rating("f" * 64, "met")  # a rating of a report this Result does not rest on
+        lone = rating(reports[sorted(reports)[1]], "met", week="week:2026-W40")  # its week has no summary here
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        doc = self.load()["results"][-1]
+        regrades = doc["x-human-regrades"]
+        self.assertEqual(regrades["state"], "rated")
+        claim_id = f"{case}{CASE_SEPARATOR}{clause}"
+        self.assertEqual([(p["claim"], p["report"], p["rating"]) for p in regrades["pairs"]], [(claim_id, report, paired)])
+        self.assertEqual(regrades["summaries"], [summary])
+        self.assertEqual(regrades["unpaired_ratings"], 1, "a rating of this Result's report with no summary is counted")
+        calibration = [c for c in doc["claims"] if c.get("type") == "calibration"]
+        self.assertEqual(len(calibration), 1)
+        cited = [e["digest"] for e in calibration[0]["evidence"]]
+        self.assertEqual(cited, [summary, paired], "the summary, then only the ratings of this Result's reports")
+        self.assertNotIn(other, cited)
+        self.assertNotIn(lone, cited)
+        # The calendar read only the case claims: every row names a case, none a calibration claim.
+        self.assertTrue(all(c.get("type") != "calibration" or c["id"].startswith("calibration-") for c in doc["claims"]))
+
+    def test_a_rating_whose_summary_is_not_sealed_yet_is_said_so(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        report = sorted(self._reports().values())[0]
+        self._publish_own({"record_version": "human-rating/v1", "record_id": "urn:r:1:week:2026-W49",
+                           "case": {"digest": report}, "label": "met"})
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        regrades = self.load()["results"][-1]["x-human-regrades"]
+        self.assertEqual((regrades["state"], regrades["unpaired_ratings"], regrades["pairs"]),
+                         ("rated_awaiting_summary", 1, []))
+
+    def test_a_week_rated_in_two_sittings_cites_each_rating_once(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        pin, contract = log["judge_pin_digest"], json.loads(SPEC.read_text())["contract"]
+        reports = sorted(self._reports().values())
+        prefix = f"urn:evidencebook-skills:calibration-summary:{contract}:week:2026-W49"
+        # Both sittings stamp the week's end, as run_weekly.py does; the later one in the log stands.
+        self._publish_own({"record_version": "calibration-summary/v1", "record_id": f"{prefix}:z",
+                           "judge_pin": {"digest": pin}, "computed_at": "2026-12-06T23:59:59Z"})
+        ratings = [self._publish_own({"record_version": "human-rating/v1", "record_id": f"urn:r:{n}:week:2026-W49",
+                                      "case": {"digest": reports[n]}, "label": "met"}) for n in range(2)]
+        newest = self._publish_own({"record_version": "calibration-summary/v1", "record_id": f"{prefix}:a",
+                                    "judge_pin": {"digest": pin}, "computed_at": "2026-12-06T23:59:59Z"})
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        regrades = self.load()["results"][-1]["x-human-regrades"]
+        self.assertEqual(regrades["summaries"], [newest], "the newest summary of the week stands for it")
+        self.assertEqual(sorted(p["rating"] for p in regrades["pairs"]), sorted(ratings))
+
+    def test_a_summary_with_no_rating_reads_sampled_none_rated(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        contract = json.loads(SPEC.read_text())["contract"]
+        self._publish_own({"record_version": "calibration-summary/v1",
+                           "record_id": f"urn:evidencebook-skills:calibration-summary:{contract}:week:2026-W49:x",
+                           "judge_pin": {"digest": log["judge_pin_digest"]}, "computed_at": "2026-12-06T23:59:59Z"})
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        self.assertEqual(self.load()["results"][-1]["x-human-regrades"]["state"], "sampled_none_rated")
+
+
+class CompanionComparison(ShelfFixture):
+    """E (#847): an EU Result binds the newest airline Result over the same `all` selection and period, read
+    from the book, and says the two cover the same (case book, conversation Capsule) members only when they do."""
+
+    spec = AIRLINE
+    EU = {"contract": "eu-ai-act-obligations/v1"}
+
+    def _args(self, cases="all", period=("2026-11-30", "2026-12-01")):
+        import types
+        return types.SimpleNamespace(profile="p", cases=cases, period=period)
+
+    def _members(self):
+        return [(book, recs[0]["capsule_id"]) for book, recs in self.load()["books"].items()]
+
+    def _compare(self, members=None, **kw):
+        work = self.dir / "work-eu"
+        work.mkdir(exist_ok=True)
+        return run_case_set.companion_comparison(str(self.dir / "capsulectl"), self._args(**kw), self.EU,
+                                                 self._members() if members is None else members, work)
+
+    def _airline(self, out, *extra):
+        code, log = self.run_case_set(out, "--from", "2026-11-30", "--to", "2026-12-01", *extra)
+        self.assertEqual(code, 0, log)
+        return log["result_record"]
+
+    def test_the_newest_matching_airline_result_is_bound_and_the_same_members_are_said_so(self):
+        self._airline("older")
+        newest = self._airline("newer", "--title", "again")
+        got = self._compare()
+        self.assertEqual(got["result"], newest)
+        self.assertTrue(got["same_members"])
+        self.assertEqual(got["members"], {"here": 3, "there": 3, "in_both": 3})
+        self.assertEqual((got["only_here"], got["only_there"], got["conversation_differs"]), ([], [], []))
+
+    def test_differing_members_are_never_claimed_equal(self):
+        self._airline("run")
+        members = self._members()
+        extra = members + [("urn:tau2:airline:task-9:trial-0", "e" * 64)]
+        got = self._compare(members=extra)
+        self.assertFalse(got["same_members"])
+        self.assertEqual(got["only_here"], ["urn:tau2:airline:task-9:trial-0"])
+        swapped = [(members[0][0], "d" * 64)] + members[1:]
+        got = self._compare(members=swapped)
+        self.assertFalse(got["same_members"])
+        self.assertEqual(got["conversation_differs"], [members[0][0]])
+        self.assertEqual(got["members"]["in_both"], 2)
+
+    def test_another_period_a_person_selection_and_an_unrelated_pack_are_not_bound(self):
+        self._airline("run")
+        self.assertIsNone(self._compare(period=("2026-11-01", "2026-11-30"))["result"])
+        self.assertIsNone(self._compare(cases="person=p1")["result"])
+        st = self.load()
+        unrelated = dict(st["result_records"][-1], record_id="u" * 64, sequence=99,
+                         doc={**st["result_records"][-1]["doc"], "claims": [
+                             dict(c, contract_ref="tau2-outcomes@9.9.9") for c in st["result_records"][-1]["doc"]["claims"]]})
+        st["result_records"].append(unrelated)
+        self.save(st)
+        self.assertEqual(self._compare()["result"], st["result_records"][-2]["record_id"],
+                         "a newer Result of another pack is read and passed over")
+
+    def test_a_match_behind_many_newer_results_is_found(self):
+        bound = self._airline("run")
+        st = self.load()
+        for n in range(6):
+            st["result_records"].append(dict(st["result_records"][0], record_id=f"{n}" * 64, sequence=100 + n,
+                                             doc={**st["result_records"][0]["doc"], "claims": [
+                                                 dict(c, contract_ref="tau2-outcomes@1") for c in st["result_records"][0]["doc"]["claims"]]}))
+        before = len(st.get("disclosed", []))
+        self.save(st)
+        self.assertEqual(self._compare()["result"], bound)
+        self.assertEqual(len(self.load()["disclosed"]) - before, 7, "each Result read until the match is one disclosure")
+
+    def test_a_result_that_cannot_be_read_never_stops_the_report(self):
+        bound = self._airline("run")
+        st = self.load()
+        st["result_records"].append(dict(st["result_records"][0], record_id="9" * 64, sequence=100))
+        st["refuse_disclose"] = ["9" * 64]
+        self.save(st)
+        got = self._compare()
+        self.assertEqual(got["result"], bound, "a newer Result over the size limit is passed over")
+        self.assertEqual(got["results_unreadable"], ["9" * 64], "and named, so the binding is not read as the newest")
+        st = self.load()
+        st["refuse_disclose"].append(bound)
+        self.save(st)
+        got = self._compare()
+        self.assertIsNone(got["result"])
+        self.assertEqual(sorted(got["results_unreadable"]), sorted(["9" * 64, bound]))
+        self.assertIn("incomplete", got["note"])
+
+    def test_a_match_whose_case_bundle_cannot_be_read_is_passed_over(self):
+        bound = self._airline("run")
+        st = self.load()
+        st["purged"] = sorted(st["bundles"])
+        self.save(st)
+        got = self._compare()
+        self.assertIsNone(got["result"])
+        self.assertEqual(got["results_unreadable"], [bound])
+
+    def test_a_tier_b_capsule_beside_the_conversation_changes_nothing(self):
+        self._airline("run")
+        st = self.load()
+        for bundle in st["bundles"].values():
+            bundle["records"].append({"capsule_id": "b" * 64, "action_id": "urn:tau2:airline:handoff:1"})
+        self.save(st)
+        got = self._compare()
+        self.assertTrue(got["same_members"], got)
+        self.assertEqual(got["conversation_differs"], [])
+
+    def test_no_companion_result_says_where_it_looked(self):
+        got = self._compare()
+        self.assertIsNone(got["result"])
+        self.assertEqual(got["searched"]["log"], "p")
+        self.assertIn("newest window", got["searched"]["scope"])
+        self.assertIn("airline-support-outcomes", got["note"])
+
+    def test_compare_members(self):
+        a, b = [("x", "1"), ("y", "2")], [("y", "2"), ("x", "1")]
+        self.assertTrue(run_case_set.compare_members(a, b)["same_members"])
+        self.assertFalse(run_case_set.compare_members(a, b[:1])["same_members"])
+        got = run_case_set.compare_members(a, [("x", None), ("y", "2")])
+        self.assertFalse(got["same_members"], "a book whose conversation is not in the other's bundle is never the same")
+        self.assertEqual(got["conversation_differs"], ["x"])
+        self.assertEqual(run_case_set.member_there("x", {"records": [{"capsule_id": "1"}, {"capsule_id": "t"}]}, "1"),
+                         ("x", "1"))
+        self.assertEqual(run_case_set.member_there("x", {"records": [{"capsule_id": "2"}]}, "1"), ("x", None))
 
 
 if __name__ == "__main__":

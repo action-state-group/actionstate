@@ -26,7 +26,11 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     `case_bundle` record and the `case_set`: a Result may not cite a case book's own record
     (evidencebook docs/design/1210-case-set-result.md). No backfill-only coverage_report is
     written: the case books now also hold our judgments, which are not imported records, and a
-    Result stating backfill-only over them is refused.
+    Result stating backfill-only over them is refused. The Result also states, as `x-` members (#847): the
+    evaluation suite each case's conversation names (`x-evaluation-suite`), for a pack that names a companion
+    report, how this Result's (case book, conversation Capsule) members compare with the newest companion
+    Result's over the same selection and period (`x-case-set-comparison`), and the human re-grades of its
+    judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
  5. When the pack declares a calendar view and this capsulectl has `book record append`
     (evidencebook#1217), append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
     functions, each case on the UTC day its conversation says it happened) and build the Result over
@@ -56,6 +60,7 @@ import datetime
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -63,8 +68,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 import calendar_rows  # noqa: E402
+import calibration_claims  # noqa: E402
 import report_spec  # noqa: E402
-from capsulectl_calls import EvidenceUnavailable, case_id_of, payload, provenance_mode_of, run, seal_request  # noqa: E402
+from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
+from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, payload,  # noqa: E402
+                              provenance_mode_of, run, seal_request)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref  # noqa: E402
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
@@ -79,6 +87,10 @@ from case_shelf import (REPORT_ACTION, ShelfCase, _first_source_times, _utc_day,
 
 DEFAULT_JUDGE_CMD = f"python3 {REPO_ROOT / 'scripts' / 'judges' / 'jev_judge.py'}"
 DEVELOPER = "evidencebook-skills/run-case-set"
+# The pack whose Result over the same sessions a report of this pack is compared with (#847, E), kept here
+# beside scripts/pack_compile.py's PACK_TITLES convention, not in the pack source (a field there moves every
+# judge pin). The EU AI Act report and the airline outcomes report read the same conversations.
+COMPANION_REPORTS = {"eu-ai-act-obligations": "airline-support-outcomes"}
 
 
 def publish_into_case(ctl, profile, book_case, request, work, name):
@@ -298,12 +310,13 @@ def collect(ctl, args, spec, work):
     first, shelf = read_shelf(ctl, args.profile, args.cases, "none", args.period)
     if not shelf:
         raise EvidenceUnavailable("the shelf selection holds no case books")
-    all_bodies, book_case_of, days, sealed = [], {}, {}, 0
+    all_bodies, book_case_of, days, sealed, conversations = [], {}, {}, 0, {}
     for case in shelf:
         report_case_id = case_id_of(case.conv["case"])
         if report_case_id in book_case_of:
             raise EvidenceUnavailable(f"two case books are the same case {report_case_id!r}")
         book_case_of[report_case_id] = case.book_case
+        conversations[report_case_id] = (case.book_case, case.conv_id, case.conv)
         days[report_case_id] = case.day
         if args.reuse_only:
             have = current_reports(case.bodies, spec["contract"], pin, spec.get("pack_source_digest"),
@@ -324,11 +337,13 @@ def collect(ctl, args, spec, work):
         sealed += len(new)
     final = seal_set(ctl, args.profile, args.cases, args.payloads, args.period)
     records = {cid: next(e["record"] for e in final["cases"] if e["case"] == book) for cid, book in book_case_of.items()}
-    return final, records, all_bodies, pin, pin_input, days, sealed
+    return final, records, all_bodies, pin, pin_input, days, sealed, conversations
 
 
 def build_document(spec, args, final, records, bodies, pin, pin_input):
-    """Step 4: one Result v0 over the whole shelf, citing the case_bundle records and the case_set."""
+    """Step 4: one Result v0 over the whole shelf, citing the case_bundle records and the case_set. Returns
+    (document, skipped cases, {claim id: the clause-report capsule id it rolls up}): the claims cite case_bundle
+    records, so which report each rests on is said here, before that evidence is rewritten."""
     contract = spec["contract"]
     all_criteria = all_criteria_from_clauses(spec["clauses"])
     conflicts = {}
@@ -352,7 +367,208 @@ def build_document(spec, args, final, records, bodies, pin, pin_input):
     for claim in document["claims"]:
         if claim.get("tier") == "judged":
             claim["x-judge-pin"] = {**claim.get("x-judge-pin", {}), "pin_digest": pin, "pin": dict(pin_input)}
-    return cite_case_bundles(document, {c: r for c, r in records.items() if c in by_case}, final["set"]), skipped
+    report_of = {f"{case}{CASE_SEPARATOR}{clause}": cap
+                 for case, clauses in by_case.items() for clause, (_, cap, _) in clauses.items()}
+    report_of = {c["id"]: report_of[c["id"]] for c in document["claims"] if c["id"] in report_of}
+    return (cite_case_bundles(document, {c: r for c, r in records.items() if c in by_case}, final["set"]), skipped,
+            report_of)
+
+
+_SUITE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+_SUITE_REVISION = re.compile(r"[0-9a-f]{7,64}")
+_SUITE_REVISION_FROM = {"results file info.git_commit"}
+
+
+def _suite_identity(suite):
+    """Only the suite's name, revision and where the revision was read, each from a closed shape: a sealed
+    conversation's other provenance never reaches the Result, whatever a producer put beside them
+    (a page sealed with `--payloads none` withholds the conversation). None when no well-formed name."""
+    if not isinstance(suite, dict) or not isinstance(suite.get("name"), str) or not _SUITE_NAME.fullmatch(suite["name"]):
+        return None
+    out = {"name": suite["name"]}
+    revision, source = suite.get("revision"), suite.get("revision_from")
+    if (isinstance(revision, str) and _SUITE_REVISION.fullmatch(revision) and isinstance(source, str)
+            and source in _SUITE_REVISION_FROM):
+        out.update(revision=revision, revision_from=source)
+    return out
+
+
+def suite_statement(conversations, cited_cases):
+    """B (#847): the evaluation suite each cited case's sealed conversation names (`provenance.suite`, the
+    suite and its revision as the benchmark runner recorded it, demo/quickstart/tau2_reader.py), with how
+    many cases name each, and how many name none. Never one suite for a mixed or partly unstated set."""
+    counts, unstated = {}, 0
+    for case in sorted(cited_cases):
+        suite = _suite_identity(((conversations[case][2] or {}).get("provenance") or {}).get("suite"))
+        if suite is None:
+            unstated += 1
+            continue
+        key = json.dumps(suite, sort_keys=True)
+        counts[key] = counts.get(key, 0) + 1
+    return {"suites": [{**json.loads(k), "cases": n} for k, n in sorted(counts.items())], "cases_not_stating": unstated,
+            "read_from": "each cited case's conversation Capsule, provenance.suite"}
+
+
+def list_records(ctl, profile):
+    """(log id, every record of the profile's current window in log order, with its record_type): `cll list
+    --all`. A windowed store lists its newest window only (evidencebook capsulectl/internal/book/window.go)."""
+    entries, after, log_id = [], 0, None
+    while True:
+        page = run(ctl, "cll", "list", "--profile", profile, "--all", "--after", str(after), "--limit", "1000")
+        log_id = page.get("log_id", log_id)
+        batch = page.get("entries") or []
+        if not batch:
+            return log_id, entries
+        entries.extend(batch)
+        after = page["next_after"]
+
+
+def _statements(bundle):
+    """{record id: (record_type, statement)} of a disclosed bundle's records."""
+    out = {}
+    for record_id, disclosed in (bundle.get("disclosures") or {}).items():
+        statement = ((disclosed or {}).get("agent_input") or {}).get("statement")
+        if isinstance(statement, dict):
+            out[record_id] = ((disclosed["agent_input"].get("record_type")), statement)
+    return out
+
+
+def member_there(book, bundle, ours):
+    """This run's member of `book` as the other Result's sealed case bundle holds it: (book, our conversation
+    Capsule) when that bundle's records hold it, else (book, None). A case book holds one conversation (the
+    shelf reader refuses a book with two), so our conversation in their sealed bundle is their conversation;
+    a Tier B Capsule or any other record beside it changes nothing. A book this run does not have is (book, None)."""
+    held = {r.get("capsule_id") for r in bundle.get("records") or []}
+    return (book, ours if ours is not None and ours in held else None)
+
+
+def compare_members(here, there):
+    """The comparison of two Results' (case book, conversation Capsule) members: `same_members` only when the
+    two sets are equal; the books on one side only are named, and a book on both sides whose conversation
+    differs, or could not be found in the other's sealed bundle, is on neither list but named apart."""
+    here, there = set(here), set(there)
+    books_here, books_there = {b for b, _ in here}, {b for b, _ in there}
+    return {"members": {"here": len(here), "there": len(there), "in_both": len(here & there)},
+            "same_members": here == there,
+            "only_here": sorted(books_here - books_there), "only_there": sorted(books_there - books_here),
+            "conversation_differs": sorted(b for b in books_here & books_there
+                                           if {c for x, c in here if x == b} != {c for x, c in there if x == b})}
+
+
+def companion_comparison(ctl, args, spec, members, work):
+    """E (#847): this Result's (case book, conversation Capsule) members against those of the newest Result of
+    the companion pack (COMPANION_REPORTS) over the same `all` selection and period, read from the book's sealed
+    records: that Result, its case_set and its case_bundles (`disclose --payloads selected --closure-depth 1`,
+    which appends one disclosure record per Result read), then each case_bundle's sealed bundle. Results are read
+    newest first until one matches. Each keeps its own case_set seal. None when the pack names no companion."""
+    companion = COMPANION_REPORTS.get(spec["contract"].split("/")[0])
+    if companion is None:
+        return None
+    if args.cases != "all":
+        return {"companion_pack": companion, "result": None,
+                "note": "not compared: this run selects one person's cases, and a comparison is made over the whole shelf"}
+    log_id, entries = list_records(ctl, args.profile)
+    searched = {"log": log_id, "scope": "the newest window of this log that the book holds"}
+    period = {"from": args.period[0], "to": args.period[1]} if args.period else None
+    read, unreadable = 0, []
+    for entry in sorted((e for e in entries if e.get("record_type") == "evidence_result"),
+                        key=lambda e: -e["sequence"]):
+        path = work / f"companion-{entry['record_id'][:16]}.json"
+        path.unlink(missing_ok=True)
+        try:
+            run(ctl, "disclose", "--profile", args.profile, "--root", entry["record_id"], "--payloads", "selected",
+                "--closure-depth", "1", "--out", str(path))
+            statements = _statements(json.loads(path.read_text()))
+        except (EvidenceUnavailable, OSError, ValueError):
+            # One Result this book cannot disclose (over the size limit, say) never stops this report: it is
+            # named, and the comparison says it is incomplete unless a newer match is found first.
+            unreadable.append(entry["record_id"])
+            continue
+        finally:
+            path.unlink(missing_ok=True)
+        read += 1
+        kind, result = statements.get(entry["record_id"], (None, None))
+        if kind != "evidence_result":
+            unreadable.append(entry["record_id"])
+            continue
+        claims = [c for c in result.get("claims") or [] if c.get("type") in (None, "requirement")]
+        if not claims or {c.get("contract_ref", "").rpartition("@")[0] for c in claims} != {companion}:
+            continue
+        cited = {e.get("digest") for c in claims for e in c.get("evidence") or []}
+        sets = [(rid, st) for rid, (k, st) in statements.items() if k == "case_set" and rid in cited]
+        if len(sets) != 1:
+            continue
+        set_id, case_set = sets[0]
+        selection = case_set.get("selection") or {}
+        if selection.get("kind") != "all" or (selection.get("period") or None) != period:
+            continue
+        ours = dict(members)
+        try:
+            there = [member_there(case["case"], bundle_of(ctl, args.profile, case["record"]), ours.get(case["case"]))
+                     for case in case_set.get("cases") or [] if case.get("record") in cited]
+        except (EvidenceUnavailable, OSError, ValueError):
+            unreadable.append(entry["record_id"])
+            continue
+        # Newer Results that could not be read are named: the bound one is the newest match among those read.
+        return {"companion_pack": companion, "searched": searched, "result": entry["record_id"],
+                "contract_ref": claims[0]["contract_ref"], "case_set": set_id, "period": period,
+                "results_unreadable": unreadable, **compare_members(members, there)}
+    return {"companion_pack": companion, "searched": searched, "result": None, "results_read": read,
+            "results_unreadable": unreadable,
+            "note": (f"no Result of {companion} over this selection and period in the searched window"
+                     + (f"; {len(unreadable)} Result(s) could not be read, so the search is incomplete" if unreadable else ""))}
+
+
+def human_regrades(ctl, args, spec, document, report_of, pin, days):
+    """F (#847), the producer side: the week's calibration summaries of this contract and judge pin and the
+    human ratings in the profile's own book (scripts/run_weekly.py seals them there), cited as calibration
+    claims (scripts/calibration_claims.py) where a rating's `case.digest` is a clause report a claim of this
+    Result rolls up, so each pairs with that claim (the judge's verdict) by report digest; ratings of other
+    reports are not cited. Appends the claims to `document` and returns the `x-human-regrades` statement: its
+    state (`none`, `sampled_none_rated`, `rated`), the pairs, the summaries, and how many ratings of this
+    Result's reports no cited summary carries."""
+    bodies = [(e["capsule_id"], payload(ctl, args.profile, e["capsule_id"])) for e in list_capsules(ctl, args.profile)]
+    log_id = run(ctl, "cll", "list", "--profile", args.profile, "--limit", "1").get("log_id")
+    records = calibration_claims.calibration_records(bodies, f"{CALIBRATION_URN}:{spec['contract']}:", pin)
+    # A week rated in two sittings seals a second summary for the same week and pin, with the same computed_at
+    # (run_weekly.py stamps the week's end): the one latest in the log stands for the week, so each rating is
+    # cited once. list_capsules returns log order.
+    position = {capsule_id: n for n, (capsule_id, _) in enumerate(bodies)}
+    newest = {}
+    for summary in records["summaries"]:
+        held = newest.get(summary["week"])
+        if held is None or position[summary["capsule_id"]] > position[held["capsule_id"]]:
+            newest[summary["week"]] = summary
+    records = dict(records, summaries=sorted(newest.values(), key=lambda s: (s["computed_at"], s["capsule_id"])))
+    claim_of = {report: claim for claim, report in report_of.items()}
+    first = datetime.date.fromisoformat(args.period[0] if args.period else min(days.values()))
+    last = datetime.date.fromisoformat(args.period[1] if args.period else max(days.values()))
+    before = len(document["claims"])
+    if document["claims"]:
+        calibration_claims.add_calibration_claims(document, records, first, last, cited=set(claim_of))
+    added = document["claims"][before:]
+    rating_of = {r["capsule_id"]: r for r in records["ratings"]}
+    pairs, summaries = [], []
+    for claim in added:
+        digests = [e["digest"] for e in claim["evidence"]]
+        summaries.append(digests[0])
+        for rating in digests[1:]:
+            report = rating_of[rating]["case_digest"]
+            pairs.append({"claim": claim_of[report], "report": report, "rating": rating,
+                          "week": rating_of[rating]["week"], "calibration_claim": claim["id"]})
+    paired = {p["rating"] for p in pairs}
+    unpaired = sum(1 for r in records["ratings"] if r["case_digest"] in claim_of and r["capsule_id"] not in paired)
+    state = ("rated" if pairs else "rated_awaiting_summary" if unpaired else "sampled_none_rated" if added
+             else "none")
+    return {"state": state, "searched": {"log": log_id, "scope": "the newest window of this log that the book holds"},
+            "pairs": sorted(pairs, key=lambda p: (p["claim"], p["rating"])),
+            "summaries": summaries, "unpaired_ratings": unpaired,
+            "note": {"none": "No blind re-grade of this Result's judged reports is in the searched window.",
+                     "sampled_none_rated": "A week's re-grades were summarized; none is of this Result's judged "
+                                           "reports in the searched window.",
+                     "rated_awaiting_summary": "Re-grades of this Result's judged reports are in the searched window, "
+                                               "but no calibration summary of their week carries them yet.",
+                     "rated": "Each pair is a judged claim and a person's blind re-grade of the report it rests on."}[state]}
 
 
 def calendar(ctl, args, spec, document, days, work, set_id):
@@ -538,12 +754,24 @@ def main(argv):
             return 0
         spec = json.loads(args.spec.read_text())
         with shelf_lock(args.profile):  # no other run judges these books between our read and our publish
-            final, records, bodies, pin, pin_input, days, sealed = collect(args.capsulectl, args, spec, work)
+            final, records, bodies, pin, pin_input, days, sealed, conversations = collect(args.capsulectl, args, spec, work)
         log.update(case_set=final["set"], cases=len(records), judge_pin_digest=pin, reports_new=sealed)
-        document, skipped = build_document(spec, args, final, records, bodies, pin, pin_input)
+        document, skipped, report_of = build_document(spec, args, final, records, bodies, pin, pin_input)
         log["cases_skipped"] = skipped
         plan = calendar(args.capsulectl, args, spec, document, days, work, final["set"])
         log["calendar"] = "rows appended" if plan else "none (no calendar view declared, or no `book record append`)"
+        # #847: what the report states about its suite, the companion report and the human re-grades, as `x-`
+        # members of the signed Result. The calibration claims come after the calendar, which reads case claims.
+        cited_cases = {c["id"].split(CASE_SEPARATOR)[0] for c in document["claims"]}
+        document["x-evaluation-suite"] = suite_statement(conversations, cited_cases)
+        comparison = companion_comparison(args.capsulectl, args, spec,
+                                          [conversations[c][:2] for c in cited_cases], work)
+        if comparison is not None:
+            document["x-case-set-comparison"] = comparison
+        document["x-human-regrades"] = human_regrades(args.capsulectl, args, spec, document, report_of, pin, days)
+        log["evaluation_suite"] = document["x-evaluation-suite"]["suites"]
+        log["companion"] = {k: comparison[k] for k in ("result", "same_members") if k in comparison} if comparison else None
+        log["human_regrades"] = document["x-human-regrades"]["state"]
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan))

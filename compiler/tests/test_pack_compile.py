@@ -797,6 +797,17 @@ class EuAiActComplianceTemplate(unittest.TestCase):
         self.assertEqual(row["binds"]["value"], "yes")
         self.assertEqual(row["decidable"], {"value": "no", "reason": "a transcript cannot decide it"})
 
+    def test_the_rubric_version_and_each_rows_rule_id_reach_the_block(self):
+        """#847, D: the block the Result pins by digest carries the pack's rubric version and each row's own
+        rule_id, and a row without one carries none (no identifier is made up)."""
+        source = eu_ai_act_source()
+        source["checks"][0]["criteria"][0]["rule_id"] = "EU-05a"
+        _, _, _, presentation = compile_pack(source, "demo/eu-ai-act-test")
+        block = presentation["eu-ai-act-obligations-report/v2"]
+        self.assertEqual(block["rubric_version"], "0.1")
+        self.assertEqual(block["obligations"][0]["rows"][0]["rule_id"], "EU-05a")
+        self.assertNotIn("rule_id", block["obligations"][1]["rows"][0])
+
     def test_a_precondition_and_retired_rows_are_validated_and_carried(self):
         source = eu_ai_act_source()
         source["precondition"] = {"intended_purpose": "p", "classification": "maybe", "basis": "b",
