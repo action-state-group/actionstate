@@ -193,18 +193,18 @@ var EvidenceGraph = (() => {
     }
     return 0;
   }
-  function utf8ToBytes(str4) {
+  function utf8ToBytes(str5) {
     const out = [];
     let p = 0;
-    for (let i = 0; i < str4.length; i++) {
-      let c = str4.charCodeAt(i);
+    for (let i = 0; i < str5.length; i++) {
+      let c = str5.charCodeAt(i);
       if (c < 128) {
         out[p++] = c;
       } else if (c < 2048) {
         out[p++] = c >> 6 | 192;
         out[p++] = c & 63 | 128;
-      } else if ((c & 64512) === 55296 && i + 1 < str4.length && (str4.charCodeAt(i + 1) & 64512) === 56320) {
-        c = 65536 + ((c & 1023) << 10) + (str4.charCodeAt(++i) & 1023);
+      } else if ((c & 64512) === 55296 && i + 1 < str5.length && (str5.charCodeAt(i + 1) & 64512) === 56320) {
+        c = 65536 + ((c & 1023) << 10) + (str5.charCodeAt(++i) & 1023);
         out[p++] = c >> 18 | 240;
         out[p++] = c >> 12 & 63 | 128;
         out[p++] = c >> 6 & 63 | 128;
@@ -749,15 +749,15 @@ var EvidenceGraph = (() => {
   function toStr(bytes, start, end) {
     const len = end - start;
     if (len < ASCII_THRESHOLD) {
-      let str4 = "";
+      let str5 = "";
       for (let i = start; i < end; i++) {
         const c = bytes[i];
         if (c & 128) {
           return textDecoder.decode(bytes.subarray(start, end));
         }
-        str4 += String.fromCharCode(c);
+        str5 += String.fromCharCode(c);
       }
-      return str4;
+      return str5;
     }
     return textDecoder.decode(bytes.subarray(start, end));
   }
@@ -8546,8 +8546,8 @@ var EvidenceGraph = (() => {
     }
     return void 0;
   }
-  function corroboration(j, derived, byId, observers) {
-    if (derived !== "agree")
+  function corroboration(j, derived2, byId, observers) {
+    if (derived2 !== "agree")
       return { members: j.members, result: "not_applicable" };
     const a = byId.get(j.members[0]);
     const b = byId.get(j.members[1]);
@@ -8880,15 +8880,15 @@ var EvidenceGraph = (() => {
     const joins = [];
     const corroborations = [];
     for (const j of block.joins) {
-      const { derived, differences, keys: keys2 } = await derivedState(j, byId, missing, checkpoints, views, options);
+      const { derived: derived2, differences, keys: keys2 } = await derivedState(j, byId, missing, checkpoints, views, options);
       const times = historyTimes(j, byId, views);
       const sources = await keySources(j, byId, views, checkpoints);
-      const result2 = derived === void 0 ? "not_derivable" : derived === j.state ? "derived_matches" : "join_state_mismatch";
+      const result2 = derived2 === void 0 ? "not_derivable" : derived2 === j.state ? "derived_matches" : "join_state_mismatch";
       joins.push({
         members: j.members,
         basis: j.basis,
         declared: j.state,
-        ...derived === void 0 ? {} : { derived },
+        ...derived2 === void 0 ? {} : { derived: derived2 },
         result: result2,
         differences,
         ...keys2 === void 0 ? {} : { keys: keys2 },
@@ -8900,7 +8900,7 @@ var EvidenceGraph = (() => {
         failed3.push(`join_state_mismatch:${pair}`);
       else if (result2 === "not_derivable")
         withheld2.push(`join_not_derivable:${pair}`);
-      corroborations.push(corroboration(j, derived, byId, observers));
+      corroborations.push(corroboration(j, derived2, byId, observers));
     }
     const status3 = failed3.length > 0 ? "fail" : withheld2.length > 0 ? "withheld" : "pass";
     return {
@@ -12151,9 +12151,9 @@ ${body}
       }
       return carriersById.get(id);
     };
-    const cited = /* @__PURE__ */ new Map();
+    const cited2 = /* @__PURE__ */ new Map();
     const resolveRecord = async (id, carrier) => {
-      if (cited.has(id))
+      if (cited2.has(id))
         return;
       const record = carrier ?? recordsById.get(id);
       if (record === void 0)
@@ -12165,7 +12165,7 @@ ${body}
       const agentInput = disclosureOf(context, record.capsule_id, "agent_input");
       const carriedInput = agentInput.state === "disclosed" ? await resolveCarriedInput(agentInput.payload, bookPayloads, inputOriginals) : void 0;
       const carriedCapsule = agentInput.state === "disclosed" ? await carriedCapsuleCommitment(agentInput.payload, bookPayloads) : void 0;
-      cited.set(id, {
+      cited2.set(id, {
         capsuleId: id,
         ...record.capsule_id === id ? {} : { bookRecordId: record.capsule_id },
         agentInput,
@@ -12219,23 +12219,23 @@ ${body}
           ...closeBookId === void 0 ? {} : { bookId: closeBookId },
           ...closeSigner
         }, peer, inbound.get(closeRef) ?? []);
-        const derived = supplied && closeSigner.keyNotChecked !== true ? deriveCloseState(links) : void 0;
+        const derived2 = supplied && closeSigner.keyNotChecked !== true ? deriveCloseState(links) : void 0;
         const peerCloseRef = isObject3(body.peer_close_ref) ? asString2(body.peer_close_ref.digest) : void 0;
         const period = isObject3(body.period) ? {
           start: asString2(body.period.start) ?? "",
           end: asString2(body.period.end) ?? ""
         } : void 0;
-        const wanted = derived === "AGREED" ? "acknowledges" : derived === "CONTESTED" ? "rebuts" : void 0;
+        const wanted = derived2 === "AGREED" ? "acknowledges" : derived2 === "CONTESTED" ? "rebuts" : void 0;
         close = {
           closeRef,
           ...closeBookId === void 0 ? {} : { bookId: closeBookId },
           ...closeSigner,
           ...period === void 0 ? {} : { period },
           asserted,
-          ...derived === void 0 ? {} : { derived },
-          state: derived ?? asserted,
-          derivation: derived === void 0 ? "producer-asserted" : "recomputed",
-          stateMismatch: derived !== void 0 && derived !== asserted,
+          ...derived2 === void 0 ? {} : { derived: derived2 },
+          state: derived2 ?? asserted,
+          derivation: derived2 === void 0 ? "producer-asserted" : "recomputed",
+          stateMismatch: derived2 !== void 0 && derived2 !== asserted,
           peerRefMismatch: wanted !== void 0 && !links.some((link) => link.type === wanted && link.recordId === peerCloseRef),
           ...peer === void 0 ? {} : { peer },
           ...peerCloseRef === void 0 ? {} : { peerCloseRef },
@@ -12338,7 +12338,7 @@ ${body}
         ...Array.isArray(buckets.out_of_scope) ? { outOfScope: [...buckets.out_of_scope] } : {}
       },
       claims,
-      records: cited,
+      records: cited2,
       ...rootCoordinates === void 0 ? {} : { logCoordinates: rootCoordinates },
       ...recordTimes(rootRecord3)
     };
@@ -12728,8 +12728,8 @@ ${body}
       byConversation.set(grouping.conversationId, list2);
     }
     const contractRef = packRef(terms);
-    const cited = new Set(result2.claims.map((claim) => JSON.stringify([claim.contractRef, claim.requirementRef])));
-    const reserved = (result2.requirementsCovered ?? []).filter((ref) => !cited.has(JSON.stringify([ref.contractRef, ref.requirementRef])) && (ref.contractRef !== contractRef || criterionRef(ref.requirementRef) === void 0)).length;
+    const cited2 = new Set(result2.claims.map((claim) => JSON.stringify([claim.contractRef, claim.requirementRef])));
+    const reserved = (result2.requirementsCovered ?? []).filter((ref) => !cited2.has(JSON.stringify([ref.contractRef, ref.requirementRef])) && (ref.contractRef !== contractRef || criterionRef(ref.requirementRef) === void 0)).length;
     const allLater2 = /* @__PURE__ */ new Set();
     for (const [conversationId, claims] of byConversation) {
       const drawn = terms.checks.flatMap((check) => check.criteria.flatMap((criterion2) => {
@@ -12775,8 +12775,8 @@ ${body}
           const judgePinDigest = judgment ? asString2(judgment.judge_pin_digest) : void 0;
           const clauseClaim = judgment !== void 0 && asString2(judgment.clause_id) === `${check.id}.${criterion2.id}` ? asString2(judgment.clause_claim) : void 0;
           const { probabilities, confidence } = parseJudgeProbabilities(rationale);
-          const cited2 = claim.evidence[0]?.digest;
-          const record = cited2 === void 0 ? void 0 : result2.records.get(cited2);
+          const cited3 = claim.evidence[0]?.digest;
+          const record = cited3 === void 0 ? void 0 : result2.records.get(cited3);
           target.push({
             checkId: check.id,
             criterionId: criterion2.id,
@@ -12786,7 +12786,7 @@ ${body}
             ...reasonCode === void 0 ? {} : { reasonCode },
             ...probabilities === void 0 ? {} : { probabilities },
             ...confidence === void 0 ? {} : { confidence },
-            ...cited2 === void 0 ? {} : { reportCapsuleId: cited2 },
+            ...cited3 === void 0 ? {} : { reportCapsuleId: cited3 },
             ...record?.bookRecordId === void 0 ? {} : { reportRecordId: record.bookRecordId },
             ...sourceCapsuleId === void 0 ? {} : { sourceCapsuleId },
             ...judgePinDigest === void 0 ? {} : { judgePinDigest },
@@ -12805,9 +12805,9 @@ ${body}
       const sources = new Set([...criteria, ...laterCriteria].flatMap((c) => c.sourceCapsuleId === void 0 ? [] : [c.sourceCapsuleId]));
       let caseFrom = "reports";
       if (sources.size === 0) {
-        const cited2 = claimsCitedCase(result2.records, conversationId, claims, result2.claims);
-        if (cited2 !== void 0) {
-          sources.add(cited2);
+        const cited3 = claimsCitedCase(result2.records, conversationId, claims, result2.claims);
+        if (cited3 !== void 0) {
+          sources.add(cited3);
           caseFrom = "claims";
         }
       }
@@ -15133,7 +15133,7 @@ body.cv-kit { margin: 0; }
     function seq(v) {
       return Array.isArray(v) ? v : [];
     }
-    function str4(v) {
+    function str5(v) {
       return typeof v === "string" ? v : null;
     }
     function int(v) {
@@ -15370,11 +15370,11 @@ body.cv-kit { margin: 0; }
         throw e;
       }
     }
-    var HEX649 = /^[0-9a-f]{64}$/;
+    var HEX6410 = /^[0-9a-f]{64}$/;
     function checkOpening(committed2, nonce, text3) {
       if ((nonce === null || nonce === void 0) && (text3 === null || text3 === void 0)) return "committed";
-      if (!(typeof committed2 === "string" && HEX649.test(committed2))) return "mismatch";
-      if (!(typeof nonce === "string" && HEX649.test(nonce) && typeof text3 === "string")) return "mismatch";
+      if (!(typeof committed2 === "string" && HEX6410.test(committed2))) return "mismatch";
+      if (!(typeof nonce === "string" && HEX6410.test(nonce) && typeof text3 === "string")) return "mismatch";
       var recomputed;
       try {
         recomputed = digestOf3({ nonce, text: text3 });
@@ -15483,22 +15483,22 @@ body.cv-kit { margin: 0; }
     function reportedCountersign2(verification) {
       var entry = capsulectlV0Entry(verification);
       var got = entry !== void 0 ? map(entry.countersign) : {};
-      var directory = str4(get(got, "directory"));
+      var directory = str5(get(got, "directory"));
       var list2 = seq(get(got, "entries")).map(map);
       if (directory === null || !list2.length) return null;
       if (!list2.every(function(e) {
-        return COUNTERSIGN_REPORTED.indexOf(get(e, "state")) >= 0 && str4(get(e, "key_id")) !== null;
+        return COUNTERSIGN_REPORTED.indexOf(get(e, "state")) >= 0 && str5(get(e, "key_id")) !== null;
       })) return null;
       return {
         directory,
         entries: list2.map(function(e) {
           return {
             state: get(e, "state"),
-            key_id: str4(get(e, "key_id")),
-            signer_name: str4(get(e, "signer_name")),
+            key_id: str5(get(e, "key_id")),
+            signer_name: str5(get(e, "signer_name")),
             receipt: ["verified", "absent", "unverified"].indexOf(get(e, "receipt")) >= 0 ? get(e, "receipt") : null,
             checks: seq(get(e, "checks")).map(map).filter(function(c) {
-              return str4(get(c, "name")) !== null && str4(get(c, "result")) !== null;
+              return str5(get(c, "name")) !== null && str5(get(c, "result")) !== null;
             }).map(function(c) {
               return { name: get(c, "name"), result: get(c, "result") };
             })
@@ -15578,7 +15578,7 @@ body.cv-kit { margin: 0; }
       var legs = [];
       seq(map(context).records).forEach(function(r) {
         var s = map(get(r, "settlement"));
-        var cid = str4(get(r, "capsule_id"));
+        var cid = str5(get(r, "capsule_id"));
         if (cid === null || s.leg !== "payee_observed" || s.status !== "settled") return;
         var input = disclosed(cid, "agent_input");
         legs.push({ id: cid, settlement: s, input: isMap(input) ? input : null });
@@ -15587,7 +15587,7 @@ body.cv-kit { margin: 0; }
     }
     function legRail(legs) {
       var type = function(l) {
-        return or(str4(get(map(get(l.settlement, "payment_ref")), "type")), "");
+        return or(str5(get(map(get(l.settlement, "payment_ref")), "type")), "");
       };
       if (legs.every(function(l) {
         return type(l) === "ln.payment_hash";
@@ -15627,7 +15627,7 @@ body.cv-kit { margin: 0; }
         });
       });
       if (!amounts.length) return null;
-      var code2 = str4(get(map(amounts[0]), "assetCode")), scale = int(get(map(amounts[0]), "assetScale"));
+      var code2 = str5(get(map(amounts[0]), "assetCode")), scale = int(get(map(amounts[0]), "assetScale"));
       if (code2 === null || code2 === "" || scale === null || scale < 0) return null;
       var sum2 = "0";
       for (var i = 0; i < amounts.length; i++) {
@@ -15660,7 +15660,7 @@ body.cv-kit { margin: 0; }
         var rail = null, railAt = null;
         v.records.forEach(function(cid) {
           var p = v.disclosed(cid, "agent_input");
-          var named = str4(get(map(get(p, "body")), "rail"));
+          var named = str5(get(map(get(p, "body")), "rail"));
           if (rail === null && isMap(p) && recordTypeOf2(p) === "action" && named !== null && named !== "" && named !== TEST_RAIL) {
             rail = named;
             railAt = inRecord(cid, "/agent_input/body/rail");
@@ -15849,13 +15849,13 @@ body.cv-kit { margin: 0; }
       var got = {}, seen = {};
       seq(get(cp, "steps")).forEach(function(e, index) {
         var entry = map(e);
-        var step = or(str4(get(entry, "step")), "");
+        var step = or(str5(get(entry, "step")), "");
         var payload = reader.headers.has(step) ? reader.payload(step) : null;
         var ids = sealedCounterpartyIds(payload);
         COUNTERPARTY_KINDS.forEach(function(kind) {
           var value = get(entry, kind);
           if (typeof value !== "string") return;
-          var want = str4(get(ids, kind));
+          var want = str5(get(ids, kind));
           var ok3 = key !== null && key.length > 0 && truthy(want) && !own2(seen, step + "\0" + kind) && fingerprintMatches(key, kind, value, want);
           seen[step + "\0" + kind] = true;
           if (ok3) {
@@ -15873,7 +15873,7 @@ body.cv-kit { margin: 0; }
       var stepsSeen = {};
       seq(get(raw, "acceptance_openings")).forEach(function(a) {
         var opening = map(a);
-        var step = str4(get(opening, "step"));
+        var step = str5(get(opening, "step"));
         var c = committed(reader, step, function(p) {
           var body = map(get(p, "body"));
           return get(body, "kind") === ACCEPTANCE_KIND ? get(body, "content_commitment") : null;
@@ -15893,12 +15893,12 @@ body.cv-kit { margin: 0; }
       var steps = [];
       seq(map(v.context).records).forEach(function(r) {
         var h = map(get(r, "evidence_record_header"));
-        var cid = str4(get(r, "capsule_id"));
+        var cid = str5(get(r, "capsule_id"));
         if (cid === null || DEAL_STEP_TYPES.indexOf(get(h, "record_type")) < 0 || int(get(h, "seq")) === null) return;
         var input = v.disclosed(cid, "agent_input");
         var deal = null;
         if (isMap(input)) deal = isMap(get(input, EXTENSION2)) ? input[EXTENSION2] : typeof get(input, "type") === "string" ? { record_type: input.type, refs: get(input, "refs") } : null;
-        steps.push({ id: cid, seq: h.seq, digest: str4(seq(get(h, "payload_commitments"))[0]), deal, body: map(get(input, "body")) });
+        steps.push({ id: cid, seq: h.seq, digest: str5(seq(get(h, "payload_commitments"))[0]), deal, body: map(get(input, "body")) });
       });
       return steps;
     }
@@ -15906,7 +15906,7 @@ body.cv-kit { margin: 0; }
       var found = seq(get(deal, "refs")).find(function(r) {
         return get(map(r), "rel") === rel;
       });
-      return found ? str4(get(found, "digest")) : null;
+      return found ? str5(get(found, "digest")) : null;
     }
     function afterYesOf(v) {
       var steps = dealLogSteps(v);
@@ -15954,7 +15954,7 @@ body.cv-kit { margin: 0; }
           });
           if (answeredBefore) return failed3(act, "order");
           if (get(by.deal, "record_type") === "approval") {
-            approver = str4(get(by.body, "approver"));
+            approver = str5(get(by.body, "approver"));
             if (approver === "standing_intent" && typeof evaluation === "object" && get(evaluation.body, "result") !== "pass") return failed3(act, "order");
           } else {
             if (get(by.body, "authority") !== "user_approval") return failed3(act, "order");
@@ -15984,7 +15984,7 @@ body.cv-kit { margin: 0; }
         return APPROVERS.indexOf(a) >= 0;
       }) };
       if (yes.why) out.why = yes.why;
-      if (yes.act) out.act = { step: yes.act.id, action: str4(get(yes.act.body, "action")) };
+      if (yes.act) out.act = { step: yes.act.id, action: str5(get(yes.act.body, "action")) };
       out.src = { derived: "after_yes", from: yes.act ? [inRecord(yes.act.id, "/agent_input/body/action")] : [{ bundle: "/records" }] };
       return out;
     }
@@ -16088,7 +16088,7 @@ body.cv-kit { margin: 0; }
       return { name, value, kind: kind || "token" };
     }
     function amountFact(name, minor, currency) {
-      var m = int(minor), c = str4(currency);
+      var m = int(minor), c = str5(currency);
       return m !== null && c ? fact(name, formatAmount(m, c), "amount") : null;
     }
     function token(name, value) {
@@ -16183,9 +16183,9 @@ body.cv-kit { margin: 0; }
       var out = [];
       seq(raw).forEach(function(entry, i) {
         entry = map(entry);
-        var text3 = str4(get(entry, "text"));
+        var text3 = str5(get(entry, "text"));
         if (text3 !== null) {
-          var it = withSrc(item(text3, strings(get(entry, stepsKey || "steps")), str4(get(entry, "at"))), at2 ? at2(i) : null);
+          var it = withSrc(item(text3, strings(get(entry, stepsKey || "steps")), str5(get(entry, "at"))), at2 ? at2(i) : null);
           Object.defineProperty(it, "steps_key", { value: stepsKey || "steps" });
           Object.defineProperty(it, "steps_at", { value: stringsAt(get(entry, stepsKey || "steps")) });
           out.push(it);
@@ -16197,32 +16197,32 @@ body.cv-kit { margin: 0; }
       return s.replace(/^\s+|\s+$/g, "");
     }
     function deadline(d) {
-      var when2 = or(str4(get(d, "cancel_by")), or(str4(get(d, "due_by")), ""));
-      var marking2 = or(str4(get(d, "marking")), or(str4(get(d, "status")), ""));
-      var text3 = pyStrip2(when2 + " \xB7 " + marking2 + ": " + or(str4(get(d, "text")), "") + ". " + or(str4(get(d, "holds")), ""));
+      var when2 = or(str5(get(d, "cancel_by")), or(str5(get(d, "due_by")), ""));
+      var marking2 = or(str5(get(d, "marking")), or(str5(get(d, "status")), ""));
+      var text3 = pyStrip2(when2 + " \xB7 " + marking2 + ": " + or(str5(get(d, "text")), "") + ". " + or(str5(get(d, "holds")), ""));
       return item(text3, [], null, get(d, "status") === "open" || get(d, "status") === "carried_at_close");
     }
     function merchant(m) {
       var rows = MERCHANT_ROWS.filter(function(key) {
-        return truthy(str4(get(m, key)));
+        return truthy(str5(get(m, key)));
       }).map(function(key) {
-        return [key, or(str4(get(m, key)), "")];
+        return [key, or(str5(get(m, key)), "")];
       });
       var its = strings(get(m, "items"));
       if (its.length) rows.push(["items", its.join(" \xB7 ")]);
       return {
-        order_id: str4(get(m, "order_id")),
+        order_id: str5(get(m, "order_id")),
         verified: get(m, "verified") === true,
-        merchant_says: or(str4(get(m, "merchant_says")), ""),
-        we_say: or(str4(get(m, "we_say")), ""),
+        merchant_says: or(str5(get(m, "merchant_says")), ""),
+        we_say: or(str5(get(m, "we_say")), ""),
         key_supplied: get(m, "key_source") === "supplied",
-        approved_basis: str4(get(m, "approved_basis")),
+        approved_basis: str5(get(m, "approved_basis")),
         rows,
         steps: strings(get(m, "steps"))
       };
     }
     function told(t) {
-      var parts2 = [str4(get(t, "text")), str4(get(t, "at")), str4(get(t, "authority_text"))].filter(truthy);
+      var parts2 = [str5(get(t, "text")), str5(get(t, "at")), str5(get(t, "authority_text"))].filter(truthy);
       return item(parts2.join(" \xB7 "), strings(get(t, "steps")), null, get(t, "authority") === "none");
     }
     function journeyOf(raw, at2) {
@@ -16230,14 +16230,14 @@ body.cv-kit { margin: 0; }
       seq(raw).forEach(function(e, i) {
         if (!isMap(e)) return;
         var entry = map(e);
-        var key = or(str4(get(entry, "key")), "");
+        var key = or(str5(get(entry, "key")), "");
         var facts2 = map(get(entry, "facts"));
         var pairs = [];
         Object.keys(facts2).forEach(function(name) {
-          var value = str4(facts2[name]);
+          var value = str5(facts2[name]);
           if (value !== null) pairs.push([name, value]);
         });
-        out.push(withSrc({ by: or(str4(get(entry, "by")), ""), key, step: str4(get(entry, "step")), facts: pairs, classes: Array.isArray(get(facts2, "classes")) ? strings(get(facts2, "classes")) : null }, at2 ? at2(i) : null));
+        out.push(withSrc({ by: or(str5(get(entry, "by")), ""), key, step: str5(get(entry, "step")), facts: pairs, classes: Array.isArray(get(facts2, "classes")) ? strings(get(facts2, "classes")) : null }, at2 ? at2(i) : null));
       });
       return out;
     }
@@ -16256,23 +16256,23 @@ body.cv-kit { margin: 0; }
       var side = function(name) {
         var out = [];
         anomalies.forEach(function(a, i) {
-          if (get(a, "side") === name) out.push(withSrc(item(or(str4(get(a, "text")), ""), strings(get(a, "steps")), null, true), base("/anomalies/" + i)));
+          if (get(a, "side") === name) out.push(withSrc(item(or(str5(get(a, "text")), ""), strings(get(a, "steps")), null, true), base("/anomalies/" + i)));
         });
         return out;
       };
       var r = {
         capsule_id: capsuleId,
-        audience: or(str4(get(raw, "audience")), ""),
-        state: str4(get(life, "state")),
+        audience: or(str5(get(raw, "audience")), ""),
+        state: str5(get(life, "state")),
         did: items(get(raw, "did"), "steps", each("/did")),
-        money: str4(get(map(get(raw, "money")), "text")),
-        lifecycle: str4(get(life, "text")),
+        money: str5(get(map(get(raw, "money")), "text")),
+        lifecycle: str5(get(life, "text")),
         later: items(get(life, "later"), "capsule_id", each("/lifecycle/later")),
-        may_change: str4(get(life, "may_change")),
-        as_of: str4(get(life, "as_of")),
-        scope: str4(get(raw, "scope")),
-        did_line: str4(get(raw, "did_line")),
-        instructions: str4(get(raw, "instructions")),
+        may_change: str5(get(life, "may_change")),
+        as_of: str5(get(life, "as_of")),
+        scope: str5(get(raw, "scope")),
+        did_line: str5(get(raw, "did_line")),
+        instructions: str5(get(raw, "instructions")),
         // A told line and a deadline join several members of their entry: the entry is their source.
         told: seq(get(raw, "told")).map(function(t, i) {
           return withSrc(told(map(t)), { derived: "told", from: [base("/told/" + i)] });
@@ -16280,7 +16280,7 @@ body.cv-kit { margin: 0; }
         deadlines: deadlines.map(function(d, i) {
           return withSrc(deadline(d), { derived: "deadline", from: [base("/deadlines/" + i)] });
         }),
-        deadline_note: deadlines.length ? str4(get(deadlines[0], "note")) : null,
+        deadline_note: deadlines.length ? str5(get(deadlines[0], "note")) : null,
         cancellations: seq(get(raw, "cancellations")).map(map).map(function(c, i) {
           var entry = withSrc({ proven: strings(get(c, "proven")), not_proven: strings(get(c, "not_proven")), confirmed: get(c, "merchant") === "confirmed", steps: strings(get(c, "steps")) }, base("/cancellations/" + i));
           Object.defineProperty(entry, "steps_at", { value: stringsAt(get(c, "steps")) });
@@ -16293,7 +16293,7 @@ body.cv-kit { margin: 0; }
           Object.defineProperty(entry, "steps_at", { value: stringsAt(get(map(m), "steps")) });
           return entry;
         }),
-        email_scope: str4(get(raw, "email_scope")),
+        email_scope: str5(get(raw, "email_scope")),
         agent_anomalies: side("agent"),
         counterparty_anomalies: side("counterparty"),
         withheld: strings(get(raw, "withheld")),
@@ -16323,21 +16323,21 @@ body.cv-kit { margin: 0; }
         var layers = [];
         seq(get(b, "layers")).forEach(function(l) {
           if (!isMap(l)) return;
-          var text3 = str4(get(l, "text"));
+          var text3 = str5(get(l, "text"));
           if (text3 === null) return;
-          layers.push({ layer: or(str4(get(l, "layer")), ""), at: str4(get(l, "at")), text: text3, note: or(str4(get(l, "note")), null), step: str4(get(l, "step")) });
+          layers.push({ layer: or(str5(get(l, "layer")), ""), at: str5(get(l, "at")), text: text3, note: or(str5(get(l, "note")), null), step: str5(get(l, "step")) });
         });
-        blocks.push({ action: or(str4(get(b, "action")), ""), step: str4(get(b, "step")), covered: get(b, "covered") === true, layers });
+        blocks.push({ action: or(str5(get(b, "action")), ""), step: str5(get(b, "step")), covered: get(b, "covered") === true, layers });
       });
       if (!blocks.length) return null;
-      return { order: str4(get(raw, "authority_order")), blocks };
+      return { order: str5(get(raw, "authority_order")), blocks };
     }
     function refereeOf(reader, raw) {
       if (get(raw, "audience") !== "adjudicator") return null;
-      var named = str4(get(map(get(map(get(reader.v.bundle, "extensions")), EXTENSION2)), "sealed_report"));
+      var named = str5(get(map(get(map(get(reader.v.bundle, "extensions")), EXTENSION2)), "sealed_report"));
       if (named === null) return null;
       var payload = reader.standalone() ? reader.standaloneContent(named) : reader.payload(named);
-      var referee = str4(get(payload, "referee"));
+      var referee = str5(get(payload, "referee"));
       return truthy(referee) ? referee : null;
     }
     function Reader3(v) {
@@ -16363,12 +16363,12 @@ body.cv-kit { margin: 0; }
     };
     Reader3.prototype.log = function(cid) {
       var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
-      var logId = str4(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
+      var logId = str5(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
       return logId !== null && s !== null && leaf !== null ? { log_id: logId, seq: s, leaf_index: leaf } : null;
     };
     Reader3.prototype.standalone = function() {
       var extensions2 = map(get(this.v.bundle, "extensions"));
-      var named = str4(get(map(get(extensions2, EXTENSION2)), "sealed_report"));
+      var named = str5(get(map(get(extensions2, EXTENSION2)), "sealed_report"));
       return named !== null && !this.headers.has(named) && own2(extensions2, STANDALONE_EXTENSION);
     };
     Reader3.prototype.standaloneReport = function(named) {
@@ -16395,7 +16395,7 @@ body.cv-kit { margin: 0; }
     Reader3.prototype.sealedReport = function() {
       var self = this;
       var extension = map(get(map(get(this.v.bundle, "extensions")), EXTENSION2));
-      var named = str4(get(extension, "sealed_report"));
+      var named = str5(get(extension, "sealed_report"));
       if (named === null) throw new Unavailable("the x-deal-v0 extension names no sealed report");
       var standalone = this.standaloneReport(named);
       if (standalone !== null) return [named, standalone];
@@ -16426,12 +16426,12 @@ body.cv-kit { margin: 0; }
       var recordTypeAt = null;
       var body = {};
       if (payload !== null) {
-        var typed = str4(get(payload, "type"));
+        var typed = str5(get(payload, "type"));
         recordType = or(
-          str4(get(map(get(payload, EXTENSION2)), "record_type")),
-          or(str4(get(payload, "record_type")), typed !== null && own2(RECORD_TYPE_BY_TYPED, typed) ? typed : null)
+          str5(get(map(get(payload, EXTENSION2)), "record_type")),
+          or(str5(get(payload, "record_type")), typed !== null && own2(RECORD_TYPE_BY_TYPED, typed) ? typed : null)
         );
-        recordTypeAt = truthy(str4(get(map(get(payload, EXTENSION2)), "record_type"))) ? "/agent_input/" + EXTENSION2 + "/record_type" : truthy(str4(get(payload, "record_type"))) ? "/agent_input/record_type" : "/agent_input/type";
+        recordTypeAt = truthy(str5(get(map(get(payload, EXTENSION2)), "record_type"))) ? "/agent_input/" + EXTENSION2 + "/record_type" : truthy(str5(get(payload, "record_type"))) ? "/agent_input/record_type" : "/agent_input/type";
         body = map(get(payload, "body"));
       }
       var key = or(recordType, "");
@@ -16439,7 +16439,7 @@ body.cv-kit { margin: 0; }
       var section;
       if (kind !== null) section = own2(SECTION_BY_RECORD_TYPE, kind) ? SECTION_BY_RECORD_TYPE[kind] : "other";
       else {
-        var stepKind = or(str4(get(entry, "kind")), "");
+        var stepKind = or(str5(get(entry, "kind")), "");
         section = own2(SECTION_BY_STEP_KIND, stepKind) ? SECTION_BY_STEP_KIND[stepKind] : "other";
       }
       var step = {
@@ -16448,12 +16448,12 @@ body.cv-kit { margin: 0; }
         section,
         record_type: recordType,
         log: reader.log(cid),
-        key_id: str4(get(reader.headers.get(cid) || {}, "key_id")),
+        key_id: str5(get(reader.headers.get(cid) || {}, "key_id")),
         facts: facts(kind, body, payload === null ? null : function(path2) {
           return inRecord(cid, "/agent_input/body" + path2);
         }),
-        line: str4(get(entry, "line")),
-        at: str4(get(entry, "at")),
+        line: str5(get(entry, "line")),
+        at: str5(get(entry, "at")),
         n: int(get(entry, "n"))
       };
       step.sources = stepSources(step, cid, recordTypeAt, entryAt, citedAt || null);
@@ -16473,13 +16473,13 @@ body.cv-kit { margin: 0; }
     }
     function producerOf(payload) {
       var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
-      var version = str4(get(producer, "version"));
+      var version = str5(get(producer, "version"));
       if (version === null) return null;
-      return or(str4(get(producer, "name")), "an unnamed producer") + " " + version + " (" + or(str4(get(producer, "commit")), "unknown") + ")";
+      return or(str5(get(producer, "name")), "an unnamed producer") + " " + version + " (" + or(str5(get(producer, "commit")), "unknown") + ")";
     }
     function producerNameOf(payload) {
       var producer = map(or(get(map(get(payload, EXTENSION2)), "producer"), get(payload, "producer")));
-      return str4(get(producer, "version")) === null ? null : str4(get(producer, "name"));
+      return str5(get(producer, "version")) === null ? null : str5(get(producer, "name"));
     }
     function committed(reader, stepId, commitmentOf, nonce, text3, label, at2) {
       label = label === void 0 ? null : label;
@@ -16489,7 +16489,7 @@ body.cv-kit { margin: 0; }
       else if (reader.payload(stepId) === null) out = { state: "withheld", step: stepId, text: null, label };
       else {
         var state = checkOpening(commitmentOf(reader.payload(stepId)), nonce, text3);
-        out = { state, step: stepId, text: state === "opened" ? str4(text3) : null, label };
+        out = { state, step: stepId, text: state === "opened" ? str5(text3) : null, label };
       }
       out.sources = sourcesOf(out, {
         step: at2.step || null,
@@ -16500,7 +16500,7 @@ body.cv-kit { margin: 0; }
     }
     function askedOf(reader, raw, reportId) {
       var opening = map(get(raw, "asked_opening"));
-      var stepId = str4(get(raw, "asked_step"));
+      var stepId = str5(get(raw, "asked_step"));
       return committed(reader, stepId, function(p) {
         return get(map(get(map(get(p, "body")), "intent")), "verbatim_commitment");
       }, get(opening, "nonce"), get(opening, "text"), null, {
@@ -16522,9 +16522,9 @@ body.cv-kit { margin: 0; }
           var c = claimOf2(payload2);
           return get(c, "source_kind") === "agent" ? get(c, "text_commitment") : null;
         };
-        var stepId = str4(get(r, "step"));
+        var stepId = str5(get(r, "step"));
         var payload = stepId ? reader.payload(stepId) : null;
-        var label = payload !== null ? str4(get(claimOf2(payload), "class")) : null;
+        var label = payload !== null ? str5(get(claimOf2(payload), "class")) : null;
         var claimAt2 = stepId === null ? null : "/agent_input/body" + (index === null ? "" : "/claims/" + index);
         var here = "/agent_input/report/representations/" + i;
         return committed(reader, stepId, commitmentOf, get(r, "nonce"), get(r, "text"), label, {
@@ -16564,7 +16564,7 @@ body.cv-kit { margin: 0; }
     }
     function copyAudience(v) {
       var raw = new Reader3(v).sealedReport()[1];
-      var audience = str4(get(raw, "audience"));
+      var audience = str5(get(raw, "audience"));
       if (audience === null) throw new Unavailable("the sealed report names no audience");
       return audience;
     }
@@ -16573,7 +16573,7 @@ body.cv-kit { margin: 0; }
       v.records.forEach(function(cid) {
         var payload = v.disclosed(cid, "agent_input");
         if (!isMap(payload)) return;
-        var deal = or(str4(get(map(get(payload, EXTENSION2)), "deal_id")), or(str4(get(payload, "deal_id")), str4(get(payload, "chain_id"))));
+        var deal = or(str5(get(map(get(payload, EXTENSION2)), "deal_id")), or(str5(get(payload, "deal_id")), str5(get(payload, "chain_id"))));
         if (deal !== null && named.indexOf(deal) < 0) named.push(deal);
       });
       return named.sort(codepointCompare);
@@ -16588,7 +16588,7 @@ body.cv-kit { margin: 0; }
       var entries = /* @__PURE__ */ new Map();
       var entryIndex = /* @__PURE__ */ new Map();
       seq(get(raw, "steps")).map(map).forEach(function(e, i) {
-        var cid = str4(get(e, "capsule_id"));
+        var cid = str5(get(e, "capsule_id"));
         if (cid !== null) {
           entries.set(cid, e);
           entryIndex.set(cid, i);
@@ -16602,15 +16602,15 @@ body.cv-kit { margin: 0; }
       var order = v.records.filter(function(cid) {
         return !reader.isReport(cid);
       });
-      var cited = Array.from(entries.keys());
+      var cited2 = Array.from(entries.keys());
       var citedAt = /* @__PURE__ */ new Map();
       rep.did.concat(rep.told, rep.later).forEach(function(i) {
-        cited = cited.concat(i.steps);
+        cited2 = cited2.concat(i.steps);
         i.steps.forEach(function(cid) {
           if (!citedAt.has(cid) && i.src) citedAt.set(cid, { derived: "cited", from: [i.src.derived ? i.src.from[0] : i.src] });
         });
       });
-      cited.forEach(function(cid) {
+      cited2.forEach(function(cid) {
         if (order.indexOf(cid) < 0 && !reader.isReport(cid)) order.push(cid);
       });
       var steps = order.map(function(cid) {
@@ -16624,7 +16624,7 @@ body.cv-kit { margin: 0; }
           section: "report",
           record_type: cid === reportId ? REPORT_TYPE : null,
           log: reader.log(cid),
-          key_id: str4(get(reader.headers.get(cid), "key_id")),
+          key_id: str5(get(reader.headers.get(cid), "key_id")),
           facts: [],
           line: null,
           at: null,
@@ -16650,7 +16650,7 @@ body.cv-kit { margin: 0; }
         return get(map(get(p, EXTENSION2)), "record_type") === "baseline" && get(map(get(p, "body")), "demo") === true;
       });
       var model = {
-        deal_id: or(str4(get(raw, "deal_id")), ""),
+        deal_id: or(str5(get(raw, "deal_id")), ""),
         demo,
         headline: headlineOf(steps, v.root, rep),
         asked: askedOf(reader, raw, reportId),
@@ -16663,7 +16663,7 @@ body.cv-kit { margin: 0; }
         witnessed: v.assurance.witnesses,
         countersignatures: v.assurance.countersignatures,
         verification: v.verification,
-        report_checked: reader.standalone() ? or(str4(v.assurance.report_checked), null) : null
+        report_checked: reader.standalone() ? or(str5(v.assurance.report_checked), null) : null
       };
       if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
       if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
@@ -16703,7 +16703,7 @@ body.cv-kit { margin: 0; }
       return !isNaN(ms) && new Date(ms).toISOString().slice(0, 19) + "Z" === t;
     }
     function rowDate(value, what) {
-      var t = str4(value);
+      var t = str5(value);
       if (t === null || t !== "not_set" && !validUtcTime(t)) {
         throw new Unavailable("the v1 report's " + what + " is neither an RFC 3339 UTC time nor not_set");
       }
@@ -16741,7 +16741,7 @@ body.cv-kit { margin: 0; }
     function dealRow(raw) {
       if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
       var r = raw;
-      var id = str4(get(r, "id"));
+      var id = str5(get(r, "id"));
       if (id === null || id === "") throw new Unavailable("a row of the v1 report has no id");
       var ruling = get(r, "ruling");
       if (ruling !== null && (!isMap(ruling) || flag(ruling, "final", "ruling final") !== true)) throw new Unavailable("the v1 report's ruling is not a final ruling or null");
@@ -16755,9 +16755,9 @@ body.cv-kit { margin: 0; }
       }
       return {
         id,
-        owed_by: or(str4(get(r, "owed_by")), ""),
+        owed_by: or(str5(get(r, "owed_by")), ""),
         // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
-        owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str4(get(get(r, "owed"), "currency")) },
+        owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str5(get(get(r, "owed"), "currency")) },
         due: rowDate(get(r, "due"), "due"),
         window_end: rowDate(get(r, "window_end"), "window_end"),
         status: closedWord(V1_STATUSES, get(r, "status"), "row status"),
@@ -16768,27 +16768,27 @@ body.cv-kit { margin: 0; }
         check: closedWord(V1_CHECKS, get(r, "check"), "row check"),
         // `late` (optional in section 9, undefined until rowstatus reports it) is not read: the page shows no late line.
         ruling: isMap(ruling) ? {
-          value: or(str4(get(ruling, "value")), ""),
+          value: or(str5(get(ruling, "value")), ""),
           against: optionalWord(V1_SIDES, get(ruling, "against"), "ruling against"),
           // The verifier's finding that the adjudicator is run by an operator that also runs a party (capsulectl, not the
           // page's check); absent unless the producer writes it (evidencebook#1186). Nothing else is read as "independent".
-          independence: str4(get(ruling, "independence")) === "shared_operator" ? "shared_operator" : null,
+          independence: str5(get(ruling, "independence")) === "shared_operator" ? "shared_operator" : null,
           // The ruling's own record (section 9), which a challenge names.
-          record: str4(get(ruling, "record"))
+          record: str5(get(ruling, "record"))
         } : null,
         relied_on: relied.map(function(e) {
           if (!isMap(e)) throw new Unavailable("a relied_on entry of the v1 report is not an object");
-          var time2 = str4(get(e, "time"));
+          var time2 = str5(get(e, "time"));
           var named = flag(e, "witnessed", "relied_on named-witness flag");
           if (named !== (time2 !== null)) throw new Unavailable("a relied_on entry's named-witness flag does not match its time");
-          return { record: or(str4(get(e, "record")), ""), side: or(str4(get(e, "side")), ""), time: time2, named_witness: named };
+          return { record: or(str5(get(e, "record")), ""), side: or(str5(get(e, "side")), ""), time: time2, named_witness: named };
         })
       };
     }
     Reader3.prototype.dealReportV1 = function() {
       var extensions2 = map(get(this.v.bundle, "extensions"));
       if (own2(extensions2, EXTENSION2)) throw new Unavailable("a deal has one version: the bundle carries x-deal-v0 beside x-deal-v1");
-      var named = str4(get(map(get(extensions2, EXTENSION_V1)), "sealed_report"));
+      var named = str5(get(map(get(extensions2, EXTENSION_V1)), "sealed_report"));
       if (named === null) throw new Unavailable("the x-deal-v1 extension names no sealed report");
       if (!own2(extensions2, STANDALONE_EXTENSION)) throw new Unavailable("the v1 report is standalone and the bundle carries none in " + STANDALONE_EXTENSION);
       var content = this.standaloneContent(named);
@@ -16831,7 +16831,7 @@ body.cv-kit { margin: 0; }
       if (own2(book, "received")) {
         if (out.records === null) throw new Unavailable("the x-deal-v1 extension's book carries received without records");
         var received = get(book, "received");
-        if (!isMap(received) || str4(get(received, "log_id")) === null || !Array.isArray(get(received, "proofs"))) throw new Unavailable("the x-deal-v1 extension's received is not {log_id, records, proofs}");
+        if (!isMap(received) || str5(get(received, "log_id")) === null || !Array.isArray(get(received, "proofs"))) throw new Unavailable("the x-deal-v1 extension's received is not {log_id, records, proofs}");
         out.received = bookPairs(get(received, "records"), "received records");
       }
       return out;
@@ -16839,7 +16839,7 @@ body.cv-kit { margin: 0; }
     var LEG_MONEY = ["amount", "received", "receive_fee"];
     function legAmount(a) {
       if (!isMap(a)) return "-";
-      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str5(get(a, "value")), code2 = str5(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (value === null || !/^-?\d+$/.test(value) || code2 === null || code2 === "" || scale === null || scale < 0 || scale > 255) {
         return [value, code2, scale === null ? null : "scale " + scale].filter(function(x) {
           return x !== null;
@@ -16853,7 +16853,7 @@ body.cv-kit { margin: 0; }
     function readLeg(record, id, side) {
       var settlement = get(record, "settlement");
       if (!isMap(settlement)) throw new Unavailable("a leg's settlement is not an object");
-      var leg = str4(get(settlement, "leg")), status3 = str4(get(settlement, "status"));
+      var leg = str5(get(settlement, "leg")), status3 = str5(get(settlement, "status"));
       if (leg === null || status3 === null) throw new Unavailable("a leg's settlement has no leg and status");
       var ref = get(settlement, "payment_ref");
       return {
@@ -16861,7 +16861,7 @@ body.cv-kit { margin: 0; }
         // Where the leg's members are read: its record's settlement (section 2, money).
         src: inRecord(id, "/record/settlement"),
         side,
-        sealer_role: str4(get(settlement, "sealer_role")),
+        sealer_role: str5(get(settlement, "sealer_role")),
         leg,
         status: status3,
         // Each money member: its name, as an older line says it (legAmount), and as recorded.
@@ -16870,8 +16870,8 @@ body.cv-kit { margin: 0; }
         }).map(function(k) {
           return [k, legAmount(get(settlement, k)), get(settlement, k)];
         }),
-        observed_at: str4(get(settlement, "observed_at")),
-        payment_ref: isMap(ref) ? { type: or(str4(get(ref, "type")), ""), value: or(str4(get(ref, "value")), "") } : null
+        observed_at: str5(get(settlement, "observed_at")),
+        payment_ref: isMap(ref) ? { type: or(str5(get(ref, "type")), ""), value: or(str5(get(ref, "value")), "") } : null
       };
     }
     function bookLegs(relied) {
@@ -16898,7 +16898,7 @@ body.cv-kit { margin: 0; }
         row2.relied_on.forEach(function(e) {
           if (!own2(relied, e.record)) throw new Unavailable("a record a row relies on is not in the x-deal-v1 extension's book: " + e.record);
           var record = get(get(relied, e.record), "record");
-          e.record_type = str4(get(map(get(map(get(get(relied, e.record), "payload")), EXTENSION_V1)), "record_type"));
+          e.record_type = str5(get(map(get(map(get(get(relied, e.record), "payload")), EXTENSION_V1)), "record_type"));
           if (!own2(record, "settlement")) return;
           var leg = readLeg(record, e.record, e.side);
           leg.side_src = e.src ? at(e.src, "/side") : null;
@@ -16971,12 +16971,12 @@ body.cv-kit { margin: 0; }
         return keep || r === null ? r : { value: timeless(r.value), src: r.src };
       });
       var offer = holderOffer(steps, book, v.assurance.deal_offer);
-      var seller = sellerOf(steps, book, str4(get(get(book.agreement, "record"), "capsule_id")));
+      var seller = sellerOf(steps, book, str5(get(get(book.agreement, "record"), "capsule_id")));
       return {
-        deal_id: or(str4(get(content, "deal_id")), ""),
+        deal_id: or(str5(get(content, "deal_id")), ""),
         audience: cut,
-        as_of: or(str4(get(content, "as_of")), ""),
-        pack_digest: str4(get(content, "pack_digest")),
+        as_of: or(str5(get(content, "as_of")), ""),
+        pack_digest: str5(get(content, "pack_digest")),
         agreement: agreementState,
         settled: flag(content, "settled", "settled"),
         rows_state: rowsState,
@@ -16993,7 +16993,7 @@ body.cv-kit { margin: 0; }
         bundle_digest: v.assurance.bundle_digest,
         witnessed: v.assurance.witnesses,
         countersignatures: v.assurance.countersignatures,
-        counterparty_half: or(str4(v.assurance.counterparty_half), null),
+        counterparty_half: or(str5(v.assurance.counterparty_half), null),
         // This page's own check of that half (counterpartyHalfPage), null where the page did not run it.
         counterparty_half_page: v.assurance.counterparty_half_page === "pass" || v.assurance.counterparty_half_page === "fail" ? v.assurance.counterparty_half_page : null,
         // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
@@ -17003,7 +17003,7 @@ body.cv-kit { margin: 0; }
         // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
         book_witnessed: keep ? v.assurance.book_witnessed || null : null,
         verification: v.verification,
-        report_checked: or(str4(v.assurance.report_checked), null),
+        report_checked: or(str5(v.assurance.report_checked), null),
         // The top surface (#382): every record the copy carries, the holder's role as its own
         // agreement states it, capsulectl's answer per check and the command it gave, and the
         // copy itself for "Download proof file" (null when it cannot be written back exactly).
@@ -17011,7 +17011,7 @@ body.cv-kit { margin: 0; }
         // Every record the copy carries, once each, raw (section 2, records[]): the same collection the steps read.
         records,
         role: roleOf(steps),
-        parties: partiesOf(steps, str4(get(get(book.agreement, "record"), "capsule_id"))),
+        parties: partiesOf(steps, str5(get(get(book.agreement, "record"), "capsule_id"))),
         // Whether the copy carries the signed offer (book.offer). An audit copy leaves it out when the offer names a
         // contact address (PROFILE section 10; Sherlock2's ruling on evidencebook#1058).
         offer_carried: book.offer !== null,
@@ -17019,15 +17019,15 @@ body.cv-kit { margin: 0; }
         // this page recomputed the opening to the commitment the cited intent seals; null otherwise.
         seller,
         checks: or(v.assurance.checks, null),
-        verify_command: or(str4(v.assurance.verify_command), null),
-        verdict: or(str4(v.assurance.verdict), null),
+        verify_command: or(str5(v.assurance.verify_command), null),
+        verdict: or(str5(v.assurance.verdict), null),
         countersigned: Array.isArray(v.assurance.countersigned) ? v.assurance.countersigned : null,
         countersigned_copy: v.assurance.countersigned_copy || null,
         // What the holder's own offer says (section 2: item, quantity, price), each with its source.
         item: offer === null ? null : offer.item,
         quantity: offer === null ? null : offer.quantity,
         price: offer === null ? null : offer.price,
-        log_id: str4(get(map(get(content, "deal_checkpoint")), "log_id")),
+        log_id: str5(get(map(get(content, "deal_checkpoint")), "log_id")),
         checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
         proof_file: proofFile(v.bundle),
         // Where each plain member above that the drawer shows as a value was read (section 2: every value has its
@@ -17078,17 +17078,17 @@ body.cv-kit { margin: 0; }
       var agree3 = steps.find(function(s) {
         return vof(s.kind) === "agree" && s.offer_ref !== null;
       });
-      var cited = agree3 ? agree3.offer_ref : null;
+      var cited2 = agree3 ? agree3.offer_ref : null;
       function terms(payload) {
-        if (!isMap(payload) || cited === null || recordDigest(payload) !== cited) return null;
-        if (str4(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
+        if (!isMap(payload) || cited2 === null || recordDigest(payload) !== cited2) return null;
+        if (str5(get(map(get(payload, EXTENSION_V1)), "record_type")) !== "propose") return null;
         return map(get(map(get(payload, "body")), "terms"));
       }
       var t = null, src = null;
       if (book.offer !== null) {
         var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
-        var id = str4(get(record, "capsule_id"));
-        var attested = str4(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+        var id = str5(get(record, "capsule_id"));
+        var attested = str5(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
         var sent = Object.keys(book.offer).length === 2 && own2(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
         t = sent ? terms(input) : null;
         if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
@@ -17102,8 +17102,8 @@ body.cv-kit { margin: 0; }
         };
       }
       if (t === null) return null;
-      var item2 = str4(get(t, "item"));
-      var minor = int(get(t, "price_minor")), currency = str4(get(t, "currency"));
+      var item2 = str5(get(t, "item"));
+      var minor = int(get(t, "price_minor")), currency = str5(get(t, "currency"));
       return {
         item: sourced2(item2 !== null && item2.trim() !== "" ? item2.trim() : null, src("/item")),
         quantity: sourced2(int(get(t, "quantity")), src("/quantity")),
@@ -17120,9 +17120,9 @@ body.cv-kit { margin: 0; }
       var sealed = map(get(map(get(intent, "body")), "seller"));
       var given = map(get(book.opening, "seller"));
       function opened(member) {
-        var o = map(get(given, member)), text3 = str4(get(o, "text"));
+        var o = map(get(given, member)), text3 = str5(get(o, "text"));
         if (!own2(sealed, member + "_commitment")) return null;
-        if (checkOpening(str4(get(sealed, member + "_commitment")), get(o, "nonce"), text3) !== "opened") return null;
+        if (checkOpening(str5(get(sealed, member + "_commitment")), get(o, "nonce"), text3) !== "opened") return null;
         return text3 !== null && text3.trim() !== "" ? text3.trim() : null;
       }
       var name = opened("name");
@@ -17189,12 +17189,12 @@ body.cv-kit { margin: 0; }
       }
     }
     function attestedHeader(record, header) {
-      var attested = str4(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
+      var attested = str5(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
       return isMap(header) && attested !== null && recordDigest(header) === attested ? header : null;
     }
     function committedPayload2(header, payloads) {
-      var commitment = str4(seq(get(header, "payload_commitments"))[0]);
-      if (commitment === null || !HEX649.test(commitment)) return null;
+      var commitment = str5(seq(get(header, "payload_commitments"))[0]);
+      if (commitment === null || !HEX6410.test(commitment)) return null;
       var bytes = base64Bytes(get(payloads, commitment));
       if (bytes === null || sha256Hex3(bytes) !== commitment) return null;
       var text3 = utf8Text(bytes);
@@ -17218,10 +17218,10 @@ body.cv-kit { margin: 0; }
     function citations2(record, header, payload) {
       var out = [];
       seq(get(header, "links")).forEach(function(l) {
-        if (get(l, "type") === "cites" && str4(get(l, "target")) !== null) out.push(l.target);
+        if (get(l, "type") === "cites" && str5(get(l, "target")) !== null) out.push(l.target);
       });
       seq(get(record, "references")).forEach(function(r) {
-        if (str4(get(r, "digest")) !== null) out.push(r.digest);
+        if (str5(get(r, "digest")) !== null) out.push(r.digest);
       });
       (function walk(node2) {
         if (Array.isArray(node2)) {
@@ -17229,15 +17229,15 @@ body.cv-kit { margin: 0; }
           return;
         }
         if (!isMap(node2)) return;
-        if (get(node2, "type") === "deal-record" && str4(get(node2, "digest")) !== null) out.push(node2.digest);
+        if (get(node2, "type") === "deal-record" && str5(get(node2, "digest")) !== null) out.push(node2.digest);
         Object.keys(node2).forEach(function(k) {
           walk(node2[k]);
         });
       })(payload);
       var body = map(get(map(payload), "body"));
-      var seen = str4(get(map(get(map(payload), EXTENSION_V1)), "seen"));
+      var seen = str5(get(map(get(map(payload), EXTENSION_V1)), "seen"));
       if (seen !== null) out.push(seen);
-      if (str4(get(map(get(map(payload), EXTENSION_V1)), "record_type")) === "ruling") {
+      if (str5(get(map(get(map(payload), EXTENSION_V1)), "record_type")) === "ruling") {
         var ids = function(node2) {
           if (typeof node2 === "string") out.push(node2);
           else if (isMap(node2)) Object.keys(node2).forEach(function(k) {
@@ -17303,11 +17303,11 @@ body.cv-kit { margin: 0; }
       return out;
     }
     function bookOf(record, agreementRecord, agreementBody) {
-      var key = str4(get(record, "key_id"));
+      var key = str5(get(record, "key_id"));
       if (key === null) return null;
-      if (key === str4(get(agreementRecord, "key_id"))) return "holder";
-      if (key === str4(get(agreementBody, "counterparty_key"))) return "other";
-      if (key === str4(get(map(get(agreementBody, "adjudicator")), "key_id"))) return "adjudicator";
+      if (key === str5(get(agreementRecord, "key_id"))) return "holder";
+      if (key === str5(get(agreementBody, "counterparty_key"))) return "other";
+      if (key === str5(get(map(get(agreementBody, "adjudicator")), "key_id"))) return "adjudicator";
       return null;
     }
     function dealSteps(v, book, keep) {
@@ -17317,7 +17317,7 @@ body.cv-kit { margin: 0; }
       var pairs = {}, ids = [];
       function add3(pair2, where) {
         var record = get(pair2, "record");
-        var id = str4(get(record, "capsule_id"));
+        var id = str5(get(record, "capsule_id"));
         if (id === null) return;
         if (own2(pairs, id)) {
           if (recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("the x-deal-v1 extension carries two different records under one Capsule id: " + id);
@@ -17339,7 +17339,7 @@ body.cv-kit { margin: 0; }
       var bundled = {};
       seq(get(bundle, "records")).forEach(function(record, i) {
         if (!isMap(record)) return;
-        var id = or(str4(get(record, "capsule_id")), "");
+        var id = or(str5(get(record, "capsule_id")), "");
         if (own2(bundled, id)) return;
         if (own2(pairs, id) && recordDigest(get(pairs[id].pair, "record")) !== recordDigest(record)) throw new Unavailable("a book pair's record is not the bundle's record of the same Capsule id: " + id);
         bundled[id] = { record, where: "/records/" + i };
@@ -17348,13 +17348,13 @@ body.cv-kit { margin: 0; }
       Object.keys(pairs).forEach(function(id) {
         if (!own2(bundled, id)) ids.push(id);
       });
-      var agreementId = str4(get(get(book.agreement, "record"), "capsule_id"));
+      var agreementId = str5(get(get(book.agreement, "record"), "capsule_id"));
       var raw = ids.map(function(id) {
         var pair2 = own2(pairs, id) ? pairs[id].pair : null;
         var record = own2(bundled, id) ? bundled[id].record : get(pair2, "record");
         var header = attestedHeader(record, pair2 ? get(pair2, "header") : get(map(get(disclosures2, id)), "agent_input"));
         var payload = null;
-        var commitment = header !== null ? str4(seq(get(header, "payload_commitments"))[0]) : null;
+        var commitment = header !== null ? str5(seq(get(header, "payload_commitments"))[0]) : null;
         if (header !== null) {
           payload = pair2 && isMap(get(pair2, "payload")) && recordDigest(get(pair2, "payload")) === commitment ? get(pair2, "payload") : committedPayload2(header, payloads);
         }
@@ -17369,13 +17369,13 @@ body.cv-kit { margin: 0; }
         var shown2 = payload !== null;
         var block = map(get(map(payload), EXTENSION_V1));
         var body = map(get(map(payload), "body"));
-        var kind = shown2 ? str4(get(block, "record_type")) : null;
+        var kind = shown2 ? str5(get(block, "record_type")) : null;
         var coords = map(get(map(get(v.memberships, id)), "log_coordinates"));
         var settlement = get(record, "settlement");
-        var at2 = shown2 ? str4(get(block, "at")) : null;
+        var at2 = shown2 ? str5(get(block, "at")) : null;
         var leg = isMap(settlement) ? readLeg(record, id, null) : null;
         if (leg !== null && !keep) leg.observed_at = null;
-        var rail = shown2 && leg !== null ? str4(get(body, "rail")) : null;
+        var rail = shown2 && leg !== null ? str5(get(body, "rail")) : null;
         var names2 = map(get(body, "names"));
         var named = ["ruling", "cancellation"].find(function(k) {
           return isMap(get(names2, k));
@@ -17386,13 +17386,13 @@ body.cv-kit { margin: 0; }
           src: { bundle: r.where },
           book: sourced2(bookOf(record, agreement ? agreement.record : null, agreementBody), inRecord(id, "/record/key_id")),
           // The step's own sealed time (its block's `at`), else the record's timestamp to the second; the keep copy's only.
-          time: keep ? sourced2(stepTime(at2, str4(get(record, "timestamp"))), inRecord(id, at2 !== null && validUtcTime(at2) ? "/payload/" + EXTENSION_V1 + "/at" : "/record/timestamp")) : null,
+          time: keep ? sourced2(stepTime(at2, str5(get(record, "timestamp"))), inRecord(id, at2 !== null && validUtcTime(at2) ? "/payload/" + EXTENSION_V1 + "/at" : "/record/timestamp")) : null,
           seq: shown2 && int(get(block, "seq")) !== null ? sourced2(int(get(block, "seq")), inRecord(id, "/payload/" + EXTENSION_V1 + "/seq")) : header !== null ? sourced2(int(get(header, "seq")), inRecord(id, "/header/seq")) : null,
           // The record's leaf, from the inclusion proof the page checked (its per-record membership).
           leaf: sourced2(int(get(coords, "leaf_index")), { checked: "memberships", path: "/" + id + "/log_coordinates/leaf_index" }),
           kind: sourced2(kind, inRecord(id, "/payload/" + EXTENSION_V1 + "/record_type")),
           shown: shown2,
-          role: shown2 ? sourced2(str4(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
+          role: shown2 ? sourced2(str5(get(body, "role")), inRecord(id, "/payload/body/role")) : null,
           leg: sourced2(leg, inRecord(id, "/record/settlement")),
           rail,
           // The settlement's money members as recorded, each shown once in its recorded asset.
@@ -17404,58 +17404,58 @@ body.cv-kit { margin: 0; }
           // A dispute's `statements` are not term statements but references to the statement records it cites
           // (evidencebook xdealv1 DisputeBody, []Ref), read as `cites_statements` below (#491).
           statements: shown2 && kind !== "dispute" ? sourced2(seq(get(body, "statements")).map(function(st, i) {
-            return isMap(st) ? { row: or(str4(get(st, "row")), ""), value: optionalWordOrNull(V1_VALUES, get(st, "value")), i } : null;
+            return isMap(st) ? { row: or(str5(get(st, "row")), ""), value: optionalWordOrNull(V1_VALUES, get(st, "value")), i } : null;
           }).filter(function(st) {
             return st !== null;
           }), inRecord(id, "/payload/body/statements")) : null,
           // The statement records a dispute cites, each by its payload digest; `record` is filled below when the copy
           // carries it, as a statement's `names` is.
           cites_statements: shown2 && kind === "dispute" ? sourced2(seq(get(body, "statements")).map(function(ref, i) {
-            return isMap(ref) ? { digest: str4(get(ref, "digest")), record: null, i } : null;
+            return isMap(ref) ? { digest: str5(get(ref, "digest")), record: null, i } : null;
           }).filter(function(ref) {
             return ref !== null;
           }), inRecord(id, "/payload/body/statements")) : null,
           // The arrived record a statement names (evidencebook xdealv1 StatementNames): a ruling or a cancellation,
           // by its payload digest; `record` is filled below when the copy carries it.
-          names: named !== void 0 ? sourced2({ kind: named, digest: str4(get(get(names2, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
+          names: named !== void 0 ? sourced2({ kind: named, digest: str5(get(get(names2, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
           dispute: kind === "dispute" ? sourced2({
-            kind: str4(get(body, "kind")),
-            row: str4(get(body, "row")),
-            forum: str4(get(body, "forum")),
-            adjudicator: str4(get(body, "adjudicator"))
+            kind: str5(get(body, "kind")),
+            row: str5(get(body, "row")),
+            forum: str5(get(body, "forum")),
+            adjudicator: str5(get(body, "adjudicator"))
           }, inRecord(id, "/payload/body")) : null,
           ruling: kind === "ruling" ? sourced2({
-            row: str4(get(body, "row")),
+            row: str5(get(body, "row")),
             against: optionalWordOrNull(V1_SIDES, get(body, "against")),
             value: optionalWordOrNull(V1_VALUES, get(body, "value")),
             remedy: isMap(get(body, "remedy")) ? {
-              kind: str4(get(get(body, "remedy"), "kind")),
+              kind: str5(get(get(body, "remedy"), "kind")),
               amount_minor: int(get(get(body, "remedy"), "amount_minor")),
-              currency: str4(get(get(body, "remedy"), "currency")),
-              due: str4(get(get(body, "remedy"), "due"))
+              currency: str5(get(get(body, "remedy"), "currency")),
+              due: str5(get(get(body, "remedy"), "due"))
             } : null,
             final: get(body, "final") === true,
-            forum: str4(get(body, "forum"))
+            forum: str5(get(body, "forum"))
           }, inRecord(id, "/payload/body")) : null,
-          act: shown2 ? sourced2(str4(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
+          act: shown2 ? sourced2(str5(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
           // What the record observed, as its own field says it ("partial:badges_150_of_200"): read only to say "150 of 200" (#682).
-          observed: shown2 ? sourced2(str4(get(body, "observed")), inRecord(id, "/payload/body/observed")) : null,
+          observed: shown2 ? sourced2(str5(get(body, "observed")), inRecord(id, "/payload/body/observed")) : null,
           // The offer the sealed agreement cites (#461): its digest, read only from the agreement's sealed payload.
-          offer_ref: kind === "agree" ? str4(get(map(get(body, "offer")), "digest")) : null,
+          offer_ref: kind === "agree" ? str5(get(map(get(body, "offer")), "digest")) : null,
           // The opening intent the sealed agreement cites (sellerOf), by digest.
-          intent_ref: kind === "agree" ? str4(get(map(get(body, "intent")), "digest")) : null,
+          intent_ref: kind === "agree" ? str5(get(map(get(body, "intent")), "digest")) : null,
           // The two parties' keys, as the sealed agreement states them: its own signing key (the holder's) and its
           // counterparty_key (the other side's). Read only from the agreement itself (partiesOf).
           keys: kind === "agree" && id === agreementId ? {
-            holder: sourced2(str4(get(record, "key_id")), inRecord(id, "/record/key_id")),
-            other: sourced2(str4(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key"))
+            holder: sourced2(str5(get(record, "key_id")), inRecord(id, "/record/key_id")),
+            other: sourced2(str5(get(body, "counterparty_key")), inRecord(id, "/payload/body/counterparty_key"))
           } : null,
           // A refund or a remedy's payment (evidencebook payment.go: `reverses`, `remedy_for`), never the deal's own payment.
           refund: shown2 && (own2(body, "reverses") || own2(body, "remedy_for")),
           raw: sourced2(record, { bundle: r.where + (r.bundled ? "" : "/record") }),
           payload_digest: shown2 ? recordDigest(payload) : r.commitment,
           cites: citations2(record, header, payload),
-          book_id: header !== null ? str4(get(header, "book_id")) : null
+          book_id: header !== null ? str5(get(header, "book_id")) : null
         };
       });
       var ordered = agreementId !== null ? causalOrder(steps, agreementId, keep) : steps;
@@ -17467,10 +17467,10 @@ body.cv-kit { margin: 0; }
           if (hit) s.names.value.record = hit.record;
         }
         (vof(s.cites_statements) || []).forEach(function(ref) {
-          var cited = ref.digest !== null ? ordered.find(function(o) {
+          var cited2 = ref.digest !== null ? ordered.find(function(o) {
             return o.payload_digest === ref.digest;
           }) : null;
-          if (cited) ref.record = cited.record;
+          if (cited2) ref.record = cited2.record;
         });
       });
       ordered.forEach(function(s) {
@@ -17516,12 +17516,12 @@ body.cv-kit { margin: 0; }
       var given = reportedEntry(verification, "countersigned");
       if (!Array.isArray(given)) return null;
       return given.filter(isMap).map(function(c) {
-        return { kind: or(str4(get(c, "kind")), "unknown"), name: str4(get(c, "name")), at: str4(get(c, "at")) };
+        return { kind: or(str5(get(c, "kind")), "unknown"), name: str5(get(c, "name")), at: str5(get(c, "at")) };
       });
     }
     function reportedCountersignedCopy(verification) {
       var c = map(reportedEntry(verification, "countersigned_copy"));
-      var name = str4(get(c, "name")), at2 = str4(get(c, "at")), k = get(c, "k"), n = get(c, "n");
+      var name = str5(get(c, "name")), at2 = str5(get(c, "at")), k = get(c, "k"), n = get(c, "n");
       if (name === null || at2 === null || !Number.isInteger(k) || !Number.isInteger(n) || k < 1 || k > n) return null;
       return { name, at: at2, k, n, independent: get(c, "independent") === true };
     }
@@ -17533,21 +17533,21 @@ body.cv-kit { margin: 0; }
       return typeof command === "string" && command !== "" ? command : null;
     }
     function sellerAmount(body, minorKey, at2) {
-      var minor = get(body, minorKey || "amount_minor"), currency = str4(get(body, "currency"));
+      var minor = get(body, minorKey || "amount_minor"), currency = str5(get(body, "currency"));
       if (typeof minor === "number" && Number.isInteger(minor) && currency) {
         return withSrc(fact("amount", formatAmount(minor, currency), "amount"), at2 ? amountSrc(at2("/" + (minorKey || "amount_minor")), at2("/currency")) : null);
       }
       return null;
     }
     function recordTypeOf2(payload) {
-      return or(str4(get(payload, "type")), str4(get(map(get(payload, EXTENSION2)), "record_type")));
+      return or(str5(get(payload, "type")), str5(get(map(get(payload, EXTENSION2)), "record_type")));
     }
     function refDigests(payload, rel) {
       var refs = or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"));
       var out = [];
       seq(refs).forEach(function(ref) {
         ref = map(ref);
-        var digest2 = str4(get(ref, "digest"));
+        var digest2 = str5(get(ref, "digest"));
         if (get(ref, "rel") === rel && digest2 !== null) out.push(digest2);
       });
       return out;
@@ -17558,7 +17558,7 @@ body.cv-kit { margin: 0; }
       var out = [];
       seq(or(get(payload, "refs"), get(map(get(payload, EXTENSION2)), "refs"))).forEach(function(ref, i) {
         ref = map(ref);
-        if (get(ref, "rel") === rel && str4(get(ref, "digest")) !== null) out.push(base + i + "/digest");
+        if (get(ref, "rel") === rel && str5(get(ref, "digest")) !== null) out.push(base + i + "/digest");
       });
       return out;
     }
@@ -17568,7 +17568,7 @@ body.cv-kit { margin: 0; }
       sortedKeys(body).forEach(function(key) {
         var value = body[key];
         if (key.slice(-"_commitment".length) === "_commitment") {
-          if (str4(value) !== null) out.push(prefix + "/" + pointerKey(key));
+          if (str5(value) !== null) out.push(prefix + "/" + pointerKey(key));
           return;
         }
         out = out.concat(commitmentPointers(map(value), prefix + "/" + pointerKey(key)));
@@ -17581,7 +17581,7 @@ body.cv-kit { margin: 0; }
       sortedKeys(body).forEach(function(key) {
         var value = body[key];
         if (key.slice(-"_commitment".length) === "_commitment") {
-          var c = str4(value);
+          var c = str5(value);
           if (c !== null) out.push([step, prefix + key, c]);
           return;
         }
@@ -17602,7 +17602,7 @@ body.cv-kit { margin: 0; }
       });
       var kindOf = /* @__PURE__ */ new Map();
       iter(get(raw, "steps")).map(map).forEach(function(entry) {
-        var cid = str4(get(entry, "capsule_id")), kind = str4(get(entry, "kind"));
+        var cid = str5(get(entry, "capsule_id")), kind = str5(get(entry, "kind"));
         if (cid !== null && kind !== null) kindOf.set(cid, kind);
       });
       var bodies = function(recordType) {
@@ -17633,11 +17633,11 @@ body.cv-kit { margin: 0; }
       bodies("action-approval/v0").forEach(function(pair2) {
         var cid = pair2[0], body = pair2[1];
         if (get(body, "kind") !== ACCEPTANCE_KIND) return;
-        var named = str4(get(map(get(body, "proposed_action_ref")), "digest"));
+        var named = str5(get(map(get(body, "proposed_action_ref")), "digest"));
         var acceptance = {
           step: cid,
-          channel: str4(get(body, "channel")),
-          observed_at: str4(get(body, "observed_at")),
+          channel: str5(get(body, "channel")),
+          observed_at: str5(get(body, "observed_at")),
           offer_digest: named,
           offer: named && byDigest.has(named) ? byDigest.get(named) : null
         };
@@ -17706,7 +17706,7 @@ body.cv-kit { margin: 0; }
         return offer;
       });
       var evidence = bodies("evidence").map(function(pair2) {
-        var e = { step: pair2[0], disclosure: "disclosed", source: str4(get(pair2[1], "source")), verified: get(pair2[1], "verified") === true };
+        var e = { step: pair2[0], disclosure: "disclosed", source: str5(get(pair2[1], "source")), verified: get(pair2[1], "verified") === true };
         e.sources = sourcesOf(e, { step: inRecord(pair2[0], "/record/capsule_id"), source: bodyAt(pair2[0], "/source"), verified: bodyAt(pair2[0], "/verified") });
         return e;
       }).concat(withheld2("evidence").map(function(cid) {
@@ -17738,7 +17738,7 @@ body.cv-kit { margin: 0; }
       }
       if (handover.step !== null) handover.sources = { step: inRecord(handover.step, "/record/capsule_id") };
       var closes = bodies("close");
-      var outcome = closes.length ? str4(get(closes[closes.length - 1][1], "outcome")) : null;
+      var outcome = closes.length ? str5(get(closes[closes.length - 1][1], "outcome")) : null;
       var outcomeAt = closes.length ? bodyAt(closes[closes.length - 1][0], "/outcome") : null;
       var baselines = bodies("baseline");
       var opening = baselines.length ? baselines[0][1] : {};
@@ -17747,8 +17747,8 @@ body.cv-kit { margin: 0; }
       var intent = map(get(opening, "intent"));
       var oterms = map(get(opening, "terms"));
       var openingId = baselines.length ? baselines[0][0] : null;
-      var it = truthy(str4(get(oterms, "item"))) ? withSrc(fact("item", oterms.item), bodyAt(openingId, "/terms/item")) : "not_present";
-      if (typeof it === "string" && truthy(str4(get(map(get(intent, "asked")), "item")))) it = withSrc(fact("item", pyStr(map(get(intent, "asked")).item)), bodyAt(openingId, "/intent/asked/item"));
+      var it = truthy(str5(get(oterms, "item"))) ? withSrc(fact("item", oterms.item), bodyAt(openingId, "/terms/item")) : "not_present";
+      if (typeof it === "string" && truthy(str5(get(map(get(intent, "asked")), "item")))) it = withSrc(fact("item", pyStr(map(get(intent, "asked")).item)), bodyAt(openingId, "/intent/asked/item"));
       var commits = offers.filter(function(o) {
         return o.action === "commit";
       });
@@ -17764,7 +17764,7 @@ body.cv-kit { margin: 0; }
       else if (receipt.steps.some(function(s) {
         return kindOf.get(s.capsule_id) === "act" && s.disclosure === "withheld";
       })) amount = "withheld";
-      var boundsSealed = truthy(or(str4(get(authorityBody, "bounds_commitment")), str4(get(intent, "bounds_commitment"))));
+      var boundsSealed = truthy(or(str5(get(authorityBody, "bounds_commitment")), str5(get(intent, "bounds_commitment"))));
       var floor;
       if (truthy(get(raw, "bounds_openings"))) floor = "committed";
       else if (boundsSealed || withheld2("task_authority").length || withheld2("open").length) floor = "withheld";
@@ -17775,7 +17775,7 @@ body.cv-kit { margin: 0; }
       var addressSteps = [];
       iter(get(raw, "told")).map(map).forEach(function(t) {
         if (!iter(get(t, "fields")).some(isAddress)) return;
-        iter(get(t, "steps")).map(str4).forEach(function(cid) {
+        iter(get(t, "steps")).map(str5).forEach(function(cid) {
           if (cid !== null && kindOf.get(cid) === "disclosure") addressSteps.push(cid);
         });
       });
@@ -17791,7 +17791,7 @@ body.cv-kit { margin: 0; }
       var authorityId = authorities.length ? authorities[0][0] : null;
       var authority = [
         truthy(get(authorityBody, "allowed_actions")) ? withSrc(fact("allowed_actions", iter(authorityBody.allowed_actions).map(pyStr).join(", ")), { derived: "join", from: [bodyAt(authorityId, "/allowed_actions")] }) : null,
-        truthy(str4(get(authorityBody, "outcome_id"))) ? withSrc(fact("outcome_id", authorityBody.outcome_id), bodyAt(authorityId, "/outcome_id")) : null
+        truthy(str5(get(authorityBody, "outcome_id"))) ? withSrc(fact("outcome_id", authorityBody.outcome_id), bodyAt(authorityId, "/outcome_id")) : null
       ].filter(function(f) {
         return f !== null;
       });
@@ -17899,12 +17899,12 @@ body.cv-kit { margin: 0; }
         closure: pyClaim(closure),
         closure_missing: pyStrings(get(closure, "missing")),
         joins: seq(get(raw, "joins")).map(map).map(function(j) {
-          var derived = get(j, "derived");
+          var derived2 = get(j, "derived");
           return {
             members: pair(get(j, "members")),
             basis: pyStr(get(j, "basis")),
             declared: pyStr(get(j, "declared")),
-            derived: typeof derived === "string" ? derived : null,
+            derived: typeof derived2 === "string" ? derived2 : null,
             result: pyStr(get(j, "result")),
             differences: seq(get(j, "differences")).map(map).map(function(d) {
               return {
@@ -18006,14 +18006,14 @@ body.cv-kit { margin: 0; }
       }) || {};
       if (member.outcome === "refusal") {
         var body = map(get(raw, "refusal"));
-        var issued = str4(get(body, "issued_at")), reason = str4(get(body, "reason"));
+        var issued = str5(get(body, "issued_at")), reason = str5(get(body, "reason"));
         if (issued === null || reason !== "policy_declined" || member.refusal_signature !== "verified") {
           throw new Unavailable("the refusal member " + pyRepr(member.id) + " is not a verified policy_declined refusal");
         }
         return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [issued, issued], kind: "refusal", reason }, composition, member, observer, block, "/refusal/issued_at", "/refusal/issued_at", "/refusal/reason");
       }
       var win = map(get(map(get(raw, "absence")), "window"));
-      var start = str4(get(win, "from")), end = str4(get(win, "to"));
+      var start = str5(get(win, "from")), end = str5(get(win, "to"));
       if (start === null || end === null) throw new Unavailable("the absence member " + pyRepr(member.id) + " carries no window");
       return withMissingSrc({ member: member.id, role: observer ? observer.role : null, window: [start, end], kind: "absence", reason: null }, composition, member, observer, block, "/absence/window/from", "/absence/window/to", null);
     }
@@ -18396,7 +18396,7 @@ body.cv-kit { margin: 0; }
       },
       // An offer's price, from its terms ({price_minor, currency}), in the offer's own currency, never converted.
       price: function(v) {
-        var minor = int(get(v, "price_minor")), currency = str4(get(v, "currency"));
+        var minor = int(get(v, "price_minor")), currency = str5(get(v, "currency"));
         return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
       },
       // A fixed word of the kit, by its name.
@@ -18452,15 +18452,15 @@ body.cv-kit { margin: 0; }
     var MK2 = { word: "\uFDD0", sep: "\uFDD1", wordEnd: "\uFDD2", ph: "\uFDD3", phEnd: "\uFDD4", val: "\uFDD5", valEnd: "\uFDD6", ptr: "\uFDD7", list: "\uFDD8", listEnd: "\uFDD9", when: "\uFDDA" };
     var MARK_CHARS2 = /[\uFDD0-\uFDDB]/;
     function stripMarks2(text3) {
-      var str5 = String(text3), out = "", i = 0;
+      var str6 = String(text3), out = "", i = 0;
       function skipTo(ch, times) {
         for (var n = 0; n < times; n++) {
-          var at2 = str5.indexOf(ch, i);
-          i = at2 < 0 ? str5.length : at2 + 1;
+          var at2 = str6.indexOf(ch, i);
+          i = at2 < 0 ? str6.length : at2 + 1;
         }
       }
-      while (i < str5.length) {
-        var c = str5.charAt(i++);
+      while (i < str6.length) {
+        var c = str6.charAt(i++);
         if (c === MK2.word || c === MK2.ph || c === MK2.list) skipTo(MK2.sep, 1);
         else if (c === MK2.val) skipTo(MK2.sep, 3);
         else if (c === MK2.sep || c === MK2.wordEnd || c === MK2.phEnd || c === MK2.valEnd || c === MK2.listEnd || c === MK2.ptr || c === MK2.when) continue;
@@ -18573,12 +18573,12 @@ body.cv-kit { margin: 0; }
       if (!marking || at2 === "") return shown2;
       return MK2.val + (src ? sourceRef(src) : "") + MK2.sep + "second" + MK2.sep + (shown2 !== at2 ? at2 : "") + MK2.sep + stripMarks2(shown2) + MK2.valEnd;
     }
-    function parseMarks(doc, str5) {
+    function parseMarks(doc, str6) {
       var pos = 0;
       function readTo(ch) {
-        var at2 = str5.indexOf(ch, pos);
-        var out = at2 < 0 ? str5.slice(pos) : str5.slice(pos, at2);
-        pos = at2 < 0 ? str5.length : at2 + 1;
+        var at2 = str6.indexOf(ch, pos);
+        var out = at2 < 0 ? str6.slice(pos) : str6.slice(pos, at2);
+        pos = at2 < 0 ? str6.length : at2 + 1;
         return out;
       }
       function seq2(end) {
@@ -18589,8 +18589,8 @@ body.cv-kit { margin: 0; }
             text3 = "";
           }
         }
-        while (pos < str5.length) {
-          var ch = str5.charAt(pos);
+        while (pos < str6.length) {
+          var ch = str6.charAt(pos);
           if (ch === end) break;
           if (ch === MK2.word) {
             pos++;
@@ -18667,8 +18667,8 @@ body.cv-kit { margin: 0; }
       });
       return frag;
     }
-    function plainMarked(doc, str5) {
-      return parseMarks(doc, str5).textContent;
+    function plainMarked(doc, str6) {
+      return parseMarks(doc, str6).textContent;
     }
     function expandMarks(doc, node2) {
       if (node2.nodeType === 1) {
@@ -19880,7 +19880,7 @@ body.cv-kit { margin: 0; }
         if (money === null || !isMap(money)) return;
         var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
         if (!own2(payments, key)) payments[key] = { readings: [] };
-        payments[key].readings.push({ value: String(get(money, "value")), unit: str4(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
+        payments[key].readings.push({ value: String(get(money, "value")), unit: str5(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
       });
       var minorScale = function(currency) {
         return currency === "BTC" ? 11 : own2(EXPONENT, currency) ? EXPONENT[currency] : currency === null ? null : 2;
@@ -20045,7 +20045,7 @@ body.cv-kit { margin: 0; }
       return model.role === null ? w(key + ".report", values) : this.say(model, key, values);
     };
     function moneyOf(a) {
-      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str5(get(a, "value")), code2 = str5(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (code2 === "BTC" && value !== null && /^\d+$/.test(value) && (scale === 11 || scale === 8) && Number.isSafeInteger(Number(value))) {
         var n = Number(value);
         return groupThousands(n) + (scale === 11 ? " msat" : n === 1 ? " sat" : " sats");
@@ -20053,7 +20053,7 @@ body.cv-kit { margin: 0; }
       return legAmount(a);
     }
     function otherUnitOf(a) {
-      var value = str4(get(a, "value")), code2 = str4(get(a, "assetCode")), scale = int(get(a, "assetScale"));
+      var value = str5(get(a, "value")), code2 = str5(get(a, "assetCode")), scale = int(get(a, "assetScale"));
       if (code2 !== "BTC" || value === null || !/^\d+$/.test(value) || scale !== 11 && scale !== 8 || !Number.isSafeInteger(Number(value))) return "";
       var n = Number(value);
       if (scale === 8) return Number.isSafeInteger(n * 1e3) ? groupThousands(n * 1e3) + " msat" : "";
@@ -20768,7 +20768,7 @@ body.cv-kit { margin: 0; }
       var own3 = this.ownPage(model);
       var lede = own3 ? "deal.book_records.lede" : "deal.book_records.lede.shared";
       return [this.kit.section(w("deal.section.book_records"), [this.note(w(lede))].concat(extra.map(function(r) {
-        var id = or(str4(get(r.value, "capsule_id")), "");
+        var id = or(str5(get(r.value, "capsule_id")), "");
         return d.el("details", { class: "cv-rcpt-id", "data-book-record": id, "data-ptr": r.src.bundle }, [
           d.el("summary", {}, [d.el("span", { class: "cv-mono", title: id }, [self.val(id, idSrc(id), "short")])]),
           d.el("pre", { class: "cv-mono cv-rcpt-raw" }, [self.val(r.value, r.src, own3 ? "json" : "json_timeless")])
@@ -21554,8 +21554,8 @@ body.cv-kit { margin: 0; }
       } else {
         l0.push(kit.section(w("joins.heading"), [d.el("ul", {}, model.joins.map(function(jv) {
           var j = jv.join, c = jv.corroboration;
-          var derived = j.derived || "not_derivable";
-          var parts2 = [d.el("span", {}, [w("join.line", { basis: enumToken("join.basis", j.basis, subSrc(jv.src, "/basis")), declared: enumToken("join.state", j.declared, subSrc(jv.src, "/declared")), derived: enumToken("join.state", derived, subSrc(jv.src, "/derived"), j.derived === null || j.derived === "") })])];
+          var derived2 = j.derived || "not_derivable";
+          var parts2 = [d.el("span", {}, [w("join.line", { basis: enumToken("join.basis", j.basis, subSrc(jv.src, "/basis")), declared: enumToken("join.state", j.declared, subSrc(jv.src, "/declared")), derived: enumToken("join.state", derived2, subSrc(jv.src, "/derived"), j.derived === null || j.derived === "") })])];
           if (j.result === "join_state_mismatch") parts2.push(d.el("span", {}, [" " + WW("join.result.join_state_mismatch", {}, subSrc(jv.src, "/result"))]));
           var cat = jv.corroboration_src;
           if (c && c.result === "corroborating") parts2.push(d.el("span", {}, [" " + WW("corroboration.corroborating", {}, subSrc(cat, "/result"))]));
@@ -21565,7 +21565,7 @@ body.cv-kit { margin: 0; }
           return d.el("li", {
             "data-join-basis": j.basis,
             "data-join-declared": j.declared,
-            "data-join-derived": derived,
+            "data-join-derived": derived2,
             "data-join-result": j.result,
             "data-corroboration": c ? c.result : "none"
           }, parts2);
@@ -21849,7 +21849,7 @@ body.cv-kit { margin: 0; }
         if (!settles) return false;
         var extensions2 = map(get(map(map(context).bundle), "extensions"));
         if (!own2(extensions2, EXTENSION2)) return false;
-        if (str4(get(map(get(extensions2, EXTENSION2)), "sealed_report")) !== null) return false;
+        if (str5(get(map(get(extensions2, EXTENSION2)), "sealed_report")) !== null) return false;
         return view(context, e).verified === true;
       };
       var build = function(context) {
@@ -23774,12 +23774,12 @@ body.cv-kit { margin: 0; }
   }
   var MARK_TAG = "data";
   var node = (tag, attrs, children) => ({ tag, attrs, children });
-  function expandMarked(str4, valueSrc = "field") {
+  function expandMarked(str5, valueSrc = "field") {
     let pos = 0;
     const readTo = (m) => {
-      const at = str4.indexOf(m, pos);
+      const at = str5.indexOf(m, pos);
       if (at < 0) return "";
-      const out = str4.slice(pos, at);
+      const out = str5.slice(pos, at);
       pos = at + m.length;
       return out;
     };
@@ -23792,11 +23792,11 @@ body.cv-kit { margin: 0; }
           text3 = "";
         }
       };
-      while (pos < str4.length) {
-        const role = roleAt(str4, pos);
+      while (pos < str5.length) {
+        const role = roleAt(str5, pos);
         if (role !== void 0 && role === end) break;
         if (role === void 0) {
-          text3 += str4.charAt(pos++);
+          text3 += str5.charAt(pos++);
           continue;
         }
         pos += MK[role].length;
@@ -23982,6 +23982,216 @@ body.cv-kit { margin: 0; }
     const at = modelAt.get(obj6);
     return at === void 0 ? void 0 : `model:${at}`;
   };
+
+  // src/case-nested.ts
+  var derived = /* @__PURE__ */ new WeakMap();
+  var NESTED = "nested:";
+  function nestedId(bundleRecord, inner) {
+    return `${NESTED}${bundleRecord}/${inner}`;
+  }
+  function shownRecordId(id) {
+    return isNestedRecord(id) ? id.slice(id.indexOf("/") + 1) : id;
+  }
+  function idText2(w, model, field, id) {
+    return isNestedRecord(id) ? modelText(w, model, field, shownRecordId(id), "innerid") : modelText(w, model, field, id);
+  }
+  function isNestedRecord(id) {
+    return id.startsWith(NESTED);
+  }
+  function signedEvidence(claim) {
+    return derived.get(claim) ?? claim.evidence;
+  }
+  var BOOK_PAYLOADS = "evidencebook/payloads";
+  var HEX644 = /^[0-9a-f]{64}$/u;
+  var REPORT_TYPES = /* @__PURE__ */ new Set([
+    "clause-report/v1",
+    "evaluation-report/v1"
+  ]);
+  function isObject4(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+  function str2(value) {
+    return typeof value === "string" ? value : void 0;
+  }
+  function decodeBase64Url(text3) {
+    if (!/^[A-Za-z0-9_-]*={0,2}$/u.test(text3)) return void 0;
+    const standard = text3.replace(/-/gu, "+").replace(/_/gu, "/");
+    try {
+      const binary = atob(standard + "=".repeat((4 - standard.length % 4) % 4));
+      return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    } catch {
+      return void 0;
+    }
+  }
+  function leafCount2(size) {
+    if (!Number.isSafeInteger(size) || size < 0) return void 0;
+    let leaves = 0;
+    let rest = size;
+    while (rest > 0) {
+      let height = 0;
+      while (2 ** (height + 2) - 1 <= rest) height += 1;
+      leaves += 2 ** height;
+      rest -= 2 ** (height + 1) - 1;
+    }
+    return leaves;
+  }
+  function isCaseBundle(record) {
+    return record !== void 0 && record.agentInput.state === "disclosed" && isObject4(record.agentInput.payload) && record.agentInput.payload.record_type === "case_bundle";
+  }
+  function caseBundleHeader(record) {
+    if (record === void 0 || record.agentInput.state !== "disclosed")
+      return void 0;
+    const header = record.agentInput.payload;
+    if (!isObject4(header) || header.record_type !== "case_bundle")
+      return void 0;
+    const statement = header.statement;
+    if (!isObject4(statement)) return void 0;
+    const commitments = header.payload_commitments;
+    const commitment = Array.isArray(commitments) ? commitments[0] : void 0;
+    return typeof commitment === "string" && HEX644.test(commitment) ? { statement, commitment } : void 0;
+  }
+  async function openCase(outer, header) {
+    const { statement, commitment } = header;
+    const carried = outer[BOOK_PAYLOADS];
+    const text3 = isObject4(carried) ? str2(carried[commitment]) : void 0;
+    if (text3 === void 0) return void 0;
+    const bytes = decodeBase64Url(text3);
+    if (bytes === void 0) return void 0;
+    if (await sha256Hex(bytes) !== commitment) return void 0;
+    let nested;
+    try {
+      nested = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return void 0;
+    }
+    if (!isObject4(nested)) return void 0;
+    const context = await buildVerifiedBundleContext(nested);
+    if (!bundleVerified(context.verification)) return void 0;
+    const bundleDigest2 = context.verification.bundleDigest;
+    if (typeof bundleDigest2 !== "string" || typeof statement.bundle_digest !== "string" || bundleDigest2 !== statement.bundle_digest)
+      return void 0;
+    const signed = context.strict?.signedCheckpoint;
+    if (context.strict?.checkpointAuthenticated !== true || signed === void 0)
+      return void 0;
+    if (signed.log_id !== statement.log_id || signed.root !== statement.root || leafCount2(signed.mmr_size) !== statement.entries)
+      return void 0;
+    const root2 = context.root === void 0 || unboundAt(context, context.root) ? void 0 : verifiedPayload(context, context.root, "agent_input");
+    if (!isObject4(root2) || root2.record_type !== "subject_root" || !isObject4(root2.statement) || root2.statement.subject_id !== statement.case)
+      return void 0;
+    const unbound = new Set(unboundRecordIds(context.verification));
+    const reports = /* @__PURE__ */ new Map();
+    for (const record of context.records) {
+      if (unbound.has(record.capsule_id)) continue;
+      const input = verifiedPayload(context, record.capsule_id, "agent_input");
+      if (isObject4(input) && typeof input.record_type === "string" && REPORT_TYPES.has(input.record_type) && typeof input.case_id === "string" && typeof input.clause_id === "string")
+        reports.set(record.capsule_id, input);
+    }
+    return { context, reports };
+  }
+  function unboundAt(context, id) {
+    return unboundRecordIds(context.verification).includes(id);
+  }
+  function caseOf(claim) {
+    const at = claim.id.indexOf("::");
+    return at < 0 ? claim.id : claim.id.slice(0, at);
+  }
+  function caseIdsOf(input) {
+    const c = isObject4(input) && isObject4(input.case) ? input.case : void 0;
+    if (c === void 0) return [];
+    const part = (v) => typeof v === "string" || typeof v === "number" ? String(v) : void 0;
+    const [benchmark, domain, task, trial] = [
+      c.benchmark,
+      c.domain,
+      c.task_id,
+      c.trial
+    ].map(part);
+    if ([benchmark, domain, task, trial].includes(void 0)) return [];
+    const ids = [`${benchmark}:${domain}:task-${task}:trial-${trial}`];
+    const model = str2(c.agent_model);
+    if (model !== void 0 && model.length > 0)
+      ids.unshift(`${benchmark}:${domain}:${model}:task-${task}:trial-${trial}`);
+    return ids;
+  }
+  function cited(context, capsuleId, carries, pageId) {
+    const record = context.recordIndex.get(capsuleId);
+    const resolved = context.resolvedDisclosures.get(capsuleId);
+    if (record === void 0 || resolved === void 0) return void 0;
+    const agentInput = resolved.agent_input;
+    const inputDigest = committedDigest(record, "agent_input");
+    const actionId = str2(record.action_id);
+    return {
+      capsuleId: pageId,
+      agentInput,
+      agentOutput: resolved.agent_output,
+      cites: [],
+      ...inputDigest === void 0 ? {} : { agentInputDigest: inputDigest },
+      ...carries && inputDigest !== void 0 ? {
+        carriedInput: agentInput,
+        carriedCapsuleId: capsuleId,
+        carriedInputDigest: inputDigest,
+        ...actionId === void 0 ? {} : { carriedActionId: actionId }
+      } : {}
+    };
+  }
+  async function withNestedCases(root2, bundle) {
+    const outer = isObject4(bundle) && isObject4(bundle.extensions) ? bundle.extensions : void 0;
+    if (outer === void 0) return root2;
+    const opened = /* @__PURE__ */ new Map();
+    const records = new Map(root2.records);
+    let changed = false;
+    const claims = [];
+    for (const claim of root2.claims) {
+      const bundles = claim.evidence.flatMap((ref) => {
+        const record = root2.records.get(ref.digest);
+        return isCaseBundle(record) ? [record] : [];
+      });
+      const only = bundles.length === 1 ? bundles[0] : void 0;
+      const header = caseBundleHeader(only);
+      if (only === void 0 || header === void 0 || header.statement.payloads !== "selected") {
+        claims.push(claim);
+        continue;
+      }
+      if (!opened.has(only.capsuleId))
+        opened.set(only.capsuleId, await openCase(outer, header));
+      const nested = opened.get(only.capsuleId);
+      const caseId = caseOf(claim);
+      const matches = nested === void 0 ? [] : [...nested.reports].filter(([, report2]) => {
+        const contract = str2(report2.contract_ref);
+        return report2.case_id === caseId && report2.clause_id === claim.requirementRef && (contract === void 0 || claim.contractRef === "" || contract === claim.contractRef);
+      });
+      if (nested === void 0 || matches.length !== 1) {
+        claims.push(claim);
+        continue;
+      }
+      const [reportId, report] = matches[0];
+      const reportPage = nestedId(only.capsuleId, reportId);
+      const reportRecord = cited(nested.context, reportId, false, reportPage);
+      if (reportRecord === void 0) {
+        claims.push(claim);
+        continue;
+      }
+      records.set(reportPage, reportRecord);
+      const keys2 = [reportPage];
+      const source = str2(report.source_capsule_id);
+      const sourcePage = source === void 0 ? void 0 : nestedId(only.capsuleId, source);
+      const conversation = source === void 0 || sourcePage === void 0 || unboundAt(nested.context, source) ? void 0 : cited(nested.context, source, true, sourcePage);
+      if (conversation !== void 0 && sourcePage !== void 0 && conversation.agentInput.state === "disclosed" && caseIdsOf(conversation.agentInput.payload).includes(caseId)) {
+        records.set(sourcePage, conversation);
+        keys2.push(sourcePage);
+      }
+      const next = {
+        ...claim,
+        evidence: [
+          ...keys2.map((digest2) => ({ digest: digest2, resolved: true })),
+          ...claim.evidence.filter((ref) => !keys2.includes(ref.digest))
+        ]
+      };
+      derived.set(next, claim.evidence);
+      claims.push(next);
+      changed = true;
+    }
+    return changed ? { ...root2, claims, records } : root2;
+  }
 
   // src/report-legend.ts
   var WORD_SOURCES = [
@@ -24377,13 +24587,15 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   function evidenceAction(key, name, counted2, result2, w, summary = w.t("evidence.show")) {
     if (counted2.length === 0) return void 0;
     const claims = counted2.filter((c) => c !== void 0);
-    const cited = /* @__PURE__ */ new Set();
+    const cited2 = /* @__PURE__ */ new Set();
     const missing = /* @__PURE__ */ new Set();
     for (const claim of claims)
-      for (const ref of claim.evidence)
-        (ref.resolved ? cited : missing).add(ref.digest);
-    const citeNothing = claims.filter((c) => c.evidence.length === 0).length;
-    if (cited.size === 0) {
+      for (const ref of signedEvidence(claim))
+        (ref.resolved ? cited2 : missing).add(ref.digest);
+    const citeNothing = claims.filter(
+      (c) => signedEvidence(c).length === 0
+    ).length;
+    if (cited2.size === 0) {
       const kind = claims.length > 0 ? "unsupported" : "interpretation";
       const key2 = kind === "interpretation" ? "evidence.label.interpretation" : missing.size === 0 ? "evidence.label.no-evidence" : "evidence.label.unsupported";
       const label = el2("span", "cv-ev-label", w.t(key2));
@@ -24399,13 +24611,13 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     details.id = numberAddress(key);
     details.dataset.evidenceFor = key;
     details.dataset.evidenceName = name;
-    details.dataset.cites = [...cited].join(" ");
+    details.dataset.cites = [...cited2].join(" ");
     details.append(element2("summary", summary));
     const body = el2("div", "cv-ev-body");
     body.append(el2("p", "cv-ev-k", w.t("evidence.records")));
     const list2 = el2("ul", "cv-ev-list");
-    const names2 = citedNames(claims, [...cited, ...missing], w);
-    for (const digest2 of cited) {
+    const names2 = citedNames(claims, [...cited2, ...missing], w);
+    for (const digest2 of cited2) {
       const item = element2("li");
       item.dataset.cited = digest2;
       const link = element2("a", names2.get(digest2));
@@ -24465,7 +24677,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
         });
       });
       line.append(close);
-      if (record !== void 0) {
+      if (record !== void 0 && !isNestedRecord(record)) {
         const link = el2("a", "chat-records", w.t("chat.in-records"));
         link.setAttribute("href", `#${recordAddress(record)}`);
         link.addEventListener("click", () => revealRecord(link, record));
@@ -24479,7 +24691,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       return body;
     });
     toggle.dataset.section = "conversation";
-    if (record !== void 0) {
+    if (record !== void 0 && !isNestedRecord(record)) {
       toggle.dataset.record = record;
       const link = el2("a", "chat-static", w.t("chat.read"));
       link.setAttribute("href", `#${recordAddress(record)}`);
@@ -24619,12 +24831,12 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     return claim.presentation.status === "WITHHELD" && !claim.failed;
   }
   function withheldCitations(claims, w) {
-    const cited = claims.filter(
+    const cited2 = claims.filter(
       (claim) => isWithheld(claim) && claim.evidence.length > 0
     );
-    if (cited.length === 0) return void 0;
+    if (cited2.length === 0) return void 0;
     const list2 = el2("ul", "wh-cites");
-    for (const claim of cited) {
+    for (const claim of cited2) {
       const item = el2("li", "");
       item.dataset.cites = claim.id;
       item.append(
@@ -24641,7 +24853,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
               // Each digest is the claim's own evidence entry (#533).
               digests: sourcedList(
                 w,
-                claim.evidence.map(
+                signedEvidence(claim).map(
                   (e, i) => claimText(w, claim, `evidence/${i}/digest`, e.digest)
                 ),
                 ", "
@@ -26139,14 +26351,14 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       }
       let caseFrom = "reports";
       if (sources.size === 0) {
-        const cited = claimsCitedCase(
+        const cited2 = claimsCitedCase(
           result2.records,
           conversationId,
           conversationClaims,
           result2.claims
         );
-        if (cited !== void 0) {
-          sources.add(cited);
+        if (cited2 !== void 0) {
+          sources.add(cited2);
           caseFrom = "claims";
         }
       }
@@ -26496,20 +26708,20 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 `;
 
   // src/subject-history.ts
-  var HEX644 = /^[0-9a-f]{64}$/u;
+  var HEX645 = /^[0-9a-f]{64}$/u;
   var BAND = /^e\+(\d{1,2})$/u;
   var MAX_LABELS = 8;
   var MAX_LABEL = 60;
   var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
   var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  function str2(value, max) {
+  function str3(value, max) {
     return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
   }
   function readScope(value) {
     if (!isObj8(value)) return void 0;
-    const pack = str2(value.pack, 120);
-    const salting = str2(value.salting, 60);
-    const saltId = str2(value.salt_id, 120);
+    const pack = str3(value.pack, 120);
+    const salting = str3(value.salting, 60);
+    const saltId = str3(value.salt_id, 120);
     if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
       return void 0;
     return { pack, tier: value.tier, salting, saltId };
@@ -26517,7 +26729,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   function readEntry2(value, grouped2) {
     if (!isObj8(value)) return void 0;
     const labels = value.request_labels;
-    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str2(l, MAX_LABEL) === void 0))
+    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str3(l, MAX_LABEL) === void 0))
       return void 0;
     let bandExponent;
     if (value.usd_band !== void 0) {
@@ -26536,12 +26748,12 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     let followUpOf;
     if (grouped2) {
       if (value.customer_handle !== void 0) {
-        if (typeof value.customer_handle !== "string" || !HEX644.test(value.customer_handle))
+        if (typeof value.customer_handle !== "string" || !HEX645.test(value.customer_handle))
           return void 0;
         handle = value.customer_handle;
       }
       if (value.follow_up_of !== void 0) {
-        followUpOf = str2(value.follow_up_of, 200);
+        followUpOf = str3(value.follow_up_of, 200);
         if (followUpOf === void 0) return void 0;
       }
     }
@@ -26942,6 +27154,8 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 .oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
 .oi .ih-title{text-align:right}
 .oi .ih-title .inv-title{font-size:28px}
+.oi [data-section="title"] .ih-row{margin-bottom:24px}
+.oi [data-section="title"] .ih-title{text-align:left}
 .oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
 .oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
 .oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}
@@ -27151,7 +27365,7 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("4bb17cc291bfa346102ef5d55bac6df19efaafce");
+    return commitPrefix("7a506b9b6d6e7e31b5ed87f30d23e564563f8ce3");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27221,12 +27435,12 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "module_sha256",
     "bundle"
   ]);
-  var isObject4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObject5 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   function checkPresentationFragment(value) {
     const fail2 = (why) => {
       throw new FragmentDecodeError(`presentation fragment: ${why}`);
     };
-    if (!isObject4(value)) fail2("not a JSON object");
+    if (!isObject5(value)) fail2("not a JSON object");
     const v = value;
     for (const key of Object.keys(v))
       if (!FRAGMENT_MEMBERS.has(key))
@@ -27245,12 +27459,12 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       fail2("theme_css is not a string");
     if (v.wording !== void 0) {
       const w = v.wording;
-      if (!isObject4(w) || Object.keys(w).some((k) => k !== "pack" && k !== "sha256") || typeof w.pack !== "string" || !isHex64(w.sha256))
+      if (!isObject5(w) || Object.keys(w).some((k) => k !== "pack" && k !== "sha256") || typeof w.pack !== "string" || !isHex64(w.sha256))
         fail2("wording is not {pack, sha256}");
     }
     if (v.contract !== void 0) {
       const c = v.contract;
-      if (!isObject4(c) || Object.keys(c).some((k) => k !== "text" && k !== "sha256") || typeof c.text !== "string" || !isHex64(c.sha256))
+      if (!isObject5(c) || Object.keys(c).some((k) => k !== "text" && k !== "sha256") || typeof c.text !== "string" || !isHex64(c.sha256))
         fail2("contract is not {text, sha256}");
     }
     if (!isHex64(v.core_runtime_sha256))
@@ -27370,6 +27584,9 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
       "lines.pf.case-record.from-claims": "{record} (cited by every claim of this conversation; the reports that name it are withheld)",
       "lines.pf.dated-by": "Dated by",
       "lines.pf.judge-pin": "Judge pin",
+      "lines.pf.judge-pin.report": "{digest}, read from this conversation's report",
+      "lines.pf.judge-pin.reports": "{digest}, read from this conversation's reports",
+      "lines.pf.judge-pin.producer": "{digest}, stated by the Result's producer on this conversation's claims; no report of this conversation in this copy states it",
       "lines.pf.judge-pin.recomputed": "{digest} = {model}, prompt {prompt}, axes {axes} (recomputed on this page)",
       "lines.pf.h.each-report": "Each rule's sealed report",
       "lines.pf.col.rule": "Rule",
@@ -29935,6 +30152,9 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
     "lines.gap.wording.none",
     "lines.pf.case-record.from-claims",
     "lines.pf.judge-pin.recomputed",
+    "lines.pf.judge-pin.producer",
+    "lines.pf.judge-pin.report",
+    "lines.pf.judge-pin.reports",
     "lines.pf.col.rationale",
     "lines.pf.no-claim",
     "lines.pf.not-cited",
@@ -30275,7 +30495,7 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "7cfde82bd1e09e765705cab541723b29be9ea72b95c908c5cd016a99636e63fd",
+    lines: "3889d2b01d4cd774b482ea62b1ee6639d87e450730d61f4223642f164747e7bd",
     groups: "4ca9dc7601dd1d450313b880e1b4a62bb9cb38346c7896c6d05938f84eefd74c",
     generic: "2a8b11a1286ad9f5dbd04d89088e02ed71291b128b2f370c5a94812815c93fe7"
   });
@@ -30439,8 +30659,11 @@ ${key}`);
       stated.set(claim, { digest: digest2, components: pinComponents2(pin.pin) });
     }
   }
+  function statedJudgePin(claim) {
+    return stated.get(claim);
+  }
   async function tallyJudges(records, claims) {
-    let cited = 0;
+    let cited2 = 0;
     let notCarried = 0;
     let withheld2 = 0;
     let unread = 0;
@@ -30464,7 +30687,7 @@ ${key}`);
     for (const claim of claims) {
       if (claim.evidence[0]?.digest === void 0) continue;
       const state = reportState(records, claim);
-      cited += 1;
+      cited2 += 1;
       const producer = claim.tier === "recomputed" ? void 0 : stated.get(claim);
       if (state === "not_carried" || state === "withheld") {
         if (producer !== void 0) {
@@ -30528,7 +30751,7 @@ ${key}`);
     }
     counted2.sort((a, b) => b.count - a.count || (a.digest < b.digest ? -1 : 1));
     return {
-      cited,
+      cited: cited2,
       notCarried,
       pins: counted2,
       withheld: withheld2,
@@ -31907,7 +32130,7 @@ ${key}`);
       this.name = "ContractError";
     }
   };
-  var isObject5 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObject6 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   async function checkContractInput(contract) {
     if (!/^[0-9a-f]{64}$/u.test(contract.sha256))
       throw new ContractError("contract sha256 is not a lowercase hex SHA-256");
@@ -31927,7 +32150,7 @@ ${key}`);
         `contract is not a compiled Evidence Contract: ${why}`
       );
     };
-    if (!isObject5(parsed)) return bad2("not a JSON object");
+    if (!isObject6(parsed)) return bad2("not a JSON object");
     const { id, version, requirements } = parsed;
     if (typeof id !== "string" || id === "")
       return bad2("id is not a non-empty string");
@@ -31936,7 +32159,7 @@ ${key}`);
     if (!Array.isArray(requirements)) return bad2("requirements is not a list");
     const tiers = /* @__PURE__ */ new Map();
     requirements.forEach((requirement, i) => {
-      if (!isObject5(requirement))
+      if (!isObject6(requirement))
         return bad2(`requirement ${i + 1} is not an object`);
       const rid = requirement.id;
       if (typeof rid !== "string" || rid === "")
@@ -32491,7 +32714,7 @@ ${key}`);
       return [
         [
           w.t("card.pf.transcript-record"),
-          modelText(w, t, "transcriptRecordId", t.transcriptRecordId)
+          idText2(w, t, "transcriptRecordId", t.transcriptRecordId)
         ],
         [
           w.t("card.pf.input-digest"),
@@ -32504,7 +32727,7 @@ ${key}`);
       return [
         [
           w.t("card.pf.transcript-record"),
-          modelText(w, t, "transcriptRecordId", t.transcriptRecordId)
+          idText2(w, t, "transcriptRecordId", t.transcriptRecordId)
         ],
         [
           w.t("card.pf.input-digest"),
@@ -32554,6 +32777,29 @@ ${key}`);
     }
     host.append(part);
   }
+  function caseOwnPins(conversation, runInfo) {
+    const own2 = new Set(
+      conversation.criteria.flatMap(
+        (c) => c.judgePinDigest === void 0 ? [] : [c.judgePinDigest]
+      )
+    );
+    if (own2.size === 0) return void 0;
+    return own2.size === 1 && [...own2][0] === runInfo.judgePinDigest ? void 0 : [...own2];
+  }
+  function caseReadsPin(conversation) {
+    return conversation.criteria.length === 0 || conversation.criteria.some((c) => c.judgePinDigest !== void 0);
+  }
+  function producerOnlyPins(conversation) {
+    if (conversation.criteria.some((c) => c.judgePinDigest !== void 0))
+      return void 0;
+    const digests = new Set(
+      conversation.criteria.flatMap((c) => {
+        const pin = c.claim === void 0 ? void 0 : statedJudgePin(c.claim);
+        return pin === void 0 ? [] : [pin.digest];
+      })
+    );
+    return digests.size === 0 ? void 0 : [...digests];
+  }
   function conversationProofs(conversation, model, runInfo, w) {
     const box = el11("div", "pf-b");
     box.dataset.proofsFor = conversation.conversationId;
@@ -32600,9 +32846,15 @@ ${key}`);
       modelText(w, model, "capsuleId", model.capsuleId)
     ]);
     rows.push(...transcriptRows(conversation.transcript, w));
+    const producerPins = producerOnlyPins(conversation);
     rows.push([
       w.t("lines.pf.judge-pin"),
-      runInfo.judgePinDigest === void 0 ? pinNotShown(runInfo, w) : runInfo.judgePinRecomputes === true && runInfo.judgePin !== void 0 ? w.t("lines.pf.judge-pin.recomputed", {
+      producerPins !== void 0 ? w.t("lines.pf.judge-pin.producer", {
+        digest: producerPins.join(", ")
+      }) : caseOwnPins(conversation, runInfo) !== void 0 ? w.t(
+        caseOwnPins(conversation, runInfo).length > 1 ? "lines.pf.judge-pin.reports" : "lines.pf.judge-pin.report",
+        { digest: caseOwnPins(conversation, runInfo).join(", ") }
+      ) : runInfo.judgePinDigest === void 0 || !caseReadsPin(conversation) ? pinNotShown(runInfo, w) : runInfo.judgePinRecomputes === true && runInfo.judgePin !== void 0 ? w.t("lines.pf.judge-pin.recomputed", {
         digest: modelText(
           w,
           model.runInfo,
@@ -32627,7 +32879,12 @@ ${key}`);
           "axesDigest",
           runInfo.judgePin.axesDigest
         )
-      }) : modelText(w, model.runInfo, "judgePinDigest", runInfo.judgePinDigest)
+      }) : modelText(
+        w,
+        model.runInfo,
+        "judgePinDigest",
+        runInfo.judgePinDigest
+      )
     ]);
     const dl = proofList(rows);
     dl.dataset.checkIt = conversation.conversationId;
@@ -32670,7 +32927,7 @@ ${key}`);
         el11(
           "td",
           "mono",
-          criterion2.claim === void 0 ? w.t("lines.pf.no-claim") : `${criterion2.reportCapsuleId === void 0 ? w.t("lines.pf.not-cited") : modelText(w, criterion2, "reportCapsuleId", criterion2.reportCapsuleId)}${criterion2.reportRecordId === void 0 ? "" : ` (${modelText(w, criterion2, "reportRecordId", criterion2.reportRecordId)})`}`
+          criterion2.claim === void 0 ? w.t("lines.pf.no-claim") : `${criterion2.reportCapsuleId === void 0 ? w.t("lines.pf.not-cited") : idText2(w, criterion2, "reportCapsuleId", criterion2.reportCapsuleId)}${criterion2.reportRecordId === void 0 ? "" : ` (${idText2(w, criterion2, "reportRecordId", criterion2.reportRecordId)})`}`
         )
       );
       const rationale = el11("td", "rat");
@@ -32702,9 +32959,9 @@ ${key}`);
     box.append(scroll);
     const rationales = conversation.criteria.map((c) => c.rationale).filter((r) => r !== void 0);
     if (rationales.length > 0 && rationales.every((r) => /^jev choice:/u.test(r))) {
-      const derived = el11("p", "", w.t("lines.pf.derived"));
-      derived.dataset.rationaleLabel = "derived";
-      box.append(derived);
+      const derived2 = el11("p", "", w.t("lines.pf.derived"));
+      derived2.dataset.rationaleLabel = "derived";
+      box.append(derived2);
     } else if (rationales.length > 0) {
       const shown2 = el11("p", "", w.t("lines.pf.sealed-rationale"));
       shown2.dataset.rationaleLabel = "sealed";
@@ -32725,7 +32982,7 @@ ${key}`);
   }
   function pinAbsence(info, w) {
     const unread = (info.reportsMismatched ?? 0) + (info.reportsUnreadable ?? 0) + (info.reportsInvalid ?? 0);
-    const cited = info.reportsCited === void 0 ? fmtCount(0) : modelText(
+    const cited2 = info.reportsCited === void 0 ? fmtCount(0) : modelText(
       w,
       info,
       "reportsCited",
@@ -32743,12 +33000,12 @@ ${key}`);
             fmtCount(info.reportsWithheld),
             "number"
           ),
-          total: cited
+          total: cited2
         })
       );
     if (unread > 0)
       parts2.push(
-        w.t("card.pin.unread", { count: fmtCount(unread), total: cited })
+        w.t("card.pin.unread", { count: fmtCount(unread), total: cited2 })
       );
     return parts2.length === 0 ? void 0 : w.t("card.pin.not-in-bundle", { reasons: parts2.join("; ") });
   }
@@ -32946,14 +33203,7 @@ ${key}`);
       year: modelDerived(w, "firstyear", [[model.days]], month[1])
     });
   }
-  function renderMeta(host, model, w, notes, stated2) {
-    const section = el11("section", "");
-    section.dataset.section = "meta";
-    const row1 = el11("div", "ih-row");
-    const bill = el11("div", "party");
-    bill.append(el11("div", "k", w.t("lines.meta.pack")));
-    bill.append(el11("div", "v", packLine(model, w)));
-    row1.append(bill);
+  function titleBlock(model, w) {
     const title = el11("div", "ih-title");
     title.append(el11("h1", "inv-title", reportTitle(model, w)));
     const summary = reportSummary(w);
@@ -32966,7 +33216,25 @@ ${key}`);
           w.t("lines.meta.locked", { locked: model.terms.pack.locked })
         )
       );
-    row1.append(title);
+    return title;
+  }
+  function renderTitle(host, model, w) {
+    const section = el11("section", "");
+    section.dataset.section = "title";
+    const row2 = el11("div", "ih-row");
+    row2.append(titleBlock(model, w));
+    section.append(row2);
+    host.append(section);
+  }
+  function renderMeta(host, model, w, notes, stated2, titleApart = false) {
+    const section = el11("section", "");
+    section.dataset.section = "meta";
+    const row1 = el11("div", "ih-row");
+    const bill = el11("div", "party");
+    bill.append(el11("div", "k", w.t("lines.meta.pack")));
+    bill.append(el11("div", "v", packLine(model, w)));
+    row1.append(bill);
+    if (!titleApart) row1.append(titleBlock(model, w));
     section.append(row1);
     const row2 = el11("div", "ih-row");
     const details = el11("div", "meta");
@@ -34117,15 +34385,19 @@ ${key}`);
     const claims = model.conversations.flatMap(
       (c) => c.criteria.flatMap((cr) => cr.claim === void 0 ? [] : [cr.claim])
     );
-    levels.L0.append(renderLegend(w));
+    const caseSet = caseDays !== void 0 || casePeriodOf(result2) !== void 0;
+    if (!caseSet) levels.L0.append(renderLegend(w));
     const sheet = el11("div", "sheet");
     const pad = el11("div", "pad");
     const notes = el11("aside", "footnotes");
     notes.dataset.section = "footnotes";
-    renderMeta(pad, model, w, notes, casePeriodOf(result2));
+    if (caseSet) renderTitle(pad, model, w);
+    renderMeta(pad, model, w, notes, casePeriodOf(result2), caseSet);
+    if (caseSet) pad.append(renderLegend(w));
     renderLines(pad, model, runInfo, w, notes, levels.L0open);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
+    if (caseSet) renderCalendar2(pad, model, w);
     sheet.append(pad);
     levels.L0.append(sheet);
     const slice2 = readSubjectHistory(await resultDocument3(result2, bundle));
@@ -34148,7 +34420,7 @@ ${key}`);
       w
     );
     levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-    renderCalendar2(levels.L2, model, w);
+    if (!caseSet) renderCalendar2(levels.L2, model, w);
     renderProducerNote(levels.L2, model, w);
     renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
     levels.L2.append(renderClosingLine(checks, w, trust));
@@ -35234,10 +35506,7 @@ ${key}`);
       } else {
         if (test.reportDigest !== void 0)
           ev.append(
-            element5(
-              "code",
-              modelText(w, test, "reportDigest", test.reportDigest)
-            )
+            element5("code", idText2(w, test, "reportDigest", test.reportDigest))
           );
         if (test.contract !== void 0)
           ev.append(
@@ -37292,7 +37561,7 @@ details.cv-checked--card[open]>summary{margin-bottom:8px}
 `;
 
   // src/record-content.ts
-  var isObject6 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  var isObject7 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   function canonicalJson(value, indent) {
     const pad = indent === void 0 ? "" : " ".repeat(indent);
     const write = (v, depth) => {
@@ -37303,7 +37572,7 @@ ${pad.repeat(depth)}`;
       const colon = pad === "" ? ":" : ": ";
       if (Array.isArray(v))
         return v.length === 0 ? "[]" : `[${v.map((item) => open + write(item, depth + 1)).join(",")}${close}]`;
-      if (isObject6(v)) {
+      if (isObject7(v)) {
         const keys2 = Object.keys(v).sort(byCodeUnits);
         return keys2.length === 0 ? "{}" : `{${keys2.map(
           (key) => `${open}${JSON.stringify(key)}${colon}${write(v[key], depth + 1)}`
@@ -37317,12 +37586,12 @@ ${pad.repeat(depth)}`;
     return a < b ? -1 : a > b ? 1 : 0;
   }
   function conversationTurns(content) {
-    if (!isObject6(content)) return void 0;
-    const interaction = isObject6(content.agent_interaction) ? content.agent_interaction : void 0;
+    if (!isObject7(content)) return void 0;
+    const interaction = isObject7(content.agent_interaction) ? content.agent_interaction : void 0;
     if (interaction === void 0 || !Array.isArray(interaction.messages))
       return void 0;
     return interaction.messages.flatMap((m) => {
-      if (!isObject6(m)) return [];
+      if (!isObject7(m)) return [];
       const role = typeof m.role === "string" ? m.role : "unknown";
       const text3 = typeof m.content === "string" ? m.content : void 0;
       const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
@@ -37331,7 +37600,7 @@ ${pad.repeat(depth)}`;
           role,
           ...text3 === void 0 ? {} : { content: text3 },
           toolCalls: calls.flatMap(
-            (call) => isObject6(call) ? [
+            (call) => isObject7(call) ? [
               {
                 name: typeof call.name === "string" ? call.name : "unnamed",
                 // Re-serialised as there, but in canonical member order,
@@ -37504,7 +37773,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   function object13(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
   }
-  function str3(value) {
+  function str4(value) {
     return typeof value === "string" ? value : void 0;
   }
   function strArray(value) {
@@ -37514,26 +37783,26 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   var COMPLIANCE_KEY_V2 = "eu-ai-act-obligations-report/v2";
   function readFinding(value, key) {
     const obj6 = object13(value);
-    const id = str3(obj6?.id);
-    const ownerDue = str3(obj6?.owner_due);
+    const id = str4(obj6?.id);
+    const ownerDue = str4(obj6?.owner_due);
     if (key === COMPLIANCE_KEY_V2) {
-      const observed = str3(obj6?.observed);
+      const observed = str4(obj6?.observed);
       if (id === void 0 || observed === void 0 || ownerDue === void 0)
         return void 0;
       return { id, observed, ownerDue };
     }
-    const severity = str3(obj6?.severity);
-    const recommendation = str3(obj6?.recommendation);
+    const severity = str4(obj6?.severity);
+    const recommendation = str4(obj6?.recommendation);
     if (id === void 0 || severity === void 0 || recommendation === void 0 || ownerDue === void 0)
       return void 0;
     return { id, severity, recommendation, ownerDue };
   }
   function readRow(value, key, at) {
     const obj6 = object13(value);
-    const criterionId = str3(obj6?.criterion_id);
-    const name = str3(obj6?.name);
+    const criterionId = str4(obj6?.criterion_id);
+    const name = str4(obj6?.name);
     if (criterionId === void 0 || name === void 0) return void 0;
-    const notEvaluableNote = str3(obj6?.not_evaluable_note);
+    const notEvaluableNote = str4(obj6?.not_evaluable_note);
     const finding = obj6?.finding === void 0 ? void 0 : readFinding(obj6.finding, key);
     return {
       ...at === void 0 ? {} : { at },
@@ -37546,17 +37815,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   function readApplicability(value) {
     const obj6 = object13(value);
     const status3 = obj6?.status === "in_force" || obj6?.status === "future" ? obj6.status : void 0;
-    const note = str3(obj6?.note);
+    const note = str4(obj6?.note);
     if (status3 === void 0 || note === void 0) return void 0;
     return { status: status3, note };
   }
   function readObligation(value, extension, at) {
     const obj6 = object13(value);
-    const key = str3(obj6?.key);
-    const article = str3(obj6?.article);
-    const title = str3(obj6?.title);
-    const plain3 = str3(obj6?.plain);
-    const method = str3(obj6?.method);
+    const key = str4(obj6?.key);
+    const article = str4(obj6?.article);
+    const title = str4(obj6?.title);
+    const plain3 = str4(obj6?.plain);
+    const method = str4(obj6?.method);
     const applicability = readApplicability(obj6?.applicability);
     if (key === void 0 || article === void 0 || title === void 0 || plain3 === void 0 || method === void 0 || applicability === void 0)
       return void 0;
@@ -37589,9 +37858,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   function readQualityProtocol(value) {
     const obj6 = object13(value);
     if (obj6 === void 0) return void 0;
-    const protocol = str3(obj6.protocol);
-    const cadence = str3(obj6.cadence);
-    const note = str3(obj6.note);
+    const protocol = str4(obj6.protocol);
+    const cadence = str4(obj6.cadence);
+    const note = str4(obj6.note);
     if (protocol === void 0 && cadence === void 0 && note === void 0)
       return void 0;
     return {
@@ -37605,7 +37874,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const extensions2 = object13(top?.extensions);
     const block = object13(extensions2?.[key]);
     if (block === void 0 || block.enabled !== true) return void 0;
-    const regulation = str3(block.regulation) ?? "Regulation (EU) 2024/1689";
+    const regulation = str4(block.regulation) ?? "Regulation (EU) 2024/1689";
     const obligations = Array.isArray(block.obligations) ? block.obligations.flatMap((o, i) => {
       const obligation = readObligation(
         o,
@@ -38879,10 +39148,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   function recordsAreReportAndItsEvidence(records, result2) {
     if (result2 === void 0) return false;
-    const cited = /* @__PURE__ */ new Set([result2.capsuleId]);
+    const cited2 = /* @__PURE__ */ new Set([result2.capsuleId]);
     for (const claim of result2.claims)
-      for (const ref of claim.evidence) cited.add(ref.digest);
-    return records.every((r) => cited.has(r.capsuleId));
+      for (const ref of signedEvidence(claim)) cited2.add(ref.digest);
+    return records.every((r) => cited2.has(r.capsuleId));
   }
   async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt) {
     const { bundle, verification: verified } = context;
@@ -39503,6 +39772,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       );
       row2.citations.forEach((citation, i) => {
         if (i > 0) judged.append(", ");
+        if (isNestedRecord(citation.capsuleId)) {
+          judged.append(element7("code", shownRecordId(citation.capsuleId)));
+          return;
+        }
         const link = element7("a", citation.capsuleId);
         link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
         link.addEventListener(
@@ -39946,7 +40219,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       host.append(proofs);
     }
     host.append(element7("h4", "Evidence"));
-    for (const ref of claim.evidence) {
+    for (const ref of signedEvidence(claim)) {
       const record = result2.records.get(ref.digest);
       if (record === void 0) {
         const missing = element7("p", `${ref.digest} \xB7 not in this bundle`);
@@ -40259,8 +40532,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   var reportRowsOf = memo(buildReportRows);
   var resultRootOf = memo(async (context) => {
     if (!await isResultRoot(context)) return void 0;
-    const root2 = markCaseTextWithheld(await buildResultRoot(context));
-    registerStatedJudgePins(root2, resultDocument2(context, root2));
+    const built = await buildResultRoot(context);
+    const root2 = markCaseTextWithheld(
+      await withNestedCases(built, context.bundle)
+    );
+    registerStatedJudgePins(root2, resultDocument2(context, built));
     return root2;
   });
   var evidenceGraphOf = memo(async (context) => {
@@ -43092,7 +43368,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   var BAND_KEYS = ["currency", "decade"];
   var MAX_COUNT = 9007199254740991;
-  var HEX645 = /^[0-9a-f]{64}$/u;
+  var HEX646 = /^[0-9a-f]{64}$/u;
   var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
   var TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/u;
   var VALUE = /^(?:0|[1-9][0-9]*)$/u;
@@ -43411,7 +43687,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     if (card2.controller_class !== CONTROLLER_CLASSES[card2.holder_kind])
       return false;
     if (!["anchor", "policy"].every(
-      (m) => typeof card2[m] === "string" && HEX645.test(card2[m])
+      (m) => typeof card2[m] === "string" && HEX646.test(card2[m])
     ))
       return false;
     if (typeof card2.since !== "string" || !MONTH.test(card2.since)) return false;
@@ -43560,9 +43836,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     } else {
       const from = derivation === DERIVATION ? policy.window : card2.window;
       const window = own(from, "all") ? { all: true } : { months: from.months };
-      const derived = counts(deals, window, time(asOf.anchor_time), derivation);
+      const derived2 = counts(deals, window, time(asOf.anchor_time), derivation);
       p.counts_recompute = status2(
-        keys(derived).every((k) => equal2(card2[k], derived[k]))
+        keys(derived2).every((k) => equal2(card2[k], derived2[k]))
       );
     }
     return p;
@@ -44420,7 +44696,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   ];
   var FILE_JSON = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/u;
   var FILE_HTML = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.html$/u;
-  var HEX646 = /^[0-9a-f]{64}$/u;
+  var HEX647 = /^[0-9a-f]{64}$/u;
   var DIGITS = /^(0|[1-9][0-9]{0,299})$/u;
   var CURRENCY2 = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
   function isObj10(v) {
@@ -44724,7 +45000,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "INVALID"
     ]) : void 0;
     const digest2 = vo ? r.string(vo["bundle_digest"], "input.machine.verify.bundle_digest", 64) : void 0;
-    if (digest2 !== void 0 && !HEX646.test(digest2))
+    if (digest2 !== void 0 && !HEX647.test(digest2))
       r.refuse("input.machine.verify.bundle_digest", "is not 64 lowercase hex");
     if (text3 !== void 0 && digest2 !== void 0 && sha256Hex2(text3) !== digest2)
       r.refuse(
@@ -44816,7 +45092,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ) : void 0;
           const settleRecord = settleObj ? r.string(settleObj["record"], `${path2}.settle.record`, 200) : void 0;
           const settleDigest = settleObj ? r.string(settleObj["digest"], `${path2}.settle.digest`, 64) : void 0;
-          if (settleDigest !== void 0 && !HEX646.test(settleDigest))
+          if (settleDigest !== void 0 && !HEX647.test(settleDigest))
             r.refuse(
               `${path2}.settle.digest`,
               "is not a SHA-256 in lower-case hex"
@@ -48187,7 +48463,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     "NOT_CHECKED"
   ];
   var statusOf = (v) => STATUSES.includes(v) ? v : "NOT_CHECKED";
-  var HEX647 = /^[0-9a-f]{64}$/u;
+  var HEX648 = /^[0-9a-f]{64}$/u;
   var BLOCK = `/extensions/${STANDARD_HISTORY_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   var pointer = (k) => k.replace(/~/gu, "~0").replace(/\//gu, "~1");
   var checked = (check, value) => ({ value, src: { checked: check } });
@@ -48195,7 +48471,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     try {
       const r = await readerCardSignature(context);
       let status3 = statusOf(r.status);
-      if (status3 === "PASS" && !(typeof r.key_id === "string" && HEX647.test(r.key_id)))
+      if (status3 === "PASS" && !(typeof r.key_id === "string" && HEX648.test(r.key_id)))
         status3 = "NOT_CHECKED";
       return { status: status3, key: status3 === "PASS" ? r.key_id : null };
     } catch {
@@ -48483,7 +48759,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
 @media (prefers-color-scheme:dark){[data-hs="page"]{--h-ink:#e7e9ee;--h-mut:#a0a7b3;--h-line:#38383d;--h-card:#1d1d21}[data-hs="chips"] span{background:#26262b}details[data-hs="proof"] code{background:#26262b;color:#c4cbe0}}
 `;
   var DEAL_ID = /^deal-[0-9a-f]{16}$/u;
-  var HEX648 = /^[0-9a-f]{64}$/u;
+  var HEX649 = /^[0-9a-f]{64}$/u;
   var BLOCK2 = `/extensions/${HISTORY_SELECTION_EXTENSION.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   var MONTHS3 = [
     "Jan",
@@ -48558,7 +48834,7 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
       const seen = /* @__PURE__ */ new Set();
       const rows = [];
       for (const [i, entry] of sealed["selection"].entries()) {
-        if (!isObj11(entry) || !DEAL_ID.test(String(entry["deal_id"])) || !HEX648.test(String(entry["bundle_digest"])) || !isCount2(entry["steps_after_checkpoint"]) || seen.has(entry["deal_id"]))
+        if (!isObj11(entry) || !DEAL_ID.test(String(entry["deal_id"])) || !HEX649.test(String(entry["bundle_digest"])) || !isCount2(entry["steps_after_checkpoint"]) || seen.has(entry["deal_id"]))
           return refused;
         const id = entry["deal_id"];
         seen.add(id);
