@@ -505,6 +505,10 @@ job_report_grades() {
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_deals.sh
+  # the sealed Result tests, a skip failing the job (#851), in the requirements.txt environment job_unit also uses
+  py=$(venv "$(req_venv)" -r requirements.txt)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+    python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed
 }
 
 job_obligations_report() {

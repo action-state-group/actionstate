@@ -126,7 +126,7 @@ class RegradesSealed(unittest.TestCase):
         rating_id = self.publish_own(rating)
         other_id = self.publish_own(human_rating_record("tau2:airline:task-9:trial-0", WEEK, "f" * 64, "met",
                                                         "rater-1", "2025-11-09T23:59:59Z"))
-        for summary in calibration_summaries([(report_id, report)], [{"case_id": report["case_id"], "rating": label}],
+        for summary in calibration_summaries([(report_id, report)], [{"report_id": report_id, "rating": label}],
                                              json.loads(EU.read_text())["contract"], WEEK, "2025-11-09T23:59:59Z"):
             summary_id = self.publish_own(summary)
 
