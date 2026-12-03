@@ -343,7 +343,14 @@ describe.skipIf(executablePath === undefined)(
     /** A case-set page whose first cases carry nested case bundles. */
     async function nested(
       nest: NestedOptions,
-    ): Promise<{ bundle: unknown; options: Obj; cases: string[] }> {
+      committedAt?: (conversation: string) => string | undefined,
+      tweak?: (source: Obj) => void,
+    ): Promise<{
+      bundle: unknown;
+      options: Obj;
+      cases: string[];
+      ids: Readonly<Record<string, string>>;
+    }> {
       const source = JSON.parse(
         readFileSync(
           resolve(
@@ -356,14 +363,19 @@ describe.skipIf(executablePath === undefined)(
         ),
       ) as Obj;
       const conversations = conversationsOf(source);
-      makeCaseSet(source, { from: "2025-06-01", to: "2025-06-30" });
+      makeCaseSet(
+        source,
+        { from: "2025-06-01", to: "2025-06-30" },
+        committedAt,
+      );
       await statePins(source, () => "mock");
       await nestCases(source, nest);
+      tweak?.(source);
       const { bundle, ids } = await sealEvidenceBundle(source);
       const caseDays: Record<string, string> = {};
       for (const [i, c] of conversations.entries())
         caseDays[ids[caseBundleId(c)]!] = i < 20 ? "2025-06-03" : "2025-06-04";
-      return { bundle, options: { caseDays }, cases: conversations };
+      return { bundle, options: { caseDays }, cases: conversations, ids };
     }
 
     /** Not `toContain`: a failure must not print a whole page. */
@@ -399,11 +411,15 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.proofs[c], "Case input digest")).toBe(true);
         expect(has(seen.proofs[c], "not stated by the reports")).toBe(false);
       }
-      // A case with no nested bundle is drawn as before.
+      // A case with no nested bundle (its header sealed --payloads none)
+      // shows no text and names its case record as withheld (#889).
       expect(has(seen.conversation[cases[2]!], said(cases[2]!))).toBe(false);
       expect(has(seen.proofs[cases[2]!], "not stated by the reports")).toBe(
-        true,
+        false,
       );
+      expect(
+        has(seen.proofs[cases[2]!], "(its contents are withheld in this copy)"),
+      ).toBe(true);
     }, 90000);
 
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
@@ -430,10 +446,134 @@ describe.skipIf(executablePath === undefined)(
       expect(
         has(seen.text, "The text of this conversation is not in this copy."),
       ).toBe(true);
+      // #889: the case record is the cited none case_bundle, named as withheld.
+      expect(has(seen.proofs[cases[0]!], "not stated by the reports")).toBe(
+        false,
+      );
+      expect(
+        has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
+      ).toBe(true);
+    });
+
+    // capsule-viewer#889: what a --payloads none page can say from what travels.
+    it("a --payloads none page dates the sealing by the case record's own commit, says so, and says why the rule's wording is not shown", async () => {
+      const { bundle, options, cases } = await nested(
+        { cases: 2, payloads: "none" },
+        () => "2025-07-01T10:18:07.23796Z",
+      );
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      // Header, date note and each day row: the day, never "unknown".
+      expect(has(seen.text, "Sealedunknown")).toBe(false);
+      expect(has(seen.text, "sealed unknown")).toBe(false);
+      expect(has(seen.text, "Sealed2025-07-01")).toBe(true);
+      for (const c of cases.slice(0, 3)) {
+        expect(
+          has(
+            seen.proofs[c],
+            "2025-07-01: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
+          ),
+        ).toBe(true);
+        expect(
+          has(seen.proofs[c], "(its contents are withheld in this copy)"),
+        ).toBe(true);
+        expect(has(seen.proofs[c], "not stated by the reports")).toBe(false);
+      }
+      expect(
+        has(
+          seen.text,
+          "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
+        ),
+      ).toBe(true);
+      expect(has(seen.text, "no report in it states the wording")).toBe(false);
+      // The rule list and the wording note too, not only the gap line (hand
+      // run of #931, airline week --payloads none).
+      expect(has(seen.text, "no report in this bundle states it")).toBe(false);
+      expect(has(seen.text, "the reports in this bundle do not state it")).toBe(
+        false,
+      );
+      // The text stays withheld: the guard of #791 holds.
+      expect(has(seen.text, said(cases[0]!))).toBe(false);
+    }, 90000);
+
+    it("each --payloads none case names its own case record and its own day, never another case's", async () => {
+      const days = ["2025-07-01", "2025-07-02", "2025-07-03"];
+      const order: string[] = [];
+      const { bundle, options, cases, ids } = await nested(
+        { cases: 0, payloads: "none" },
+        (c) => {
+          order.push(c);
+          const i = order.indexOf(c);
+          return i < 3 ? `${days[i]!}T08:00:00Z` : undefined;
+        },
+      );
+      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      for (const [i, c] of cases.slice(0, 3).entries()) {
+        const own = ids[caseBundleId(c)]!;
+        expect(has(seen.proofs[c], own)).toBe(true);
+        expect(
+          has(
+            seen.proofs[c],
+            `${days[i]!}: the day the case record was sealed`,
+          ),
+        ).toBe(true);
+        for (const [j, other] of cases.slice(0, 3).entries()) {
+          if (j === i) continue;
+          expect(has(seen.proofs[c], ids[caseBundleId(other)]!)).toBe(false);
+          expect(has(seen.proofs[c], days[j]!)).toBe(false);
+        }
+      }
+    }, 90000);
+
+    it("a case record whose header names another case is not this case's: the row stays not stated", async () => {
+      const { bundle, options, cases } = await nested(
+        { cases: 0, payloads: "none" },
+        () => "2025-07-01T08:00:00Z",
+        (source) => {
+          const [first, second] = conversationsOf(source);
+          const header = (
+            (source.disclosures as Obj)[caseBundleId(first!)] as Obj
+          ).agent_input as Obj;
+          (header.statement as Obj).case = second;
+        },
+      );
+      const seen = await openDeep(bundle, options, cases.slice(0, 2));
       expect(has(seen.proofs[cases[0]!], "not stated by the reports")).toBe(
         true,
       );
-    });
+      expect(
+        has(seen.proofs[cases[0]!], "the day the case record was sealed"),
+      ).toBe(false);
+      expect(
+        has(seen.proofs[cases[1]!], "(its contents are withheld in this copy)"),
+      ).toBe(true);
+    }, 90000);
+
+    it("a --payloads none case record with no commit time keeps the sealed day unknown, never a day invented", async () => {
+      const { bundle, options, cases } = await nested({
+        cases: 0,
+        payloads: "none",
+      });
+      const seen = await openDeep(bundle, options, cases.slice(0, 1));
+      expect(has(seen.text, "the day the case record was sealed")).toBe(false);
+      expect(has(seen.text, "Sealedunknown")).toBe(true);
+      expect(
+        has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
+      ).toBe(true);
+    }, 90000);
+
+    it("a --payloads selected case keeps the day its own reports state, whatever its case record's commit time", async () => {
+      const { bundle, options, cases } = await nested(
+        { cases: 2 },
+        () => "2025-07-01T10:18:07Z",
+      );
+      const seen = await openDeep(bundle, options, cases.slice(0, 2));
+      for (const c of cases.slice(0, 2)) {
+        expect(has(seen.proofs[c], "the day the case record was sealed")).toBe(
+          false,
+        );
+        expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
+      }
+    }, 90000);
 
     it.each<[CaseFault]>([
       ["commitment"],

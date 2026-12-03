@@ -19,7 +19,12 @@ import {
   buildVerifiedBundleContext,
   renderEvidenceGraph,
 } from "../src/browser.js";
-import { caseDayOf, isCaseSet, registerCaseDays } from "../src/case-day.js";
+import {
+  caseDayOf,
+  caseSetDaysOf,
+  isCaseSet,
+  registerCaseDays,
+} from "../src/case-day.js";
 import {
   CASE_SET_ID,
   caseBundleId,
@@ -285,5 +290,39 @@ describe("isCaseSet reads the page's days as caseDayOf does (capsule-viewer#887)
     expect(isCaseSet(r)).toBe(false);
     registerCaseDays(r, undefined);
     expect(isCaseSet(r)).toBe(false);
+  });
+});
+
+describe("caseSetDaysOf gives a calendar the days of the Result's cases (#905, #909)", () => {
+  const bundleRecord = {
+    agentInput: { state: "disclosed", payload: { record_type: "case_bundle" } },
+  };
+  const report = {
+    agentInput: { state: "disclosed", payload: { record_type: "report" } },
+  };
+  const root = (cited: string[], records: Record<string, unknown>) =>
+    ({
+      claims: cited.map((digest) => ({ evidence: [{ digest }] })),
+      records: new Map(Object.entries(records)),
+    }) as unknown as ResultRoot;
+  it("the days given for the case_bundle records the claims cite", () => {
+    const r = root(["a", "b"], { a: bundleRecord, b: bundleRecord });
+    const days = new Map([
+      ["a", "2025-06-03"],
+      ["b", "2025-06-05"],
+      ["c", "2025-06-09"],
+    ]);
+    expect([...caseSetDaysOf(r, days)!.days].sort()).toEqual([
+      "2025-06-03",
+      "2025-06-05",
+    ]);
+  });
+  it("no days, or days for no cited case_bundle: not a case set's calendar", () => {
+    expect(caseSetDaysOf(root(["a"], { a: bundleRecord }), undefined)).toBe(
+      undefined,
+    );
+    expect(
+      caseSetDaysOf(root(["r"], { r: report }), new Map([["r", "2025-06-03"]])),
+    ).toBeUndefined();
   });
 });

@@ -159,6 +159,84 @@ export const sourcedDerived = (
   srcs: readonly string[],
   text: string,
 ): string => (w.marked === true ? derivedText(how, srcs, text) : text);
+/**
+ * capsule-viewer#906: how many of a bundle's records it shows and how many
+ * are included sealed, or undefined when the bundle has no records list or every
+ * record is shown. A record is shown when the bundle shows any of it: a
+ * disclosure entry carrying its `agent_input` or `agent_output`, or the
+ * header the record carries inline (`evidence_record_header`, chart-dataset.ts). The others are
+ * the digest-only capsules evidencebook carries beside the selected records
+ * so that the book's membership can be proved (evidencebook bundle.go), so the
+ * record count follows the bundle, not the report's period: a week built
+ * after its month can carry more.
+ */
+export function recordSplit(
+  bundle: unknown,
+): { readonly disclosed: number; readonly headerOnly: number } | undefined {
+  const b = bundle as { records?: unknown; disclosures?: unknown } | null;
+  const records = b?.records;
+  const disclosures = b?.disclosures;
+  if (
+    !Array.isArray(records) ||
+    typeof disclosures !== "object" ||
+    disclosures === null
+  )
+    return undefined;
+  // Shown: a disclosure entry that carries the record's input or output, as
+  // the verifier reads one (an empty entry is not a disclosure), or a header
+  // the record carries inline.
+  const disclosed = records.filter((r) => {
+    // chart-dataset.ts RECORD_HEADER_MEMBER, spelled here so the marks
+    // module stays free of the chart reader.
+    const inline = (r as Record<string, unknown> | null)?.[
+      "evidence_record_header"
+    ];
+    if (typeof inline === "object" && inline !== null) return true;
+    const id = (r as { capsule_id?: unknown } | null)?.capsule_id;
+    if (typeof id !== "string" || !Object.hasOwn(disclosures, id)) return false;
+    const entry = (disclosures as Record<string, unknown>)[id];
+    return (
+      typeof entry === "object" &&
+      entry !== null &&
+      (Object.hasOwn(entry, "agent_input") ||
+        Object.hasOwn(entry, "agent_output"))
+    );
+  }).length;
+  const headerOnly = records.length - disclosed;
+  return headerOnly === 0 ? undefined : { disclosed, headerOnly };
+}
+
+/** The sentence `key` says of a bundle's record split, with a leading space and each count marked as recomputed from the bundle, or "" when every record is disclosed. */
+export function recordSplitText(
+  w: {
+    readonly marked?: boolean;
+    t(key: string, values?: Record<string, string>): string;
+  },
+  key: string,
+  bundle: unknown,
+): string {
+  const split = recordSplit(bundle);
+  if (split === undefined) return "";
+  const srcs = ["bundle:/records", "bundle:/disclosures"];
+  return (
+    " " +
+    w.t(key, {
+      disclosed: sourcedDerived(
+        w,
+        "disclosed",
+        srcs,
+        split.disclosed.toLocaleString(),
+      ),
+      headers: sourcedDerived(
+        w,
+        "headeronly",
+        srcs,
+        split.headerOnly.toLocaleString(),
+      ),
+    })
+  );
+}
+
 export const sourcedList = (
   w: { readonly marked?: boolean },
   items: readonly string[],

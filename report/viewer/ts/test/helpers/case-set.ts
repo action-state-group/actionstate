@@ -21,19 +21,30 @@ export function conversationsOf(source: Obj): string[] {
 export function makeCaseSet(
   source: Obj,
   period?: { from: string; to: string },
+  /** The time each case_bundle header says it was committed (evidencebook's header carries one); absent by default. */
+  committedAt?: (conversation: string) => string | undefined,
 ): void {
   const disclosures = source.disclosures as Obj;
   const records = source.records as Obj[];
-  const header = (record_type: string, statement: Obj): Obj => ({
-    agent_input: { v: 1, record_type, statement },
+  const header = (
+    record_type: string,
+    statement: Obj,
+    extra: Obj = {},
+  ): Obj => ({
+    agent_input: { v: 1, record_type, ...extra, statement },
   });
   for (const conversation of conversationsOf(source)) {
     records.push({ capsule_id: caseBundleId(conversation) });
-    disclosures[caseBundleId(conversation)] = header("case_bundle", {
-      record_version: "case_bundle/v1",
-      case: conversation,
-      payloads: "none",
-    });
+    const at = committedAt?.(conversation);
+    disclosures[caseBundleId(conversation)] = header(
+      "case_bundle",
+      {
+        record_version: "case_bundle/v1",
+        case: conversation,
+        payloads: "none",
+      },
+      at === undefined ? {} : { committed_at: at },
+    );
   }
   records.push({ capsule_id: CASE_SET_ID });
   disclosures[CASE_SET_ID] = header("case_set", {

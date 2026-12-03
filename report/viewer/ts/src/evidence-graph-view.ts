@@ -212,7 +212,7 @@ import {
   type ResultClaim,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import { readCaseDays, type CaseDays } from "./case-day.js";
+import { caseSetDaysOf, readCaseDays, type CaseDays } from "./case-day.js";
 import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   isNestedRecord,
@@ -4350,7 +4350,12 @@ async function drawCharts(
   charts: readonly unknown[],
   digests: ChartDigest[],
   words: Words,
+  caseDays?: CaseDays,
 ): Promise<HTMLElement> {
+  // A case-set page's days (case-day.ts): its calendar says "No cases" on a
+  // day with none and drops the Time column of rows dated by day.
+  const cases =
+    result === undefined ? undefined : caseSetDaysOf(result, caseDays);
   let dataset: ChartDataset | undefined;
   let invalid: ChartRefusal | undefined;
   try {
@@ -4364,7 +4369,13 @@ async function drawCharts(
     try {
       if (invalid !== undefined) throw invalid;
       return isView(spec)
-        ? renderView(checkView(spec, dataset), i, digests[i]!.sha256, words)
+        ? renderView(
+            checkView(spec, dataset),
+            i,
+            digests[i]!.sha256,
+            words,
+            cases,
+          )
         : renderChart(checkChart(spec, dataset), i, digests[i]!.sha256, words);
     } catch (err) {
       if (!(err instanceof ChartRefusal)) throw err;
@@ -5512,6 +5523,7 @@ async function renderVerifiedContext(
         options.charts!,
         chartDigests,
         words!,
+        readCaseDays(options.caseDays),
       );
   } else
     // A failed bundle has no L1 (contract I1); the verification page says

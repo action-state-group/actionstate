@@ -161,6 +161,27 @@ days outside the month are empty cells. A cell holds the day (`DD`) and:
   (`chart.window`). The padding before the 1st stays an empty cell with no
   number (Sherlock2's what, capsule-viewer#819).
 
+**Over a case set** (capsule-viewer#905, #909). A page built over a case set
+knows it from its one case-set signal, the `caseDays` page setting evidencebook
+passes (case-day.ts; the same setting the Result's cards are dated by, so the
+two never disagree): the days given for the `case_bundle` records the claims
+cite are the Result's case days (`caseSetDaysOf`). No view member says it, so a
+chart declaration is the same on every page. With case days:
+
+- a day that did not run, is not a case day and has no row in any of the view's
+  charts reads `chart.no_cases` ("No cases"), on the calendar, the timeline's
+  bands (`data-no-cases`) and by-period's notes (`period.no_case_days`). Any
+  other day that did not run still reads `chart.not_run`;
+- when every row the view counts or reads as a run is dated by its day's start
+  as written (`{day}T00:00:00Z`, as evidencebook-skills run_case_set.py dates
+  them), the day sections drop their Time column and the view says
+  `calendar.day.dated-by-day` ("Records are dated by day."). One row with a
+  clock time keeps the column for every row, so no time a row carries is
+  hidden.
+
+Without case days (every report.sh page) nothing changes: "Not run" means a
+missing run row, and a genuine 00:00 prints.
+
 The table is the text alternative, so there is no hidden SVG. Print keeps the
 table. A calendar's seven columns are equal in width, and it fits a phone's
 width with all seven weekdays (on a screen below 600 px its cells use 10 px type

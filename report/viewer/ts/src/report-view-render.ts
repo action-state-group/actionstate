@@ -310,12 +310,85 @@ function timeOf(row: ChartRow, field: string): string {
   return Number.isNaN(ms) ? "" : new Date(ms).toISOString().slice(11, 16);
 }
 
+/**
+ * capsule-viewer#905, #909: what a case-set page knows about a view's days.
+ * The page is built over a case set when evidencebook gives it `caseDays`
+ * (case-day.ts): `days` are the UTC days the Result's cases fall on, read
+ * from that setting for the case_bundle records the claims cite. Undefined on
+ * every other page, which is drawn as before.
+ */
+export interface CaseSetDays {
+  readonly days: ReadonlySet<string>;
+}
+
+/** Every row a view counts or reads as a run, each with the field it is dated by. */
+function viewRows(parts: readonly ViewChart[]): [ChartRow, string][] {
+  const out: [ChartRow, string][] = [];
+  for (const { chart } of parts) {
+    const field = chart.channels.x?.field;
+    if (field === undefined) continue;
+    for (const g of chart.groups)
+      for (const row of [...g.rows, ...g.runRows]) out.push([row, field]);
+  }
+  return out;
+}
+
+const DAY_START = /^\d{4}-\d{2}-\d{2}T00:00:00Z$/u;
+
+/**
+ * Whether the view's rows are dated by day: a case-set page, and every row's
+ * own time field is its day's start as written (`{day}T00:00:00Z`, as
+ * evidencebook-skills run_case_set.py dates a case set's calendar rows). One
+ * row with a clock time keeps the Time column for all, so the page never
+ * hides a time a row carries (Sherlock2 on #909).
+ */
+function datedByDay(
+  parts: readonly ViewChart[],
+  cases: CaseSetDays | undefined,
+): boolean {
+  if (cases === undefined) return false;
+  const rows = viewRows(parts);
+  return (
+    rows.length > 0 &&
+    rows.every(([row, field]) => {
+      const v =
+        row.header === undefined ? undefined : resolveField(row.header, field);
+      return typeof v === "string" && DAY_START.test(v);
+    })
+  );
+}
+
+/**
+ * The days of a view that did not run and had no case: a case-set page, a
+ * day with no run row, no case of the Result on it, and no row counted on it
+ * by any of the view's charts. Any other day that did not run still reads
+ * "not run" (a missing run row, capsule-viewer#120).
+ */
+function noCaseDays(
+  parts: readonly ViewChart[],
+  cases: CaseSetDays | undefined,
+): Set<string> {
+  const out = new Set<string>();
+  if (cases === undefined) return out;
+  for (const u of parts[0]?.chart.units ?? [])
+    if (
+      u.notRun &&
+      !cases.days.has(u.unit) &&
+      parts.every(({ chart }) =>
+        chart.groups.every((g) => g.key.x !== u.unit || g.rows.length === 0),
+      )
+    )
+      out.add(u.unit);
+  return out;
+}
+
 /** One day's section: its heading, its counts with Show evidence, and the records it counts. */
 function daySection(
   view: CheckedCalendar,
   index: number,
   day: string,
   w: Words,
+  dated: boolean,
 ): HTMLElement {
   const activity = laneOf(view, "activity");
   const judgment = laneOf(view, "judgment");
@@ -349,7 +422,10 @@ function daySection(
   if (rows.size > 0) {
     const table = el("table", "cv-day-table");
     const head = el("tr");
-    for (const key of ["calendar.day.time", "calendar.day.record"]) {
+    // Rows dated by day carry no time: no Time column (#909).
+    for (const key of dated
+      ? ["calendar.day.record"]
+      : ["calendar.day.time", "calendar.day.record"]) {
       const th = el("th", undefined, w.t(key));
       th.setAttribute("scope", "col");
       head.append(th);
@@ -363,7 +439,7 @@ function daySection(
     );
     for (const row of ordered) {
       const tr = el("tr");
-      tr.append(el("td", undefined, timeOf(row, field)));
+      if (!dated) tr.append(el("td", undefined, timeOf(row, field)));
       const td = el("td");
       if (row.recordId === undefined) td.append(code(`seq ${String(row.seq)}`));
       else {
@@ -388,12 +464,15 @@ export function renderCalendar(
   index: number,
   sha256: string,
   w: Words,
+  cases?: CaseSetDays,
 ): HTMLElement {
   const figure = frame(view, index, sha256, w, view.lanes);
   const first = view.lanes[0]!;
   const notRun = new Set(
     (first.chart.units ?? []).filter((u) => u.notRun).map((u) => u.unit),
   );
+  const noCases = noCaseDays(view.lanes, cases);
+  const dated = datedByDay(view.lanes, cases);
   // The days the window holds, each a unit of every lane. A grid day that is
   // not one of them is outside the report (capsule-viewer#819).
   const inWindow = new Set((first.chart.units ?? []).map((u) => u.unit));
@@ -438,6 +517,9 @@ export function renderCalendar(
       cell.append(el("div", "cv-dn", String(n).padStart(2, "0")));
       if (!inWindow.has(day)) {
         cell.dataset.outside = "";
+      } else if (noCases.has(day)) {
+        cell.dataset.noCases = "";
+        cell.append(el("div", "cv-nr", w.t("chart.no_cases")));
       } else if (notRun.has(day)) {
         cell.dataset.notRun = "";
         cell.append(el("div", "cv-nr", w.t("chart.not_run")));
@@ -457,10 +539,15 @@ export function renderCalendar(
   figure.append(scroll);
   if (hasRoles) {
     figure.append(legendOf(view, w));
+    if (dated) {
+      const note = el("p", "cv-k", w.t("calendar.day.dated-by-day"));
+      note.dataset.datedByDay = "";
+      figure.append(note);
+    }
     for (const [day, ran] of (first.chart.units ?? []).map(
       (u) => [u.unit, !u.notRun] as const,
     ))
-      if (ran) figure.append(daySection(view, index, day, w));
+      if (ran) figure.append(daySection(view, index, day, w, dated));
   }
   return figure;
 }
@@ -488,9 +575,11 @@ export function renderByPeriod(
   index: number,
   sha256: string,
   w: Words,
+  cases?: CaseSetDays,
 ): HTMLElement {
   const parts = [view.count, ...view.columns];
   const figure = frame(view, index, sha256, w, parts);
+  const noCases = noCaseDays(parts, cases);
   // The requirement is each chart's one key channel besides x: y on a rect,
   // color on a bar, line or point. The checker holds them to one field.
   const keyOf = (chart: CheckedChart): "x" | "y" | "color" =>
@@ -508,17 +597,51 @@ export function renderByPeriod(
 
   // The weeks that have a day in the window, Monday first; per week, the
   // window's days in it and which of those did not run.
-  const weeks = new Map<string, { days: string[]; notRun: Set<string> }>();
+  // On a case-set page a day with no case is counted apart from one that did
+  // not run (noCaseDays).
+  const weeks = new Map<
+    string,
+    { days: string[]; notRun: Set<string>; noCases: Set<string> }
+  >();
   for (const u of view.count.chart.units ?? []) {
     const monday = mondayOf(u.unit);
-    const week = weeks.get(monday) ?? { days: [], notRun: new Set() };
+    const week = weeks.get(monday) ?? {
+      days: [],
+      notRun: new Set(),
+      noCases: new Set(),
+    };
     week.days.push(u.unit);
     if (u.notRun) week.notRun.add(u.unit);
+    if (noCases.has(u.unit)) week.noCases.add(u.unit);
     weeks.set(monday, week);
   }
   const windowNotRun = (view.count.chart.units ?? []).filter(
     (u) => u.notRun,
   ).length;
+  const windowNoCases = noCases.size;
+  /** The small notes on a cell: days not run, and days with no case. */
+  const dayNotes = (td: HTMLElement, all: number, none: number): void => {
+    if (all - none > 0) {
+      const note = el("small", "cv-nr", w.p("period.not_run_days", all - none));
+      note.dataset.notRunDays = String(all - none);
+      td.append(" ", note);
+    }
+    if (none > 0) {
+      const note = el("small", "cv-nr", w.p("period.no_case_days", none));
+      note.dataset.noCaseDays = String(none);
+      td.append(" ", note);
+    }
+  };
+  /** An empty cell: "No cases" when every day of it had none, else "Not run". */
+  const emptyCell = (td: HTMLElement, all: number, none: number): void => {
+    if (all === none) {
+      td.dataset.noCases = "";
+      td.textContent = w.t("chart.no_cases");
+    } else {
+      td.dataset.notRun = "";
+      td.textContent = w.t("chart.not_run");
+    }
+  };
   const windowDays = (view.count.chart.units ?? []).length;
   const mondays = [...weeks.keys()].sort();
 
@@ -576,8 +699,7 @@ export function renderByPeriod(
       const td = el("td");
       td.dataset.week = monday;
       if (week.notRun.size === week.days.length) {
-        td.dataset.notRun = "";
-        td.textContent = w.t("chart.not_run");
+        emptyCell(td, week.notRun.size, week.noCases.size);
       } else {
         const key = `view-${String(index)}-r${String(r)}-w${String(m)}`;
         const live = new Set(week.days.filter((d) => !week.notRun.has(d)));
@@ -594,15 +716,7 @@ export function renderByPeriod(
             w,
           ),
         );
-        if (week.notRun.size > 0) {
-          const note = el(
-            "small",
-            "cv-nr",
-            w.p("period.not_run_days", week.notRun.size),
-          );
-          note.dataset.notRunDays = String(week.notRun.size);
-          td.append(" ", note);
-        }
+        dayNotes(td, week.notRun.size, week.noCases.size);
       }
       tr.append(td);
     });
@@ -610,8 +724,7 @@ export function renderByPeriod(
       const td = el("td");
       td.dataset.column = col.id;
       if (windowNotRun === windowDays) {
-        td.dataset.notRun = "";
-        td.textContent = w.t("chart.not_run");
+        emptyCell(td, windowNotRun, windowNoCases);
       } else {
         const key = `view-${String(index)}-r${String(r)}-c${String(c)}`;
         const sum = sumOver(col.chart, requirement, undefined);
@@ -627,15 +740,7 @@ export function renderByPeriod(
             w,
           ),
         );
-        if (windowNotRun > 0) {
-          const note = el(
-            "small",
-            "cv-nr",
-            w.p("period.not_run_days", windowNotRun),
-          );
-          note.dataset.notRunDays = String(windowNotRun);
-          td.append(" ", note);
-        }
+        dayNotes(td, windowNotRun, windowNoCases);
       }
       tr.append(td);
     });
@@ -665,8 +770,10 @@ export function renderTimeline(
   index: number,
   sha256: string,
   w: Words,
+  cases?: CaseSetDays,
 ): HTMLElement {
   const figure = frame(view, index, sha256, w, view.lanes);
+  const noCases = noCaseDays(view.lanes, cases);
   const units = view.lanes[0]!.chart.units ?? [];
   const plotW = TL.w - TL.left - TL.right;
   const band = plotW / Math.max(1, units.length);
@@ -696,7 +803,10 @@ export function renderTimeline(
       height: TL.row * view.lanes.length,
       class: "cv-tl-notrun",
     });
-    rect.setAttribute("data-not-run", u.unit);
+    rect.setAttribute(
+      noCases.has(u.unit) ? "data-no-cases" : "data-not-run",
+      u.unit,
+    );
     root.append(rect);
   });
   if (units.length > 0)
@@ -799,9 +909,13 @@ export function renderTimeline(
     block.append(list);
     if (list.children.length === 0)
       block.append(el("p", "cv-nr", w.t("chart.evidence.none")));
-    const notRun = (lane.chart.units ?? []).filter((u) => u.notRun).length;
+    const notRun = (lane.chart.units ?? []).filter(
+      (u) => u.notRun && !noCases.has(u.unit),
+    ).length;
     if (notRun > 0)
       block.append(el("p", "cv-nr", w.p("period.not_run_days", notRun)));
+    if (noCases.size > 0)
+      block.append(el("p", "cv-nr", w.p("period.no_case_days", noCases.size)));
     lists.append(block);
   });
   figure.append(lists);
@@ -880,15 +994,16 @@ export function renderView(
   index: number,
   sha256: string,
   w: Words,
+  cases?: CaseSetDays,
 ): HTMLElement {
   switch (view.view) {
     case "calendar":
-      return renderCalendar(view, index, sha256, w);
+      return renderCalendar(view, index, sha256, w, cases);
     case "timeline":
-      return renderTimeline(view, index, sha256, w);
+      return renderTimeline(view, index, sha256, w, cases);
     case "co-failure":
       return renderCoFailure(view, index, sha256, w);
     case "by-period":
-      return renderByPeriod(view, index, sha256, w);
+      return renderByPeriod(view, index, sha256, w, cases);
   }
 }

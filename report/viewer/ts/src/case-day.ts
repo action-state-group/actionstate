@@ -162,3 +162,32 @@ export function isCaseSet(result: ResultRoot): boolean {
     }),
   );
 }
+
+/**
+ * capsule-viewer#905, #909: the UTC days the Result's cases fall on, for the
+ * page's calendar views (report-view-render.ts `CaseSetDays`): each day the
+ * page was given for a disclosed `case_bundle` record a claim cites, as
+ * `caseDayOf` reads them. Undefined when the page was given no case days or
+ * none of them keys a cited case_bundle record: the page is then not drawn
+ * as a case set's, and its views are drawn as before. The same one signal
+ * (`caseDays`) the Result's own cards read, so the two can never disagree.
+ */
+export function caseSetDaysOf(
+  result: ResultRoot,
+  days: CaseDays | undefined,
+): { readonly days: ReadonlySet<string> } | undefined {
+  if (days === undefined) return undefined;
+  const found = new Set<string>();
+  for (const claim of result.claims)
+    for (const ref of claim.evidence) {
+      const day = days.get(ref.digest);
+      if (day === undefined) continue;
+      const record = result.records.get(ref.digest);
+      if (
+        record?.agentInput.state === "disclosed" &&
+        recordTypeOf(record.agentInput.payload) === "case_bundle"
+      )
+        found.add(day);
+    }
+  return found.size === 0 ? undefined : { days: found };
+}

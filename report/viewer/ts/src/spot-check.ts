@@ -63,6 +63,8 @@ export interface SpotCheckRule {
   readonly noNote: string;
   readonly judgePinDigest?: string | undefined;
   readonly reportState?: ReportState | undefined;
+  /** The claim was judged on text this copy withholds (case-text-withheld.ts): a wording no report states is in reports this copy does not carry (#889). */
+  readonly wordingWithheld?: boolean;
 }
 
 export interface SpotCheck {
@@ -136,7 +138,9 @@ function criterion(r: SpotCheckRule, w: Words): HTMLElement {
         w.t(
           r.wording.source === "mixed"
             ? "spot.term.mixed"
-            : "spot.term.unstated",
+            : r.wordingWithheld === true
+              ? "spot.term.withheld"
+              : "spot.term.unstated",
         ),
       ),
     );

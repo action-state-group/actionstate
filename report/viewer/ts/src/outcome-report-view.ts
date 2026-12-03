@@ -9,10 +9,16 @@ import {
   sourcedDerived,
   plain,
   sourcedList,
+  recordSplitText,
 } from "./report-marks.js";
 import { upperFirstVisible } from "./history-marks.js";
-import { caseTextNote } from "./case-text-withheld.js";
-import { casePeriodOf, caseDaysOf, isCaseSet } from "./case-day.js";
+import {
+  caseTextNote,
+  caseTextWithheld,
+  withheldCaseOf,
+  withheldSealedDay,
+} from "./case-text-withheld.js";
+import { casePeriodOf, caseDaysOf, isCaseSet, isDay } from "./case-day.js";
 import { renderCaseTiles } from "./case-tiles.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
@@ -237,6 +243,19 @@ const wordingFallback = (
   w: Words,
 ): string => w.t(`lines.wording.${source}`);
 
+/** Whether every claim on the page was judged on text this copy withholds,
+ * so the reports that would state the rule wording are not carried (#889). */
+function allWordingWithheld(model: LinesModel): boolean {
+  // Every claim the page draws, the not-yet-in-force ones included: one
+  // shown claim keeps the old wording (#931 review round 4).
+  const claims = [...model.conversations, ...model.notYetInForce].flatMap((c) =>
+    [...c.criteria, ...c.notYetInForce].flatMap((k) =>
+      k.claim === undefined ? [] : [k.claim],
+    ),
+  );
+  return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
+}
+
 /** One sentence on where the criterion wording on this page comes from. */
 function wordingNote(model: LinesModel, w: Words): string {
   const sources = new Set(
@@ -247,7 +266,11 @@ function wordingNote(model: LinesModel, w: Words): string {
   if (sources.size === 1 && sources.has("sealed"))
     return w.t("lines.wording-note.sealed", {}, when);
   if (!sources.has("sealed"))
-    return w.t("lines.wording-note.unstated", {}, when);
+    // Judged on text this copy withholds: the reports that would state
+    // the wording are not carried (#889).
+    return allWordingWithheld(model)
+      ? w.t("lines.gap.wording.withheld")
+      : w.t("lines.wording-note.unstated", {}, when);
   return w.t("lines.wording-note.partly", {}, when);
 }
 
@@ -843,7 +866,14 @@ function conversationBody(
       w.t(
         wordings.includes("mixed")
           ? "lines.gap.wording.mixed"
-          : "lines.gap.wording.none",
+          : // Judged on text this copy withholds: the reports that would
+            // state the wording are not carried (#889).
+            conversation.criteria.some((c) => c.claim !== undefined) &&
+              conversation.criteria.every(
+                (c) => c.claim === undefined || caseTextWithheld(c.claim),
+              )
+            ? "lines.gap.wording.withheld"
+            : "lines.gap.wording.none",
       ),
     );
   if (!hasNotes)
@@ -887,6 +917,7 @@ function conversationBody(
             noNote: noNoteText(criterion, w),
             judgePinDigest: criterion.judgePinDigest,
             reportState: criterion.reportState,
+            wordingWithheld: caseTextWithheld(criterion.claim),
           },
         ];
       }),
@@ -1096,10 +1127,20 @@ function conversationProofs(
     w.t("lines.pf.case"),
     modelText(w, conversation, "conversationId", conversation.conversationId),
   ]);
+  const withheldRecord = withheldCaseRecord(conversation);
   rows.push([
     w.t("card.pf.case-record"),
     conversation.sourceCapsuleId === undefined
-      ? w.t("card.pf.case-record.not-stated")
+      ? withheldRecord === undefined
+        ? w.t("card.pf.case-record.not-stated")
+        : w.t("card.pf.case-record.withheld", {
+            record: modelText(
+              w,
+              conversation,
+              "withheldCaseId",
+              withheldRecord,
+            ),
+          })
       : caseRecordText(
           conversation.caseFrom === "claims"
             ? w.t("lines.pf.case-record.from-claims", {
@@ -1134,7 +1175,16 @@ function conversationProofs(
       ]);
     rows.push([
       w.t("card.pf.judged-sealed"),
-      modelText(w, conversation, "judgedDay", conversation.judgedDay),
+      sealedByCase.has(conversation)
+        ? w.t("card.pf.judged-sealed.case-record", {
+            day: modelText(
+              w,
+              conversation,
+              "judgedDay",
+              conversation.judgedDay,
+            ),
+          })
+        : modelText(w, conversation, "judgedDay", conversation.judgedDay),
     ]);
   }
   rows.push([
@@ -1629,7 +1679,9 @@ export function datingStatement(
 ): string | undefined {
   const { basis, counts, judgedDays, zoneNotStated } = dating;
   if (basis === "judged") return undefined;
-  const sealed = w.t("card.dating.sealed", { span: span(judgedDays, w) });
+  const sealed = w.t("card.dating.sealed", {
+    span: span(judgedDays, w, spanOf(w, judgedDays)),
+  });
   const parts: string[] = [];
   if (basis === "source") parts.push(w.t("card.dating.source"));
   else if (basis === "record") parts.push(w.t("card.dating.record"));
@@ -1658,9 +1710,15 @@ export function datingStatement(
  * The canvas's H1 names the month ("Outcome report, October 2026"). The month
  * is the calendar month of the dates the report covers, drawn only when
  * every dated conversation falls in the one month; a report over a longer or
- * dateless period keeps the plain title, never a guessed month.
+ * dateless period keeps the plain title, never a guessed month. When the
+ * case set states its period, the month title needs that period to be the
+ * whole month: a week's page keeps the plain title (#931 hand run).
  */
-function reportTitle(model: LinesModel, w: Words): string {
+function reportTitle(
+  model: LinesModel,
+  w: Words,
+  stated?: { readonly from: string; readonly to: string },
+): string {
   const title = w.section3("report.title") ?? w.t("lines.title");
   // A host's own report name (contract-report/v1 section 3) is drawn as
   // given: the month title is a built-in pack's wording of its default name.
@@ -1672,16 +1730,35 @@ function reportTitle(model: LinesModel, w: Words): string {
   if (month === null || last.slice(0, 7) !== first.slice(0, 7)) return title;
   const n = Number(month[2]);
   if (n < 1 || n > 12) return title;
+  if (stated !== undefined && !wholeMonth(stated, month[1]!, month[2]!))
+    return title;
   return w.t("lines.title.month", {
     month: w.t(`calendar.month.${n}`),
     year: modelDerived(w, "firstyear", [[model.days]], month[1]!),
   });
 }
 
+/** Whether a stated period is exactly the calendar month `year`-`month`. */
+function wholeMonth(
+  stated: { readonly from: string; readonly to: string },
+  year: string,
+  month: string,
+): boolean {
+  const last = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+  return (
+    stated.from === `${year}-${month}-01` &&
+    stated.to === `${year}-${month}-${String(last).padStart(2, "0")}`
+  );
+}
+
 /** The report's title, its one-line summary and when its terms were locked. */
-function titleBlock(model: LinesModel, w: Words): HTMLElement {
+function titleBlock(
+  model: LinesModel,
+  w: Words,
+  stated?: { readonly from: string; readonly to: string },
+): HTMLElement {
   const title = el("div", "ih-title");
-  title.append(el("h1", "inv-title", reportTitle(model, w)));
+  title.append(el("h1", "inv-title", reportTitle(model, w, stated)));
   const summary = reportSummary(w);
   if (summary !== undefined) title.append(summary);
   // No Evidence Contract field states when the terms were locked; the line
@@ -1701,11 +1778,16 @@ function titleBlock(model: LinesModel, w: Words): HTMLElement {
  * A case-set page draws its title before the calendar and the pack card, as
  * the site sample's title stands before them (capsule-viewer#862).
  */
-function renderTitle(host: HTMLElement, model: LinesModel, w: Words): void {
+function renderTitle(
+  host: HTMLElement,
+  model: LinesModel,
+  w: Words,
+  stated?: { readonly from: string; readonly to: string },
+): void {
   const section = el("section", "");
   section.dataset.section = "title";
   const row = el("div", "ih-row");
-  row.append(titleBlock(model, w));
+  row.append(titleBlock(model, w, stated));
   section.append(row);
   host.append(section);
 }
@@ -1728,7 +1810,7 @@ function renderMeta(
   bill.append(el("div", "k", w.t("lines.meta.pack")));
   bill.append(el("div", "v", packLine(model, w)));
   row1.append(bill);
-  if (!titleApart) row1.append(titleBlock(model, w));
+  if (!titleApart) row1.append(titleBlock(model, w, stated));
   section.append(row1);
 
   const row2 = el("div", "ih-row");
@@ -2600,7 +2682,26 @@ function renderRules(
 // Day by day
 // ---------------------------------------------------------------------------
 
-function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
+/** The UTC days strictly between two YYYY-MM-DD days. */
+function daysBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  const at = new Date(`${from}T00:00:00Z`);
+  const end = new Date(`${to}T00:00:00Z`).getTime();
+  if (Number.isNaN(at.getTime()) || Number.isNaN(end)) return out;
+  for (at.setUTCDate(at.getUTCDate() + 1); at.getTime() < end; ) {
+    out.push(at.toISOString().slice(0, 10));
+    at.setUTCDate(at.getUTCDate() + 1);
+  }
+  return out;
+}
+
+function renderCalendar(
+  host: HTMLElement,
+  model: LinesModel,
+  w: Words,
+  /** A case-set page lists the days between its dated days that hold no case, as its calendar does (#931 hand run). */
+  gaps = false,
+): void {
   const section = el("section", "sec");
   section.dataset.section = "calendar";
   section.append(el("h2", "", w.t("lines.cal.h")));
@@ -2615,7 +2716,32 @@ function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
   // The dating note itself is said once, in the sheet's footnotes.
   const list = el("div", "cal");
   list.dataset.days = String(model.days.length);
+  let previous: string | undefined;
   for (const day of model.days) {
+    if (gaps && previous !== undefined && isDay(day.date))
+      for (const empty of daysBetween(previous, day.date)) {
+        // A day whose only cases are not yet in force is not in the days,
+        // but it holds cases (#931 review round 4).
+        if (model.notYetInForce.some((c) => c.dated.date === empty)) continue;
+        const item = el("div", "day");
+        item.dataset.day = empty;
+        item.dataset.noCases = "true";
+        item.append(
+          el(
+            "div",
+            "dn",
+            modelDerived(
+              w,
+              "gapday",
+              [[model.days], [model.notYetInForce]],
+              empty,
+            ),
+          ),
+          el("div", "v", w.t("chart.no_cases")),
+        );
+        list.append(item);
+      }
+    if (isDay(day.date)) previous = day.date;
     // Resolved as the page's lines count it (`conversationStatus`), which
     // leaves out informational rules; the model's own count is the same
     // when a contract marks none.
@@ -2683,7 +2809,9 @@ function renderCalendar(host: HTMLElement, model: LinesModel, w: Words): void {
       const sealed = el(
         "div",
         "sealed",
-        w.t("lines.cal.sealed", { span: span(day.judgedDays, w) }),
+        w.t("lines.cal.sealed", {
+          span: span(day.judgedDays, w, spanOf(w, day.judgedDays)),
+        }),
       );
       sealed.dataset.sealed = day.judgedDays.join(" ");
       item.append(sealed);
@@ -2778,6 +2906,8 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
 
   const checks = el("div", "checks");
   checks.dataset.checks = String(model.terms.checks.length);
+  // The reports that would state each rule's wording are withheld (#889).
+  const withheld = allWordingWithheld(model);
   for (const check of model.terms.checks) {
     const card = el("section", "check");
     card.dataset.checkId = check.id;
@@ -2820,7 +2950,15 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
         ),
       );
       if (wording.source !== "sealed")
-        item.append(el("small", "wsrc", wordingFallback(wording.source, w)));
+        item.append(
+          el(
+            "small",
+            "wsrc",
+            wording.source === "unstated" && withheld
+              ? w.t("lines.gap.wording.withheld")
+              : wordingFallback(wording.source, w),
+          ),
+        );
       criteria.append(item);
     }
     card.append(criteria);
@@ -3210,7 +3348,7 @@ function renderCanvasNotes(
           fmtCount(model.totalCount),
           "number",
         ),
-      }),
+      }) + recordSplitText(w, "lines.fn.records.split", bundle),
     );
   note(
     "resolved",
@@ -3237,6 +3375,80 @@ function statesTiers(model: LinesModel): boolean {
   );
 }
 
+/** The conversations whose sealed day is their case record's, since their reports are withheld. */
+const sealedByCase = new WeakSet<Conversation>();
+
+/**
+ * The case record of a conversation whose reports are withheld (#889), when
+ * what travels names it: `outcomeModelOf` sets it on the model's own
+ * conversation, so the page marks it as the model's field.
+ */
+export const withheldCaseRecord = (c: Conversation): string | undefined =>
+  (c as { withheldCaseId?: string }).withheldCaseId;
+
+/**
+ * The page's Outcomes model: agent-action-capsule's, with what a
+ * `--payloads none` case-set page reads from the case records that travel
+ * (capsule-viewer#889). A conversation no report names a case record for
+ * names its one cited none case_bundle record; one dated by its case
+ * (caseDays) whose reports date no judging takes that record's sealed day as
+ * the day sealed. Nothing else changes, and a report always wins.
+ */
+export function outcomeModelOf(
+  result: ResultRoot,
+  options: OutcomeReportOptions,
+): OutcomeReportModel {
+  // A case-set Result: each conversation is dated by its case's first source
+  // day, which the page was given (case-day.ts); the grouping into days is
+  // agent-action-capsule's, so the day is handed to it, never re-dated here.
+  const caseDays = caseDaysOf(result);
+  const built = buildOutcomeReportModel(
+    result,
+    caseDays === undefined
+      ? options
+      : // `caseDays` is agent-action-capsule's option for this (the pinned
+        // release that has it is the one this page needs).
+        ({
+          ...options,
+          caseDays: Object.fromEntries(caseDays),
+        } as OutcomeReportOptions),
+  );
+  let changed = false;
+  for (const c of [...built.conversations, ...built.notYetInForce]) {
+    const claims = [...c.criteria, ...c.notYetInForce].flatMap((cr) =>
+      cr.claim === undefined ? [] : [cr.claim],
+    );
+    const found = withheldCaseOf(result, claims, c.conversationId);
+    if (found === undefined) continue;
+    if (c.sourceCapsuleId === undefined)
+      (c as { withheldCaseId?: string }).withheldCaseId = found.recordId;
+    const sealed = withheldSealedDay(result, claims, found);
+    if (
+      sealed !== undefined &&
+      // Dated by this case record's caseDays entry, so the day the case was
+      // sealed belongs to the same case the conversation is grouped under.
+      c.dated.basis === "source" &&
+      c.dated.date === caseDaysOf(result)?.get(found.recordId) &&
+      !isDay(c.judgedDay)
+    ) {
+      (c as { judgedDay: string }).judgedDay = sealed;
+      sealedByCase.add(c);
+      changed = true;
+    }
+  }
+  if (!changed) return built;
+  const daysOf = (list: readonly Conversation[]): string[] =>
+    [...new Set(list.map((c) => c.judgedDay))].sort();
+  return {
+    ...built,
+    dating: { ...built.dating, judgedDays: daysOf(built.conversations) },
+    days: built.days.map((d) => ({
+      ...d,
+      judgedDays: daysOf(d.conversations),
+    })),
+  };
+}
+
 /**
  * Draw the `lines` grouping into `wrapper` (contract-report.ts made it and
  * put its stylesheet in it). Every word is `w`'s.
@@ -3257,21 +3469,7 @@ export async function drawLines(
   tierOf?: TierOf,
   trust?: TrustOptions,
 ): Promise<void> {
-  // A case-set Result: each conversation is dated by its case's first source
-  // day, which the page was given (case-day.ts); the grouping into days is
-  // agent-action-capsule's, so the day is handed to it, never re-dated here.
-  const caseDays = caseDaysOf(result);
-  const built = buildOutcomeReportModel(
-    result,
-    caseDays === undefined
-      ? options
-      : // `caseDays` is agent-action-capsule's option for this (the pinned
-        // release that has it is the one this page needs).
-        ({
-          ...options,
-          caseDays: Object.fromEntries(caseDays),
-        } as OutcomeReportOptions),
-  );
+  const built = outcomeModelOf(result, options);
   const model: LinesModel =
     tierOf === undefined
       ? built
@@ -3303,7 +3501,7 @@ export async function drawLines(
   // report.sh page is drawn as before, its calendar among the details.
   if (caseSet) {
     renderLinesTiles(pad, model, w);
-    renderTitle(pad, model, w);
+    renderTitle(pad, model, w, casePeriodOf(result));
   }
   renderMeta(pad, model, w, notes, casePeriodOf(result), caseSet);
   renderLines(pad, model, runInfo, w, notes, levels.L0open);
@@ -3311,7 +3509,7 @@ export async function drawLines(
   if (notes.childElementCount > 0) pad.append(notes);
   // The notes stay directly under the result table they explain; Day by day
   // follows them.
-  if (caseSet) renderCalendar(pad, model, w);
+  if (caseSet) renderCalendar(pad, model, w, true);
   sheet.append(pad);
   levels.L0.append(sheet);
   // Same customer in this report (Outcomes frame 5), when the Result carries

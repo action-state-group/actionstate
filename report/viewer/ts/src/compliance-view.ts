@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { idText } from "./case-nested.js";
-import { caseTextNote } from "./case-text-withheld.js";
+import { caseTextNote, caseTextWithheld } from "./case-text-withheld.js";
 import {
   modelDerived,
   modelRef,
@@ -8,6 +8,7 @@ import {
   registerModel,
   sourcedDerived,
   sourcedList,
+  recordSplitText,
 } from "./report-marks.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
@@ -1329,7 +1330,7 @@ function renderCanvasNotes(
           ["bundle:/records"],
           records.length.toLocaleString(),
         ),
-      }),
+      }) + recordSplitText(w, "groups.fn.records.split", bundle),
     );
   note(
     "resolved",
@@ -1678,6 +1679,7 @@ function sessionBody(
             noNote: notesGap([test.reportState], w),
             judgePinDigest: test.judgePinDigest,
             reportState: test.reportState,
+            wordingWithheld: caseTextWithheld(test.claim),
           },
         ];
       }),
@@ -1727,13 +1729,26 @@ function sessionProofs(
       ...dating,
       [
         w.t("card.pf.judged-sealed"),
-        modelText(w, session, "judgedDay", session.judgedDay),
+        session.sealedFrom === "case-record"
+          ? w.t("card.pf.judged-sealed.case-record", {
+              day: modelText(w, session, "judgedDay", session.judgedDay),
+            })
+          : modelText(w, session, "judgedDay", session.judgedDay),
         { sealed: "" },
       ],
       [
         w.t("card.pf.case-record"),
         session.sourceCapsuleId === undefined
-          ? w.t("card.pf.case-record.not-stated")
+          ? session.withheldCaseId === undefined
+            ? w.t("card.pf.case-record.not-stated")
+            : w.t("card.pf.case-record.withheld", {
+                record: modelText(
+                  w,
+                  session,
+                  "withheldCaseId",
+                  session.withheldCaseId,
+                ),
+              })
           : caseRecordText(
               session.caseFrom === "claims"
                 ? w.t("groups.pf.case-record.from-claims", {
@@ -1880,6 +1895,16 @@ function renderSessionProofs(
   host.append(part);
 }
 
+/** Whether every claim judged under `criterionId` was judged on text this copy withholds (case-text-withheld.ts). */
+function wordingWithheld(model: ComplianceModel, criterionId: string): boolean {
+  const claims = model.sessions.flatMap((s) =>
+    s.tests.flatMap((t) =>
+      t.criterionId === criterionId && t.claim !== undefined ? [t.claim] : [],
+    ),
+  );
+  return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
+}
+
 function renderObligationDetails(
   host: HTMLElement,
   model: ComplianceModel,
@@ -1959,7 +1984,12 @@ function renderObligationDetails(
             : w.t(
                 row.wording.source === "mixed"
                   ? "groups.od.wording.mixed"
-                  : "groups.od.wording.unstated",
+                  : // Every claim of the requirement was judged on text this
+                    // copy withholds: its wording is in the withheld
+                    // reports (#889).
+                    wordingWithheld(model, row.criterionId)
+                    ? "groups.od.wording.withheld"
+                    : "groups.od.wording.unstated",
               ),
         ),
       );

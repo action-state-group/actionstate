@@ -428,6 +428,47 @@ export function deriveReport(
           )
           .toLocaleString()
       : null;
+  if (how === "gapday") {
+    // outcome-report-view.ts renderCalendar: the days strictly between two
+    // of the report's consecutive days that no day, and no not-yet-in-force
+    // conversation, holds, in order. Recomputed here as a list and compared
+    // with the element's own place among the drawn empty days.
+    const days = Array.isArray(v)
+      ? v.map((d) => (d as { date?: string }).date ?? "")
+      : [];
+    const later = new Set(
+      (Array.isArray(values[1]) ? values[1] : []).map(
+        (c) => (c as { dated?: { date?: string } }).dated?.date,
+      ),
+    );
+    const want: string[] = [];
+    const isDate = (d: string): boolean =>
+      /^\d{4}-\d{2}-\d{2}$/u.test(d) &&
+      new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+    let previous: string | undefined;
+    for (const d of days) {
+      if (!isDate(d)) continue;
+      if (previous !== undefined) {
+        const at = new Date(`${previous}T00:00:00Z`);
+        for (
+          at.setUTCDate(at.getUTCDate() + 1);
+          ;
+          at.setUTCDate(at.getUTCDate() + 1)
+        ) {
+          const day = at.toISOString().slice(0, 10);
+          if (day >= d) break;
+          if (!later.has(day)) want.push(day);
+        }
+      }
+      previous = d;
+    }
+    const list = el?.closest(".cal");
+    const drawn = list
+      ? [...list.querySelectorAll('[data-no-cases="true"] .dn')]
+      : [];
+    const index = drawn.findIndex((d) => el !== undefined && d.contains(el));
+    return index < 0 ? null : (want[index] ?? null);
+  }
   if (how === "firstyear") {
     // The year of the first day of the report's days (outcome-report-view.ts reportTitle).
     const date = Array.isArray(v)
@@ -560,6 +601,28 @@ export function deriveReport(
     }
     case "len":
       return Array.isArray(v) ? v.length.toLocaleString() : null;
+    case "disclosed":
+    case "headeronly": {
+      // report-marks.ts recordSplit: the bundle's records shown (a disclosed or inline header) and sealed (capsule-viewer#906).
+      const disclosures = values[1];
+      if (!Array.isArray(v) || !isObj(disclosures)) return null;
+      const shown = v.filter(
+        (r) =>
+          isObj(r) &&
+          (isObj(r["evidence_record_header"]) ||
+            (typeof r["capsule_id"] === "string" &&
+              isObj(disclosures[r["capsule_id"]]) &&
+              (Object.hasOwn(
+                disclosures[r["capsule_id"]] as object,
+                "agent_input",
+              ) ||
+                Object.hasOwn(
+                  disclosures[r["capsule_id"]] as object,
+                  "agent_output",
+                )))),
+      ).length;
+      return (how === "disclosed" ? shown : v.length - shown).toLocaleString();
+    }
     default:
       return undefined;
   }

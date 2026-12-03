@@ -24,7 +24,8 @@ import {
   type OutcomeReportDating,
   type ReportState,
 } from "@action-state-group/agent-action-capsule";
-import { caseDayOf, casePeriodOf } from "./case-day.js";
+import { caseDayOf, casePeriodOf, isDay } from "./case-day.js";
+import { withheldCaseOf, withheldSealedDay } from "./case-text-withheld.js";
 import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
 import {
   REQUIREMENT_CLAIM,
@@ -107,6 +108,10 @@ export interface Session {
   readonly sourceCapsuleId?: string;
   /** Where `sourceCapsuleId` was read: the disclosed reports, or the claims' own citations when the reports are withheld. */
   readonly caseFrom?: "reports" | "claims";
+  /** A `--payloads none` session no report names a case record for: its one cited case_bundle record (case-text-withheld.ts, #889). */
+  readonly withheldCaseId?: string;
+  /** "case-record" when `judgedDay` is the day that record was sealed, the reports that would date the judging being withheld (#889). */
+  readonly sealedFrom?: "case-record";
   readonly transcript: ConversationTranscript;
 }
 
@@ -420,6 +425,19 @@ function buildSessions(
             judgedDay,
           )
         : { basis: "source", date: caseDay };
+    // #889: what a --payloads none case's record says when no report does,
+    // read after every test so a report's day always wins, and only on a
+    // session dated by its case, so its grouping never moves.
+    const withheld =
+      sourceCapsuleId === undefined || !isDay(judgedDay)
+        ? withheldCaseOf(result, conversationClaims, conversationId)
+        : undefined;
+    const sealedDay =
+      withheld === undefined || caseDay === undefined || isDay(judgedDay)
+        ? undefined
+        : withheldSealedDay(result, conversationClaims, withheld);
+    const sealedFromCase = sealedDay !== undefined;
+    if (sealedDay !== undefined) judgedDay = sealedDay;
     sessions.push({
       conversationId,
       day: dated.date,
@@ -427,6 +445,10 @@ function buildSessions(
       judgedDay,
       tests,
       ...(sourceCapsuleId === undefined ? {} : { sourceCapsuleId, caseFrom }),
+      ...(sourceCapsuleId === undefined && withheld !== undefined
+        ? { withheldCaseId: withheld.recordId }
+        : {}),
+      ...(sealedFromCase ? { sealedFrom: "case-record" as const } : {}),
       transcript: findTranscript(
         result,
         conversationId,

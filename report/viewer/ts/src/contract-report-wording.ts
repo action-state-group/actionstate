@@ -872,6 +872,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // The spot-check card (spot-check.ts): what the bundle does not carry.
   "spot.term",
   "spot.term.unstated",
+  "spot.term.withheld",
   "spot.term.mixed",
   "spot.gap.produced",
   "spot.gap.when",
@@ -902,6 +903,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "card.gap.notes.some-withheld",
   "card.gap.notes.none",
   "card.pf.case-record.not-stated",
+  "card.pf.case-record.withheld",
+  "card.pf.judged-sealed.case-record",
   "card.pf.case-record.holds-transcript",
   "card.pf.dated",
   "card.pf.dated.no-zone",
@@ -944,6 +947,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "chart.window",
   "chart.derived",
   "chart.not_run",
+  "chart.no_cases",
   "chart.no_runs",
   "chart.table.caption",
   "chart.count",
@@ -962,6 +966,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "period.week",
   "period.not_run_days.one",
   "period.not_run_days.other",
+  "period.no_case_days.one",
+  "period.no_case_days.other",
   "view.unplaced.one",
   "view.unplaced.other",
   "calendar.weekday.long.1",
@@ -987,6 +993,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "calendar.day.time",
   "calendar.day.record",
   "calendar.day.counts",
+  "calendar.day.dated-by-day",
   // The Outcomes report.
   "lines.tier.unknown",
   "lines.wording.unstated",
@@ -1019,6 +1026,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.line.added.help",
   "lines.gap.wording.mixed",
   "lines.gap.wording.none",
+  "lines.gap.wording.withheld",
+  // The records footnote's split (#906): what the bundle carries.
+  "lines.fn.records.split",
+  "groups.fn.records.split",
   "lines.pf.case-record.from-claims",
   "lines.pf.judge-pin.recomputed",
   "lines.pf.judge-pin.producer",
@@ -1140,6 +1151,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.od.wording.sealed",
   "groups.od.wording.mixed",
   "groups.od.wording.unstated",
+  "groups.od.wording.withheld",
   "groups.q.none",
   "groups.exceptions.h",
   "groups.exceptions.sep",
@@ -1538,9 +1550,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "b329dc0a529d8acf08844baea5510b9b504893a6f111043ba8a8ce79261f1349",
-  groups: "03472a9fb566900d96a9a24cfd5946297246a16752b414b4f7711e6bc6ff875f",
-  generic: "00accdcf87d24e7a46c8ffc3155cf3d0e324506c811b3bfd7c725a6679279866",
+  lines: "a3bf6e3559c520a483922b4084ab91b693c372a21925a14482142a26151397b6",
+  groups: "9505b17344fbc77bd6410eecd454f5448a584d50098051462d98aa272328baa4",
+  generic: "f2b9ef8463e8abb95a34d0bf024b6d4acc7cb63fbe908a70f6c5cb4f3e0a47b7",
 });
 
 export interface Words {
