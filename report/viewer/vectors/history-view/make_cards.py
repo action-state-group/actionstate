@@ -88,6 +88,16 @@ def main() -> None:
     cases["card-theirs-failed"] = base("recipient", "Alder Print Co.") | {
         "machine": {"file": "alder-history-card.json", "text": text,
                     "verify": verify(digest, verdict="INVALID", checkpoint="fail")}}
+    # #923 (Sherlock2, u705): a listing's name heads a card someone was sent and nothing else; the reader's own
+    # record's name wins where both are given, and a card whose signature check failed keeps "History card".
+    listed = base("recipient", "") | {"holder": {"listed_name": "Kestrel Print"}}
+    cases["card-theirs-listed"] = listed | {
+        "machine": {"file": "alder-history-card.json", "text": text, "verify": verify(digest, witness=witness)}}
+    cases["card-theirs-listed-and-named"] = cases["card-theirs-listed"] | {
+        "holder": {"name": "Alder Print Co.", "listed_name": "Kestrel Print"}}
+    cases["card-theirs-listed-signature-failed"] = listed | {
+        "machine": {"file": "alder-history-card.json", "text": text,
+                    "verify": verify(digest, verdict="INVALID", producer_signatures="fail")}}
     t1, d1 = bundle(card1, {k: v for k, v in block1.items() if k != "deals"}, "2026-10-01T09:00:00Z")
     cases["card-theirs-v1-unwitnessed"] = base("recipient", "Kestrel Print") | {
         "machine": {"file": "kestrel.json", "text": t1, "verify": verify(d1)}}
@@ -167,6 +177,7 @@ def main() -> None:
     refused("card-sample-split-without-sample", {k: v for k, v in theirs.items() if k != "sample"})
     refused("card-sample-split-does-not-add-up", theirs | {"sample_outcomes": {"held": 0, "did_not_hold": 5, "undecided": 4}})
     refused("card-sample-split-more-than-card", theirs | {"sample": 10, "sample_outcomes": {"held": 0, "did_not_hold": 6, "undecided": 4}})
+    refused("card-yours-listed-name", yours | {"holder": {"name": "Maya", "listed_name": "Maya's Shop"}})
     refused("card-rows-given", theirs | {"rows": [{"kind": "deal"}]})
     refused("card-witness-without-time", theirs | {"machine": theirs["machine"] | {
         "verify": verify(digest) | {"checks": verify(digest)["checks"] | {"witnesses": "pass"}}}})

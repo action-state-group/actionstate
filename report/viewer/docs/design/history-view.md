@@ -774,7 +774,16 @@ draws the same for a card someone was sent (`reader: recipient`) whose `holder` 
 absent or `{}`: "History card", "Copy made for you" and the key line, "Signed by key
 <short key>" only where the verifier's signature check passed (the card page's "Who
 signed this card" says the same). With `holder.name` the page is "History · <name>" as
-before and draws no key line; the holder's own page (`reader: owner`) is always named. A row has no stamps: the
+before and draws no key line; the holder's own page (`reader: owner`) is always named.
+A card someone was sent may instead carry `holder.listed_name`, the name the holder's own
+listing gives (#923, u705 (PM)): it changes the heading only, to "History · <name>
+(name from its listing, not checked)" (`card.title.listed`; a product caller words its
+source through its overlay, such as the ARD demo's "name from its ARD listing"), and the
+key line and "As its holder reported." stay. The caller passes it only where the card's
+signer is the key the listing names; with only a listed name the page still draws
+"History card" where its signature check failed, `holder.name` wins wherever both are given, and the holder's own
+page refuses it. Where the card shows no outcome counts, its sample tile reads "10 sample
+deals"; "not counted above" is said only under counts (#901). A row has no stamps: the
 holder's book is not in the bundle. No sealed record names the holder
 (evidencebook#1031), so the lines that name one have nameless variants. The
 module inserts the view's stylesheet once per page; its manifest pins it
