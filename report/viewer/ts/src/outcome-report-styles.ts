@@ -19,6 +19,7 @@ import { legendCss } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import { SUBJECT_HISTORY_CSS } from "./subject-history.js";
 import { frontCss } from "./report-front-styles.js";
+import { caseTilesCss } from "./case-tiles.js";
 
 export const OUTCOME_REPORT_CSS =
   `
@@ -218,6 +219,7 @@ export const OUTCOME_REPORT_CSS =
   levelCss("oi") +
   legendCss("oi") +
   frontCss(".oi") +
+  caseTilesCss(".oi") +
   SUBJECT_HISTORY_CSS +
   // The page layout (one left edge, bordered cards 16px apart): last, so
   // it wins over the card's older rules above. The page colour is the

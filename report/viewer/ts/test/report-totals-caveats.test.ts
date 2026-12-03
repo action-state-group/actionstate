@@ -112,7 +112,9 @@ it("lists each requirement's exceptions with links to the sessions before the ta
   const root = await page();
   const box = root.querySelector('[data-section="exceptions"]')!;
   expect(box).not.toBeNull();
-  expect(box.querySelector("h3")?.textContent).toBe("Where the exceptions are");
+  expect(box.querySelector("h3")?.textContent).toBe(
+    "Where requirements were Not met",
+  );
   const items = [...box.querySelectorAll("li")];
   expect(items.length).toBeGreaterThan(0);
   for (const li of items)

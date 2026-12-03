@@ -6,9 +6,12 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
+  caseHoldsTranscript,
+  caseRecordText,
   conversationStatus,
   groupMissedReasons,
   statusWord,
+  transcriptRows,
 } from "../src/outcome-report-view.js";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
@@ -2609,4 +2612,39 @@ it("a conversation judged over a case_bundle with payloads none says its text is
   const none = await render((await sealedOutcomeReportBundle()).bundle);
   expand(none);
   expect(none.querySelector("[data-case-text-withheld]")).toBeNull();
+});
+
+it("one proof row when the case record holds the transcript, two when another record does, none for an absent transcript (capsule-viewer#888)", () => {
+  const w = DEFAULT_WORDS.lines;
+  type T = Parameters<typeof transcriptRows>[0];
+  const same = {
+    state: "verified",
+    turns: [],
+    transcriptRecordId: "f3f6abd4",
+    caseRecordId: "f3f6abd4",
+    inputDigest: "2d51c5fa",
+  } as unknown as T;
+  const other = { ...same, transcriptRecordId: "ca0890fd" } as T;
+  const cited = { ...same, state: "cited" } as unknown as T;
+  // The case record holds it: the Transcript record row goes, the digest stays,
+  // and the case record row says it holds the transcript.
+  for (const t of [same, cited]) {
+    expect(caseHoldsTranscript(t)).toBe(true);
+    const labels = transcriptRows(t, w).map(([label]) => label);
+    expect(labels).toEqual([w.t("card.pf.input-digest")]);
+    expect(caseRecordText("f3f6abd4", t, w)).toBe(
+      "f3f6abd4 (holds the transcript)",
+    );
+  }
+  // Another record holds it: both ids, each under its own label.
+  expect(caseHoldsTranscript(other)).toBe(false);
+  expect(transcriptRows(other, w).map(([label]) => label)).toEqual([
+    w.t("card.pf.transcript-record"),
+    w.t("card.pf.input-digest"),
+  ]);
+  expect(caseRecordText("f3f6abd4", other, w)).toBe("f3f6abd4");
+  // No transcript: nothing said about holding one.
+  const absent = { state: "absent" } as unknown as T;
+  expect(caseHoldsTranscript(absent)).toBe(false);
+  expect(caseRecordText("f3f6abd4", absent, w)).toBe("f3f6abd4");
 });

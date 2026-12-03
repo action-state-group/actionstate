@@ -488,7 +488,7 @@
             "requirements": "3",
             "unknown": "0"
           },
-          "coverage_text": "3 evaluations of 3 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
+          "coverage_text": "3 evaluations of 3 requirements · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -1006,7 +1006,7 @@
             "requirements": "2",
             "unknown": "0"
           },
-          "coverage_text": "2 evaluations of 2 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
+          "coverage_text": "2 evaluations of 2 requirements · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -2054,7 +2054,7 @@
             "requirements": "5",
             "unknown": "0"
           },
-          "coverage_text": "9 evaluations of 5 requirements · 1 excluded as not applicable · 0 evaluations with an unknown result",
+          "coverage_text": "9 evaluations of 5 requirements · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
           "tiles": [
             {
               "bucket": "met",

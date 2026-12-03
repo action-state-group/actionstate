@@ -19,7 +19,19 @@
 #                        repository as repo:path:line with why it does not
 #                        consume the viewer string; every hit of that repository
 #                        must be named in it, else it does not acknowledge it
-#                        (a false positive audited by hand, #837)
+#                        (a false positive audited by hand, #837); passed to
+#                        --ack, a comment on an issue of this repository
+#                        (.../issues/N#issuecomment-ID, N not a pull request)
+#                        counts the same way, since a branch has no pull
+#                        request before its first push and the push needs
+#                        this check to pass (the wording change's issue); it
+#                        is read from the API, and must give each hit on a
+#                        line of its own, exactly as this check prints it,
+#                        "repo:path:line: [string]" (a "- " list marker or
+#                        backticks around it are allowed), so an old audit
+#                        of another change does not carry over
+#   DOWNSTREAM_WORDING_ACK  space-separated URLs, each read exactly like one
+#                        --ack (the documented check takes no arguments)
 #   --pr-number N        this branch's pull request number (default: gh pr view)
 #   --comment-file ID=FILE  read comment ID's body from FILE (tests)
 #   --ack PR_URL         a downstream pull request for the hit repository; the
@@ -60,6 +72,11 @@ downstream=(
 
 base=""
 acks=()
+# DOWNSTREAM_WORDING_ACK: space-separated URLs, each read exactly like one --ack. It lets the documented check
+# (`scripts/ci-local.sh`, with no arguments: .asg-local-check) take an ack before a branch has a pull request whose
+# body could carry it, so the pass can be recorded before the first push.
+read -r -a env_acks <<< "${DOWNSTREAM_WORDING_ACK:-}" || true
+acks+=("${env_acks[@]+"${env_acks[@]}"}")
 body_file=""
 pr_number=""
 comment_files=()
@@ -229,7 +246,7 @@ fi
 
 # 3. Search them. Prints "HIT repo:path:line: text" and "REPO owner/name".
 python3 -I - "$tmp/strings.tsv" "${dirs[@]+"${dirs[@]}"}" > "$tmp/hits.txt" <<'PY'
-import os, re, sys
+import json, os, re, sys
 
 BUILT_MARK = "default-src 'none'; script-src 'sha256-"
 
@@ -276,6 +293,8 @@ for spec in sys.argv[2:]:
                         shown[seg] = shown.get(seg, 0) + 1
                         hit_repos.add(repo)
                         print(f"HIT {repo}:{rel}:{i}: [{seg}] {line.strip()[:160]}")
+                        # the hit and its whole string, for an issue's audit to quote exactly (a string may hold "] ")
+                        print("PAIR " + json.dumps([f"{repo}:{rel}:{i}", seg]))
 for r in sorted(hit_repos):
     print(f"REPO {r}")
 PY
@@ -307,6 +326,7 @@ grep -Eo 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9
 # pull request and name every hit of a repository as repo:path:line; then that repository is acknowledged without a
 # downstream pull request (the hits were read and none consumes the viewer string).
 : > "$tmp/audit.txt"
+: > "$tmp/audit-issue.txt"
 while IFS= read -r a; do
   if [[ "$a" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(pull|issues)/([0-9]+)#issuecomment-([0-9]+)$ ]]; then
     crepo="${BASH_REMATCH[1]}"; cpr="${BASH_REMATCH[3]}"; cid="${BASH_REMATCH[4]}"
@@ -314,18 +334,45 @@ while IFS= read -r a; do
     # request's comment, another pull request's audit) is ignored here and keeps its pull-request acknowledgment.
     strict=0
     for x in "${acks[@]+"${acks[@]}"}"; do [ "$x" = "$a" ] && strict=1; done
-    if [ -z "$pr_number" ]; then pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"; fi
-    if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || [ "$crepo" != "action-state-group/capsule-viewer" ]; then
-      [ "$strict" = 0 ] && continue
-      echo "downstream-wording-check: FAIL: comment $a is not on this pull request (${pr_number:-no pull request found} of action-state-group/capsule-viewer)" >&2
-      exit 1
+    # An audit comment on an issue of this repository, passed to --ack, counts too: a branch has no pull request
+    # before its first push, and the push needs this check to pass, so the audit goes on the wording change's issue.
+    on_issue=0
+    if [ "$strict" = 1 ] && [ "${BASH_REMATCH[2]}" = issues ] && [ "$crepo" = "action-state-group/capsule-viewer" ]; then
+      on_issue=1
+    fi
+    if [ "$on_issue" = 0 ]; then
+      if [ -z "$pr_number" ]; then pr_number="$(gh pr view --json number -q .number 2>/dev/null || true)"; fi
+      if [ -z "$pr_number" ] || [ "$cpr" != "$pr_number" ] || [ "$crepo" != "action-state-group/capsule-viewer" ]; then
+        [ "$strict" = 0 ] && continue
+        echo "downstream-wording-check: FAIL: comment $a is not on this pull request (${pr_number:-no pull request found} of action-state-group/capsule-viewer) or on an issue of it" >&2
+        exit 1
+      fi
     fi
     cbody=""
-    for cf in "${comment_files[@]+"${comment_files[@]}"}"; do
-      [ "${cf%%=*}" = "$cid" ] && cbody="$(cat "${cf#*=}")"
-    done
+    if [ "$on_issue" = 1 ]; then
+      # The number must be an issue, read from the API (a failed read refuses it): an /issues/N URL that names a pull
+      # request is not an issue's audit. Its comment is always read from the API, never from --comment-file, so the
+      # owner check below applies to it.
+      issue_json="$(gh api "repos/$crepo/issues/$cpr" 2>/dev/null </dev/null)" || issue_json=""
+      if ! printf '%s' "$issue_json" | python3 -I -c '
+import json, sys
+try:
+    i = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
+ok = isinstance(i, dict) and str(i.get("number")) == sys.argv[1] and "pull_request" not in i
+sys.exit(0 if ok else 1)
+' "$cpr"; then
+        echo "downstream-wording-check: FAIL: $a is not a comment on an issue of action-state-group/capsule-viewer" >&2
+        exit 1
+      fi
+    else
+      for cf in "${comment_files[@]+"${comment_files[@]}"}"; do
+        [ "${cf%%=*}" = "$cid" ] && cbody="$(cat "${cf#*=}")"
+      done
+    fi
     if [ -z "$cbody" ]; then
-      # The comment must belong to this pull request: its issue_url ends in /issues/N.
+      # The comment must belong to the pull request or issue its URL names: its issue_url ends in /issues/N.
       cbody="$(gh api "repos/$crepo/issues/comments/$cid" 2>/dev/null </dev/null | python3 -I -c '
 import json, sys
 try:
@@ -338,10 +385,17 @@ if str(c.get("issue_url", "")).endswith("/issues/" + sys.argv[1]):
     fi
     if [ -z "$cbody" ]; then
       [ "$strict" = 0 ] && continue
-      echo "downstream-wording-check: FAIL: comment $a was not found on this pull request" >&2
+      echo "downstream-wording-check: FAIL: comment $a was not found on the pull request or issue it names" >&2
       exit 1
     fi
-    printf '%s\n' "$cbody" >> "$tmp/audit.txt"
+    # An issue's audit is not tied to this branch the way this pull request's is, so for each hit it names it must
+    # also quote the removed or changed string the hit was found for: an old audit of another change does not carry
+    # over to the same line.
+    if [ "$on_issue" = 1 ]; then
+      printf '%s\n' "$cbody" >> "$tmp/audit-issue.txt"
+    else
+      printf '%s\n' "$cbody" >> "$tmp/audit.txt"
+    fi
   fi
 done < "$tmp/comment-urls.txt"
 
@@ -351,25 +405,41 @@ while read -r _ repo; do
     echo "downstream-wording-check: $repo acknowledged by a downstream pull request"
     continue
   fi
-  missing="$(python3 -I - "$tmp/hits.txt" "$tmp/audit.txt" "$repo" <<'PYM'
-import re, sys
+  missing="$(python3 -I - "$tmp/hits.txt" "$tmp/audit.txt" "$tmp/audit-issue.txt" "$repo" <<'PYM'
+import json, re, sys
 
-hits, audit, repo = sys.argv[1:4]
+hits, audit, audit_issue, repo = sys.argv[1:5]
 text = open(audit, encoding="utf-8").read()
+# an issue's audit names a hit on a line of its own: the line, without a list marker, backticks and surrounding
+# space, is exactly "repo:path:line: [string]" (no substring match, so "[Use [offline] mode]" never covers
+# "[Use [offline]")
+entries = set()
+for raw in open(audit_issue, encoding="utf-8").read().splitlines():
+    entry = raw.strip()
+    if entry[:2] in ("- ", "* "):
+        entry = entry[2:].strip()
+    if len(entry) >= 2 and entry.startswith("`") and entry.endswith("`"):
+        entry = entry[1:-1]
+    entries.add(entry)
 for line in open(hits, encoding="utf-8"):
-    m = re.match(r"HIT (.+?:[0-9]+): \[", line)
-    if not m or not m.group(1).startswith(repo + ":"):
+    if not line.startswith("PAIR "):
         continue
-    hit = m.group(1)
+    hit, seg = json.loads(line[5:])
+    if not hit.startswith(repo + ":"):
+        continue
     # the line number ends the hit: "repo:file:1" is not named by "repo:file:12"
-    if not re.search(re.escape(hit) + r"(?![0-9])", text):
-        print(hit, end=" ")
+    if re.search(re.escape(hit) + r"(?![0-9])", text):
+        continue
+    # an issue's audit quotes the hit as this check prints it, with its whole string, as one entry
+    if f"{hit}: [{seg}]" in entries:
+        continue
+    print(hit, end=" ")
 PYM
 )"
-  if [ -s "$tmp/audit.txt" ] && [ -z "$missing" ]; then
-    echo "downstream-wording-check: $repo acknowledged by the audit comment of this pull request"
+  if { [ -s "$tmp/audit.txt" ] || [ -s "$tmp/audit-issue.txt" ]; } && [ -z "$missing" ]; then
+    echo "downstream-wording-check: $repo acknowledged by the audit comment"
   else
-    if [ -s "$tmp/audit.txt" ] && [ -n "$missing" ]; then
+    if { [ -s "$tmp/audit.txt" ] || [ -s "$tmp/audit-issue.txt" ]; } && [ -n "$missing" ]; then
       echo "downstream-wording-check: the audit comment does not name:$missing" >&2
     fi
     echo "downstream-wording-check: FAIL: $repo uses a removed or changed string; open its pull request and link it in this pull request's body (or pass --ack <url>)" >&2

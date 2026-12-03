@@ -125,3 +125,40 @@ export function casePeriodOf(
     }
   return found;
 }
+
+/**
+ * Whether the page is built over a case set: a claim cites, directly, a
+ * disclosed `case_bundle` record the page was given a day for (as
+ * `caseDayOf` reads days), or a claim cites a disclosed `case_set` record
+ * (a set sealed without a period, or a page built without days, is still
+ * one). A day keyed to no record a claim cites, or to a case record reached
+ * only through a report, does not make an ordinary report a case set. A
+ * case-set page follows the site sample's layout (capsule-viewer#887); every
+ * other Result is drawn as before.
+ */
+export function isCaseSet(result: ResultRoot): boolean {
+  const days = registered.get(result);
+  if (
+    days !== undefined &&
+    result.claims.some((claim) =>
+      claim.evidence.some((ref) => {
+        if (!days.has(ref.digest)) return false;
+        const record = result.records.get(ref.digest);
+        return (
+          record?.agentInput.state === "disclosed" &&
+          recordTypeOf(record.agentInput.payload) === "case_bundle"
+        );
+      }),
+    )
+  )
+    return true;
+  return result.claims.some((claim) =>
+    claim.evidence.some((ref) => {
+      const record = result.records.get(ref.digest);
+      return (
+        record?.agentInput.state === "disclosed" &&
+        recordTypeOf(record.agentInput.payload) === "case_set"
+      );
+    }),
+  );
+}

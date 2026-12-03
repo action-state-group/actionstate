@@ -19,7 +19,7 @@ import {
   buildVerifiedBundleContext,
   renderEvidenceGraph,
 } from "../src/browser.js";
-import { caseDayOf, registerCaseDays } from "../src/case-day.js";
+import { caseDayOf, isCaseSet, registerCaseDays } from "../src/case-day.js";
 import {
   CASE_SET_ID,
   caseBundleId,
@@ -252,5 +252,38 @@ describe("caseDayOf takes a day only from a disclosed case_bundle header", () =>
     const root = result(rec === undefined ? {} : { d: rec });
     registerCaseDays(root, new Map([["d", "2025-06-03"]]));
     expect(caseDayOf(root, [claim("d")])).toBe(want);
+  });
+});
+
+describe("isCaseSet reads the page's days as caseDayOf does (capsule-viewer#887)", () => {
+  const bundleRecord = {
+    agentInput: { state: "disclosed", payload: { record_type: "case_bundle" } },
+  };
+  const report = {
+    agentInput: { state: "disclosed", payload: { record_type: "report" } },
+  };
+  const root = (cited: string, records: Record<string, unknown>) =>
+    ({
+      claims: [{ evidence: [{ digest: cited }] }],
+      records: new Map(Object.entries(records)),
+    }) as unknown as ResultRoot;
+  it("a day for a case_bundle record a claim cites directly makes a case set", () => {
+    const r = root("case", { case: bundleRecord });
+    registerCaseDays(r, new Map([["case", "2025-06-03"]]));
+    expect(isCaseSet(r)).toBe(true);
+  });
+  it("a day for a case_bundle reached only through a cited report does not", () => {
+    // AAC puts a report's own evidence into result.records too; the claim
+    // cites only the report.
+    const r = root("report", { report, case: bundleRecord });
+    registerCaseDays(r, new Map([["case", "2025-06-03"]]));
+    expect(isCaseSet(r)).toBe(false);
+  });
+  it("a day keyed to no record does not, and no days at all does not", () => {
+    const r = root("report", { report });
+    registerCaseDays(r, new Map([["nothing", "2025-06-03"]]));
+    expect(isCaseSet(r)).toBe(false);
+    registerCaseDays(r, undefined);
+    expect(isCaseSet(r)).toBe(false);
   });
 });

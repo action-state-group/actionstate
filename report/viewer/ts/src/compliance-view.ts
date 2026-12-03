@@ -30,6 +30,7 @@ import {
   span,
   spanOf,
   transcriptRows,
+  caseRecordText,
   verificationRows,
   wordingRow,
 } from "./outcome-report-view.js";
@@ -60,6 +61,8 @@ import type {
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { renderLegend } from "./report-legend.js";
+import { isCaseSet } from "./case-day.js";
+import { renderCaseTiles } from "./case-tiles.js";
 import { provenanceLines } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
@@ -498,8 +501,17 @@ function renderHeader(
           version: modelText(w, model.pack, "version", model.pack.version),
         });
   const period = sessionSpan(model, w);
+  // Every requirement row sits under one obligation; the header names both
+  // counts the way the lede does (capsule-viewer#888).
+  const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
   const vars = {
     pack,
+    tests: count(
+      w,
+      "test",
+      tests,
+      modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
+    ),
     obligations: count(
       w,
       "obligation",
@@ -537,6 +549,47 @@ function renderHeader(
   host.append(hd);
 }
 
+/**
+ * A case-set page's tiles (case-tiles.ts): sessions by status, the same
+ * classification the headline sentence uses.
+ */
+function renderGroupsTiles(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+  tierOf: TierOf | undefined,
+): void {
+  const of = w.p("groups.tile.of", model.totalSessions, {
+    n: modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
+  });
+  const tile = (status: SessionStatus, always: boolean) => {
+    const n = model.sessions.filter(
+      (s) => sessionStatus(s, tierOf) === status,
+    ).length;
+    return {
+      status: status === "met" ? "resolved" : status,
+      label: w.t(`groups.tile.${status === "met" ? "resolved" : status}`),
+      shown: modelDerived(w, `status:${status}`, [[model.sessions]], fmt(n)),
+      count: n,
+      of,
+      always,
+    };
+  };
+  host.append(
+    renderCaseTiles(
+      [
+        tile("met", true),
+        tile("missed", true),
+        tile("unverified", false),
+        tile("undecided", false),
+        tile("nothing-applied", false),
+      ],
+      "sessions",
+      model.totalSessions,
+    ),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Summary: what was checked and what we found
 // ---------------------------------------------------------------------------
@@ -563,6 +616,78 @@ function noneDecided(row: ObligationRowModel): boolean {
 /** The sessions a test's population counts: not the ones it did not apply to, and not the ones whose claim is not yet in force (Result v0 section 4.3). */
 function population(row: ObligationRowModel, totalSessions: number): number {
   return totalSessions - row.notApplicableCount - row.notYetInForceCount;
+}
+
+/**
+ * Every session's claim for this test is an in-force `out_of_scope` one: the
+ * requirement did not arise anywhere (capsule-viewer#892). A test with any
+ * other result, a session it did not apply to, or a claim not yet in force
+ * keeps its row.
+ */
+function outOfScopeEverywhere(
+  row: ObligationRowModel,
+  totalSessions: number,
+): boolean {
+  return totalSessions > 0 && row.outOfScopeCount === totalSessions;
+}
+
+/**
+ * The one line naming the requirements out of scope in every session, each
+ * name keeping its way to the claims behind it.
+ */
+function renderOutOfScopeFold(
+  rows: readonly ObligationRowModel[],
+  model: ComplianceModel,
+  result: ResultRoot,
+  w: Words,
+): HTMLElement {
+  const box = el("div", "oos-fold");
+  box.dataset.folded = "out-of-scope";
+  box.dataset.count = String(rows.length);
+  box.append(
+    el(
+      "p",
+      "",
+      // One session: "in the only session", never "in all 1 session"
+      // (Sherlock2's copy review of capsule-viewer#921).
+      w.p(
+        model.totalSessions === 1 ? "groups.oos-fold.only" : "groups.oos-fold",
+        rows.length,
+        {
+          n: fmt(rows.length),
+          sessions: count(
+            w,
+            "session",
+            model.totalSessions,
+            modelText(
+              w,
+              model,
+              "totalSessions",
+              fmt(model.totalSessions),
+              "number",
+            ),
+          ),
+        },
+      ),
+    ),
+  );
+  const list = document.createElement("ul");
+  for (const row of rows) {
+    const item = document.createElement("li");
+    item.dataset.criterion = row.criterionId;
+    item.append(rowName(w, "span", "", row));
+    const action = evidenceAction(
+      `test:${row.criterionId}:out-of-scope`,
+      row.name,
+      populationClaims(row, model),
+      result,
+      w,
+    );
+    if (action !== undefined) item.append(" ", action);
+    list.append(item);
+  }
+  box.append(list);
+  return box;
 }
 
 /** Every claim for this test is not yet in force: readiness only, nothing in force to count (Result v0 section 4.3). */
@@ -804,6 +929,7 @@ function renderSummary(
   result: ResultRoot,
   w: Words,
   tierOf: TierOf | undefined,
+  caseSet = false,
 ): void {
   const section = el("section", "");
   section.dataset.section = "summary";
@@ -905,8 +1031,12 @@ function renderSummary(
   // Tests whose every claim is not yet in force are drawn in their own
   // section after the in-force tests, never merged with them (Result v0
   // section 4.3, contract-report module spec section 2).
+  // On a case-set page a requirement out of scope in every session takes no
+  // row: it is named once under the table (Sherlock2, capsule-viewer#892).
+  const folded = (row: ObligationRowModel): boolean =>
+    caseSet && outOfScopeEverywhere(row, model.totalSessions);
   const allRows = model.obligations.flatMap((o) =>
-    o.rows.filter((r) => !allLater(r)),
+    o.rows.filter((r) => !allLater(r) && !folded(r)),
   );
   const laterRows = model.obligations.flatMap((o) => o.rows.filter(allLater));
   const sections: readonly (RowTier | undefined)[] =
@@ -940,6 +1070,7 @@ function renderSummary(
         ...given,
         rows: given.rows.filter(
           (r) =>
+            !folded(r) &&
             allLater(r) === later &&
             (tier === undefined || tierOfRow(r) === tier),
         ),
@@ -1140,6 +1271,9 @@ function renderSummary(
     drawSection(undefined, true);
   }
   section.append(table);
+  const foldedRows = model.obligations.flatMap((o) => o.rows.filter(folded));
+  if (foldedRows.length > 0)
+    section.append(renderOutOfScopeFold(foldedRows, model, result, w));
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
   const basis = el(
@@ -1600,11 +1734,15 @@ function sessionProofs(
         w.t("card.pf.case-record"),
         session.sourceCapsuleId === undefined
           ? w.t("card.pf.case-record.not-stated")
-          : session.caseFrom === "claims"
-            ? w.t("groups.pf.case-record.from-claims", {
-                record: session.sourceCapsuleId,
-              })
-            : session.sourceCapsuleId,
+          : caseRecordText(
+              session.caseFrom === "claims"
+                ? w.t("groups.pf.case-record.from-claims", {
+                    record: session.sourceCapsuleId,
+                  })
+                : session.sourceCapsuleId,
+              session.transcript,
+              w,
+            ),
       ],
     ];
   rows.push(...transcriptRows(session.transcript, w));
@@ -2006,14 +2144,18 @@ export async function drawGroups(
   );
 
   // L0, what matters, after the core's strip (the mock-judge mark and the
-  // sealed aggregate, core-strip.ts): one card, the header.
-  levels.L0.append(renderLegend(w));
+  // sealed aggregate, core-strip.ts): one card, the header. A case-set page
+  // opens the card with its session tiles and draws the legend last, as the
+  // site sample has none (Sherlock2, capsule-viewer#887).
+  const caseSet = isCaseSet(result);
+  if (!caseSet) levels.L0.append(renderLegend(w));
   const sheet = el("div", "l0-card");
+  if (caseSet) renderGroupsTiles(sheet, model, w, tierOf);
   renderHeader(sheet, model, w, tierOf, levels.L0open);
   levels.L0.append(sheet);
 
   // L1, why: the tests, led by who judged, who witnessed, what verified.
-  renderSummary(levels.L1, model, presentation, result, w, tierOf);
+  renderSummary(levels.L1, model, presentation, result, w, tierOf, caseSet);
   renderFindings(levels.L1, model, w);
   renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
   renderHumanChecks(levels.L1, calibrationOf(result), w);
@@ -2033,6 +2175,7 @@ export async function drawGroups(
 
   // L2, module detail after the core's verification section.
   renderReportProofs(levels.L2, model, bundle, verified, w);
+  if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
 }

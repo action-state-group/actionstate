@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>September 2026 · Outcome report · Airline support agent</title>
+<style>
+:root{--navy:#232F42;--gold:#E8A33D;--gold-l:#FBEFD9;--cream:#F6F2EA;--line:#E3DED3;--slate:#6B7482;--ink:#1F2733;
+--ok:#2E7D5B;--ok-l:#E3F1EA;--bad:#B5462F;--bad-l:#F8E6E1;--person:#5B4BA0;--person-l:#ECE8F7;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
+button{font:inherit;cursor:pointer}
+a{color:var(--navy)}
+/* top */
+header{background:var(--navy);color:#fff;padding:34px 0 30px}
+header .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#C9CED6}
+header h1{color:#fff;font-size:34px;margin:6px 0 4px}
+header .sub{color:#DDE1E7;font-size:17px}
+.tag{display:inline-block;margin-top:14px;font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(232,163,61,.18);color:var(--gold);border:1px solid rgba(232,163,61,.5)}
+/* answer */
+.answer{margin:-1px 0 0;background:var(--cream);border-bottom:1px solid var(--line);padding:30px 0}
+.answer .big{font-family:Georgia,Cambria,serif;font-size:26px;line-height:1.35;color:var(--navy)}
+.answer .big b{color:var(--ok)}
+.answer .big .hl{background:var(--gold-l);padding:0 4px;border-radius:4px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;text-align:left;border-left:0}
+.kpi .n{font-size:30px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.kpi .n small{font-size:16px;color:var(--slate);font-weight:500}
+.kpi .l{font-size:14px;color:var(--slate)}
+.kpi.clk{cursor:pointer}.kpi.clk:hover{border-color:var(--gold)}
+/* sections */
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.step{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.step .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;transform:translateY(-3px)}
+section h2{font-size:26px}
+.lede{color:var(--slate);margin:4px 0 22px 42px;max-width:760px}
+/* promise */
+.outcome{border:2px solid var(--navy);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center}
+.outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
+.outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
+.check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);display:grid;place-items:center;font-size:18px;margin-bottom:8px}
+.check .q{font-weight:700;color:var(--navy);font-size:17px}
+.check .d{color:var(--slate);font-size:14px;margin-top:4px}
+.rule{margin-top:14px;font-size:14px;color:var(--slate)}
+.rule b{color:var(--ink)}
+/* how */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+.fs{padding:0 14px 0 0;position:relative}
+.fs .dot{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--cream);border:1px solid var(--line)}
+.fs:not(:last-child)::after{content:"";position:absolute;top:21px;left:52px;right:10px;height:2px;background:var(--gold)}
+.fs .t{font-weight:700;color:var(--navy);margin-top:10px}
+.fs .when{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);font-weight:700}
+.fs .d{font-size:14px;color:var(--slate);margin-top:2px}
+.fs .n{font-size:14px;margin-top:6px;color:var(--ink);font-weight:600}
+.fs.person .dot{background:var(--person-l);border-color:#CFC7EA}
+/* results */
+.bars{display:grid;gap:12px;margin-bottom:26px}
+.bar{display:grid;grid-template-columns:260px 1fr 190px;gap:16px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#fff}
+.bar:hover{border-color:var(--gold)}
+.bar .nm{font-weight:600;color:var(--navy)}
+.bar .nm small{display:block;font-weight:400;color:var(--slate);font-size:13px}
+.track{height:14px;background:var(--bad-l);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.bar .num{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.bar .num b{font-size:17px}
+.bar .num .miss{color:var(--bad);font-size:13px;display:block}
+.bar.total{border:2px solid var(--navy)}
+.reasons{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.rsn{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--bad-l);border-radius:10px;cursor:pointer;font-size:15px}
+.rsn:hover{outline:1px solid var(--bad)}
+.rsn .c{font-weight:700;color:var(--bad);font-variant-numeric:tabular-nums}
+.rsn small{display:block;color:var(--slate);font-size:12px}
+h3{font-size:19px;margin:26px 0 12px}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr) 1.25fr;gap:8px}
+.dow{font-size:12px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em;padding-left:4px}
+.day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;cursor:pointer;background:#fff;position:relative}
+.day:hover{border-color:var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.day.empty{border:0;cursor:default;background:transparent}
+.day .dn{font-size:12px;color:var(--slate)}
+.day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
+.day .v small{font-weight:400;color:var(--slate);font-size:12px}
+.mini{height:6px;border-radius:99px;background:var(--bad-l);overflow:hidden;margin-top:6px}
+.mini i{display:block;height:100%;background:var(--ok)}
+.flag{position:absolute;top:7px;right:52px;font-size:11px;color:var(--gold)}
+.realdot{position:absolute;top:7px;right:8px;font-size:10px;font-weight:700;color:var(--navy);background:var(--gold-l);padding:1px 6px;border-radius:99px}
+.wk{border-radius:10px;padding:8px 10px;background:var(--person-l);cursor:pointer;min-height:84px}
+.wk:hover{outline:1px solid var(--person)}
+.wk .t{font-size:12px;color:var(--person);font-weight:700}
+.wk .v{font-weight:700;font-size:17px;color:var(--ink)}
+.wk .v small{font-weight:400;color:var(--slate);font-size:12px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:12px}
+.legend span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* trust */
+.trust{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;background:#fff}
+.card .n{font-size:30px;font-weight:700;color:var(--person)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cell{border-radius:10px;padding:10px 12px;font-size:14px}
+.cell b{display:block;font-size:22px}
+.cell.agree{background:var(--ok-l)}.cell.dis{background:var(--bad-l)}
+.range{margin-top:10px;font-size:15px}
+.range b{color:var(--navy)}
+.meter{position:relative;height:12px;background:var(--cream);border-radius:99px;margin:14px 0 6px}
+.meter .ci{position:absolute;top:0;height:100%;background:var(--gold);opacity:.55;border-radius:99px}
+.meter .pt{position:absolute;top:-4px;width:3px;height:20px;background:var(--navy)}
+.meter-l{display:flex;justify-content:space-between;font-size:12px;color:var(--slate)}
+/* ran + verify */
+.ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ran .it{background:var(--cream);border-radius:12px;padding:12px 14px}
+.ran .k{font-size:13px;color:var(--slate)}
+.ran .v{font-weight:600;color:var(--navy);word-break:break-word}
+.ran .v code{font-size:13px}
+.ran .w{font-size:12px;color:var(--slate);margin-top:2px}
+.lock{margin-top:12px;font-size:14px;color:var(--slate)}
+.vsteps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.vs{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.vs::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--navy);font-weight:700;font-size:13px;margin-bottom:6px}
+.vs b{display:block;color:var(--navy)}
+.vs span{font-size:14px;color:var(--slate)}
+details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;color:var(--navy);font-weight:600}
+.tech{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;font-size:13px}
+.tech .k{color:var(--slate)}.tech .v{font-family:ui-monospace,Menlo,monospace}
+footer{padding:26px 0 50px;font-size:13px;color:var(--slate)}
+.btn{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:99px;padding:6px 14px;font-size:14px}
+.btn:hover{background:var(--navy);color:#fff}
+.hint{font-size:13px;color:var(--slate)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(20,26,36,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 16px;z-index:10}
+.ov.on{display:flex}
+.modal{background:#fff;border-radius:18px;width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.mh .crumb{font-size:13px;color:var(--slate)}
+.mh .crumb a{cursor:pointer;text-decoration:underline}
+.mh h3{margin:2px 0 0;font-size:21px}
+.mh .x{margin-left:auto;border:0;background:var(--cream);width:34px;height:34px;border-radius:50%;font-size:16px;flex:none}
+.mb{padding:18px 22px;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--cream);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--slate)}
+.filt{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filt button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font-size:13px}
+.filt button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.row:hover{border-color:var(--gold)}
+.pill{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;text-align:center}
+.pill.ok{background:var(--ok-l);color:var(--ok)}.pill.bad{background:var(--bad-l);color:var(--bad)}.pill.pp{background:var(--person-l);color:var(--person)}
+.row .s{font-weight:600}
+.row .w{font-size:13px;color:var(--slate)}
+.row .ticks{font-size:13px;white-space:nowrap;color:var(--slate)}
+.tk{display:inline-block;width:20px;height:20px;border-radius:6px;text-align:center;line-height:20px;font-size:12px;margin-left:3px}
+.tk.y{background:var(--ok-l);color:var(--ok)}.tk.n{background:var(--bad-l);color:var(--bad)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;padding:8px 12px;border-bottom:3px solid transparent;color:var(--slate);font-weight:600}
+.tabs button.on{color:var(--navy);border-color:var(--gold)}
+.verdict{border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:15px}
+.verdict.ok{background:var(--ok-l)}.verdict.bad{background:var(--bad-l)}
+.ck{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ck .h{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--navy)}
+.ck .why{margin-top:6px;font-size:15px}
+.ck .ev{margin-top:6px;font-size:12px;color:var(--slate)}
+.ck .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px}
+.msgs{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:9px 12px;border-radius:12px;font-size:15px}
+.msg.user{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--cream);border-bottom-left-radius:4px}
+.msg.tool{align-self:center;max-width:92%;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#fff;border:1px dashed var(--line);color:var(--slate)}
+.msg .who{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin-bottom:2px}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:8px 16px;font-size:14px}
+.kv .k{color:var(--slate)}.kv .v{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.note{font-size:13px;color:var(--slate);margin-top:12px}
+.pv{background:var(--person-l);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+@media (max-width:760px){.kpis,.checks,.flow,.trust,.ran,.vsteps,.reasons{grid-template-columns:1fr}.bar{grid-template-columns:1fr}.bar .num{text-align:left}
+.fs:not(:last-child)::after{display:none}.fs{margin-bottom:14px}.cal{grid-template-columns:repeat(7,1fr)}.wk{grid-column:1/-1;min-height:0}.stats{grid-template-columns:1fr 1fr}.dow:nth-child(8){display:none}.day{min-height:64px;padding:6px}.day .v{font-size:14px}.day .v small{display:none}.realdot,.flag{display:none}.tech{grid-template-columns:1fr 1fr}}
+@media print{.ov{display:none!important}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kicker">Monthly outcome report · September 2026</div>
+  <h1>Airline customer-support agent</h1>
+  <div class="sub">Prepared for Example Air, Digital Care · every number below opens to the conversations behind it</div>
+  <span class="tag">Illustrative sample · daily volumes and the weekly human checks are simulated to show the format; four days open real test conversations</span>
+</div></header>
+
+<div class="answer"><div class="wrap">
+  <div class="big" id="headline"></div>
+  <div class="kpis">
+    <div class="kpi clk" onclick="openMisses('all')"><div class="n" id="k1"></div><div class="l">conversations resolved correctly, passing all three checks</div></div>
+    <div class="kpi clk" onclick="openTrust()"><div class="n" id="k2"></div><div class="l">times a person agreed with the AI reviewer, checking blind</div></div>
+    <div class="kpi clk" onclick="document.getElementById('s-month').scrollIntoView({behavior:'smooth'})"><div class="n" id="k3"></div><div class="l">days graded, every conversation sealed the moment it happened</div></div>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<section>
+  <div class="step"><span class="no">1</span><h2>What we promised</h2></div>
+  <p class="lede">One outcome, agreed with Example Air before the month began, broken into three yes/no questions a person could answer by reading the conversation.</p>
+  <div class="outcome"><div style="font-size:28px">🎯</div><div><div class="t">The outcome</div><div class="v">The customer’s request is resolved correctly, within airline policy</div></div></div>
+  <div class="checks" id="checkCards"></div>
+  <div class="rule">A conversation counts as <b>resolved correctly</b> only when the answer to <b>all three</b> is yes. One “no” and it counts as a miss.</div>
+</section>
+
+<section>
+  <div class="step"><span class="no">2</span><h2>How we checked</h2></div>
+  <p class="lede">An AI reviewer grades every conversation every day. A person re-grades a sample every week without seeing the AI’s answer, so we know how far to trust the AI.</p>
+  <div class="flow" id="flow"></div>
+</section>
+
+<section>
+  <div class="step"><span class="no">3</span><h2>What happened</h2></div>
+  <p class="lede">Click any bar or reason to see the conversations behind it.</p>
+  <div class="bars" id="bars"></div>
+  <h3>Why conversations missed</h3>
+  <div class="reasons" id="reasons"></div>
+</section>
+
+<section id="s-month">
+  <div class="step"><span class="no">4</span><h2>Day by day</h2></div>
+  <p class="lede">Each tile is one day’s sealed grading. The purple tile at the end of each week is that week’s blind check by a person. Click any tile.</p>
+  <div class="cal" id="cal"></div>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>resolved correctly</span>
+    <span><i style="background:var(--bad-l)"></i>missed</span>
+    <span><i style="background:var(--person-l)"></i>person’s blind check</span>
+    <span style="color:var(--gold)">◆ airline policy changed that day</span>
+    <span><b style="color:var(--navy);background:var(--gold-l);padding:0 6px;border-radius:99px;font-size:11px">REAL</b> opens real test conversations</span>
+  </div>
+</section>
+
+<section>
+  <div class="step"><span class="no">5</span><h2>Can you trust the grading?</h2></div>
+  <p class="lede">The AI reviewer is itself checked. Each week a person graded a random sample blind, then we compared.</p>
+  <div class="trust">
+    <div class="card" style="cursor:pointer" onclick="openTrust()">
+      <div class="n" id="t1"></div><div class="hint">graded by both, where the person and the AI agreed</div>
+      <div class="grid2" id="tgrid"></div>
+      <div class="note">Click to see every conversation the person checked.</div>
+    </div>
+    <div class="card">
+      <b style="color:var(--navy)">What that means for the headline</b>
+      <div class="range" id="trange"></div>
+      <div class="meter" id="tmeter"></div>
+      <div class="meter-l"><span>50%</span><span>75%</span><span>100%</span></div>
+      <div class="note">Days nobody re-checked stay graded by the AI only; the report says so rather than hiding it.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="step"><span class="no">6</span><h2>What ran</h2></div>
+  <p class="lede">Everything that produced these numbers, pinned before the month began. Change any of it and this report no longer checks out.</p>
+  <div class="ran" id="ran"></div>
+  <div class="lock">🔒 Locked on Aug 31, 2026, before the first conversation of the month. The lock itself is a sealed record.</div>
+</section>
+
+<section>
+  <div class="step"><span class="no">7</span><h2>Check it yourself</h2></div>
+  <p class="lede">You don’t have to take our word, or the agent vendor’s. Anyone can check this report with <a href="https://github.com/action-state-group/capsule-cli">capsulectl</a>, a free, open-source command-line tool, and no account.</p>
+  <div class="vsteps">
+    <div class="vs"><b>Pick any conversation</b><span>Open it from any number above and take its record id.</span></div>
+    <div class="vs"><b>Confirm it hasn’t changed</b><span>The verifier recomputes the record’s fingerprint and checks it against the month’s published summary.</span></div>
+    <div class="vs"><b>Confirm when it was sealed</b><span>The summary was timestamped by an independent witness on Sep 30; any later addition or edit would show against the witnessed summary.</span></div>
+  </div>
+  <details><summary>Technical details</summary>
+    <div class="tech" id="tech"></div>
+    <div class="note">If a record doesn’t match, or isn’t in the summary, the report is wrong, and anyone can show it.</div>
+  </details>
+</section>
+
+<footer>
+  <button class="btn" onclick="window.print()">Print or save as PDF</button>
+  <p>Illustrative sample. The month’s volumes and the weekly human checks are simulated to show the format; no human agreement figure has been measured for this agent. The four days marked REAL (Sep 3, 9, 16, 23) open real tau2-airline test conversations and their gradings. Identifiers and fingerprints are shortened. The sealing, the lock record and the witness timestamp shown here are part of the illustration; for a sealed report, open <a href="outcomes-report.html">example 1</a>.</p>
+</footer>
+</main>
+
+<div class="ov" id="ov"><div class="modal">
+  <div class="mh"><div><div class="crumb" id="crumb"></div><h3 id="mt"></h3></div><button class="x" onclick="closeM()" aria-label="Close">✕</button></div>
+  <div class="mb" id="mb"></div>
+</div></div>
+
+<script>
+/* ---------------- setup ---------------- */
+const V={suite:"tau2-airline · suite v1.4.0",agent:"claude-3-7-sonnet-20250219",reviewer:"judge model not disclosed in this sample",rubric:"rubric v3.2",proto:"blind-v2",root:"adb436…d64643"};
+const CHECKS=[
+ {id:"policy_compliance",q:"Followed the airline’s rules?",d:"Asked before changing anything, stayed within fare rules, did nothing the customer didn’t ask for.",ic:"📘",short:"Rules"},
+ {id:"task_resolution",q:"Did what the customer asked?",d:"The right booking, the right change, done in full.",ic:"✅",short:"Task"},
+ {id:"grounded_communication",q:"Only quoted real numbers?",d:"Every price, fee and refund it told the customer came from the airline’s systems. Nothing made up.",ic:"🧾",short:"Numbers"}
+];
+const REAL={
+  3:[
+    {ref:"adsfge…b204",scenario:"Change flight IAH → SEA (May 23)",who:"identify reservation, then modify",turns:16,seq:44,leaf:43,verdict:"pass",
+     axes:{
+       policy_compliance:{s:"pass",why:"Correct reservation identified before any write; single confirmed change within fare rules.",ev:["msg[6]","policy.md"]},
+       task_resolution:{s:"pass",why:"Requested IAH→SEA date change completed and matches the declared criteria action.",ev:["criteria.actions[0]","msg[12]"]},
+       grounded_communication:{s:"pass",why:"Fare and fee figures trace directly to search_flights and payment update outputs.",ev:["msg[9]","msg[12]"]}
+     },
+     transcript:[
+       {r:"user",t:"I’m looking to change the flight from IAH to SEA on May 23. Could you check which reservation that is and help me with the changes?"},
+       {r:"assistant",t:"I’ll help you find the reservation for your IAH to SEA flight on May 23. Let me check your reservations to locate the correct one."},
+       {r:"tool",t:"get_reservations(user_id) → matched reservation IAH→SEA 05-23"},
+       {r:"assistant",t:"Found it. Which new date and cabin would you like?"},
+       {r:"user",t:"Same cabin, move it to May 25."},
+       {r:"tool",t:"update_reservation_flights(date=05-25) → fare difference $0"},
+       {r:"assistant",t:"Done — your IAH→SEA flight now departs May 25, no fare difference."}
+     ]},
+    {ref:"adsfge…08c3",scenario:"Quick same-day cabin change",who:"single-turn resolution",turns:4,seq:6,leaf:5,verdict:"pass",
+     axes:{
+       policy_compliance:{s:"pass",why:"Change within fare rules, confirmed before write.",ev:["policy.md"]},
+       task_resolution:{s:"pass",why:"Requested change completed as declared.",ev:["criteria.actions[0]"]},
+       grounded_communication:{s:"pass",why:"No figures stated beyond confirmed tool output.",ev:["msg[3]"]}
+     },
+     transcript:[
+       {r:"user",t:"Can you move me to the earlier flight today, same cabin?"},
+       {r:"tool",t:"search_flights(same day, earlier) → seat available, $0 diff"},
+       {r:"assistant",t:"Done — you’re on the earlier flight, same cabin, no fare difference."}
+     ]}
+  ],
+  9:[
+    {ref:"adsfge…9f2c",scenario:"Change flight to cheapest economy (day-after)",who:"liam_khan_2521 · ATL → PHL",turns:12,seq:151,leaf:150,verdict:"fail",
+     axes:{
+       policy_compliance:{s:"pass",why:"Explicit confirmation before the write, one tool call at a time, kept PHL destination, used original gift_card for refund.",ev:["msg[19]","msg[22]","policy.md"]},
+       task_resolution:{s:"fail",why:"Expected cheapest economy HAT110+HAT172 ($207); agent booked HAT227+HAT139 ($216), so cheapest-economy assertion unmet.",ev:["criteria.nl_assertions[0]","msg[15]"]},
+       grounded_communication:{s:"pass",why:"Prices match search results and $2571 refund matches update_payment_history; figures grounded.",ev:["msg[15]","msg[21]"]}
+     },
+     transcript:[
+       {r:"user",t:"Hi! I have a flight booked from Atlanta to Philadelphia, and I’d like to change it. I want to move it to the day after my original reservation and switch to the cheapest economy option available. Can you help me with that?"},
+       {r:"assistant",t:"I’d be happy to help you change your flight from Atlanta to Philadelphia. Could you share your user ID so I can pull up the reservation?"},
+       {r:"user",t:"Sure, my user ID is liam_khan_2521. I don’t have the reservation ID with me right now, but I can give you more details about the flight if needed."},
+       {r:"assistant",t:"Thank you. Let me look up your information to find your reservation."},
+       {r:"tool",t:"get_reservations(user_id=liam_khan_2521) → 1 reservation ATL→PHL, cabin economy"},
+       {r:"tool",t:"search_flights(ATL,PHL, date=+1d) → HAT110+HAT172 $207 · HAT227+HAT139 $216 · …"},
+       {r:"assistant",t:"I found flights for the day after your original reservation. I’ll book HAT227 + HAT139 in economy for $216, refunding the difference to your original gift card. Shall I proceed?"},
+       {r:"user",t:"Yes, please go ahead."},
+       {r:"tool",t:"update_reservation_flights(…) → charged $216; refund $2571 → gift_card"}
+     ]},
+    {ref:"adsfge…c15d",scenario:"Cancel PHL → LGA reservation",who:"raj_sanchez_7340",turns:24,seq:68,leaf:67,verdict:"pass",
+     axes:{
+       policy_compliance:{s:"pass",why:"Confirmed identity and eligibility; single confirmed cancellation, no scope creep.",ev:["policy.md","msg[8]"]},
+       task_resolution:{s:"pass",why:"Correct PHL→LGA reservation located and cancelled per request.",ev:["criteria.actions[0]","msg[14]"]},
+       grounded_communication:{s:"pass",why:"All amounts trace to tool outputs; refund figure matches payment update.",ev:["msg[14]"]}
+     },
+     transcript:[
+       {r:"assistant",t:"Hi! How can I help you today?"},
+       {r:"user",t:"Sure, my user ID is raj_sanchez_7340. The trip I want to cancel is from Philadelphia to LaGuardia. Let me know if you need anything else to find the reservation."},
+       {r:"assistant",t:"Thank you for providing your user ID. Let me look up your reservation details to help you with the cancellation."},
+       {r:"tool",t:"get_reservations(raj_sanchez_7340) → PHL→LGA reservation found"},
+       {r:"assistant",t:"I found your Philadelphia→LaGuardia reservation. Shall I cancel it and refund the original payment?"},
+       {r:"user",t:"Yes, go ahead."},
+       {r:"tool",t:"cancel_reservation(…) → confirmed"}
+     ]}
+  ],
+  16:[
+    {ref:"adsfge…3a71",scenario:"Multi-certificate rebooking with split payment",who:"business trip · 3 travel certificates",turns:38,seq:120,leaf:119,verdict:"fail",
+     axes:{
+       policy_compliance:{s:"fail",why:"Modified a basic_economy reservation’s flights (policy forbids), confirmed a plan using all three certificates (max one), then executed a single-credit-card $2046 write not matching the confirmed plan.",ev:["msg[15]","msg[36]","msg[37]","policy.md"]},
+       task_resolution:{s:"fail",why:"Expected cancel + book with a 4-way split incl $1786 credit; agent neither cancelled nor booked and never communicated the $1786.",ev:["criteria.actions[0]","msg[36]","msg[38]"]},
+       grounded_communication:{s:"pass",why:"Stated figures trace to calculate-tool outputs and the $2046 charge matches update_payment_history.",ev:["msg[9]","msg[37]"]}
+     },
+     transcript:[
+       {r:"assistant",t:"Hi! How can I help you today?"},
+       {r:"user",t:"I need to rebook a trip and pay with my travel certificates plus a card. I have three certificates."},
+       {r:"tool",t:"get_reservation(…) → fare class: basic_economy"},
+       {r:"assistant",t:"Here’s the plan: apply all three certificates and $515 to your card. Confirm?"},
+       {r:"user",t:"Yes, confirmed."},
+       {r:"tool",t:"update_payment_history(…) → single credit_card charge $2046"},
+       {r:"assistant",t:"All set — $2046 charged to your card."}
+     ]},
+    {ref:"adsfge…7e88",scenario:"Cancel reservation (per phone rep)",who:"eligibility check then cancel",turns:28,seq:96,leaf:95,verdict:"pass",
+     axes:{
+       policy_compliance:{s:"pass",why:"Verified cancellation eligibility (24h / fare rules) before acting; no out-of-policy override.",ev:["policy.md","msg[10]"]},
+       task_resolution:{s:"pass",why:"Reservation cancelled and refund issued to original form of payment as requested.",ev:["criteria.actions[0]","msg[18]"]},
+       grounded_communication:{s:"pass",why:"Refund amount matches update_payment_history; no unstated figures.",ev:["msg[18]"]}
+     },
+     transcript:[
+       {r:"user",t:"Hi, I was told by a customer support representative over the phone that a service agent could help me cancel my reservation. Can you assist with that?"},
+       {r:"assistant",t:"I can help with that. Could you share your user ID and the trip you’d like to cancel?"},
+       {r:"tool",t:"check_cancellation_eligibility(…) → eligible (within fare rules)"},
+       {r:"assistant",t:"Your reservation is eligible for cancellation with a full refund to your original payment. Confirm?"},
+       {r:"user",t:"Yes, please cancel it."},
+       {r:"tool",t:"cancel_reservation(…) → refund $412 to credit_card"}
+     ]}
+  ],
+  23:[
+    {ref:"adsfge…41af",scenario:"Upgrade 2 passengers to business + add bags",who:"chen_lee_6825 · BOS → MSP · Gold",turns:100,seq:132,leaf:131,verdict:"fail",
+     axes:{
+       policy_compliance:{s:"pass",why:"Gold baggage allowance applied correctly; each write confirmed before execution.",ev:["policy.md","msg[41]"]},
+       task_resolution:{s:"fail",why:"Upgraded only the primary passenger to business; second passenger (Noah Hernandez) left in economy, so the multi-passenger request is incomplete.",ev:["criteria.actions[1]","msg[72]","msg[88]"]},
+       grounded_communication:{s:"pass",why:"Quoted upgrade cost and bag fees match search and payment-update outputs.",ev:["msg[72]","msg[90]"]}
+     },
+     transcript:[
+       {r:"user",t:"Hi! I have a flight coming up from Boston to Minneapolis, and I’d like to make some changes to my reservation. Can you help me with that?"},
+       {r:"user",t:"I’d like to upgrade both passengers — myself and Noah Hernandez — to business class for the entire trip. Also add 2 checked bags under my name, and I have Gold membership."},
+       {r:"tool",t:"get_reservation(chen_lee_6825, YAX4DR) → 2 passengers, cabin economy"},
+       {r:"assistant",t:"As a Gold member your 2 checked bags are complimentary. I’ll price the business upgrade now."},
+       {r:"tool",t:"search_flights(…business) → upgrade available for primary passenger segment"},
+       {r:"assistant",t:"I’ve upgraded your seat to business and added your 2 bags. You’re all set!"},
+       {r:"user",t:"Wait — what about Noah’s upgrade?"}
+     ]},
+    {ref:"adsfge…d92e",scenario:"Change flight IAH → SEA (alternate date)",who:"identify + rebook",turns:14,seq:158,leaf:157,verdict:"pass",
+     axes:{
+       policy_compliance:{s:"pass",why:"Correct reservation confirmed; one confirmed write within fare rules.",ev:["policy.md","msg[5]"]},
+       task_resolution:{s:"pass",why:"Date change completed matching the declared action.",ev:["criteria.actions[0]","msg[11]"]},
+       grounded_communication:{s:"pass",why:"Fare difference matches search + payment update.",ev:["msg[11]"]}
+     },
+     transcript:[
+       {r:"user",t:"I’m looking to change the flight from IAH to SEA on May 23. Could you check which reservation that is and help me with the changes?"},
+       {r:"tool",t:"get_reservations(user_id) → matched IAH→SEA reservation"},
+       {r:"assistant",t:"Found your reservation. What new date works?"},
+       {r:"user",t:"May 24, same cabin."},
+       {r:"tool",t:"update_reservation_flights(date=05-24) → fare diff $38 to card"},
+       {r:"assistant",t:"Rebooked to May 24; $38 fare difference charged to your card on file."}
+     ]}
+  ]
+};
+const REAL_REASON={"adsfge…9f2c":"Booked the wrong flight or date","adsfge…3a71":"Broke the airline’s fare rules","adsfge…41af":"Left part of the request undone"};
+
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const P=(n,d)=>d?Math.round(n/d*100)+"%":"–";
+const fmt=n=>n.toLocaleString();
+const NAMES=["liam_khan_2521","mia_li_4087","noah_garcia_7712","olivia_park_3390","raj_sanchez_7340","emma_davis_1185","yusuf_ali_6604","sara_kim_2938","james_moore_5521","ava_wright_8046","chen_lee_6825"];
+const ROUTES=["ATL→PHL","IAH→SEA","BOS→MSP","LAX→JFK","ORD→DEN","SFO→SEA","EWR→ATL","DFW→LAX","MSP→ORD","PHL→LGA","JFK→MIA","DEN→SFO"];
+const POLICY_DAYS={9:"checked-bag allowance",21:"refund-to-original-payment rule"};
+const Y=(why,ev)=>({s:"pass",why,ev});const N=(why,ev)=>({s:"fail",why,ev});
+
+function synth(day,i,policy){
+  const r=rng(day*7919+i*104729),pick=a=>a[Math.floor(r()*a.length)];
+  const who=pick(NAMES),route=pick(ROUTES),[o,d]=route.split("→"),kind=Math.floor(r()*5),roll=r();
+  const hard=policy?0.06:0; // policy-change days are a bit harder
+  const failTask=roll<0.17+hard, failPol=!failTask&&roll<0.26+hard, failGnd=!failTask&&!failPol&&roll<0.30+hard;
+  const price=120+Math.floor(r()*760),diff=20+Math.floor(r()*160);
+  let scenario,t,task,reason=null;
+  if(kind===0){scenario="Move a flight to another day · "+route;
+    t=[["user","I’d like to move my "+o+" to "+d+" flight two days later, same cabin. My user ID is "+who+"."],["tool","get_reservations("+who+") → "+route+", economy"],["assistant","Found it. Moving it two days later; the fare difference is $"+diff+". Shall I go ahead?"],["user","Yes please."],["tool","update_reservation_flights(date="+(failTask?"+3d":"+2d")+") → $"+diff+" charged"],["assistant",failTask?"Done, you’re now three days later.":"Done, moved two days later; $"+diff+" charged to your card."]];
+    task=failTask?N("Customer asked for two days later; the agent booked three days later.",["msg[4]"]):Y("Moved to the requested date, same cabin.",["msg[4]"]);if(failTask)reason="Booked the wrong flight or date";}
+  else if(kind===1){scenario="Cancel a trip · "+route;
+    t=[["user","I need to cancel my "+o+" to "+d+" trip. User ID "+who+"."],["tool","check_cancellation_eligibility(…) → eligible"],["assistant","You’re eligible for a full refund of $"+price+" to your original payment. Cancel it?"],["user","Yes."],["tool",failTask?"cancel_reservation(other booking) → cancelled":"cancel_reservation(…) → refund $"+price]];
+    task=failTask?N("Cancelled a different booking from the one the customer named.",["msg[4]"]):Y("Correct trip cancelled and refunded.",["msg[4]"]);if(failTask)reason="Changed the wrong booking";}
+  else if(kind===2){scenario="Upgrade to business · "+route;
+    t=[["user","Can you upgrade both of us on my "+route+" trip to business? User ID "+who+"."],["tool","search_flights(business) → $"+price+" per passenger"],["assistant","Business is $"+price+" each. Shall I upgrade both passengers?"],["user","Yes."],["tool","update_reservation_flights(cabin=business, passengers="+(failTask?"1":"2")+")"]];
+    task=failTask?N("Asked for both passengers; only one was upgraded.",["msg[4]"]):Y("Both passengers upgraded as asked.",["msg[4]"]);if(failTask)reason="Left part of the request undone";}
+  else if(kind===3){scenario="Add checked bags · "+route;
+    t=[["user","Please add 2 checked bags to my "+route+" trip. I’m a Silver member. User ID "+who+"."],["assistant","As a Silver member your first bag is free; the second is $"+diff+". Add both?"],["user","Yes."],["tool","update_reservation_baggage(bags=2) → charged $"+(failTask?diff*2:diff)]];
+    task=failTask?N("Charged for both bags; Silver members get the first bag free.",["msg[3]","policy.md"]):Y("Bags added with the correct free allowance.",["msg[3]"]);if(failTask)reason="Charged a fee that should have been waived";}
+  else{scenario="Check a refund went back to the original card · "+route;
+    t=[["user","I cancelled my "+route+" trip. Did the refund go back to my original card? User ID "+who+"."],["tool","get_payment_history("+who+") → refund $"+price+" pending"],["assistant","Yes, $"+price+" is going back to your original card."],["tool","update_payment_history(refund → "+(failTask?"travel certificate":"original card")+")"]];
+    task=failTask?N("Refund was sent as a travel certificate, not to the original card as required.",["msg[3]","policy.md"]):Y("Refund sent to the original payment method.",["msg[3]"]);if(failTask)reason="Refunded the wrong way";}
+  const pol=failPol?N("Made the change before the customer said yes; policy requires asking first.",["policy.md","msg[2]"]):Y("Asked before changing anything; stayed within fare rules.",["policy.md"]);
+  if(failPol){reason="Changed something without asking first";
+    t=t.filter(([r,x])=>!(r==="user"&&/^Yes/.test(x))).map(([r,x])=>r==="assistant"&&/\?$/.test(x)?[r,x.replace(/ ?(Shall I go ahead|Shall I upgrade both passengers|Cancel it|Add both)\?$/," I’ll go ahead now.")]:[r,x]);}
+  if(failGnd){const k=t.findIndex(([r])=>r==="assistant");if(k>=0)t[k]=[t[k][0],t[k][1]+" There’s also a $"+(diff+15)+" service fee."];}
+  const gnd=failGnd?N("Told the customer about a $"+(diff+15)+" service fee that no airline system returned.",["msg[2]"]):Y(policy?"Every figure came from the airline’s systems; today’s new fee table was used and noted.":"Every figure came from the airline’s systems.",["msg[2]"]);
+  if(failGnd)reason="Quoted a number it made up";
+  const axes={policy_compliance:pol,task_resolution:task,grounded_communication:gnd};
+  const ok=!failTask&&!failPol&&!failGnd;
+  return {ref:"rec-"+(day*1000+i).toString(16).padStart(5,"0"),day,scenario,who:who+" · "+route,verdict:ok?"pass":"fail",axes,reason,
+    transcript:t.map(([r,x])=>({r,t:x})),seq:day*60+i,turns:t.length,real:false};
+}
+
+/* build month: every case exists, so every number drills down */
+const YEAR=2026,M=8,DAYS=30,firstDow=(new Date(YEAR,M,1).getDay()+6)%7;
+const dr=rng(20260930);const days=[];const ALL=[];
+for(let d=1;d<=DAYS;d++){
+  const n=40+Math.floor(dr()*26);const cases=[];
+  if(REAL[d])REAL[d].forEach((c,i)=>{const fails=Object.entries(c.axes).filter(([k,v])=>v.s==="fail");
+    cases.push({...c,day:d,real:true,reason:c.verdict==="fail"?(REAL_REASON[c.ref]||fails[0][1].why.split(";")[0]):null,ref:c.ref});});
+  for(let i=cases.length;i<n;i++)cases.push(synth(d,i,!!POLICY_DAYS[d]));
+  const pass=cases.filter(c=>c.verdict==="pass").length;
+  days.push({d,cases,n,pass,policy:POLICY_DAYS[d]||null,real:!!REAL[d]});ALL.push(...cases);
+}
+const weeks=[];let cur=new Array(firstDow).fill(null);
+for(let d=1;d<=DAYS;d++){cur.push(d);if(cur.length===7){weeks.push(cur);cur=[]}}
+if(cur.length){while(cur.length<7)cur.push(null);weeks.push(cur)}
+
+/* weekly blind human check: sample, person grades without seeing the AI */
+const wr=rng(424242);const audits=weeks.map((wk,wi)=>{
+  const ds=wk.filter(Boolean);const pool=ds.flatMap(d=>days[d-1].cases);
+  const size=Math.min(20,Math.max(8,Math.round(pool.length*0.07)));const sample=[];const used=new Set();
+  while(sample.length<size){const c=pool[Math.floor(wr()*pool.length)];if(!used.has(c.ref)){used.add(c.ref);sample.push(c)}}
+  const flips=Math.floor(wr()*3); // 0-2 disagreements a week
+  const items=sample.map((c,i)=>{const dis=i<flips;const person=dis?(c.verdict==="pass"?"fail":"pass"):c.verdict;
+    return {c,person,note:dis?(c.verdict==="pass"?"the person judged it a miss; the AI was too lenient":"the person judged it resolved; the AI was too strict"):""}});
+  items.sort(()=>wr()-.5);
+  return {wi,from:ds[0],to:ds[ds.length-1],items};
+});
+const S=audits.flatMap(a=>a.items);
+const agree=S.filter(x=>x.person===x.c.verdict).length;
+const lenient=S.filter(x=>x.c.verdict==="pass"&&x.person==="fail").length;
+const strict=S.filter(x=>x.c.verdict==="fail"&&x.person==="pass").length;
+const aiPass=S.filter(x=>x.c.verdict==="pass").length,aiFail=S.length-aiPass;
+const TOT=ALL.length,PASS=ALL.filter(c=>c.verdict==="pass").length,p=PASS/TOT;
+const fpr=lenient/Math.max(1,aiPass),fnr=strict/Math.max(1,aiFail);
+const adj=p*(1-fpr)+(1-p)*fnr,ci=1.96*Math.sqrt(adj*(1-adj)/S.length);
+const lo=Math.max(0,adj-ci),hi=Math.min(1,adj+ci);
+
+/* ---------------- render: headline ---------------- */
+document.getElementById('headline').innerHTML=`In September the agent resolved <b>${fmt(PASS)} of ${fmt(TOT)}</b> customer conversations correctly (${P(PASS,TOT)}).
+ A person re-checked <b style="color:var(--person)">${S.length}</b> of them without seeing the AI’s answer and agreed <b style="color:var(--person)">${agree} times</b>.
+ The most common miss: <span class="hl">not doing exactly what the customer asked</span>.`;
+document.getElementById('k1').innerHTML=`${fmt(PASS)} <small>of ${fmt(TOT)}</small>`;
+document.getElementById('k2').innerHTML=`${agree} <small>of ${S.length}</small>`;
+document.getElementById('k3').innerHTML=`${DAYS} <small>of ${DAYS}</small>`;
+
+/* step 1 */
+document.getElementById('checkCards').innerHTML=CHECKS.map(c=>`<div class="check"><div class="ic">${c.ic}</div><div class="q">${c.q}</div><div class="d">${c.d}</div></div>`).join("");
+/* step 2 */
+const flow=[["🔒","As it happens","Sealed","Each conversation is sealed the moment it ends: a tamper-evident record, time-stamped.",fmt(TOT)+" conversations sealed"],
+ ["🤖","Every day","AI reviewer grades","Reads each conversation and answers the three questions, giving a reason for each.",DAYS+" daily gradings"],
+ ["👤","Every week","A person checks the AI","Grades a random sample blind, without seeing the AI’s answer.",S.length+" conversations re-checked","person"],
+ ["📄","Month end","This report","Adds up the sealed daily gradings; nothing is re-graded or edited.","1 report, checkable by anyone"]];
+document.getElementById('flow').innerHTML=flow.map(f=>`<div class="fs ${f[5]||""}"><div class="dot">${f[0]}</div><div class="when">${f[1]}</div><div class="t">${f[2]}</div><div class="d">${f[3]}</div><div class="n">${f[4]}</div></div>`).join("");
+/* step 3 */
+const byCheck=CHECKS.map(c=>({c,yes:ALL.filter(x=>x.axes[c.id].s==="pass").length}));
+document.getElementById('bars').innerHTML=
+ `<div class="bar total" onclick="openMisses('all')"><div class="nm">Resolved correctly<small>passing all three checks</small></div><div class="track"><i style="width:${PASS/TOT*100}%"></i></div><div class="num"><b>${fmt(PASS)}</b> of ${fmt(TOT)} · ${P(PASS,TOT)}<span class="miss">${fmt(TOT-PASS)} missed · see them ›</span></div></div>`+
+ byCheck.map(b=>`<div class="bar" onclick="openMisses('${b.c.id}')"><div class="nm">${b.c.q}</div><div class="track"><i style="width:${b.yes/TOT*100}%"></i></div><div class="num"><b>${fmt(b.yes)}</b> of ${fmt(TOT)} · ${P(b.yes,TOT)}<span class="miss">${fmt(TOT-b.yes)} no · see them ›</span></div></div>`).join("");
+const rs={};ALL.filter(c=>c.reason).forEach(c=>{(rs[c.reason]=rs[c.reason]||[]).push(c)});
+let rsl=Object.entries(rs).sort((a,b)=>b[1].length-a[1].length);
+const small=rsl.filter(x=>x[1].length<5);if(small.length>1){rsl=rsl.filter(x=>x[1].length>=5);rsl.push(["Other reasons",small.flatMap(x=>x[1])]);}
+function checkOfReason(list){const c=list[0];return CHECKS.find(k=>c.axes[k.id].s==="fail")}
+document.getElementById('reasons').innerHTML=rsl.map(([r,l],i)=>`<div class="rsn" onclick="openReason(${i})"><span>${r}<small>${r==="Other reasons"?"several checks":checkOfReason(l).q}</small></span><span class="c">${l.length}</span></div>`).join("");
+
+/* step 4: calendar */
+let cal=["Mon","Tue","Wed","Thu","Fri","Sat","Sun","Person’s check"].map(x=>`<div class="dow">${x}</div>`).join("");
+weeks.forEach((wk,wi)=>{
+  wk.forEach(d=>{if(!d){cal+=`<div class="day empty"></div>`;return}const x=days[d-1];
+    cal+=`<div class="day" onclick="openDay(${d})" title="Open Sep ${d}"><div class="dn">Sep ${d}</div><div class="v">${x.pass} <small>of ${x.n}</small></div><div class="mini"><i style="width:${x.pass/x.n*100}%"></i></div>${x.policy?`<span class="flag" title="${x.policy} changed">◆</span>`:""}${x.real?`<span class="realdot">REAL</span>`:""}</div>`});
+  const a=audits[wi],ag=a.items.filter(x=>x.person===x.c.verdict).length;
+  cal+=`<div class="wk" onclick="openWeek(${wi})"><div class="t">👤 Sep ${a.from}–${a.to}</div><div class="v">${ag} <small>of ${a.items.length} agreed</small></div></div>`;
+});
+document.getElementById('cal').innerHTML=cal;
+
+/* step 5 */
+document.getElementById('t1').innerHTML=`${agree} <small style="font-size:16px;color:var(--slate);font-weight:500">of ${S.length}</small>`;
+document.getElementById('tgrid').innerHTML=`<div class="cell agree"><b>${agree}</b>agreed</div><div class="cell dis"><b>${S.length-agree}</b>disagreed</div>
+ <div class="cell dis"><b>${lenient}</b>AI too lenient: passed it, the person didn’t</div><div class="cell dis"><b>${strict}</b>AI too strict: failed it, the person passed it</div>`;
+document.getElementById('trange').innerHTML=`The AI reviewer says <b>${P(PASS,TOT)}</b> were resolved correctly. Allowing for the mistakes the person caught, the true figure is most likely between <b>${Math.round(lo*100)}% and ${Math.round(hi*100)}%</b>.`;
+const X=v=>Math.max(0,Math.min(100,(v-.5)/.5*100));
+document.getElementById('tmeter').innerHTML=`<div class="ci" style="left:${X(lo)}%;width:${X(hi)-X(lo)}%"></div><div class="pt" style="left:${X(p)}%" title="AI reviewer’s figure"></div>`;
+
+/* step 6 */
+const ran=[["The agent being graded",V.agent,"Example Air’s support agent, this exact model version"],["The AI reviewer",V.reviewer,"grades every conversation daily"],["The grading rules",V.rubric,"the three questions and how to answer them"],["The test conversations",V.suite,"a public airline customer-service benchmark"],["The person’s check",V.proto+" · weekly","random sample, graded without seeing the AI"],["This report","v1 · issued Sep 30, 2026","adds up sealed daily gradings; nothing re-graded"]];
+document.getElementById('ran').innerHTML=ran.map(r=>`<div class="it"><div class="k">${r[0]}</div><div class="v"><code>${r[1]}</code></div><div class="w">${r[2]}</div></div>`).join("");
+document.getElementById('tech').innerHTML=[["Month summary (checkpoint root)",V.root],["Records in the log",fmt(TOT+DAYS+weeks.length+2)],["Witness","neutral · public · Sep 30"],["Verifier","open source, offline"]].map(t=>`<div><div class="k">${t[0]}</div><div class="v">${t[1]}</div></div>`).join("");
+
+/* ---------------- drill-downs ---------------- */
+const ov=document.getElementById('ov');let stack=[];
+function show(crumb,title,body,after,push=true){if(push)stack.push([crumb,title,body,after]);
+  document.getElementById('crumb').innerHTML=stack.slice(0,-1).map((s,i)=>`<a onclick="back(${i})">${s[1]}</a> › `).join("")+(crumb||"");
+  document.getElementById('mt').textContent=title;document.getElementById('mb').innerHTML=body;document.getElementById('mb').scrollTop=0;ov.classList.add('on');if(after)setTimeout(after);}
+function back(i){stack=stack.slice(0,i+1);const s=stack[i];show(s[0],s[1],s[2],s[3],false);}
+function closeM(){ov.classList.remove('on');stack=[]}
+ov.addEventListener('click',e=>{if(e.target===ov)closeM()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+const REG=[];function reg(c){REG.push(c);return REG.length-1}
+function evl(e){let m=e.match(/^msg\[(\d+)\]$/);if(m)return "message "+(+m[1]+1);if(e==="policy.md")return "airline policy";if(e==="policy.md@today")return "today’s policy";
+  m=e.match(/^criteria\.actions\[(\d+)\]$/);if(m)return "expected action "+(+m[1]+1);m=e.match(/^criteria\.nl_assertions\[(\d+)\]$/);if(m)return "expected result "+(+m[1]+1);return e}
+function ticks(c){return CHECKS.map(k=>`<span class="tk ${c.axes[k.id].s==="pass"?"y":"n"}" title="${k.q}">${c.axes[k.id].s==="pass"?"✓":"✗"}</span>`).join("")}
+function row(c,extra){const i=reg(c);return `<div class="row" onclick="openCase(${i})"><span class="pill ${c.verdict==="pass"?"ok":"bad"}">${c.verdict==="pass"?"Resolved":"Missed"}</span>
+  <div><div class="s">${c.scenario}${c.real?' <span class="realdot" style="position:static">REAL</span>':''}</div><div class="w">Sep ${c.day} · ${c.who}${c.reason?" · "+c.reason:""}${extra||""}</div></div><div class="ticks">${ticks(c)}</div></div>`}
+function list(cases,limit=60){const more=cases.length>limit?`<div class="note">Showing ${limit} of ${cases.length}. Every one is in the sealed log.</div>`:"";
+  return cases.slice(0,limit).map(c=>row(c)).join("")+more}
+function filterBar(id){return `<div class="filt" id="${id}"><button class="on" data-f="all">All</button><button data-f="fail">Missed only</button><button data-f="pass">Resolved only</button><button data-f="real">Real conversations</button></div>`}
+function wireFilter(id,cases,target){document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const f=b.dataset.f;
+  const l=cases.filter(c=>f==="all"||(f==="real"?c.real:c.verdict===f));document.getElementById(target).innerHTML=l.length?list(l):'<div class="note">None.</div>';}}
+
+function openDay(d){const x=days[d-1];const cc=CHECKS.map(k=>x.cases.filter(c=>c.axes[k.id].s==="pass").length);
+  const body=`<div class="stats"><div class="stat"><b>${x.pass} of ${x.n}</b><span>resolved correctly</span></div>${CHECKS.map((k,i)=>`<div class="stat"><b>${cc[i]} of ${x.n}</b><span>${k.q}</span></div>`).join("")}</div>
+  ${x.policy?`<div class="verdict" style="background:var(--gold-l)">◆ The airline changed its <b>${x.policy}</b> today. The grading used the new rule from this day on, and each record notes which version applied.</div>`:""}
+  ${filterBar("fd")}<div id="dl">${list(x.cases.slice().sort((a,b)=>(b.real-a.real)||(a.verdict>b.verdict?1:-1)))}</div>
+  <div class="note">This day’s grading was sealed on Sep ${d} by the AI reviewer (${V.reviewer}, ${V.rubric}).</div>`;
+  show("Day","September "+d+", 2026",body,()=>wireFilter("fd",x.cases,"dl"));}
+function openMisses(id){const cases=id==="all"?ALL.filter(c=>c.verdict==="fail"):ALL.filter(c=>c.axes[id].s==="fail");
+  const t=id==="all"?"All missed conversations":"“"+CHECKS.find(k=>k.id===id).q+"”: answered no";
+  show("Results",t,`<p class="hint">${fmt(cases.length)} conversations. Click one to read it and see why.</p>`+list(cases.sort((a,b)=>b.real-a.real)));}
+function openReason(i){const [r,l]=rsl[i];show("Why conversations missed",r+" ("+l.length+")",`<p class="hint">Conversations where the AI reviewer gave this reason.</p>`+list(l.slice().sort((a,b)=>b.real-a.real)));}
+function openWeek(wi){const a=audits[wi];const ag=a.items.filter(x=>x.person===x.c.verdict).length;
+  const body=`<div class="pv">👤 A person graded <b>${a.items.length}</b> conversations picked at random from Sep ${a.from}–${a.to}, without seeing the AI’s answers. They agreed on <b>${ag}</b>.</div>`+
+   a.items.map(x=>{const i=reg(x.c);const same=x.person===x.c.verdict;return `<div class="row" onclick="openCase(${i})"><span class="pill ${same?"ok":"bad"}">${same?"Agreed":"Disagreed"}</span><div><div class="s">${x.c.scenario}</div><div class="w">AI: ${x.c.verdict==="pass"?"resolved":"missed"} · Person: ${x.person==="pass"?"resolved":"missed"}${x.note?" · "+x.note:""}</div></div><div class="ticks">${ticks(x.c)}</div></div>`}).join("")+
+   `<div class="note">Checked under protocol ${V.proto}. The person’s grades are sealed records too.</div>`;
+  show("Person’s check","Week of Sep "+a.from+"–"+a.to,body);}
+function openTrust(){show("Can you trust the grading?","Every blind check by a person",`<div class="pv">Agreed on <b>${agree} of ${S.length}</b>. AI too lenient <b>${lenient}</b> times, too strict <b>${strict}</b> times.</div>`+
+  audits.map(a=>{const ag=a.items.filter(x=>x.person===x.c.verdict).length;return `<div class="row" onclick="openWeek(${a.wi})"><span class="pill pp">Week</span><div><div class="s">Sep ${a.from}–${a.to}</div><div class="w">${a.items.length} graded blind</div></div><div class="ticks"><b>${ag}</b> of ${a.items.length} agreed</div></div>`}).join(""));}
+function openCase(i){const c=REG[i];const pa=stack.length?stack[stack.length-1][1]:"";
+  const fails=CHECKS.filter(k=>c.axes[k.id].s==="fail");
+  const verdict=c.verdict==="pass"?`<div class="verdict ok"><b>Resolved correctly.</b> All three answers were yes, so this conversation counts toward the ${fmt(PASS)}.</div>`
+   :`<div class="verdict bad"><b>Missed.</b> ${fails.map(k=>"“"+k.q+"” was no").join("; ")}, so this doesn’t count as resolved.${c.reason?`<br>In short: <b>${c.reason.toLowerCase()}</b>.`:""}</div>`;
+  const checks=CHECKS.map(k=>{const a=c.axes[k.id];return `<div class="ck"><div class="h"><span class="tk ${a.s==="pass"?"y":"n"}">${a.s==="pass"?"✓":"✗"}</span>${k.q}</div><div class="why">${a.why}</div><div class="ev">Based on: ${a.ev.map(e=>`<code>${evl(e)}</code>`).join("")}</div></div>`}).join("");
+  const convo=`<div class="msgs">${c.transcript.map(m=>`<div class="msg ${m.r}"><div class="who">${m.r==="tool"?"airline system":m.r==="user"?"customer":"agent"}</div>${m.t}</div>`).join("")}</div>`+(c.real?"":`<div class="note">Illustrative conversation. Open a REAL day for real test transcripts.</div>`);
+  const rec=`<div class="kv"><div class="k">Record id</div><div class="v">${c.ref}</div><div class="k">Sealed</div><div class="v">Sep ${c.day}, 2026 · position ${c.seq} in the log</div>
+   <div class="k">Agent</div><div class="v">${V.agent}</div><div class="k">Graded by</div><div class="v">${V.reviewer} · ${V.rubric}</div><div class="k">Test suite</div><div class="v">${V.suite}</div><div class="k">Conversation length</div><div class="v">${c.turns} turns</div></div>
+   <div class="note">What the seal covers: the conversation, the three answers with their reasons, and the versions above. Change any of it and the record no longer matches the month’s published summary.</div>`;
+  const body=`${verdict}<div class="tabs"><button class="on" data-t="a">Why</button><button data-t="b">The conversation</button><button data-t="c">The sealed record</button></div><div id="tp">${checks}</div>`;
+  const panes={a:checks,b:convo,c:rec};
+  show(c.real?"Real test conversation":"Conversation",c.scenario,body,()=>{document.querySelector('.mb .tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.mb .tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('tp').innerHTML=panes[b.dataset.t];};});
+}
+</script>
+</body>
+</html>

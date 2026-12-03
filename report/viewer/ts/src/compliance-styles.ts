@@ -10,6 +10,7 @@ import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
 import { frontCss } from "./report-front-styles.js";
+import { caseTilesCss } from "./case-tiles.js";
 
 export const COMPLIANCE_CSS =
   `
@@ -26,6 +27,9 @@ export const COMPLIANCE_CSS =
 .cc section{padding:28px 32px;border:1px solid var(--line);border-top:0}
 .cc section h2{font-size:21px;margin-bottom:10px}
 .cc .lede{color:var(--slate);margin:0 0 16px;max-width:760px}
+.cc .oos-fold{margin:16px 0;font-size:14.5px;color:var(--ink)}
+.cc .oos-fold p{margin:0 0 6px;color:var(--slate)}
+.cc .oos-fold ul{margin:0;padding-left:20px}
 .cc table.grid{width:100%;border-collapse:collapse;font-size:14.5px}
 .cc table.grid th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
 .cc table.grid td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
@@ -91,6 +95,7 @@ export const COMPLIANCE_CSS =
   levelCss("cc") +
   legendCss("cc") +
   frontCss(".cc") +
+  caseTilesCss(".cc") +
   // The page layout (one left edge, bordered cards 16px apart, the header
   // on white like the Outcomes report's): last, so it wins over the rules
   // above. The page colour is the shell's (emitter-shell.html).

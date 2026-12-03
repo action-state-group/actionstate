@@ -140,20 +140,14 @@ describe.skipIf(executablePath === undefined)(
               (a.compareDocumentPosition(b) &
                 Node.DOCUMENT_POSITION_FOLLOWING) !==
                 0;
-            // The sample's order: the headline, the title, the pack card, the
-            // legend after it, what happened, then Day by day (its step 4).
+            // The sample's order (capsule-viewer#887): the conversation
+            // tiles, the title, the pack card, what happened, then Day by day
+            // (its step 4); the legend comes last, as the sample has none.
             return (
-              before(at("p.headline"), at("h1.inv-title")) &&
+              before(at('[data-surface="case-tiles"]'), at("h1.inv-title")) &&
               before(at("h1.inv-title"), at('[data-section="meta"] .party')) &&
               before(at('[data-section="meta"] .party'), at("[data-covers]")) &&
-              before(
-                at("[data-covers]"),
-                at('[data-legend="words-and-toggles"]'),
-              ) &&
-              before(
-                at('[data-legend="words-and-toggles"]'),
-                at('[data-section="lines"]'),
-              ) &&
+              before(at("[data-covers]"), at('[data-section="lines"]')) &&
               before(
                 at('[data-section="lines"]'),
                 at('[data-section="footnotes"]'),
@@ -161,6 +155,10 @@ describe.skipIf(executablePath === undefined)(
               before(
                 at('[data-section="footnotes"]'),
                 at('[data-section="calendar"]'),
+              ) &&
+              before(
+                at('[data-section="calendar"]'),
+                at('[data-legend="words-and-toggles"]'),
               )
             );
           })(),
@@ -394,8 +392,11 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.conversation[c], said(c))).toBe(true);
         for (const other of cases.filter((o) => o !== c))
           expect(has(seen.conversation[c], said(other))).toBe(false);
-        // The proof block names the case record and the transcript record it read.
-        expect(has(seen.proofs[c], "Transcript record")).toBe(true);
+        // The case record holds the transcript: one row says so, with no
+        // second label for the same record (capsule-viewer#888).
+        expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
+        expect(has(seen.proofs[c], "Transcript record")).toBe(false);
+        expect(has(seen.proofs[c], "Case input digest")).toBe(true);
         expect(has(seen.proofs[c], "not stated by the reports")).toBe(false);
       }
       // A case with no nested bundle is drawn as before.
@@ -497,6 +498,7 @@ describe.skipIf(executablePath === undefined)(
         ),
       ).toBe(true);
       expect(has(seen.proofs[bad], "Transcript record")).toBe(false);
+      expect(has(seen.proofs[bad], "(holds the transcript)")).toBe(false);
     }, 90000);
 
     it("says a case's pin is the producer's when no report of that case states it, and reads it from the report when one does", async () => {

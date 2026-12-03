@@ -1048,18 +1048,20 @@ it("a clean word and a not-clean word must not read alike, across any set (43396
   expect(check({ "lines.line.missed": "met" })).toMatch(
     /lines\.verdict\.met and lines\.line\.missed read alike/u,
   );
-  // an undecided session's pill given the EU card's own "no exceptions
-  // found" word would read clean
+  // an undecided session's pill given the EU card's own clean word ("0 Not
+  // met") would read clean
   expect(
     wordingProblems(
       {
         id: "test/clean@1",
         locale: "en",
-        entries: { "groups.session.undecided": "No exceptions found" },
+        entries: { "groups.session.undecided": "0 Not met" },
       },
       DEFAULT_PACKS.groups,
     ).join("\n"),
-  ).toMatch(/groups\.ob\.ok\.found and groups\.session\.undecided read alike/u);
+  ).toMatch(
+    /groups\.ob\.ok(\.found)? and groups\.session\.undecided read alike/u,
+  );
   // "{n} met" on the red exceptions count would read as the clean verdict,
   // the count itself notwithstanding
   expect(
@@ -1107,7 +1109,7 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
   // each given a clean word from a DIFFERENT set ("met" would already collide
   // with its own set's met verdict in DISTINCT), so only the category check
   // can catch it
-  const CLEAN_WORD = { lines: "resolved", groups: "no exceptions" } as const;
+  const CLEAN_WORD = { lines: "resolved", groups: "0 Not met" } as const;
   for (const [grouping, key] of SIX_KEYS)
     expect(
       wordingProblems(

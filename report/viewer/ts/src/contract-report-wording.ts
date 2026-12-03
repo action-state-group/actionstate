@@ -774,6 +774,13 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.agg.bucket.not_met",
   "front.agg.bucket.not_evaluable",
   "front.agg.bucket.out_of_scope",
+  // A case-set page's tiles name a conversation's status (case-tiles.ts):
+  // a pack cannot make one read as another.
+  ...["lines", "groups"].flatMap((g) =>
+    ["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
+      (status) => `${g}.tile.${status}`,
+    ),
+  ),
   // The CORE line and the headline state what the Result is and what its
   // sessions did, so a pack cannot reword them ("generated" must not become
   // "closed").
@@ -790,6 +797,12 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.headline.unverified",
   "groups.headline.undecided",
   "groups.headline.nothing-applied",
+  // The fold names requirements that were out of scope in every session
+  // (capsule-viewer#892): a pack cannot make them read as met.
+  "groups.oos-fold.one",
+  "groups.oos-fold.other",
+  "groups.oos-fold.only.one",
+  "groups.oos-fold.only.other",
   // The worst line names a verdict, so a pack cannot reword it.
   "groups.ob.worst.not_met",
   "groups.ob.worst.unverified",
@@ -889,6 +902,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "card.gap.notes.some-withheld",
   "card.gap.notes.none",
   "card.pf.case-record.not-stated",
+  "card.pf.case-record.holds-transcript",
   "card.pf.dated",
   "card.pf.dated.no-zone",
   "card.pf.input-digest.verified",
@@ -1524,9 +1538,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "3889d2b01d4cd774b482ea62b1ee6639d87e450730d61f4223642f164747e7bd",
-  groups: "4ca9dc7601dd1d450313b880e1b4a62bb9cb38346c7896c6d05938f84eefd74c",
-  generic: "2a8b11a1286ad9f5dbd04d89088e02ed71291b128b2f370c5a94812815c93fe7",
+  lines: "b329dc0a529d8acf08844baea5510b9b504893a6f111043ba8a8ce79261f1349",
+  groups: "03472a9fb566900d96a9a24cfd5946297246a16752b414b4f7711e6bc6ff875f",
+  generic: "00accdcf87d24e7a46c8ffc3155cf3d0e324506c811b3bfd7c725a6679279866",
 });
 
 export interface Words {

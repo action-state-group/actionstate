@@ -443,7 +443,7 @@ function undecide(source: Obj, refs: readonly string[]): void {
   };
 }
 
-it("an obligation is a group heading with no tally; its tests, every result undecided, read 'Could not be checked' in a neutral tone, never 'No exceptions'", async () => {
+it("an obligation is a group heading with no tally; its tests, every result undecided, read 'Could not be checked' in a neutral tone, never '0 Not met'", async () => {
   const { bundle } = await sealedComplianceBundle((source) =>
     undecide(source, [
       "art50.disclosure_before_first_turn",
@@ -464,14 +464,14 @@ it("an obligation is a group heading with no tally; its tests, every result unde
     expect(pill.textContent).toBe("Could not be checked");
     expect(pill.classList.contains("ne")).toBe(true);
   }
-  expect(group.textContent).not.toContain("No exceptions");
+  expect(group.textContent).not.toContain("0 Not met");
   // a test every session met still reads clean
   const clean = [
     ...root.querySelectorAll<HTMLElement>(
       'tbody[data-obligation-group="art26"] tr.test .st',
     ),
   ].map((pill) => pill.textContent);
-  expect(clean).toContain("No exceptions");
+  expect(clean).toContain("0 Not met");
 });
 
 it("the obligation pill speaks only for the sealed counts: applicability is the producer's italic line, never the pill's", async () => {
@@ -539,22 +539,22 @@ function obligationOf(rows: ObligationRowModel[]): ObligationModel {
   } as ObligationModel;
 }
 
-it("'No exceptions' in the ok tone only when every test was met by some session: one test met and one undecided everywhere is neutral, and says how many could not be checked", () => {
+it("'0 Not met' in the ok tone only when every test was met by some session: one test met and one undecided everywhere is neutral, and says how many could not be checked", () => {
   const met = row({ criterionId: "x.a", metCount: 3 });
   const undecided = row({ criterionId: "x.b", notEvaluableCount: 3 });
   expect(obligationStatus(obligationOf([met, undecided]))).toEqual({
     cls: "ne",
-    text: "No exceptions found · 1 of 2 requirements could not be checked",
+    text: "0 Not met · 1 of 2 requirements could not be checked",
   });
   expect(obligationStatus(obligationOf([met, met]))).toEqual({
     cls: "ok",
-    text: "No exceptions",
+    text: "0 Not met",
   });
   // exceptions beside a test nobody could check say both
   const exc = row({ criterionId: "x.c", metCount: 1, notMetCount: 2 });
   expect(obligationStatus(obligationOf([exc, undecided]))).toEqual({
     cls: "exc",
-    text: "2 exceptions · 1 of 2 requirements could not be checked",
+    text: "2 Not met · 1 of 2 requirements could not be checked",
   });
   // a future obligation's pill says nothing about timing
   const future = {
@@ -563,7 +563,7 @@ it("'No exceptions' in the ok tone only when every test was met by some session:
   } as ObligationModel;
   expect(obligationStatus(future)).toEqual({
     cls: "ok",
-    text: "No exceptions",
+    text: "0 Not met",
   });
 });
 
@@ -572,7 +572,7 @@ it("a test every session failed is an exception, not 'could not be checked': met
   const met = row({ criterionId: "x.b", metCount: 1 });
   expect(obligationStatus(obligationOf([allNotMet, met]))).toEqual({
     cls: "exc",
-    text: "2 exceptions",
+    text: "2 Not met",
   });
 });
 
@@ -581,7 +581,7 @@ it("a claim that failed verification or whose evidence is missing is never an ex
   for (const words of [DEFAULT_WORDS.groups, ladderWords("groups")]) {
     const status = rowStatus(unverifiedOnly, words);
     expect(status.cls).toBe("ne");
-    expect(status.text).not.toMatch(/exception|No exceptions/iu);
+    expect(status.text).not.toMatch(/Not met/iu);
     expect(status.note).toContain("could not be verified");
   }
   const metAndUnverified = row({ metCount: 2, unverifiedCount: 1 });
@@ -590,7 +590,7 @@ it("a claim that failed verification or whose evidence is missing is never an ex
   expect(status.note).toContain("1 could not be verified");
   expect(obligationStatus(obligationOf([metAndUnverified]))).toEqual({
     cls: "ne",
-    text: "No exceptions found · 1 result could not be verified",
+    text: "0 Not met · 1 result could not be verified",
   });
 });
 
@@ -613,7 +613,7 @@ it("a wholly later test is not counted as one that could not be checked", () => 
   const clean = row({ criterionId: "x.b", metCount: 2 });
   expect(obligationStatus(obligationOf([allLater, clean]))).toEqual({
     cls: "ok",
-    text: "No exceptions",
+    text: "0 Not met",
   });
 });
 
@@ -658,7 +658,7 @@ it("a session whose claim cites evidence the bundle does not hold is counted apa
   expect(tr.dataset.exceptions).toBe("0");
   expect(tr.querySelector("[data-finding]")).toBeNull();
   const pill = tr.querySelector<HTMLElement>(".st")!;
-  expect(pill.textContent).not.toMatch(/^[0-9]+ exceptions?/u);
+  expect(pill.textContent).not.toMatch(/^[1-9][0-9]* Not met/u);
   expect(pill.classList.contains("ne")).toBe(true);
   expect(tr.textContent).toContain("could not be verified");
 });
@@ -682,7 +682,7 @@ it("a test or obligation with no result at all never falls through to a pass wor
   for (const words of [DEFAULT_WORDS.groups, ladderWords("groups")]) {
     const status = rowStatus(empty, words);
     expect(status.cls).toBe("ne");
-    expect(status.text).not.toMatch(/No exceptions|Established/u);
+    expect(status.text).not.toMatch(/0 Not met|Established/u);
   }
   const obligation = {
     key: "x",

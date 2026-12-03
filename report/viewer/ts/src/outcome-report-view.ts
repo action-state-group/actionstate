@@ -12,7 +12,8 @@ import {
 } from "./report-marks.js";
 import { upperFirstVisible } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
-import { casePeriodOf, caseDaysOf } from "./case-day.js";
+import { casePeriodOf, caseDaysOf, isCaseSet } from "./case-day.js";
+import { renderCaseTiles } from "./case-tiles.js";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
   disclosureOf,
@@ -922,16 +923,48 @@ export function notesGap(
 }
 
 /** The proofs rows for a case's transcript, shared by both groupings. */
+/**
+ * Whether the record holding the transcript is the case record itself, as on
+ * a case set, where both are the case's `case_bundle` record: the proofs then
+ * show one row, the case record, said to hold the transcript
+ * (capsule-viewer#888). agent-action-capsule's `findTranscript` names both
+ * records by their own ids.
+ */
+export function caseHoldsTranscript(t: Conversation["transcript"]): boolean {
+  return (
+    (t.state === "verified" || t.state === "cited") &&
+    t.caseRecordId !== undefined &&
+    t.transcriptRecordId === t.caseRecordId
+  );
+}
+
+/** The case record row's value with the words saying it holds the transcript, when it does. */
+export function caseRecordText(
+  text: string,
+  t: Conversation["transcript"],
+  w: Words,
+): string {
+  return caseHoldsTranscript(t)
+    ? w.t("card.pf.case-record.holds-transcript", { record: text })
+    : text;
+}
+
 export function transcriptRows(
   t: Conversation["transcript"],
   w: Words,
 ): [string, string][] {
+  // The case record row already names this record (caseRecordText).
+  const record: [string, string][] = caseHoldsTranscript(t)
+    ? []
+    : [
+        [
+          w.t("card.pf.transcript-record"),
+          idText(w, t, "transcriptRecordId", t.transcriptRecordId ?? ""),
+        ],
+      ];
   if (t.state === "verified")
     return [
-      [
-        w.t("card.pf.transcript-record"),
-        idText(w, t, "transcriptRecordId", t.transcriptRecordId!),
-      ],
+      ...record,
       [
         w.t("card.pf.input-digest"),
         w.t("card.pf.input-digest.verified", {
@@ -941,10 +974,7 @@ export function transcriptRows(
     ];
   if (t.state === "cited")
     return [
-      [
-        w.t("card.pf.transcript-record"),
-        idText(w, t, "transcriptRecordId", t.transcriptRecordId!),
-      ],
+      ...record,
       [
         w.t("card.pf.input-digest"),
         w.t("card.pf.input-digest.cited", {
@@ -1070,21 +1100,25 @@ function conversationProofs(
     w.t("card.pf.case-record"),
     conversation.sourceCapsuleId === undefined
       ? w.t("card.pf.case-record.not-stated")
-      : conversation.caseFrom === "claims"
-        ? w.t("lines.pf.case-record.from-claims", {
-            record: modelText(
-              w,
-              conversation,
-              "sourceCapsuleId",
-              conversation.sourceCapsuleId,
-            ),
-          })
-        : modelText(
-            w,
-            conversation,
-            "sourceCapsuleId",
-            conversation.sourceCapsuleId,
-          ),
+      : caseRecordText(
+          conversation.caseFrom === "claims"
+            ? w.t("lines.pf.case-record.from-claims", {
+                record: modelText(
+                  w,
+                  conversation,
+                  "sourceCapsuleId",
+                  conversation.sourceCapsuleId,
+                ),
+              })
+            : modelText(
+                w,
+                conversation,
+                "sourceCapsuleId",
+                conversation.sourceCapsuleId,
+              ),
+          conversation.transcript,
+          w,
+        ),
   ]);
   const dated = conversation.dated;
   if (dated.basis !== "judged") {
@@ -1804,6 +1838,53 @@ export function transcriptsLeftOut(
 ): boolean {
   return conversations.every(
     (c) => c.transcript.state !== "verified" && c.transcript.state !== "cited",
+  );
+}
+
+/**
+ * A case-set page's tiles (case-tiles.ts): conversations by status, the same
+ * classification the headline sentence and the result table use.
+ */
+function renderLinesTiles(
+  host: HTMLElement,
+  model: LinesModel,
+  w: Words,
+): void {
+  const count = (status: ConversationStatus): number =>
+    model.conversations.filter(
+      (c) => conversationStatus(c, model.gating) === status,
+    ).length;
+  const of = w.p("lines.tile.of", model.totalCount, {
+    n: modelText(w, model, "totalCount", fmtCount(model.totalCount), "number"),
+  });
+  const tile = (status: ConversationStatus, always: boolean) => {
+    const n = count(status);
+    return {
+      status,
+      label: w.t(`lines.tile.${status}`),
+      shown: modelDerived(
+        w,
+        `convstatus:${status}`,
+        [[model.conversations]],
+        fmtCount(n),
+      ),
+      count: n,
+      of,
+      always,
+    };
+  };
+  host.append(
+    renderCaseTiles(
+      [
+        tile("resolved", true),
+        tile("missed", true),
+        tile("unverified", false),
+        tile("undecided", false),
+        tile("nothing-applied", false),
+      ],
+      "conversations",
+      model.totalCount,
+    ),
   );
 }
 
@@ -3205,9 +3286,10 @@ export async function drawLines(
   // L0, what matters, after the core's strip (the mock-judge mark and the
   // sealed aggregate, core-strip.ts): the header, then the per-conversation
   // lines, each opening its list.
-  const caseSet = caseDays !== undefined || casePeriodOf(result) !== undefined;
-  // A report.sh page opens with its legend; a case-set page follows the
-  // sample, which puts the legend after the pack card (capsule-viewer#862).
+  const caseSet = isCaseSet(result);
+  // A report.sh page opens with its legend; the sample has none, so a
+  // case-set page draws it last, before the closing line (Sherlock2,
+  // capsule-viewer#887).
   if (!caseSet) levels.L0.append(renderLegend(w));
   const sheet = el("div", "sheet");
   const pad = el("div", "pad");
@@ -3216,12 +3298,14 @@ export async function drawLines(
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
   // A case-set page follows the site sample's order for what the viewer
-  // draws: the title, the pack card, the legend, what happened, then Day by
-  // day as the sample's step 4 (capsule-viewer#862); a report.sh page is
-  // drawn as before, its calendar among the details.
-  if (caseSet) renderTitle(pad, model, w);
+  // draws: the conversation tiles, the title, the pack card, what happened,
+  // then Day by day as the sample's step 4 (capsule-viewer#862, #887); a
+  // report.sh page is drawn as before, its calendar among the details.
+  if (caseSet) {
+    renderLinesTiles(pad, model, w);
+    renderTitle(pad, model, w);
+  }
   renderMeta(pad, model, w, notes, casePeriodOf(result), caseSet);
-  if (caseSet) pad.append(renderLegend(w));
   renderLines(pad, model, runInfo, w, notes, levels.L0open);
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
@@ -3259,6 +3343,7 @@ export async function drawLines(
   if (!caseSet) renderCalendar(levels.L2, model, w);
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
+  if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
 }
