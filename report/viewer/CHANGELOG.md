@@ -9,6 +9,17 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## ts 0.30.1 (2026-12-03)
+
+Everything merged to main after ts 0.30.0 that changes the package. The pull requests in this release:
+
+- #856 feat(history)!: a deal row takes the raw amount, drawn with amountText; the host money string is refused (#841), reverted by #860 in this release
+- #859 feat(views): a page over a case set draws each case's day, its period and its mock judge
+- #860 revert: a deal row takes the raw amount (#856); it re-lands later with evidencebook-skills#772 (#841), so this release keeps the host money string
+- #867 feat(views): a page over a case set reads each cited case's nested bundle; the page follows the site sample's order, with Day by day after the result and its notes (#862)
+- #875 feat(history-view): the owner page says its sample deals under the headline and totals only the real ones (#871)
+- #876 fix(receipt): the header block sits on the page's own background, inset like the card (#873)
+
 ## ts 0.30.0 (2026-12-02)
 
 Everything merged to main after ts 0.29.0. The pull requests in this release; the seven commits with no pull request number are listed by commit:
