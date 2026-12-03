@@ -3,9 +3,9 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.29.0/
+``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.30.1/
 history-view.iife.js`` is ``dist/history-view.iife.js`` of the npm package
-``@action-state-group/capsule-viewer@0.29.0``, copied unchanged with the package's own ``.sha256`` and
+``@action-state-group/capsule-viewer@0.30.1``, copied unchanged with the package's own ``.sha256`` and
 licences, and :data:`VIEWER_SHA256` pins it. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/3`` card (``capsulectl deal standard-history card``, its own copy, which
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
@@ -18,13 +18,13 @@ and which were made in this run is said to the view with each row's ``sample`` m
 times come from the party's ``deal list --json``.
 
 The view's row input is used, not its card-page input (drawn from a signed card bundle), by agreement with the
-capsule-viewer lane on #681: the rows members ``sample``, ``result`` and ``both_sides_signed`` need the viewer commit that
-adds them (capsule-viewer main, picked up through ``setup.sh --main``).
+capsule-viewer lane on #681: both a release and a main set-up send the base row members (``sample``, ``result``,
+``both_sides_signed``).
 
 A deal's ``second_signature`` is capsulectl's own countersign stamp for it (the one the receipt says; #641), and a page
-made for capsule-viewer main also carries the owner page's raw members the released 0.29.0 script refuses (#627, capsule-viewer
-#692): the seller's site, the dispute counts, each row's value band and the other side's statement, and a named, timed
-check. They go only to a main viewer, so a release set-up keeps drawing as before; deleting that gate is part of the vendor bump."""
+made for capsule-viewer main (``setup.sh --main``) also carries the owner page's extra raw members (#627, capsule-viewer
+#692): the seller's site, the dispute counts, each row's own price and counterparty, the other side's statement, and a
+named, timed check. The demo sends them only for a main viewer, so a release set-up keeps drawing as before."""
 from __future__ import annotations
 
 import hashlib
@@ -42,11 +42,11 @@ import party as pt
 from cast import HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
-VIEWER = "capsule-viewer-0.29.0"
+VIEWER = "capsule-viewer-0.30.1"
 VIEWER_DIR = HERE / "vendor" / VIEWER
 VIEWER_SCRIPT = VIEWER_DIR / "history-view.iife.js"
 #: The package's own digest of the script (``dist/history-view.iife.js.sha256``).
-VIEWER_SHA256 = "77ff8146c41af140cb5db49c9326cb380a41d10e6ae8b20046368b34a08df30f"
+VIEWER_SHA256 = "bf8a274fe6abf3dd5daa64faaf6d59eb28f0bf19b7472bcb4c07a887a9573536"
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
@@ -339,10 +339,9 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     (:func:`countersign_slot`, the stamp the receipt says), and a deal with none stays ``none`` (capsule-viewer#681,
     Sherlock2: Countersigned only from a record naming who countersigned; evidencebook-skills#641).
 
-    ``v5`` is the optional members of the owner page that only a capsule-viewer built from main knows (#627, capsule-viewer
-    #692); the released 0.29.0 script refuses them, so a caller passes it only for a main viewer, and the model is then the
-    0.29.0 one. It carries ``site`` (a seller's own address; the page never infers a demo) and ``disputes``
-    (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696).
+    ``v5`` is the optional members of the owner page (#627, capsule-viewer #692) that the demo sends only to a main viewer
+    (``card_page``). It carries ``site`` (a seller's own address; the
+    page never infers a demo) and ``disputes`` (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696).
 
     ``deal_reports`` is capsulectl's own ``deal verify`` result per card entry's deal (:func:`_deal_reports`: True for VALID,
     False for any other verdict; a deal whose copy could not be read is absent). It makes the ``deal_report`` check: ``pass``
@@ -427,12 +426,13 @@ def _script_json(value: dict) -> str:
 
 
 def history_page(view_input: dict, title: str) -> str:
-    """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it."""
+    """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it. The body has no
+    margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame)."""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        f"<title>{html.escape(title)}</title></head><body>"
+        f"<title>{html.escape(title)}</title><style>body{{margin:0}}</style></head><body>"
         "<div id=\"history\"></div>"
         "<noscript>This page draws its History with capsule-viewer's script; allow scripts for this file.</noscript>"
         f"<script>{viewer_script()}</script>"
@@ -567,7 +567,7 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
 
 
 def _v5(p: pt.Party, doc: dict, seller: bool) -> dict:
-    """The owner page's members only capsule-viewer main draws (see :func:`history_input`): a seller's demo site, which is
+    """The owner page's members the demo sends only to a main viewer (see :func:`history_input`): a seller's demo site, which is
     its ``.test`` publisher domain (discovery.py), and the dispute counts of the party's own card (``disputes`` received and
     raised: open is no ruling yet, decided is a ruling of any outcome)."""
     rec = doc["records"][0]
@@ -602,13 +602,36 @@ def _canonical(doc: dict) -> str:
     return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str) -> dict:
+def _epoch(stamp) -> float | None:
+    """An RFC 3339 UTC time (``...Z``) as epoch seconds, or None when it is not one."""
+    try:
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
+                        sample_deals: tuple[int, str, float] | None = None) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
     signed bundle as capsulectl wrote it and capsulectl's own ``verify`` answer for it, bound by the bundle's digest, which the
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
     :func:`received_holder_name` for the signer of THIS bundle (the file hashed and drawn, not a key read earlier), left out
     when None. Refused when the bundle's canonical text is not the one verify answered for: never a page for a bundle nobody
-    verified."""
+    verified.
+
+    ``sample_deals`` is ``(count, signer, held_from)``: how many of the card's deals are the operator's sample history
+    (cast.SAMPLE_DEALS), the key of the seller this demo seeded, and the seed's ``sample-held-from`` time (the first minute
+    after the sample deals' contest windows end, :func:`_sample_boundary`); passed only for a seller seeded here, once its
+    seed finished. The viewer then keeps the samples out of its count of real deals and shows them as a tile of their own
+    (its ``sample`` member); without it a card read 11 deals when 10 are samples, which the demo's own chat says they are
+    not. The seed makes every sample deal go as agreed, and from ``held_from`` a stamp counts them held, so on a card as of
+    that time or later the demo also says they all held (``sample_outcomes``): the viewer then counts the real deals, a
+    not-met one included, rather than showing no outcome counts. When the card is older, or counts fewer held deals than
+    there are samples (on a home older than the card's window they can age out), only the count is sent, and the viewer
+    shows no outcome counts rather than refusing the page. Sent only for a card capsulectl found VALID with its producer
+    signature passing and signed by that key alone; otherwise nothing is sent. None for a hosted seller, whose sample
+    history is its own.
+    """
     doc = json.loads(bundle.read_text())
     text = _canonical(doc)
     digest = verify_out.get("bundle_digest", "")
@@ -625,20 +648,39 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     # a name only for a card capsulectl found VALID with its producer signature passing, and with one signing key: an INVALID
     # card's key id is only what its file claims, and a forged card must not be headed with a seller's name
     keys = {r.get("key_id") for r in doc.get("records", [])}
+    signers = set(keys)  # keys.pop() below empties it
     ok = verify_out["verdict"] == "VALID" and checks.get("producer_signatures") == "pass" and len(keys) == 1
     name = received_holder_name(keys.pop(), seller, deals) if ok else None
     holder = {"name": name} if name else {}
-    return {"view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "recipient", "holder": holder,
-            "audience": {"kind": "shared"}, "built_at": built_at,
-            "checked": {"where": "builder", "by": "capsulectl verify"}, "rows": [], "checks": [],
-            "machine": {"file": "card.json", "text": text, "verify": verify}}
+    out = {"view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "recipient", "holder": holder,
+           "audience": {"kind": "shared"}, "built_at": built_at,
+           "checked": {"where": "builder", "by": "capsulectl verify"}, "rows": [], "checks": [],
+           "machine": {"file": "card.json", "text": text, "verify": verify}}
+    if ok and sample_deals and sample_deals[0] > 0 and signers == {sample_deals[1]}:
+        n, _, held_from = sample_deals
+        out["sample"] = n
+        sh = doc.get("extensions", {}).get("x-standard-history/v0", {})
+        as_of = _epoch((sh.get("as_of") or {}).get("anchor_time"))
+        rec = doc["records"][0]  # the one record (``ok``); the card is its disclosed agent_input (flow.read_card)
+        held = (((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}).get(
+            "outcomes", {}).get("held")
+        if as_of is not None and as_of >= held_from and isinstance(held, int) and held >= n:
+            out["sample_outcomes"] = {"held": n, "did_not_hold": 0, "undecided": 0}
+    return out
 
 
-def received_card_page(maya: pt.Party, read, seller: str, deals: list) -> Path:
+def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None) -> Path:
     """Write a seller's published card, as Maya already fetched it (``flow.fetch_card``), as a History page: the file is
     verified again here and the page is drawn from, and named by, that same verified file."""
     out = maya.verify(read.file, report_on_fail=True)
+    held_from = None
+    if sample_deals:
+        try:
+            held_from = _sample_boundary(seller)
+        except pt.Refused:  # no finished seed (or an unreadable record): the count is not sent
+            pass
     view = received_card_input(read.file, out, seller=seller, deals=deals,
+                               sample_deals=(sample_deals, read.signer, held_from) if held_from is not None else None,
                                built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     named = view["holder"].get("name")  # the browser's title says no more than the heading does
     return write(maya.name, f"{seller}-card", history_page(view, f"History · {named}" if named else "History card"))

@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import pages
+from cast import HELD_FROM
 
 HERE = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("open_windows_pages", HERE / "goose" / "open-windows.py")
@@ -131,12 +132,42 @@ def test_in_marys_window_a_seller_named_opens_that_sellers_fetched_card_as_a_pag
     deal = types.SimpleNamespace(seller="alder", seller_key="ab" * 32)
     s = types.SimpleNamespace(maya=object(), evidence={"alder": types.SimpleNamespace(read=read)}, deals=[deal])
     made = []
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    (tmp_path / HELD_FROM).write_text("0")  # a seed that finished
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or page)
     out = ds.ard_open_card_page("Alder")
-    assert made == [(s.maya, read, "alder", [deal])]  # the card she fetched and checked, and her own deals for the name
+    # the card she fetched and checked, her own deals for the name, and the seed's sample count of a seller seeded here
+    assert made == [(s.maya, read, "alder", [deal], 15)]
     assert out.startswith("Alder Print Co.'s History card page") and out.endswith(f": {page}")
+
+
+def test_a_card_page_on_a_home_whose_seed_did_not_finish_is_given_no_sample_count(monkeypatch, tmp_path):
+    import desktop_server as ds
+    read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
+    s = types.SimpleNamespace(maya=object(), evidence={"alder": types.SimpleNamespace(read=read)}, deals=[])
+    made = []
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))  # no sample-held-from: the seed stopped before every sample was made
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or tmp_path / "p.html")
+    ds.ard_open_card_page("alder")
+    assert made == [(s.maya, read, "alder", [], None)]
+
+
+def test_a_hosted_sellers_card_page_is_given_no_sample_count(monkeypatch, tmp_path):
+    import desktop_server as ds
+    import dnsaid
+    read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
+    s = types.SimpleNamespace(maya=object(), evidence={"alder": types.SimpleNamespace(read=read)}, deals=[])
+    made = []
+    monkeypatch.setenv(dnsaid.ENV_SELLERS, "hosted")
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or tmp_path / "p.html")
+    ds.ard_open_card_page("alder")
+    assert made == [(s.maya, read, "alder", [], None)]  # a hosted seller's sample history is its own: the demo knows no count
 
 
 def test_a_seller_not_yet_fetched_or_not_known_is_refused_with_the_next_step(monkeypatch):

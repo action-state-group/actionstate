@@ -383,7 +383,7 @@ def test_a_deal_whose_report_cannot_be_read_stays_none_and_is_logged(maya_page):
     assert any("deal-0000000000000002" in line and "countersign" in line for line in p.logged)
 
 
-def test_a_page_for_the_released_viewer_sends_none_of_the_members_it_refuses(maya_page):
+def test_a_page_for_the_released_viewer_is_sent_none_of_the_main_only_members(maya_page):
     _, got = maya_page({"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP})
     assert "disputes" not in got and set(got["holder"]) == {"name"}
     assert all("value_band" not in r and "other_side" not in r and "money" in r for r in got["rows"])
@@ -468,7 +468,7 @@ def _drawn_text(rows, tmp_path) -> str:
 
 
 def test_the_released_script_draws_a_countersigned_slot_with_its_coverage_and_refuses_nothing(monkeypatch, tmp_path):
-    """The slot's by, at and through are 0.29.0's own members, so a release set-up draws the page (it refuses unknown ones)."""
+    """The slot's by, at and through are 0.30.1's own members, so a release set-up draws the page (it refuses unknown ones)."""
     monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
     monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
     part = {**STAMP, "rung": "countersigned_in_part", "through_step": 2}
@@ -778,3 +778,60 @@ def test_a_sample_deal_and_the_other_partys_row_are_left_alone_767():
 def test_a_report_of_another_shape_keeps_the_card_and_never_fails_the_page_767(odd):
     outcome, result, book = _page_sentence("not_due", odd)
     assert result == "open" and outcome in ("Nothing is due yet", "Waiting for the other party to say how it went")
+
+
+def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_card_and_keeps_its_samples_apart(
+        monkeypatch, tmp_path):
+    """The vendored script drawing the demo's own page model of a real card from a hand run, as Maya received it after the
+    ruling: 10 sample deals and 1 real deal, disputed and ruled against (PR 792's hand run P1). On a card as of the seed's
+    held-from time or later the page says the real deal did not go as agreed and shows the samples as a tile of their own,
+    counted nowhere; on an older card it shows no outcome counts; without the count it called all 11 real."""
+    import hashlib
+    import pathlib
+    card = pathlib.Path(__file__).parent / "fixtures" / "kestrel-card-ruled-against.json"
+    doc = json.loads(card.read_text())
+    sh = doc["extensions"]["x-standard-history/v0"]
+    counts = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
+    assert counts["outcomes"] == {"held": 10, "did_not_hold": 1, "undecided": 0, "of": 11}
+    assert counts["disputes"]["received"]["by_outcome"]["against"] == 1
+    key = doc["records"][0]["key_id"]
+    as_of = pages._epoch(sh["as_of"]["anchor_time"])
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    verify = {"verdict": "VALID", "bundle_digest": hashlib.sha256(pages._canonical(doc).encode()).hexdigest(),
+              "producer_signatures": {"status": "pass"}}
+    drawn = {}
+    for tag, samples in (("held", (10, key, as_of - 3600)), ("older", (10, key, as_of + 60)), ("without", None)):
+        view = pages.received_card_input(card, verify, seller="kestrel", deals=[], built_at="2026-12-03T07:09:00Z",
+                                         sample_deals=samples)
+        (tmp_path / tag).mkdir()
+        drawn[tag] = _drawn_text(view, tmp_path / tag)
+    held = drawn["held"]
+    assert "Didn't go as agreed" in held and "1 deal , 1 not met" in held, held
+    assert "10 sample deals, not counted above" in held and "11 deals" not in held
+    assert "Outcome counts not shown" not in held
+    assert "Outcome counts not shown: this history includes sample deals." in drawn["older"] and "11 deals" not in drawn["older"]
+    assert "11 deals , 1 not met" in drawn["without"] and "sample deals" not in drawn["without"]
+
+
+def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_paper(monkeypatch, tmp_path):
+    """The browser's default 8 px body margin left a white frame around the view's paper (Ethan, PR 792 hand run);
+    capsule-viewer's own page template resets it, and so does the demo's page shell. Read back in headless Chrome."""
+    import re
+    import subprocess
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    shell = pages.history_page(view([deal(1)]), "History")
+    assert "<style>body{margin:0}</style></head>" in shell
+    probe = "<script>document.body.setAttribute('data-margin',getComputedStyle(document.body).margin)</script></body>"
+    page = tmp_path / "m.html"
+    page.write_text(shell.replace("</body>", probe), encoding="utf-8")
+    chrome = next((c for c in (os.environ.get("CHROME", ""), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                               *(shutil.which(n) or "" for n in ("google-chrome", "google-chrome-stable", "chromium")))
+                   if c and os.path.exists(c)), None)
+    if chrome is None:
+        pytest.fail("NOT RUN: no Chrome to draw the History page (set CHROME)")
+    dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+                          f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
+                         capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
+    assert re.search(r'data-margin="0px"', dom), dom[:300]

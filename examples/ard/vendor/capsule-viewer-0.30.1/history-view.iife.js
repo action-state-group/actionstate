@@ -35,7 +35,8 @@ var HistoryView = (() => {
     renderHistoryView: () => renderHistoryView,
     sealSvg: () => sealSvg,
     serializeHistoryElement: () => serializeHistoryElement,
-    sha256Hex: () => sha256Hex
+    sha256Hex: () => sha256Hex,
+    tierFloorText: () => tierFloorText
   });
 
   // src/wording/history-view.en.json
@@ -83,13 +84,13 @@ var HistoryView = (() => {
       "rows.heading.deals": "Deals",
       "row.opened": "Opened {at}",
       "row.last": "Last step {at}",
-      "proof.checkpoint": "\u{1F50F} checkpoint {id}\u2026",
-      "proof.node": "\u{1F50F} node key {id}\u2026",
-      "proof.record": "\u{1F50F} record {id}\u2026",
+      "proof.checkpoint": "checkpoint {id}\u2026",
+      "proof.node": "node key {id}\u2026",
+      "proof.record": "record {id}\u2026",
       "slot.timestamped.at": "{at}",
       "witness.short": "the witness",
-      "witness.own": "Action State's witness",
-      "witness.domain": " (witness.agentactioncapsule.org)",
+      "witness.own": "your directory's witness",
+      "witness.domain": " ({domain})",
       "witness.quoted": "\u201C{name}\u201D",
       "slot.timestamped.by": "{at} \xB7 by {by}",
       "slot.part": "through step {k} of {n}",
@@ -107,8 +108,8 @@ var HistoryView = (() => {
       "callout.deals.picked": "{name} picked these; it isn't every deal. Each outcome is what {name}'s side recorded, not a confirmed outcome.",
       "shares.heading": "What this node shares",
       "shares.summary": "With anyone who asks: a summary of its checkpoints, meaning how much it has recorded and when, and nothing about any exchange.",
-      "shares.standard.on": "With anyone: the Service History.",
-      "shares.standard.off": "The Service History: only the other side of an exchange gets it (off for anyone else on this node).",
+      "shares.standard.on": "With anyone: the Service History, how many exchanges it served in each closed week.",
+      "shares.standard.off": "The Service History (how many exchanges it served in each closed week): only the other side of an exchange gets it (off for anyone else on this node).",
       "shares.segments.counterparties": "Only with the other side of an exchange, when they ask: that exchange's record.",
       "shares.segments.peers": "With any node that signs its request: an exchange's record.",
       "shares.segments.off": "The other side of an exchange can't ask for its record (off on this node).",
@@ -122,15 +123,15 @@ var HistoryView = (() => {
       "shares.stranger": "With anyone who asks, even a stranger: {items}.",
       "shares.stranger.none": "Nothing else goes to a stranger.",
       "shares.stranger.token.history_card/1": "the History Card",
-      "shares.twins.on": "When two copies of a model answer differently, this node sends the question and both answers to a referee.",
+      "shares.twins.on": "When two copies of a model answer the same request differently, this node sends the question and both answers to a referee: a third machine that answers it again and says which answer it agrees with, or that it cannot tell.",
       "shares.unstated": "This node's settings don't say: {items}.",
       "shares.unstated.one": "This node's settings don't say {item}.",
-      "shares.unstated.standard": "whether its Service History goes to anyone",
+      "shares.unstated.standard": "whether its Service History (exchanges served each week) goes to anyone",
       "shares.unstated.segments": "whether the other side of an exchange can ask for that exchange's record",
       "shares.unstated.corroboration": "whether it tells a node that asks by exchange id if it holds that exchange's half",
       "shares.unstated.completion": "whether it sends the sealed record when an exchange completes",
       "shares.unstated.adjudications": "whether its verdicts go to the nodes judged",
-      "shares.unstated.twins": "whether it sends differing answers to a referee",
+      "shares.unstated.twins": "whether it asks a referee (a third machine) to check differing answers",
       "shares.unstated.witnesses": "which witnesses get its checkpoints",
       "shares.unstated.never": "whether a record goes to someone who doesn't prove who they are",
       "shares.witnesses": "Signed checkpoints go to the witnesses named here: {witnesses}",
@@ -161,8 +162,11 @@ var HistoryView = (() => {
       refused: "This page can't show this history: {reasons}",
       "card.title": "History",
       "card.title.named": "History \xB7 {name}",
-      "card.tag.private": "\u{1F512} Your private copy",
+      "card.tag.private": "Your private copy",
       "card.tag.shared": "Copy made for you",
+      "card.module.title": "History card",
+      "card.module.signer": "Signed by key {key}",
+      "card.module.signer.named": "Names key {key} as its signer",
       "card.tag.anyone": "Copy made for anyone who asks",
       "card.asof.owner": "Your copy as of",
       "card.asof.shared": "This copy as of",
@@ -184,6 +188,15 @@ var HistoryView = (() => {
       "card.badge.state.reported": "\u25D0 reported, not checked here",
       "card.badge.state.fail": "\u2717 failed",
       "card.badge.state.not_checked": "\u25CB not checked here",
+      "card.stamp.state.reported": "\u25D0 Reported",
+      "card.stamp.state.fail": "\u2717 Failed",
+      "card.stamp.state.not_checked": "\u25CB Not checked",
+      "card.legend.reported": "\u25D0 reported",
+      "card.legend.fail": "\u2717 failed",
+      "card.legend.not_checked": "\u25CB not checked here",
+      "card.checkrow.state.reported": "reported, not checked here",
+      "card.checkrow.state.fail": "failed",
+      "card.checkrow.state.not_checked": "not checked here",
       "card.download": "Download card",
       "card.counts.none": "No deals yet.",
       "card.counts.one": "1 deal",
@@ -292,10 +305,10 @@ var HistoryView = (() => {
       "card.check.download": "On the downloaded card:",
       "card.check.expect": "Expect: {verdict}, fingerprint {fingerprint}.",
       "card.not_proven.true.owner": "That what the agents said was true. Only that your records weren't changed after sealing.",
-      "card.not_proven.true": "That the deals went as {name} counted them. Only that {name} signed these counts and they weren't changed since.",
+      "card.not_proven.true": "That the deals went as {name} counted them. This page shows only that {name} signed these counts and they haven't changed since.",
       "card.not_proven.who.owner": "Who made the records. The signing key is on your agent's machine.",
-      "card.not_proven.who": "Who made the records. The signing key is on the machine of whoever holds that key.",
-      "card.not_proven.outside": "Anything outside these deals.",
+      "card.not_proven.who": "Nor who made the records: anyone holding the signing key could sign.",
+      "card.not_proven.outside": "Nothing outside these deals is covered.",
       "card.technical.card": "Card",
       "card.technical.key": "Signing key",
       "card.technical.digest": "Proof fingerprint",
@@ -303,6 +316,7 @@ var HistoryView = (() => {
       "card.footer.utc": "Times are in UTC.",
       "card.footer.local": "Times are in your time zone.",
       "card.footer.private": "This page is your private copy, and so is the card it downloads: never send either. To show your History to someone, send them your counts-only card, made with capsulectl deal standard-history card --shared.",
+      "card.footer.shared.unnamed": "Only this card's counts are here. Its holder keeps the deals.",
       "card.footer.shared": "This page shows the card {name} sent. Only its counts are here; {name} keeps its deals.",
       "card.footer.built.before": "Page made ",
       "card.footer.built.after": ".",
@@ -359,10 +373,11 @@ var HistoryView = (() => {
       "trust.state.passed": "\u2713 passed",
       "trust.state.reported": "\u25D0 reported, not checked here",
       "trust.state.not-checked": "\u25CB not checked here",
+      "trust.lead.not-checked": "\u25CB",
       "trust.state.failed": "\u2717 failed",
-      "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This page holds no agreement, so there is nothing here to check.",
+      "trust.badge.signed": "Both sides signed: this covers an agreement, not its outcome. This copy lists each deal's record but not the agreement both sides signed; that agreement stays with the two sides of each deal, so this page had nothing to check.",
       "trust.badge.witnessed": "Witnessed: {k} of {n} rows carry the witness's time stamp.",
-      "trust.badge.countersigned": "Countersigned: another key also signed these records. {k} of {n} rows carry it.",
+      "trust.badge.countersigned": "Another key also signed {k} of {n} deals.",
       "tile.witnessed": "Witnessed",
       "tile.deals": "Deals",
       "tile.countersigned": "Countersigned",
@@ -390,10 +405,12 @@ var HistoryView = (() => {
       "hero.none.shown": "No deals shown.",
       "hero.none.shown.chain.one": "No deals shown \xB7 {n} entry sealed",
       "hero.none.shown.chain.other": "No deals shown \xB7 {n} entries sealed",
-      "callout.node.summary": "These entries show when this node's log was sealed and how much it holds. They don't show what any deal said or how it went, and this is not a judgment of the node.",
-      "callout.node.rows": "Each deal's outcome here is what this node recorded, not a confirmed outcome.",
-      "chain.line.one": "{n} entry, last sealed {at}",
-      "chain.line.other": "{n} entries, last sealed {at}",
+      "callout.node.summary": "What any deal said or how it went. These entries only count the records this node has sealed so far and say when; one entry is one sealed record, not a deal. This is not a judgment of the node.",
+      "callout.node.rows": "Whether each deal went as recorded: each outcome here is what this node recorded, not a confirmed outcome.",
+      "chain.line.one": "{n} entry in this node's log, last sealed {at}",
+      "chain.line.other": "{n} entries in this node's log, last sealed {at}",
+      "chain.entry.meaning": ". One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
+      "unchecked.note": "\u25CB Not checked here means this page did not check it, not that it failed. To check it yourself, use the Agent Action Capsule verifier on the file behind this page; what the file does not carry, such as the other side's signature, has to come from whoever holds it.",
       "chain.by": " by {by}",
       "check.both_sides_signed": "Both sides signed the agreement",
       "trust.badge.signed.rows": "Both sides signed: this covers an agreement, not its outcome. {k} of {n} rows carry it.",
@@ -401,11 +418,11 @@ var HistoryView = (() => {
       "closing.node": "This shows what the node's log held and that it only grew. It does not show what any deal said or whether it went as agreed.",
       "closing.node.unchecked": "This page could not check that the node's log was recorded in order, so it shows what the node reports, not that it is unchanged. It does not show what any deal said or whether it went as agreed.",
       "chain.witness.failed": " \xB7 the witness's time stamp didn't verify",
-      "deals.head.one": "{n} deal this run: {what}",
-      "deals.head.other": "{n} deals this run: {what}",
-      "deals.head.bare.one": "{n} deal this run",
-      "deals.head.bare.other": "{n} deals this run",
-      "deals.head.none": "No deals this run",
+      "deals.head.one": "{n} deal: {what}",
+      "deals.head.other": "{n} deals: {what}",
+      "deals.head.bare.one": "{n} deal",
+      "deals.head.bare.other": "{n} deals",
+      "deals.head.none": "No deals",
       "deals.count.met": "{n} met",
       "deals.count.not_met": "{n} not met",
       "deals.count.ruled_not_met": "{n} ruled against you",
@@ -416,19 +433,22 @@ var HistoryView = (() => {
       "deals.all.ruled_not_met": "ruled against you",
       "deals.all.open": "still open",
       "deals.all.not_evaluable": "can't be judged from the record",
-      "deals.cap.samples.one": "Plus {n} sample deal the operator made{what}",
-      "deals.cap.samples.other": "Plus {n} sample deals the operator made{what}",
-      "deals.cap.what": ", {what}",
+      "deals.cap.samples.one": "Plus {n} sample deal, listed below and not counted",
+      "deals.cap.samples.other": "Plus {n} sample deals, listed below and not counted",
+      "deals.seal.done": "Every deal went as agreed",
+      "deals.seal.waiting": "Still open: not every deal is settled yet",
+      "deals.seal.not_as_agreed": "Didn't go as agreed",
       "deals.why": "Each deal's outcome is what your side recorded. The other side's record can differ.",
-      "deals.tile.run": "This run",
-      "deals.tile.run.value.one": "{n} deal",
-      "deals.tile.run.value.other": "{n} deals",
+      "deals.tile.deals": "Deals",
+      "deals.tile.deals.value.one": "{n} deal",
+      "deals.tile.deals.value.other": "{n} deals",
       "deals.tile.ruled": "Ruled against you",
-      "deals.tile.sample": "Sample deals",
-      "deals.tile.sample.note": "not counted",
-      "deals.tile.sample.note.met": "all met \xB7 not counted",
-      "deals.flag.one": "The {n} sample deal was made by the operator before this run, so it doesn't count toward your record.",
-      "deals.flag.other": "The {n} sample deals were made by the operator before this run, so they don't count toward your record.",
+      "deals.sample.tag": "sample \xB7 not counted",
+      "deals.backed": "Backed by",
+      "deals.samples.head.one": "{n} sample deal",
+      "deals.samples.head.other": "{n} sample deals",
+      "deals.samples.sub": "Made by the operator earlier \xB7 {what} \xB7 not counted",
+      "deals.samples.sub.bare": "Made by the operator earlier \xB7 not counted",
       "deals.heading": "Your deals",
       "deals.sub": "Ruled deals first, then newest first.",
       "deals.result.met": "Met",
@@ -436,13 +456,16 @@ var HistoryView = (() => {
       "deals.result.ruled_not_met": "Ruled not met",
       "deals.result.open": "Still open",
       "deals.result.not_evaluable": "Can't be judged from the record",
-      "deals.samples.title.one": "{n} sample deal \xB7 made by the operator before this run",
-      "deals.samples.title.other": "{n} sample deals \xB7 made by the operator before this run",
-      "deals.samples.line": "Not counted",
-      "deals.samples.line.met": "All met \xB7 not counted",
       "deals.trust.sub": "Every check in plain words, and who ran it.",
+      "deals.checks.heading": "Checks",
+      "deals.checks.ran": "This page ran {k} of {n} checks",
+      "deals.checks.none": "No countersignature",
+      "deals.legend.passed": "\u2713 checked by this page or your verifier",
+      "deals.legend.reported": "\u25D0 reported by someone else",
+      "deals.legend.not-checked": "\u25CB not checked",
+      "deals.legend.failed": "\u2717 failed",
       "deals.trust.passed": "\u2713 {n} of this page's checks passed",
-      "deals.trust.unchecked": "\u25CB {n} not checked here",
+      "deals.trust.unchecked": "{n} not checked here",
       "deals.trust.failed": "{n} failed",
       "deals.count.ruled_for_holder": "{n} ruled for you",
       "deals.all.ruled_for_holder": "ruled for you",
@@ -454,11 +477,34 @@ var HistoryView = (() => {
       "deals.trust.title.countersigned": "Another key also signed these records",
       "deals.trust.title.deal_report": "Each deal's own report",
       "deals.trust.sub.signed": "not its outcome",
-      "deals.records.title": "Every sealed record",
       "deals.records.sub.one": "{n} record \xB7 fingerprints",
       "deals.records.sub.other": "{n} records \xB7 fingerprints",
       "deals.checked.builder": "These checks cover the records as of {at}.",
-      "deals.trust.sub.none": "\u25CB none"
+      "deals.trust.sub.none": "No countersignature",
+      "deals.trust.sub.partial.signed": "Another key also signed {k} of {n} deals.",
+      "deals.trust.sub.partial.rest.one": "The other deal wasn't signed by another key.",
+      "deals.trust.sub.partial.rest.other": "The other {n} deals weren't signed by another key.",
+      "badge.none": "none",
+      "badge.partial": "\u2713 {k} of {n}",
+      "deals.trust.verifier.passed": "\u2713 {k} passed",
+      "deals.trust.verifier.passed.zero": "{k} passed",
+      "deals.trust.unchecked.verifier": "{n} not checked",
+      "deals.trust.sub.verifier": "checked by your {by} at {at}",
+      "closing.deals.verifier": "The page shows its answer; it did not re-check by itself. It does not show that the other side agrees.",
+      "deals.seller.you": "{name} (you)",
+      "deals.seller.site": "{site} \xB7 demo site, nothing proves who runs it",
+      "deals.tile.disputes": "Disputes open",
+      "deals.tile.disputes.note": "{n} decided",
+      "deals.side.buyer.met": "Buyer's side: met",
+      "deals.side.buyer.not_met": "Buyer's side: not met",
+      "deals.side.seller.met": "Seller's side: met",
+      "deals.side.seller.not_met": "Seller's side: not met",
+      "deals.next": "Next",
+      "deals.share.button": "Make a card you can share",
+      "deals.share.hint": "A separate copy with no names, items or prices. Don't send this page.",
+      "deals.seller.site.bare": "{site} \xB7 nothing proves who runs it",
+      "deals.tier": "{floor} tier",
+      "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
     }
   };
 
@@ -540,7 +586,7 @@ var HistoryView = (() => {
   }
   var MARK_TAG = "data";
   var node = (tag, attrs, children) => ({ tag, attrs, children });
-  function expandMarked(str) {
+  function expandMarked(str, valueSrc = "field") {
     let pos = 0;
     const readTo = (m) => {
       const at = str.indexOf(m, pos);
@@ -597,7 +643,7 @@ var HistoryView = (() => {
           const shown = readTo(MK.valEnd);
           flush();
           const attrs = [
-            ["data-src", "field"],
+            ["data-src", valueSrc],
             ["data-ptr", ref]
           ];
           attrs.push(
@@ -682,14 +728,28 @@ var HistoryView = (() => {
   // src/dealing-wording.ts
   var DEALING_WORDING = dealing_en_default;
 
+  // src/history-view-tokens.generated.ts
+  var HISTORY_TOKENS_CSS = ".cv-history{--cv-radius:0.5rem;--cv-radius-pill:999px;--cv-color-text:#20272e;--cv-color-text-muted:#5a6873;--cv-color-surface:#ffffff;--cv-color-surface-sunken:#f6f8f9;--cv-color-paper:#faf9f6;--cv-color-link:#3b5162;--cv-color-border:#dee3e7;--cv-color-accent:#3d4954;--cv-color-positive-fg:#2f6b44;--cv-color-positive-bg:#e3efe7;--cv-color-negative-fg:#b23b26;--cv-color-negative-bg:#f7e3de;--cv-color-caution-fg:#8a5e12;--cv-color-caution-bg:#f8eacc;--cv-color-neutral-fg:#3d4954;--cv-color-neutral-bg:#eef1f3;--cv-color-info-fg:#3b5162;--cv-color-info-bg:#edf1f4;--cv-color-judged-fg:#5a4589;--cv-color-judged-bg:#ece7f5;--cv-color-action-fg:#20272e;--cv-color-action-bg:#e8a33d;--cv-radius-card:10px;--cv-radius-chip:6px;--cv-shadow-card:0 1px 2px rgba(32, 39, 46, 0.06);--cv-focus-ring:0 0 0 3px rgba(232, 163, 61, 0.35);}\n@media screen and (prefers-color-scheme:dark){.cv-history{--cv-color-text:#eef1f3;--cv-color-text-muted:#c2cad1;--cv-color-surface:#20272e;--cv-color-surface-sunken:#2c353e;--cv-color-paper:#20272e;--cv-color-link:#a9c4d8;--cv-color-border:#3d4954;--cv-color-accent:#dee3e7;--cv-color-positive-fg:#7fd8a2;--cv-color-positive-bg:#243b2d;--cv-color-negative-fg:#ff9a92;--cv-color-negative-bg:#46271f;--cv-color-caution-fg:#e8a33d;--cv-color-caution-bg:#3a3122;--cv-color-neutral-fg:#dee3e7;--cv-color-neutral-bg:#2c353e;--cv-color-info-fg:#c2cad1;--cv-color-info-bg:#2c353e;--cv-color-judged-fg:#c9b8ee;--cv-color-judged-bg:#332a47;--cv-color-action-fg:#20272e;--cv-color-action-bg:#e8a33d;}}\n";
+
   // src/seal-shapes.ts
   var SEAL_SHAPES = {
     "back": [
       [
+        "ellipse",
+        {
+          "cx": "60",
+          "cy": "113",
+          "rx": "40",
+          "ry": "4.5",
+          "fill": "#20272E",
+          "opacity": "0.07"
+        }
+      ],
+      [
         "path",
         {
           "d": "M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z",
-          "fill": "#7F96A8"
+          "fill": "#6E7A87"
         }
       ],
       [
@@ -699,7 +759,18 @@ var HistoryView = (() => {
           "cy": "88",
           "rx": "24",
           "ry": "19",
-          "fill": "#C9D5DE"
+          "fill": "#DEE3E7"
+        }
+      ]
+    ],
+    "whiskers": [
+      [
+        "path",
+        {
+          "d": "M50 48 L38 46 M50 50.5 L38 53 M70 48 L82 46 M70 50.5 L82 53",
+          "stroke": "#20272E",
+          "stroke-width": "1",
+          "opacity": "0.4"
         }
       ]
     ],
@@ -710,7 +781,7 @@ var HistoryView = (() => {
           "cx": "60",
           "cy": "40",
           "r": "26",
-          "fill": "#8FA5B6"
+          "fill": "#93A0AB"
         }
       ]
     ],
@@ -724,7 +795,7 @@ var HistoryView = (() => {
               "cx": "50",
               "cy": "37",
               "r": "3.6",
-              "fill": "#13202B"
+              "fill": "#20272E"
             }
           ],
           [
@@ -733,7 +804,25 @@ var HistoryView = (() => {
               "cx": "70",
               "cy": "37",
               "r": "3.6",
-              "fill": "#13202B"
+              "fill": "#20272E"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "51.2",
+              "cy": "35.8",
+              "r": "1.2",
+              "fill": "#fff"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "71.2",
+              "cy": "35.8",
+              "r": "1.2",
+              "fill": "#fff"
             }
           ],
           [
@@ -742,8 +831,7 @@ var HistoryView = (() => {
               "cx": "43",
               "cy": "46",
               "r": "3.4",
-              "fill": "#E8A3A3",
-              "opacity": "0.7"
+              "fill": "#F3D9A8"
             }
           ],
           [
@@ -752,8 +840,7 @@ var HistoryView = (() => {
               "cx": "77",
               "cy": "46",
               "r": "3.4",
-              "fill": "#E8A3A3",
-              "opacity": "0.7"
+              "fill": "#F3D9A8"
             }
           ],
           [
@@ -763,7 +850,7 @@ var HistoryView = (() => {
               "cy": "48",
               "rx": "9",
               "ry": "6",
-              "fill": "#C9D5DE"
+              "fill": "#DEE3E7"
             }
           ],
           [
@@ -773,24 +860,25 @@ var HistoryView = (() => {
               "cy": "45.5",
               "rx": "3.2",
               "ry": "2.2",
-              "fill": "#13202B"
+              "fill": "#20272E"
             }
           ],
           [
             "path",
             {
               "d": "M57 50 Q60 53 63 50",
-              "stroke": "#13202B",
+              "stroke": "#20272E",
               "stroke-width": "1.6",
               "fill": "none",
-              "stroke-linecap": "round"
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ],
           [
             "path",
             {
               "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z",
-              "fill": "#6E8597"
+              "fill": "#5A6873"
             }
           ],
           [
@@ -798,16 +886,18 @@ var HistoryView = (() => {
             {
               "cx": "96",
               "cy": "78",
-              "r": "14",
-              "fill": "#C2412D"
+              "r": "13.5",
+              "fill": "#E8A33D",
+              "stroke": "#20272E",
+              "stroke-width": "2.5"
             }
           ],
           [
             "path",
             {
               "d": "M90.5 78.5 L94.5 82.5 L101.5 74.5",
-              "stroke": "#FFFFFF",
-              "stroke-width": "2.6",
+              "stroke": "#20272E",
+              "stroke-width": "2.8",
               "fill": "none",
               "stroke-linecap": "round",
               "stroke-linejoin": "round"
@@ -821,7 +911,7 @@ var HistoryView = (() => {
             "path",
             {
               "d": "M30 74 Q18 56 24 44 Q32 48 36 66 Z",
-              "fill": "#6E8597"
+              "fill": "#5A6873"
             }
           ]
         ],
@@ -832,7 +922,7 @@ var HistoryView = (() => {
               "cx": "50",
               "cy": "37",
               "r": "3.6",
-              "fill": "#13202B"
+              "fill": "#20272E"
             }
           ],
           [
@@ -841,7 +931,25 @@ var HistoryView = (() => {
               "cx": "70",
               "cy": "37",
               "r": "3.6",
-              "fill": "#13202B"
+              "fill": "#20272E"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "51.2",
+              "cy": "35.8",
+              "r": "1.2",
+              "fill": "#fff"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "71.2",
+              "cy": "35.8",
+              "r": "1.2",
+              "fill": "#fff"
             }
           ],
           [
@@ -851,7 +959,7 @@ var HistoryView = (() => {
               "cy": "48",
               "rx": "9",
               "ry": "6",
-              "fill": "#C9D5DE"
+              "fill": "#DEE3E7"
             }
           ],
           [
@@ -861,23 +969,25 @@ var HistoryView = (() => {
               "cy": "45.5",
               "rx": "3.2",
               "ry": "2.2",
-              "fill": "#13202B"
+              "fill": "#20272E"
             }
           ],
           [
             "path",
             {
               "d": "M57 51 L63 51",
-              "stroke": "#13202B",
+              "stroke": "#20272E",
               "stroke-width": "1.6",
-              "stroke-linecap": "round"
+              "fill": "none",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ],
           [
             "path",
             {
               "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z",
-              "fill": "#6E8597"
+              "fill": "#5A6873"
             }
           ],
           [
@@ -885,17 +995,21 @@ var HistoryView = (() => {
             {
               "cx": "96",
               "cy": "78",
-              "r": "14",
-              "fill": "#D97A1E"
+              "r": "13.5",
+              "fill": "#E8A33D",
+              "stroke": "#20272E",
+              "stroke-width": "2.5"
             }
           ],
           [
             "path",
             {
-              "d": "M92 72 L92 84 M100 72 L100 84",
-              "stroke": "#FFFFFF",
+              "d": "M92.6 73 L92.6 83 M99.4 73 L99.4 83",
+              "stroke": "#20272E",
               "stroke-width": "3",
-              "stroke-linecap": "round"
+              "fill": "none",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ]
         ]
@@ -907,9 +1021,11 @@ var HistoryView = (() => {
             "path",
             {
               "d": "M45 31 L54 34 M75 31 L66 34",
-              "stroke": "#13202B",
+              "stroke": "#20272E",
               "stroke-width": "1.8",
-              "stroke-linecap": "round"
+              "fill": "none",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ],
           [
@@ -917,8 +1033,8 @@ var HistoryView = (() => {
             {
               "cx": "50",
               "cy": "39",
-              "r": "3.4",
-              "fill": "#13202B"
+              "r": "3.6",
+              "fill": "#20272E"
             }
           ],
           [
@@ -926,45 +1042,64 @@ var HistoryView = (() => {
             {
               "cx": "70",
               "cy": "39",
-              "r": "3.4",
-              "fill": "#13202B"
+              "r": "3.6",
+              "fill": "#20272E"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "51.2",
+              "cy": "37.8",
+              "r": "1.2",
+              "fill": "#fff"
+            }
+          ],
+          [
+            "circle",
+            {
+              "cx": "71.2",
+              "cy": "37.8",
+              "r": "1.2",
+              "fill": "#fff"
             }
           ],
           [
             "ellipse",
             {
               "cx": "60",
-              "cy": "49",
+              "cy": "48",
               "rx": "9",
               "ry": "6",
-              "fill": "#C9D5DE"
+              "fill": "#DEE3E7"
             }
           ],
           [
             "ellipse",
             {
               "cx": "60",
-              "cy": "46.5",
+              "cy": "45.5",
               "rx": "3.2",
               "ry": "2.2",
-              "fill": "#13202B"
+              "fill": "#20272E"
             }
           ],
           [
             "path",
             {
               "d": "M56.5 53 Q60 50.5 63.5 53",
-              "stroke": "#13202B",
+              "stroke": "#20272E",
               "stroke-width": "1.6",
               "fill": "none",
-              "stroke-linecap": "round"
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ],
           [
             "path",
             {
               "d": "M76 76 Q92 70 95 82 Q88 86 79 82 Z",
-              "fill": "#6E8597"
+              "fill": "#5A6873"
             }
           ],
           [
@@ -972,17 +1107,21 @@ var HistoryView = (() => {
             {
               "cx": "96",
               "cy": "78",
-              "r": "14",
-              "fill": "#D97A1E"
+              "r": "13.5",
+              "fill": "#B23B26",
+              "stroke": "#20272E",
+              "stroke-width": "2.5"
             }
           ],
           [
             "path",
             {
               "d": "M96 71 L96 79",
-              "stroke": "#FFFFFF",
+              "stroke": "#fff",
               "stroke-width": "2.8",
-              "stroke-linecap": "round"
+              "fill": "none",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
             }
           ],
           [
@@ -991,16 +1130,21 @@ var HistoryView = (() => {
               "cx": "96",
               "cy": "84.5",
               "r": "1.7",
-              "fill": "#FFFFFF"
+              "fill": "#fff"
             }
           ]
         ]
       }
     }
   };
-  function sealShapes(mood) {
+  function sealShapes(mood, size = 0) {
     const m = SEAL_SHAPES.moods[mood] ?? { behind: [], front: [] };
-    return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...m.front];
+    let front = m.front;
+    if (size >= 64 && front.length > 0) {
+      const flipper = front.findIndex(([tag, a]) => tag === "path" && (a["d"] ?? "").startsWith("M76 76"));
+      if (flipper >= 0) front = [...front.slice(0, flipper), ...SEAL_SHAPES.whiskers, ...front.slice(flipper)];
+    }
+    return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...front];
   }
 
   // src/standard-history-card.ts
@@ -1146,8 +1290,25 @@ var HistoryView = (() => {
         // The ring's meaning for a reader who cannot see it.
         (shape === "reported" || shape === "partial") && reportedWords !== void 0 ? el("span", { class: "cvh-sr" }, reportedWords) : null
       ),
-      el("span", { class: "cvh-stamp-line" }, ...line)
+      // A stamp this page did not check keeps its dashed ring but says so only to a screen reader: the page says what
+      // "not checked here" means once, beside its Checks legend, instead of under every stamp (#601).
+      state === "not_checked" ? el(
+        "span",
+        { class: "cvh-stamp-line" },
+        el("span", { class: "cvh-sr" }, ...line)
+      ) : (
+        // The found sentence is set under all three marks at full width, so it says which mark it belongs to (Sherlock2, #713 step 8b).
+        el("span", { class: "cvh-stamp-line" }, name, ": ", ...line)
+      )
     );
+  }
+  function hasUncheckedStamp(node2) {
+    if (node2 === null || node2 === void 0 || typeof node2 === "string")
+      return false;
+    const attr = (name) => node2.attrs.find(([n]) => n === name)?.[1];
+    if (attr("class") === "cvh-stamp" && attr("data-state") === "not_checked")
+      return true;
+    return node2.children.some(hasUncheckedStamp);
   }
   function escapeText(text) {
     return text.replace(
@@ -1338,12 +1499,21 @@ var HistoryView = (() => {
     }
     return out;
   }
+  function readDomain(r, v, path) {
+    const s = r.string(v, path, 253);
+    if (s === void 0) return void 0;
+    if (!/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(s)) {
+      r.refuse(path, "is not a plain domain name");
+      return void 0;
+    }
+    return s;
+  }
   function readSlot(r, v, path, needBy, allowOwn = false, pointer) {
     const bp = pointer ?? pointerOf(path);
     const o = r.object(
       v,
       path,
-      allowOwn ? ["state", "by", "at", "through", "own"] : ["state", "by", "at", "through"],
+      allowOwn ? ["state", "by", "at", "through", "own", "own_witness_domain"] : ["state", "by", "at", "through"],
       ["state"]
     );
     const state = o ? r.oneOf(o["state"], `${path}.state`, [
@@ -1375,12 +1545,31 @@ var HistoryView = (() => {
         );
       else own2 = true;
     }
+    let ownDomain;
+    if (o && "own_witness_domain" in o) {
+      if (!own2)
+        r.refuse(`${path}.own_witness_domain`, "is only for an own witness");
+      else
+        ownDomain = readDomain(
+          r,
+          o["own_witness_domain"],
+          `${path}.own_witness_domain`
+        );
+    }
     if (state === "passed") {
       if (!o || !("at" in o)) r.refuse(path, "a passed slot needs at");
       if (needBy && !(o && "by" in o))
         r.refuse(path, "a passed second-signature slot needs by");
     }
-    return { state, by, at, through, own: own2, src: `input:${bp}` };
+    return {
+      state,
+      by,
+      at,
+      through,
+      own: own2,
+      ...ownDomain !== void 0 ? { ownDomain } : {},
+      src: `input:${bp}`
+    };
   }
   function witnessKey(raw) {
     return raw.trim().toLowerCase().replace(/^https?:\/\//u, "").replace(/[./]+$/u, "");
@@ -1446,7 +1635,10 @@ var HistoryView = (() => {
         "witness",
         "second_signature",
         "sample",
-        "result"
+        "result",
+        "other_side",
+        "value_band",
+        "counterparty"
       ],
       [
         "kind",
@@ -1462,20 +1654,84 @@ var HistoryView = (() => {
     if (!o) return void 0;
     if (o["kind"] !== "deal")
       r.refuse(`${path}.kind`, "must be the page's kind, deal");
-    for (const m of ["sample", "result"])
+    for (const m of [
+      "sample",
+      "result",
+      "other_side",
+      "value_band",
+      "counterparty"
+    ])
       if (m in o && !ownerPage)
         r.refuse(
           `${path}.${m}`,
           "is only for the owner's own page, not a picked selection"
         );
+    if ("counterparty" in o && o["sample"] === true)
+      r.refuse(`${path}.counterparty`, "is not for a sample deal");
+    let band;
+    if ("value_band" in o && ownerPage) {
+      if ("sample" in o && o["sample"] === true)
+        r.refuse(`${path}.value_band`, "is not for a sample deal");
+      if ("money" in o)
+        r.refuse(`${path}.value_band`, "is given beside money; send one");
+      const bo = r.object(
+        o["value_band"],
+        `${path}.value_band`,
+        ["currency", "decade"],
+        ["currency", "decade"]
+      );
+      if (bo) {
+        const currency = r.string(
+          bo["currency"],
+          `${path}.value_band.currency`,
+          40
+        );
+        const decade = bo["decade"];
+        if (currency !== void 0 && !CURRENCY.test(currency))
+          r.refuse(`${path}.value_band.currency`, "is not an asset code");
+        else if (typeof decade !== "number" || !Number.isSafeInteger(decade) || decade < (currency === "BTC" ? -11 : -30) || decade > 30)
+          r.refuse(
+            `${path}.value_band.decade`,
+            "is not a whole power of ten (BTC down to -11, others -30 to 30)"
+          );
+        else if (currency !== void 0) band = { currency, decade };
+      }
+    }
+    let otherSide;
+    if ("other_side" in o && ownerPage) {
+      if ("sample" in o && o["sample"] === true)
+        r.refuse(`${path}.other_side`, "is not for a sample deal");
+      const so = r.object(
+        o["other_side"],
+        `${path}.other_side`,
+        ["side", "result", "record"],
+        ["side", "result", "record"]
+      );
+      if (so) {
+        const side = r.oneOf(so["side"], `${path}.other_side.side`, [
+          "buyer",
+          "seller"
+        ]);
+        const result = r.oneOf(so["result"], `${path}.other_side.result`, [
+          "met",
+          "not_met"
+        ]);
+        const record = r.string(so["record"], `${path}.other_side.record`, 200);
+        if (side && result && record !== void 0)
+          otherSide = { side, result, record };
+      }
+    }
     return {
       kind: "deal",
+      band,
+      otherSide,
       sample: "sample" in o ? r.bool(o["sample"], `${path}.sample`) === true : false,
       result: "result" in o ? r.oneOf(o["result"], `${path}.result`, DEAL_RESULTS) : void 0,
       at: pointerOf(path),
       asked: r.string(o["asked"], `${path}.asked`) ?? "",
       outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
       money: "money" in o ? r.string(o["money"], `${path}.money`, 200) : void 0,
+      counterparty: "counterparty" in o && ownerPage ? r.string(o["counterparty"], `${path}.counterparty`, 200) : void 0,
       opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
       last: r.time(o["last_at"], `${path}.last_at`) ?? EPOCH,
       record: r.string(o["record"], `${path}.record`, 200) ?? "",
@@ -1694,6 +1950,18 @@ var HistoryView = (() => {
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
   }
+  function tierFloorText(currency, decade) {
+    if (currency === "BTC")
+      return amountText({
+        value: "1" + "0".repeat(decade + 11),
+        code: "BTC",
+        scale: 11
+      });
+    const power = decade >= 0 ? "1" + "0".repeat(decade) : "0." + "0".repeat(-decade - 1) + "1";
+    const [whole, frac] = power.split(".");
+    const num = grouped(whole) + (frac === void 0 ? "" : "." + frac);
+    return currency === "USD" ? "$" + num : num + " " + currency;
+  }
   var atCard = (t, ptr) => t === void 0 ? t : { ...t, at: `card:${ptr}` };
   var seg = (k) => String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
   function readCardObject(r, text) {
@@ -1869,8 +2137,10 @@ var HistoryView = (() => {
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = r.object(o["holder"], "input.holder", ["name"], ["name"]);
-    const name = ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
+    const ho = "holder" in o || reader === "owner" ? r.object(o["holder"], "input.holder", ["name"], []) : void 0;
+    const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
+    if (reader === "owner" && ho && !("name" in ho))
+      r.refuse("input.holder.name", "is missing");
     const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
     const audience = au ? r.oneOf(au["kind"], "input.audience.kind", ["private", "shared"]) : void 0;
     if (reader === "owner" && audience !== void 0 && audience !== "private")
@@ -2079,12 +2349,13 @@ var HistoryView = (() => {
     }
     if (obj && sample !== void 0 && sampleSplit && (sample > obj.outcomes.of || sampleSplit.held > obj.outcomes.held || sampleSplit.didNotHold > obj.outcomes.didNotHold || sampleSplit.undecided > obj.outcomes.undecided))
       r.refuse("input.sample_outcomes", "is more than the card counts");
-    if (r.reasons.length > 0 || !obj || name === void 0)
+    if (r.reasons.length > 0 || !obj || reader === "owner" && name === void 0)
       return {
         ok: false,
         reasons: r.reasons.length > 0 ? r.reasons : ["input: no card"]
       };
     const parts = drawCardParts({
+      v3: true,
       owner: reader === "owner",
       words,
       name,
@@ -2113,24 +2384,43 @@ var HistoryView = (() => {
         "data-kind": "deal",
         "data-surface": surface,
         "data-perspective": owner ? "yours" : "theirs",
-        "data-verdict": parts.failed ? "failed" : "pass"
+        "data-verdict": parts.failed ? "failed" : "pass",
+        // The card page wears the owner page's look (#713 step 8b): paper, one column, the outcome as a centred card.
+        "data-layout": "card"
       },
-      parts.header,
-      parts.asOfBar,
+      // The v3 header row: the title on the left, the copy line (tag, SHARED chip, as-of) on the right.
+      el(
+        "div",
+        { class: "cvh-top", "data-surface": "header" },
+        parts.header,
+        parts.asOfBar
+      ),
       // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
       // show), then the one Technical details disclosure, and the footer. The tiles and badges follow the verdict
       // (#556 H1).
       el(
         "div",
         { class: "cvh-main" },
-        parts.hero,
-        parts.tiles,
-        parts.badges,
+        // The outcome card (8a's): the seal above the count line, then the tiles and the stamps inside the same card.
+        el(
+          "section",
+          { class: "cvh-outcome" },
+          parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
+          parts.moodWords !== null ? el("p", { class: "cvh-sr" }, parts.moodWords) : null,
+          parts.hero,
+          parts.tiles,
+          parts.badges !== null ? el("p", { class: "cvh-backed" }, parts.backedBy) : null,
+          parts.badges
+        ),
         parts.rows,
-        parts.trust,
-        parts.notProven
+        ...parts.checks !== null ? [parts.checks] : [parts.trust, parts.notProven]
       ),
-      el("div", { class: "cvh-wide" }, parts.technical, parts.footer)
+      el(
+        "div",
+        { class: "cvh-wide" },
+        parts.checks !== null ? null : parts.technical,
+        parts.footer
+      )
     );
     return { ok: true, tree };
   }
@@ -2184,6 +2474,8 @@ var HistoryView = (() => {
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
       minuteOf(t)
     );
+    const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod?.signature.status === "PASS" ? "pass" : mod?.signature.status === "FAIL" ? "fail" : mod?.signature.status === "NOT_PRESENT" ? "none" : "absent";
+    const signerKey = mod?.signature.status === "PASS" && mod.signature.key !== null ? mod.signature.key : obj.keyId;
     const download = m ? el(
       "a",
       {
@@ -2200,7 +2492,7 @@ var HistoryView = (() => {
       el(
         "h1",
         { class: "cvh-title" },
-        name === void 0 ? say("card.title") : say("card.title.named", { name: nameV })
+        name === void 0 ? say(owner ? "card.title" : "card.module.title") : say("card.title.named", { name: nameV })
       ),
       el(
         "p",
@@ -2210,6 +2502,16 @@ var HistoryView = (() => {
           { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
           say(owner ? "card.tag.private" : "card.tag.shared")
         ),
+        // A card someone was sent with no name to give (the sealed card names no one; a name comes only from the reader's own
+        // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
+        !owner && name === void 0 && signerKey !== "" ? el(
+          "span",
+          { class: "cvh-signer", "data-history": "signer" },
+          say(
+            sig === "pass" ? "card.module.signer" : "card.module.signer.named",
+            { key: keyV(signerKey) }
+          )
+        ) : null,
         // A card someone was sent also wears the round SHARED stamp (#481).
         owner ? null : el(
           "span",
@@ -2432,16 +2734,26 @@ var HistoryView = (() => {
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
       ...["signed", "witnessed", "countersigned"].map((k) => [k, badgeChecks[k]]).map(([k, c]) => [k, c === "absent" ? "not_checked" : c]).map(
-        ([k, st]) => el(
+        ([k, st], i, all) => el(
           "li",
           {
-            class: "cvh-badge-item",
+            // The line between stamps is solid only while every stamp so far is reached (a card stamp is at most reported), as on the
+            // receipt and the owner page (#713 step 3, 8a); the name and the state word are their own lines.
+            class: "cvh-badge-item" + (i > 0 && all.slice(0, i + 1).every(([, x]) => x === "reported") ? " cvh-badge-joined" : ""),
             "data-badge": k,
             "data-state": STATE_WORD[st] ?? "not-checked"
           },
-          say(`card.badge.${k}`),
+          el("span", { class: "cvh-stamp-name" }, say(`card.badge.${k}`)),
           " ",
-          say(`card.badge.state.${st}`)
+          el(
+            "span",
+            { class: "cvh-stamp-state" },
+            // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
+            // Checks rows keep the full words.
+            say(
+              f.v3 ? `card.stamp.state.${st}` : `card.badge.state.${st}`
+            )
+          )
         )
       )
     );
@@ -2476,14 +2788,14 @@ var HistoryView = (() => {
           d.at === void 0 ? void 0 : `${d.at}/role`
         );
         let line;
-        let mood = "";
+        let mood2 = "";
         const t = d.terms;
         if (t !== void 0 && t.length > 0) {
           const ruled = t.find(
             (x2) => x2.status === "ruled" && x2.value === "not_met"
           );
           if (ruled) {
-            mood = "not_as_agreed";
+            mood2 = "not_as_agreed";
             line = say("card.row.ruled", {
               term: say(ruled.holder ? "card.term.yours" : "card.term.theirs")
             });
@@ -2514,7 +2826,7 @@ var HistoryView = (() => {
             });
             if (stated?.remedy === "made") line += say("card.row.remedy.made");
           } else if (t.every((x2) => x2.status === "agreed" && x2.value === "met")) {
-            if (x?.settle !== void 0) mood = "done";
+            if (x?.settle !== void 0) mood2 = "done";
             line = say(
               "card.row.went",
               {},
@@ -2636,7 +2948,7 @@ var HistoryView = (() => {
           {
             class: "cvh-row",
             "data-history": "row",
-            "data-deal-state": mood === "" ? "plain" : mood,
+            "data-deal-state": mood2 === "" ? "plain" : mood2,
             "data-row": "",
             // A deal the card does not count (outside its window, left out) is marked and says so (V9).
             ...d.counted ? {} : { "data-sample": "" }
@@ -2649,7 +2961,7 @@ var HistoryView = (() => {
           el(
             "div",
             { class: "cvh-row-head" },
-            mood !== "" ? sealSvg(mood) : null,
+            mood2 !== "" ? sealSvg(mood2) : null,
             el(
               "div",
               null,
@@ -2664,7 +2976,7 @@ var HistoryView = (() => {
                 { class: "cvh-row-line", "data-history": "row-line" },
                 line
               ),
-              mood !== "" ? el("p", { class: "cvh-sr" }, say(`card.seal.${mood}`)) : null
+              mood2 !== "" ? el("p", { class: "cvh-sr" }, say(`card.seal.${mood2}`)) : null
             )
           ),
           el("p", { class: "cvh-row-detail" }, ...facts),
@@ -2706,8 +3018,6 @@ var HistoryView = (() => {
         el("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
-    const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod?.signature.status === "PASS" ? "pass" : mod?.signature.status === "FAIL" ? "fail" : mod?.signature.status === "NOT_PRESENT" ? "none" : "absent";
-    const signerKey = mod?.signature.status === "PASS" && mod.signature.key !== null ? mod.signature.key : obj.keyId;
     const signed = el(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
@@ -3008,7 +3318,7 @@ var HistoryView = (() => {
       el(
         "p",
         null,
-        owner ? say("card.footer.private") : say("card.footer.shared", { name: nameV })
+        owner ? say("card.footer.private") : name === void 0 ? say("card.footer.shared.unnamed") : say("card.footer.shared", { name: nameV })
       ),
       el(
         "p",
@@ -3018,6 +3328,77 @@ var HistoryView = (() => {
         say("card.footer.built.after")
       )
     );
+    const checkRows = !f.v3 || answers === void 0 || m === void 0 ? [] : ["signed", "witnessed", "countersigned"].map((k) => {
+      const c = badgeChecks[k];
+      const st = c === "absent" ? "not_checked" : c;
+      return {
+        k,
+        state: STATE_WORD[st] ?? "not-checked",
+        row: el(
+          "li",
+          {
+            "data-check-row": k,
+            "data-state": STATE_WORD[st] ?? "not-checked"
+          },
+          el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
+          // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
+          el(
+            "span",
+            { class: "cvh-trust-sub" },
+            say(`card.checkrow.state.${st}`)
+          )
+        )
+      };
+    });
+    const checks = checkRows.length === 0 ? null : el(
+      "section",
+      {
+        class: "cvh-trust-block cvh-checks",
+        "data-section": "trust",
+        "data-history": "checked"
+      },
+      el("h2", null, say("deals.checks.heading")),
+      el(
+        "p",
+        { class: "cvh-ran", "data-history": "ran" },
+        say("deals.checks.ran", {
+          k: inputDerived(
+            "checks:ran",
+            [""],
+            String(checkRows.filter((r) => r.state === "passed").length)
+          ),
+          n: inputDerived("checks:shown", [""], String(checkRows.length))
+        })
+      ),
+      el(
+        "p",
+        { class: "cvh-legend", "data-history": "legend" },
+        markedList(
+          ["reported", "not_checked", "fail"].filter(
+            (st) => checkRows.some((r) => r.state === (STATE_WORD[st] ?? ""))
+          ).map((st) => say(`card.legend.${st}`)),
+          " \xB7 "
+        )
+      ),
+      // What "not checked here" means, said once for the rows above and every deal's stamps below (#601).
+      checkRows.some((r) => r.state === "not-checked") || hasUncheckedStamp(rowList) ? el(
+        "p",
+        { class: "cvh-unchecked", "data-history": "unchecked-note" },
+        say("unchecked.note")
+      ) : null,
+      el("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
+      // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
+      notProven,
+      trustLine === null ? technical : {
+        ...technical,
+        children: [
+          technical.children[0],
+          trustLine,
+          ...technical.children.slice(1)
+        ]
+      }
+    );
+    const mood = failed ? "not_as_agreed" : unsplit || real.of === 0 ? "" : real.didNotHold > 0 ? "not_as_agreed" : real.undecided > 0 ? "waiting" : "done";
     return {
       failed,
       header,
@@ -3029,7 +3410,11 @@ var HistoryView = (() => {
       trust: trustLine,
       notProven,
       technical,
-      footer
+      footer,
+      mood,
+      moodWords: mood !== "" && !failed ? say(`deals.seal.${mood}`) : null,
+      checks,
+      backedBy: say("deals.backed")
     };
   }
   function moduleChecks(mod, say, time2) {
@@ -3165,6 +3550,34 @@ var HistoryView = (() => {
       failed,
       module: mc.frame
     });
+    const header = mc.own ? null : el(
+      "header",
+      { class: "cvh-header", "data-history": "header" },
+      el("h1", { class: "cvh-title" }, say0("card.module.title")),
+      el(
+        "p",
+        { class: "cvh-tags" },
+        el(
+          "span",
+          { class: "cvh-tag", "data-audience": "shared" },
+          say0("card.tag.shared")
+        ),
+        mc.keyId === "" ? null : (
+          // "Signed by" only where this page's own check of the signature passed; any other state says the card names the
+          // key, which claims nothing (a failed or unchecked signature is never a signer).
+          el(
+            "span",
+            { class: "cvh-signer", "data-history": "signer" },
+            markedWord(
+              mc.frame.signature.status === "PASS" ? "card.module.signer" : "card.module.signer.named",
+              BASE[mc.frame.signature.status === "PASS" ? "card.module.signer" : "card.module.signer.named"],
+              { key: `\u2026${mc.keyId.slice(-4)}` },
+              PLACEHOLDER
+            )
+          )
+        )
+      )
+    );
     const region = (depth, ...children) => el(
       "section",
       {
@@ -3180,6 +3593,7 @@ var HistoryView = (() => {
     return {
       L0: region(
         "L0",
+        header,
         parts.hero,
         parts.rows,
         mc.dealsUnreadable && !failed ? el(
@@ -3195,14 +3609,14 @@ var HistoryView = (() => {
       L2: region("L2", parts.technical)
     };
   }
-  function sealSvg(mood) {
-    const shapes = sealShapes(mood);
+  function sealSvg(mood, size = 48) {
+    const shapes = sealShapes(mood, size);
     return el(
       "svg",
       {
         viewBox: "0 0 120 120",
-        width: "48",
-        height: "48",
+        width: String(size),
+        height: String(size),
         "aria-hidden": "true",
         focusable: "false",
         class: "cvh-seal-art",
@@ -3229,7 +3643,9 @@ var HistoryView = (() => {
     "periods",
     "sharing",
     "signer_directory",
-    "period"
+    "period",
+    "disputes",
+    "share"
   ];
   function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader();
@@ -3267,10 +3683,58 @@ var HistoryView = (() => {
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = r.object(o["holder"], "input.holder", ["node", "name"], []);
+    const ho = r.object(
+      o["holder"],
+      "input.holder",
+      ["node", "name", "site", "demo"],
+      []
+    );
     const node2 = ho && "node" in ho ? r.string(ho["node"], "input.holder.node", 200) : void 0;
     const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
     const isNode = node2 !== void 0;
+    const ownerOnly = (path) => {
+      if (reader === "owner" && !isNode && !("picked" in o)) return true;
+      r.refuse(path, "is only for the owner's own page, not a picked selection");
+      return false;
+    };
+    const attrOk = (path, v) => {
+      if (v === void 0 || ATTR_VALUE.test(v)) return true;
+      r.refuse(path, "holds a <, >, double quote or no-break space");
+      return false;
+    };
+    const site = ho && "site" in ho && ownerOnly("input.holder.site") ? r.string(ho["site"], "input.holder.site", 200) : void 0;
+    const siteDemo = ho && "demo" in ho && ownerOnly("input.holder.demo") ? r.bool(ho["demo"], "input.holder.demo") : void 0;
+    if (siteDemo !== void 0 && site === void 0)
+      r.refuse("input.holder.demo", "needs input.holder.site");
+    let disputes;
+    if ("disputes" in o && ownerOnly("input.disputes")) {
+      const d = r.object(
+        o["disputes"],
+        "input.disputes",
+        ["open", "decided"],
+        ["open", "decided"]
+      );
+      const open = d ? r.count(d["open"], "input.disputes.open") : void 0;
+      const decided = d ? r.count(d["decided"], "input.disputes.decided") : void 0;
+      if (open !== void 0 && decided !== void 0)
+        disputes = { open, decided };
+    }
+    let shareHref;
+    if ("share" in o && ownerOnly("input.share")) {
+      const sh = r.object(o["share"], "input.share", ["href"], ["href"]);
+      const href = sh ? r.string(sh["href"], "input.share.href", 2e3) : void 0;
+      if (href !== void 0) {
+        const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/u.exec(href)?.[1];
+        if (attrOk("input.share.href", href)) {
+          if (href.trim() === "" || /[\u0000-\u001f\u007f\s]/u.test(href) || scheme !== void 0 && !/^https?$/iu.test(scheme))
+            r.refuse(
+              "input.share.href",
+              "is not a relative path or an http(s) address"
+            );
+          else shareHref = href;
+        }
+      }
+    }
     const au = r.object(
       o["audience"],
       "input.audience",
@@ -3297,6 +3761,11 @@ var HistoryView = (() => {
       "builder"
     ]) ?? "builder" : "builder";
     const checkedBy = ck ? r.string(ck["by"], "input.checked.by", 200) ?? "" : "";
+    if (!ATTR_VALUE.test(checkedBy))
+      r.refuse(
+        "input.checked.by",
+        "holds a <, >, double quote or no-break space"
+      );
     const drawnWhere = options.static === true ? "builder" : where;
     let outcome = "answered";
     let refusedReason;
@@ -3370,7 +3839,7 @@ var HistoryView = (() => {
         const co = r.object(
           c,
           path,
-          ["id", "status", "values"],
+          ["id", "status", "values", "by", "at"],
           ["id", "status"]
         );
         if (!co) return;
@@ -3390,11 +3859,45 @@ var HistoryView = (() => {
         }
         if (id && checks.some((x) => x.id === id))
           r.refuse(`${path}.id`, "is listed twice");
-        if (id && status) checks.push({ id, status });
+        let ranBy2;
+        let ranAt;
+        if ("by" in co || "at" in co) {
+          if (!("by" in co && "at" in co))
+            r.refuse(path, "names who ran the check or when, but not both");
+          else if (ownerOnly(`${path}.by`)) {
+            ranBy2 = r.string(co["by"], `${path}.by`, 32);
+            ranAt = r.time(co["at"], `${path}.at`);
+            if (ranBy2 !== void 0 && !/^[a-z0-9][a-z0-9._-]{0,31}$/u.test(ranBy2))
+              r.refuse(
+                `${path}.by`,
+                "is not a token of lower-case letters, digits, dot, dash and underscore"
+              );
+            if (typeof co["at"] === "string" && !/Z$/u.test(co["at"]))
+              r.refuse(`${path}.at`, "is not a UTC time (ending in Z)");
+          }
+        }
+        if (ranBy2 !== void 0 && status !== void 0 && status === "not_run") {
+          r.refuse(`${path}.by`, "names who ran a check that did not run");
+          ranBy2 = void 0;
+          ranAt = void 0;
+        }
+        if (id && status)
+          checks.push({
+            id,
+            status,
+            ...ranBy2 !== void 0 && ranBy2 !== "" && ranAt !== void 0 ? { ranBy: ranBy2, ranAt } : {}
+          });
       });
       if (!isNode && !checks.some((x) => x.id === "deal_report"))
         checks.push({ id: "deal_report", status: "not_run" });
     } else r.refuse("input.checks", "is not a list");
+    if ((site !== void 0 || disputes !== void 0 || shareHref !== void 0 || rows.some(
+      (x) => x.otherSide !== void 0 || x.band !== void 0 || x.counterparty !== void 0
+    ) || checks.some((c) => c.ranBy !== void 0)) && !rows.some((x) => x.sample || x.result !== void 0))
+      r.refuse(
+        "input",
+        "names the seller's site, disputes, a share link, the other side, a counterparty, a value band or who ran a check, which only the owner's page draws when a row names its result or is a sample"
+      );
     const periods = [];
     if ("periods" in o) {
       if (!isNode) r.refuse("input.periods", "is only for a node page");
@@ -3454,6 +3957,7 @@ var HistoryView = (() => {
         "adjudicate_differing_twins",
         "witnesses",
         "own_witnesses",
+        "own_witness_domain",
         "share_deal_half",
         "stranger_safe"
       ];
@@ -3511,6 +4015,20 @@ var HistoryView = (() => {
         const one = (k, values) => take(k, () => r.oneOf(so[k], `input.sharing.${k}`, values));
         on("standard_history");
         one("history_segments", ["off", "counterparties", "peers"]);
+        let ownWitnessDomain;
+        if ("own_witness_domain" in so) {
+          if (ownWitnesses === void 0 || ownWitnesses.length === 0)
+            r.refuse(
+              "input.sharing.own_witness_domain",
+              "is only for a sharing block with own witnesses"
+            );
+          else
+            ownWitnessDomain = readDomain(
+              r,
+              so["own_witness_domain"],
+              "input.sharing.own_witness_domain"
+            );
+        }
         one("record_at_completion", ["counterparty", "off"]);
         one("adjudications", ["deliver_to_subjects", "off"]);
         on("exchange_corroboration");
@@ -3521,6 +4039,7 @@ var HistoryView = (() => {
             ...stated,
             ...witnesses !== void 0 ? { witnesses } : {},
             ...ownWitnesses !== void 0 && ownWitnesses.length > 0 ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) } : {},
+            ...ownWitnessDomain !== void 0 ? { own_witness_domain: ownWitnessDomain } : {},
             ...strangerSafe !== void 0 ? { stranger_safe: strangerSafe } : {}
           };
       }
@@ -3582,7 +4101,8 @@ var HistoryView = (() => {
       (c) => c.status === "fail" && !SLOT_CHECKS.has(c.id)
     );
     const failed = failedCheck;
-    const dealsMode = reader === "owner" && !isNode && !picked && !failed && outcome === "answered" && rows.some((x) => x.sample || x.result !== void 0);
+    const ownerNamed = reader === "owner" && !isNode && !picked && outcome === "answered" && rows.some((x) => x.sample || x.result !== void 0);
+    const dealsMode = ownerNamed && !failed;
     const minuteV = (t) => dealsMode && t.at !== void 0 ? markedDerived("minute", [t.at], minuteOf(t), stripMarks(minuteOf(t))) : minuteOf(t);
     const allPass = (rows.length > 0 || chain !== void 0) && checks.filter((c) => !SLOT_CHECKS.has(c.id) && c.status !== "not_run").every((c) => c.status === "pass") && (!isNode || checks.some(
       (c) => c.id === "checkpoint_signatures" && c.status === "pass"
@@ -3606,7 +4126,7 @@ var HistoryView = (() => {
     );
     const witnessSaid = /* @__PURE__ */ new Set();
     const WITNESS_MARK = "\0";
-    const witnessMention = (raw, own2, ptr) => {
+    const witnessMention = (raw, own2, ptr, domain, domainPtr) => {
       const key = witnessKey(raw);
       const full = !witnessSaid.has(key) || witnessNames.size > 1;
       witnessSaid.add(key);
@@ -3620,7 +4140,9 @@ var HistoryView = (() => {
         },
         full ? own2 ? (
           // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
-          say("witness.own") + say("witness.domain")
+          say("witness.own") + (domain === void 0 ? "" : say("witness.domain", {
+            domain: domainPtr === void 0 ? domain : inputText(domainPtr, domain)
+          }))
         ) : (
           // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
           // bare hostname, which read as the node's string without help (#659, Sherlock2).
@@ -3663,9 +4185,29 @@ var HistoryView = (() => {
     const badge = audienceKind === "private" ? say("card.tag.private") : audienceKind === "shared" ? say("badge.shared", {
       who: inputText("/audience/for", audienceFor ?? "")
     }) : say("card.tag.anyone");
+    const badgeLine = el(
+      "p",
+      { class: "cvh-badge", "data-audience": audienceKind },
+      badge
+    );
+    const asOfBar = el(
+      "p",
+      { class: "cvh-asof", "data-history": "as-of" },
+      ...dealsMode ? [] : [
+        say(
+          audienceKind === "private" ? "card.asof.owner" : "card.asof.shared"
+        ),
+        " "
+      ],
+      dealsMode ? timeEl(built) : minuteV(built),
+      ...dealsMode ? [] : [" \xB7 ", say("card.asof.newer")]
+    );
     const header = el(
       "header",
-      { class: "cvh-header", "data-history": "header" },
+      {
+        class: "cvh-header",
+        "data-history": "header"
+      },
       el("h1", { class: "cvh-title" }, title),
       period ? el(
         "p",
@@ -3675,17 +4217,8 @@ var HistoryView = (() => {
           to: dateOf(period.to)
         })
       ) : null,
-      el("p", { class: "cvh-badge", "data-audience": audienceKind }, badge),
+      dealsMode ? el("div", { class: "cvh-header-side" }, badgeLine, asOfBar) : badgeLine,
       audienceKind === "anyone" ? el("p", { class: "cvh-subtitle" }, say("badge.anyone")) : null
-    );
-    const asOfBar = el(
-      "p",
-      { class: "cvh-asof", "data-history": "as-of" },
-      say("card.asof.owner"),
-      " ",
-      dealsMode ? timeEl(built) : minuteV(built),
-      " \xB7 ",
-      say("card.asof.newer")
     );
     const heroLines = [];
     let drawRows = false;
@@ -3784,7 +4317,9 @@ var HistoryView = (() => {
           witnessMention(
             s.by,
             s.own,
-            s.src === void 0 ? void 0 : `${s.src.slice("input:".length)}/by`
+            s.src === void 0 ? void 0 : `${s.src.slice("input:".length)}/by`,
+            s.ownDomain,
+            s.src === void 0 ? void 0 : `${s.src.slice("input:".length)}/own_witness_domain`
           )
         ]) : [say("slot.timestamped.at", { at })];
         if (s.through && s.through.k < s.through.n)
@@ -4013,7 +4548,9 @@ var HistoryView = (() => {
               (w, i) => witnessMention(
                 w,
                 sharing.own_witnesses?.includes(i) === true,
-                `/sharing/witnesses/${i}`
+                `/sharing/witnesses/${i}`,
+                sharing.own_witness_domain,
+                "/sharing/own_witness_domain"
               )
             )
           ) : say("shares.witnesses.none")
@@ -4049,86 +4586,103 @@ var HistoryView = (() => {
         )
       );
     }
-    const stateWord = (st) => st === "fail" ? "failed" : st === "not_run" ? "not-checked" : drawnWhere === "page" ? "passed" : "reported";
+    const namedRun = (id) => ownerNamed && id !== void 0 && checks.find((c) => c.id === id)?.ranBy !== void 0;
+    const CHECK_OF_BADGE_EARLY = {
+      signed: "both_sides_signed",
+      witnessed: "witness",
+      countersigned: "second_signature"
+    };
+    const stateWord = (st, id) => st === "fail" ? "failed" : st === "not_run" ? "not-checked" : drawnWhere === "page" || namedRun(id) ? "passed" : "reported";
     const ranBy = drawnWhere === "page" ? "page" : checkedBy === "" ? "builder" : checkedBy;
     const shown = drawRows ? rows : [];
-    const nRows = shown.length;
-    const countOf = (pick) => shown.filter((x) => pick(x) === "passed").length;
+    const sampleOut = dealsMode && drawRows;
+    const counted = sampleOut ? shown.filter((x) => !x.sample) : shown;
+    const nRows = counted.length;
+    const noTotals = sampleOut && nRows === 0;
+    const countOf = (pick) => counted.filter((x) => pick(x) === "passed").length;
     const signedBoth = countOf((x) => signedOf(x).state);
+    const signedCarried = countOf((x) => x.signed.state);
     const stamped = countOf((x) => x.witness.state);
     const countersigned = countOf((x) => x.second.state);
-    const badgeState = (check, count2, slotOf) => statusOf(check) === "fail" || shown.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && count2 === nRows && statusOf(check) === "pass" ? stateWord("pass") : "not-checked";
+    const badgeState = (check, count2, slotOf, partial = false) => statusOf(check) === "fail" || shown.some((x) => slotOf(x).state === "failed") ? "failed" : nRows > 0 && (count2 === nRows || partial && count2 > 0) && statusOf(check) === "pass" ? stateWord("pass", check) : "not-checked";
     const badgeStates = {
       signed: badgeState("both_sides_signed", signedBoth, signedOf),
       witnessed: badgeState("witness", stamped, (x) => x.witness),
       countersigned: badgeState(
         "second_signature",
         countersigned,
-        (x) => x.second
+        (x) => x.second,
+        true
       )
     };
-    const nShown = inputDerived(
-      drawRows ? "len" : "none",
-      ["/rows"],
-      String(nRows)
-    );
+    const countersignNone = dealsMode && drawRows && nRows > 0 && counted.every((x) => x.second.state === "none") && // A failed countersignature on a sample row still fails the stamp; "none" never hides it.
+    !shown.some((x) => x.second.state === "failed") && statusOf("second_signature") !== "fail";
+    const nShown = sampleOut ? inputDerived("count:real:all", ["/rows"], String(nRows)) : inputDerived(drawRows ? "len" : "none", ["/rows"], String(nRows));
+    const scope = sampleOut ? "real:" : "";
     const kSigned = {
       k: inputDerived(
-        "slotpass:both_sides_signed",
+        `slotpass:${scope}both_sides_signed`,
         ["/rows", "/checks"],
         String(signedBoth)
       ),
       n: nShown
     };
     const kStamped = {
-      k: inputDerived("slotpass:witness", ["/rows"], String(stamped)),
+      k: inputDerived(`slotpass:${scope}witness`, ["/rows"], String(stamped)),
       n: nShown
     };
     const kCounter = {
       k: inputDerived(
-        "slotpass:second_signature",
+        `slotpass:${scope}second_signature`,
         ["/rows"],
         String(countersigned)
       ),
       n: nShown
     };
+    const rowLead = (st) => st === "not-checked" ? `${say("trust.lead.not-checked")} ` : `${say(`trust.state.${st}`)}: `;
     const trustRows = [
-      ...drawRows ? [
+      ...drawRows && !noTotals ? [
         [
           "signed",
-          // Rows that carry no signed agreement leave the badge as the old page had it: nothing here to check.
-          say(
-            signedBoth > 0 || statusOf("both_sides_signed") !== void 0 ? "trust.badge.signed.rows" : "trust.badge.signed",
-            kSigned
-          )
+          // Only when no row carries a signed agreement and no check ran does the line say the copy holds none (#753).
+          // "Carry it" counts the rows whose own slot says they carry the agreement, whatever the check found: the check
+          // sets the badge's state, not how many rows carry one (Codex, plan review and round 1).
+          signedCarried > 0 || statusOf("both_sides_signed") !== void 0 ? say("trust.badge.signed.rows", {
+            k: inputDerived(
+              `slotcarried:${scope}both_sides_signed`,
+              ["/rows"],
+              String(signedCarried)
+            ),
+            n: nShown
+          }) : say("trust.badge.signed")
         ],
         ["witnessed", say("trust.badge.witnessed", kStamped)],
         ["countersigned", say("trust.badge.countersigned", kCounter)]
       ].map(([id, text]) => ({
         id,
         state: badgeStates[id],
-        by: id === "signed" && statusOf("both_sides_signed") === void 0 ? "none" : ranBy,
+        by: id === "signed" && statusOf("both_sides_signed") === void 0 ? "none" : checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ?? ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
-        text: `${say(`trust.state.${badgeStates[id]}`)}: ${text}`
+        text: `${rowLead(badgeStates[id])}${text}`
       })) : [],
       ...checks.map((c) => ({
         id: c.id,
         status: c.status,
-        state: stateWord(c.status),
-        by: ranBy,
-        text: say("check.line", {
-          status: say(`trust.state.${stateWord(c.status)}`),
+        state: stateWord(c.status, c.id),
+        by: c.ranBy ?? ranBy,
+        text: stateWord(c.status, c.id) === "not-checked" ? `${rowLead("not-checked")}${say(`check.${c.id}`)}` : say("check.line", {
+          status: say(`trust.state.${stateWord(c.status, c.id)}`),
           name: say(`check.${c.id}`)
         })
       }))
     ];
     if (chain) {
       const links = ["checkpoint_signatures", "checkpoint_chain", "consistency"];
-      const chainState = links.some((id) => statusOf(id) === "fail") ? "failed" : links.every((id) => statusOf(id) === "pass") ? stateWord("pass") : "not-checked";
+      const chainState = links.some((id) => statusOf(id) === "fail") ? "failed" : links.every((id) => statusOf(id) === "pass") ? links.every((id) => namedRun(id)) ? stateWord("pass", links[0]) : stateWord("pass") : "not-checked";
       const w = chain.witness;
       const rowState = w.state === "failed" ? "failed" : chainState;
       const line = [
-        `${say(`trust.state.${rowState}`)}: `,
+        rowLead(rowState),
         plural(
           "chain.line",
           chain.entries,
@@ -4136,9 +4690,17 @@ var HistoryView = (() => {
           inputText("/chain/entries", String(chain.entries))
         ),
         ...w.state === "passed" && w.by !== void 0 ? withMentions(say("chain.by", { by: WITNESS_MARK }), [
-          witnessMention(w.by, w.own, "/chain/witness/by")
+          witnessMention(
+            w.by,
+            w.own,
+            "/chain/witness/by",
+            w.ownDomain,
+            "/chain/witness/own_witness_domain"
+          )
         ]) : [],
-        ...w.state === "failed" ? [say("chain.witness.failed")] : []
+        ...w.state === "failed" ? [say("chain.witness.failed")] : [],
+        // What one entry is, so the count is never read as deals (#506).
+        say("chain.entry.meaning")
       ];
       trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
     }
@@ -4149,7 +4711,7 @@ var HistoryView = (() => {
       el("span", { class: "cvh-tile-label" }, label)
     );
     let tiles = null;
-    if (drawRows)
+    if (drawRows && !noTotals)
       tiles = el(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
@@ -4161,22 +4723,55 @@ var HistoryView = (() => {
           say("tile.countersigned")
         )
       );
-    const badges = drawRows ? el(
+    const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
+    const checkAnchor = (k) => `cvh-check-${anchorKey}-${k}`;
+    let reached = true;
+    const badges = drawRows && !noTotals ? el(
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
-      ...["signed", "witnessed", "countersigned"].map(
-        (k) => el(
+      ...["signed", "witnessed", "countersigned"].map((k, i) => {
+        reached = reached && (badgeStates[k] === "passed" || badgeStates[k] === "reported");
+        const state = k === "countersigned" && countersignNone ? (
+          // Nothing exists to check, so the stamp says none, with no count (#790, Sherlock2).
+          say("badge.none")
+        ) : k === "countersigned" && badgeStates[k] === "passed" && countersigned < nRows ? (
+          // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
+          say("badge.partial", kCounter)
+        ) : (
+          // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
+          markedList(
+            [
+              say(`trust.state.${badgeStates[k]}`),
+              say(
+                "tile.fraction",
+                {
+                  signed: kSigned,
+                  witnessed: kStamped,
+                  countersigned: kCounter
+                }[k]
+              )
+            ],
+            " \xB7 "
+          )
+        );
+        return el(
           "li",
           {
-            class: "cvh-badge-item",
+            class: "cvh-badge-item" + (i > 0 && reached ? " cvh-badge-joined" : ""),
             "data-badge": k,
             "data-state": badgeStates[k]
           },
-          say(`card.badge.${k}`),
+          // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
+          // its own line beneath.
+          el(
+            "a",
+            { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
+            say(`card.badge.${k}`)
+          ),
           " ",
-          say(`trust.state.${badgeStates[k]}`)
-        )
-      )
+          el("span", { class: "cvh-stamp-state" }, state)
+        );
+      })
     ) : null;
     const CHECK_OF_BADGE = {
       signed: "both_sides_signed",
@@ -4186,7 +4781,10 @@ var HistoryView = (() => {
     const BADGE_OF_CHECK = new Map(
       Object.entries(CHECK_OF_BADGE).map(([b, c]) => [c, b])
     );
-    const trustShown = dealsMode ? trustRows.filter((r2) => !(r2.status !== void 0 && BADGE_OF_CHECK.has(r2.id))).map((r2) => {
+    const verifierPassed = ownerNamed && drawnWhere !== "page" && checks.some((c) => c.status === "pass" && c.ranBy !== void 0);
+    const trustShown = dealsMode ? trustRows.filter(
+      (r2) => noTotals || !(r2.status !== void 0 && BADGE_OF_CHECK.has(r2.id))
+    ).map((r2) => {
       const check = CHECK_OF_BADGE[r2.id];
       const status = r2.status === void 0 && check !== void 0 ? statusOf(check) : void 0;
       return status === void 0 ? r2 : { ...r2, status };
@@ -4194,6 +4792,11 @@ var HistoryView = (() => {
       const at = (r2) => checks.findIndex((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id));
       return at(a) - at(b);
     }) : trustRows;
+    const trustCounted = trustShown.map((r2) => ({
+      ...r2,
+      none: countersignNone && r2.id === "countersigned"
+    }));
+    const countedRows = trustCounted.filter((r2) => !r2.none);
     const TALLY = [
       ["passed", ["passed"]],
       ["unchecked", ["reported", "not-checked"]],
@@ -4201,9 +4804,25 @@ var HistoryView = (() => {
     ];
     const tally = dealsMode ? el(
       "ul",
-      { class: "cvh-pills cvh-tally", "data-history": "tally" },
-      ...TALLY.map(([group, states]) => {
-        const n = trustShown.filter((r2) => states.includes(r2.state)).length;
+      { class: "cvh-pills cvh-tally cvh-ran", "data-history": "tally" },
+      ...TALLY.map(([group, states], i) => {
+        const sep = i > 0 ? [" \xB7 "] : [];
+        const n = countedRows.filter((r2) => states.includes(r2.state)).length;
+        const nText = inputDerived(`tally:${group}`, [""], String(n));
+        if (verifierPassed && group !== "failed")
+          return el(
+            "li",
+            { class: "cvh-pill", "data-state": group },
+            ...sep,
+            group === "passed" ? (
+              // A tick beside zero would contradict itself (#825); the verifier's own strip is "N passed", not "N of M"
+              // (Sherlock2, #825: a bare N of M reads as M-N failed).
+              say(
+                n === 0 ? "deals.trust.verifier.passed.zero" : "deals.trust.verifier.passed",
+                { k: nText }
+              )
+            ) : say("deals.trust.unchecked.verifier", { n: nText })
+          );
         return el(
           "li",
           {
@@ -4211,6 +4830,7 @@ var HistoryView = (() => {
             "data-state": group,
             ...n === 0 ? { "data-zero": "" } : {}
           },
+          ...sep,
           // A tick beside zero would contradict itself.
           say(
             group === "passed" && n === 0 ? "deals.trust.passed.zero" : `deals.trust.${group}`,
@@ -4271,6 +4891,16 @@ var HistoryView = (() => {
       ...chain ? [proof("proof.checkpoint", chain.anchor, "/chain/anchor")] : [],
       ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`))
     ];
+    const ranWords = (r2, id) => {
+      if (r2.state !== "passed" && r2.state !== "failed") return void 0;
+      if (drawnWhere === "page") return void 0;
+      const idx = checks.findIndex((c2) => c2.id === id);
+      const c = checks[idx];
+      return c?.ranAt === void 0 || c.ranBy === void 0 ? void 0 : {
+        at: minuteV(c.ranAt),
+        by: inputText(`/checks/${idx}/by`, c.ranBy)
+      };
+    };
     const TRUST_FRACTION = {
       signed: kSigned,
       witnessed: kStamped,
@@ -4280,22 +4910,86 @@ var HistoryView = (() => {
       const key = r2.id === "deal_report" ? "deal_report" : r2.id;
       const words2 = r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" || r2.id === "deal_report" ? say(`deals.trust.title.${key}`) : void 0;
       if (words2 === void 0)
-        return [typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
-          (t) => el("span", { class: "cvh-trust-title" }, t)
-        );
+        return [
+          ...[typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
+            (t) => el("span", { class: "cvh-trust-title" }, t)
+          )
+        ];
+      if (r2.none)
+        return [
+          el("span", { class: "cvh-trust-title" }, words2),
+          el("span", { class: "cvh-trust-sub" }, say("deals.trust.sub.none"))
+        ];
       const fraction = TRUST_FRACTION[r2.id];
+      const partialCounter = r2.id === "countersigned" && r2.state === "passed" && countersigned > 0 && countersigned < nRows;
+      if (partialCounter) {
+        const noneN = counted.filter((x) => x.second.state === "none").length;
+        return [
+          el("span", { class: "cvh-trust-title" }, words2),
+          el(
+            "span",
+            { class: "cvh-trust-sub" },
+            say("trust.state.passed"),
+            " \xB7 ",
+            say("deals.trust.sub.partial.signed", kCounter),
+            ...noneN > 0 ? [
+              " ",
+              plural(
+                "deals.trust.sub.partial.rest",
+                noneN,
+                {},
+                inputDerived(
+                  `slotpass:${scope}second_signature_other`,
+                  ["/rows"],
+                  String(noneN)
+                )
+              )
+            ] : []
+          )
+        ];
+      }
       return [
         el("span", { class: "cvh-trust-title" }, words2),
         el(
           "span",
           { class: "cvh-trust-sub" },
-          // No row carries a countersignature: there is nothing left to check, so the line says none.
-          r2.id === "countersigned" && shown.every((x) => x.second.state === "none") ? say("deals.trust.sub.none") : say(`trust.state.${r2.state}`),
+          say(`trust.state.${r2.state}`),
           ...fraction !== void 0 ? [" \xB7 ", say("tile.fraction", fraction)] : [],
           ...r2.id === "signed" ? [" \xB7 ", say("deals.trust.sub.signed")] : []
         )
       ];
     };
+    const closing = outcome === "answered" && !failed && (drawRows || chain !== void 0) ? el(
+      "p",
+      {
+        class: "cvh-closing",
+        "data-history": "closing",
+        "data-claims": lockChecked ? lockChecks.join(" ") : ""
+      },
+      say(
+        `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : verifierPassed ? ".verifier" : ".unchecked"}`
+      ),
+      ...dealsMode ? [] : [" ", say("closing.at", { at: minuteV(built) })]
+    ) : null;
+    const countLine = countersignNone ? el(
+      "p",
+      { class: "cvh-fact", "data-history": "count-fact" },
+      say("deals.checks.none")
+    ) : null;
+    const legendStates = ["passed", "reported", "not-checked", "failed"].filter((st) => countedRows.some((r2) => r2.state === st));
+    const legend = legendStates.length === 0 ? null : el(
+      "p",
+      { class: "cvh-legend", "data-history": "legend" },
+      markedList(
+        legendStates.map((st) => say(`deals.legend.${st}`)),
+        " \xB7 "
+      )
+    );
+    const uncheckedNote = countedRows.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el(
+      "p",
+      { class: "cvh-unchecked", "data-history": "unchecked-note" },
+      say("unchecked.note")
+    ) : null;
     const trust = trustRows.length === 0 && records.length === 0 ? null : el(
       "section",
       {
@@ -4303,7 +4997,11 @@ var HistoryView = (() => {
         "data-section": "trust",
         "data-history": "checked"
       },
-      el("h2", null, say("card.trust.heading")),
+      el(
+        "h2",
+        null,
+        say(dealsMode ? "deals.checks.heading" : "card.trust.heading")
+      ),
       (drawRows || chain !== void 0) && lockChecked ? el(
         "p",
         null,
@@ -4311,14 +5009,21 @@ var HistoryView = (() => {
         " ",
         say(isNode ? "seal.chain" : "seal.deals")
       ) : null,
-      dealsMode ? el("p", { class: "cvh-note" }, say("deals.trust.sub")) : null,
-      dealsMode ? tally : pills.length > 0 ? el("ul", { class: "cvh-pills" }, ...pills) : null,
+      // v3 Checks card (#713 step 8b): a neutral strip says how many of the checks this page ran itself, one legend line
+      // gives the marks the rows use; the pills are gone.
+      // The tally is the one count above the rows, drawn as the Checks strip (#825); the fact line follows it.
+      dealsMode ? tally : null,
+      dealsMode ? countLine : null,
+      dealsMode ? legend : null,
+      dealsMode ? null : pills.length > 0 ? el("ul", { class: "cvh-pills" }, ...pills) : null,
+      // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
+      dealsMode ? null : uncheckedNote,
       // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
       dealsMode ? coverage : null,
       el(
         "ul",
         { class: "cvh-trust-rows" },
-        ...trustShown.map(
+        ...trustCounted.map(
           (r2) => el(
             "li",
             {
@@ -4327,13 +5032,44 @@ var HistoryView = (() => {
               class: r2.status === void 0 ? "cvh-badge-row" : "cvh-check",
               ...r2.status !== void 0 ? { "data-status": r2.status } : {},
               "data-trust-row": r2.id,
+              ...r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" ? { id: checkAnchor(r2.id) } : {},
               "data-state": r2.state,
-              "data-by": r2.by
+              "data-by": r2.by,
+              ...r2.none ? { "data-fact": "none" } : {}
             },
-            ...dealsMode ? dealsTrustLine(r2) : typeof r2.text === "string" ? [r2.text] : r2.text
+            ...dealsMode ? dealsTrustLine(r2) : [
+              ...typeof r2.text === "string" ? [r2.text] : r2.text,
+              // A failed owner page still says who ran each passed check (#793).
+              ...ownerNamed ? (() => {
+                const ran = ranWords(
+                  r2,
+                  CHECK_OF_BADGE[r2.id] ?? r2.id
+                );
+                return ran === void 0 ? [] : [
+                  " ",
+                  el(
+                    "span",
+                    { class: "cvh-trust-sub" },
+                    say("deals.trust.sub.verifier", ran)
+                  )
+                ];
+              })() : []
+            ]
           )
         )
       ),
+      // What the builder named as having run each passed check, for the page checks (V12). Markup only.
+      verifierPassed ? el(
+        "ul",
+        { "data-checks": "named", hidden: "" },
+        ...trustRows.filter((r2) => r2.state === "passed").map(
+          (r2) => el("li", {
+            "data-check": r2.id,
+            "data-check-status": "pass",
+            "data-by": r2.by
+          })
+        )
+      ) : null,
       // What this page itself ran, for the page checks (V12). Markup only: nothing a reader sees.
       drawnWhere === "page" ? el(
         "ul",
@@ -4370,6 +5106,7 @@ var HistoryView = (() => {
           directory: inputText("/signer_directory", directory)
         })
       ) : null,
+      dealsMode ? closing : null,
       ...dealsMode && records.length > 0 ? [
         el(
           "details",
@@ -4380,7 +5117,7 @@ var HistoryView = (() => {
             el(
               "span",
               { class: "cvh-trust-title" },
-              say("deals.records.title")
+              dealing("layer.technical")
             ),
             el(
               "span",
@@ -4393,37 +5130,26 @@ var HistoryView = (() => {
               )
             )
           ),
+          ...uncheckedNote === null ? [] : [uncheckedNote],
           ...records
         )
       ] : records
     );
-    const closing = outcome === "answered" && !failed && (drawRows || chain !== void 0) ? el(
-      "p",
-      {
-        class: "cvh-closing",
-        "data-history": "closing",
-        "data-claims": lockChecked ? lockChecks.join(" ") : ""
-      },
-      say(
-        `closing.${isNode ? "node" : "deals"}${lockChecked ? "" : ".unchecked"}`
-      ),
-      " ",
-      say("closing.at", { at: minuteV(built) })
-    ) : null;
     let dealsLayout;
+    let dealsNext = null;
     if (dealsMode) {
       const real = rows.filter((x) => !x.sample);
       const samples = rows.filter((x) => x.sample);
       const kinds = DEAL_RESULTS;
       const countOf2 = (list, k) => list.filter((x) => x.result === k).length;
       const known = (list) => list.every((x) => x.result !== void 0);
-      const cnt = (scope, what, n) => inputDerived(`count:${scope}:${what}`, ["/rows"], String(n));
-      const whatOf = (list, scope) => {
+      const cnt = (scope2, what, n) => inputDerived(`count:${scope2}:${what}`, ["/rows"], String(n));
+      const whatOf = (list, scope2) => {
         const present = kinds.filter((k) => countOf2(list, k) > 0);
         if (present.length === 1) return say(`deals.all.${present[0]}`);
         return markedList(
           present.map(
-            (k) => say(`deals.count.${k}`, { n: cnt(scope, k, countOf2(list, k)) })
+            (k) => say(`deals.count.${k}`, { n: cnt(scope2, k, countOf2(list, k)) })
           ),
           ", "
         );
@@ -4431,7 +5157,6 @@ var HistoryView = (() => {
       const realN = cnt("real", "all", real.length);
       const sampleN = cnt("sample", "all", samples.length);
       const realKnown = real.length > 0 && known(real);
-      const sampleKnown = samples.length > 0 && known(samples);
       const ruledN = countOf2(real, "ruled_not_met");
       const against = ruledN + countOf2(real, "not_met") > 0;
       const headline = real.length === 0 ? say("deals.head.none") : realKnown ? plural(
@@ -4440,14 +5165,6 @@ var HistoryView = (() => {
         { what: whatOf(real, "real") },
         realN
       ) : plural("deals.head.bare", real.length, {}, realN);
-      const cap = samples.length > 0 ? plural(
-        "deals.cap.samples",
-        samples.length,
-        {
-          what: sampleKnown ? say("deals.cap.what", { what: whatOf(samples, "sample") }) : ""
-        },
-        sampleN
-      ) : null;
       const newest = real.reduce(
         (a, x) => a === void 0 || x.opened.ms > a.opened.ms ? x : a,
         void 0
@@ -4459,14 +5176,13 @@ var HistoryView = (() => {
         el("span", { class: "cvh-tile-n" }, value),
         note === null ? null : el("span", { class: "cvh-tile-note" }, note)
       );
-      const sampleAllMet = samples.length > 0 && sampleKnown && countOf2(samples, "met") === samples.length;
       const dealTiles = el(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
         tileOf(
-          "run",
-          say("deals.tile.run"),
-          plural("deals.tile.run.value", real.length, {}, realN),
+          "deals",
+          say("deals.tile.deals"),
+          plural("deals.tile.deals.value", real.length, {}, realN),
           newest ? timeEl(newest.opened) : null
         ),
         realKnown ? tileOf(
@@ -4475,44 +5191,112 @@ var HistoryView = (() => {
           cnt("real", "ruled_not_met", ruledN),
           ruledN > 0 ? say("deals.tile.ruled.note") : null
         ) : null,
-        samples.length > 0 ? tileOf(
-          "sample",
-          say("deals.tile.sample"),
-          sampleN,
-          say(
-            sampleAllMet ? "deals.tile.sample.note.met" : "deals.tile.sample.note"
-          )
+        disputes !== void 0 ? tileOf(
+          "disputes",
+          say("deals.tile.disputes"),
+          inputText("/disputes/open", String(disputes.open)),
+          say("deals.tile.disputes.note", {
+            n: inputText("/disputes/decided", String(disputes.decided))
+          })
         ) : null
       );
-      const flag = samples.length > 0 ? el(
-        "aside",
-        { class: "cvh-callout", "data-history": "samples-note" },
-        plural("deals.flag", samples.length, {}, sampleN)
-      ) : null;
       const resultLine = (x) => x.result === void 0 ? inputText(`${x.at}/outcome`, x.outcome) : say(`deals.result.${x.result}`);
-      const mainLine = (x) => x.result === "ruled_not_met" && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
+      const isRuledResult = (x) => x.result === "ruled_not_met" || x.result === "ruled_for_holder";
+      const mainLine = (x) => isRuledResult(x) && x.outcome !== "" ? inputText(`${x.at}/outcome`, x.outcome) : resultLine(x);
+      const tierOf = (x) => {
+        const b = x.band;
+        const at = `${x.at}/value_band`;
+        const floor = inputDerived(
+          "tier:floor",
+          [at],
+          tierFloorText(b.currency, b.decade)
+        );
+        const ceiling = inputDerived(
+          "tier:ceiling",
+          [at],
+          tierFloorText(b.currency, b.decade + 1)
+        );
+        return el(
+          "span",
+          {
+            class: "cvh-tier",
+            title: say("deals.tier.tip", { floor, ceiling })
+          },
+          say("deals.tier", { floor })
+        );
+      };
+      const moodOfDeal = (x) => x.sample || x.result === void 0 ? "" : x.result === "ruled_not_met" ? "not_as_agreed" : x.result === "open" || x.result === "not_met" ? "waiting" : x.result === "not_evaluable" ? "" : "done";
       const dealRow = (x) => el(
         "li",
         {
           class: "cvh-deal",
           "data-history": "row",
           "data-row": "",
-          ...x.result !== void 0 ? { "data-result": x.result } : {}
+          ...x.result !== void 0 ? { "data-result": x.result } : {},
+          ...x.sample ? { "data-sample": "" } : {}
         },
+        moodOfDeal(x) !== "" ? sealSvg(moodOfDeal(x), 44) : null,
+        // First line: what and when on the left, the amount on the right (a sample row keeps its tag).
         el(
           "p",
           { class: "cvh-deal-meta" },
-          inputText(`${x.at}/asked`, x.asked),
-          " \xB7 ",
-          timeEl(x.opened),
-          ...x.money !== void 0 ? [" \xB7 ", inputText(`${x.at}/money`, x.money)] : []
+          el(
+            "span",
+            { class: "cvh-deal-when" },
+            inputText(`${x.at}/asked`, x.asked),
+            ...x.counterparty !== void 0 ? [
+              " \xB7 ",
+              el(
+                "span",
+                { class: "cvh-deal-with" },
+                inputText(`${x.at}/counterparty`, x.counterparty)
+              )
+            ] : [],
+            " \xB7 ",
+            timeEl(x.opened),
+            ...x.sample ? [
+              " \xB7 ",
+              el(
+                "span",
+                { class: "cvh-sample-tag" },
+                say("deals.sample.tag")
+              ),
+              // Keeps "not counted" a word of its own where a reader of the text joins the next line to it.
+              " "
+            ] : []
+          ),
+          ...x.money !== void 0 || x.band !== void 0 ? [
+            el(
+              "span",
+              { class: "cvh-deal-amount" },
+              el("span", { class: "cvh-sep" }, " \xB7 "),
+              x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
+            )
+          ] : []
         ),
+        // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
+        // the caller's words beneath (#713 step 8, the target's order).
         el("p", { class: "cvh-deal-what" }, mainLine(x)),
-        x.result !== void 0 && x.result !== "ruled_not_met" ? el(
-          "p",
-          { class: "cvh-deal-detail" },
-          inputText(`${x.at}/outcome`, x.outcome)
-        ) : null,
+        ...(() => {
+          const side = x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el(
+            "span",
+            {
+              class: "cvh-deal-side",
+              "data-other-side": x.otherSide.result
+            },
+            say(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
+          ) : null;
+          const status = isRuledResult(x) && x.outcome !== "" ? x.result === "ruled_not_met" ? say("deals.tile.ruled") : resultLine(x) : x.result !== void 0 && !isRuledResult(x) ? inputText(`${x.at}/outcome`, x.outcome) : null;
+          return status === null && side === null ? [] : [
+            el(
+              "p",
+              { class: "cvh-deal-detail" },
+              ...status === null ? [] : [status],
+              ...status !== null && side !== null ? [" \xB7 "] : [],
+              ...side === null ? [] : [side]
+            )
+          ];
+        })(),
         // The last step, when it is not the opening: said in the reader's zone like every time here.
         x.last.ms !== x.opened.ms && x.result !== "ruled_not_met" && x.result !== "ruled_for_holder" ? el(
           "p",
@@ -4525,61 +5309,50 @@ var HistoryView = (() => {
         ...real.filter((x) => x.result === "ruled_not_met"),
         ...real.filter((x) => x.result === "ruled_for_holder")
       ];
-      const otherRows = real.filter((x) => !isRuled(x));
-      const sampleRow = samples.length > 0 ? el(
-        "li",
-        {
-          class: "cvh-deal cvh-deal-samples",
-          "data-history": "samples",
-          "data-sample": ""
-        },
+      const otherRows = rows.filter((x) => x.sample || !isRuled(x));
+      const mood = !realKnown || real.length === 0 ? "" : ruledN > 0 ? "not_as_agreed" : real.some((x) => x.result === "open" || x.result === "not_met") ? "waiting" : real.some((x) => x.result === "not_evaluable") ? "" : "done";
+      dealsNext = shareHref !== void 0 ? el(
+        "section",
+        { class: "cvh-share", "data-history": "share" },
+        el("h2", null, say("deals.next")),
         el(
-          "details",
-          null,
+          "a",
+          {
+            class: "cvh-share-button",
+            href: inputText("/share/href", shareHref)
+          },
+          say("deals.share.button")
+        ),
+        el("p", { class: "cvh-note" }, say("deals.share.hint"))
+      ) : null;
+      dealsLayout = [
+        // Who this is, small, above the card (not inside it: the v3 target has no such block; #692 keeps it).
+        site !== void 0 ? el(
+          "div",
+          { class: "cvh-seller", "data-history": "seller" },
           el(
-            "summary",
-            null,
-            el(
-              "span",
-              { class: "cvh-deal-meta" },
-              plural("deals.samples.title", samples.length, {}, sampleN)
-            ),
-            el(
-              "span",
-              { class: "cvh-deal-what" },
-              say(
-                sampleAllMet ? "deals.samples.line.met" : "deals.samples.line"
-              )
-            )
+            "p",
+            { class: "cvh-seller-name" },
+            say("deals.seller.you", { name: nameV })
           ),
           el(
-            "ul",
-            { class: "cvh-sample-list" },
-            ...samples.map(
-              (x) => el(
-                "li",
-                null,
-                inputText(`${x.at}/asked`, x.asked),
-                " \xB7 ",
-                resultLine(x),
-                " \xB7 ",
-                timeEl(x.opened),
-                ...x.result !== void 0 ? [" \xB7 ", inputText(`${x.at}/outcome`, x.outcome)] : [],
-                ...x.last.ms !== x.opened.ms ? [" \xB7 ", say("row.last", { at: minuteV(x.last) })] : []
-              )
-            )
+            "p",
+            { class: "cvh-seller-site" },
+            siteDemo === true ? say("deals.seller.site", {
+              site: inputText("/holder/site", site)
+            }) : say("deals.seller.site.bare", {
+              site: inputText("/holder/site", site)
+            })
           )
-        )
-      ) : null;
-      const mood = against ? "not_as_agreed" : "";
-      dealsLayout = [
+        ) : null,
         el(
           "section",
           { class: "cvh-outcome", "data-history": "hero" },
           el(
             "div",
             { class: "cvh-hero" },
-            mood !== "" ? sealSvg(mood) : null,
+            mood !== "" ? sealSvg(mood, 96) : null,
+            mood !== "" ? el("p", { class: "cvh-sr" }, say(`deals.seal.${mood}`)) : null,
             el(
               "div",
               { class: "cvh-hero-text" },
@@ -4593,7 +5366,12 @@ var HistoryView = (() => {
                 },
                 headline
               ),
-              cap === null ? null : el("p", { class: "cvh-hero-note" }, cap)
+              // The one line the design puts under the headline when sample rows exist (history-view.md:757-767).
+              samples.length > 0 ? el(
+                "p",
+                { class: "cvh-cap", "data-history": "sample-cap" },
+                plural("deals.cap.samples", samples.length, {}, sampleN)
+              ) : null
             )
           ),
           el(
@@ -4602,7 +5380,7 @@ var HistoryView = (() => {
             say("deals.why")
           ),
           dealTiles,
-          flag,
+          badges === null ? null : el("p", { class: "cvh-backed" }, say("deals.backed")),
           badges
         ),
         el(
@@ -4614,8 +5392,34 @@ var HistoryView = (() => {
             "ol",
             { class: "cvh-rows cvh-deals", "data-history": "rows" },
             ...ruledRows.map(dealRow),
-            ...otherRows.map(dealRow),
-            sampleRow
+            ...otherRows.filter((x) => !x.sample).map(dealRow)
+          ),
+          // The operator's sample deals are one chevron card that opens to them, marked and not counted (#706, #713 step 8): its
+          // own two lines, the count and who made them.
+          samples.length === 0 ? null : el(
+            "details",
+            { class: "cvh-samples", "data-history": "samples" },
+            el(
+              "summary",
+              { class: "cvh-samples-head" },
+              el(
+                "span",
+                { class: "cvh-samples-title" },
+                plural("deals.samples.head", samples.length, {}, sampleN)
+              ),
+              el(
+                "span",
+                { class: "cvh-samples-sub" },
+                known(samples) ? say("deals.samples.sub", {
+                  what: whatOf(samples, "sample")
+                }) : say("deals.samples.sub.bare")
+              )
+            ),
+            el(
+              "ol",
+              { class: "cvh-rows cvh-deals cvh-sample-rows" },
+              ...otherRows.filter((x) => x.sample).map(dealRow)
+            )
           )
         )
       ];
@@ -4626,11 +5430,12 @@ var HistoryView = (() => {
         class: "cv-history",
         "data-history": "view",
         "data-kind": "deal",
+        ...dealsMode ? { "data-layout": "deals" } : {},
         "data-surface": surface,
         "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked"
       },
       header,
-      asOfBar,
+      dealsMode ? null : asOfBar,
       el(
         "div",
         { class: "cvh-main cvh-wide" },
@@ -4644,11 +5449,13 @@ var HistoryView = (() => {
           shares
         ],
         trust,
-        closing,
+        dealsNext,
+        // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
+        dealsMode && trust !== null ? null : closing,
         dealsMode ? el(
           "p",
           { class: "cvh-note", "data-history": "times" },
-          say("card.footer.utc")
+          say("card.asof.newer")
         ) : null
       )
     );
@@ -4721,39 +5528,39 @@ var HistoryView = (() => {
       note.replaceChildren(word);
     }
   }
-  var historyViewStyles = `.cv-history{--cvh-ink:#1f2733;--cvh-slate:#6b7482;--cvh-line:#e3ded3;--cvh-cream:#f6f2ea;--cvh-navy:#232f42;--cvh-ok:#2e7d5b;--cvh-bad:#b5462f;font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  var historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
-.cvh-badge[data-audience=private]{background:#fbefd9;border-color:#e8a33d}.cvh-built,.cvh-note{color:var(--cvh-slate);font-size:13px}
+.cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
 .cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
-.cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
 .cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px}
 .cvh-proof summary{cursor:pointer;font-size:13px;color:var(--cvh-slate)}.cvh-proof code{font-size:12px;word-break:break-all}
 .cvh-stamps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
-.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:#9aa1ab;color:var(--cvh-slate)}
+.cvh-seal-slot[data-filled=no]{border-style:dotted;border-color:var(--cv-color-text-muted);color:var(--cvh-slate)}
 .cvh-stamp{flex:1 1 104px;max-width:140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;color:var(--cvh-slate)}
-.cvh-stamp-disc{box-sizing:border-box;width:104px;height:104px;border:3px dashed #9aa1ab;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;color:var(--cvh-slate)}
-.cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:#e6f3eb;color:var(--cvh-ok)}
+.cvh-stamp-disc{box-sizing:border-box;width:104px;height:104px;border:3px dashed var(--cv-color-text-muted);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;color:var(--cvh-slate)}
+.cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:var(--cv-color-positive-bg);color:var(--cvh-ok)}
 .cvh-stamp[data-shape=partial] .cvh-stamp-disc,.cvh-stamp[data-shape=reported] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
-.cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:#fbe9e9;color:var(--cvh-bad)}
+.cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:var(--cv-color-negative-bg);color:var(--cvh-bad)}
 .cvh-stamp-mark{font-size:20px;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;font-size:12px;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
 .cvh-shared-stamp{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;box-sizing:border-box;border:3px solid var(--cvh-navy);border-radius:50%;color:var(--cvh-navy);transform:rotate(-8deg);font-size:12px;font-weight:800;letter-spacing:.4px}
-.cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
+.cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
 .cvh-check[data-status=fail]{color:var(--cvh-bad)}.cvh-check[data-status=pass]{color:var(--cvh-ok)}
 .cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
-.cvh-card{--cvh-ink:#1b1f27;--cvh-slate:#4d5564;--cvh-line:#d3d7de;--cvh-cream:#f4f5f7;--cvh-navy:#2445a8;--cvh-ok:#17603a;--cvh-bad:#a31d1d}
+
 .cvh-card .cvh-header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.cvh-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
-.cvh-tag{border-radius:999px;padding:2px 10px;font-size:13px;background:#eceef2;color:#3d4452}.cvh-tag[data-audience=private]{background:#fcf1dc;color:#6f4700}
-.cvh-button{display:inline-block;border-radius:8px;padding:6px 12px;font-weight:600;text-decoration:none;background:#e7ecfb;color:#1f3c94}
-.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:#fff;border:1px solid var(--cvh-line);border-radius:16px;padding:14px 16px}
-.cvh-card .cvh-hero-line{font-size:24px;line-height:1.25}.cvh-card .cvh-row{border-radius:12px}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:#d97a1e;border-width:2px}
-.cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:13px}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:14px}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:10px;padding:12px}
+.cvh-tag{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--cv-color-neutral-bg);color:var(--cv-color-neutral-fg)}.cvh-tag[data-audience=private]{background:var(--cv-color-caution-bg);color:var(--cv-color-caution-fg)}
+.cvh-button{display:inline-block;border-radius:var(--cv-radius-pill);padding:6px 12px;font-weight:600;text-decoration:none;background:var(--cv-color-info-bg);color:var(--cv-color-info-fg)}
+.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:14px 16px}
+.cvh-card .cvh-hero-line{font-size:24px;line-height:1.25}.cvh-card .cvh-row{border-radius:var(--cv-radius-card)}.cvh-card .cvh-row[data-deal-state=not_as_agreed]{border-color:var(--cv-color-negative-fg);border-width:2px}
+.cvh-hero:has(>.cvh-hero-text){display:flex;gap:12px;align-items:center}.cvh-hero-text{display:grid;gap:4px}.cvh-pills{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}.cvh-pill{border:1px solid var(--cvh-line);border-radius:999px;padding:2px 10px;font-size:13px}.cvh-pill[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}.cvh-trust-rows{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}.cvh-closing{margin:0;color:var(--cvh-slate);font-size:14px}.cvh-trust-block{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:14px}
-.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cvh-tile{background:#fff;border:1px solid var(--cvh-line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+.cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
 .cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
@@ -4764,27 +5571,76 @@ var HistoryView = (() => {
 .cvh-command{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,Menlo,monospace}
 .cvh-wide{display:grid;gap:12px}.cvh-technical summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}.cvh-technical dd{margin:0 0 8px;overflow-wrap:anywhere}.cvh-id{display:block}
 .cvh-footer{font-size:13px;color:var(--cvh-slate)}.cvh-footer p{margin:0 0 4px}.cvh-link{color:var(--cvh-navy);font-weight:600}
-.cvh-outcome{background:#fff;border:1px solid var(--cvh-line);border-radius:14px;padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}
-.cvh-outcome .cvh-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}.cvh-outcome .cvh-callout{background:#fdf3e2;border-color:#e8c27a;color:#6f4700}.cvh-outcome .cvh-callout p{margin:0}
+.cvh-outcome{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:16px;display:grid;gap:12px}.cvh-outcome .cvh-hero{display:flex;gap:12px;align-items:center}.cvh-outcome .cvh-seal-art{width:56px;height:56px;flex:none}.cvh-outcome .cvh-hero-line{font-size:24px;line-height:1.2}.cvh-outcome .cvh-hero-line[data-state=against]{color:var(--cvh-bad)}.cvh-why{margin:0;color:var(--cvh-slate)}.cvh-cap{margin:4px 0 0;font-size:14px;color:var(--cvh-slate)}.cvh-outcome .cvh-badge-item .cvh-stamp-state{padding:0 8px;text-wrap:balance}
+.cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cvh-tile-note{font-size:12px;color:var(--cvh-slate)}
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-.cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
+.cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px;background:var(--cv-color-surface)}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
 .cvh-deal-meta{margin:0;font-size:13px;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:14px;color:var(--cvh-slate)}
-.cvh-deal-samples summary{cursor:pointer;display:grid;gap:2px;list-style:none}.cvh-deal-samples summary::-webkit-details-marker{display:none}.cvh-sample-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--cvh-slate)}
+.cvh-signer{font-size:13px;color:var(--cvh-slate)}
+.cvh-panel,.cvh-outcome,.cvh-deals .cvh-deal{box-shadow:var(--cv-shadow-card)}
+.cv-history summary{list-style:none;cursor:pointer}.cv-history summary::-webkit-details-marker{display:none}
+.cvh-proof>summary::after,.cvh-technical>summary::after,.cvh-checked>summary::after{content:"\\203A";content:"\\203A" / "";color:var(--cvh-slate);font-size:20px;line-height:1;margin-left:8px}
+.cvh-proof>summary,.cvh-technical>summary,.cvh-checked>summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cv-history details[open]>summary::after{transform:rotate(90deg)}
+.cvh-link{text-decoration:underline}.cvh-link::after{content:"\\00a0\\2192";content:"\\00a0\\2192" / ""}
+.cv-history a:focus-visible,.cv-history button:focus-visible,.cv-history summary:focus-visible{outline:none;box-shadow:var(--cv-focus-ring);border-radius:var(--cv-radius-chip)}
+.cvh-sample-tag{border:1px solid var(--cvh-line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--cvh-slate)}
 .cvh-tally{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
-.cvh-outcome .cvh-tile[data-tile=sample]{border-style:solid;grid-column:auto;grid-auto-flow:row;justify-content:normal;align-items:stretch;gap:2px}
-.cvh-deal[data-result=ruled_for_holder]{border-left-color:#d97a1e}
-.cvh-deal-samples summary{position:relative;padding-right:22px}.cvh-deal-samples summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate);transition:transform .15s}.cvh-deal-samples details[open] summary::after{transform:rotate(90deg)}
+.cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:var(--cv-radius-pill);background:var(--cv-color-action-bg);color:var(--cv-color-action-fg);font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
+.cvh-deal[data-result=ruled_for_holder]{border-left-color:var(--cv-color-judged-fg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
-.cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
-@media screen and (prefers-color-scheme:dark){.cv-history{--cvh-ink:#e8eaee;--cvh-slate:#a3a9b3;--cvh-line:#33373e;--cvh-cream:#22262d;--cvh-navy:#c3d0e8;--cvh-ok:#5fcf90;--cvh-bad:#ff8f84;background:#16181c;color-scheme:dark}.cvh-badge[data-audience=private]{background:#3a2f1a;border-color:#e6b85c}.cvh-card .cvh-hero,.cvh-panel,.cvh-card .cvh-row,.cvh-tile{background:#1d2026}.cvh-outcome,.cvh-deals .cvh-deal{background:#1d2026}.cvh-outcome .cvh-callout{background:#3a2f1a;color:#f2d8a7}.cvh-tag,.cvh-button{background:#2a2f38;color:#dfe5f2}.cvh-tag[data-audience=private]{background:#3a2f1a;color:#f2d8a7}.cvh-stamp[data-shape=filled] .cvh-stamp-disc{background:#173325}.cvh-stamp[data-shape=failed] .cvh-stamp-disc{background:#3a1d1d}}
+.cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";content:"\\203A" / "";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
+@media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
+/* The v3 owner page (#713 step 8): one narrow centred column on paper edge to edge, a header of title then tag and time, the outcome as one centred card with its seal at 96 px, the three stamps as big circles on a line, one card per deal with a 44 px seal, the sample deals as one chevron card. */
+.cv-history:is([data-layout=deals],[data-layout=card]){max-width:none;margin:0;padding:16px 16px 32px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:start;background:var(--cv-color-paper)}
+.cv-history:is([data-layout=deals],[data-layout=card]) :is(.cvh-header,.cvh-wide,.cvh-main){grid-column:auto}
+/* The v3 Checks card (#713 step 8b): one card holding a neutral strip, one legend line, plain rows with the mark on the left and the count on the right, the closing paragraph and Technical details as a chevron row. */
+:is([data-layout=deals],[data-layout=card]) .cvh-trust-block{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card);padding:18px 16px 6px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block>h2{margin:0 0 12px;font-size:18px}.cvh-tally.cvh-ran{list-style:none;display:flex;flex-wrap:wrap;gap:0 6px}.cvh-tally.cvh-ran .cvh-pill{border:0;padding:0;font-size:inherit;color:inherit}.cvh-fact{margin:0 0 8px;font-size:13px;color:var(--cvh-slate)}.cvh-ran{margin:0 0 8px;border:1.5px solid var(--cv-color-text);border-radius:var(--cv-radius-pill);padding:8px 16px;font-weight:600;font-size:14px;background:var(--cv-color-surface)}.cvh-legend{margin:0 0 4px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cvh-slate)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows{gap:0;margin:0}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:12px 0;border-top:1px solid var(--cvh-line)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-fact=none]::before{content:"";content:"" / ""}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=passed]::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=reported]::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li[data-state=failed]::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-title{grid-column:2;font-weight:600}:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}@media (max-width:480px){:is([data-layout=deals],[data-layout=card]) .cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left;max-width:none}}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-closing{border-top:1px solid var(--cvh-line);padding:12px 0;font-size:13px}:is([data-layout=deals],[data-layout=card]) .cvh-trust-block .cvh-records{margin:0;border-top:1px solid var(--cvh-line);padding:12px 0}
+/* The card page (#713 step 8b): the outcome as 8a's centred card; the SHARED mark a small chip beside the tag; Download a text link; the sample count one quiet line. */
+.cv-history[data-layout=card] .cvh-main{display:grid;gap:12px;min-width:0}.cvh-checks .cvh-trust-block,.cvh-checks .cvh-callout{border:0;border-top:1px solid var(--cvh-line);border-radius:0;box-shadow:none;background:transparent;padding:12px 0;margin:0}.cvh-checks .cvh-trust-block>h2{display:none}.cvh-checks .cvh-callout>h2{font-size:14px;margin:0 0 4px}.cvh-checks .cvh-callout ul{margin:0;padding-left:18px;font-size:13px;color:var(--cvh-slate)}.cvh-checks .cvh-technical{border-top:1px solid var(--cvh-line);padding:12px 0;margin:0}.cv-history[data-layout=card] .cvh-outcome{display:grid;gap:12px;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:20px 16px}.cv-history[data-layout=card] .cvh-outcome>.cvh-seal-art{width:96px;height:96px;justify-self:center}.cv-history[data-layout=card] .cvh-outcome>.cvh-hero{border:0;box-shadow:none;background:transparent;padding:0;margin:0;display:grid;justify-items:center;text-align:center}.cv-history[data-layout=card] .cvh-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 0}@media (min-width:560px){.cv-history[data-layout=card] .cvh-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=card] .cvh-header .cvh-tags{margin:0;justify-content:flex-end}}.cv-history[data-layout=card] .cvh-shared-stamp{width:auto;height:auto;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-pill);padding:2px 10px;font-size:11px;letter-spacing:.12em;transform:none;box-shadow:none}.cv-history[data-layout=card] .cvh-button{background:none;border:0;padding:0;color:var(--cv-color-link);text-decoration:underline;font-size:13px;font-weight:400}.cv-history[data-layout=card] .cvh-stamp-name::after{content:none}.cv-history[data-layout=card] .cvh-outcome .cvh-tiles{gap:1px;background:var(--cvh-line)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile{background:var(--cv-color-surface)}.cv-history[data-layout=card] .cvh-outcome .cvh-tile+.cvh-tile{border-left:0}.cv-history[data-layout=card] .cvh-tile[data-tile=sample]{grid-column:1/-1;border:0;border-top:1px solid var(--cvh-line);border-radius:0;background:var(--cv-color-surface);padding:10px 14px 12px;color:var(--cvh-slate)}
+.cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:13px}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" \xB7 "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:13px;font-weight:400;color:var(--cvh-slate)}
+.cvh-outcome{text-align:center;justify-items:center}.cvh-outcome .cvh-hero{flex-direction:column;text-align:center}.cvh-outcome .cvh-hero-text{justify-items:center}.cvh-outcome .cvh-seal-art{width:96px;height:96px}.cvh-outcome .cvh-tiles{width:100%;text-align:left}
+.cvh-outcome .cvh-tiles{gap:0;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);overflow:hidden}.cvh-outcome .cvh-tile{border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px 14px}.cvh-outcome .cvh-tile+.cvh-tile{border-left:1px solid var(--cvh-line)}
+.cvh-backed{margin:6px 0 0;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center}
+.cvh-outcome .cvh-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%}
+.cvh-outcome .cvh-badge-item{border:0;border-radius:0;padding:0;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;font-size:13px;color:inherit;position:relative}
+.cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:20px;font-weight:700;line-height:1;margin-bottom:6px}
+.cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
+.cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
+/* A deal row's three stamps in the v3 form (#713 step 8b): a small circle mark with the name beside it and what its check found under the name, the three on one line and wrapping where they do not fit, not the 104 px discs the Backed by row keeps. */
+.cvh-row .cvh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
+.cvh-row .cvh-stamp{display:contents}
+.cvh-row .cvh-stamp .cvh-stamp-disc{order:1;display:inline-flex;flex-direction:row;align-items:center;gap:4px;width:auto;height:auto;border:0;border-radius:0;background:none;padding:0}
+.cvh-row .cvh-stamp-mark{box-sizing:border-box;width:18px;height:18px;min-height:0;border:2px dashed var(--cv-color-text-muted);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--cvh-slate);flex:none}
+.cvh-row .cvh-stamp[data-shape=filled] .cvh-stamp-mark{border-style:solid;border-color:var(--cvh-ok);background:var(--cv-color-positive-bg);color:var(--cvh-ok)}
+.cvh-row .cvh-stamp[data-shape=partial] .cvh-stamp-mark,.cvh-row .cvh-stamp[data-shape=reported] .cvh-stamp-mark{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
+.cvh-row .cvh-stamp[data-shape=failed] .cvh-stamp-mark{border-style:solid;border-color:var(--cvh-bad);background:var(--cv-color-negative-bg);color:var(--cvh-bad)}
+.cvh-row .cvh-stamp-name{text-align:left;font-size:13px;font-weight:700;color:var(--cv-color-text)}
+.cvh-row .cvh-stamp-name::after{content:none}
+.cvh-row .cvh-stamp-line{order:2;flex:0 0 100%;text-align:left;color:var(--cvh-slate);font-size:13px}
+.cvh-deals .cvh-deal{border-left-width:1px}.cvh-deals .cvh-deal:has(>.cvh-seal-art){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px}.cvh-deals .cvh-deal>.cvh-seal-art{grid-row:1/span 6;width:44px;height:44px}.cvh-deals .cvh-deal:has(>.cvh-seal-art)>:not(.cvh-seal-art){grid-column:2}
+.cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
+.cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
+.cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:10px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
+@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right}}
+.cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:12px;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
+/* The owner page draws its headings and numbers in the mono face, as the v3 targets do (#713 step 8b). */
+.cv-history[data-layout=deals] .cvh-deal{border-left-color:var(--cvh-line)}
+.cv-history[data-layout=deals]{grid-template-columns:minmax(0,600px);--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}.cv-history[data-layout=deals] :is(h1,h2,h3,h4,.cvh-tile-n,.cvh-hero-line){font-family:var(--cvh-mono);font-weight:600}
+.cv-history[data-layout=deals] .cvh-seller{display:block;margin:0 0 -4px}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" \xB7 "}
+.cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
+.cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
+/* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
   function historyViewDocument(input, overlay, title = "History") {
     const body = historyViewHtml(input, overlay);
     return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)}</title><style>${historyViewStyles}</style></head><body>${body}</body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)}</title><style>body{margin:0}${historyViewStyles}</style></head><body>${body}</body></html>
 `;
   }
   return __toCommonJS(history_view_exports);
