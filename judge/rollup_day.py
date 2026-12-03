@@ -276,16 +276,18 @@ def collect_reports(capsulectl, profile, contract, expected_pin=None, expected_p
     case's clauses may have been judged and sealed across more than one run. A profile
     with case books holds them there, one book per case (scripts/run_daily.py judges into
     them): they are read with scripts/run_case_set.py's shelf reader (#833); any other
-    profile's are in its own book."""
+    profile's are in its own book. Also returns every (capsule_id, body) read, and those the
+    profile sealed itself (`own_capsule`) in its own book, in log order: where the weekly skill
+    seals its ratings and calibration summaries (scripts/run_weekly.py own_records)."""
+    entries = list_capsules(capsulectl, profile)
+    book = [(e["capsule_id"], payload(capsulectl, profile, e["capsule_id"])) for e in entries]
+    own = [pair for e, pair in zip(entries, book) if e.get("record_type") == "own_capsule"]
     if case_books(capsulectl, profile):
         _, shelf = read_shelf(capsulectl, profile, "all", "none", None, strict=False)
-        # The weekly skill's ratings and calibration summaries stay in the profile's own book.
-        bodies = [pair for case in shelf for pair in case.bodies] + [
-            (e["capsule_id"], payload(capsulectl, profile, e["capsule_id"])) for e in list_capsules(capsulectl, profile)]
+        bodies = [pair for case in shelf for pair in case.bodies] + book
     else:
-        bodies = [(e["capsule_id"], payload(capsulectl, profile, e["capsule_id"]))
-                  for e in list_capsules(capsulectl, profile)]
-    return group_reports(bodies, contract, expected_pin, expected_pack, conflicts), bodies
+        bodies = book
+    return group_reports(bodies, contract, expected_pin, expected_pack, conflicts), bodies, own
 
 
 def resolve_expected_pin(capsulectl, spec, judge_model_id, judge_cmd, root, work, timeout=DEFAULT_JUDGE_TIMEOUT):
@@ -651,7 +653,7 @@ def main(argv):
         expected_pin = resolve_expected_pin(args.capsulectl, spec, judge_model_id, args.judge_cmd, root, work,
                                             args.judge_timeout)
         require_pin_for_judged_clauses(spec, expected_pin)
-        by_case, bodies = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
+        by_case, bodies, own = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
                                           conflicts)
         determinations = report_determinations(bodies)
         gate_records = report_gate_records(bodies, {c["id"] for c in spec["clauses"] if c.get("applies_if")})
@@ -743,9 +745,10 @@ def main(argv):
                       "--judge-model-id", judge_model_id or "<judge model id>",
                       "--judge-timeout", str(args.judge_timeout), "--out", str((args.out / "rerun").resolve())]
     rerun_env = {k: os.environ[k] for k in ("JEV_JUDGE_BACKEND",) if os.environ.get(k)}
-    # The week's calibration records, for scripts/merge_results.py to cite in the window Result.
+    # The week's calibration records, for scripts/merge_results.py to cite in the window Result: only
+    # those this profile sealed itself, never a Capsule published into its book (#858).
     (args.out / "calibration-records.json").write_text(json.dumps(calibration_claims.calibration_records(
-        bodies, f"{CALIBRATION_URN}:{contract}:", expected_pin), indent=2))
+        own, f"{CALIBRATION_URN}:{contract}:", expected_pin), indent=2))
     summary = {
         "cases_judged": len(by_case),
         "cases_resolved": sum(1 for c in complete if c["resolved"]),

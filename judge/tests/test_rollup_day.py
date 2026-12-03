@@ -845,6 +845,27 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
         self.assertEqual(summary["cases_judged"], 0)
         self.assertEqual(summary["reports_excluded"]["judge_pin_mismatch"], len(self.spec["clauses"]))
 
+    def test_calibration_records_keep_the_newest_summary_of_a_week_in_log_order(self):
+        # Two summaries of one week and pin sealed before #853, both stamped with the week's
+        # end; capsule-id order is the reverse of log order, so only log order picks the
+        # newest (#852). A later one published into the book from elsewhere is never read
+        # (#858). The rollup writes what scripts/merge_results.py cites.
+        code, summary = self._main("--judge-model-id", self.SEALED_UNDER)
+        self.assertEqual(code, 0)
+        pin = summary["judge_pin_digest"]
+        prefix = f"urn:evidencebook-skills:calibration-summary:{self.spec['contract']}:week:2026-W39:{pin[:16]}"
+        book = json.loads((self.tmp / "book.json").read_text())
+        for capsule_id, record_type in (("e" * 64, "own_capsule"), ("d" * 64, "own_capsule"),
+                                        ("b" * 64, "published_capsule")):
+            book.append({"capsule_id": capsule_id, "appended_at": "2026-09-28T00:00:00Z", "record_type": record_type,
+                         "payload": {"record_version": "calibration-summary/v1", "record_id": prefix,
+                                     "computed_at": "2026-09-27T23:59:59Z", "judge_pin": {"digest": pin}}})
+        (self.tmp / "book.json").write_text(json.dumps(book))
+        code, _ = self._main("--judge-model-id", self.SEALED_UNDER)
+        self.assertEqual(code, 0)
+        records = json.loads((self.tmp / "out" / "calibration-records.json").read_text())
+        self.assertEqual([s["capsule_id"] for s in records["summaries"]], ["d" * 64])
+
     def _with_case_record(self, messages):
         book = json.loads((self.tmp / "book.json").read_text())
         record = "c" * 64

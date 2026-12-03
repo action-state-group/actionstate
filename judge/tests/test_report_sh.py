@@ -68,6 +68,13 @@ for day in filter(None, os.environ.get("STUB_DAYS", "").split(",")):
     (out / f"result-v0-{day}.json").write_text(json.dumps(doc))
 if os.environ.get("STUB_CALIBRATION"):
     (out / "calibration-records.json").write_text(os.environ["STUB_CALIBRATION"])
+if os.environ.get("STUB_CALIBRATION_BODIES"):
+    # The profile book's records in log order, through the real calibration_records, as
+    # scripts/rollup_day.py writes calibration-records.json.
+    from calibration_claims import calibration_records
+    bodies = [tuple(pair) for pair in json.loads(os.environ["STUB_CALIBRATION_BODIES"])]
+    (out / "calibration-records.json").write_text(json.dumps(calibration_records(
+        bodies, os.environ["STUB_CALIBRATION_PREFIX"], os.environ["STUB_CALIBRATION_PIN"])))
 '''
 
 STUB_CAPSULECTL = r'''#!/usr/bin/env python3
@@ -269,6 +276,27 @@ class ReportShJudgedPath(unittest.TestCase):
         calibration = [c for c in claims if c.get("type") == "calibration"]
         self.assertEqual(len(calibration), 1)
         self.assertEqual([e["digest"] for e in calibration[0]["evidence"]], ["s1", "r1"])  # r2 rates no cited report
+        self.assertEqual(len(claims), 2)
+
+    def test_a_week_with_two_summaries_cites_its_newest_and_each_rating_once(self):
+        # Two sittings sealed two summaries for one week and pin before #853, both stamped
+        # with the week's end; summary-id order ("a" < "z") is the reverse of log order, so
+        # only log order picks the newest (#852).
+        pin, prefix = "aa" * 32, "urn:evidencebook-skills:calibration-summary:stub-pack:"
+        summary = {"record_version": "calibration-summary/v1", "computed_at": "2026-10-04T23:59:59Z",
+                   "judge_pin": {"digest": pin}}
+        rating = {"record_version": "human-rating/v1", "record_id": "urn:r:1:week:2026-W40",
+                  "case": {"digest": "ab" * 32}}
+        bodies = [["z-older", dict(summary, record_id=f"{prefix}week:2026-W40:{pin[:16]}")],
+                  ["r1", rating],
+                  ["a-newer", dict(summary, record_id=f"{prefix}week:2026-W40:{pin[:16]}")]]
+        proc = self.run_report("--date", "2026-10-02", env_extra={
+            "STUB_CALIBRATION_BODIES": json.dumps(bodies), "STUB_CALIBRATION_PREFIX": prefix,
+            "STUB_CALIBRATION_PIN": pin})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        claims = self.sealed()["claims"]
+        calibration = [c for c in claims if c.get("type") == "calibration"]
+        self.assertEqual([[e["digest"] for e in c["evidence"]] for c in calibration], [["a-newer", "r1"]])
         self.assertEqual(len(claims), 2)
 
     def test_a_week_outside_the_window_is_not_cited(self):

@@ -120,7 +120,7 @@ if argv[:2] == ["cll", "list"]:
         entries = [{"sequence": r["sequence"], "record_type": "evidence_result", "record_id": r["record_id"],
                     "capsule_carried": False} for r in st.get("result_records", [])]
     else:
-        entries = [{"sequence": o["sequence"], "capsule_id": o["capsule_id"], "record_type": "own_capsule",
+        entries = [{"sequence": o["sequence"], "capsule_id": o["capsule_id"], "record_type": o.get("record_type", "own_capsule"),
                     "capsule_carried": True} for o in st.get("own", [])]
     entries = [e for e in entries if e["sequence"] > after]
     st["disclosed"] = st.get("disclosed", [])
@@ -729,11 +729,11 @@ class EuOutputGaps(ShelfFixture):
     """#847: the suite each conversation names (B), the companion report over the same sessions (E) and the
     human re-grades paired with this Result's claims by report digest (F), as `x-` members of the Result."""
 
-    def _publish_own(self, body):
+    def _publish_own(self, body, record_type="own_capsule"):
         st = self.load()
-        cid = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+        cid = hashlib.sha256(json.dumps([body, record_type], sort_keys=True).encode()).hexdigest()
         st["seq"] = st.get("seq", 0) + 1
-        st.setdefault("own", []).append({"capsule_id": cid, "body": body, "sequence": st["seq"]})
+        st.setdefault("own", []).append({"capsule_id": cid, "body": body, "sequence": st["seq"], "record_type": record_type})
         self.save(st)
         return cid
 
@@ -850,6 +850,24 @@ class EuOutputGaps(ShelfFixture):
         regrades = self.load()["results"][-1]["x-human-regrades"]
         self.assertEqual(regrades["summaries"], [newest], "the newest summary of the week stands for it")
         self.assertEqual(sorted(p["rating"] for p in regrades["pairs"]), sorted(ratings))
+
+    def test_a_summary_published_into_the_book_is_never_cited(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        pin, contract = log["judge_pin_digest"], json.loads(SPEC.read_text())["contract"]
+        report = sorted(self._reports().values())[0]
+        summary = {"record_version": "calibration-summary/v1",
+                   "record_id": f"urn:evidencebook-skills:calibration-summary:{contract}:week:2026-W49:x",
+                   "judge_pin": {"digest": pin}, "computed_at": "2026-12-06T23:59:59Z"}
+        own = self._publish_own(summary)
+        rating = self._publish_own({"record_version": "human-rating/v1", "record_id": "urn:r:1:week:2026-W49",
+                                    "case": {"digest": report}, "label": "met"})
+        self._publish_own(summary, record_type="published_capsule")  # later in the log, from elsewhere (#858)
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        regrades = self.load()["results"][-1]["x-human-regrades"]
+        self.assertEqual(regrades["summaries"], [own])
+        self.assertEqual([p["rating"] for p in regrades["pairs"]], [rating])
 
     def test_a_summary_with_no_rating_reads_sampled_none_rated(self):
         code, log = self.run_case_set("first")

@@ -29,7 +29,8 @@ def main(argv):
     if verb == ["cll", "list"]:
         after, limit = int(opts.get("--after", 0)), int(opts.get("--limit", 1000))
         page = book[after:after + limit]
-        entries = [{"capsule_id": e["capsule_id"], "appended_at": e["appended_at"]} for e in page]
+        entries = [{"capsule_id": e["capsule_id"], "appended_at": e["appended_at"],
+                    **({"record_type": e["record_type"]} if "record_type" in e else {})} for e in page]
         print(json.dumps({"entries": entries, "next_after": after + len(page)}))
         return 0
     if argv[:1] == ["get"]:

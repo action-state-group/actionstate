@@ -527,19 +527,12 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
     reports are not cited. Appends the claims to `document` and returns the `x-human-regrades` statement: its
     state (`none`, `sampled_none_rated`, `rated`), the pairs, the summaries, and how many ratings of this
     Result's reports no cited summary carries."""
-    bodies = [(e["capsule_id"], payload(ctl, args.profile, e["capsule_id"])) for e in list_capsules(ctl, args.profile)]
+    # Only what the profile sealed itself (`own_capsule`), never a Capsule published into its book (#858), and
+    # in log order, so the week's newest summary stands for it (calibration_records).
+    bodies = [(e["capsule_id"], payload(ctl, args.profile, e["capsule_id"])) for e in list_capsules(ctl, args.profile)
+              if e.get("record_type") == "own_capsule"]
     log_id = run(ctl, "cll", "list", "--profile", args.profile, "--limit", "1").get("log_id")
     records = calibration_claims.calibration_records(bodies, f"{CALIBRATION_URN}:{spec['contract']}:", pin)
-    # A week rated in two sittings seals a second summary for the same week and pin, with the same computed_at
-    # (run_weekly.py stamps the week's end): the one latest in the log stands for the week, so each rating is
-    # cited once. list_capsules returns log order.
-    position = {capsule_id: n for n, (capsule_id, _) in enumerate(bodies)}
-    newest = {}
-    for summary in records["summaries"]:
-        held = newest.get(summary["week"])
-        if held is None or position[summary["capsule_id"]] > position[held["capsule_id"]]:
-            newest[summary["week"]] = summary
-    records = dict(records, summaries=sorted(newest.values(), key=lambda s: (s["computed_at"], s["capsule_id"])))
     claim_of = {report: claim for claim, report in report_of.items()}
     first = datetime.date.fromisoformat(args.period[0] if args.period else min(days.values()))
     last = datetime.date.fromisoformat(args.period[1] if args.period else max(days.values()))

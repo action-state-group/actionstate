@@ -23,6 +23,7 @@ the calibration by citation and does not pretend to decide it. The counts stay i
 summary record.
 """
 import datetime
+import json
 import re
 
 from result_v0 import _digest_ref
@@ -58,8 +59,17 @@ def calibration_records(capsule_bodies, summary_prefix, expected_pin=None):
     weekly calibration-summary/v1 records whose record_id starts with `summary_prefix`
     (scripts/calibration_summary.py's URN and the contract) and, when `expected_pin` is
     given, calibrate that pin, and every human-rating/v1 record. Each names its week from
-    its record_id; a record whose week cannot be read is left out."""
-    summaries, ratings = [], []
+    its record_id; a record whose week cannot be read is left out.
+
+    The newest summary of a week and judge pin stands for them: a week rated in two sittings
+    before scripts/run_weekly.py refused ratings after a sealed summary (#853) holds two
+    summaries for one week and pin, both stamped with the week's end, so their computed_at
+    ties and only log order tells them apart (#852). `capsule_bodies` must therefore be in
+    log order (capsulectl_calls.list_capsules), never sorted first: the last summary of each
+    week and pin in that order is kept, and the kept summaries are sorted by
+    (computed_at, capsule_id) only after that choice. With no `expected_pin`, a week keeps
+    one summary per pin, as run_weekly.py seals one per pin it drew."""
+    newest, ratings = {}, []
     for capsule_id, body in capsule_bodies:
         if not isinstance(body, dict):
             continue
@@ -69,12 +79,13 @@ def calibration_records(capsule_bodies, summary_prefix, expected_pin=None):
         if body.get("record_version") == SUMMARY and body["record_id"].startswith(summary_prefix):
             pin = (body.get("judge_pin") or {}).get("digest")
             if expected_pin is None or pin == expected_pin:
-                summaries.append({"capsule_id": capsule_id, "week": week, "computed_at": body.get("computed_at", "")})
+                # json.dumps keys the pin as sealed, even a malformed (unhashable) one.
+                newest[(week, json.dumps(pin, sort_keys=True))] = {"capsule_id": capsule_id, "week": week, "computed_at": body.get("computed_at", "")}
         elif body.get("record_version") == RATING:
             case = (body.get("case") or {}).get("digest")
             if case:
                 ratings.append({"capsule_id": capsule_id, "week": week, "case_digest": case})
-    return {"summaries": sorted(summaries, key=lambda s: (s["computed_at"], s["capsule_id"])),
+    return {"summaries": sorted(newest.values(), key=lambda s: (s["computed_at"], s["capsule_id"])),
             "ratings": sorted(ratings, key=lambda r: r["capsule_id"])}
 
 
