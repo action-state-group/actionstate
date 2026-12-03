@@ -439,6 +439,8 @@ const slotIs =
 export const HISTORY_WHEN: Record<string, (state: unknown) => boolean> = {
   "card.row.bought": (v) => v === "bought",
   "card.row.sold": (v) => v === "provided",
+  // #841: a row's "or more" is said only where the input says its amount is a band's floor.
+  "row.amount.floor": (v) => v === true,
   "card.row.in_dispute": (v) => {
     const t = termRows(v);
     return !!t?.length && some(t, "in_dispute") && !ruledNotMet(t);

@@ -60,7 +60,25 @@ export interface DealRow {
   readonly kind: "deal";
   readonly asked: string;
   readonly outcome: string;
+  /**
+   * The host's own text for what the deal moved: the retired form, drawn as given only when `amount` is absent, and
+   * not drawn beside it. Refused once evidencebook-skills#772 sends `amount` (#841, step 4).
+   */
   readonly money?: string;
+  /**
+   * What the deal moved, as the raw amount the card path's `deals[].amount` carries (#841). The view says it with
+   * `amountText`; where a row carries both, this is drawn and `money` is not.
+   */
+  readonly amount?: {
+    readonly value: string;
+    readonly assetCode: string;
+    readonly assetScale: number;
+  };
+  /**
+   * Only beside `amount`: the amount is a value band's floor, drawn "{amount} or more". Absent means the amount is
+   * exact. Never `false`.
+   */
+  readonly amount_is_floor?: true;
   readonly opened_at: string;
   readonly last_at: string;
   readonly record: string;
@@ -839,7 +857,11 @@ interface ReadDeal {
   readonly at: string;
   readonly asked: string;
   readonly outcome: string;
+  /** The host's own text, drawn only when `amount` is absent (#841: retired, refused in a later step). */
   readonly money: string | undefined;
+  readonly amount: Amount | undefined;
+  /** `amount` is a value band's floor: drawn "{amount} or more". */
+  readonly floor: boolean;
   /** The other side's display name, or its key reference when it has none (#713 step 8); owner page only, never on a card made to send. */
   readonly counterparty: string | undefined;
   readonly opened: Instant;
@@ -928,6 +950,8 @@ function readRow(
       "asked",
       "outcome",
       "money",
+      "amount",
+      "amount_is_floor",
       "opened_at",
       "last_at",
       "record",
@@ -970,6 +994,30 @@ function readRow(
       );
   if ("counterparty" in o && o["sample"] === true)
     r.refuse(`${path}.counterparty`, "is not for a sample deal");
+  // #841: the view says a raw `amount` itself; a host's `money` string is still read (and drawn only without `amount`)
+  // until its one producer, evidencebook-skills#772, sends `amount`.
+  const rowMoney =
+    "money" in o ? r.string(o["money"], `${path}.money`, 200) : undefined;
+  const rowAmount =
+    "amount" in o
+      ? readAmount(
+          r,
+          o["amount"],
+          `${path}.amount`,
+          `input:${pointerOf(path)}/amount`,
+        )
+      : undefined;
+  let floor = false;
+  if ("amount_is_floor" in o) {
+    if (o["amount_is_floor"] !== true)
+      r.refuse(
+        `${path}.amount_is_floor`,
+        "is only true, or left out for an exact amount",
+      );
+    else if (!("amount" in o))
+      r.refuse(`${path}.amount_is_floor`, "is given with no amount");
+    else floor = true;
+  }
   let band: ReadDeal["band"];
   if ("value_band" in o && ownerPage) {
     // A sample deal's expanded line draws no money or tier, so a member for it would be dropped, not shown.
@@ -977,6 +1025,8 @@ function readRow(
       r.refuse(`${path}.value_band`, "is not for a sample deal");
     if ("money" in o)
       r.refuse(`${path}.value_band`, "is given beside money; send one");
+    if ("amount" in o)
+      r.refuse(`${path}.value_band`, "is given beside amount; send one");
     const bo = r.object(
       o["value_band"],
       `${path}.value_band`,
@@ -1043,8 +1093,9 @@ function readRow(
     at: pointerOf(path),
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
-    money:
-      "money" in o ? r.string(o["money"], `${path}.money`, 200) : undefined,
+    money: rowAmount === undefined ? rowMoney : undefined,
+    amount: rowAmount,
+    floor,
     counterparty:
       "counterparty" in o && ownerPage
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
@@ -4696,11 +4747,27 @@ export function buildHistoryView(
     values: Readonly<Record<string, string>> = {},
     /** A token word: the source whose value the key ends in. */
     ptr?: string,
+    /** The state a picked phrase is chosen by: the source it is read from. */
+    when?: string,
   ): string => {
     const text = words[key] ?? BASE[key];
     if (text === undefined)
       throw new Error(`history-view: no words for ${key}`);
-    return markedWord(key, text, values, PLACEHOLDER, undefined, ptr);
+    return markedWord(key, text, values, PLACEHOLDER, when, ptr);
+  };
+  /** A row's amount in the view's own words (#841): the amount, or the floor "{amount} or more" when the row says so. */
+  const rowAmount = (x: ReadDeal): string | undefined => {
+    const a = x.amount;
+    if (a === undefined) return undefined;
+    const ptr = `input:${x.at}/amount`;
+    const text = markedDerived("amount", [ptr], amountText(a));
+    if (!x.floor) return text;
+    return say(
+      "row.amount.floor",
+      { amount: text },
+      undefined,
+      `input:${x.at}/amount_is_floor`,
+    );
   };
   const plural = (
     key: string,
@@ -5191,7 +5258,11 @@ export function buildHistoryView(
     const items = rows.map((x) => {
       const detail = [
         inputText(`${x.at}/outcome`, x.outcome),
-        ...(x.money !== undefined ? [inputText(`${x.at}/money`, x.money)] : []),
+        ...(x.amount !== undefined
+          ? [rowAmount(x)!]
+          : x.money !== undefined
+            ? [inputText(`${x.at}/money`, x.money)]
+            : []),
         say("row.opened", { at: minuteOf(x.opened) }),
         say("row.last", { at: minuteOf(x.last) }),
       ].join(" · ");
@@ -6401,15 +6472,19 @@ export function buildHistoryView(
                 ]
               : []),
           ),
-          ...(x.money !== undefined || x.band !== undefined
+          ...(x.amount !== undefined ||
+          x.money !== undefined ||
+          x.band !== undefined
             ? [
                 el(
                   "span",
                   { class: "cvh-deal-amount" },
                   el("span", { class: "cvh-sep" }, " · "),
-                  x.money !== undefined
-                    ? inputText(`${x.at}/money`, x.money)
-                    : tierOf(x),
+                  x.amount !== undefined
+                    ? rowAmount(x)!
+                    : x.money !== undefined
+                      ? inputText(`${x.at}/money`, x.money)
+                      : tierOf(x),
                 ),
               ]
             : []),
@@ -6759,7 +6834,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
 .cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
-.cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px}
+.cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px;overflow-wrap:anywhere}
 .cvh-proof summary{cursor:pointer;font-size:13px;color:var(--cvh-slate)}.cvh-proof code{font-size:12px;word-break:break-all}
 .cvh-stamps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
