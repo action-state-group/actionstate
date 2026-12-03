@@ -168,22 +168,25 @@ describe("the emitter shell's page styles", () => {
     expect(shell).toMatch(
       /#app \.cv-page \{\s*max-width: none;\s*margin: 0;\s*padding: 0;\s*\}/u,
     );
+    // A report page is one column, as the design target's .wrap (#942).
     expect(shell).toMatch(
-      /#app\.cv-shell-chrome \{\s*max-width: none;\s*padding: 0 var\(--aac-gutter\);\s*\}/u,
+      /#app\.cv-shell-chrome \{\s*box-sizing: border-box;\s*max-width: var\(--aac-report-width\);\s*margin-inline: auto;\s*padding: 0 var\(--aac-report-gutter\);\s*\}/u,
     );
+    expect(shell).toMatch(/--aac-report-width: 1080px;/u);
+    expect(shell).toMatch(/--aac-report-gutter: 28px;/u);
   });
 
-  it("puts a report's cards on the page colour, every card's content at one inset", () => {
+  it("puts a report on a white page, every box's content at one inner padding", () => {
     expect(shell).toMatch(
-      /:where\(body:has\(> #app\.cv-shell-chrome\)\) \{\s*background: var\(--aac-page-bg\);/u,
+      /:where\(body:has\(> #app\.cv-shell-chrome\)\) \{\s*background: var\(--aac-bg\);/u,
     );
-    // The callout's 6px left border counts toward the inset.
+    // The callout's 6px left border counts toward the box padding.
     expect(shell).toMatch(
-      /#app\.cv-shell-chrome :where\(\.cv-shell-bar\) \{[^}]*padding: 0\.75rem calc\(var\(--aac-inset\) - 1px\) 0\.75rem\s+calc\(var\(--aac-inset\) - 5px\);/u,
+      /#app\.cv-shell-chrome :where\(\.cv-shell-bar\) \{[^}]*padding: 0\.75rem calc\(var\(--aac-report-box\) - 1px\) 0\.75rem\s+calc\(var\(--aac-report-box\) - 5px\);/u,
     );
-    // The folded check section is a card like the report's own.
+    // The folded check section is a box like the report's own.
     expect(shell).toMatch(
-      /#app\.cv-shell-chrome :where\(details\.cv-checked\) \{[^}]*padding: 18px var\(--aac-inset\);[^}]*border: 1px solid var\(--aac-line\);/u,
+      /#app\.cv-shell-chrome :where\(details\.cv-checked\) \{[^}]*padding: 18px var\(--aac-report-box\);[^}]*border: 1px solid var\(--aac-line\);/u,
     );
   });
 

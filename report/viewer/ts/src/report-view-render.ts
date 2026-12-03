@@ -16,7 +16,15 @@ import type {
   Scalar,
 } from "./chart-spec.js";
 import { CHART_ATTRIBUTE, valueEvidence } from "./chart-view.js";
-import { recordAddress } from "./report-levels.js";
+import {
+  caseAddress,
+  caseParts,
+  caseHasHome,
+  caseHref,
+  recordAddress,
+  revealCase,
+  revealRecord,
+} from "./report-levels.js";
 import type {
   CheckedByPeriod,
   CheckedCalendar,
@@ -249,24 +257,51 @@ function adjudicationChip(
 const dayId = (index: number, day: string): string =>
   `cv-day-${String(index)}-${day}`;
 
+/**
+ * A day tile's number: a link to the day's section when the section lists
+ * something to open (#942), stretched over the whole tile by the stylesheet
+ * so a click anywhere on the tile, or Enter on the focused link, opens it;
+ * otherwise the bare number, and the tile links nowhere.
+ */
+function dayNumber(
+  index: number,
+  day: string,
+  linked: boolean,
+  cell: HTMLElement,
+): HTMLElement {
+  const number = el("div", "cv-dn");
+  if (!linked) {
+    number.textContent = day.slice(8);
+    return number;
+  }
+  const link = el("a", "cv-day-link", day.slice(8));
+  link.setAttribute("href", `#${dayId(index, day)}`);
+  // Named by the section it opens ("Monday, November 3 · 2 cases · ..."),
+  // not by the bare day number a screen reader would say (#942).
+  link.setAttribute("aria-labelledby", `${dayId(index, day)}-h`);
+  number.append(link);
+  cell.dataset.linked = "";
+  return number;
+}
+
 function roleCell(
   view: CheckedCalendar,
   index: number,
   day: string,
   cell: HTMLElement,
   w: Words,
+  linked: boolean,
 ): void {
   const activity = laneOf(view, "activity");
   const judgment = laneOf(view, "judgment");
   const adjudication = laneOf(view, "adjudication");
-  const number = el("div", "cv-dn");
-  const link = el("a", "cv-day-link", day.slice(8));
-  link.setAttribute("href", `#${dayId(index, day)}`);
-  number.append(link);
-  cell.replaceChildren(number);
+  cell.replaceChildren(dayNumber(index, day, linked, cell));
   if (activity !== undefined)
     cell.append(
-      el("div", "cv-act", w.p("calendar.activity", sumOf(activity, day))),
+      countLine(
+        w.p("calendar.activity", sumOf(activity, day)),
+        sumOf(activity, day),
+      ),
     );
   if (judgment !== undefined) {
     const t = tallyOf(judgment, day);
@@ -281,7 +316,12 @@ function roleCell(
   }
 }
 
-function legendOf(view: CheckedCalendar, w: Words): HTMLElement {
+/** The legend; the ◆ line only when some tile draws a ◆ (capsule-viewer#942: a legend names only marks the page draws). */
+function legendOf(
+  view: CheckedCalendar,
+  w: Words,
+  diamonds: boolean,
+): HTMLElement {
   const legend = el("ul", "cv-legend");
   if (laneOf(view, "judgment") !== undefined)
     for (const scale of ["good", "some", "most"] as const) {
@@ -291,7 +331,7 @@ function legendOf(view: CheckedCalendar, w: Words): HTMLElement {
       item.append(swatch, ` ${w.t(`calendar.legend.${scale}`)}`);
       legend.append(item);
     }
-  if (laneOf(view, "adjudication") !== undefined) {
+  if (laneOf(view, "adjudication") !== undefined && diamonds) {
     const item = el("li");
     item.append(
       el("span", "cv-diamond", "◆"),
@@ -319,6 +359,17 @@ function timeOf(row: ChartRow, field: string): string {
  */
 export interface CaseSetDays {
   readonly days: ReadonlySet<string>;
+  /** Each day's cases: the id a report card is addressed by, and the case_bundle record (#942). */
+  readonly cases?: ReadonlyMap<
+    string,
+    readonly { readonly id: string; readonly record?: string }[]
+  >;
+  /**
+   * The Result's dating, said once under the calendar (#942, Sherlock2:
+   * the per-day source, time-zone and sealed marks are stated there, not on
+   * each tile). Absent when the dates need no note.
+   */
+  readonly note?: string;
 }
 
 /** Every row a view counts or reads as a run, each with the field it is dated by. */
@@ -382,13 +433,90 @@ function noCaseDays(
   return out;
 }
 
-/** One day's section: its heading, its counts with Show evidence, and the records it counts. */
+/**
+ * A tile's activity line ("2 cases"), its number in its own element: a phone
+ * shows the number alone, as the target's tile does, the words kept for a
+ * screen reader (#942).
+ */
+function countLine(text: string, n: number): HTMLElement {
+  const line = el("div", "cv-act");
+  const at = text.indexOf(String(n));
+  if (at === -1) {
+    line.textContent = text;
+    return line;
+  }
+  if (at > 0) line.append(el("span", "cv-u", text.slice(0, at)));
+  line.append(el("b", "cv-n", String(n)));
+  const rest = text.slice(at + String(n).length);
+  if (rest.length > 0) line.append(el("span", "cv-u", rest));
+  return line;
+}
+
+/**
+ * A day's cases (#942): each links to its card on the report (`caseHref`),
+ * opened on every click, a repeated one too; where the page draws no card
+ * for it, the click opens the case's record instead.
+ */
+function dayCases(
+  cases: readonly { readonly id: string; readonly record?: string }[],
+  w: Words,
+): HTMLElement {
+  const wrap = el("div", "cv-day-cases");
+  wrap.append(el("p", "cv-k", w.p("calendar.day.cases", cases.length)));
+  wrap.append(caseLinks(cases, w));
+  return wrap;
+}
+
+/**
+ * The cases as a list of links to their cards (dayCases), each named as its
+ * card names it ("task 6, trial 0", `caseParts`), its id kept as the title.
+ */
+function caseLinks(
+  cases: readonly { readonly id: string; readonly record?: string }[],
+  w: Words,
+): HTMLElement {
+  const list = el("ul");
+  for (const c of cases) {
+    const item = el("li");
+    const link = el("a");
+    link.setAttribute("href", caseHref(c.id));
+    link.dataset.case = c.id;
+    if (c.record !== undefined) link.dataset.record = c.record;
+    // The model beside the label, as the card's header has it, so two runs
+    // of one task and trial on two models read apart (#942).
+    const { label, model } = caseParts(c.id, w);
+    if (label === c.id) link.append(code(c.id));
+    else {
+      link.append(label);
+      if (model !== undefined)
+        link.append(" ", el("span", "cv-case-model", model));
+      link.title = c.id;
+    }
+    link.addEventListener("click", (event) => {
+      revealCase(link, c.id);
+      if (link.ownerDocument.getElementById(caseAddress(c.id)) !== null) return;
+      // No card for this case (a case with only rules not yet in force): its
+      // record when one names it, else the page stays where it is rather
+      // than jump to an address that holds nothing.
+      event.preventDefault();
+      if (c.record !== undefined) revealRecord(link, c.record);
+    });
+    item.append(link);
+    list.append(item);
+  }
+  return list;
+}
+
+/** One day's section: its heading, its cases, its counts with Show evidence, and the records it counts. */
 function daySection(
   view: CheckedCalendar,
   index: number,
   day: string,
   w: Words,
   dated: boolean,
+  cases: readonly { readonly id: string; readonly record?: string }[] = [],
+  /** A Not run day that holds a case: its section says so and counts nothing. */
+  notRun = false,
 ): HTMLElement {
   const activity = laneOf(view, "activity");
   const judgment = laneOf(view, "judgment");
@@ -403,11 +531,18 @@ function daySection(
       day: d,
     }),
   ];
-  if (activity !== undefined)
-    heading.push(w.p("calendar.activity", sumOf(activity, day)));
-  if (judgment !== undefined)
-    heading.push(judgedLine(tallyOf(judgment, day), w));
-  section.append(el("h3", undefined, heading.join(" · ")));
+  if (notRun) heading.push(w.t("chart.not_run"));
+  else {
+    if (activity !== undefined)
+      heading.push(w.p("calendar.activity", sumOf(activity, day)));
+    if (judgment !== undefined)
+      heading.push(judgedLine(tallyOf(judgment, day), w));
+  }
+  const h3 = el("h3", undefined, heading.join(" · "));
+  h3.id = `${dayId(index, day)}-h`;
+  section.append(h3);
+  if (cases.length > 0) section.append(dayCases(cases, w));
+  if (notRun) return section;
 
   const counts = el("div", "cv-day-counts");
   counts.append(el("p", "cv-k", w.t("calendar.day.counts")));
@@ -477,6 +612,19 @@ export function renderCalendar(
   // not one of them is outside the report (capsule-viewer#819).
   const inWindow = new Set((first.chart.units ?? []).map((u) => u.unit));
   const hasRoles = view.lanes.some((l) => l.role !== undefined);
+  const casesOn = (day: string) => cases?.cases?.get(day) ?? [];
+  const activity = laneOf(view, "activity");
+  const recordsOn = (day: string): number =>
+    activity === undefined
+      ? 0
+      : groupsOn(activity.chart, day).reduce((n, g) => n + g.rows.length, 0);
+  // A tile links only to a section that lists something: a case or a
+  // record (#942). A role-less tile keeps its Show evidence controls in
+  // place and links nowhere, since a link cannot hold them.
+  const linked = (day: string): boolean =>
+    hasRoles &&
+    inWindow.has(day) &&
+    (casesOn(day).length > 0 || (!notRun.has(day) && recordsOn(day) > 0));
   const months: string[] = [];
   for (
     let ms = utcMs(view.window.from);
@@ -507,14 +655,18 @@ export function renderCalendar(
       d.setUTCFullYear(y, m, 0);
       return d.getUTCDate();
     })();
+    // Only the weeks that hold a day of the report's window are drawn, so a
+    // week report is one row, not its whole month (#942, Sherlock2); a day
+    // outside the window in such a week is drawn muted.
     let row = el("tr");
+    let rowInWindow = false;
     for (let pad = 0; pad < weekdayOf(first1); pad++)
       row.append(el("td", "cv-pad"));
     for (let n = 1; n <= last; n++) {
       const day = `${month}-${String(n).padStart(2, "0")}`;
       const cell = el("td", "cv-day");
       cell.dataset.day = day;
-      cell.append(el("div", "cv-dn", String(n).padStart(2, "0")));
+      cell.append(dayNumber(index, day, linked(day), cell));
       if (!inWindow.has(day)) {
         cell.dataset.outside = "";
       } else if (noCases.has(day)) {
@@ -523,31 +675,73 @@ export function renderCalendar(
       } else if (notRun.has(day)) {
         cell.dataset.notRun = "";
         cell.append(el("div", "cv-nr", w.t("chart.not_run")));
-      } else if (hasRoles) roleCell(view, index, day, cell, w);
+      } else if (hasRoles) roleCell(view, index, day, cell, w, linked(day));
       else
         for (const lane of view.lanes)
           cell.append(laneCell(lane, index, day, w));
       row.append(cell);
+      if (inWindow.has(day)) rowInWindow = true;
       if (weekdayOf(day) === 6 || n === last) {
-        tbody.append(row);
+        if (rowInWindow) tbody.append(row);
+        rowInWindow = false;
         row = el("tr");
       }
     }
+    // A month with no day of the report's window draws no table.
+    if (tbody.childElementCount === 0) continue;
     table.append(thead, tbody);
     scroll.append(table);
   }
   figure.append(scroll);
+  // Said once under the grid, never on each tile (#942, Sherlock2): how the
+  // days are dated, and the cases the window leaves out, of how many.
+  if (cases?.note !== undefined) {
+    // A date in it never breaks at its hyphens (#942, a phone's line).
+    const note = el("p", "cv-k");
+    for (const [i, part] of cases.note.split(/(\d{4}-\d{2}-\d{2})/u).entries())
+      if (part.length > 0)
+        note.append(i % 2 === 1 ? el("span", "cv-date", part) : part);
+    note.dataset.dating = "";
+    figure.append(note);
+  }
+  const all = [...(cases?.cases?.values() ?? [])].flat();
+  // The cases the window leaves out, listed so each still opens (#942).
+  const outside = [...(cases?.cases?.entries() ?? [])]
+    .filter(([day]) => !inWindow.has(day))
+    .flatMap(([, list]) => list);
+  if (outside.length > 0) {
+    const wrap = el("div", "cv-day-cases");
+    wrap.dataset.casesOutside = String(outside.length);
+    wrap.append(
+      el(
+        "p",
+        "cv-k",
+        w.p("calendar.cases-outside", outside.length, {
+          n: String(outside.length),
+          total: String(all.length),
+        }),
+      ),
+      caseLinks(outside, w),
+    );
+    figure.append(wrap);
+  }
   if (hasRoles) {
-    figure.append(legendOf(view, w));
+    figure.append(legendOf(view, w, figure.querySelector(".cv-adj") !== null));
     if (dated) {
       const note = el("p", "cv-k", w.t("calendar.day.dated-by-day"));
       note.dataset.datedByDay = "";
       figure.append(note);
     }
-    for (const [day, ran] of (first.chart.units ?? []).map(
-      (u) => [u.unit, !u.notRun] as const,
-    ))
-      if (ran) figure.append(daySection(view, index, day, w, dated));
+    for (const u of first.chart.units ?? []) {
+      if (!u.notRun)
+        figure.append(
+          daySection(view, index, u.unit, w, dated, casesOn(u.unit)),
+        );
+      else if (casesOn(u.unit).length > 0)
+        figure.append(
+          daySection(view, index, u.unit, w, dated, casesOn(u.unit), true),
+        );
+    }
   }
   return figure;
 }
@@ -1005,5 +1199,23 @@ export function renderView(
       return renderCoFailure(view, index, sha256, w);
     case "by-period":
       return renderByPeriod(view, index, sha256, w, cases);
+  }
+}
+
+/**
+ * Once the page's modules have drawn their cards (#942): a calendar case
+ * link whose case has no card on the page points at the record that names
+ * the case instead, or, with none, becomes the plain case id, so no link
+ * on the page, followed or copied, leads to an address that holds nothing.
+ */
+export function settleCaseLinks(root: ParentNode): void {
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(
+    ".cv-day-cases a[data-case]",
+  )) {
+    if (caseHasHome(link, link.dataset.case!)) continue;
+    const record = link.dataset.record;
+    if (record !== undefined)
+      link.setAttribute("href", `#${recordAddress(record)}`);
+    else link.replaceWith(...link.childNodes);
   }
 }

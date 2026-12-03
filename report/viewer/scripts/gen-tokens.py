@@ -41,8 +41,11 @@ DARK_END = "# END GENERATED KIT-DARK\n"
 SHELL_ROOT = re.compile(r"      :root \{\n.*?\n      \}\n", re.S)
 # Emitted before this shell variable, inside :root.
 SHELL_FRAME_COMMENT = (
-    "        /* A report's frame: the page colour behind its cards, and the one\n"
-    "           inset every card's content starts at. */\n"
+    "        /* A report page: the grey of its inner panels (the legend, a\n"
+    "           row's detail); its one column and side gutter, as the design\n"
+    "           target draws them (docs/design-targets/outcomes-report-sample.html\n"
+    "           .wrap: the width holds both gutters); and the inner padding of\n"
+    "           every box in it (capsule-viewer#942). */\n"
 )
 
 

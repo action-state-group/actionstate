@@ -179,9 +179,7 @@ it("a day inside the window that did not run still reads Not run; the one outsid
   )!;
   expect(notRun.dataset.notRun).toBe("");
   expect(notRun.textContent).toContain("Not run");
-  expect(
-    figure
-      .querySelector('td[data-day="2026-09-20"]')!
-      .hasAttribute("data-not-run"),
-  ).toBe(false);
+  // 2026-09-20 is outside the window, in a week that holds no day of it,
+  // so the grid draws no row for it at all (#942).
+  expect(figure.querySelector('td[data-day="2026-09-20"]')).toBeNull();
 });

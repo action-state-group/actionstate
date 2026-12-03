@@ -100,13 +100,14 @@ export const COMPLIANCE_CSS =
   // on white like the Outcomes report's): last, so it wins over the rules
   // above. The page colour is the shell's (emitter-shell.html).
   `
-.cc{background:transparent;padding:0;margin:0 auto;display:flow-root}
+.cc{background:transparent;padding:0;margin:0 auto;display:flow-root;--inset:var(--aac-report-box,18px)}
 .cc .l0-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:40px var(--inset);margin:16px 0}
 .cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
 .cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
 .cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
 .cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
 .cc > section.findings{padding:32px calc(var(--inset) - 3px)}
+.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.cc table.grid th{white-space:nowrap}}
 .cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
 .cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}

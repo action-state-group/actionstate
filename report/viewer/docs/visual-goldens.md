@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# Pixel goldens of the nine page kinds
+# Pixel goldens of the page kinds
 
-CI compares screenshots of the nine page kinds the viewer ships with checked-in
+CI compares screenshots of the ten page kinds the viewer ships with checked-in
 goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 (capsule-viewer#879). The other PNGs in the repository stay review pictures
 (tests/goldens/README.md).
@@ -17,9 +17,13 @@ goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 | history-card | `vectors/history-view/cases.json` `card-yours` | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
 | report-eu | `vectors/contract-report-page/cases.json` `eu-groups` | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]` | light |
 | report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
+| report-airline-week | `ts/test/testdata/airline-case-set-week.{bundle,options}.json`: the quickstart airline-week page (evidencebook-skills `tests/quickstart_guide.sh`, book plugin from evidencebook main), its bundle and its `caseDays` and `charts` options | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` and the drawn calendar `figure[data-view="calendar"] table.cv-cal` (a refused calendar never becomes a golden) | light |
 
-Each is drawn at 393 and 1280 px, full page, every toggle closed: 32 goldens in
-`ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A receipt is dark only in
+Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
+target's wide screen (capsule-viewer#942), full page, every toggle closed: 37
+goldens in `ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A page's
+widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
+goldens and its geometry rules alike. A receipt is dark only in
 a host that declares `color-scheme: light dark` (the Mesh saved page does), so
 its dark page is the emitted page with a host theme declaring it
 (`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History follows the
@@ -97,7 +101,7 @@ the pull request that added the suite (#879).
 
 ## Geometry rules
 
-`ts/test/layout-checks-browser.test.ts` also opens the nine at 393 and 1280 px
+`ts/test/layout-checks-browser.test.ts` also opens the pages at their widths
 in each scheme they have (in the `ts` job's Chrome; geometry needs no pinned
 pixels) and checks: no sideways scroll, closed and with every toggle open and
 every lazy body built (V3); a receipt's header text and card text start at one
@@ -110,3 +114,12 @@ rather than passing unseen. A violation a page has today is a
 `GEOMETRY_KNOWN` entry naming its issue, keyed by the colour it found (V10,
 V11) so an entry never covers another colour; an entry a page no longer has
 fails the stale-entry check.
+
+On a report page it also checks the one column of capsule-viewer#942: the
+column is 1080 px with its 28 px gutters inside, as the design target's
+`.wrap`, and every block of the frame, the core's and the module's, boxed or
+bare, starts at its left edge and ends at its right one; a tile is as tall as
+its count (the out-of-scope note sits under its tile). On the airline week it
+checks one calendar, no Day by day beside it, and that a click on a whole day
+tile or Enter on its number opens that day's section, whose cases open their
+cards.

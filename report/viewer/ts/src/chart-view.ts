@@ -28,7 +28,7 @@ export const CHART_ATTRIBUTE = "data-chart";
 /** The charts' stylesheet: one of CORE_RUNTIME_STYLES, so the page's CSP lists its hash. */
 export const CHART_CSS = `
 .cv-charts{${OUTCOME_FRAME_VARS}max-width:1080px;margin:0 auto 16px;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.cv-chart{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-chart{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .cv-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .cv-chart figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-chart .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
@@ -41,7 +41,7 @@ export const CHART_CSS = `
 .cv-chart .cv-ev-label{font-size:12px;color:var(--slate)}
 .cv-chart-refused{margin:0 0 16px;padding:10px 14px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-l);font-size:14px}
 @media print{.cv-chart{break-inside:avoid}}
-.cv-view{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .cv-view figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-view .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
 .cv-view .cv-view-legend{margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--slate)}
@@ -62,7 +62,7 @@ export const CHART_CSS = `
 .cv-cal td[data-scale=most],.cv-swatch[data-scale=most]{background:var(--bad-l);border-color:var(--bad)}
 .cv-cal .cv-day-link{color:inherit;text-decoration:none}
 .cv-cal .cv-day-link:hover,.cv-cal .cv-day-link:focus-visible{text-decoration:underline}
-.cv-cal .cv-act{margin:2px 0;font-size:12px}
+.cv-cal .cv-act{margin:2px 0;font-size:12px}.cv-cal .cv-act .cv-n{font-weight:inherit}
 .cv-cal .cv-jdg{margin:2px 0 4px;font-size:11px;color:var(--slate)}
 .cv-cal .cv-bar{display:block;width:100%;height:4px;border-radius:2px;overflow:hidden}
 .cv-bar-good{fill:var(--ok)}.cv-bar-bad{fill:var(--bad)}.cv-bar-open{fill:var(--slate);fill-opacity:.45}
@@ -91,7 +91,28 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-cofail-total{margin:0 0 8px;font-size:13px}
 @media print{.cv-view{break-inside:avoid}}
 .cv-view .cv-cal th{width:14.2857%}
-@media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:2px;overflow-wrap:anywhere}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
+.cv-view table.cv-cal{border-collapse:separate;border-spacing:6px;margin:0;width:100%}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -6px 8px}
+.cv-view .cv-cal caption{padding:0 6px}
+.cv-view .cv-cal th{border:0;padding:0 4px;font-size:12px;font-weight:400;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
+.cv-view .cv-cal td{position:relative;height:84px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view .cv-cal td.cv-pad{border:0;background:transparent}
+.cv-view .cv-cal td[data-outside]{background:transparent;border-style:dashed;color:var(--slate)}
+.cv-view .cv-cal td[data-not-run]{background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,#fff 4px,#fff 8px)}
+.cv-view .cv-cal td[data-scale=good]{background:var(--ok-l);border-color:var(--ok)}
+.cv-view .cv-cal td[data-scale=some]{background:var(--gold-l);border-color:var(--gold)}
+.cv-view .cv-cal td[data-scale=most]{background:var(--bad-l);border-color:var(--bad)}
+.cv-cal .cv-dn{font-weight:400;color:var(--slate)}
+.cv-cal td[data-linked]{cursor:pointer}
+.cv-cal td[data-linked]:hover,.cv-cal td[data-linked]:focus-within{border-color:var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.cv-cal td[data-linked] .cv-day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.cv-cal td[data-linked] .cv-day-link:focus-visible{outline:none}
+.cv-cal td[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
+.cv-cal .cv-jdg{font-size:12px;font-weight:700;color:var(--navy)}
+.cv-cal .cv-bar{height:6px;border-radius:99px;margin-top:6px}
+.cv-day-cases ul{margin:0 0 8px;padding-left:18px;font-size:13px}.cv-day-cases .cv-case-model{color:var(--slate);font-size:12px}.cv-view .cv-date{white-space:nowrap}
+.cv-view > p.cv-k{margin:4px 0;font-size:12.5px;color:var(--slate)}
+@media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
+@media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
 `;
 
 // A fixed palette for series; the chart draws no colour from the spec.

@@ -123,7 +123,9 @@ describe.skipIf(executablePath === undefined)(
                 };
               }
             ).Frame;
-            const PAGE = "rgb(238, 240, 243)";
+            // The report page is white since capsule-viewer#942 (the design
+            // target's page); the chrome rule still sets it.
+            const PAGE = "rgb(255, 255, 255)";
             let settledInRender = false;
             let restyledOnPage = false;
             const registry = new PresentationRegistry();
@@ -199,7 +201,7 @@ describe.skipIf(executablePath === undefined)(
       it(`keeps a valid chrome page, its body the page colour, with reduced motion ${reducedMotion}`, async () => {
         expect(await render(reducedMotion, true)).toEqual({
           kept: true,
-          body: "rgb(238, 240, 243)",
+          body: "rgb(255, 255, 255)",
           settledInRender: true,
         });
       });

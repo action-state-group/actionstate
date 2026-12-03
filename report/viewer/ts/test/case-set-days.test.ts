@@ -317,6 +317,63 @@ describe("caseSetDaysOf gives a calendar the days of the Result's cases (#905, #
       "2025-06-05",
     ]);
   });
+  // #942: each case once, on the day the card gives it, with the record that
+  // names it as its link's fallback.
+  const named = (c: string) => ({
+    agentInput: {
+      state: "disclosed",
+      payload: { record_type: "case_bundle", statement: { case: c } },
+    },
+  });
+  const claims = (
+    pairs: [string, string][],
+    records: Record<string, unknown>,
+  ) =>
+    ({
+      claims: pairs.map(([id, digest]) => ({ id, evidence: [{ digest }] })),
+      records: new Map(Object.entries(records)),
+    }) as unknown as ResultRoot;
+  it("lists each case on its day, once, with the record that names it", () => {
+    const r = claims(
+      [
+        ["t1::rule-a", "a"],
+        ["t1::rule-b", "a"],
+        ["t2::rule-a", "b"],
+      ],
+      { a: named("urn:t1"), b: named("t2") },
+    );
+    const days = new Map([
+      ["a", "2025-06-03"],
+      ["b", "2025-06-03"],
+    ]);
+    expect(caseSetDaysOf(r, days)!.cases.get("2025-06-03")).toEqual([
+      { id: "t1", record: "a" },
+      { id: "t2", record: "b" },
+    ]);
+  });
+  it("a case its records date on two days is listed on neither, as its card dates it on none; whatever the claim order", () => {
+    const pairs: [string, string][] = [
+      ["t1::rule-a", "a"],
+      ["t1::rule-b", "b"],
+    ];
+    const records = { a: named("t1"), b: named("t1") };
+    const days = new Map([
+      ["a", "2025-06-03"],
+      ["b", "2025-06-05"],
+    ]);
+    for (const order of [pairs, [...pairs].reverse()]) {
+      const got = caseSetDaysOf(claims(order, records), days)!;
+      expect([...got.cases.values()].flat()).toEqual([]);
+      // The days still count as case days.
+      expect([...got.days].sort()).toEqual(["2025-06-03", "2025-06-05"]);
+    }
+  });
+  it("a case whose dating record names another case is listed with no record to fall back on", () => {
+    const r = claims([["t1::rule-a", "a"]], { a: named("t9") });
+    expect(
+      caseSetDaysOf(r, new Map([["a", "2025-06-03"]]))!.cases.get("2025-06-03"),
+    ).toEqual([{ id: "t1" }]);
+  });
   it("no days, or days for no cited case_bundle: not a case set's calendar", () => {
     expect(caseSetDaysOf(root(["a"], { a: bundleRecord }), undefined)).toBe(
       undefined,

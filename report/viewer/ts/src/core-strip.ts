@@ -40,25 +40,25 @@ export const CORE_STRIP_ATTRIBUTE = "data-core-strip";
  * its hash.
  */
 export const CORE_STRIP_CSS = `
-.cv-strip{${OUTCOME_FRAME_VARS}position:relative;max-width:1080px;margin:0 auto 16px;padding:14px 16px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cv-strip{${OUTCOME_FRAME_VARS}position:relative;margin:0 0 16px;padding:14px 18px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .cv-strip:before{content:"\\25A0";content:"\\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
 .cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
 .cv-strip .mockmark{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #F0D7A8;background:var(--gold-l);color:#8A5A0B;border-radius:8px;font-weight:600;font-size:13px;line-height:1.45}
 .cv-strip .agg-line{font-size:14px;margin:0 0 12px}
-.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
 .cv-strip .agg-bucket{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
 .cv-strip .agg-bucket b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
 .cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
 .cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
-.cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+.cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
 .cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
-.cv-core-id{max-width:1080px;margin:0 auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99;overflow-wrap:anywhere}
+.cv-core-id{margin:0 0 16px;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99;overflow-wrap:anywhere}
 .cv-core-id .agg-note{font-size:12.5px;color:#1F5C99;margin:0 0 4px}
-.cv-counts{max-width:1080px;margin:-4px auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
+.cv-counts{margin:-4px 0 16px;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,#B3261E)}
 .cv-counts .counts-line b{font-variant-numeric:tabular-nums}
@@ -66,7 +66,7 @@ export const CORE_STRIP_CSS = `
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
-@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
+@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}.cv-strip .agg-cap{flex:1 1 0;min-width:0}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 `;
 
@@ -437,14 +437,18 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
       el("span", "agg-of", of),
     );
     box.append(caption);
-    if (verdict === "out_of_scope") {
-      const fact = el("div", "agg-fact", contractFactNote(w));
-      fact.dataset.contractFact = "out-of-scope";
-      box.append(fact);
-    }
     const marker = mismatchMarker(figure, field, w);
     if (marker !== undefined) box.append(marker);
-    buckets.append(box);
+    if (verdict === "out_of_scope") {
+      // Beside its count (module spec section 2, "Copied facts"), in the
+      // same grid cell right under the tile, never inside it: a note in the
+      // tile set the whole row's height (capsule-viewer#942).
+      const slot = el("div", "agg-slot");
+      const fact = el("div", "agg-fact", contractFactNote(w));
+      fact.dataset.contractFact = "out-of-scope";
+      slot.append(box, fact);
+      buckets.append(slot);
+    } else buckets.append(box);
   }
   out.append(buckets);
 

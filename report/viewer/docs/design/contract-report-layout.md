@@ -1,7 +1,8 @@
 # Contract-report pages: information hierarchy and layout (design note)
 
 Status: phase 1 is built in capsule-viewer#66 (see "As built" under
-Phase 1); phases 2 and 3 are design only.
+Phase 1); phases 2 and 3 are design only. The shared page layout against the
+design target is built in capsule-viewer#942 (its "As built" closes §6).
 This note fixes the information hierarchy and visual clarity of the two
 contract-report pages, Outcomes and EU AI Act. It maps every page element to
 the evidencebook record it comes from, ranks the elements into the three
@@ -355,6 +356,50 @@ replace the stamp with a callout):
 - Human re-grades from `calibration-summary/v1`, with #62's wording.
 
 **Gated separately:** the EU in-force split, on D3's contract change.
+
+As built (capsule-viewer#942), the page layout against Steven's design target
+`docs/design-targets/outcomes-report-sample.html` (Ethan: "这个看起来排版很成问题啊",
+"calendar 怎么有两个，而且每天的都不能 click"). Both packs, and the generic
+report, take one shared layout; the EU pages keep their content and counts
+(their own redesign is capsule-viewer#943).
+
+- One column: the target's `.wrap`, 1080 px with its 28 px gutters inside, at
+  every width (`--aac-report-width` and `--aac-report-gutter` in the shell,
+  on `#app.cv-shell-chrome`). Every block, the core's (strip, counts,
+  opening line, banner, witness notice, identity, charts, the folded check
+  section) and the module's, starts at the column's left edge and ends at its
+  right one; a box, the core's, a chart's or a report card, pads its content
+  by 18 px (`--aac-report-box`, which the report cards' `--inset` now reads),
+  so text inside every box starts at one edge too. The one exception is the
+  strip and banner, whose text starts after the core's square mark. The page
+  is white, as the target's. The direct-child order the frame guard checks
+  is unchanged and no wrapper is added.
+- Tiles are as tall as their counts (`align-items:start`); the out-of-scope
+  note sits right under its tile, in the same grid cell, beside its count
+  (module spec section 2, "Copied facts"), not inside it.
+- On a case set the conversation tiles state each status's count once: the
+  Result table keeps its rows, help sentences and drills, and only rows no
+  tile counts (held, added) keep a count; the tiles take the percentage
+  option the table's column had. A single Result has no tiles and keeps the
+  table as it was.
+- One calendar: the producer's checked calendar, which the core draws, is
+  the page's, styled as the target's s-month (equal day tiles, the day's
+  count, its judged line and a bar; seven columns at 393 px with the number
+  and the bar alone). The Outcomes report draws no Day by day beside it. A
+  whole day tile opens its day's section, by mouse and by keyboard; the
+  section lists the day's conversations, each opening its card (on a page
+  with no producer calendar, the module's Day by day tiles do the same). A
+  day with no data links nowhere; No cases, Not run and outside-period days keep their
+  states. The dating ("source says", the time zone caveat, the sealed span)
+  is said once under the grid, and the cases outside the window are counted
+  there, of how many (Sherlock2's rulings in the #942 thread,
+  buzz event b0d5d9e7). report-views.md has the rules.
+- Kept as they are: the core's strip and counts above the module's tiles,
+  and the banner between the opening line and the tiles (presentation
+  contract 9.1); the target's navy header band and numbered steps are the
+  module's content, outside this change. The grey square, the core's mark
+  on the strip and banner, stays with its legend line pending Steven's
+  answer (Sherlock2, #942 thread).
 
 ## 7. Sketches
 

@@ -980,6 +980,22 @@ export function listsCases(
 }
 
 /**
+ * Whether the page has a card for a case: one that holds its address, or a
+ * pending toggle that lists it (`listsCases`), which `revealCase` would build.
+ */
+export function caseHasHome(from: Node, caseId: string): boolean {
+  const doc = from.nodeType === 9 ? (from as Document) : from.ownerDocument!;
+  if (doc.getElementById(caseAddress(caseId)) !== null) return true;
+  return [
+    ...doc.querySelectorAll<HTMLDetailsElement>('details[data-body="pending"]'),
+  ].some(
+    (details) =>
+      pendingToggles.has(details) &&
+      toggleCases.get(details)?.has(caseId) === true,
+  );
+}
+
+/**
  * Opens the card that holds a case's address and every toggle that shows
  * it: each <details> around it, and the toggle of an expandable row whose
  * detail row holds it. Cards are built when their toggle first opens, and

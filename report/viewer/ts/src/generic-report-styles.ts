@@ -36,4 +36,10 @@ export const GENERIC_REPORT_CSS =
 .gr .rcpt-panel{margin-top:8px;border-top:1px solid #D9DDE3;padding-top:8px}
 ` +
   levelCss("gr") +
-  frontCss(".gr");
+  frontCss(".gr") +
+  // On the report column (emitter-shell.html, #942) the shell sets the
+  // width and the gutter; the frame adds none of its own, so its text
+  // starts at the column's edge like every other block's.
+  `
+.gr{background:transparent;max-width:none;margin:16px 0;padding:0;display:flow-root;--inset:var(--aac-report-box,18px)}
+`;

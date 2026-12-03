@@ -90,7 +90,7 @@ import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import { renderChart, renderChartRefused, renderCharts } from "./chart-view.js";
 import { checkView, isView } from "./report-view.js";
-import { renderView } from "./report-view-render.js";
+import { renderView, settleCaseLinks } from "./report-view-render.js";
 import {
   citesOneContract,
   renderContractReport,
@@ -212,7 +212,13 @@ import {
   type ResultClaim,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import { caseSetDaysOf, readCaseDays, type CaseDays } from "./case-day.js";
+import {
+  caseSetDaysOf,
+  readCaseDays,
+  registerCaseDays,
+  type CaseDays,
+} from "./case-day.js";
+import { datingStatement, outcomeModelOf } from "./outcome-report-view.js";
 import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   isNestedRecord,
@@ -3629,6 +3635,17 @@ type WordedHost = PresentationHost & {
   readonly trust?: TrustOptions;
   /** The case days of a case-set Result (`RenderEvidenceGraphOptions.caseDays`, read), for this render alone. */
   readonly caseDays?: CaseDays;
+  /**
+   * The core drew a checked calendar view on this page (#942): the report
+   * module then draws no calendar of its own beside it, so the page has the
+   * producer's calendar and no second one.
+   */
+  readonly coreCalendar?: boolean;
+  /**
+   * The dating note the core drew under that calendar (#942), so a module
+   * drops its own statement only when it says the same thing.
+   */
+  readonly coreDating?: string;
 };
 
 /**
@@ -3683,6 +3700,8 @@ const resultOutcomeReportModule: PresentationModule<
       undefined,
       (host as WordedHost).trust,
       (host as WordedHost).caseDays,
+      (host as WordedHost).coreCalendar === true,
+      (host as WordedHost).coreDating,
     );
   },
 };
@@ -3720,6 +3739,8 @@ const resultComplianceModule: PresentationModule<
       undefined,
       (host as WordedHost).trust,
       (host as WordedHost).caseDays,
+      (host as WordedHost).coreCalendar === true,
+      (host as WordedHost).coreDating,
     );
   },
 };
@@ -3868,11 +3889,12 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       return;
     }
     // The report's banner takes its frame's look (a callout at the top);
-    // the outcome report's verification page takes its look too.
-    if (model.input.grouping !== "generic")
-      host.setChromeClass(
-        model.input.grouping === "lines" ? OUTCOME_CHROME : COMPLIANCE_CHROME,
-      );
+    // the outcome report's verification page takes its look too. The
+    // generic report shares the EU frame's tokens, so it takes that look and
+    // the report column with it (#942).
+    host.setChromeClass(
+      model.input.grouping === "lines" ? OUTCOME_CHROME : COMPLIANCE_CHROME,
+    );
     await renderContractReport(
       model.result,
       model.input,
@@ -3884,6 +3906,8 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       (host as WordedHost).receipts,
       (host as WordedHost).trust,
       (host as WordedHost).caseDays,
+      (host as WordedHost).coreCalendar === true,
+      (host as WordedHost).coreDating,
     );
   },
 };
@@ -4344,6 +4368,28 @@ async function chartDigestsOf(
  * again here even when the builder already did: a page that reaches a reader
  * with a mismatch never shows the chart.
  */
+/** The dating note the core drew under its first checked calendar, if any (#942). */
+function coreDatingOf(charts: Element | undefined | null): string | undefined {
+  return (
+    charts?.querySelector('figure[data-view="calendar"] [data-dating]')
+      ?.textContent ?? undefined
+  );
+}
+
+/** The Result's dating statement on a case-set page, or undefined when its days need none. */
+function caseDatingNote(
+  sealed: ResultRoot,
+  caseDays: CaseDays | undefined,
+  words: Words,
+): string | undefined {
+  // This render's own root, as renderContractReport makes one: case days
+  // are registered per render, never on the root a context caches.
+  const result: ResultRoot = { ...sealed };
+  registerCaseDays(result, caseDays);
+  const model = outcomeModelOf(result, { percentages: false });
+  return datingStatement(model.dating, model.totalCount, words);
+}
+
 async function drawCharts(
   context: VerifiedBundleContext,
   result: ResultRoot | undefined,
@@ -4354,8 +4400,16 @@ async function drawCharts(
 ): Promise<HTMLElement> {
   // A case-set page's days (case-day.ts): its calendar says "No cases" on a
   // day with none and drops the Time column of rows dated by day.
-  const cases =
+  const found =
     result === undefined ? undefined : caseSetDaysOf(result, caseDays);
+  // How the days are dated, said once under a calendar (#942): the same
+  // statement the report cards make, from the same Result and case days.
+  const dated =
+    found === undefined ? undefined : caseDatingNote(result!, caseDays, words);
+  const cases =
+    found === undefined || dated === undefined
+      ? found
+      : { ...found, note: dated };
   let dataset: ChartDataset | undefined;
   let invalid: ChartRefusal | undefined;
   try {
@@ -6007,6 +6061,14 @@ async function renderVerifiedContext(
       ...(readCaseDays(options.caseDays) === undefined
         ? {}
         : { caseDays: readCaseDays(options.caseDays)! }),
+      // Only a calendar the checker accepted counts: a refused one draws a
+      // notice, not a calendar.
+      ...(chartsNode?.querySelector('figure[data-view="calendar"]') == null
+        ? {}
+        : { coreCalendar: true }),
+      ...(coreDatingOf(chartsNode) === undefined
+        ? {}
+        : { coreDating: coreDatingOf(chartsNode)! }),
       ...(options.receipts === undefined
         ? {}
         : {
@@ -6102,6 +6164,9 @@ async function renderVerifiedContext(
       refusal = "presentation-failed";
     }
   }
+  // The modules have drawn their cards (or none, on a refusal): a calendar
+  // case link with no card points at its record, or is plain text (#942).
+  settleCaseLinks(root);
   if (refusal !== undefined) {
     const note = element("p", PRESENTATION_REFUSALS[refusal]);
     note.dataset.refusal = refusal;

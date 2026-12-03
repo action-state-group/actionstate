@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The pixel goldens of the nine page kinds the viewer ships
+ * The pixel goldens of the page kinds the viewer ships
  * (capsule-viewer#879, docs/visual-goldens.md): the five receipts, the owner
- * History page and a History card, the EU AI Act report and the Outcomes
- * report (helpers/visual-pages.ts), each at 393 and 1280 px, dark where the
- * page really has a dark scheme. Each full-page screenshot is compared with
+ * History page and a History card, the EU AI Act report, the Outcomes report
+ * and a quickstart airline case-set week (helpers/visual-pages.ts), each at
+ * 393 and 1280 px and a report at 1440 px too (#942), dark where the page
+ * really has a dark scheme. Each full-page screenshot is compared with
  * its golden in test/goldens/visual/ pixel by pixel; a size change or more
  * than MAX_DIFFERING pixels differing by more than CHANNEL_DELTA fails, and
  * the fresh image and a diff image are written to test/visual/out/ under
@@ -34,7 +35,6 @@ import { compareImages, decodePng } from "../../../js-tests/pngPixels.js";
 import { launchChromium } from "../helpers/hang-ceiling.js";
 import {
   visualPages,
-  WIDTHS,
   type Scheme,
   type VisualPage,
   type Width,
@@ -281,6 +281,19 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
             )}; ${said.join("; ")}`,
         );
       expect(seen, `${page.id}: ${page.region} drew, visible`).toBe("");
+      for (const ready of page.ready ?? [])
+        expect(
+          await tab
+            .locator(ready)
+            .filter({ visible: true })
+            .first()
+            .waitFor({ state: "visible", timeout: 60_000 })
+            .then(
+              () => "",
+              () => `${ready} is not drawn`,
+            ),
+          `${page.id}: ${ready} drew, visible`,
+        ).toBe("");
       if (page.probe !== "none")
         expect(
           await tab.evaluate(schemeOf, page.probe),
@@ -357,24 +370,29 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
     });
   }
 
-  it("lists the nine page kinds, each with its fixture, host, module and schemes", () => {
-    expect(pages.map((p) => [p.id, p.schemes.join("+")])).toEqual([
-      ["receipt-deal", "light+dark"],
-      ["receipt-seller", "light+dark"],
-      ["receipt-provider", "light+dark"],
-      ["receipt-bilateral", "light+dark"],
-      ["receipt-unilateral", "light+dark"],
-      ["history-owner", "light+dark"],
-      ["history-card", "light+dark"],
-      ["report-eu", "light"],
-      ["report-outcomes", "light"],
+  it("lists the ten page kinds, each with its fixture, host, module, widths and schemes", () => {
+    expect(
+      pages.map((p) => [p.id, p.widths.join("+"), p.schemes.join("+")]),
+    ).toEqual([
+      ["receipt-deal", "393+1280", "light+dark"],
+      ["receipt-seller", "393+1280", "light+dark"],
+      ["receipt-provider", "393+1280", "light+dark"],
+      ["receipt-bilateral", "393+1280", "light+dark"],
+      ["receipt-unilateral", "393+1280", "light+dark"],
+      ["history-owner", "393+1280", "light+dark"],
+      ["history-card", "393+1280", "light+dark"],
+      ["report-eu", "393+1280+1440", "light"],
+      ["report-outcomes", "393+1280+1440", "light"],
+      ["report-airline-week", "393+1280+1440", "light"],
     ]);
   });
 
   it("commits a golden for each page, width and scheme the page has, and no other", () => {
     const want = pages
       .flatMap((p) =>
-        WIDTHS.flatMap((w) => p.schemes.map((s) => `${name(p.id, w, s)}.png`)),
+        p.widths.flatMap((w) =>
+          p.schemes.map((s) => `${name(p.id, w, s)}.png`),
+        ),
       )
       .sort();
     if (UPDATE) return;
@@ -382,7 +400,7 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
   });
 
   for (const page of pages)
-    for (const width of WIDTHS)
+    for (const width of page.widths)
       for (const scheme of page.schemes)
         it(`${page.id} at ${width} px, ${scheme}, matches its golden`, async () => {
           const tab = await open(page, width, scheme);

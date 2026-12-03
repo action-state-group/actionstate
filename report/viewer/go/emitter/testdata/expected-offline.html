@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-9TIS+PbGYnPbDh+G0LHr/N2oxv+VANvL0rl9BQrsqko='; style-src 'sha256-wEIMJz6TE0DRy/QOwKv+bqsK3qmlPg7fEi+R78cVx+Q=' 'sha256-XmFqc+CxMWUpbibSyc2S7fDO533QlrMya73eX5pc3Kc=' 'sha256-IskzqMxk4Pt6j0Z9iEnBPU4FZvl3yJPXHUfkkRZiv6k=' 'sha256-Kgaw9BP+DZiUVtzZYFPt8K5yFRXEAA6L5rE2CC8g6Y0=' 'sha256-/XCGliZoMSK90+xn2a2RzmA5HFqzUOYxddQhDpJRiNA=' 'sha256-bi7tOlsbPUnKLD3ojq/SCz2zAhHZXcTeANuTP6hOxe0=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-zST8XFVT8lHq4+suD4ju2YphRY9Lv9V69DmvOw3zhrI=' 'sha256-3OWasICJ1J2P4fs7AnUTPNx8LBaOOwdRW8vw5JrEgGE=' 'sha256-WsajKpB2o51xLatB8Y3jbr/iK3MoJQRsJc1X/P9a32A=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-9TIS+PbGYnPbDh+G0LHr/N2oxv+VANvL0rl9BQrsqko='; style-src 'sha256-EDXcyccR6waYoGgF1EM/fOTlXNMJuVQc8pYTEQa/tNs=' 'sha256-XmFqc+CxMWUpbibSyc2S7fDO533QlrMya73eX5pc3Kc=' 'sha256-W2FyE5reyPDZoYfE27SYJ79+pLDG2MnrzKKW3sG6Y10=' 'sha256-ISIST9j0E3ohX7bXZWhIpuv0mmaX3AZOvUTav9YxS+Y=' 'sha256-/XCGliZoMSK90+xn2a2RzmA5HFqzUOYxddQhDpJRiNA=' 'sha256-bi7tOlsbPUnKLD3ojq/SCz2zAhHZXcTeANuTP6hOxe0=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-XJHL4jPpt/nOtGmtCMrxaj8+e/yNmWrAhYi58KaPsTM=' 'sha256-agZUnhotuh+mV+JNTcHJho1P0pBei23fUvaCCVj62Qw=' 'sha256-QbpMP9hxkfwMQMpDv81qxueuGoAgNnvsZA0wfyAuDcM=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Résumé &lt;/script&gt; &amp; co</title>
     <style>
@@ -34,10 +34,15 @@
         --aac-gutter: 1rem;
         --aac-page-pad-block: 1.5rem 2.5rem;
         --aac-radius: 10px;
-        /* A report's frame: the page colour behind its cards, and the one
-           inset every card's content starts at. */
+        /* A report page: the grey of its inner panels (the legend, a
+           row's detail); its one column and side gutter, as the design
+           target draws them (docs/design-targets/outcomes-report-sample.html
+           .wrap: the width holds both gutters); and the inner padding of
+           every box in it (capsule-viewer#942). */
         --aac-page-bg: #eef0f3;
-        --aac-inset: clamp(20px, 5vw, 56px);
+        --aac-report-width: 1080px;
+        --aac-report-gutter: 28px;
+        --aac-report-box: 18px;
       }
       /* The colour tokens follow the colour scheme the host page declares
          (color-scheme), as a receipt's kit-dark tokens do: a host that
@@ -87,12 +92,19 @@
          page is padded twice (capsule-viewer#60). These two rules use #app
          so they win over a module's own stylesheet; a theme overrides them
          with an #app selector of its own. */
+      /* A report page is one column (capsule-viewer#942, the design
+         target's .wrap): every block, the core's and the module's, starts
+         at its left edge and ends at its right one, boxed or not, at every
+         width. The page is white like the target; boxes keep their own
+         colours. */
       #app.cv-shell-chrome {
-        max-width: none;
-        padding: 0 var(--aac-gutter);
+        box-sizing: border-box;
+        max-width: var(--aac-report-width);
+        margin-inline: auto;
+        padding: 0 var(--aac-report-gutter);
       }
       :where(body:has(> #app.cv-shell-chrome)) {
-        background: var(--aac-page-bg);
+        background: var(--aac-bg);
       }
       #app .cv-page {
         max-width: none;
@@ -161,13 +173,12 @@
          records are still shown, and the bar then takes that state's
          colours (below). */
       #app.cv-shell-chrome :where(.cv-shell-bar) {
-        max-width: 1080px;
         box-sizing: border-box;
-        margin: 1rem auto 0;
-        /* The 6px left border is part of the inset: the text starts where
-           every card's content starts. */
-        padding: 0.75rem calc(var(--aac-inset) - 1px) 0.75rem
-          calc(var(--aac-inset) - 5px);
+        margin: 1rem 0 0;
+        /* The 6px left border is part of the box's inner padding: the text
+           starts where every box's content starts. */
+        padding: 0.75rem calc(var(--aac-report-box) - 1px) 0.75rem
+          calc(var(--aac-report-box) - 5px);
         justify-content: flex-start;
         gap: 0.375rem 0.75rem;
         border: 1px solid var(--aac-ok);
@@ -200,10 +211,9 @@
         display: inline-block;
       }
       #app.cv-shell-chrome :where(.cv-banner-detail) {
-        max-width: 1080px;
         box-sizing: border-box;
-        margin: 0.375rem auto 0;
-        padding: 0 var(--aac-inset);
+        margin: 0.375rem 0 0;
+        padding: 0;
       }
       #app.cv-shell-chrome :where(.cv-pill) {
         padding: 0;
@@ -260,9 +270,8 @@
          report's own, folded to its one line until opened. */
       #app.cv-shell-chrome :where(details.cv-checked) {
         box-sizing: border-box;
-        max-width: 1080px;
-        margin: 0 auto 16px;
-        padding: 18px var(--aac-inset);
+        margin: 0 0 16px;
+        padding: 18px var(--aac-report-box);
         border: 1px solid var(--aac-line);
         border-radius: 14px;
         background: var(--aac-bg);

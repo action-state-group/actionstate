@@ -118,6 +118,11 @@ describe.skipIf(executablePath === undefined)(
           ),
           // A calendar shows all seven weekdays at a phone's width: its
           // table does not scroll inside its own box (capsule-viewer#819).
+          // A Not run day says so on a phone too: only "No cases" and the
+          // count's unit words are left to a screen reader there (#942).
+          notRunShown: [
+            ...document.querySelectorAll("td[data-not-run] > .cv-nr"),
+          ].map((e) => e.getBoundingClientRect().width > 1),
           calendarsFit: [...document.querySelectorAll("table.cv-cal")].every(
             (t) => {
               const box = t.parentElement!;
@@ -195,6 +200,8 @@ describe.skipIf(executablePath === undefined)(
       for (const phone of runs.slice(3)) {
         expect(phone.fits).toBe(true);
         expect(phone.calendarsFit).toBe(true);
+        expect(phone.notRunShown.length).toBeGreaterThan(0);
+        expect(phone.notRunShown.every(Boolean)).toBe(true);
       }
     });
   },

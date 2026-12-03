@@ -10,7 +10,11 @@
 // still prints.
 import { describe, expect, it } from "vitest";
 import { checkView } from "../src/report-view.js";
-import { renderView, type CaseSetDays } from "../src/report-view-render.js";
+import {
+  renderView,
+  settleCaseLinks,
+  type CaseSetDays,
+} from "../src/report-view-render.js";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import type { ChartDataset } from "../src/chart-spec.js";
 import { CASE_TYPE, datasetOf, datasetPlan } from "./helpers/chart-fixtures.js";
@@ -249,5 +253,265 @@ describe("the day table over a case set (#909)", () => {
     );
     expect(timeHeads(figure)).toBeGreaterThan(0);
     expect(figure.querySelector("[data-dated-by-day]")).toBeNull();
+  });
+});
+
+// capsule-viewer#942: the calendar is the page's one calendar. A whole tile
+// links to its day's section only when the section lists something (a case
+// or a record); the section lists the day's cases, each linking to its card;
+// a Not run day that holds a case gets a section that says Not run and
+// counts nothing; the cases dated outside the window are counted under the
+// grid, of how many; and the Result's dating is said once, under the grid.
+describe("the calendar's day links and day cases (#942)", () => {
+  /** The view book's case days, each case named `case-<day>-<n>` and keyed by a record id. */
+  function withCases(
+    headers: Obj[],
+    extra: Record<string, number> = {},
+  ): CaseSetDays {
+    const base = caseDays(headers);
+    const cases = new Map<string, { id: string; record: string }[]>();
+    for (const day of base.days)
+      cases.set(day, [{ id: `case-${day}-1`, record: `rec-${day}-1` }]);
+    for (const [day, n] of Object.entries(extra))
+      cases.set(
+        day,
+        Array.from({ length: n }, (_, i) => ({
+          id: `case-${day}-x${String(i)}`,
+          record: `rec-${day}-x${String(i)}`,
+        })),
+      );
+    return {
+      days: new Set([...base.days, ...Object.keys(extra)]),
+      cases,
+      note: "Dates are the source's own timestamps.",
+    };
+  }
+
+  it("a tile with a case or a record links its whole tile to the day's section; one with neither links nowhere", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    const linked = [...figure.querySelectorAll<HTMLElement>("td[data-linked]")];
+    expect(linked.length).toBeGreaterThan(0);
+    for (const td of linked) {
+      const a = td.querySelector<HTMLAnchorElement>("a.cv-day-link")!;
+      const id = a.getAttribute("href")!.slice(1);
+      expect(figure.querySelector(`[id="${id}"]`)).not.toBeNull();
+    }
+    // No cases: no link.
+    expect(cell(figure, "2026-09-29").querySelector("a")).toBeNull();
+    expect(cell(figure, "2026-09-29").dataset.linked).toBeUndefined();
+  });
+
+  it("a day's section lists its cases, each linking to its card by the Result's case id", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    const section = figure.querySelector<HTMLElement>(
+      '[data-day-section="2026-09-02"]',
+    )!;
+    const links = [
+      ...section.querySelectorAll<HTMLAnchorElement>(".cv-day-cases a"),
+    ];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "#case-case-2026-09-02-1",
+    ]);
+    expect(section.querySelector(".cv-day-cases .cv-k")!.textContent).toBe(
+      "Case this day",
+    );
+  });
+
+  it("a Not run day that holds a case gets a linked tile and a section saying Not run, with no counts", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    const td = cell(figure, "2026-09-10");
+    expect(td.dataset.notRun).toBe("");
+    expect(td.textContent).toContain("Not run");
+    expect(td.dataset.linked).toBe("");
+    const section = figure.querySelector<HTMLElement>(
+      '[data-day-section="2026-09-10"]',
+    )!;
+    expect(section.querySelector("h3")!.textContent).toContain("Not run");
+    expect(section.querySelector(".cv-day-counts")).toBeNull();
+    expect(section.querySelectorAll(".cv-day-cases a").length).toBe(1);
+  });
+
+  it("without case days a Not run day has no section and no link, as before", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(cellsCalendar(headers), headers);
+    expect(figure.querySelector('[data-day-section="2026-09-10"]')).toBeNull();
+    expect(cell(figure, "2026-09-10").querySelector("a")).toBeNull();
+  });
+
+  it("counts the cases dated outside the window, of all the cases, under the grid", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers, { "2026-10-02": 2 }),
+    );
+    const total = [
+      ...withCases(headers, { "2026-10-02": 2 }).cases!.values(),
+    ].flat().length;
+    const note = figure.querySelector<HTMLElement>("[data-cases-outside]")!;
+    expect(note.dataset.casesOutside).toBe("2");
+    expect(note.querySelector(".cv-k")!.textContent).toBe(
+      `2 of the ${String(total)} dated cases fall outside this calendar's window:`,
+    );
+    // Each is listed, so it still opens its card.
+    expect(
+      [...note.querySelectorAll<HTMLElement>("a[data-case]")].map(
+        (a) => a.dataset.case,
+      ),
+    ).toEqual(["case-2026-10-02-x0", "case-2026-10-02-x1"]);
+    const inside = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    expect(inside.querySelector("[data-cases-outside]")).toBeNull();
+  });
+
+  it("says the Result's dating once, under the grid, and on no tile", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    expect(figure.querySelectorAll("[data-dating]").length).toBe(1);
+    expect(figure.querySelector("[data-dating]")!.textContent).toBe(
+      "Dates are the source's own timestamps.",
+    );
+    expect(figure.querySelector("td [data-dating]")).toBeNull();
+  });
+
+  it("a calendar with no lane role keeps its Show evidence controls in its tiles and links no tile", async () => {
+    const headers = viewHeaders();
+    const spec = cellsCalendar(headers);
+    const lanes = (spec.lanes as Obj[]).map(
+      ({ role: _role, classes: _c, ...rest }) => rest,
+    );
+    const figure = await draw({ ...spec, lanes }, headers, withCases(headers));
+    expect(figure.querySelectorAll("td[data-linked]").length).toBe(0);
+    // Each tile keeps its lanes' counts and their evidence controls in place.
+    expect(
+      figure.querySelectorAll("td.cv-day .cv-lane").length,
+    ).toBeGreaterThan(0);
+    expect(
+      figure.querySelectorAll("td.cv-day [data-evidence-for]").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("names the ◆ in its legend only when some tile draws one", async () => {
+    const headers = viewHeaders();
+    const figure = await draw(
+      cellsCalendar(headers),
+      headers,
+      withCases(headers),
+    );
+    expect(figure.querySelector(".cv-adj")).not.toBeNull();
+    expect(figure.querySelector(".cv-legend .cv-diamond")).not.toBeNull();
+    // A view whose ◆ lane draws nothing names no ◆: report-one-calendar.test.ts.
+  });
+  it("a case with no card and no record to fall back on stays put when clicked", async () => {
+    const headers = viewHeaders();
+    const days = withCases(headers);
+    const cases = new Map(days.cases);
+    cases.set("2026-09-02", [{ id: "no-card" }]);
+    const figure = await draw(cellsCalendar(headers), headers, {
+      ...days,
+      cases,
+    });
+    document.body.append(figure);
+    const link = figure.querySelector<HTMLAnchorElement>(
+      '[data-day-section="2026-09-02"] a[data-case="no-card"]',
+    )!;
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    figure.remove();
+  });
+  it("after the page draws its cards, a case with no card links to its record, or to nothing", async () => {
+    const headers = viewHeaders();
+    const days = withCases(headers);
+    const cases = new Map(days.cases);
+    cases.set("2026-09-02", [
+      { id: "has-card", record: "r1" },
+      { id: "no-card", record: "r2" },
+      { id: "nowhere" },
+    ]);
+    const figure = await draw(cellsCalendar(headers), headers, {
+      ...days,
+      cases,
+    });
+    const card = document.createElement("article");
+    card.id = "case-has-card";
+    document.body.append(figure, card);
+    settleCaseLinks(document.body);
+    const section = figure.querySelector('[data-day-section="2026-09-02"]')!;
+    const href = (id: string) =>
+      section.querySelector(`a[data-case="${id}"]`)?.getAttribute("href");
+    expect(href("has-card")).toBe("#case-has-card");
+    expect(href("no-card")).toBe("#record-r2");
+    expect(href("nowhere")).toBeUndefined();
+    expect(section.querySelector(".cv-day-cases")!.textContent).toContain(
+      "nowhere",
+    );
+    figure.remove();
+    card.remove();
+  });
+  it("names each case as its card does, with the model when the id has one, so two models' runs read apart", async () => {
+    const headers = viewHeaders();
+    const days = withCases(headers);
+    const cases = new Map(days.cases);
+    cases.set("2026-09-02", [
+      { id: "tau2:airline:model-a:task-6:trial-0" },
+      { id: "tau2:airline:model-b:task-6:trial-0" },
+      { id: "tau2:airline:task-7:trial-1" },
+    ]);
+    const figure = await draw(cellsCalendar(headers), headers, {
+      ...days,
+      cases,
+    });
+    const names = [
+      ...figure.querySelectorAll<HTMLAnchorElement>(
+        '[data-day-section="2026-09-02"] .cv-day-cases a[data-case]',
+      ),
+    ].map((a) => [a.textContent, a.title]);
+    expect(names).toEqual([
+      ["task 6, trial 0 model-a", "tau2:airline:model-a:task-6:trial-0"],
+      ["task 6, trial 0 model-b", "tau2:airline:model-b:task-6:trial-0"],
+      ["task 7, trial 1", "tau2:airline:task-7:trial-1"],
+    ]);
+  });
+  it("a day link is named by the heading of the section it opens, not by its bare number", async () => {
+    const headers = viewHeaders();
+    const days = withCases(headers);
+    const figure = await draw(cellsCalendar(headers), headers, days);
+    const links = [
+      ...figure.querySelectorAll<HTMLAnchorElement>("a.cv-day-link"),
+    ];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      const name = figure.querySelector(
+        `[id="${link.getAttribute("aria-labelledby")}"]`,
+      );
+      expect(name?.tagName).toBe("H3");
+      expect(name!.closest("section")!.id).toBe(
+        link.getAttribute("href")!.slice(1),
+      );
+      expect(name!.textContent).toContain(String(Number(link.textContent)));
+    }
   });
 });

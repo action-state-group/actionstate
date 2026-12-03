@@ -931,14 +931,14 @@ describe.skipIf(executablePath === undefined)(
 );
 
 /**
- * Geometry violations the nine pages have today (capsule-viewer#879 item 4):
+ * Geometry violations the pages have today (capsule-viewer#879 item 4):
  * `<page>|<width>|<scheme>|<violation>` (the text before its parenthesis) to
  * the issue that fixes it. Page code is not changed here.
  */
 export const GEOMETRY_KNOWN: Record<string, string> = {};
 
 describe.skipIf(executablePath === undefined)(
-  "the nine page kinds keep one edge, one background and readable dark text (#879 V3 V9 V10 V11)",
+  "the page kinds keep one edge, one background and readable dark text (#879 V3 V9 V10 V11)",
   () => {
     let browser: Browser;
     let directory = "";
@@ -1056,7 +1056,7 @@ describe.skipIf(executablePath === undefined)(
 
     const seen = new Set<string>();
     for (const page of visualPages())
-      for (const width of WIDTHS)
+      for (const width of page.widths)
         for (const scheme of page.schemes)
           it(`${page.id} at ${width} px, ${scheme}`, async () => {
             const tab = await open(page, width, scheme);
@@ -1074,6 +1074,242 @@ describe.skipIf(executablePath === undefined)(
               await tab.context().close();
             }
           }, 120000);
+
+    // capsule-viewer#942: a report page is one column, the design target's
+    // .wrap (1080 px with its 28 px gutters inside). Every block of the
+    // frame, the core's and the module's, boxed or bare, starts at the
+    // column's left edge and ends at its right one; a tile is as tall as
+    // its own count (the out-of-scope note sits under its tile, not in it).
+    for (const page of visualPages().filter((p) => p.template === "report"))
+      for (const width of page.widths)
+        it(`${page.id} at ${width} px: one column, one left edge, tiles sized to their counts (#942)`, async () => {
+          const tab = await open(page, width, "light");
+          try {
+            const seen = await tab.evaluate(() => {
+              const app = document.getElementById("app")!;
+              const box = app.getBoundingClientRect();
+              const pad = parseFloat(getComputedStyle(app).paddingLeft);
+              const left = box.left + pad;
+              const right = box.right - pad;
+              const blocks = [
+                ...app.children,
+                ...app.querySelectorAll(
+                  ":scope > [data-region] > *, :scope > [data-region] > [data-region] > *",
+                ),
+                ...app.querySelectorAll(
+                  ":scope > [data-region] > section.oi > *, :scope > [data-region] > section.cc > *, :scope > [data-region] > section.gr > *",
+                ),
+              ].filter(
+                (e) =>
+                  e.getClientRects().length > 0 &&
+                  !e.hasAttribute("data-region") &&
+                  !(e as HTMLElement).hidden,
+              );
+              const off = blocks
+                .map((e) => {
+                  const r = e.getBoundingClientRect();
+                  return Math.abs(r.left - left) > 1 ||
+                    Math.abs(r.right - right) > 1
+                    ? `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} ${Math.round(r.left)}..${Math.round(r.right)}`
+                    : "";
+                })
+                .filter((x) => x !== "");
+              const tiles = [
+                ...document.querySelectorAll<HTMLElement>(".agg-bucket"),
+              ].map((t) => ({
+                h: t.getBoundingClientRect().height,
+                top: Math.round(t.getBoundingClientRect().top),
+                note: t.querySelector("[data-contract-fact]") !== null,
+              }));
+              // Tiles side by side, in the row the out-of-scope tile is in.
+              const last = tiles[tiles.length - 1];
+              const row = tiles.filter((t) => t.top === last?.top);
+              return {
+                gutter: pad,
+                width: box.width,
+                off,
+                notes: tiles.filter((t) => t.note).length,
+                tallest: Math.max(...row.map((t) => t.h)),
+                shortest: Math.min(...row.map((t) => t.h)),
+              };
+            });
+            expect(seen.gutter).toBe(28);
+            expect(seen.width).toBe(Math.min(width, 1080));
+            expect(seen.off, `${page.id} ${width}`).toEqual([]);
+            expect(
+              seen.notes,
+              "the out-of-scope note is outside its tile",
+            ).toBe(0);
+            // A caption that wraps adds a line, never a note's paragraph.
+            expect(seen.tallest - seen.shortest).toBeLessThan(30);
+          } finally {
+            await tab.context().close();
+          }
+        }, 120000);
+
+    // capsule-viewer#942 (Ethan: "calendar 怎么有两个，而且每天的都不能
+    // click"): the quickstart airline week draws one calendar, the
+    // producer's, and the Outcomes module adds no Day by day beside it; a
+    // whole day tile opens that day's section, by mouse and by Enter, and
+    // the section lists the day's conversations, each opening its card. A
+    // day with no case links nowhere.
+    for (const width of [393, 1280] as const)
+      it(`report-airline-week at ${width} px: one calendar, a whole day tile opens that day's conversations`, async () => {
+        const page = visualPages().find((p) => p.id === "report-airline-week")!;
+        const tab = await open(page, width, "light");
+        try {
+          expect(await tab.locator("table.cv-cal").count()).toBe(1);
+          expect(await tab.locator('[data-section="calendar"]').count()).toBe(
+            0,
+          );
+          // The grid fits its box: no sideways scroll inside it (the
+          // tester's hand look at f0a615b5 found 6 px at 1280), and its first
+          // tile starts at the box's text edge, as the target's grid does.
+          const fit = await tab.locator("table.cv-cal").evaluate((table) => {
+            const wrap = table.parentElement!;
+            const view = table.closest(".cv-view")!;
+            const cell = table.querySelector("td.cv-day")!;
+            const pad = parseFloat(getComputedStyle(view).paddingLeft);
+            return {
+              scroll: wrap.scrollWidth - wrap.clientWidth,
+              edge: Math.round(
+                cell.getBoundingClientRect().left -
+                  view.getBoundingClientRect().left -
+                  view.clientLeft -
+                  pad,
+              ),
+            };
+          });
+          expect(fit.scroll).toBe(0);
+          expect(Math.abs(fit.edge)).toBeLessThanOrEqual(1);
+          // Each tile's count is one line, so a row's counts sit level; a
+          // "No cases" or "Not run" line never wraps where it shows; and no
+          // date on the page (the Period, the dating note) breaks at its
+          // hyphens (the tester's hand look at 1fc5d3cd, at 393).
+          const lines = await tab.evaluate(() => {
+            // One line: its text's line boxes all share one top.
+            // (Text inside a visually hidden element, 1 px and clipped,
+            // still reports its own line boxes, so only text whose element
+            // shows counts.)
+            const visibleLines = (e: Element) => {
+              const bottoms = new Set<number>();
+              const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+              for (let t = walk.nextNode(); t !== null; t = walk.nextNode()) {
+                const box = t.parentElement!.getBoundingClientRect();
+                if (box.width <= 1 || box.height <= 1) continue;
+                const range = document.createRange();
+                range.selectNodeContents(t);
+                for (const q of range.getClientRects())
+                  if (q.width > 0) bottoms.add(Math.round(q.bottom));
+              }
+              return bottoms.size;
+            };
+            const split: string[] = [];
+            const scan = (root: Element) => {
+              const walk = document.createTreeWalker(
+                root,
+                NodeFilter.SHOW_TEXT,
+              );
+              for (let t = walk.nextNode(); t !== null; t = walk.nextNode()) {
+                const text = t.textContent ?? "";
+                for (const m of text.matchAll(/\d{4}-\d{2}-\d{2}/gu)) {
+                  const range = document.createRange();
+                  range.setStart(t, m.index);
+                  range.setEnd(t, m.index + m[0].length);
+                  const tops = new Set(
+                    [...range.getClientRects()].map((q) => Math.round(q.top)),
+                  );
+                  if (tops.size > 1) split.push(m[0]);
+                }
+              }
+            };
+            for (const e of document.querySelectorAll(
+              ".oi .meta, table.cv-cal ~ [data-dating], [data-dating]",
+            ))
+              scan(e);
+            return {
+              // A count shows, on exactly one line.
+              counts: [...document.querySelectorAll("td.cv-day .cv-act")].every(
+                (e) => visibleLines(e) === 1,
+              ),
+              // "No cases" is left to a screen reader on a phone; a note that
+              // shows ("Not run") is one line.
+              notes: [...document.querySelectorAll("td.cv-day > .cv-nr")].every(
+                (e) => visibleLines(e) <= 1,
+              ),
+              split,
+            };
+          });
+          expect(lines).toEqual({ counts: true, notes: true, split: [] });
+          const linked = tab.locator("td.cv-day[data-linked]");
+          expect(await linked.count()).toBeGreaterThan(0);
+          expect(
+            await tab
+              .locator("td.cv-day:not([data-linked]) a.cv-day-link")
+              .count(),
+          ).toBe(0);
+          expect(
+            await tab.locator("td.cv-day[data-no-cases][data-linked]").count(),
+          ).toBe(0);
+          // A click on the tile's empty corner, not on its number.
+          const tile = linked.first();
+          const day = (await tile.getAttribute("data-day"))!;
+          await tile.scrollIntoViewIfNeeded();
+          const r = (await tile.boundingBox())!;
+          // Inside the 10px rounded corner, which takes no click.
+          await tab.mouse.click(r.x + r.width - 12, r.y + r.height - 12);
+          await tab.waitForFunction((d) => location.hash.endsWith(d), day, {
+            timeout: 10000,
+          });
+          const section = tab.locator(`[data-day-section="${day}"]`);
+          expect(await section.isVisible()).toBe(true);
+          const ids = await section
+            .locator(".cv-day-cases a")
+            .evaluateAll((as) =>
+              as.map((a) => (a as HTMLElement).dataset.case),
+            );
+          expect(ids.length).toBeGreaterThan(0);
+          // By keyboard: the next linked tile, focused, Enter.
+          const next = linked.nth(1);
+          const nextDay = (await next.getAttribute("data-day"))!;
+          await next.locator("a.cv-day-link").focus();
+          await tab.keyboard.press("Enter");
+          await tab.waitForFunction((d) => location.hash.endsWith(d), nextDay, {
+            timeout: 10000,
+          });
+          // A case in the day's list opens its card, and opens it again
+          // after the reader closed it, with the fragment unchanged (so no
+          // hashchange can do it in the click's place).
+          const link = section.locator(".cv-day-cases a").first();
+          for (let i = 0; i < 2; i++) {
+            if (i === 1)
+              expect(
+                await tab.evaluate((id) => {
+                  const card = document.getElementById(`case-${id}`)!;
+                  let closed = 0;
+                  for (
+                    let d = card.parentElement!.closest("details");
+                    d !== null;
+                    d = d.parentElement!.closest("details")
+                  ) {
+                    d.open = false;
+                    closed++;
+                  }
+                  return closed > 0 && !card.checkVisibility();
+                }, ids[0]!),
+              ).toBe(true);
+            await link.click();
+            expect(
+              await tab.evaluate((id) => {
+                const card = document.getElementById(`case-${id}`);
+                return card !== null && card.checkVisibility();
+              }, ids[0]!),
+            ).toBe(true);
+          }
+        } finally {
+          await tab.context().close();
+        }
+      }, 120000);
 
     it("lists no GEOMETRY_KNOWN violation a page no longer has", () => {
       const stale = Object.keys(GEOMETRY_KNOWN).filter((id) => !seen.has(id));
@@ -1216,6 +1452,7 @@ describe.skipIf(executablePath === undefined)(
           host: "emitEvidenceGraphHtml page, no module",
           region: "[data-region]",
           schemes: ["dark"],
+          widths: [393],
           probe: "none",
           html: () => hostPage(bundle, theme),
         };

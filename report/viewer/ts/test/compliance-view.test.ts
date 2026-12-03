@@ -15,6 +15,12 @@ import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { renderContractReport } from "../src/contract-report.js";
+import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import {
+  buildResultRoot,
+  buildVerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
 
 type Obj = Record<string, unknown>;
@@ -1126,4 +1132,54 @@ it("a session judged over a case_bundle with payloads none says its text is not 
   expect(other.querySelector("[data-case-text-withheld]")).toBeNull();
   const plain = expand(await render((await sealedComplianceBundle()).bundle));
   expect(plain.querySelector("[data-case-text-withheld]")).toBeNull();
+});
+
+// capsule-viewer#942: beside the core's calendar the proofs drop their own
+// dating paragraph only when the note under that calendar says the same
+// words. The core's note is built from the Outcomes model, which counts
+// sessions its own way, so a note that differs (or none) leaves the
+// paragraph in place: the page's dating is never lost.
+it("dating beside the core's calendar: the proofs keep their date note unless the calendar's note says the same words", async () => {
+  const { bundle } = await sealedComplianceBundle((source) =>
+    withCaseRecords(source, (_, i) =>
+      BACKFILLED(`2025-09-0${i + 3}T16:06:37Z`),
+    ),
+  );
+  const context = await buildVerifiedBundleContext(bundle);
+  const verified =
+    context.strict === undefined
+      ? context.verification
+      : { ...context.verification, strict: context.strict };
+  const noteOf = async (coreDating?: string): Promise<string | undefined> => {
+    const result = await buildResultRoot(context);
+    const host = document.createElement("main");
+    await renderContractReport(
+      result,
+      { grouping: "groups", presentation: readCompliancePresentation(bundle)! },
+      bundle,
+      verified,
+      host,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      coreDating !== undefined,
+      coreDating,
+    );
+    expand(host);
+    for (const d of host.querySelectorAll("details")) open(d);
+    return (
+      host.querySelector<HTMLElement>("[data-date-note]")?.textContent ??
+      undefined
+    );
+  };
+  const own = await noteOf();
+  expect(own).toContain("Dates are the source's own timestamps");
+  // A calendar note that says something else: the paragraph stays.
+  expect(await noteOf("Dates are when each conversation was sealed.")).toBe(
+    own,
+  );
+  // The same words under the calendar: said once, there.
+  expect(await noteOf(own)).toBeUndefined();
 });

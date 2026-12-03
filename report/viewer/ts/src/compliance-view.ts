@@ -63,6 +63,7 @@ import type {
 } from "@action-state-group/agent-action-capsule";
 import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
+import { stripMarks } from "./history-marks.js";
 import { renderCaseTiles } from "./case-tiles.js";
 import { provenanceLines } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
@@ -1844,6 +1845,8 @@ function renderReportProofs(
   bundle: unknown,
   verified: BundleVerificationResult,
   w: Words,
+  /** The core's calendar says the dating under its grid, so it is not said again here (#942). */
+  datedByCore = false,
 ): void {
   const section = el("section", "rp");
   section.dataset.section = "report-proofs";
@@ -1856,7 +1859,7 @@ function renderReportProofs(
         renderSessionProofs(box, model, w);
         renderObligationDetails(box, model, w);
         renderQuality(box, model, w);
-        renderWhatRan(box, model, w);
+        renderWhatRan(box, model, w, datedByCore);
         renderVerificationDetails(box, bundle, verified, w);
         return box;
       },
@@ -2057,6 +2060,7 @@ function renderWhatRan(
   host: HTMLElement,
   model: ComplianceModel,
   w: Words,
+  datedByCore = false,
 ): void {
   const part = el("div", "rp-s");
   part.dataset.section = "methodology";
@@ -2110,7 +2114,9 @@ function renderWhatRan(
   ]);
   dl.dataset.ran = "true";
   part.append(dl);
-  const note = datingStatement(model.dating, model.totalSessions, w);
+  const note = datedByCore
+    ? undefined
+    : datingStatement(model.dating, model.totalSessions, w);
   if (note !== undefined) {
     const p = el("p", "na", note);
     p.dataset.dateNote = model.dating.basis;
@@ -2165,6 +2171,10 @@ export async function drawGroups(
   w: Words,
   tierOf?: TierOf,
   trust?: TrustOptions,
+  /** The core drew a checked calendar on this page (#942). */
+  coreCalendar = false,
+  /** The dating note the core drew under its calendar (#942). */
+  coreDating?: string,
 ): Promise<void> {
   const model = buildComplianceModel(result, presentation);
   // Each model object's place, so a value the card reads from one names its source (#533).
@@ -2204,7 +2214,19 @@ export async function drawGroups(
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
 
   // L2, module detail after the core's verification section.
-  renderReportProofs(levels.L2, model, bundle, verified, w);
+  // Dropped only when the core said this same statement under its calendar
+  // (evidence-graph-view.ts caseDatingNote, built from the Outcomes model,
+  // which can differ from this one): said once, never lost (#942).
+  renderReportProofs(
+    levels.L2,
+    model,
+    bundle,
+    verified,
+    w,
+    coreDating !== undefined &&
+      coreDating ===
+        stripMarks(datingStatement(model.dating, model.totalSessions, w) ?? ""),
+  );
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));

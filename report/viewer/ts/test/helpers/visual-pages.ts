@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The nine page kinds the viewer ships, as the pixel goldens
+ * The page kinds the viewer ships, as the pixel goldens
  * (test/visual/visual-goldens.visual.ts) and the geometry rules
  * (layout-checks-browser.test.ts) draw them (capsule-viewer#879): the five
- * receipts, the owner History page and a History card, the EU AI Act report
- * and the Outcomes report. Each names its fixture, the page that hosts it, the
- * element its module draws (the page fails before any screenshot without it)
- * and the colour schemes it really has in a real host.
+ * receipts, the owner History page and a History card, the EU AI Act report,
+ * the Outcomes report and a quickstart airline case-set week with its
+ * calendar (#942). Each names its fixture, the page that hosts it, the
+ * element its module draws (the page fails before any screenshot without it),
+ * the widths it is drawn at (a report at 1440 px too) and the colour schemes
+ * it really has in a real host.
  *
  * Receipts are dark only inside a host that declares `color-scheme: light
  * dark`, as the Mesh saved page does (js-tests/receipt_module_slot.test.js,
@@ -36,7 +38,9 @@ import {
 
 export type Scheme = "light" | "dark";
 export const WIDTHS = [393, 1280] as const;
-export type Width = (typeof WIDTHS)[number];
+/** A report page is drawn at 1440 px too, the design target's wide screen (capsule-viewer#942). */
+export const REPORT_WIDTHS = [393, 1280, 1440] as const;
+export type Width = (typeof REPORT_WIDTHS)[number];
 
 /** How a page's scheme is read back, so a dark golden of a page that did not switch cannot be written. */
 export type SchemeProbe =
@@ -59,6 +63,14 @@ export interface VisualPage {
   /** The element the page's module (or view) draws; it must be there before a screenshot. */
   readonly region: string;
   readonly schemes: readonly Scheme[];
+  /** The widths it is drawn at, for its goldens and its geometry rules alike. */
+  readonly widths: readonly Width[];
+  /**
+   * More elements that must be drawn and visible before a screenshot: a page
+   * whose calendar was refused shows a notice in its place, and that page
+   * must never become a golden.
+   */
+  readonly ready?: readonly string[];
   readonly probe: SchemeProbe;
   /**
    * The page for a scheme (the dark receipt adds the host's scheme
@@ -178,7 +190,7 @@ const historyCase = (name: string): Obj => {
 
 let pages: VisualPage[] | undefined;
 
-/** The nine, in a fixed order. */
+/** The ten, in a fixed order. */
 export function visualPages(): VisualPage[] {
   pages ??= [
     ...RECEIPTS.map(
@@ -189,6 +201,7 @@ export function visualPages(): VisualPage[] {
         host: "emitEvidenceGraphHtml page, depth left to the runtime (L0); dark: the same page under a host theme declaring color-scheme: light dark and painting the system canvas",
         region: visibleReceipt(r.kind, r.kind === "deal" ? "v1" : "v0"),
         schemes: ["light", "dark"],
+        widths: WIDTHS,
         probe: "receipt",
         html: (scheme, themeCss) =>
           emitted(
@@ -220,6 +233,7 @@ export function visualPages(): VisualPage[] {
         host: "historyViewDocument (the History page as capsulectl writes it)",
         region,
         schemes: ["light", "dark"],
+        widths: WIDTHS,
         probe: "history",
         html: async () => historyViewDocument(historyCase(name)),
       }),
@@ -231,6 +245,7 @@ export function visualPages(): VisualPage[] {
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
       region: REPORT_ROOT.eu,
       schemes: ["light"],
+      widths: REPORT_WIDTHS,
       probe: "none",
       html: async () => {
         const c = (
@@ -250,6 +265,7 @@ export function visualPages(): VisualPage[] {
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
       region: REPORT_ROOT.outcomes,
       schemes: ["light"],
+      widths: REPORT_WIDTHS,
       probe: "none",
       html: async () => {
         const source = JSON.parse(
@@ -269,6 +285,50 @@ export function visualPages(): VisualPage[] {
           {},
         );
       },
+    },
+    {
+      // A quickstart page as capsulectl writes it (capsule-viewer#942): the
+      // airline pack over a week of 10 conversations, evidencebook's case
+      // set with its case days and its calendar chart, mock judge. Taken
+      // from evidencebook-skills' tests/quickstart_guide.sh run with the
+      // book plugin built from evidencebook main (a5b21752): the bundle and
+      // the page's caseDays and charts options, nothing else changed.
+      id: "report-airline-week",
+      template: "report",
+      fixture:
+        "ts/test/testdata/airline-case-set-week.{bundle,options}.json (quickstart airline-week page)",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint and the page's caseDays and charts, depth L0",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      ready: ['figure[data-view="calendar"] table.cv-cal'],
+      probe: "none",
+      html: async () =>
+        emitted(
+          JSON.parse(
+            readFileSync(
+              resolve(
+                process.cwd(),
+                "test",
+                "testdata",
+                "airline-case-set-week.bundle.json",
+              ),
+              "utf8",
+            ),
+          ) as Obj,
+          null,
+          JSON.parse(
+            readFileSync(
+              resolve(
+                process.cwd(),
+                "test",
+                "testdata",
+                "airline-case-set-week.options.json",
+              ),
+              "utf8",
+            ),
+          ) as Obj,
+        ),
     },
   ];
   return pages;
