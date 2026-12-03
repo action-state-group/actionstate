@@ -23956,6 +23956,42 @@ body.cv-kit { margin: 0; }
   }
   var sourced = (w, src, text3) => w.marked === true ? valueText(src, text3) : text3;
   var sourcedDerived = (w, how, srcs, text3) => w.marked === true ? derivedText(how, srcs, text3) : text3;
+  function recordSplit(bundle) {
+    const b = bundle;
+    const records = b?.records;
+    const disclosures2 = b?.disclosures;
+    if (!Array.isArray(records) || typeof disclosures2 !== "object" || disclosures2 === null)
+      return void 0;
+    const disclosed = records.filter((r) => {
+      const inline = r?.["evidence_record_header"];
+      if (typeof inline === "object" && inline !== null) return true;
+      const id = r?.capsule_id;
+      if (typeof id !== "string" || !Object.hasOwn(disclosures2, id)) return false;
+      const entry = disclosures2[id];
+      return typeof entry === "object" && entry !== null && (Object.hasOwn(entry, "agent_input") || Object.hasOwn(entry, "agent_output"));
+    }).length;
+    const headerOnly = records.length - disclosed;
+    return headerOnly === 0 ? void 0 : { disclosed, headerOnly };
+  }
+  function recordSplitText(w, key, bundle) {
+    const split2 = recordSplit(bundle);
+    if (split2 === void 0) return "";
+    const srcs = ["bundle:/records", "bundle:/disclosures"];
+    return " " + w.t(key, {
+      disclosed: sourcedDerived(
+        w,
+        "disclosed",
+        srcs,
+        split2.disclosed.toLocaleString()
+      ),
+      headers: sourcedDerived(
+        w,
+        "headeronly",
+        srcs,
+        split2.headerOnly.toLocaleString()
+      )
+    });
+  }
   var sourcedList = (w, items, sep) => w.marked === true ? markedList(items, sep) : items.join(sep);
   var modelAt = /* @__PURE__ */ new WeakMap();
   function registerModel(model) {
@@ -25607,7 +25643,36 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const ms = typeof v === "string" ? Date.parse(v) : NaN;
     return Number.isNaN(ms) ? "" : new Date(ms).toISOString().slice(11, 16);
   }
-  function daySection(view, index, day, w) {
+  function viewRows(parts2) {
+    const out = [];
+    for (const { chart } of parts2) {
+      const field = chart.channels.x?.field;
+      if (field === void 0) continue;
+      for (const g of chart.groups)
+        for (const row2 of [...g.rows, ...g.runRows]) out.push([row2, field]);
+    }
+    return out;
+  }
+  var DAY_START = /^\d{4}-\d{2}-\d{2}T00:00:00Z$/u;
+  function datedByDay(parts2, cases) {
+    if (cases === void 0) return false;
+    const rows = viewRows(parts2);
+    return rows.length > 0 && rows.every(([row2, field]) => {
+      const v = row2.header === void 0 ? void 0 : resolveField(row2.header, field);
+      return typeof v === "string" && DAY_START.test(v);
+    });
+  }
+  function noCaseDays(parts2, cases) {
+    const out = /* @__PURE__ */ new Set();
+    if (cases === void 0) return out;
+    for (const u of parts2[0]?.chart.units ?? [])
+      if (u.notRun && !cases.days.has(u.unit) && parts2.every(
+        ({ chart }) => chart.groups.every((g) => g.key.x !== u.unit || g.rows.length === 0)
+      ))
+        out.add(u.unit);
+    return out;
+  }
+  function daySection(view, index, day, w, dated) {
     const activity = laneOf(view, "activity");
     const judgment = laneOf(view, "judgment");
     const section = el4("section", "cv-day-section");
@@ -25638,7 +25703,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     if (rows.size > 0) {
       const table3 = el4("table", "cv-day-table");
       const head2 = el4("tr");
-      for (const key of ["calendar.day.time", "calendar.day.record"]) {
+      for (const key of dated ? ["calendar.day.record"] : ["calendar.day.time", "calendar.day.record"]) {
         const th = el4("th", void 0, w.t(key));
         th.setAttribute("scope", "col");
         head2.append(th);
@@ -25651,7 +25716,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       );
       for (const row2 of ordered) {
         const tr = el4("tr");
-        tr.append(el4("td", void 0, timeOf(row2, field)));
+        if (!dated) tr.append(el4("td", void 0, timeOf(row2, field)));
         const td = el4("td");
         if (row2.recordId === void 0) td.append(code(`seq ${String(row2.seq)}`));
         else {
@@ -25670,12 +25735,14 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     }
     return section;
   }
-  function renderCalendar(view, index, sha2564, w) {
+  function renderCalendar(view, index, sha2564, w, cases) {
     const figure = frame(view, index, sha2564, w, view.lanes);
     const first = view.lanes[0];
     const notRun = new Set(
       (first.chart.units ?? []).filter((u) => u.notRun).map((u) => u.unit)
     );
+    const noCases = noCaseDays(view.lanes, cases);
+    const dated = datedByDay(view.lanes, cases);
     const inWindow2 = new Set((first.chart.units ?? []).map((u) => u.unit));
     const hasRoles = view.lanes.some((l) => l.role !== void 0);
     const months = [];
@@ -25714,6 +25781,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         cell2.append(el4("div", "cv-dn", String(n).padStart(2, "0")));
         if (!inWindow2.has(day)) {
           cell2.dataset.outside = "";
+        } else if (noCases.has(day)) {
+          cell2.dataset.noCases = "";
+          cell2.append(el4("div", "cv-nr", w.t("chart.no_cases")));
         } else if (notRun.has(day)) {
           cell2.dataset.notRun = "";
           cell2.append(el4("div", "cv-nr", w.t("chart.not_run")));
@@ -25733,10 +25803,15 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     figure.append(scroll);
     if (hasRoles) {
       figure.append(legendOf(view, w));
+      if (dated) {
+        const note = el4("p", "cv-k", w.t("calendar.day.dated-by-day"));
+        note.dataset.datedByDay = "";
+        figure.append(note);
+      }
       for (const [day, ran] of (first.chart.units ?? []).map(
         (u) => [u.unit, !u.notRun]
       ))
-        if (ran) figure.append(daySection(view, index, day, w));
+        if (ran) figure.append(daySection(view, index, day, w, dated));
     }
     return figure;
   }
@@ -25747,9 +25822,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     rows: sum2.rows,
     runRows: []
   });
-  function renderByPeriod(view, index, sha2564, w) {
+  function renderByPeriod(view, index, sha2564, w, cases) {
     const parts2 = [view.count, ...view.columns];
     const figure = frame(view, index, sha2564, w, parts2);
+    const noCases = noCaseDays(parts2, cases);
     const keyOf2 = (chart) => chart.keys.find((k) => k !== "x");
     const field = view.count.chart.channels[keyOf2(view.count.chart)].field;
     const requirements = [];
@@ -25762,14 +25838,41 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const weeks = /* @__PURE__ */ new Map();
     for (const u of view.count.chart.units ?? []) {
       const monday = mondayOf(u.unit);
-      const week = weeks.get(monday) ?? { days: [], notRun: /* @__PURE__ */ new Set() };
+      const week = weeks.get(monday) ?? {
+        days: [],
+        notRun: /* @__PURE__ */ new Set(),
+        noCases: /* @__PURE__ */ new Set()
+      };
       week.days.push(u.unit);
       if (u.notRun) week.notRun.add(u.unit);
+      if (noCases.has(u.unit)) week.noCases.add(u.unit);
       weeks.set(monday, week);
     }
     const windowNotRun = (view.count.chart.units ?? []).filter(
       (u) => u.notRun
     ).length;
+    const windowNoCases = noCases.size;
+    const dayNotes = (td, all, none2) => {
+      if (all - none2 > 0) {
+        const note = el4("small", "cv-nr", w.p("period.not_run_days", all - none2));
+        note.dataset.notRunDays = String(all - none2);
+        td.append(" ", note);
+      }
+      if (none2 > 0) {
+        const note = el4("small", "cv-nr", w.p("period.no_case_days", none2));
+        note.dataset.noCaseDays = String(none2);
+        td.append(" ", note);
+      }
+    };
+    const emptyCell = (td, all, none2) => {
+      if (all === none2) {
+        td.dataset.noCases = "";
+        td.textContent = w.t("chart.no_cases");
+      } else {
+        td.dataset.notRun = "";
+        td.textContent = w.t("chart.not_run");
+      }
+    };
     const windowDays = (view.count.chart.units ?? []).length;
     const mondays = [...weeks.keys()].sort();
     const table3 = el4("table", "cv-period");
@@ -25821,8 +25924,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         const td = el4("td");
         td.dataset.week = monday;
         if (week.notRun.size === week.days.length) {
-          td.dataset.notRun = "";
-          td.textContent = w.t("chart.not_run");
+          emptyCell(td, week.notRun.size, week.noCases.size);
         } else {
           const key = `view-${String(index)}-r${String(r)}-w${String(m)}`;
           const live = new Set(week.days.filter((d) => !week.notRun.has(d)));
@@ -25839,15 +25941,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
               w
             )
           );
-          if (week.notRun.size > 0) {
-            const note = el4(
-              "small",
-              "cv-nr",
-              w.p("period.not_run_days", week.notRun.size)
-            );
-            note.dataset.notRunDays = String(week.notRun.size);
-            td.append(" ", note);
-          }
+          dayNotes(td, week.notRun.size, week.noCases.size);
         }
         tr.append(td);
       });
@@ -25855,8 +25949,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         const td = el4("td");
         td.dataset.column = col.id;
         if (windowNotRun === windowDays) {
-          td.dataset.notRun = "";
-          td.textContent = w.t("chart.not_run");
+          emptyCell(td, windowNotRun, windowNoCases);
         } else {
           const key = `view-${String(index)}-r${String(r)}-c${String(c)}`;
           const sum2 = sumOver(col.chart, requirement, void 0);
@@ -25872,15 +25965,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
               w
             )
           );
-          if (windowNotRun > 0) {
-            const note = el4(
-              "small",
-              "cv-nr",
-              w.p("period.not_run_days", windowNotRun)
-            );
-            note.dataset.notRunDays = String(windowNotRun);
-            td.append(" ", note);
-          }
+          dayNotes(td, windowNotRun, windowNoCases);
         }
         tr.append(td);
       });
@@ -25897,8 +25982,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const word = w.section3(`lane.${id}.title`);
     return word ?? code(id);
   }
-  function renderTimeline(view, index, sha2564, w) {
+  function renderTimeline(view, index, sha2564, w, cases) {
     const figure = frame(view, index, sha2564, w, view.lanes);
+    const noCases = noCaseDays(view.lanes, cases);
     const units = view.lanes[0].chart.units ?? [];
     const plotW = TL.w - TL.left - TL.right;
     const band = plotW / Math.max(1, units.length);
@@ -25924,7 +26010,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         height: TL.row * view.lanes.length,
         class: "cv-tl-notrun"
       });
-      rect.setAttribute("data-not-run", u.unit);
+      rect.setAttribute(
+        noCases.has(u.unit) ? "data-no-cases" : "data-not-run",
+        u.unit
+      );
       root2.append(rect);
     });
     if (units.length > 0)
@@ -26013,9 +26102,13 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       block.append(list2);
       if (list2.children.length === 0)
         block.append(el4("p", "cv-nr", w.t("chart.evidence.none")));
-      const notRun = (lane.chart.units ?? []).filter((u) => u.notRun).length;
+      const notRun = (lane.chart.units ?? []).filter(
+        (u) => u.notRun && !noCases.has(u.unit)
+      ).length;
       if (notRun > 0)
         block.append(el4("p", "cv-nr", w.p("period.not_run_days", notRun)));
+      if (noCases.size > 0)
+        block.append(el4("p", "cv-nr", w.p("period.no_case_days", noCases.size)));
       lists.append(block);
     });
     figure.append(lists);
@@ -26078,16 +26171,16 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     figure.append(scroll);
     return figure;
   }
-  function renderView(view, index, sha2564, w) {
+  function renderView(view, index, sha2564, w, cases) {
     switch (view.view) {
       case "calendar":
-        return renderCalendar(view, index, sha2564, w);
+        return renderCalendar(view, index, sha2564, w, cases);
       case "timeline":
-        return renderTimeline(view, index, sha2564, w);
+        return renderTimeline(view, index, sha2564, w, cases);
       case "co-failure":
         return renderCoFailure(view, index, sha2564, w);
       case "by-period":
-        return renderByPeriod(view, index, sha2564, w);
+        return renderByPeriod(view, index, sha2564, w, cases);
     }
   }
 
@@ -26171,6 +26264,19 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       })
     );
   }
+  function caseSetDaysOf(result2, days) {
+    if (days === void 0) return void 0;
+    const found = /* @__PURE__ */ new Set();
+    for (const claim of result2.claims)
+      for (const ref of claim.evidence) {
+        const day = days.get(ref.digest);
+        if (day === void 0) continue;
+        const record = result2.records.get(ref.digest);
+        if (record?.agentInput.state === "disclosed" && recordTypeOf(record.agentInput.payload) === "case_bundle")
+          found.add(day);
+      }
+    return found.size === 0 ? void 0 : { days: found };
+  }
 
   // src/case-text-withheld.ts
   var CASE_TEXT_WITHHELD_CLAIM_NOTE = "The conversation text this claim was judged on is not in this copy.";
@@ -26202,6 +26308,30 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     note.dataset.caseTextWithheld = kind;
     note.textContent = kind === "claim" ? CASE_TEXT_WITHHELD_CLAIM_NOTE : CASE_TEXT_WITHHELD_CONVERSATION_NOTE;
     return note;
+  }
+  var COMMITTED = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/u;
+  function withheldCaseOf(result2, claims, conversationId) {
+    const ids = /* @__PURE__ */ new Set();
+    for (const claim of claims)
+      for (const ref of claim.evidence) {
+        const record = result2.records.get(ref.digest);
+        if (record?.agentInput.state !== "disclosed") continue;
+        if (object10(record.agentInput.payload).record_type === "case_bundle")
+          ids.add(ref.digest);
+      }
+    if (ids.size !== 1) return void 0;
+    const recordId = [...ids][0];
+    const header = object10(result2.records.get(recordId).agentInput.payload);
+    const statement = object10(header.statement);
+    if (statement.payloads !== "none" || statement.case !== conversationId && statement.case !== `urn:${conversationId}`)
+      return void 0;
+    const day = typeof header.committed_at === "string" ? COMMITTED.exec(header.committed_at)?.[1] : void 0;
+    return day !== void 0 && isDay(day) ? { recordId, sealedDay: day } : { recordId };
+  }
+  function withheldSealedDay(result2, claims, found) {
+    if (found.sealedDay === void 0 || caseDaysOf(result2)?.get(found.recordId) === void 0 || claims.length === 0 || !claims.every((claim) => caseTextWithheld(claim)) || claims.some((claim) => reportSealedDay(result2.records, claim) !== void 0))
+      return void 0;
+    return found.sealedDay;
   }
 
   // src/record-dating.ts
@@ -26405,6 +26535,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         caseRecord2(result2, conversationClaims, sourceCapsuleId),
         judgedDay
       ) : { basis: "source", date: caseDay };
+      const withheld2 = sourceCapsuleId === void 0 || !isDay(judgedDay) ? withheldCaseOf(result2, conversationClaims, conversationId) : void 0;
+      const sealedDay = withheld2 === void 0 || caseDay === void 0 || isDay(judgedDay) ? void 0 : withheldSealedDay(result2, conversationClaims, withheld2);
+      const sealedFromCase = sealedDay !== void 0;
+      if (sealedDay !== void 0) judgedDay = sealedDay;
       sessions.push({
         conversationId,
         day: dated.date,
@@ -26412,6 +26546,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         judgedDay,
         tests,
         ...sourceCapsuleId === void 0 ? {} : { sourceCapsuleId, caseFrom },
+        ...sourceCapsuleId === void 0 && withheld2 !== void 0 ? { withheldCaseId: withheld2.recordId } : {},
+        ...sealedFromCase ? { sealedFrom: "case-record" } : {},
         transcript: findTranscript(
           result2,
           conversationId,
@@ -27445,7 +27581,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("8bb8596548a96d0b0dc000f9bb8132bc9a848873");
+    return commitPrefix("833265d5d8bcf7800c6c1098f86deb3ac98f79c6");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27660,6 +27796,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "lines.note.not-applicable": "This rule did not come up in this conversation.",
       "lines.gap.wording.mixed": "The rule wording is not shown: the reports in this bundle state different wordings.",
       "lines.gap.wording.none": "The rule wording is not in this bundle.",
+      "lines.gap.wording.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "lines.pf.case": "Case",
       "lines.pf.case-record.from-claims": "{record} (cited by every claim of this conversation; the reports that name it are withheld)",
       "lines.pf.dated-by": "Dated by",
@@ -27736,6 +27873,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "lines.drill.show.one": "Show the {n} conversation",
       "lines.drill.show.other": "Show the {n} conversations",
       "lines.fn.records": "\xB9 Records are the sealed items in this bundle ({records}); a conversation is the report's subject, made of one or more records ({n}).",
+      "lines.fn.records.split": "This copy shows {disclosed} of these records. The other {headers} are included sealed, with nothing of them shown, so that the book's membership can be proved. The count follows what the bundle carries, not the report's period, so a report of a shorter period can show more records.",
       "lines.fn.resolved.tiered": "\xB2 Resolved means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
       "lines.fn.resolved": "\xB2 Resolved means every rule that applied was met, and at least one applied.",
       "lines.fn.readonly": "\xB3 This page is read-only: it records nothing the reader does. A disagreement leaves the page as an evidence request or a dispute.",
@@ -27842,6 +27980,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "spot.col.verdict": "The verdict \xB7 why",
       "spot.term": "The rule, as the judge was given it",
       "spot.term.unstated": "The rule's wording is not in this bundle: no report in it states the wording.",
+      "spot.term.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "spot.term.mixed": "The rule's wording is not shown: the reports in this bundle state different wordings.",
       "spot.says": "The judge's words",
       "spot.confidence": "confidence {c}",
@@ -27872,10 +28011,12 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "card.pf.case-record": "Case record",
       "card.pf.case-record.holds-transcript": "{record} (holds the transcript)",
       "card.pf.case-record.not-stated": "not stated by the reports",
+      "card.pf.case-record.withheld": "{record} (its contents are withheld in this copy)",
       "card.pf.dated": "{date}: {basis}",
       "card.pf.dated.no-zone": "{date} (timezone not stated): {basis}",
       "card.pf.imported": "Imported",
       "card.pf.judged-sealed": "Judged and sealed",
+      "card.pf.judged-sealed.case-record": "{day}: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
       "card.pf.result-capsule": "Result capsule",
       "card.pf.transcript-record": "Transcript record",
       "card.pf.input-digest": "Case input digest",
@@ -28056,6 +28197,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "chart.window": "{from} to {to} (UTC)",
       "chart.derived": "Derived from this report's records, not evidence itself",
       "chart.not_run": "Not run",
+      "chart.no_cases": "No cases",
       "chart.no_runs": "This report's plan does not say which days ran, so a day with no records reads 0",
       "chart.table.caption": "The values in this chart",
       "chart.count": "Count",
@@ -28073,6 +28215,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "period.week": "Week of {date}",
       "period.not_run_days.one": "{n} day not run",
       "period.not_run_days.other": "{n} days not run",
+      "period.no_case_days.one": "{n} day with no cases",
+      "period.no_case_days.other": "{n} days with no cases",
       "view.unplaced.one": "{n} record is dated on a day that did not run, so it is in no cell",
       "view.unplaced.other": "{n} records are dated on days that did not run, so they are in no cell",
       "calendar.weekday.long.1": "Monday",
@@ -28098,6 +28242,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.time": "Time (UTC)",
       "calendar.day.record": "Record",
       "calendar.day.counts": "Counts for this day",
+      "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
       "calendar.judged": "judged",
@@ -28412,6 +28557,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "groups.summary.basis.pack-titles.v2": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on undecided requirements and quality checks are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.`,
       "groups.fn.records.one": "\xB9 Records are the {records} sealed items in this bundle. A session is one conversation with the agent, made of one or more records; this bundle has {n} session.",
       "groups.fn.records.other": "\xB9 Records are the {records} sealed items in this bundle. A session is one conversation with the agent, made of one or more records; this bundle has {n} sessions.",
+      "groups.fn.records.split": "This copy shows {disclosed} of these records. The other {headers} are included sealed, with nothing of them shown, so that the book's membership can be proved. The count follows what the bundle carries, not the report's period, so a report of a shorter period can show more records.",
       "groups.fn.resolved.tiered": "\xB2 A session is met when every requirement that applied to it was satisfied and at least one applied. A requirement the contract marks informational never changes the answer.",
       "groups.fn.resolved": "\xB2 A session is met when every requirement that applied to it was satisfied and at least one applied.",
       "groups.fn.readonly": "\xB3 This page is read-only: it records nothing the reader does. To disagree, send an evidence request or open a dispute.",
@@ -28445,6 +28591,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "groups.od.wording.sealed": "Wording run (sealed): {text}",
       "groups.od.wording.mixed": "Wording not stated: the cited reports state different wordings.",
       "groups.od.wording.unstated": "Wording not stated: no cited report states it.",
+      "groups.od.wording.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "groups.exceptions.h": "Where requirements were Not met",
       "groups.exceptions.sep": ": not met in ",
       "groups.session.ref": "{session}: its full card is shown once, under another requirement. Go to it.",
@@ -28501,6 +28648,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "spot.col.verdict": "The verdict \xB7 why",
       "spot.term": "The rule, as the judge was given it",
       "spot.term.unstated": "The rule's wording is not in this bundle: no report in it states the wording.",
+      "spot.term.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "spot.term.mixed": "The rule's wording is not shown: the reports in this bundle state different wordings.",
       "spot.says": "The judge's words",
       "spot.confidence": "confidence {c}",
@@ -28531,10 +28679,12 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "card.pf.case-record": "Case record",
       "card.pf.case-record.holds-transcript": "{record} (holds the transcript)",
       "card.pf.case-record.not-stated": "not stated by the reports",
+      "card.pf.case-record.withheld": "{record} (its contents are withheld in this copy)",
       "card.pf.dated": "{date}: {basis}",
       "card.pf.dated.no-zone": "{date} (timezone not stated): {basis}",
       "card.pf.imported": "Imported",
       "card.pf.judged-sealed": "Judged and sealed",
+      "card.pf.judged-sealed.case-record": "{day}: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
       "card.pf.result-capsule": "Result capsule",
       "card.pf.transcript-record": "Transcript record",
       "card.pf.input-digest": "Case input digest",
@@ -28718,6 +28868,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "chart.window": "{from} to {to} (UTC)",
       "chart.derived": "Derived from this report's records, not evidence itself",
       "chart.not_run": "Not run",
+      "chart.no_cases": "No cases",
       "chart.no_runs": "This report's plan does not say which days ran, so a day with no records reads 0",
       "chart.table.caption": "The values in this chart",
       "chart.count": "Count",
@@ -28735,6 +28886,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "period.week": "Week of {date}",
       "period.not_run_days.one": "{n} day not run",
       "period.not_run_days.other": "{n} days not run",
+      "period.no_case_days.one": "{n} day with no cases",
+      "period.no_case_days.other": "{n} days with no cases",
       "view.unplaced.one": "{n} record is dated on a day that did not run, so it is in no cell",
       "view.unplaced.other": "{n} records are dated on days that did not run, so they are in no cell",
       "calendar.weekday.long.1": "Monday",
@@ -28760,6 +28913,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.time": "Time (UTC)",
       "calendar.day.record": "Record",
       "calendar.day.counts": "Counts for this day",
+      "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
       "calendar.judged": "judged",
@@ -28983,6 +29137,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "spot.col.verdict": "The verdict \xB7 why",
       "spot.term": "The rule, as the judge was given it",
       "spot.term.unstated": "The rule's wording is not in this bundle: no report in it states the wording.",
+      "spot.term.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "spot.term.mixed": "The rule's wording is not shown: the reports in this bundle state different wordings.",
       "spot.says": "The judge's words",
       "spot.confidence": "confidence {c}",
@@ -29013,10 +29168,12 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "card.pf.case-record": "Case record",
       "card.pf.case-record.holds-transcript": "{record} (holds the transcript)",
       "card.pf.case-record.not-stated": "not stated by the reports",
+      "card.pf.case-record.withheld": "{record} (its contents are withheld in this copy)",
       "card.pf.dated": "{date}: {basis}",
       "card.pf.dated.no-zone": "{date} (timezone not stated): {basis}",
       "card.pf.imported": "Imported",
       "card.pf.judged-sealed": "Judged and sealed",
+      "card.pf.judged-sealed.case-record": "{day}: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
       "card.pf.result-capsule": "Result capsule",
       "card.pf.transcript-record": "Transcript record",
       "card.pf.input-digest": "Case input digest",
@@ -29189,6 +29346,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "chart.window": "{from} to {to} (UTC)",
       "chart.derived": "Derived from this report's records, not evidence itself",
       "chart.not_run": "Not run",
+      "chart.no_cases": "No cases",
       "chart.no_runs": "This report's plan does not say which days ran, so a day with no records reads 0",
       "chart.table.caption": "The values in this chart",
       "chart.count": "Count",
@@ -29206,6 +29364,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "period.week": "Week of {date}",
       "period.not_run_days.one": "{n} day not run",
       "period.not_run_days.other": "{n} days not run",
+      "period.no_case_days.one": "{n} day with no cases",
+      "period.no_case_days.other": "{n} days with no cases",
       "view.unplaced.one": "{n} record is dated on a day that did not run, so it is in no cell",
       "view.unplaced.other": "{n} records are dated on days that did not run, so they are in no cell",
       "calendar.weekday.long.1": "Monday",
@@ -29231,6 +29391,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.time": "Time (UTC)",
       "calendar.day.record": "Record",
       "calendar.day.counts": "Counts for this day",
+      "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
       "calendar.judged": "judged",
@@ -30118,6 +30279,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     // The spot-check card (spot-check.ts): what the bundle does not carry.
     "spot.term",
     "spot.term.unstated",
+    "spot.term.withheld",
     "spot.term.mixed",
     "spot.gap.produced",
     "spot.gap.when",
@@ -30148,6 +30310,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "card.gap.notes.some-withheld",
     "card.gap.notes.none",
     "card.pf.case-record.not-stated",
+    "card.pf.case-record.withheld",
+    "card.pf.judged-sealed.case-record",
     "card.pf.case-record.holds-transcript",
     "card.pf.dated",
     "card.pf.dated.no-zone",
@@ -30190,6 +30354,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "chart.window",
     "chart.derived",
     "chart.not_run",
+    "chart.no_cases",
     "chart.no_runs",
     "chart.table.caption",
     "chart.count",
@@ -30208,6 +30373,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "period.week",
     "period.not_run_days.one",
     "period.not_run_days.other",
+    "period.no_case_days.one",
+    "period.no_case_days.other",
     "view.unplaced.one",
     "view.unplaced.other",
     "calendar.weekday.long.1",
@@ -30233,6 +30400,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "calendar.day.time",
     "calendar.day.record",
     "calendar.day.counts",
+    "calendar.day.dated-by-day",
     // The Outcomes report.
     "lines.tier.unknown",
     "lines.wording.unstated",
@@ -30265,6 +30433,10 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "lines.line.added.help",
     "lines.gap.wording.mixed",
     "lines.gap.wording.none",
+    "lines.gap.wording.withheld",
+    // The records footnote's split (#906): what the bundle carries.
+    "lines.fn.records.split",
+    "groups.fn.records.split",
     "lines.pf.case-record.from-claims",
     "lines.pf.judge-pin.recomputed",
     "lines.pf.judge-pin.producer",
@@ -30386,6 +30558,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "groups.od.wording.sealed",
     "groups.od.wording.mixed",
     "groups.od.wording.unstated",
+    "groups.od.wording.withheld",
     "groups.q.none",
     "groups.exceptions.h",
     "groups.exceptions.sep",
@@ -30610,9 +30783,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "b329dc0a529d8acf08844baea5510b9b504893a6f111043ba8a8ce79261f1349",
-    groups: "03472a9fb566900d96a9a24cfd5946297246a16752b414b4f7711e6bc6ff875f",
-    generic: "00accdcf87d24e7a46c8ffc3155cf3d0e324506c811b3bfd7c725a6679279866"
+    lines: "a3bf6e3559c520a483922b4084ab91b693c372a21925a14482142a26151397b6",
+    groups: "9505b17344fbc77bd6410eecd454f5448a584d50098051462d98aa272328baa4",
+    generic: "f2b9ef8463e8abb95a34d0bf024b6d4acc7cb63fbe908a70f6c5cb4f3e0a47b7"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -32147,7 +32320,7 @@ ${key}`);
           "p",
           "sc-gap",
           w.t(
-            r.wording.source === "mixed" ? "spot.term.mixed" : "spot.term.unstated"
+            r.wording.source === "mixed" ? "spot.term.mixed" : r.wordingWithheld === true ? "spot.term.withheld" : "spot.term.unstated"
           )
         )
       );
@@ -32380,6 +32553,14 @@ ${key}`);
     };
   }
   var wordingFallback = (source, w) => w.t(`lines.wording.${source}`);
+  function allWordingWithheld(model) {
+    const claims = [...model.conversations, ...model.notYetInForce].flatMap(
+      (c) => [...c.criteria, ...c.notYetInForce].flatMap(
+        (k) => k.claim === void 0 ? [] : [k.claim]
+      )
+    );
+    return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
+  }
   function wordingNote(model, w) {
     const sources = new Set(
       [...model.criterionWording.values()].map((c) => c.source)
@@ -32388,7 +32569,7 @@ ${key}`);
     if (sources.size === 1 && sources.has("sealed"))
       return w.t("lines.wording-note.sealed", {}, when2);
     if (!sources.has("sealed"))
-      return w.t("lines.wording-note.unstated", {}, when2);
+      return allWordingWithheld(model) ? w.t("lines.gap.wording.withheld") : w.t("lines.wording-note.unstated", {}, when2);
     return w.t("lines.wording-note.partly", {}, when2);
   }
   function editedBadge(model, ref, w) {
@@ -32765,7 +32946,13 @@ ${key}`);
     if (!anyWording)
       gaps.push(
         w.t(
-          wordings.includes("mixed") ? "lines.gap.wording.mixed" : "lines.gap.wording.none"
+          wordings.includes("mixed") ? "lines.gap.wording.mixed" : (
+            // Judged on text this copy withholds: the reports that would
+            // state the wording are not carried (#889).
+            conversation.criteria.some((c) => c.claim !== void 0) && conversation.criteria.every(
+              (c) => c.claim === void 0 || caseTextWithheld(c.claim)
+            ) ? "lines.gap.wording.withheld" : "lines.gap.wording.none"
+          )
         )
       );
     if (!hasNotes)
@@ -32806,7 +32993,8 @@ ${key}`);
               rationaleFrom: criterion2,
               noNote: noNoteText(criterion2, w),
               judgePinDigest: criterion2.judgePinDigest,
-              reportState: criterion2.reportState
+              reportState: criterion2.reportState,
+              wordingWithheld: caseTextWithheld(criterion2.claim)
             }
           ];
         })
@@ -32930,9 +33118,17 @@ ${key}`);
       w.t("lines.pf.case"),
       modelText(w, conversation, "conversationId", conversation.conversationId)
     ]);
+    const withheldRecord = withheldCaseRecord(conversation);
     rows.push([
       w.t("card.pf.case-record"),
-      conversation.sourceCapsuleId === void 0 ? w.t("card.pf.case-record.not-stated") : caseRecordText(
+      conversation.sourceCapsuleId === void 0 ? withheldRecord === void 0 ? w.t("card.pf.case-record.not-stated") : w.t("card.pf.case-record.withheld", {
+        record: modelText(
+          w,
+          conversation,
+          "withheldCaseId",
+          withheldRecord
+        )
+      }) : caseRecordText(
         conversation.caseFrom === "claims" ? w.t("lines.pf.case-record.from-claims", {
           record: modelText(
             w,
@@ -32964,7 +33160,14 @@ ${key}`);
         ]);
       rows.push([
         w.t("card.pf.judged-sealed"),
-        modelText(w, conversation, "judgedDay", conversation.judgedDay)
+        sealedByCase.has(conversation) ? w.t("card.pf.judged-sealed.case-record", {
+          day: modelText(
+            w,
+            conversation,
+            "judgedDay",
+            conversation.judgedDay
+          )
+        }) : modelText(w, conversation, "judgedDay", conversation.judgedDay)
       ]);
     }
     rows.push([
@@ -33290,7 +33493,9 @@ ${key}`);
   function datingStatement(dating, total, w) {
     const { basis, counts: counts2, judgedDays, zoneNotStated } = dating;
     if (basis === "judged") return void 0;
-    const sealed = w.t("card.dating.sealed", { span: span(judgedDays, w) });
+    const sealed = w.t("card.dating.sealed", {
+      span: span(judgedDays, w, spanOf(w, judgedDays))
+    });
     const parts2 = [];
     if (basis === "source") parts2.push(w.t("card.dating.source"));
     else if (basis === "record") parts2.push(w.t("card.dating.record"));
@@ -33314,7 +33519,7 @@ ${key}`);
       );
     return parts2.join(" ");
   }
-  function reportTitle(model, w) {
+  function reportTitle(model, w, stated2) {
     const title = w.section3("report.title") ?? w.t("lines.title");
     if (w.section3("report.title") !== void 0) return title;
     const first = model.days[0]?.date;
@@ -33324,14 +33529,20 @@ ${key}`);
     if (month === null || last.slice(0, 7) !== first.slice(0, 7)) return title;
     const n = Number(month[2]);
     if (n < 1 || n > 12) return title;
+    if (stated2 !== void 0 && !wholeMonth(stated2, month[1], month[2]))
+      return title;
     return w.t("lines.title.month", {
       month: w.t(`calendar.month.${n}`),
       year: modelDerived(w, "firstyear", [[model.days]], month[1])
     });
   }
-  function titleBlock(model, w) {
+  function wholeMonth(stated2, year, month) {
+    const last = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+    return stated2.from === `${year}-${month}-01` && stated2.to === `${year}-${month}-${String(last).padStart(2, "0")}`;
+  }
+  function titleBlock(model, w, stated2) {
     const title = el12("div", "ih-title");
-    title.append(el12("h1", "inv-title", reportTitle(model, w)));
+    title.append(el12("h1", "inv-title", reportTitle(model, w, stated2)));
     const summary = reportSummary(w);
     if (summary !== void 0) title.append(summary);
     if (model.terms.pack.locked !== NOT_STATED)
@@ -33344,11 +33555,11 @@ ${key}`);
       );
     return title;
   }
-  function renderTitle(host, model, w) {
+  function renderTitle(host, model, w, stated2) {
     const section = el12("section", "");
     section.dataset.section = "title";
     const row2 = el12("div", "ih-row");
-    row2.append(titleBlock(model, w));
+    row2.append(titleBlock(model, w, stated2));
     section.append(row2);
     host.append(section);
   }
@@ -33360,7 +33571,7 @@ ${key}`);
     bill.append(el12("div", "k", w.t("lines.meta.pack")));
     bill.append(el12("div", "v", packLine(model, w)));
     row1.append(bill);
-    if (!titleApart) row1.append(titleBlock(model, w));
+    if (!titleApart) row1.append(titleBlock(model, w, stated2));
     section.append(row1);
     const row2 = el12("div", "ih-row");
     const details = el12("div", "meta");
@@ -34052,7 +34263,18 @@ ${key}`);
     section.append(scroll);
     host.append(section);
   }
-  function renderCalendar2(host, model, w) {
+  function daysBetween(from, to) {
+    const out = [];
+    const at = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
+    const end = (/* @__PURE__ */ new Date(`${to}T00:00:00Z`)).getTime();
+    if (Number.isNaN(at.getTime()) || Number.isNaN(end)) return out;
+    for (at.setUTCDate(at.getUTCDate() + 1); at.getTime() < end; ) {
+      out.push(at.toISOString().slice(0, 10));
+      at.setUTCDate(at.getUTCDate() + 1);
+    }
+    return out;
+  }
+  function renderCalendar2(host, model, w, gaps = false) {
     const section = el12("section", "sec");
     section.dataset.section = "calendar";
     section.append(el12("h2", "", w.t("lines.cal.h")));
@@ -34066,7 +34288,30 @@ ${key}`);
     );
     const list2 = el12("div", "cal");
     list2.dataset.days = String(model.days.length);
+    let previous;
     for (const day of model.days) {
+      if (gaps && previous !== void 0 && isDay(day.date))
+        for (const empty of daysBetween(previous, day.date)) {
+          if (model.notYetInForce.some((c) => c.dated.date === empty)) continue;
+          const item2 = el12("div", "day");
+          item2.dataset.day = empty;
+          item2.dataset.noCases = "true";
+          item2.append(
+            el12(
+              "div",
+              "dn",
+              modelDerived(
+                w,
+                "gapday",
+                [[model.days], [model.notYetInForce]],
+                empty
+              )
+            ),
+            el12("div", "v", w.t("chart.no_cases"))
+          );
+          list2.append(item2);
+        }
+      if (isDay(day.date)) previous = day.date;
       const resolved = day.conversations.filter(
         (c) => conversationStatus(c, model.gating) === "resolved"
       ).length;
@@ -34130,7 +34375,9 @@ ${key}`);
         const sealed = el12(
           "div",
           "sealed",
-          w.t("lines.cal.sealed", { span: span(day.judgedDays, w) })
+          w.t("lines.cal.sealed", {
+            span: span(day.judgedDays, w, spanOf(w, day.judgedDays))
+          })
         );
         sealed.dataset.sealed = day.judgedDays.join(" ");
         item.append(sealed);
@@ -34213,6 +34460,7 @@ ${key}`);
     section.append(outcome);
     const checks = el12("div", "checks");
     checks.dataset.checks = String(model.terms.checks.length);
+    const withheld2 = allWordingWithheld(model);
     for (const check of model.terms.checks) {
       const card2 = el12("section", "check");
       card2.dataset.checkId = check.id;
@@ -34254,7 +34502,13 @@ ${key}`);
           )
         );
         if (wording.source !== "sealed")
-          item.append(el12("small", "wsrc", wordingFallback(wording.source, w)));
+          item.append(
+            el12(
+              "small",
+              "wsrc",
+              wording.source === "unstated" && withheld2 ? w.t("lines.gap.wording.withheld") : wordingFallback(wording.source, w)
+            )
+          );
         criteria.append(item);
       }
       card2.append(criteria);
@@ -34511,7 +34765,7 @@ ${key}`);
             fmtCount(model.totalCount),
             "number"
           )
-        })
+        }) + recordSplitText(w, "lines.fn.records.split", bundle)
       );
     note(
       "resolved",
@@ -34529,7 +34783,9 @@ ${key}`);
       })
     );
   }
-  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust) {
+  var sealedByCase = /* @__PURE__ */ new WeakSet();
+  var withheldCaseRecord = (c) => c.withheldCaseId;
+  function outcomeModelOf(result2, options) {
     const caseDays = caseDaysOf(result2);
     const built = buildOutcomeReportModel(
       result2,
@@ -34542,6 +34798,37 @@ ${key}`);
         }
       )
     );
+    let changed = false;
+    for (const c of [...built.conversations, ...built.notYetInForce]) {
+      const claims = [...c.criteria, ...c.notYetInForce].flatMap(
+        (cr) => cr.claim === void 0 ? [] : [cr.claim]
+      );
+      const found = withheldCaseOf(result2, claims, c.conversationId);
+      if (found === void 0) continue;
+      if (c.sourceCapsuleId === void 0)
+        c.withheldCaseId = found.recordId;
+      const sealed = withheldSealedDay(result2, claims, found);
+      if (sealed !== void 0 && // Dated by this case record's caseDays entry, so the day the case was
+      // sealed belongs to the same case the conversation is grouped under.
+      c.dated.basis === "source" && c.dated.date === caseDaysOf(result2)?.get(found.recordId) && !isDay(c.judgedDay)) {
+        c.judgedDay = sealed;
+        sealedByCase.add(c);
+        changed = true;
+      }
+    }
+    if (!changed) return built;
+    const daysOf2 = (list2) => [...new Set(list2.map((c) => c.judgedDay))].sort();
+    return {
+      ...built,
+      dating: { ...built.dating, judgedDays: daysOf2(built.conversations) },
+      days: built.days.map((d) => ({
+        ...d,
+        judgedDays: daysOf2(d.conversations)
+      }))
+    };
+  }
+  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust) {
+    const built = outcomeModelOf(result2, options);
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
     registerModel(model);
     const runInfo = await verifyJudgePin(model.runInfo);
@@ -34556,13 +34843,13 @@ ${key}`);
     notes.dataset.section = "footnotes";
     if (caseSet) {
       renderLinesTiles(pad, model, w);
-      renderTitle(pad, model, w);
+      renderTitle(pad, model, w, casePeriodOf(result2));
     }
     renderMeta(pad, model, w, notes, casePeriodOf(result2), caseSet);
     renderLines(pad, model, runInfo, w, notes, levels.L0open);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
-    if (caseSet) renderCalendar2(pad, model, w);
+    if (caseSet) renderCalendar2(pad, model, w, true);
     sheet.append(pad);
     levels.L0.append(sheet);
     const slice2 = readSubjectHistory(await resultDocument3(result2, bundle));
@@ -35433,7 +35720,7 @@ ${key}`);
             ["bundle:/records"],
             records.length.toLocaleString()
           )
-        })
+        }) + recordSplitText(w, "groups.fn.records.split", bundle)
       );
     note(
       "resolved",
@@ -35700,7 +35987,8 @@ ${key}`);
               rationaleFrom: test,
               noNote: notesGap([test.reportState], w),
               judgePinDigest: test.judgePinDigest,
-              reportState: test.reportState
+              reportState: test.reportState,
+              wordingWithheld: caseTextWithheld(test.claim)
             }
           ];
         })
@@ -35734,12 +36022,21 @@ ${key}`);
       ...dating,
       [
         w.t("card.pf.judged-sealed"),
-        modelText(w, session, "judgedDay", session.judgedDay),
+        session.sealedFrom === "case-record" ? w.t("card.pf.judged-sealed.case-record", {
+          day: modelText(w, session, "judgedDay", session.judgedDay)
+        }) : modelText(w, session, "judgedDay", session.judgedDay),
         { sealed: "" }
       ],
       [
         w.t("card.pf.case-record"),
-        session.sourceCapsuleId === void 0 ? w.t("card.pf.case-record.not-stated") : caseRecordText(
+        session.sourceCapsuleId === void 0 ? session.withheldCaseId === void 0 ? w.t("card.pf.case-record.not-stated") : w.t("card.pf.case-record.withheld", {
+          record: modelText(
+            w,
+            session,
+            "withheldCaseId",
+            session.withheldCaseId
+          )
+        }) : caseRecordText(
           session.caseFrom === "claims" ? w.t("groups.pf.case-record.from-claims", {
             record: session.sourceCapsuleId
           }) : session.sourceCapsuleId,
@@ -35863,6 +36160,14 @@ ${key}`);
     }
     host.append(part);
   }
+  function wordingWithheld(model, criterionId) {
+    const claims = model.sessions.flatMap(
+      (s) => s.tests.flatMap(
+        (t) => t.criterionId === criterionId && t.claim !== void 0 ? [t.claim] : []
+      )
+    );
+    return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
+  }
   function renderObligationDetails(host, model, w) {
     const part = el13("div", "rp-s");
     part.dataset.section = "obligation-detail";
@@ -35930,7 +36235,12 @@ ${key}`);
             row2.wording.source === "sealed" ? w.t("groups.od.wording.sealed", {
               text: modelText(w, row2.wording, "text", row2.wording.text)
             }) : w.t(
-              row2.wording.source === "mixed" ? "groups.od.wording.mixed" : "groups.od.wording.unstated"
+              row2.wording.source === "mixed" ? "groups.od.wording.mixed" : (
+                // Every claim of the requirement was judged on text this
+                // copy withholds: its wording is in the withheld
+                // reports (#889).
+                wordingWithheld(model, row2.criterionId) ? "groups.od.wording.withheld" : "groups.od.wording.unstated"
+              )
             )
           )
         );
@@ -41185,7 +41495,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     }
     return out;
   }
-  async function drawCharts(context, result2, charts, digests, words) {
+  async function drawCharts(context, result2, charts, digests, words, caseDays) {
+    const cases = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
     let dataset;
     let invalid2;
     try {
@@ -41197,7 +41508,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const parts2 = charts.map((spec, i) => {
       try {
         if (invalid2 !== void 0) throw invalid2;
-        return isView(spec) ? renderView(checkView(spec, dataset), i, digests[i].sha256, words) : renderChart(checkChart(spec, dataset), i, digests[i].sha256, words);
+        return isView(spec) ? renderView(
+          checkView(spec, dataset),
+          i,
+          digests[i].sha256,
+          words,
+          cases
+        ) : renderChart(checkChart(spec, dataset), i, digests[i].sha256, words);
       } catch (err) {
         if (!(err instanceof ChartRefusal)) throw err;
         digests[i].refused = err.reason;
@@ -41841,7 +42158,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           result2,
           options.charts,
           chartDigests,
-          words
+          words,
+          readCaseDays(options.caseDays)
         );
     } else
       for (const digest2 of chartDigests)
