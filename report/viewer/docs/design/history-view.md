@@ -588,10 +588,15 @@ holder's own book does not carry.
 - The counts are the card's own `outcomes` tally (and `not_counted`'s
   `no_witness_time`, "waiting for a time-stamp"), never computed by the view,
   so whatever the card counts (shop_preauth purchases included, #372) is what
-  the page says, in the words the demo's chat uses, with the outcome words of the
-  tiles under them ("24 deals, 0 not met, 2 not final yet", "every one was
-  met"; Steven's words, evidencebook-skills#272 item 4, outcome words per
-  #556 and #597), with "As <name> reported." under them.
+  the page says, less the sample deals when the input gives their outcomes
+  (`sample_outcomes`; with sample deals and no such split the page says no
+  outcome counts), with "As <name> reported." under them. The holder's own card
+  uses the outcome words of the tiles under them ("24 deals, 0 not met, 2 not
+  final yet", "every one was met"; outcome words per #556 and #597). A card
+  someone was sent uses Steven's own count words, as the demo's chat does
+  ("1 deal, 1 didn't go as agreed", "10 deals, every one went as agreed.",
+  "1 deal, and it went as agreed."; evidencebook-skills#272 item 4, Sherlock2's
+  u704 and u706, #937).
 - **Your History** (`reader: owner`, `audience: private`): the holder's own
   copy, whose `x-standard-history/v0` block carries the deal entries (AAC SH
   §5.2, §11.2). One row per entry, newest first: bought or sold, the item, the

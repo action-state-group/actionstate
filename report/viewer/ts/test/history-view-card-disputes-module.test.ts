@@ -52,6 +52,13 @@ describe("the module page's received disputes (#900)", () => {
     expect(line(p)).toBe(
       "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).",
     );
+    // the counts in Steven's words, as on the builder's card page (u704, #937); no sample split is said here
+    expect(
+      p
+        .querySelector('[data-history="top-line"]')
+        ?.textContent?.replace(/\s+/gu, " ")
+        .trim(),
+    ).toBe("11 deals, 1 didn't go as agreed");
   });
 
   it("a card with one open received dispute says it is still open", async () => {

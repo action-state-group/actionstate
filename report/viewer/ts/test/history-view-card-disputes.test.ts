@@ -79,8 +79,9 @@ describe("a sent card's received disputes (#900)", () => {
       "Disputes received from other parties, across all counted deals: 1 (1 ruled against Kestrel Print).",
     );
     // the real deal's count is still the card's, beside the line
-    expect(p.querySelector('[data-history="top-line"]')?.textContent).toContain(
-      "1 deal, 1 not met",
+    // in Steven's count words on a card someone was sent (u704, #937)
+    expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
+      "1 deal, 1 didn't go as agreed",
     );
     // under "As Kestrel Print reported.", so the holder-reported scope applies to it
     const notes = [...p.querySelectorAll(".cvh-hero-note")].map(
@@ -157,7 +158,7 @@ describe("a sent card's received disputes (#900)", () => {
     expect(line(p)).toBeUndefined();
     expect(p.textContent).not.toMatch(/dispute/iu);
     // nor the seal's words: they follow the counts' rule (#910, Sherlock2, ops u571)
-    expect(p.textContent).not.toContain("Didn't go as agreed");
+    expect(p.textContent).not.toMatch(/didn't go as agreed/iu);
   });
 
   it("a card with no received disputes is drawn as before: no line", () => {

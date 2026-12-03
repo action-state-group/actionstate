@@ -18,6 +18,7 @@ import {
   renderHistoryView,
   sha256Hex,
 } from "../src/history-view.js";
+import { kestrelPage } from "./history-view-card-disputes-input.js";
 
 type Json = Record<string, unknown>;
 const here = dirname(fileURLToPath(import.meta.url));
@@ -444,6 +445,36 @@ describe("#556 H1: X1 and V9", () => {
     }
   });
 
+  it("#937: a card someone was sent says its counts in Steven's words (u704, u706); the owner's card does not", () => {
+    const top = (input: unknown) =>
+      page(input).querySelector('[data-history="top-line"]')?.textContent;
+    // Kestrel's 11 deals: 10 sample deals held, 1 real deal ruled against.
+    expect(top(kestrelPage())).toBe("1 deal, 1 didn't go as agreed");
+    // The one sample deal said not to hold, so the 10 counted deals all held.
+    expect(
+      top({
+        ...kestrelPage(),
+        sample: 1,
+        sample_outcomes: { held: 0, did_not_hold: 1, undecided: 0 },
+      }),
+    ).toBe("10 deals, every one went as agreed.");
+    expect(top(cases["card-theirs"])).toBe("1 deal, and it went as agreed.");
+    expect(top(cases["card-theirs-v1-unwitnessed"])).toBe(
+      "5 deals, 1 didn't go as agreed, 1 not final yet",
+    );
+    for (const name of ["card-yours", "card-yours-v1", "card-yours-sample"])
+      expect(top(cases[name]), name).not.toMatch(/as agreed/u);
+    // The owner's all-met endings keep "met": card-yours-v1's 5 deals (3 held, 1 not, 1 undecided) with sample splits
+    // that leave only held deals counted.
+    const ownAllMet = (sample: number, held: number) => ({
+      ...(clone(cases["card-yours-v1"]) as Json),
+      sample,
+      sample_outcomes: { held, did_not_hold: 1, undecided: 1 },
+    });
+    expect(top(ownAllMet(2, 0))).toBe("3 deals, every one was met.");
+    expect(top(ownAllMet(4, 2))).toBe("1 deal, and it was met.");
+  });
+
   it('#597: a deal row never says "Not final yet"; that is a count label, and the row names why it is open', () => {
     for (const name of ["card-yours", "card-yours-v1", "card-theirs"]) {
       const rows = [...page(cases[name]).querySelectorAll(".cvh-row")].map(
@@ -608,9 +639,10 @@ describe("the two perspectives", () => {
     expect(p.querySelector("h1")?.textContent).toBe(
       "History · Alder Print Co.",
     );
-    // V9: the headline counts the real deals alone; the 10 sample deals have a tile of their own.
+    // V9: the headline counts the real deals alone; the 10 sample deals have a tile of their own. In Steven's words
+    // on a card someone was sent (u706, #937).
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
-      "1 deal, and it was met.",
+      "1 deal, and it went as agreed.",
     );
     expect(p.textContent).toContain("As Alder Print Co. reported.");
     expect(p.querySelector('[data-tile="sample"]')?.textContent).toBe(

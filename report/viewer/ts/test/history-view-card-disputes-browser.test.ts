@@ -121,12 +121,12 @@ describe.skipIf(executablePath === undefined)(
         expect(box.height).toBeGreaterThan(8);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        // #937 (u704): the count is in Steven's words, shown, and the whole line
+        const top = page.locator('[data-history="top-line"]');
+        expect(await top.isVisible()).toBe(true);
         expect(
-          ((await page.textContent('[data-history="top-line"]')) ?? "").replace(
-            /\s+/gu,
-            " ",
-          ),
-        ).toContain("1 deal, 1 not met");
+          ((await top.textContent()) ?? "").replace(/\s+/gu, " ").trim(),
+        ).toBe("1 deal, 1 didn't go as agreed");
         // #910: the seal's words are shown, not only read to a screen reader
         const words = page.locator('[data-history="outcome-words"]');
         expect(await words.textContent()).toBe("Didn't go as agreed");

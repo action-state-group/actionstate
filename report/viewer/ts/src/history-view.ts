@@ -2507,7 +2507,9 @@ function drawCardParts(f: CardFrame): CardParts {
     );
   };
 
-  // The top line: the card's counts, as its holder reported them.
+  // The top line: the card's counts, as its holder reported them. A card someone was sent says them in Steven's words
+  // ("didn't go as agreed", "went as agreed": u704, u706, #937); the holder's own card keeps the tiles' "met" and
+  // "not met" (#597).
   const oc = real;
   const counts = unsplit
     ? say("card.counts.sample_unsplit")
@@ -2515,8 +2517,18 @@ function drawCardParts(f: CardFrame): CardParts {
       ? say("card.counts.none")
       : plural("card.counts", oc.of, {}, cnt("of", oc.of)) +
         (oc.didNotHold === 0 && oc.undecided === 0
-          ? say(oc.of === 1 ? "card.counts.all.one" : "card.counts.all")
-          : say("card.counts.didnt", { k: cnt("didNotHold", oc.didNotHold) }) +
+          ? say(
+              oc.of === 1
+                ? owner
+                  ? "card.counts.all.one"
+                  : "card.counts.all.one.theirs"
+                : owner
+                  ? "card.counts.all"
+                  : "card.counts.all.theirs",
+            )
+          : say(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
+              k: cnt("didNotHold", oc.didNotHold),
+            }) +
             (oc.undecided > 0
               ? say("card.counts.open", { u: cnt("undecided", oc.undecided) })
               : ""));
