@@ -62,6 +62,18 @@ from run_daily import effective_claim, effective_tier
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONTRACTS_DIR = ROOT / "contracts"
 
+
+def grants_out_of_scope(clause, switches):
+    """Whether a compiled pack's clause compiles to a requirement carrying EC
+    `out_of_scope_allowed`: the pack's out_of_scope_verdict switch is on, the clause
+    is not never_out_of_scope, and it is judged once its tier_switch is applied. A
+    recomputed row gets no member (#38), even one whose answers include out_of_scope
+    in prose. The one rule from_pack writes and a Result producer copies onto its
+    claims (Result v0 section 4.2)."""
+    switches = switches or {}
+    return (bool(switches.get("out_of_scope_verdict")) and not clause.get("never_out_of_scope")
+            and effective_tier(clause, switches) == "judged")
+
 # EC forward_verdict: no row here can be checked before the session runs. A
 # judged row also needs a model, as capsule-engine's packs state it
 # (UNAVAILABLE-MODEL-REQUIRED with MODEL-ASSISTED); a recomputed row needs only
@@ -192,7 +204,7 @@ def from_pack(source, base_dir=None):
                 req["evidence_rule"] = "\n".join(rule)
                 req["forward_verdict"] = FORWARD_RECOMPUTED
                 req["backward_verdict"] = "DETERMINISTIC"
-            if oos and checkability == "judged":
+            if grants_out_of_scope(clause, switches):
                 # EC out_of_scope_allowed: one spelling, present and true or absent. Only
                 # judged rows carry it (#38); an evaluator-recomputed row may state
                 # out_of_scope in its prose but gets no member.

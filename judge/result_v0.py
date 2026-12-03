@@ -18,26 +18,32 @@ Known, flagged gaps against the schema:
     contract without one (packs/tau2-outcomes/compiled/compiled.json) falls back to a "@1"
     placeholder suffix on the contract id.
 
-`out_of_scope`: scripts/rollup.py accepts `out_of_scope` as a criterion verdict
-when the contract's out_of_scope_verdict switch is on, but it is NOT one of
-Evidence Result v0's three `Verdict` values (`met`/`not_met`/`not_evaluable`,
-closed enum). An out_of_scope criterion is a requirement that does not apply to
-this case, which is what the Result v0 spec's NOT_APPLICABLE population exclusion
-counts: excluded from the evaluated population entirely and only appearing as
-`aggregate.coverage.excluded_not_applicable`, never as a claim. An out_of_scope
-criterion therefore gets NO claim here: it is never folded into `met`, and never
-into `not_evaluable` either -- that verdict means the requirement applies and
-could not be determined, which is a different claim.
+`out_of_scope` (AAC spec/evidence-result-v0.md section 4.2): a judged outcome, the
+situation the requirement asks about did not arise. Where the Evidence Contract grants it
+(`out_of_scope_allowed` on the requirement: scripts/evidence_contract.py's
+grants_out_of_scope, today the judged rows of a pack whose out_of_scope_verdict switch is on,
+less those marked never_out_of_scope), every claim of that requirement carries
+`out_of_scope_allowed: true` whatever its verdict, an out_of_scope verdict is a claim like
+any other (sufficiency SATISFIED), and `aggregate.buckets.out_of_scope` is present exactly
+when a claim carries the flag. It is never folded into `met`, and never into
+`not_evaluable`, which means the requirement applied and could not be determined.
+
+An out_of_scope verdict on a requirement the contract does not grant it for (a recomputed
+row that answers it: an evaluator's, a report spec's, a gated row's) has no claim to go in,
+since a claim without the flag may not carry it: it stays out of `claims[]` and is counted
+in `aggregate.coverage.excluded_not_applicable`, as before section 4.2. That path goes once
+the contract grants those rows the flag.
 
 The headline re-derives from the document plus the contract's informational clause
 ids (rollup.informational_from_clauses; a claim does not record its requirement
 tier, and none is needed when no criterion is informational). In a day document
 every claim's id is `<case_id>::<criterion_id>`; a case is resolved exactly when
-every one of its claims that decides is met (headline_from_result()). That equals scripts/rollup.py's
-all_required_met for every case the document carries, because a case reaches a
-document only when it has at least one evaluated claim (an all-out_of_scope
-case resolves nothing and is refused here, reported by the caller instead) and a
-never_out_of_scope criterion is never out_of_scope.
+every one of its claims that decides and is not out_of_scope is met, and at least one
+is (headline_from_result()). That equals scripts/rollup.py's all_required_met for
+every case the document carries: an out_of_scope verdict is set aside there too, so it
+never supplies the met and never cancels one, and a case whose deciding verdicts are all
+out_of_scope is not resolved. A document needs at least one claim, so a case whose every
+criterion is out_of_scope where the contract does not grant it is refused.
 """
 import copy
 import pathlib
@@ -67,7 +73,7 @@ def resolve_contract_ref(spec):
 
 def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, claim_id=None,
              judge_pin_digest=None, judge_pin=None, rule_id=None, source_capsule_id=None,
-             grade="self-attested", extensions=None):
+             grade="self-attested", extensions=None, out_of_scope_allowed=False):
     """One requirement-type claim (PR #19's ClaimType default: absent == requirement)
     for one criterion. `tier` is that criterion's own tier ("judged" or
     "recomputed") from the compiled contract's clause -- required, never
@@ -132,12 +138,14 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     `x-` members for the claim (section 8a), and the registered `reason` member (section 4.4),
     each name checked here.
 
-    `verdict` is strictly `met`/`not_met`/`not_evaluable` -- Evidence Result v0's
-    closed Verdict enum, which this function never widens: an `out_of_scope`
-    criterion is never passed here at all (see build_result_v0's own filtering,
-    and this module's docstring on why)."""
-    if verdict not in _VERDICTS:
+    `verdict` is one of Evidence Result v0's four: `met`/`not_met`/`not_evaluable`, or
+    `out_of_scope` only when `out_of_scope_allowed` (section 4.2), the contract's switch
+    for this requirement, which the claim then carries as `out_of_scope_allowed: true`
+    whatever its verdict (this module's docstring)."""
+    if verdict not in _VERDICTS_WITH_OOS:
         raise RollupError(f"not a verdict: {verdict!r}")
+    if verdict == "out_of_scope" and not out_of_scope_allowed:
+        raise RollupError(f"criterion {criterion_id!r}: out_of_scope, but its requirement does not allow it")
     sufficiency = "GAP" if verdict == "not_evaluable" else "SATISFIED"
     disclosure_status = "INSUFFICIENT" if verdict == "not_evaluable" else "SATISFIED"
     if not report_digest:
@@ -167,6 +175,8 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
         "proofs": [],
         "presentation": {"kind": "disclosure", "status": disclosure_status, "evidence": evidence},
     }
+    if out_of_scope_allowed:
+        claim["out_of_scope_allowed"] = True
     ext = {}
     if rule_id is not None:
         ext["rule_id"] = rule_id
@@ -185,10 +195,59 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     return claim
 
 
+def _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_of_scope):
+    """`out_of_scope_allowed`, checked: the criteria whose contract grants out_of_scope, each one
+    the contract defines and one the out_of_scope switch admits (on, and not never_out_of_scope)."""
+    granted = frozenset(out_of_scope_allowed)
+    bad = sorted(c for c in granted
+                 if c not in all_criteria or not allow_out_of_scope or c in never_out_of_scope)
+    if bad:
+        raise RollupError(f"out_of_scope_allowed names criteria the out_of_scope switch does not admit: {bad!r}")
+    return granted
+
+
+def _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim):
+    """(claims, exclusions) for one case: a claim per criterion, but an out_of_scope verdict the
+    contract does not grant, which is an exclusion (this module's docstring)."""
+    claims, excluded = [], 0
+    for cid in all_criteria:
+        if criterion_verdicts[cid] == "out_of_scope" and cid not in granted:
+            excluded += 1
+            continue
+        claims.append(make_claim(cid, cid in granted))
+    return claims, excluded
+
+
+def _refuse_no_claims(claims, what):
+    if not claims:
+        # Evidence Result v0 needs at least one claim.
+        raise RollupError(f"{what}: no claim to make (every criterion is out_of_scope where the "
+                          "contract does not grant it, or there is no criterion)")
+
+
+def aggregate_of(claims, excluded_not_applicable=0):
+    """`aggregate` over `claims`: coverage, and one bucket per verdict. `out_of_scope` is a bucket
+    exactly when a claim carries out_of_scope_allowed (section 4.2), so a Result whose contract
+    does not switch it on keeps the three buckets it always had."""
+    buckets = {"met": [], "not_met": [], "not_evaluable": []}
+    if any(c.get("out_of_scope_allowed") for c in claims):
+        buckets["out_of_scope"] = []
+    for c in claims:
+        buckets[c["verdict"]].append(c["id"])
+    return {
+        "coverage": {
+            "evaluated_population": len(claims),
+            "excluded_not_applicable": excluded_not_applicable,
+            "unknown_count": 0,
+        },
+        "buckets": buckets,
+    }
+
+
 def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, all_criteria, contract_ref, tiers,
                      allow_out_of_scope=False, never_out_of_scope=frozenset(), judge_pin_digests=None,
                      judge_pins=None, rule_ids=None, source_capsule_ids=None, case_scoped_ids=False,
-                     informational=frozenset()):
+                     informational=frozenset(), out_of_scope_allowed=frozenset()):
     """criterion_verdicts: dict[criterion_id -> verdict]. report_digests: dict
     [criterion_id -> sealed clause-report capsule digest]. An evaluated
     criterion with neither a report digest nor a source capsule id is refused
@@ -216,11 +275,13 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
 
     allow_out_of_scope: the out_of_scope_verdict switch (off by default, so the
     document's shape is unchanged unless a caller opts in). When on, an
-    out_of_scope criterion is set aside in `resolved` (all_required_met's own
-    rule: it never counts toward satisfaction) and gets NO claim at all in `claims[]` -- only
-    counted in `aggregate.coverage.excluded_not_applicable` -- per Evidence Result
-    v0's own schema (see this module's docstring): `verdict`/`buckets` have no
-    out_of_scope value to hold it in.
+    out_of_scope verdict is admitted and set aside in `resolved` (all_required_met's
+    own rule: it never counts toward satisfaction).
+
+    out_of_scope_allowed: the criteria whose contract requirement grants out_of_scope
+    (evidence_contract.grants_out_of_scope), each admitted by the switch. Their claims
+    carry the flag and an out_of_scope verdict there is a claim; an out_of_scope verdict
+    elsewhere is an exclusion (this module's docstring).
 
     case_scoped_ids: off by default (claim id = criterion id). On, each claim id is
     `<case_id>::<criterion_id>`, the scheme build_result_v0_for_day uses, so documents
@@ -233,9 +294,8 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     that produced the buckets, so a caller never has to re-derive it from the
     document to know whether this conversation resolved.
 
-    A case on which every criterion is out_of_scope has nothing to claim (the
-    schema requires at least one claim) and resolves nothing: refused with
-    RollupError, for the caller to report.
+    A case whose every claim would be excluded is refused with RollupError (a
+    document needs a claim), for the caller to report.
     """
     if case_scoped_ids and CASE_SEPARATOR in str(case_id):
         # The same refusal build_result_v0_for_day makes: the root becomes part
@@ -246,33 +306,20 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     resolved = all_required_met(criterion_verdicts, all_criteria, allow_out_of_scope, never_out_of_scope, informational)
     report_digests = report_digests or {}
     source_capsule_ids = source_capsule_ids or {}
-    evaluated = [cid for cid in all_criteria if criterion_verdicts[cid] != "out_of_scope"]
-    if not evaluated:
-        raise RollupError(f"case {case_id!r}: every criterion is out_of_scope; nothing was evaluated")
-    excluded_not_applicable = len(all_criteria) - len(evaluated)
+    granted = _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_of_scope)
     judge_pin_digests, judge_pins, rule_ids = judge_pin_digests or {}, judge_pins or {}, rule_ids or {}
-    claims = [
-        claim_for(cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
-                 judge_pin_digest=judge_pin_digests.get(cid), judge_pin=judge_pins.get(cid),
-                 rule_id=rule_ids.get(cid), source_capsule_id=source_capsule_ids.get(cid),
-                 claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None)
-        for cid in evaluated
-    ]
-    buckets = {"met": [], "not_met": [], "not_evaluable": []}
-    for c in claims:
-        buckets[c["verdict"]].append(c["id"])
+    claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, lambda cid, allowed: claim_for(
+        cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
+        judge_pin_digest=judge_pin_digests.get(cid), judge_pin=judge_pins.get(cid),
+        rule_id=rule_ids.get(cid), source_capsule_id=source_capsule_ids.get(cid),
+        claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None,
+        out_of_scope_allowed=allowed))
+    _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": {
-            "coverage": {
-                "evaluated_population": len(claims),
-                "excluded_not_applicable": excluded_not_applicable,
-                "unknown_count": 0,
-            },
-            "buckets": buckets,
-        },
+        "aggregate": aggregate_of(claims, excluded),
         "view": {
             "spec_version": "presentation/v1",
             "title": f"Outcome result -- {case_id}",
@@ -364,7 +411,7 @@ def merge_coverage_reports(reports):
 def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                              allow_out_of_scope=False, never_out_of_scope=frozenset(),
                              source_capsule_ids=None, claim_extras=None, informational=frozenset(),
-                             case_provenance=None):
+                             case_provenance=None, out_of_scope_allowed=frozenset()):
     """One Result v0 document spanning every complete case judged for one day/
     period: an outcome report renders from a single Result root, so a
     conversation's criteria live beside every other conversation's in one document
@@ -394,18 +441,14 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     When every case in the document states a mode, the document carries a coverage_report
     (coverage_report_for_cases) counting them, so a day of backfilled cases reads as imported.
 
-    `allow_out_of_scope`: same switch build_result_v0() takes -- threaded through
-    only so this function can tell a legitimate out_of_scope input verdict apart
-    from a stray one (defense in depth; every real caller already filtered
-    incomplete/malformed cases out before this point). An out_of_scope criterion
-    gets NO claim in `claims[]` either, same rule and same schema reason as
-    build_result_v0 -- see this module's docstring. Every case must pass
-    all_required_met (never_out_of_scope included) and carry at least one
-    evaluated criterion, or the whole call is refused: the caller filters cases
-    first and reports the ones it filtered.
+    `allow_out_of_scope`/`never_out_of_scope`/`out_of_scope_allowed`: the same switch,
+    set and grant build_result_v0() takes. Every case must pass all_required_met
+    (never_out_of_scope included) and leave at least one claim, or the whole call is
+    refused: the caller filters cases first and reports the ones it filtered.
     """
     claims = []
     excluded_not_applicable = 0
+    granted = _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_of_scope)
     source_capsule_ids = source_capsule_ids or {}
     claim_extras = claim_extras or {}
     for case_id, criterion_verdicts, report_digests, tiers in case_rollups:
@@ -420,37 +463,27 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
         if CASE_SEPARATOR in case_id:
             raise RollupError(f"case id {case_id!r} contains {CASE_SEPARATOR!r}; claim ids could not be regrouped")
         all_required_met(criterion_verdicts, all_criteria, allow_out_of_scope, never_out_of_scope, informational)
-        if all(criterion_verdicts[c] == "out_of_scope" for c in all_criteria):
-            raise RollupError(f"case {case_id!r}: every criterion is out_of_scope; nothing was evaluated")
         report_digests = report_digests or {}
         case_sources = source_capsule_ids.get(case_id) or {}
         case_extras = claim_extras.get(case_id) or {}
-        for cid in all_criteria:
-            if criterion_verdicts[cid] == "out_of_scope":
-                excluded_not_applicable += 1
-                continue
+
+        def make_claim(cid, allowed):
             extras = dict(case_extras.get(cid) or {})
             grade = extras.pop("grade", "self-attested")
-            claims.append(claim_for(
-                cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
-                claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
-                source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
-            ))
-    buckets = {"met": [], "not_met": [], "not_evaluable": []}
-    for c in claims:
-        buckets[c["verdict"]].append(c["id"])
+            return claim_for(cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
+                             claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
+                             source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
+                             out_of_scope_allowed=allowed)
+        case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim)
+        _refuse_no_claims(case_claims, f"case {case_id!r}")
+        claims.extend(case_claims)
+        excluded_not_applicable += excluded
+    _refuse_no_claims(claims, f"period {period!r}")
     document = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": {
-            "coverage": {
-                "evaluated_population": len(claims),
-                "excluded_not_applicable": excluded_not_applicable,
-                "unknown_count": 0,
-            },
-            "buckets": buckets,
-        },
+        "aggregate": aggregate_of(claims, excluded_not_applicable),
         "view": {
             "spec_version": "presentation/v1",
             "title": f"Outcome result -- {period}",
@@ -479,9 +512,11 @@ def report_title(spec, label):
 def headline_from_result(document, informational=frozenset()):
     """The headline, from a day document and the informational set: {"cases", "resolved"}. Claims are
     regrouped by the `<case_id>::` prefix of their id; a case is resolved exactly
-    when every one of its claims that decides is met and at least one does.
-    `informational` names the requirement_refs that report but never decide; a
-    case still counts in "cases" when only informational claims remain."""
+    when every one of its claims that decides is met and at least one is.
+    `informational` names the requirement_refs that report but never decide, and an
+    out_of_scope claim never decides either (all_required_met sets it aside): it
+    neither supplies the met nor cancels one. A case still counts in "cases" when
+    nothing that decides remains (only informational or out_of_scope claims)."""
     by_case = {}
     for claim in document["claims"]:
         if claim.get("type") == "calibration":
@@ -490,7 +525,7 @@ def headline_from_result(document, informational=frozenset()):
         if not sep:
             raise RollupError(f"claim id {claim['id']!r} names no case (expected <case_id>{CASE_SEPARATOR}<criterion>)")
         by_case.setdefault(case_id, [])
-        if claim["requirement_ref"] not in informational:
+        if claim["requirement_ref"] not in informational and claim["verdict"] != "out_of_scope":
             by_case[case_id].append(claim["verdict"])
     return {"cases": len(by_case),
             "resolved": sum(1 for verdicts in by_case.values() if verdicts and all(v == "met" for v in verdicts))}
@@ -514,14 +549,12 @@ def merge_result_v0_documents(docs, title, generated_at):
     aggregate.coverage.evaluated_population from the merged claims list
     directly, never by trusting the inputs' own buckets/evaluated_population
     verbatim -- a bug in how an input computed those can't survive into the
-    merge undetected. The one exception, by necessity rather than choice:
-    aggregate.coverage.excluded_not_applicable is SUMMED from the inputs'
-    own values, because an out_of_scope criterion gets NO claim object at
-    all (scripts/result_v0.py's own module docstring) -- there is nothing
-    in claims[] for this function to recompute that count FROM. A bad
-    excluded_not_applicable in one input's own aggregate does survive into
-    the merge; recomputing it would need each input's original
-    criterion_verdicts, which this function is never given."""
+    merge undetected. aggregate.coverage.excluded_not_applicable is summed from
+    the inputs' own values: an exclusion has no claim to recompute it from (this
+    module's docstring), so a bad count in one input survives into the merge.
+    Refuses claims of one requirement that disagree on out_of_scope_allowed
+    (section 4.2: every claim of one requirement carries the same value), which a
+    Result built before this module copied the flag would bring: rebuild it."""
     docs = list(docs)
     if not docs:
         raise RollupError("merge_result_v0_documents needs at least one document")
@@ -533,22 +566,19 @@ def merge_result_v0_documents(docs, title, generated_at):
     dupes = sorted({c["id"] for c in claims if c["id"] in seen or seen.add(c["id"])})
     if dupes:
         raise RollupError(f"documents share claim id(s): {dupes!r}")
-    buckets = {"met": [], "not_met": [], "not_evaluable": []}
+    flags = {}
     for c in claims:
-        buckets[c["verdict"]].append(c["id"])
+        flags.setdefault((c["contract_ref"], c["requirement_ref"]), set()).add(bool(c.get("out_of_scope_allowed")))
+    mixed = sorted(ref for (_, ref), seen in flags.items() if len(seen) > 1)
+    if mixed:
+        raise RollupError(f"documents disagree on out_of_scope_allowed for requirement(s) {mixed!r}: "
+                          "rebuild the older document(s) from their reports")
     excluded_not_applicable = sum(d["aggregate"]["coverage"]["excluded_not_applicable"] for d in docs)
     merged = {
         "result_version": "evidence-result-v0",
         "generated_at": generated_at,
         "claims": claims,
-        "aggregate": {
-            "coverage": {
-                "evaluated_population": len(claims),
-                "excluded_not_applicable": excluded_not_applicable,
-                "unknown_count": 0,
-            },
-            "buckets": buckets,
-        },
+        "aggregate": aggregate_of(claims, excluded_not_applicable),
         "view": {
             "spec_version": "presentation/v1",
             "title": title,

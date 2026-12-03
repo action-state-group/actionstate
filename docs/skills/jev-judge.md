@@ -65,7 +65,10 @@ the sha256 of the judge's `scripts/judges/jev_judge.py` bytes, and
 `judged_selection`: the rows
 selected for the judge in order (`rule_ids`, and `requirement_refs`, the
 compiled pack's clause ids), the requirement refs among them that came back
-`out_of_scope` (`out_of_scope`; claims[] omits those), and `allow_out_of_scope`.
+`out_of_scope` (`out_of_scope`, the judge's answers, before any is set aside as below), and
+`allow_out_of_scope`, the pack's `out_of_scope_verdict` switch, which the judge request and the pin
+use too. `requirement_refs` is the selection that recomputes the pin: claims[] also holds the
+rows outside `--rule-ids`, which were never sent.
 With the pack, the Result, its sidecar and the `scripts/judges/jev_judge.py`
 whose sha256 equals the sidecar's `judge_source_sha256`, a reader recomputes the
 pin's `prompt_template_hash` and `input_refs`. That file renders every question
@@ -78,8 +81,14 @@ asked for, `out_of_scope` is empty, no claim carries a `judge_pin`, and
 `instruction_template_digest` and `judge_source_sha256` are those of the judge
 in the tree, which did not run. The
 Result itself adds no top-level key beyond the evidence-result-v0 schema's own.
-When every selected row comes back `out_of_scope` there is no Result and no
-sidecar: the run exits 3 and prints the judged selection on stderr.
+An `out_of_scope` answer is a claim of its own (evidence-result-v0 section 4.2) where the
+pack's contract grants it (`out_of_scope_allowed`, scripts/evidence_contract.py
+`grants_out_of_scope`), and every claim of such a row carries that flag; when every selected
+row comes back `out_of_scope`, the Result holds those claims and the run exits 0 like any
+other. When a judged record (the `--capsule-id` target, or every record of a whole-bundle
+run) commits to a payload member the bundle does not carry, suppressed or withheld, an
+`out_of_scope` answer is recorded `not_evaluable` instead: the situation may have arisen in
+what the judge did not see (`partly_withheld` in scripts/judge_bundle.py).
 
 ## Failure behaviour
 

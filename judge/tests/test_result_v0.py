@@ -8,14 +8,17 @@ does.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import json
 import pathlib
 import sys
 import unittest
 
+import jsonschema
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
 from result_v0 import (build_result_v0, build_result_v0_for_day, claim_for,  # noqa: E402
-                       coverage_report_for_cases, merge_coverage_reports,
+                       coverage_report_for_cases, headline_from_result, merge_coverage_reports,
                        merge_result_v0_documents, resolve_contract_ref)
 from rollup import RollupError, all_criteria_from_clauses  # noqa: E402
 
@@ -38,6 +41,9 @@ ALL_JUDGED = {c: "judged" for c in ALL_CRITERIA}
 # report digest per criterion.
 DIGESTS = {c: "cd" * 32 for c in ALL_CRITERIA}
 CITED = [{"digest_alg": "SHA-256", "digest": "cd" * 32}]
+# The AAC Evidence Result v0 schema this repository vendors (it has the fourth verdict).
+RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
+    (pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json").read_bytes()))
 
 
 class ResolveContractRef(unittest.TestCase):
@@ -295,18 +301,15 @@ class BuildResultV0ForDay(unittest.TestCase):
 
 
 class OutOfScopeSwitch(unittest.TestCase):
-    """Evidence Result v0's Verdict enum is closed to met/not_met/not_evaluable
-    (agent-action-capsule's spec/evidence-result-v0.md: "not_applicable has no
-    verdict counterpart at all -- it is excluded from the evaluated population
-    entirely and only appears as aggregate.coverage.excluded_not_applicable,
-    never as a claim"). An out_of_scope criterion -- one that does not apply to
-    this case -- is that population exclusion. claim_for() never accepts it,
-    with or without the switch -- build_result_v0/build_result_v0_for_day filter an out_of_scope
-    criterion out before claim_for is ever called for it."""
+    """An out_of_scope verdict on a criterion whose contract does NOT grant it (no
+    out_of_scope_allowed: a recomputed row, scripts/evidence_contract.py
+    grants_out_of_scope): a claim without the flag may not carry the verdict
+    (Result v0 section 4.2), so it stays the population exclusion it was before
+    section 4.2, counted in aggregate.coverage.excluded_not_applicable."""
 
-    def test_claim_for_never_accepts_out_of_scope(self):
-        with self.assertRaisesRegex(RollupError, "not a verdict"):
-            claim_for("x", "out_of_scope", CONTRACT_REF, "judged")
+    def test_claim_for_refuses_out_of_scope_its_requirement_does_not_allow(self):
+        with self.assertRaisesRegex(RollupError, "does not allow it"):
+            claim_for("x", "out_of_scope", CONTRACT_REF, "judged", "cd" * 32)
 
     def test_out_of_scope_criteria_get_no_claim_at_all_not_a_bucket(self):
         verdicts = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope",
@@ -351,6 +354,110 @@ class OutOfScopeSwitch(unittest.TestCase):
             build_result_v0("case", verdicts, {}, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED)
 
 
+class OutOfScopeGranted(unittest.TestCase):
+    """#774: where the contract grants out_of_scope (out_of_scope_allowed), an
+    out_of_scope verdict is a claim, every claim of that requirement carries the
+    flag, and buckets.out_of_scope is present (AAC spec/evidence-result-v0.md
+    section 4.2)."""
+
+    OOS = "task_resolution.right_change"
+    NEVER = "grounded_communication.no_invented_policy"
+    GRANTED = frozenset(ALL_CRITERIA) - {NEVER}
+
+    def build(self, verdicts, case_id="case"):
+        return build_result_v0(case_id, verdicts, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF,
+                               ALL_JUDGED, allow_out_of_scope=True, never_out_of_scope={self.NEVER},
+                               case_scoped_ids=True, out_of_scope_allowed=self.GRANTED)
+
+    def valid(self, doc):
+        errors = sorted(str(e.message) for e in RESULT_SCHEMA.iter_errors(doc))
+        self.assertEqual(errors, [], json.dumps(doc, indent=1)[:2000])
+
+    def test_a_mixed_case_is_a_valid_result_with_the_claim_in_its_own_bucket(self):
+        doc, resolved = self.build(dict(ALL_MET, **{self.OOS: "out_of_scope"}))
+        self.valid(doc)
+        self.assertTrue(resolved)
+        claim = next(c for c in doc["claims"] if c["requirement_ref"] == self.OOS)
+        self.assertEqual((claim["verdict"], claim["sufficiency"], claim["presentation"]["status"]),
+                         ("out_of_scope", "SATISFIED", "SATISFIED"))
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], [claim["id"]])
+        self.assertNotIn(claim["id"], doc["aggregate"]["buckets"]["met"])
+        self.assertEqual(len(doc["claims"]), 9)
+        self.assertEqual(doc["aggregate"]["coverage"]["evaluated_population"], 9)
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+
+    def test_the_flag_follows_the_grant_whatever_the_verdict(self):
+        doc, _ = self.build(dict(ALL_MET, **{self.OOS: "out_of_scope"}))
+        flagged = {c["requirement_ref"] for c in doc["claims"] if c.get("out_of_scope_allowed") is True}
+        self.assertEqual(flagged, set(self.GRANTED))
+        never = next(c for c in doc["claims"] if c["requirement_ref"] == self.NEVER)
+        self.assertNotIn("out_of_scope_allowed", never)
+
+    def test_an_all_out_of_scope_case_is_a_valid_result_that_resolves_nothing(self):
+        verdicts = {c: "out_of_scope" for c in self.GRANTED}
+        verdicts[self.NEVER] = "met"
+        doc, resolved = self.build(verdicts)
+        self.valid(doc)
+        self.assertTrue(resolved)  # the never_out_of_scope row decides and is met
+        only_oos = build_result_v0("case", {c: "out_of_scope" for c in ALL_CRITERIA}, DIGESTS,
+                                   "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED,
+                                   allow_out_of_scope=True, case_scoped_ids=True,
+                                   out_of_scope_allowed=frozenset(ALL_CRITERIA))
+        doc, resolved = only_oos
+        self.valid(doc)
+        self.assertFalse(resolved)
+        self.assertEqual(len(doc["aggregate"]["buckets"]["out_of_scope"]), 9)
+        self.assertEqual(headline_from_result(doc), {"cases": 1, "resolved": 0})
+
+    def test_the_day_document_carries_both_cases(self):
+        day = build_result_v0_for_day(
+            "day:2026-09-30", [("case-a", dict(ALL_MET, **{self.OOS: "out_of_scope"}), DIGESTS, ALL_JUDGED),
+                               ("case-b", {c: "out_of_scope" for c in ALL_CRITERIA}, DIGESTS, ALL_JUDGED)],
+            "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True,
+            out_of_scope_allowed=frozenset(ALL_CRITERIA))
+        self.valid(day)
+        self.assertEqual(len(day["claims"]), 18)
+        self.assertEqual(len(day["aggregate"]["buckets"]["out_of_scope"]), 10)
+        self.assertEqual(headline_from_result(day), {"cases": 2, "resolved": 1})
+
+    def test_without_a_grant_the_document_keeps_its_three_buckets_and_no_flag(self):
+        doc, _ = build_result_v0("case", ALL_MET, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF,
+                                 ALL_JUDGED, allow_out_of_scope=True)
+        self.assertEqual(set(doc["aggregate"]["buckets"]), {"met", "not_met", "not_evaluable"})
+        self.assertFalse(any("out_of_scope_allowed" in c for c in doc["claims"]))
+
+    def test_a_grant_the_switch_does_not_admit_is_refused(self):
+        for kwargs in ({"allow_out_of_scope": False}, {"allow_out_of_scope": True, "never_out_of_scope": {self.OOS}}):
+            with self.subTest(**kwargs), self.assertRaisesRegex(RollupError, "does not admit"):
+                build_result_v0("case", ALL_MET, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF,
+                                ALL_JUDGED, out_of_scope_allowed={self.OOS}, **kwargs)
+
+    def test_no_criterion_is_refused_not_an_empty_document(self):
+        with self.assertRaisesRegex(RollupError, "no claim to make"):
+            build_result_v0("case", {}, {}, "2026-09-30T00:00:00Z", (), CONTRACT_REF, {})
+        with self.assertRaisesRegex(RollupError, "no claim to make"):
+            build_result_v0_for_day("day", [], "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF)
+
+
+class Headline(unittest.TestCase):
+    """headline_from_result: an out_of_scope claim never decides. It never supplies
+    the met and never cancels one (rollup.all_required_met sets it aside too)."""
+
+    def doc(self, verdicts):
+        return {"claims": [{"id": f"case::{i}", "requirement_ref": f"r{i}", "verdict": v}
+                           for i, v in enumerate(verdicts)]}
+
+    def test_out_of_scope_beside_a_met_is_resolved(self):
+        self.assertEqual(headline_from_result(self.doc(["met", "out_of_scope"])), {"cases": 1, "resolved": 1})
+
+    def test_out_of_scope_beside_a_not_met_is_not_resolved(self):
+        self.assertEqual(headline_from_result(self.doc(["not_met", "out_of_scope"])), {"cases": 1, "resolved": 0})
+
+    def test_only_out_of_scope_is_counted_and_not_resolved(self):
+        self.assertEqual(headline_from_result(self.doc(["out_of_scope", "out_of_scope"])),
+                         {"cases": 1, "resolved": 0})
+
+
 def _day_doc(day, group_id, verdict, contract_ref=CONTRACT_REF):
     doc, _ = build_result_v0(f"{group_id}", {"x": verdict}, {"x": "cd" * 32}, f"{day}T23:59:59Z", ("x",), contract_ref,
                               {"x": "recomputed"})
@@ -392,6 +499,19 @@ class MergeResultV0Documents(unittest.TestCase):
         d2 = _day_doc("2026-09-23", "g1", "not_met")  # same day+group -- same claim id, a real collision
         with self.assertRaisesRegex(RollupError, "share claim id"):
             merge_result_v0_documents([d1, d2], "collision", "2026-09-25T00:00:00Z")
+
+    def test_claims_that_disagree_on_out_of_scope_allowed_are_refused(self):
+        # A Result built before #774 has no flag on a granted requirement; one built after has it.
+        new, _ = build_result_v0("new", {"x": "met"}, {"x": "cd" * 32}, "2026-09-30T00:00:00Z", ("x",),
+                                 CONTRACT_REF, {"x": "judged"}, allow_out_of_scope=True, case_scoped_ids=True,
+                                 out_of_scope_allowed={"x"})
+        old, _ = build_result_v0("old", {"x": "met"}, {"x": "cd" * 32}, "2026-09-29T00:00:00Z", ("x",),
+                                 CONTRACT_REF, {"x": "judged"}, case_scoped_ids=True)
+        with self.assertRaisesRegex(RollupError, "disagree on out_of_scope_allowed.*'x'"):
+            merge_result_v0_documents([old, new], "t", "2026-09-30T00:00:00Z")
+        merged = merge_result_v0_documents([new], "t", "2026-09-30T00:00:00Z")
+        self.assertEqual(merged["aggregate"]["buckets"]["out_of_scope"], [])
+        RESULT_SCHEMA.validate(merged)
 
     def test_excluded_not_applicable_is_summed_across_documents(self):
         d1 = _day_doc("2026-09-23", "g1", "met")

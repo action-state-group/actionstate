@@ -27,8 +27,10 @@ import unicodedata
 VERSION = "aac.wording-pack/v0"
 # capsule-viewer ts/src/contract-report-wording.ts readWordingPack: the same shape, key and
 # reserved-prefix rules, so a pack the viewer would refuse at load is refused here first.
-KEY = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-LOCALE = re.compile(r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$")
+# Always applied with fullmatch: JavaScript's `$` ends the string, Python's `$` also
+# matches before a final newline.
+KEY = re.compile(r"[a-z0-9][a-z0-9._-]*")
+LOCALE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
 MEMBERS = {"wording_pack_version", "id", "locale", "entries"}
 
 
@@ -73,12 +75,12 @@ def check(path, digest):
     if not isinstance(pack, dict) or pack.get("wording_pack_version") != VERSION or set(pack) - MEMBERS:
         raise PackError(f"{path} is not an {VERSION} pack (members: {sorted(MEMBERS)} and nothing else)")
     if not isinstance(pack.get("id"), str) or not pack["id"] or invisible(pack["id"]) \
-            or not isinstance(pack.get("locale"), str) or not LOCALE.match(pack["locale"]):
+            or not isinstance(pack.get("locale"), str) or not LOCALE.fullmatch(pack["locale"]):
         raise PackError(f"{path} needs an id (no invisible format characters) and a locale such as \"en\"")
     entries = pack.get("entries")
     if not isinstance(entries, dict) or not entries \
             or not all(isinstance(v, str) and v for v in entries.values()) \
-            or not all(KEY.match(k) for k in entries):
+            or not all(KEY.fullmatch(k) for k in entries):
         raise PackError(f"{path} needs an `entries` object of non-empty strings under lowercase keys")
     hidden = sorted(k for k, v in entries.items() if invisible(v))
     if hidden:

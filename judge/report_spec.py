@@ -124,8 +124,10 @@ not_evaluable:
   off or the claim is never_out_of_scope.
 With `switches: {out_of_scope_verdict: true}` (ruling 10) a zero-rows claim is
 out_of_scope ("did not apply") instead, citing the group's base-source records
-that were scanned (summary.json; Result v0 gives an out_of_scope criterion no
-claim, only coverage.excluded_not_applicable). A claim is never met on zero
+that were scanned (summary.json). A report-spec contract grants no
+out_of_scope_allowed (scripts/evidence_contract.py from_report_spec), so the
+Result gives such a claim no claim object, only coverage.excluded_not_applicable
+(scripts/result_v0.py). A claim is never met on zero
 rows. A claim may set `never_out_of_scope: true` to stay not_evaluable.
 A threshold claim cites the records behind EVERY metric it uses, its `value`
 side included. summary.json lists each not_evaluable claim's reason per group.
@@ -701,9 +703,9 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
       over zero rows, a threshold whose metrics aggregate nothing) AND the
       spec's out_of_scope switch is off or the claim is never_out_of_scope.
     With the switch on (switches.out_of_scope_verdict, ruling 10) such a claim
-    is out_of_scope: it did not apply. It is never met on zero rows. Result v0
-    gives an out_of_scope criterion no claim (it counts in
-    coverage.excluded_not_applicable), so the records scanned to establish it
+    is out_of_scope: it did not apply. It is never met on zero rows. Its contract
+    does not grant out_of_scope, so the Result gives it no claim (it counts in
+    coverage.excluded_not_applicable, scripts/result_v0.py), and the records scanned to establish it
     did not apply -- the group's base-source records -- are cited in
     `out_of_scope` (and the summary.json), and also returned as its digests.
     A threshold claim cites the records of EVERY metric it uses, its `value`

@@ -77,6 +77,14 @@ Fail-closed rules, never inferred:
                        in `records[]` but has no entry (or an empty one) in
                        `disclosures`. Every in-scope row: not_evaluable,
                        reason "payload withheld".
+  absence over a       (after the judge answered) a judged record (the
+  partly withheld      --capsule-id target, or every record of a whole-bundle
+  bundle               run) commits to a payload member the bundle does not
+                       carry (partly_withheld()): an out_of_scope answer is
+                       recorded
+                       not_evaluable with reason REASON_ABSENCE_WITHHELD, since
+                       the situation may have arisen in a record the judge did
+                       not see. Its sidecar still names the answer.
   nothing to cite      the bundle holds neither the --capsule-id record nor
                        its root record (an empty bundle among them): refused
                        as bad input, since every Result claim cites at least
@@ -109,8 +117,8 @@ a request of its own. A reader of the pin alone learns what kind of fact
 THIS CALL's shared judge request could read from, across every clause
 batched into it; evidence[] on each claim itself still says WHICH record
 that specific claim was actually judged from. The judged selection
-(`judged_selection`: the rows sent, in order, and which came back out_of_scope
--- claims[] omits those) is recorded in the judge sidecar, not the Result, so a
+(`judged_selection`: the rows sent, in order, and which came back out_of_scope;
+claims[] also holds the rows outside --rule-ids, which were not sent) is recorded in the judge sidecar, not the Result, so a
 reader holding the pack, the Result and its sidecar recomputes the pin's
 prompt_template_hash and input_refs without being told which rows were asked.
 A fail-closed abstention
@@ -140,7 +148,7 @@ RESULT.judge.json):
      "instruction_template_digest": "<jev_judge's disclosed_facts digest>",
      "judge_source_sha256": "<sha256 hex of scripts/judges/jev_judge.py's bytes>",
      "judged_selection": {"rule_ids": [...], "requirement_refs": [...],
-                          "out_of_scope": [...], "allow_out_of_scope": true}}
+                          "out_of_scope": [...], "allow_out_of_scope": <the pack's switch>}}
 
 spec_version names the format and its version in one value, as this repo's
 other formats do (presentation/v1, clause-report/v1); a reader refuses one
@@ -164,11 +172,12 @@ the tree, which did not run. The sidecar is
 moved into place before the Result is published (both are staged first), so
 a failed write never leaves a Result without its sidecar.
 
-Exit codes: 0 on a successful run (whatever the verdicts), 1 on a malformed
-request (the "bad input" cases above), 2 on a judge backend failure, 3 when the
-judge answered out_of_scope on every selected row (no claim to make: a Result v0
-document needs at least one; the judged selection goes to stderr). Never a
-guessed verdict; never a partial document on stdout.
+Exit codes: 0 on a successful run (whatever the verdicts, out_of_scope on every
+selected row included: each is an out_of_scope claim), 1 on a malformed request
+(the "bad input" cases above), 2 on a judge backend failure, an answer outside
+the verdicts offered included (out_of_scope from a pack whose switch is off: the
+jev_judge adapter refuses it; result_v0 refuses it again should any answer get
+past). Never a guessed verdict; never a partial document on stdout.
 
     JEV_JUDGE_BACKEND=mock python3 scripts/judge_bundle.py --bundle ... --pack ...
 """
@@ -183,10 +192,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+from evidence_contract import grants_out_of_scope  # noqa: E402
+import pack_compile  # noqa: E402
 import instrument_pin  # noqa: E402
 import jev_judge  # noqa: E402
 from result_v0 import build_result_v0, report_title  # noqa: E402
 from rollup import RollupError  # noqa: E402
+from run_daily import effective_tier  # noqa: E402
 
 BUNDLE_KIND = "evidence-bundle/v2"
 # The judge sidecar's format id and version (see "Judge sidecar" above). A
@@ -199,6 +211,8 @@ REASON_RECORD_NOT_FOUND = "record not found in bundle"
 REASON_NOTHING_DISCLOSED = "no disclosed record in this bundle"
 REASON_NOT_SELECTED = "not judged in this run: outside the --rule-ids selection"
 REASON_BUNDLE_INCOMPLETE = "bundle declares missing records"
+REASON_ABSENCE_WITHHELD = ("judged out_of_scope, but the bundle withholds some records' payloads, "
+                           "so the situation may have arisen in one the judge could not read")
 
 RECORDS_MODES = ("complete", "declared_incomplete")
 PAYLOADS_MODES = ("none", "selected", "all")
@@ -212,16 +226,6 @@ class JudgeBackendFailure(Exception):
     """The judge backend itself failed (not a malformed request)."""
 
 
-class NothingApplied(Exception):
-    """The judge answered out_of_scope on every selected row: there is no claim
-    to put in a Result v0 document (its claims[] needs at least one). The
-    judge's own answer, not bad input; `selection` is judged_selection()."""
-
-    def __init__(self, selection):
-        super().__init__(f"every selected row was judged out_of_scope: {selection['requirement_refs']}")
-        self.selection = selection
-
-
 def load_json(path, what):
     try:
         return json.loads(pathlib.Path(path).read_text())
@@ -233,7 +237,8 @@ def load_json(path, what):
 
 def check_pack(pack, where):
     """Every clause this script will read carries the fields it reads: an id, a
-    claim and a check_id (request_clauses() sends all three to the judge)."""
+    claim and a check_id (request_clauses() sends all three to the judge), and a
+    tier, with a well-formed tier_switch if any (select_clauses() reads both)."""
     if not isinstance(pack, dict) or not isinstance(pack.get("clauses"), list) or not pack["clauses"]:
         raise BadInput(f"pack {where!r} carries no clauses -- not a compiled pack")
     for clause in pack["clauses"]:
@@ -241,6 +246,15 @@ def check_pack(pack, where):
             raise BadInput(f"pack {where!r} carries a clause with no id/claim: {clause!r}")
         if not isinstance(clause.get("check_id"), str) or not clause["check_id"]:
             raise BadInput(f"pack {where!r} carries a clause with no check_id: {clause['id']!r}")
+        # select_clauses() reads the effective tier (run_daily.effective_tier)
+        if not isinstance(clause.get("tier"), str) or clause["tier"] not in pack_compile.TIERS:
+            raise BadInput(f"pack {where!r} clause {clause['id']!r} has tier {clause.get('tier')!r}, "
+                           f"not one of {sorted(pack_compile.TIERS)}")
+        switch = clause.get("tier_switch")
+        if switch is not None and not (isinstance(switch, dict) and isinstance(switch.get("flag"), str)
+                                       and isinstance(switch.get("tier_when_on"), str)
+                                       and switch["tier_when_on"] in pack_compile.TIERS):
+            raise BadInput(f"pack {where!r} clause {clause['id']!r} has a malformed tier_switch: {switch!r}")
     return pack
 
 
@@ -257,8 +271,11 @@ def select_clauses(pack, rule_ids):
     repeated rule id too, rather than silently judging (and claiming) the same
     row twice. An empty (but not None) rule_ids -- e.g. a malformed --rule-ids
     "," on the CLI -- is refused the same way, rather than silently judging
-    zero rows and only surfacing as a confusing judge-backend failure later."""
-    judged = [c for c in pack["clauses"] if c.get("tier") == "judged"]
+    zero rows and only surfacing as a confusing judge-backend failure later.
+    Judged means the clause's effective tier (run_daily.effective_tier: its
+    tier_switch applied), the tier its contract requirement states."""
+    switches = pack.get("switches") or {}
+    judged = [c for c in pack["clauses"] if effective_tier(c, switches) == "judged"]
     if rule_ids is None:
         return judged
     if not rule_ids:
@@ -332,6 +349,10 @@ def _bundle_disclosures(bundle):
     disclosures = bundle.get("disclosures")
     if disclosures is not None and not isinstance(disclosures, dict):
         raise BadInput("bundle.disclosures must be a mapping")
+    for cid, entry in (disclosures or {}).items():
+        # an entry maps payload member -> value; partly_withheld() reads its keys
+        if not isinstance(entry, dict):
+            raise BadInput(f"bundle.disclosures[{cid!r}] must be a mapping, got {type(entry).__name__}")
     return disclosures or {}
 
 
@@ -375,7 +396,50 @@ def not_evaluable_answers(clauses, reason):
     return {c["id"]: {"verdict": "not_evaluable", "rationale": reason} for c in clauses}
 
 
-ALLOW_OUT_OF_SCOPE = True
+def allows_out_of_scope(pack):
+    """The pack's out_of_scope_verdict switch: whether the judge is offered out_of_scope
+    at all. The same value goes into the judge request, the pin and the sidecar."""
+    return bool((pack.get("switches") or {}).get("out_of_scope_verdict"))
+
+
+def _committed_members(record):
+    """The payload members a record commits to: agent_input and agent_output, each
+    where model_attestation.compute_attestation carries its digest (capsule-cli
+    cli/bundle.go committedEligibleMembers); None when the record states no
+    compute_attestation, so what it commits to is unknown."""
+    attestation = record.get("model_attestation")
+    compute = attestation.get("compute_attestation") if isinstance(attestation, dict) else None
+    if not isinstance(compute, dict):
+        return None
+    return [m for m in ("agent_input", "agent_output") if isinstance(compute.get(f"{m}_digest"), str)]
+
+
+def partly_withheld(bundle, capsule_id=None):
+    """True when payload material the judged records commit to is not in the bundle,
+    so an out_of_scope answer over what the judge read is not a claim that the
+    situation never arose. The judged records are the --capsule-id target, or every
+    record of a whole-bundle run. A record withholds when a member it commits to
+    (_committed_members) is missing from its disclosure entry; a record stating no
+    commitments withholds when the bundle suppresses any field, or, when payloads_mode
+    is not "all", when it has no payload the judge can read. Under "all" with
+    nothing suppressed, capsulectl refuses to emit a bundle missing a committed
+    member, and a record with no disclosure entry has nothing to withhold."""
+    completeness = completeness_of(bundle)
+    suppressed = bool(completeness.get("suppressed_fields"))
+    every_payload = completeness.get("payloads_mode") == "all"
+    disclosures = _bundle_disclosures(bundle)
+    records = [r for r in _bundle_records(bundle) if isinstance(r, dict)]
+    if capsule_id:
+        records = [r for r in records if r.get("capsule_id") == capsule_id]
+    for record in records:
+        entry = disclosures.get(record.get("capsule_id")) or {}
+        committed = _committed_members(record)
+        if committed is not None:
+            if any(m not in entry for m in committed):
+                return True
+        elif suppressed or (not every_payload and not entry):
+            return True
+    return False
 
 
 def abstention_citation(bundle, capsule_id):
@@ -399,7 +463,7 @@ def request_clauses(clauses):
              "never_out_of_scope": c.get("never_out_of_scope", False)} for c in clauses]
 
 
-def judge_bundle(bundle, clauses, capsule_id, judge_model_id, backend=None):
+def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope, backend=None):
     """The fail-closed decision tree: withheld bundle first (whatever
     --capsule-id says), then -- narrowed to one record or not -- a
     missing/undisclosed/empty record, then (only then) an actual judge call.
@@ -433,7 +497,7 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, backend=None):
         "clauses": request_clauses(clauses),
         "disclosed_facts": {"records": facts_by_id, "extensions": bundle.get("extensions") or {}},
         "judge_model_id": judge_model_id,
-        "allow_out_of_scope": ALLOW_OUT_OF_SCOPE,
+        "allow_out_of_scope": allow_out_of_scope,
     }
     try:
         answers = jev_judge.judge_many(request, backend=backend)
@@ -456,7 +520,7 @@ def declared_input_refs(clauses):
     return sorted(refs)
 
 
-def build_judge_pin(judge_model_id, input_refs, clauses):
+def build_judge_pin(judge_model_id, input_refs, clauses, allow_out_of_scope):
     """The judged-instrument pin (instrument_pin.build_pin) for a batch of
     disclosed_facts-mode rows: the model id this call used, the digest of the
     prompt the judge is sent for these clauses -- the instruction template plus
@@ -465,7 +529,7 @@ def build_judge_pin(judge_model_id, input_refs, clauses):
     (declared_input_refs() above -- never a record or capsule_id), and
     model_hosting (always "hosted" -- jev_judge.MODEL_HOSTING)."""
     prompt_template_hash = jev_judge.compiled_prompt_digest(
-        request_clauses(clauses), ALLOW_OUT_OF_SCOPE, mode="disclosed_facts")
+        request_clauses(clauses), allow_out_of_scope, mode="disclosed_facts")
     schema_hash = jev_judge.answer_schema_digest()
     return instrument_pin.build_pin(
         judge_model_id, prompt_template_hash, schema_hash, input_refs, jev_judge.MODEL_HOSTING
@@ -522,21 +586,25 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # A pin over a stand-in backend's answer names the stand-in, never only the
     # operator's (real-looking) model id: jev_judge.sealed_model_id().
     judge_model_id = jev_judge.sealed_model_id(judge_model_id, backend)
-    answers, target_ids, actually_judged = judge_bundle(bundle, clauses, capsule_id, judge_model_id, backend=backend)
+    allow = allows_out_of_scope(pack)
+    answers, target_ids, actually_judged = judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow,
+                                                        backend=backend)
     if not actually_judged and citation is None:
         raise no_citation
     answers = dict(answers)
+    # What the judge answered, for the sidecar, before an absence is set aside below.
+    selection = judged_selection(clauses, {cid: answers[cid]["verdict"] for cid in selected_ids}, allow)
+    if actually_judged and partly_withheld(bundle, capsule_id):
+        # out_of_scope says the situation did not arise in the evaluated subject (Result v0
+        # section 4.2); with committed payloads withheld, the judge saw only part of it.
+        for cid in selected_ids:
+            if answers[cid]["verdict"] == "out_of_scope":
+                answers[cid] = {"verdict": "not_evaluable", "rationale": REASON_ABSENCE_WITHHELD}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     all_clauses = list(clauses) + unselected
 
     all_criteria = tuple(c["id"] for c in all_clauses)
     criterion_verdicts = {cid: answers[cid]["verdict"] for cid in all_criteria}
-    if actually_judged and all(criterion_verdicts[cid] == "out_of_scope" for cid in selected_ids):
-        # Known only once the judge has answered -- no row of this pack is
-        # never_out_of_scope, so no selection can rule it out beforehand. Only
-        # the selected rows count: the not_evaluable claims for rules outside
-        # --rule-ids say nothing was judged there, not that anything applied.
-        raise NothingApplied(judged_selection(clauses, criterion_verdicts))
     tiers = {cid: "judged" for cid in all_criteria}
     rationales = {cid: answers[cid].get("rationale", "") for cid in all_criteria}
     rule_ids_by_clause = {c["id"]: c["rule_id"] for c in all_clauses if c.get("rule_id")}
@@ -552,7 +620,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     report_digests = {cid: [citation] for cid in abstained}
     if actually_judged:
         report_digests.update({cid: target_ids for cid in selected_ids})
-        pin, pin_digest = build_judge_pin(judge_model_id, input_refs, clauses)
+        pin, pin_digest = build_judge_pin(judge_model_id, input_refs, clauses, allow)
         judge_pin_digests = {cid: pin_digest for cid in selected_ids}
         judge_pins = {cid: pin for cid in selected_ids}
     else:
@@ -572,24 +640,31 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         all_criteria=all_criteria,
         contract_ref=pack.get("contract_ref"),
         tiers=tiers,
-        allow_out_of_scope=True,
+        # The pack's switch admits out_of_scope; its contract grants it per row
+        # (evidence_contract.grants_out_of_scope), so those claims carry
+        # out_of_scope_allowed (Result v0 section 4.2). Every row here is judged.
+        allow_out_of_scope=allow,
+        never_out_of_scope=frozenset(c["id"] for c in all_clauses if c.get("never_out_of_scope")),
+        out_of_scope_allowed=frozenset(c["id"] for c in all_clauses
+                                       if grants_out_of_scope(c, pack.get("switches"))),
         judge_pin_digests=judge_pin_digests,
         judge_pins=judge_pins,
         rule_ids=rule_ids_by_clause,
         case_scoped_ids=True,
     )
     for claim in document["claims"]:
-        claim["rationale"] = rationales.get(claim["requirement_ref"], "")
+        # x-rationale: Result v0 admits a claim member beyond its own only with the x- prefix (#797)
+        claim["x-rationale"] = rationales.get(claim["requirement_ref"], "")
     document["view"]["title"] = report_title(pack, case_id)
-    return document, judged_selection(clauses, criterion_verdicts)
+    return document, selection
 
 
-def judged_selection(clauses, criterion_verdicts):
+def judged_selection(clauses, criterion_verdicts, allow_out_of_scope):
     """What this call put in front of the judge, recorded in the judge sidecar: the
     selected rows (rule_ids and requirement_refs, in the order sent) and which
-    of them came back out_of_scope. claims[] omits an out_of_scope row (Result
-    v0 has no such verdict), yet the pin's prompt_template_hash and input_refs
-    cover every row sent; with this, a reader holding the pack, the document and
+    of them came back out_of_scope. claims[] also holds the rows outside
+    --rule-ids, which were never sent, yet the pin's prompt_template_hash and
+    input_refs cover exactly the rows sent; with this, a reader holding the pack, the document and
     its sidecar recomputes both (select the pack's clauses by requirement_ref,
     then jev_judge.compiled_prompt_digest(request_clauses(...),
     allow_out_of_scope, "disclosed_facts") and declared_input_refs(...)). Not a
@@ -599,7 +674,7 @@ def judged_selection(clauses, criterion_verdicts):
         "rule_ids": [c.get("rule_id") for c in clauses],
         "requirement_refs": [c["id"] for c in clauses],
         "out_of_scope": [c["id"] for c in clauses if criterion_verdicts.get(c["id"]) == "out_of_scope"],
-        "allow_out_of_scope": ALLOW_OUT_OF_SCOPE,
+        "allow_out_of_scope": allow_out_of_scope,
     }
 
 
@@ -679,10 +754,6 @@ def main(argv):
     except JudgeBackendFailure as e:
         print(f"judge backend failure: {e}", file=sys.stderr)
         return 2
-    except NothingApplied as e:
-        print(f"nothing applied: {e}", file=sys.stderr)
-        print(json.dumps({"judged_selection": e.selection}, indent=2), file=sys.stderr)
-        return 3
 
     out_text = json.dumps(document, indent=2) + "\n"
     out_bytes = out_text.encode("utf-8")

@@ -158,7 +158,8 @@ LABEL_SIGNED = "producer-signed"
 LABEL_UNSIGNED = "unsigned producer text"
 
 # The renderer's limits on a producer_note (outcome-report-presentation.ts): a note
-# outside them is dropped whole, so a wired note must stay inside them.
+# outside them is dropped whole, so a wired note must stay inside them. The renderer
+# measures JavaScript's .length, UTF-16 code units (utf16_len).
 MAX_NOTE_LINES = 12
 MAX_NOTE_LINE = 600
 MAX_NOTE_TITLE = 120
@@ -275,7 +276,11 @@ def jcs(value):
             return str(int(value)).encode()
         raise WireError(f"non-integral number {value!r} in the presentation block; refusing to digest it")
     if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False).encode("utf-8")
+        try:
+            return json.dumps(value, ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError:
+            # A lone surrogate (JSON admits an escaped one) has no UTF-8 form to digest.
+            raise WireError("a presentation block string carries a lone surrogate; refusing to digest it") from None
     if isinstance(value, list):
         return b"[" + b",".join(jcs(v) for v in value) + b"]"
     if isinstance(value, dict):
@@ -364,8 +369,14 @@ def presentation_label(bundle):
     return (LABEL_SIGNED if matches else LABEL_UNSIGNED), template
 
 
+def utf16_len(value):
+    """JavaScript's `.length`: UTF-16 code units, so a character outside the Basic
+    Multilingual Plane counts two and a lone surrogate (which JSON admits) one."""
+    return len(value.encode("utf-16-le", "surrogatepass")) // 2
+
+
 def _note_text(value, limit):
-    return isinstance(value, str) and value.strip() != "" and len(value) <= limit
+    return isinstance(value, str) and value.strip() != "" and utf16_len(value) <= limit
 
 
 def producer_note(block, sealed=False):
@@ -389,7 +400,7 @@ def producer_note(block, sealed=False):
     if not _note_text(title, MAX_NOTE_TITLE) or len(merged) > MAX_NOTE_LINES \
             or not all(_note_text(line, MAX_NOTE_LINE) for line in merged):
         raise WireError(f"the block's producer_note, with the {len(lines)} line(s) this adds, is outside the "
-                        f"renderer's limits ({MAX_NOTE_LINES} lines of 1-{MAX_NOTE_LINE} characters, a title "
+                        f"renderer's limits ({MAX_NOTE_LINES} lines of 1-{MAX_NOTE_LINE} UTF-16 units, a title "
                         f"of 1-{MAX_NOTE_TITLE}); the renderer would drop it and leave the page unlabelled")
     return {"title": title, "lines": merged}
 

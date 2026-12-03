@@ -467,12 +467,37 @@ class DayDocument(unittest.TestCase):
         reasons = {s["case_id"]: s["reason"] for s in skipped}
         self.assertEqual(sorted(reasons), ["case-all-na", "case-incomplete", "case-never-na"])
         self.assertIn("may never be out_of_scope", reasons["case-all-na"])
-        # with no criterion marked never_out_of_scope, all-out_of_scope is still refused
+        # with no criterion marked never_out_of_scope and no contract grant, every
+        # out_of_scope is an exclusion, so an all-out_of_scope case has no claim to make
         _, skipped = day_document(self.PERIOD, {"case-all-na": self._day()["case-all-na"]}, "2026-09-23T23:59:59Z",
                                   ALL_CRITERIA, CONTRACT_REF, TIERS, True)
-        self.assertIn("nothing was evaluated", skipped[0]["reason"])
+        self.assertIn("no claim to make", skipped[0]["reason"])
         self.assertIn("may never be out_of_scope", reasons["case-never-na"])
         self.assertEqual(reasons["case-incomplete"], "incomplete on this day")
+
+    def test_an_all_out_of_scope_case_on_granted_rows_is_in_the_document(self):
+        # #774: the contract grants out_of_scope on its judged rows, so each answer is a
+        # claim; the recomputed row's out_of_scope is not granted and stays an exclusion.
+        granted = frozenset(c["id"] for c in CLAUSES if c["tier"] == "judged")
+        doc, skipped = day_document(self.PERIOD, {"case-all-na": self._day()["case-all-na"],
+                                                  "case-met": ALL_MET_WITH_DIGESTS}, "2026-09-23T23:59:59Z",
+                                    ALL_CRITERIA, CONTRACT_REF, TIERS, True, out_of_scope_allowed=granted)
+        self.assertEqual(skipped, [])
+        oos = [c for c in doc["claims"] if c["verdict"] == "out_of_scope"]
+        self.assertEqual({c["requirement_ref"] for c in oos}, granted)
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], [c["id"] for c in oos])
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 1)
+        self.assertEqual(headline_from_result(doc), {"cases": 2, "resolved": 1})
+
+    def test_the_grant_is_the_contracts(self):
+        spec = {"switches": {"out_of_scope_verdict": True, "flip": True}, "clauses": [
+            {"id": "a.judged", "tier": "judged"},
+            {"id": "a.never", "tier": "judged", "never_out_of_scope": True},
+            {"id": "a.recomputed", "tier": "recomputed"},
+            {"id": "a.flipped", "tier": "judged", "tier_switch": {"flag": "flip", "tier_when_on": "recomputed"}}]}
+        self.assertEqual(rollup_day.granted_out_of_scope(spec), {"a.judged"})
+        spec["switches"]["out_of_scope_verdict"] = False
+        self.assertEqual(rollup_day.granted_out_of_scope(spec), frozenset())
 
     def test_the_headline_re_derives_from_the_document_alone(self):
         day = self._day()

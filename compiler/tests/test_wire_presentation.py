@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from wire_presentation import (  # noqa: E402
     CARD_FOR_TEMPLATE, CONTRACT_REPORT_KEY, DIGEST_MEMBER, LABEL_SIGNED, LABEL_UNSIGNED, MAX_NOTE_LINE, MAX_NOTE_LINES,
     MAX_NOTE_TITLE, PRODUCER_NOTE_LINES, PRODUCER_NOTE_TITLE, PRODUCER_TERMS_LINE, WireError,
-    presentation_label, seal, wire)
+    presentation_label, seal, utf16_len, wire)
 
 BUNDLE = {"records": [{"capsule_id": "ab" * 32}],
           "extensions": {"producer-key/v1": {"public_key": "cd" * 32}}}
@@ -212,10 +212,10 @@ class ProducerNote(unittest.TestCase):
         presentation = _load("packs/airline-support-outcomes/compiled/presentation.json")
         note = self._note(presentation)
         self.assertLessEqual(len(note["lines"]), MAX_NOTE_LINES)
-        self.assertTrue(0 < len(note["title"].strip()) and len(note["title"]) <= MAX_NOTE_TITLE)
+        self.assertTrue(0 < len(note["title"].strip()) and utf16_len(note["title"]) <= MAX_NOTE_TITLE)
         for line in note["lines"]:
             self.assertIsInstance(line, str)
-            self.assertTrue(0 < len(line.strip()) and len(line) <= MAX_NOTE_LINE, line)
+            self.assertTrue(0 < len(line.strip()) and utf16_len(line) <= MAX_NOTE_LINE, line)
 
     def test_a_note_the_block_already_carries_is_kept_and_the_label_appended(self):
         own = {"title": "What changed in this run", "lines": ["Rerun after the r22 retune."]}
@@ -230,6 +230,36 @@ class ProducerNote(unittest.TestCase):
                     {"title": "t", "lines": [""]}, {"title": "t", "lines": "x"}, "x"):
             with self.subTest(bad=bad), self.assertRaisesRegex(WireError, "producer_note"):
                 wire(BUNDLE, {"outcome-report/v1": {"enabled": True, "producer_note": bad}})
+
+    def test_limits_count_utf16_units_as_the_renderer_does(self):
+        # readProducerNote compares JavaScript's .length (UTF-16 code units), so a
+        # character outside the Basic Multilingual Plane counts two (#782).
+        emoji = "\U0001F600"
+        line_ok, line_over = "x" * (MAX_NOTE_LINE - 2) + emoji, "x" * (MAX_NOTE_LINE - 1) + emoji
+        title_ok, title_over = "t" * (MAX_NOTE_TITLE - 2) + emoji, "t" * (MAX_NOTE_TITLE - 1) + emoji
+        for title, line in ((title_ok, line_ok),):
+            note = self._note({"outcome-report/v1": {"enabled": True,
+                                                     "producer_note": {"title": title, "lines": [line]}}})
+            self.assertEqual(note["lines"][0], line)
+        for bad in ({"title": "t", "lines": [line_over]}, {"title": title_over, "lines": ["x"]}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(WireError, "producer_note"):
+                wire(BUNDLE, {"outcome-report/v1": {"enabled": True, "producer_note": bad}})
+
+    def test_a_lone_surrogate_counts_one_unit_and_raises_nothing_else(self):
+        # JSON admits an escaped lone surrogate; JavaScript's .length counts it as one unit.
+        block = json.loads('{"outcome-report/v1": {"enabled": true, "producer_note": '
+                           '{"title": "t", "lines": ["' + "x" * (MAX_NOTE_LINE - 1) + '\\ud800"]}}}')
+        self.assertEqual(len(self._note(block)["lines"][0]), MAX_NOTE_LINE)
+        over = json.loads('{"outcome-report/v1": {"enabled": true, "producer_note": '
+                          '{"title": "t", "lines": ["' + "x" * MAX_NOTE_LINE + '\\ud800"]}}}')
+        with self.assertRaisesRegex(WireError, "producer_note"):
+            wire(BUNDLE, over)
+        # sealing digests the block's UTF-8 bytes, which a lone surrogate has none of: a WireError, not a crash
+        with self.assertRaisesRegex(WireError, "lone surrogate"):
+            seal({"result_version": "evidence-result-v0"}, block)
+        with self.assertRaisesRegex(WireError, "lone surrogate"):
+            wire(BUNDLE, block, sealed_digest={"template": "outcome-report/v1", "digest_alg": "SHA-256",
+                                               "digest": "0" * 64})
 
     def test_the_eu_block_is_copied_verbatim_with_no_note_its_renderer_would_not_read(self):
         # The obligation card reads no producer_note; it labels the producer's

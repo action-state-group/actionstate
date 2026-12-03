@@ -258,6 +258,23 @@ class FromPack(unittest.TestCase):
         self.assertEqual(ec.contract_digest(contract), hashlib.sha256(rfc8785.dumps(contract)).hexdigest())
 
 
+    def test_the_result_producers_grant_is_the_contracts_member(self):
+        # #774: scripts/judge_bundle.py and scripts/rollup_day.py copy out_of_scope_allowed onto
+        # claims through grants_out_of_scope, the rule from_pack writes: they agree on every
+        # row of every pack source here (and Published below keeps the bytes unchanged).
+        for path in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")):
+            source = load_pack(path)
+            if "checks" not in source:
+                continue  # an admission or deal pack: no judged rows, compiled another way
+            contract = ec.from_pack(source)
+            clauses = {c["id"]: c for c in pack_compile.build_clauses(source)}
+            switches = source.get("switches") or {}
+            for req in contract["requirements"]:
+                with self.subTest(pack=path.parent.name, row=req["id"]):
+                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches),
+                                     req.get("out_of_scope_allowed") is True)
+
+
 class FromReportSpec(unittest.TestCase):
     SPEC = REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml"
 

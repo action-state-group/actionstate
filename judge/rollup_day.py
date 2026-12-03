@@ -68,6 +68,7 @@ import subject_history  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from clause_report import is_clause_report  # noqa: E402
 from run_daily import effective_tier  # noqa: E402
+from evidence_contract import grants_out_of_scope  # noqa: E402
 
 
 def safe_filename(case_id):
@@ -290,7 +291,7 @@ def partition_stale(clause_verdicts, all_criteria):
 
 def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, contract_ref, tiers,
                 allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
-                informational=frozenset()):
+                informational=frozenset(), out_of_scope_allowed=frozenset()):
     tiers = case_tiers(clause_verdicts, tiers, determinations)
     verdicts = {cid: v for cid, (v, _, _) in clause_verdicts.items()}
     digests = {cid: cap_id for cid, (_, cap_id, _) in clause_verdicts.items()}
@@ -299,7 +300,8 @@ def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, co
     resolved = all_required_met(verdicts, all_criteria, allow_out_of_scope, never_out_of_scope, informational)
     result_v0, resolved_again = build_result_v0(case_id, verdicts, digests, generated_at, all_criteria, contract_ref,
                                                  tiers, allow_out_of_scope, never_out_of_scope,
-                                                 source_capsule_ids=source_capsule_ids, informational=informational)
+                                                 source_capsule_ids=source_capsule_ids, informational=informational,
+                                                 out_of_scope_allowed=out_of_scope_allowed)
     assert resolved == resolved_again  # same rollup, computed twice on purpose: must agree
     return {
         "case_id": case_id,
@@ -315,7 +317,8 @@ REASON_CONFLICTING = "conflicting verdicts under one pin"
 
 def day_document(period, day_cases, generated_at, all_criteria, contract_ref, tiers,
                  allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
-                 conflicting=None, informational=frozenset(), case_provenance=None):
+                 conflicting=None, informational=frozenset(), case_provenance=None,
+                 out_of_scope_allowed=frozenset()):
     """Pure: one day's Result v0 over every case that can be rolled up, plus the
     list of cases left out and why -- nothing is dropped silently. Returns
     (document or None, skipped). `determinations` (report_determinations())
@@ -324,7 +327,9 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
     day carried reports for that were kept out of every rollup for a conflict
     (see _group); each is listed in `skipped` too, with the conflicting clauses.
     `case_provenance` (case_id -> (mode, case record id), case_provenance_of()) gives the document a
-    coverage_report when every case in it states its provenance."""
+    coverage_report when every case in it states its provenance. `out_of_scope_allowed`: the
+    clauses whose contract grants out_of_scope (granted_out_of_scope()), whose out_of_scope
+    verdicts are claims (scripts/result_v0.py)."""
     case_rollups, skipped, source_capsule_ids = [], [], {}
     for case_id, clauses in sorted((conflicting or {}).items()):
         skipped.append({"case_id": case_id, "reason": REASON_CONFLICTING, "clauses": clauses})
@@ -341,7 +346,8 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
             this_case_tiers = case_tiers(current, tiers, determinations)
             build_result_v0_for_day(period, [(case_id, verdicts, digests, this_case_tiers)], generated_at,
                                     all_criteria, contract_ref, allow_out_of_scope, never_out_of_scope,
-                                    source_capsule_ids={case_id: case_sources}, informational=informational)
+                                    source_capsule_ids={case_id: case_sources}, informational=informational,
+                                    out_of_scope_allowed=out_of_scope_allowed)
         except RollupError as e:
             skipped.append({"case_id": case_id, "reason": str(e)})
             continue
@@ -352,7 +358,7 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
     return build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                                    allow_out_of_scope, never_out_of_scope,
                                    source_capsule_ids=source_capsule_ids, informational=informational,
-                                   case_provenance=case_provenance), skipped
+                                   case_provenance=case_provenance, out_of_scope_allowed=out_of_scope_allowed), skipped
 
 
 def case_provenance_of(capsulectl, profile, by_case):
@@ -424,7 +430,8 @@ def conflicting_cases_by_day(capsule_bodies, contract, expected_pin, expected_pa
 
 def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts, generated_at, all_criteria,
                 contract_ref, tiers, allow_out_of_scope=False, never_out_of_scope=frozenset(),
-                determinations=None, informational=frozenset(), case_provenance=None):
+                determinations=None, informational=frozenset(), case_provenance=None,
+                out_of_scope_allowed=frozenset()):
     """Pure: [(period, day document or None, cases_skipped)] for every period
     the book carries an in-scope report for. `conflicts` is the record
     collect_reports() already filled (per case, across days); the per-day
@@ -436,9 +443,14 @@ def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts
     for period in sorted(set(by_day) | set(conflicted), key=lambda p: (p is None, p)):
         doc, skipped = day_document(period, by_day.get(period, {}), generated_at, all_criteria, contract_ref,
                                     tiers, allow_out_of_scope, never_out_of_scope, determinations,
-                                    conflicted.get(period), informational, case_provenance)
+                                    conflicted.get(period), informational, case_provenance, out_of_scope_allowed)
         out.append((period, doc, skipped))
     return out
+
+
+def granted_out_of_scope(spec):
+    """The clauses whose compiled contract requirement carries out_of_scope_allowed."""
+    return frozenset(c["id"] for c in spec["clauses"] if grants_out_of_scope(c, spec.get("switches")))
 
 
 def main(argv):
@@ -506,6 +518,7 @@ def main(argv):
     never_oos = never_out_of_scope_from_clauses(spec["clauses"])
     informational = informational_from_clauses(spec["clauses"])
     allow_out_of_scope = bool((spec.get("switches") or {}).get("out_of_scope_verdict"))
+    granted = granted_out_of_scope(spec)
     args.out.mkdir(parents=True, exist_ok=True)
     work = args.out / "work"
     work.mkdir(parents=True, exist_ok=True)
@@ -522,7 +535,7 @@ def main(argv):
         determinations = report_determinations(bodies)
         days = day_results(bodies, contract, expected_pin, expected_pack, conflicts, args.generated_at,
                            all_criteria, contract_ref, tiers, allow_out_of_scope, never_oos, determinations, informational,
-                           case_provenance_of(args.capsulectl, args.profile, by_case))
+                           case_provenance_of(args.capsulectl, args.profile, by_case), granted)
     except (EvidenceUnavailable, RollupError) as e:
         print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
         return 2
@@ -539,7 +552,7 @@ def main(argv):
             continue
         try:
             case_rollup = rollup_case(case_id, current, args.generated_at, checks, all_criteria, contract_ref, tiers,
-                                      allow_out_of_scope, never_oos, determinations, informational)
+                                      allow_out_of_scope, never_oos, determinations, informational, granted)
         except RollupError as e:
             incomplete.append({"case_id": case_id, "error": str(e)})
             continue

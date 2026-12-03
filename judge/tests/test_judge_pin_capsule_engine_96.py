@@ -82,7 +82,7 @@ def pin_for(model_id, input_refs):
     """judge_bundle.build_judge_pin() over rule 9's compiled clause: the pin's
     prompt_template_hash depends on which questions were sent, so every pin
     built here names the clauses it covers."""
-    return judge_bundle.build_judge_pin(model_id, input_refs, rule9_clauses())
+    return judge_bundle.build_judge_pin(model_id, input_refs, rule9_clauses(), True)
 
 
 
@@ -120,7 +120,7 @@ class PinCoversTheQuestions(unittest.TestCase):
     unchanged."""
 
     def _pin_hash(self, clauses):
-        pin, _digest = judge_bundle.build_judge_pin("jev-1.13.0", ["amount_minor"], clauses)
+        pin, _digest = judge_bundle.build_judge_pin("jev-1.13.0", ["amount_minor"], clauses, True)
         return pin["prompt_template_hash"]
 
     def test_a_one_word_change_to_a_question_moves_the_pin(self):

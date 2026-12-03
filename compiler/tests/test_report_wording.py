@@ -123,6 +123,9 @@ class WordingPackCheck(unittest.TestCase):
             "an unassigned default-ignorable in an entry": lambda p: p["entries"].update({"report.title": "T\u2065U"}),
             "a variation selector in an entry": lambda p: p["entries"].update({"report.title": "T\ufe0fU"}),
             "a locale that is not a locale": lambda p: p.update(locale="e"),
+            # Python's `$` also matches before a final newline; the viewer's does not (#781).
+            "a locale with a trailing newline": lambda p: p.update(locale="en\n"),
+            "a key with a trailing newline": lambda p: p["entries"].update({"report.title\n": "T"}),
         }.items():
             with self.subTest(name):
                 pack = json.loads(json.dumps(base))
