@@ -183,7 +183,7 @@ class CheckedRatings(unittest.TestCase):
 class ParseRfc3339(unittest.TestCase):
     """capsulectl's real appended_at timestamps carry Go's trailing-zero-trimmed
     fractional seconds -- any digit count, not just the 3 or 6 Python's
-    fromisoformat (pre-3.11) accepts. Found via tests/fresh_env_outcomes.sh's 50-case
+    fromisoformat (pre-3.11) accepts. Found via an end-to-end 50-case
     run: a Close capsule's real wall-clock append time (5 fractional digits)
     crashed a second daily-judge-and-close run."""
 

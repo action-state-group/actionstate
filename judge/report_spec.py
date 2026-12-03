@@ -348,7 +348,6 @@ def select_case_rows(capsulectl, profile, date_from=None, date_to=None, fields=N
     """One row per sealed conversation in [date_from, date_to] (inclusive,
     either end optional) -- built-in fields case_id/day/tool_call_count and the
     task_record_checks answers, plus `fields` (name -> dotted path into the payload)."""
-    fields = fields or {}
     rows = []
     for entry in list_capsules(capsulectl, profile):
         day = parse_rfc3339(entry["appended_at"]).date()
@@ -359,23 +358,32 @@ def select_case_rows(capsulectl, profile, date_from=None, date_to=None, fields=N
         body = payload(capsulectl, profile, entry["capsule_id"])
         if not isinstance(body, dict) or not isinstance(body.get("case"), dict):
             continue
-        messages = (body.get("agent_interaction") or {}).get("messages")
-        try:
-            case_id = case_id_of(body["case"])
-        except ValueError as e:
-            raise ReportSpecError(f"case record {entry['capsule_id']}: {e}") from e
-        row = {
-            "case_id": case_id,
-            "day": day.isoformat(),
-            "tool_call_count": _tool_call_count(messages),
-            **task_record_checks(messages),
-            "__capsule_id": entry["capsule_id"],
-            "__provenance_mode": provenance_mode_of(capsulectl, profile, entry["capsule_id"]),
-            "__messages": messages,
-        }
-        apply_field_projections(row, body, fields)
-        rows.append(row)
+        rows.append(case_row(entry["capsule_id"], body, day.isoformat(),
+                             provenance_mode_of(capsulectl, profile, entry["capsule_id"]), fields))
     return rows
+
+
+def case_row(capsule_id, body, day, provenance_mode, fields=None):
+    """The `kind: case` row of one conversation record (its payload `body`, with a `case` block), on `day`
+    (YYYY-MM-DD): the built-in fields and the `fields` projections. Shared by the book path
+    (select_case_rows) and the case-set path (scripts/run_case_set.py), which reads each case book's
+    conversation itself."""
+    messages = (body.get("agent_interaction") or {}).get("messages")
+    try:
+        case_id = case_id_of(body["case"])
+    except ValueError as e:
+        raise ReportSpecError(f"case record {capsule_id}: {e}") from e
+    row = {
+        "case_id": case_id,
+        "day": day,
+        "tool_call_count": _tool_call_count(messages),
+        **task_record_checks(messages),
+        "__capsule_id": capsule_id,
+        "__provenance_mode": provenance_mode,
+        "__messages": messages,
+    }
+    apply_field_projections(row, body, fields or {})
+    return row
 
 
 def select_record_rows(capsulectl, profile, match=None, fields=None, date_from=None, date_to=None):
@@ -540,16 +548,25 @@ def extract_flatten_rows(parent_rows, path, match_offsets_field=None, where=None
     return out
 
 
-def build_rows(spec, capsulectl, profile, date_from=None, date_to=None):
+def build_rows(spec, capsulectl, profile, date_from=None, date_to=None, cases=None):
     """name -> list of rows, for every source the spec declares, in order
-    (a source may name an earlier source as its own `from`)."""
+    (a source may name an earlier source as its own `from`). `cases`, when given, is the
+    conversations of a case set as (capsule id, payload, day, provenance mode) and replaces reading the book:
+    a `kind: case` source is built from them, and a `kind: record` source is refused (a case
+    book holds a conversation, not the other records such a source selects)."""
     rows_by_name, kind_by_name = {}, {}
     protected = tuple(_ALWAYS_PROTECTED) + (spec.get("group_by", "day"),)
     for source in spec["sources"]:
         kind = source["kind"]
-        if kind == "case":
+        if kind == "case" and cases is not None:
+            rows_by_name[source["name"]] = [case_row(cid, body, day, mode, source.get("fields"))
+                                            for cid, body, day, mode in cases]
+        elif kind == "case":
             rows_by_name[source["name"]] = select_case_rows(
                 capsulectl, profile, date_from, date_to, source.get("fields"))
+        elif kind == "record" and cases is not None:
+            raise ReportSpecError(f"source {source['name']!r}: a `kind: record` source reads a book's own records, "
+                                  "and a case set holds conversations only")
         elif kind == "record":
             rows_by_name[source["name"]] = select_record_rows(
                 capsulectl, profile, source.get("match"), source.get("fields"), date_from, date_to)
@@ -1045,7 +1062,10 @@ def _check_projection_names(spec, path):
 
 def load_spec(path):
     import yaml
-    spec = yaml.safe_load(pathlib.Path(path).read_text())
+    try:
+        spec = yaml.safe_load(pathlib.Path(path).read_text())
+    except yaml.YAMLError as e:
+        raise ReportSpecError(f"{path}: not valid YAML: {e}") from e
     if not isinstance(spec, dict):
         raise ReportSpecError(f"{path}: must be a YAML mapping, got {type(spec).__name__}")
     if spec.get("spec_version") != "report-spec/v1":

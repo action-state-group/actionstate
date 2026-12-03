@@ -33,6 +33,14 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
     build --holder-checkpoint-key` and `book report coverage` (the third-party check).
 
+A --spec that is a report-spec/v1 YAML (scripts/report_spec.py, e.g. scripts/specs/tau2-airline-no-judge.yaml)
+takes the NO-JUDGE path: nothing is judged or published into a case book. Step 1 reads each case's
+conversation, scripts/report_spec.py's own functions compute every claim from those conversations as one
+group (the --date, as the judged path's Result is), each claim's evidence is pointed at the case_bundle
+records of the conversations it rests on and the case_set, and step 5 runs as above with the spec's own
+card and no calendar (the calendar views belong to compiled packs). Its coverage_report stays, pointed at
+the case_bundles: a set whose records were all imported must read backfill-only.
+
 One Result over the whole selection, never one per day: a Result must cite every case of its
 case_set, so the calendar is drawn from the appended rows, not from per-day Results. --from/--to choose the cases of a UTC period (evidencebook#1219). The whole
 selection must fit one bundle (capsulectl refuses a bundle over its size limit and names the size; the
@@ -54,7 +62,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 import calendar_rows  # noqa: E402
-from capsulectl_calls import EvidenceUnavailable, case_id_of, payload, run, seal_request  # noqa: E402
+import report_spec  # noqa: E402
+from capsulectl_calls import EvidenceUnavailable, case_id_of, payload, provenance_mode_of, run, seal_request  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref  # noqa: E402
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
@@ -222,6 +231,128 @@ def cite_case_bundles(document, case_records, set_id):
         if isinstance(claim.get("presentation"), dict):
             claim["presentation"]["evidence"] = copy.deepcopy(refs)
     return doc
+
+
+def collect_conversations(ctl, args):
+    """The no-judge path's step 1: each case's conversation, read from the one seal of the selection the
+    Result cites (with the caller's --payloads). Nothing is published, so the books do not grow, and the
+    claims are computed from exactly the case_bundles they cite. Returns (that case_set seal,
+    {conversation capsule id: case_bundle record id}, [(conversation capsule id, payload, case day, its
+    provenance mode)])."""
+    final = seal_set(ctl, args.profile, args.cases, args.payloads, args.period)
+    if not final.get("cases"):
+        raise EvidenceUnavailable("the shelf selection holds no case books")
+    conversations, records = [], {}
+    for entry in final["cases"]:
+        bundle = bundle_of(ctl, args.profile, entry["record"])
+        conv_id, conv, _, day = read_case(ctl, args.profile, entry["case"], bundle)
+        conversations.append((conv_id, conv, day, provenance_mode_of(ctl, args.profile, conv_id)))
+        records[conv_id] = entry["record"]
+    return final, records, conversations
+
+
+def check_spec_reads_a_case_set(spec):
+    """Refuse, before anything is sealed, a report spec a case set cannot answer: one grouped by anything
+    but the day (the Result over a case set is one group, the selection) or one with a `kind: record`
+    source (a case book holds a conversation, not the other records such a source selects)."""
+    if spec.get("group_by", "day") != "day":
+        raise EvidenceUnavailable(f"report spec {spec['id']}: group_by {spec['group_by']!r}; over a case set "
+                                  "the Result is one group, the selection, so only group_by: day reads it")
+    for source in spec["sources"]:
+        if source.get("kind") == "record":
+            raise EvidenceUnavailable(f"report spec {spec['id']}: source {source.get('name')!r} is a `kind: record` "
+                                      "source, which reads a book's own records, and a case set holds conversations only")
+
+
+def build_spec_document(spec, args, final, records, conversations):
+    """The no-judge path's step 4: one Result v0 over the whole selection, every claim computed by
+    scripts/report_spec.py from the conversations (one group, the --date), citing the case_bundle records
+    of the conversations each claim rests on and the case_set. When every conversation states its
+    provenance, the Result keeps report_spec's coverage_report, its evidence pointed at the case_bundles
+    too: over a set whose records were all imported, `book result build` refuses a Result that does not
+    read backfill-only (evidencebook report/caseset.go). Returns (document, the group's summary)."""
+    try:
+        rows = report_spec.build_rows(spec, None, None, cases=[(c, body, args.date, mode)
+                                                              for c, body, _, mode in conversations])
+        docs, groups = report_spec.build_documents(spec, rows, args.generated_at)
+    except report_spec.ReportSpecError as e:
+        raise EvidenceUnavailable(str(e)) from e
+    if args.date not in docs:
+        raise EvidenceUnavailable(f"report spec {spec['id']}: no claim reads these cases")
+    document = cite_examined_conversations(spec, docs[args.date], rows)
+    uncited = set(records) - {e.get("digest") for c in document["claims"] for e in c.get("evidence") or []}
+    if uncited:
+        raise EvidenceUnavailable(f"report spec {spec['id']}: no claim cites {len(uncited)} of the selection's "
+                                  "conversations, and a Result over a case set must cite every case")
+    group = next(g for g in groups if g["day"] == args.date)
+    document["view"]["title"] = args.title or report_spec.render_title(spec, args.period_label, group["metrics"])
+    return cite_conversation_bundles(document, records, final["set"]), group
+
+
+def cite_examined_conversations(spec, document, rows):
+    """A forall claim over a case set cites every conversation of its source, the ones its `where` set
+    aside included: each was examined to decide the claim did not apply to it (report_spec's own
+    out_of_scope rule cites what was examined the same way). Over one book report_spec cites only the rows
+    the claim checked; a case set's Result must cite every case (evidencebook report/caseset.go), and a
+    conversation a `where` set aside on every claim would otherwise be cited by none."""
+    doc = copy.deepcopy(document)
+    by_id = {c["id"]: c for c in spec["claims"]}
+    for claim in doc["claims"]:
+        source = by_id.get(claim.get("requirement_ref"), {})
+        if source.get("kind") != "forall":
+            continue
+        cited = [e.get("digest") for e in claim.get("evidence") or []]
+        extra = sorted(report_spec._cited(rows.get(source["source"], [])) - set(cited))
+        claim["evidence"] = (claim.get("evidence") or []) + [_digest_ref(d) for d in extra]
+        if isinstance(claim.get("presentation"), dict):
+            claim["presentation"]["evidence"] = copy.deepcopy(claim["evidence"])
+    return doc
+
+
+def cite_conversation_bundles(document, records, set_id):
+    """Point every claim's evidence (`evidence`, `presentation.evidence`) at the case_bundle records of the
+    conversations it cites and the case_set, and each coverage_report source's evidence at the case_bundles
+    of the conversations it counts (its counts unchanged): a Result may not cite a case book's own record.
+    `records`: conversation capsule id -> case_bundle record id. Raises when either cites a record no
+    case_bundle of the set carries."""
+    def bundles_of(refs, what):
+        out = []
+        for ref in refs or []:
+            record = records.get(ref.get("digest"))
+            if record is None:
+                raise EvidenceUnavailable(f"{what}: cites {ref.get('digest')}, which no case_bundle of this case set carries")
+            if record not in out:
+                out.append(record)
+        return out
+
+    doc = copy.deepcopy(document)
+    for claim in doc["claims"]:
+        refs = [_digest_ref(r) for r in bundles_of(claim.get("evidence"), f"claim {claim['id']}")] + [_digest_ref(set_id)]
+        claim["evidence"] = copy.deepcopy(refs)
+        if isinstance(claim.get("presentation"), dict):
+            claim["presentation"]["evidence"] = copy.deepcopy(refs)
+    for requirement in (doc.get("coverage_report") or {}).get("requirements") or []:
+        for source in requirement.get("sources") or []:
+            source["evidence"] = [_digest_ref(r) for r in bundles_of(
+                source.get("evidence"), f"coverage_report {requirement.get('requirement_ref')}")]
+    return doc
+
+
+def run_report_spec(args, work):
+    """The no-judge path end to end; returns what main() logs."""
+    spec = report_spec.load_spec(args.spec)
+    check_spec_reads_a_case_set(spec)
+    final, records, conversations = collect_conversations(args.capsulectl, args)
+    document, group = build_spec_document(spec, args, final, records, conversations)
+    log = {"case_set": final["set"], "cases": len(records), "metrics": group["metrics"],
+           **({"not_evaluable": group["not_evaluable"]} if group.get("not_evaluable") else {}),
+           **({"out_of_scope": group["out_of_scope"]} if group.get("out_of_scope") else {}),
+           "calendar": "none (a report spec declares no calendar view)"}
+    result = work / "result-v0.json"
+    result.write_text(json.dumps(document, indent=2))
+    card = args.card or (spec.get("presentation") or {}).get("card") or "outcome"
+    log.update(publish_report(args.capsulectl, args, result, None, card, work, args.out / "report.html"))
+    return log
 
 
 def effective_model_id(spec, args):
@@ -426,7 +557,8 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", required=True, help="a book profile whose case shelf holds the case books")
-    ap.add_argument("--spec", required=True, type=pathlib.Path, help="the compiled pack contract (compiled.json)")
+    ap.add_argument("--spec", required=True, type=pathlib.Path,
+                    help="the compiled pack contract (compiled.json), or a report-spec/v1 YAML (the no-judge path)")
     ap.add_argument("--date", required=True, help="the judging day, YYYY-MM-DD (UTC): reports are stamped with it")
     ap.add_argument("--generated-at", required=True, help="RFC3339 time the Result states (caller supplied)")
     ap.add_argument("--out", required=True, type=pathlib.Path, help="run directory (work files) ; the page is out/report.html")
@@ -453,22 +585,32 @@ def main(argv):
     ap.add_argument("--card", default=None, help="default: the card the pack's presentation selects, else outcome")
     ap.add_argument("--title", default=None)
     ap.add_argument("--period-label", default=None,
-                    help="what the title says the Result covers; default: the --from/--to period, else all cases on the shelf")
+                    help="what the title says the Result covers; default: the --from/--to period, else the selection "
+                         "(all cases on the shelf, or one person's cases)")
     args = ap.parse_args(argv)
     if bool(args.period_from) != bool(args.period_to):
         ap.error("--from and --to are given together")
     args.period = (args.period_from, args.period_to) if args.period_from else None
     if args.period_label is None:
-        args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)" if args.period else "all cases on the shelf"
-    spec = json.loads(args.spec.read_text())
+        # never the person's id: a title is shown to whoever the page is handed to
+        selection = "all cases on the shelf" if args.cases == "all" else "one person's cases on the shelf"
+        args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)" if args.period else selection
+    no_judge = args.spec.suffix in (".yaml", ".yml")
     work = args.out / "work"
     work.mkdir(parents=True, exist_ok=True)
-    log = {"profile": args.profile, "spec": str(args.spec), "judge_backend": args.judge_backend,
+    log = {"profile": args.profile, "spec": str(args.spec),
+           "judge_backend": None if no_judge else args.judge_backend,
            "selection": {"cases": args.cases, "period": list(args.period) if args.period else None,
                          "payloads": args.payloads}}
     import os
     os.environ["JEV_JUDGE_BACKEND"] = "mock" if args.judge_backend == "mock" else "jev"
     try:
+        if no_judge:
+            log.update(run_report_spec(args, work))
+            (args.out / "run.json").write_text(json.dumps(log, indent=2))
+            print(json.dumps(log, indent=2))
+            return 0
+        spec = json.loads(args.spec.read_text())
         final, records, bodies, pin, days = collect(args.capsulectl, args, spec, work)
         log.update(case_set=final["set"], cases=len(records), judge_pin_digest=pin)
         document, skipped = build_document(spec, args, final, records, bodies, pin, json.loads((work / "judge-pin.json").read_text()))
@@ -478,7 +620,7 @@ def main(argv):
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan))
-    except (EvidenceUnavailable, RollupError, KeyError, TypeError) as e:
+    except (EvidenceUnavailable, RollupError, report_spec.ReportSpecError, KeyError, TypeError) as e:
         log["evidence_unavailable"] = str(e) if not isinstance(e, (KeyError, TypeError)) else f"malformed input: missing or mistyped {e}"
         # This run built no page. Say so, and which page (if any) is still in --out from an earlier run, so
         # run.json and report.html are never read as one run.

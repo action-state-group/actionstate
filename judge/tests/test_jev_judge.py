@@ -65,7 +65,7 @@ class JudgeFunction(unittest.TestCase):
         # _mock_fn must hash the question's own instructions (clause-specific),
         # not just state (conversation + policy, identical across a case's nine
         # clauses) -- otherwise every criterion in one conversation gets the same
-        # verdict, which defeats tests/fresh_env_outcomes.sh's whole point: exercising a
+        # verdict, which defeats the end-to-end mock runs' whole point: exercising a
         # mixed-verdict case for scripts/rollup.py's combine()/check_verdicts().
         # Checked across all nine real clauses (not just two, which a 1-in-3 hash
         # collision could pass by luck): at least one pair must differ.
@@ -343,7 +343,7 @@ class NotApplicableOption(unittest.TestCase):
         # The test above (test_out_of_scope_is_reachable_through_the_mock_backend_
         # when_allowed) proves the plumbing with a hand-rolled fn that always answers
         # "out_of_scope" -- it never exercises jev_judge._mock_fn, the function
-        # tests/fresh_env_outcomes.sh and every real mock run actually uses. _mock_fn used
+        # tests/fresh_env_obligations.sh and every real mock run actually uses. _mock_fn used
         # to pick `VERDICTS[hash % 3]` unconditionally -- the real production path --
         # which structurally could never land on a 4th option no matter how many
         # clauses were judged with the switch on; this is the bug that run hit (50

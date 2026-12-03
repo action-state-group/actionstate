@@ -19,8 +19,8 @@ Runnable with `capsulectl` built from `capsule-cli` main.
 [`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
 below for one week: without the human's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
-and the week's Close. `tests/fresh_env.sh` runs it end to end on the tau2 airline book,
-with a deterministic stand-in rating the packets in place of the person.
+and the week's Close. No test runs it end to end today (its end-to-end test on the one-book tau2 import was removed with that import in evidencebook-skills#755 and returns when the cron skills read case books, evidencebook-skills#833);
+`tests/stub_rater.py` is the deterministic stand-in that rates the packets in place of the person.
 
 ## Verbs this skill may call, and nothing else
 

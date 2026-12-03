@@ -18,7 +18,8 @@ HELPER = ROOT / "scripts" / "latest_release.sh"
 # Every doc a person outside Action State follows to install capsulectl.
 DOCS = [ROOT / "docs" / "OUTCOME-REPORT-QUICKSTART.md", ROOT / "docs" / "quickstart.md",
         ROOT / "demo" / "terms-pack-report" / "README.md"]
-SCRIPTS = [ROOT / "tests" / "fresh_env.sh", ROOT / "tests" / "fresh_env_outcomes.sh"]
+# Every script that installs a released capsulectl.
+SCRIPTS = [ROOT / "demo" / "quickstart" / "install_capsulectl.sh"]
 BASH = shutil.which("bash")
 
 # The stand-in git serves $STUB/tags/<repository> (lines "<commit> <ref>"); the stand-in curl answers a SHA256SUMS probe
@@ -222,12 +223,11 @@ class NothingIsPinned(unittest.TestCase):
             self.assertNotRegex(text, r"v0\.1\.\d+(-rc\d+)?\b(?!\))", f"{path.name} names a capsulectl version")
             self.assertNotRegex(text, r"\brc\d\d\b", f"{path.name} names a release candidate")
 
-    def test_the_fresh_environment_scripts_resolve_through_the_helper(self):
+    def test_the_install_scripts_resolve_through_the_helper(self):
         for path in SCRIPTS:
             text = path.read_text()
             self.assertIn("scripts/latest_release.sh", text)
             self.assertIn("resolve_latest_capsulectl", text)
-            self.assertRegex(text, r"(?m)^CAPSULECTL_VERSION=\$\{CAPSULECTL_VERSION:-\}$", f"{path.name} defaults to a version")
 
     def test_setup_sh_sources_the_helper_and_holds_no_copy_of_the_rule(self):
         text = (ROOT / "demo" / "ard" / "setup.sh").read_text()

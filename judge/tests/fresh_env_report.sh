@@ -2,9 +2,10 @@
 # The evidencebook-report skill's done-means, run for real against capsulectl
 # and the capsulectl-book plugin: a sealed and checked EvidenceBook report
 # (grade 2) whose page `book report check` matches, the same page tampered with
-# no longer matching, and a question with no Terms Pack refused honestly. A last
-# step imports every ticket of the file one book each (`book backfill run
-# --case-books`) and lists one person's books from the shelf.
+# no longer matching, and a question with no Terms Pack refused honestly. The
+# cases are case books, one per ticket (`book backfill run --case-books`), and
+# a last step imports every ticket of the file and lists one person's books
+# from the shelf.
 #
 #   tests/fresh_env_report.sh [LOG_FILE]
 #
@@ -14,12 +15,13 @@
 #                  plugin when it is not on a default root). `book report
 #                  build --seal` and `book report check` are on evidencebook
 #                  main, not yet in a capsulectl-book release.
-#   CASES          how many recorded tau2 airline runs to seal (default: 4)
+#   CASES          how many recorded tau2 airline runs to report on (default: 4)
 #
 # The book is new, in a temporary HOME, and the report goes the no-judge path
-# (scripts/specs/tau2-airline-no-judge.yaml): every claim is computed from the
-# sealed records, so no model and no judge runs. The cases are the recorded
-# runs in airline-data/, imported through tau2_reader.py and `capsulectl book backfill run`.
+# (scripts/run_case_set.py with scripts/specs/tau2-airline-no-judge.yaml): every
+# claim is computed from the sealed conversations, so no model and no judge runs.
+# The cases are the recorded runs in airline-data/, imported through
+# tau2_reader.py and `capsulectl book backfill run --case-books`.
 set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
@@ -72,21 +74,25 @@ python3 -m venv "$work/venv" >/dev/null
 "$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
-step "import $CASES recorded tau2 airline runs (a book backfill run pass), then publish them as cases"
+step "import $CASES recorded tau2 airline runs, one case book each, then publish each conversation into its book"
 # shellcheck source=tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-tau2_pass_live "$CTL" report "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work" "$CASES"
-for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
-  "$CTL" publish --profile report --request "$request" >/dev/null
-done
+RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+tau2_pass "$CTL" report "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")"
+tau2_publish "$CTL" report "$work"
+[[ $("$CTL" book case list --profile report | jq '.cases | length') -eq "$CASES" ]] || fail "the shelf does not list $CASES case books"
 day=$(date -u +%F)
 
-step "grade 2: report.sh --seal, then report check"
-bash "$REPO/scripts/report.sh" --spec "$REPO/scripts/specs/tau2-airline-no-judge.yaml" --profile report \
-  --date "$day" --out "$work/report.html" --capsulectl "$CTL" --work "$work/run" --seal \
-  || fail "report.sh --seal did not hand over a checked page"
-[[ -f "$work/report.html" ]] || fail "no page handed over"
+step "grade 2: run_case_set.py --seal over the case books (the no-judge spec), then report check"
+python3 "$REPO/scripts/run_case_set.py" --profile report --spec "$REPO/scripts/specs/tau2-airline-no-judge.yaml" \
+  --date "$day" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key "$(jq -r .public_key "$work/checkpoint.json")" \
+  --capsulectl "$CTL" --out "$work/run" --seal >"$work/run.json" \
+  || fail "run_case_set.py --seal did not hand over a checked page: $(jq -c '.evidence_unavailable // .' "$work/run.json" 2>/dev/null)"
+[[ -f "$work/run/report.html" ]] || fail "no page handed over"
+[[ $(jq .cases "$work/run.json") -eq "$CASES" && $(jq -r .judge_backend "$work/run.json") == null ]] \
+  || fail "the report does not cover the $CASES case books with no judge: $(jq -c '{cases, judge_backend}' "$work/run.json")"
+cp "$work/run/report.html" "$work/report.html"
 "$CTL" book report check --profile report --page "$work/report.html" >"$work/check.json" \
   || fail "report check refuses the handed-over page: $(cat "$work/check.json")"
 [[ $(jq -r '"\(.page) \(.verification)"' "$work/check.json") == "match VALID" ]] \
@@ -94,7 +100,7 @@ bash "$REPO/scripts/report.sh" --spec "$REPO/scripts/specs/tau2-airline-no-judge
 printf 'report check: %s\n' "$(jq -c . "$work/check.json")"
 
 step "grade 1: a narration over the verified Result cites it and reads every number from it"
-bundle=$(ls "$work"/run/run.*/bundle.json)
+bundle=$work/run/work/bundle.json
 "$CTL" verify --profile report --bundle "$bundle" >"$work/verify.json" || true
 [[ $(jq -r .verdict "$work/verify.json") == VALID ]] || fail "the Result's bundle does not verify: $(cat "$work/verify.json")"
 root=$(jq -r .root "$bundle")
@@ -159,7 +165,7 @@ step "the same airline tickets, one book each: the shelf lists one person's book
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
 "$CTL" store init --profile tickets >/dev/null
 mkdir -p "$work/tickets"
-tau2_pass_case_books "$CTL" tickets "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work/tickets"
+tau2_pass "$CTL" tickets "$RESULTS" "$work/tickets"
 shelf=$("$CTL" book case list --profile tickets) || fail "book case list failed"
 [[ $(jq '.cases | length' <<<"$shelf") -eq 50 ]] || fail "the shelf lists $(jq '.cases | length' <<<"$shelf") ticket books, not 50"
 [[ $(jq '[.cases[] | select(.person.named)] | length' <<<"$shelf") -eq 50 ]] || fail "a ticket book does not name its person"
@@ -181,7 +187,7 @@ printf '50 ticket books on the shelf, %s people; %s has 5 of them; %s people hav
 step "the pass again: each ticket keeps the batch of the pass that brought it its rows"
 first_batch=$(jq -r .import_batch "$work/tickets/tau2/pass.json")
 cp "$work/tickets/tau2/pass.json" "$work/tickets/tau2/pass-1.json"
-tau2_pass_case_books "$CTL" tickets "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work/tickets"
+tau2_pass "$CTL" tickets "$RESULTS" "$work/tickets"
 [[ $(jq -r .import_batch "$work/tickets/tau2/pass.json") != "$first_batch" ]] || fail "the second pass has the first pass's batch"
 [[ $(jq -s '[.[].provenance_mode.import_batch] | unique | length' "$work/tickets/tau2/requests"/task-*.json) -eq 1 \
   && $(jq -rs '.[0].provenance_mode.import_batch' "$work/tickets/tau2/requests"/task-*.json) == "$first_batch" ]] \
@@ -196,5 +202,30 @@ request=$work/tickets/tau2/requests/task-$(jq -r '.conversations[0].task_id' "$w
 [[ $(jq -r '[.cases[] | select(.case == "'"$ticket"'") | .records] | first' <("$CTL" book case list --profile tickets)) -ge 3 ]] \
   || fail "the ticket's own book did not take its Capsule"
 printf '%s: its Capsule is in its own book\n' "$ticket"
+
+step "the ticket's Capsule reads back through the profile and verifies (DEMO.md D1)"
+capsule=$(jq -r .capsule_id "$work/tickets/published.json")
+"$CTL" get --profile tickets --capsule-id "$capsule" --raw --output "$work/tickets/read-back.json" >/dev/null \
+  || fail "get --profile tickets does not resolve the case book's Capsule $capsule"
+[[ $(jq -r .capsule_id "$work/tickets/read-back.json") == "$capsule" ]] \
+  || fail "get --profile tickets returned another Capsule than $capsule"
+"$CTL" verify --profile tickets --capsule "$work/tickets/read-back.json" >"$work/tickets/read-back-verify.json" \
+  || fail "verify refuses the case book's Capsule: $(cat "$work/tickets/read-back-verify.json")"
+[[ $(jq -r '[.capsule_identity, .producer_signature_and_trust] | join(",")' "$work/tickets/read-back-verify.json") == passed,passed ]] \
+  || fail "the read-back Capsule's identity or signature did not pass: $(cat "$work/tickets/read-back-verify.json")"
+printf '%s: read back by id through the profile, identity and signature pass\n' "$capsule"
+
+step "the report profile's checkpoint verifies offline in the book plugin (DEMO.md C1)"
+cp_out=$("$CTL" cll checkpoint create --profile report) || fail "cll checkpoint create failed: $cp_out"
+window=$(jq -r .log_id <<<"$cp_out")
+[[ $window == */* ]] || fail "the checkpoint names $window, not a month window of the profile's log"
+jq -n --arg c "$(jq -r .statement <<<"$cp_out")" '{checkpoint: $c}' >"$work/proof.json"
+book=$("$CTL" plugin ls | jq -r '.plugins[] | select(.name == "book") | .path')
+rc=0
+"$book" cll verify --profile report --proof "$work/proof.json" >"$work/proof-verify.json" 2>/dev/null || rc=$?
+[[ $rc -eq 3 ]] || fail "the plugin's cll verify exits $rc, not 3 (partial: no inclusion proof): $(cat "$work/proof-verify.json")"
+[[ $(jq -r '[.checkpoint_signature_and_trust, .embedded_consistency, .checkpoint_log_id] | join(",")' "$work/proof-verify.json") == "passed,passed,$window" ]] \
+  || fail "the checkpoint did not verify: $(cat "$work/proof-verify.json")"
+printf 'checkpoint of %s: signature, trust and consistency pass\n' "$window"
 
 printf '\nFRESH-ENV-REPORT: PASS\n'

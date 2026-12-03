@@ -16,7 +16,8 @@ fix the source and compile again, never patch `compiled.json`, `axes.json` or a 
 1. **Draft (LLM).** From the person's value proposition and a named source, write `pack-source.yaml`.
 2. **Compile (no LLM).** `scripts/pack_compile.py` writes the judge spec;
    `scripts/evidence_contract.py` writes the Evidence Contract v0. Judging stays with
-   `scripts/run_daily.py` (the pinned judge, through `scripts/report.sh`) and the audit with
+   `scripts/run_daily.py`'s pinned judge (through `scripts/run_case_set.py` over case books, or
+   `scripts/report.sh` over a producer's own book) and the audit with
    [`weekly-blind-expert`](../weekly-blind-expert/SKILL.md). This skill judges nothing in prose.
 
 ## Step 1: draft the source
@@ -63,15 +64,18 @@ Resolve, deriving first:
 
 ### The named source gate
 
-The source is always recorded runs in a book, which `scripts/report.sh` reads (`--profile` names a book that
-is already set up; nothing here seals data into it). A judge request reads each case's `case` and
+The source is always recorded runs already in a book: case books on a profile's shelf (one book per
+conversation, the shape a backfill makes), which `scripts/run_case_set.py` reads, or a producer's own book of
+conversation records, which `scripts/report.sh` reads. Either way `--profile` names a profile that is already
+set up; nothing here seals data into it. A judge request reads each case's `case` and
 `agent_interaction`, and the policy (judge) and booking-database (recomputed checkers) reference files default to
 `airline-data/policy.md` and `airline-data/db.json`. So before drafting, learn from the person where the
 runs are recorded, read one record for its shape only, and check that it has that shape:
 
-- A benchmark or dataset not yet in a book enters through the existing backfill route
-  (`demo/quickstart/tau2_reader.py rows`, then `capsulectl book backfill run`, then `tau2_reader.py
-  cases`; the steps are in `tests/tau2_book.sh`). Do not stand up a book or backfill just to look.
+- A benchmark or dataset not yet in a book enters through the existing backfill route, one case book per
+  conversation (`demo/quickstart/tau2_reader.py rows`, then `capsulectl book backfill run --case-books`, then
+  `tau2_reader.py cases --pass` and `capsulectl book case publish`; the steps are in `tests/tau2_book.sh`).
+  Do not stand up a book or backfill just to look.
 - Name the policy file the judge reads and the booking database a recomputed checker reads, and who owns
   them; set `judge.reference_files` to them unless they are the airline defaults.
 - A source in another shape, or whose criteria need a per-case reference the judge is not given, **stops here** with the reason. Do not
@@ -85,9 +89,10 @@ only as the field shape. Never put a profile name, date range or secret in the s
 ### Write it, show it, check it
 
 Write the file where the person says, by default `packs/<pack_id>/pack-source.yaml` (compiled
-files then sit beside it in `compiled/`). Tell the person about any placeholder you copied (`counterparty` is a marked placeholder, not a party). Show the criteria in plain words (each check's question and
+files then sit beside it in `compiled/`), and tell the person its `pack_id` in those words: the next steps
+take it. Tell the person about any placeholder you copied (`counterparty` is a marked placeholder, not a party). Show the criteria in plain words (each check's question and
 each criterion's label and text, its tier, and which conversation facts or reference file it rests on) and say it is theirs to
-edit. Wait for their read-through; do not compile on silence.
+edit. Any count you give (checks, criteria) is the count in the file you wrote, not one from memory. Wait for their read-through; do not compile on silence.
 
 Check every draft and every later edit before it goes on:
 
@@ -107,13 +112,27 @@ an `--out` outside the repository or one segment deep):
 ```sh
 python3 scripts/pack_compile.py compile packs/NAME/pack-source.yaml --out packs/NAME/compiled
 python3 scripts/evidence_contract.py compile packs/NAME/pack-source.yaml
+```
+
+Then judge, with the command for where the runs are. Case books on a profile's shelf (`capsulectl book case
+list --profile BOOK` lists them):
+
+```sh
+python3 scripts/run_case_set.py --profile BOOK --spec packs/NAME/compiled/compiled.json \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key CHECKPOINT_PUBLIC_KEY \
+    --out RUN_DIR --capsulectl capsulectl
+```
+
+A producer's own book:
+
+```sh
 scripts/report.sh --spec packs/NAME/compiled/compiled.json --profile BOOK --date YYYY-MM-DD \
     --out report.html --capsulectl capsulectl
 ```
 
 `compile` is deterministic: the same source gives the same bytes. The judge pin covers the source's own
 digest, so any edit to a criterion or switch separates the new rubric's judgments from the old ones in the
-same book. `report.sh` runs the mock judge unless `--judge-backend live` is passed, which spends money on
+same book. Both commands run the mock judge unless `--judge-backend live` is passed, which spends money on
 the pinned judge and needs the person's key and word. `evidence_contract.py publish` writes the immutable
 `contracts/<id>/<version>.json`; a changed row needs a new `pack_version`, and publishing is the person's
 call, not a step of compiling.

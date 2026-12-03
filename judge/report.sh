@@ -44,8 +44,9 @@
 #       [--receipts FILE]
 #
 # --profile names an ALREADY SET UP book (this command builds the report
-# from one; it does not seal data into it -- see tests/fresh_env_outcomes.sh
-# for that step, or your own producer's own sealing). Every capsulectl call
+# from one; it does not seal data into it -- see tests/fresh_env_deals.sh
+# for a producer's own sealing). Case books on a profile's shelf, the way tau2
+# runs enter, are reported by scripts/run_case_set.py instead. Every capsulectl call
 # below runs in the CALLER's own environment (HOME/XDG_CONFIG_HOME
 # unchanged). Intermediate files (never the final --out) go in a fresh,
 # empty run directory: under --work when given (a new run.XXXXXX inside it,

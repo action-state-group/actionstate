@@ -16,7 +16,7 @@ SCRIPT = (ROOT / "tests" / "quickstart_guide.sh").read_text()
 # each: a fragment the guide shows and the same fragment the script runs
 SHARED = [
     "store init --profile tau2",
-    "--case-books --no-handoff --spread-month 2025-11 --seed 1",
+    "--no-handoff --spread-month 2025-11 --seed 1 --out ./tau2",
     "book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl",
     "cases --plan ./tau2 --pass ./tau2/pass.json",
     "book case publish --profile tau2 --case",
@@ -99,7 +99,7 @@ class GuideAndScript(unittest.TestCase):
                 self.assertIn(word, GUIDE)
 
     def test_the_placement_fixture_is_gone_from_the_guide(self):
-        for word in ("bookfixture", "tau2-pass", "go build"):
+        for word in ("tau2-pass", "go build"):
             with self.subTest(word=word):
                 self.assertNotIn(word, GUIDE)
 

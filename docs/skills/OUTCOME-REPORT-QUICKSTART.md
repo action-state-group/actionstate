@@ -219,7 +219,7 @@ interactions here instead.
 ```console
 $ python3 demo/quickstart/tau2_reader.py rows \
     --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
-    --case-books --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2
+    --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2
 $ capsulectl book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl > ./tau2/pass.json
 $ capsulectl book case list --profile tau2 | jq '.cases | length'
 50

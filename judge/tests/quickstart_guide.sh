@@ -82,7 +82,7 @@ grep -q "window: month" "$work/store-init.err" || fail "store init did not fix t
 
 step "step 7: backfill the 50 conversations over 2025-11 (seed 1), one case book each"
 python3 "$REPO/demo/quickstart/tau2_reader.py" rows --results "$RESULTS" \
-  --case-books --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2 >/dev/null
+  --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2 >/dev/null
 "$CTL" book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl >./tau2/pass.json
 n=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$n" -eq 50 ]] || fail "book case list shows $n case books, not 50"

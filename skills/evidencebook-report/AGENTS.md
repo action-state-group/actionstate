@@ -111,12 +111,16 @@ Preconditions, checked before any verb runs:
 - The book profile is the holder's own (`--profile NAME`).
 
 Steps, in order; each one's output is the next one's input. For the airline support and
-EU AI Act packs, one command runs steps 1 to 5:
-`scripts/report.sh --spec SPEC --profile NAME --date FROM --to TO --out report.html --seal --judge-backend live`
-with the spec `packs.py` names. `--judge-backend live` runs the pack's real judge (it
+EU AI Act packs, one command runs steps 1 to 5, with the spec `packs.py` names. When the
+conversations are case books on the profile's shelf (`capsulectl book case list --profile NAME`
+lists them; tau2 runs enter only this way), it is
+`scripts/run_case_set.py --profile NAME --spec SPEC --from FROM --to TO --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key HEX --out RUN_DIR --seal --judge-backend live`,
+which reports the period's case books as one Result (`HEX` is the profile's checkpoint public key).
+When they are the profile's own book, it is
+`scripts/report.sh --spec SPEC --profile NAME --date FROM --to TO --out report.html --seal --judge-backend live`. `--judge-backend live` runs the pack's real judge (it
 needs `TYPESAFE_API_KEY`, or `OPENROUTER_API_KEY` for TypeSafe's `jev-1.13` via OpenRouter, and makes model calls); the default `mock` backend is for demos
 and tests, and its page says no model read the conversations, so it is never handed over
-as a report. The command stops at the first refusal, and it leaves no page at `--out`
+as a report. The command stops at the first refusal, and it leaves no page
 unless `report check` says `match` with the embedded evidence `VALID`.
 
 For a Mesh node's inference-deals pack the one command is
@@ -215,7 +219,8 @@ Shipped: `capsulectl book result build`, `report build --seal`, `report check` o
 evidencebook main (not yet in a capsulectl-book release); `evidencebook/report` v0.2.0
 with `View.Wording` and `View.ContractReport`; the judged packs above with their judges;
 the Mesh inference-deals pack (`scripts/evaluators/inference_deals.py`, no judge, run end
-to end by `tests/fresh_env_deals.sh`); `scripts/report.sh --seal`, `scripts/packs.py` and
+to end by `tests/fresh_env_deals.sh`, which also runs `scripts/report.sh --seal`);
+`scripts/run_case_set.py --seal` over case books, `scripts/packs.py` and
 `scripts/narration_check.py`, run end to end by `tests/fresh_env_report.sh`.
 Not yet: a Muse personal-deals pack; the standard History card
 derivation; the ad-hoc report path. The skill states each gap to the person instead of

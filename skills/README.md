@@ -103,10 +103,10 @@ directory beside its run directory; give the reviewer that directory and nothing
 is a marked sample placeholder: the demo contract has none, and `capsulectl book close` requires
 the flag today. The judge is any
 command that reads one case on stdin and prints `{"verdict", "rationale"}`; no model runs in
-this repository. `tests/fresh_env.sh` runs both skills end to end on the tau2 airline book
-from a clean machine state (a new HOME, fresh clones, `capsulectl` built from source), with
-`tests/stub_judge.py` and `tests/stub_rater.py` as deterministic stand-ins for the judge and
-the human, and verifies every record and bundle it produced.
+this repository. `tests/stub_judge.py` and `tests/stub_rater.py` are deterministic stand-ins
+for the judge and the human. No test runs both skills end to end today: their test on the
+one-book tau2 import was removed with that import (evidencebook-skills#755) and returns when
+the cron skills read case books.
 
 Still pending: the `capsulectl-engine` plugin (`fold run --clause ID --profile NAME`) for
 `tier: recomputed` clauses, so a contract with such a clause cannot run the daily skill yet.

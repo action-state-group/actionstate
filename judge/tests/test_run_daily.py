@@ -2,7 +2,8 @@
 effective_claim), the recomputed-clause dispatch (recomputed_answer), and the
 batched judge-cmd call (judge_batch), the judge-cmd failure handling, and the judge
 pin's input (scripts/judge_pin.py). The capsulectl-calling parts of main() are
-exercised by tests/fresh_env_outcomes.sh instead.
+not run end to end until the cron skills read case books (evidencebook-skills#755); its judge
+functions run end to end through scripts/run_case_set.py in tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """

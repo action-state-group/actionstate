@@ -36,7 +36,7 @@ Demo: **tau2** — evaluate a public benchmark (backfill a local book first) —
 - **outcome-pack-author** — one skill, two steps: an agent drafts *value proposition →
   `pack-source.yaml`* (criteria the judge can decide from the conversation and its reference files; the person
   edits it), then `pack_compile.py` and `evidence_contract.py` compile it with no model.
-  `report.sh` judges every case with the pinned judge and builds the report.
+  `run_case_set.py` judges every case book with the pinned judge and reports them as one Result.
 
 *The interactions and the sealed clause reports are signed and re-verifiable; the
 judge reads only the conversation and the pack's policy file.*
@@ -53,9 +53,9 @@ value proposition + a named source of recorded runs
         │  pack_compile.py validate → compile · evidence_contract.py compile   (no model)
         ▼
    compiled.json + axes.json + judge-prompt.md + presentation.json · Evidence Contract v0
-        │  report.sh → run_daily.py: one judge call per criterion per case
+        │  run_case_set.py → run_daily.py's judge: one judge call per criterion per case
         ▼
- sealed clause-report/v1 per criterion → day Result v0 → report.html  → checkpoint / witness
+ clause-report/v1 per criterion in each case book → one Result v0 over the case set → report.html  → checkpoint / witness
 ```
 
 The judge reads each case's conversation and the pack's policy file (here: the airline
@@ -64,19 +64,16 @@ policy); a recomputed checker also reads the booking database. It is not given t
 
 ## Setup 1/3 — toolchain (start from nothing)
 
-Need **git**, **Go 1.21+** with toolchain auto-download (the default; it fetches the
-CLI's pinned toolchain, currently 1.27), **python3** (stdlib only — to read JSON output).
+Need **git**, **gh** (signed in, to download the CLI's release), **jq** and **python3**.
 Run in one terminal.
 
 ```sh
-# macOS (Homebrew). Linux: apt/dnf install git golang python3; or https://go.dev/dl
-brew install go git python3
-
-# make `go install` binaries findable on PATH (add this line to your shell profile)
-BIN="$(go env GOBIN)"; export PATH="$PATH:${BIN:-$(go env GOPATH)/bin}"
+# macOS (Homebrew). Linux: apt/dnf install git gh jq python3
+brew install git gh jq python3
+gh auth status
 ```
 
-No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); `DEMO.md` Prerequisites shows it. `report.sh` judges only a day that has ended: `demo/quickstart/closed_day_book.sh` builds the book on one.
+No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); `DEMO.md` Prerequisites shows it.
 
 ---
 
@@ -84,7 +81,6 @@ No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Pyt
 
 ```sh
 mkdir -p ~/GitHub && cd ~/GitHub
-git clone https://github.com/action-state-group/capsule-cli.git
 git clone https://github.com/action-state-group/evidencebook-skills.git
 
 # tau2-bench is 1.8 GB fully; sparse-clone only what the demo reads (~20 MB)
@@ -95,20 +91,21 @@ git -C tau2-bench sparse-checkout set --no-cone \
   /data/tau2/domains/airline
 ```
 
-The two `action-state-group` repos must be **public** (or the audience needs
+The `action-state-group` repo must be **public** (or the audience needs
 access). `tau2-bench` is public.
 
 ---
 
-## Setup 3/3 — build & install the CLI
+## Setup 3/3 — install the CLI and its book plugin
 
 ```sh
-GOWORK=off go -C ~/GitHub/capsule-cli install ./cmd/capsulectl
-
-capsulectl --version    # capsulectl version 0.1.0-dev  ← if "command not found", re-run the PATH export
+# the latest release both capsule-cli and evidencebook published, checksums checked; installs nothing on a failure
+bash ~/GitHub/evidencebook-skills/demo/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
+capsulectl --version
+capsulectl plugin ls | jq -e '.plugins[] | select(.name == "book")' >/dev/null && echo "book plugin installed"
 ```
 
-Nothing else is global: profiles live under `~/.config/capsule/`, the demo's CLL
+Nothing else is global: profiles live under `~/.config/capsule/`, the demo's store
 and keys under `~/.local/share/evaluation-runs/`. No database server, no cloud,
 no API key for the live path.
 
@@ -119,7 +116,7 @@ no API key for the live path.
 **Why tau2 needs a backfill step:** tau2 is a *dataset*, not a CLL. But
 tau2-bench ships **real recorded runs** (`data/tau2/results/final/*.json`) — an
 agent (claude-3-7-sonnet) against a user simulator (gpt-4.1). We **backfill**
-those real interactions into a local JSONL book, then judge them.
+those real interactions into a local JSONL store, one case book per conversation, then judge them.
 This demo uses the **airline** domain (50 tasks).
 
 **Authoring input**
@@ -182,70 +179,79 @@ pressure. This whole exchange is the bound payload of one Capsule.
 
 ---
 
-## Demo B · B1 — create a local CLL (a JSONL profile)  *(live)*
+## Demo B · B1 — create a local store (a JSONL profile)  *(live)*
 
 ```sh
-umask 077
 DEMO=~/.local/share/evaluation-runs/tau2-airline-eval
-# re-runnable: delete the old airline CLL and profile first
-rm -rf "$DEMO"
-rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/airlinedemo.yaml"
+(   # stops at the first failure; deletes nothing
+set -euo pipefail
+umask 077
+[ ! -e "$DEMO" ] || { echo "Stop: $DEMO exists; pick a new folder"; exit 1; }
+[ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/airlinedemo.yaml" ] \
+  || { echo "Stop: profile airlinedemo exists"; exit 1; }
 mkdir -p "$DEMO/keys"
 
-# the CLI generates the signing key (writes the seed 0600; prints the public key)
-PUB=$(capsulectl key generate --output "$DEMO/keys/airline.ed25519" \
-      | python3 -c 'import sys,json;print(json.load(sys.stdin)["public_key"])')
+# the CLI generates the signing key (writes the seed 0600; the public key goes to airline.json)
+capsulectl key generate --output "$DEMO/keys/airline.ed25519" > "$DEMO/keys/airline.json"
 
 CKEY="$DEMO/keys/airline-checkpoint.ed25519"   # the book signs checkpoints with a second key
-CPUB=$(capsulectl key generate --output "$CKEY" \
-       | python3 -c 'import sys,json;print(json.load(sys.stdin)["public_key"])')
+capsulectl key generate --output "$CKEY" > "$DEMO/keys/airline-checkpoint.json"
 capsulectl profile create --name airlinedemo --type jsonl --jsonl-path "$DEMO/store" \
   --namespace tau2 --log-id tau2-airline-20260910 --log book --operator tau2-demo \
-  --signing-key-file "$DEMO/keys/airline.ed25519" --trusted-key "$PUB" \
-  --checkpoint-signing-key-file "$CKEY" --checkpoint-trusted-key "$CPUB"
-# one book over the store's whole history (a `store init` alone splits a new store by month)
-capsulectl book window init --profile airlinedemo --period none
+  --signing-key-file "$DEMO/keys/airline.ed25519" --trusted-key "$(jq -r .public_key "$DEMO/keys/airline.json")" \
+  --checkpoint-signing-key-file "$CKEY" --checkpoint-trusted-key "$(jq -r .public_key "$DEMO/keys/airline-checkpoint.json")"
 capsulectl store init --profile airlinedemo   # generates + pins store_id into the profile
 
 # what got stored (safe to show: identity + backend + key-file PATHS, not the seed)
 cat "${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/airlinedemo.yaml"
 #   name/type/log_id/namespace · connection.database (store folder)
 #   signing.file (path to the 0600 seed, NOT the secret) · trusted_keys (public)
+)
 ```
 
 ---
 
-## Demo B · B2 — backfill every task, publish to the CLL  *(live)*
+## Demo B · B2 — backfill every task, one case book each  *(live)*
 
 ```sh
 TAU2=~/GitHub/tau2-bench
 EC=~/GitHub/evidencebook-skills
 RES="$TAU2/data/tau2/results/final/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
+MONTH=$(python3 -c 'import datetime as d; print((d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1)).strftime("%Y-%m"))')
 
-# import the recorded runs the way an agent host's logs go in: reader → one backfill pass → seal requests
-python3 "$EC/demo/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --out "$DEMO/tau2"
-capsulectl book backfill run --profile airlinedemo --source "$DEMO/tau2/rows.jsonl" > "$DEMO/tau2/pass.json"
-python3 "$EC/demo/quickstart/tau2_reader.py" cases --plan "$DEMO/tau2" \
-  --import-batch "$(jq -r .import_batch "$DEMO/tau2/pass.json")" --imported-at "$(jq -r .imported_at "$DEMO/tau2/pass.json")"
+(   # stops at the first failure
+set -euo pipefail
+# import the recorded runs the way an agent host's logs go in: reader → one backfill pass, one case book
+# per conversation (spread over last month, 0 to 3 a day) → seal requests
+python3 "$EC/demo/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --spread-month "$MONTH" --seed 1 --out "$DEMO/tau2"
+capsulectl book backfill run --profile airlinedemo --case-books --source "$DEMO/tau2/rows.jsonl" > "$DEMO/tau2/pass.json"
+python3 "$EC/demo/quickstart/tau2_reader.py" cases --plan "$DEMO/tau2" --pass "$DEMO/tau2/pass.json"
 
-# publish each as one CLL entry (one per task — 50 for airline)
-for f in "$DEMO"/tau2/requests/*.json; do capsulectl publish --profile airlinedemo --request "$f" >/dev/null; done
+# publish each conversation into its own ticket's book (one per task — 50 for airline)
+mkdir -p "$DEMO/tau2/published"
+jq -r '.conversations[] | "\(.task_id) \(.book_id)"' "$DEMO/tau2/plan.json" | while read -r task book; do
+  capsulectl book case publish --profile airlinedemo --case "$book" --request "$DEMO/tau2/requests/task-$task.json" \
+    > "$DEMO/tau2/published/task-$task.json" || { echo "Stop: $book was not published"; exit 1; }
+done
 
-capsulectl cll list --profile airlinedemo --after 0 --limit 1000 \
-  | python3 -c 'import sys,json;print("CLL entries:",len(json.load(sys.stdin)["entries"]))'
+capsulectl book case list --profile airlinedemo | jq '.cases | length'
+)
 ```
 
-Expected: `CLL entries: 50`, each case carrying `provenance_mode: backfilled` and the pass's `import_batch`.
-Capsule IDs are content-addressed, and now include the pass's `imported_at`, so they belong to this import.
+Expected: `50` case books, each conversation carrying `provenance_mode: backfilled` and its own book's
+`import_batch`. Capsule IDs are content-addressed and include that `imported_at`, so they belong to this import.
+
+**The dates are moved.** tau2 recorded all fifty conversations on one day; the reader moves each by whole
+days onto last month, clock time kept. Each Capsule says so in `provenance.replay` and keeps the original
+time in `provenance.original_recorded_at`.
 
 ---
 
 ## Demo B · read one back — signed & verifiable  *(live)*
 
 ```sh
-# the first published Capsule id (task 0; the import record is sequence 1)
-ID=$(capsulectl cll list --profile airlinedemo --after 0 --limit 1 \
-     | python3 -c 'import sys,json;print(json.load(sys.stdin)["entries"][0]["capsule_id"])')
+# the Capsule B2 sealed into task 0's case book
+ID=$(jq -r .capsule_id "$DEMO/tau2/published/task-0.json")
 
 capsulectl get    --profile airlinedemo --capsule-id "$ID" --raw --output rec.json
 capsulectl verify --profile airlinedemo --capsule rec.json
@@ -265,27 +271,29 @@ the trusted key you pin.
 Step 1 is an **agent** step, not a shell command: it runs inside **Claude Code** with
 the `outcome-pack-author` skill, in a **fresh context** (full script in `DEMO.md`).
 You lead with the **value proposition**; the skill asks only for what it can't infer
-(the book, the reference files) and writes `pack-source.yaml`, which you read and edit.
+(the case books, the reference files) and writes `pack-source.yaml`, which you read and edit.
 Everything after that is a command:
 
 ```sh
 PACK=...   # the pack_id the skill printed
-DAY=YYYY-MM-DD   # a closed day holding the cases: demo/quickstart/closed_day_book.sh prints it (DEMO.md B3)
 python3 "$EC/scripts/pack_compile.py" validate "packs/$PACK/pack-source.yaml"
 python3 "$EC/scripts/pack_compile.py" compile "packs/$PACK/pack-source.yaml" \
     --out "packs/$PACK/compiled"
 python3 "$EC/scripts/evidence_contract.py" compile "packs/$PACK/pack-source.yaml"
-"$EC/scripts/report.sh" --spec "packs/$PACK/compiled/compiled.json" \
-    --profile airlinedemo --date "$DAY" --out report.html
+# every case book on the shelf, judged and reported as one Result; --seal hands over a checked page
+python3 "$EC/scripts/run_case_set.py" --profile airlinedemo --spec "packs/$PACK/compiled/compiled.json" \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+    --holder-checkpoint-key "$(jq -r .public_key "$DEMO/keys/airline-checkpoint.json")" \
+    --out "$DEMO/run" --seal > "$DEMO/run.json"
 ```
 
-`report.sh` runs the mock judge unless told otherwise: a mock verdict is a hash, not a judgment.
+`run_case_set.py` runs the mock judge unless told otherwise: a mock verdict is a hash, not a judgment.
 ---
 
 ## What comes out
 
-- One `clause-report/v1` Capsule per criterion per case, sealed into the book; a day
-  Result v0 over them, citing the Evidence Contract by `contract_ref`; `report.html`.
+- One `clause-report/v1` Capsule per criterion per case, sealed into that case's own book; one
+  Result v0 over the case set, citing the Evidence Contract by `contract_ref`; `report.html`.
 - The judge pin covers the pack source's own digest: edit a criterion, compile again,
   and the new rubric's judgments are told apart from the old ones in the same book.
 - Records sealed by the retired agent-run evaluation bundles
@@ -293,20 +301,21 @@ python3 "$EC/scripts/evidence_contract.py" compile "packs/$PACK/pack-source.yaml
   `docs/retired-evaluation-records.md`.
 ---
 
-## Checkpoint the CLL  *(live, offline — no witness)*
+## Checkpoint the profile's log  *(live, offline — no witness)*
 
 ```sh
 # (the profile already holds the checkpoint key B1 gave it)
-# NO-WITNESS path: create is LOCAL only (no endpoint configured). To WITNESS the same
-# MMR size instead, SKIP this create — the next slide sets the endpoint FIRST, because a
-# delivery is enqueued only by the first create at a size after the endpoint is set.
+# the profile's own log holds what B3 sealed there (the case set, the case bundles, the Result,
+# the page seal); B2's conversations are in the case books the case set commits to.
+# NO-WITNESS path: create is LOCAL only (no endpoint configured). B3 already cut one at this size,
+# so this create returns B3's checkpoint again.
 capsulectl cll checkpoint create --profile airlinedemo
-# with the import record and the 50 entries: {"checkpoint":102,"indexed_sequence":53,"statement":"<COSE>"}
-# `checkpoint` is the MMR size (2*n - popcount(n)) over the log's leaves, not the entry count;
-# it grows when B3 appends.
+# after B3, e.g.: {"checkpoint":216,"indexed_sequence":111,"log_id":"tau2-airline-20260910/2026-12","statement":"<COSE>"}
+# log_id is the month window: store init split the profile's log by month
+# `checkpoint` is the MMR size (2*n - popcount(n)) over the log's leaves, not the entry count.
 ```
 
-*Offline vs witnessed are alternative paths for a given MMR size — don't create the same size twice.*
+*To witness, the next slide sets the endpoint; its create then queues this same size for the witness.*
 
 ---
 
@@ -322,9 +331,9 @@ capsulectl profile update --profile airlinedemo \
   --checkpoint-endpoint https://witness.agentactioncapsule.org \
   --checkpoint-public-key 39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5
 
-# endpoint is now set; this must be the FIRST create at this MMR size (don't run the
-# offline create on the previous slide for the same size, or append an entry first)
-CP=$(capsulectl cll checkpoint create --profile airlinedemo)       # the ONLY create at this size
+# endpoint is now set: this create queues the current size for the witness, even though B3 already
+# cut it offline (one delivery per witness and size)
+CP=$(capsulectl cll checkpoint create --profile airlinedemo)
 SIZE=$(echo "$CP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["checkpoint"])')
 STMT=$(echo "$CP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["statement"])')   # reused next slide
 capsulectl cll checkpoint publish --profile airlinedemo --checkpoint "$SIZE"   # -> {"state":"verified","receipt":{…}}
@@ -335,8 +344,8 @@ capsulectl cll checkpoint status  --profile airlinedemo --checkpoint "$SIZE"   #
 run here; `publish` above would append the airline checkpoint to the **live** public
 log — a permanent record, so run it deliberately. (The retail log *was* delivered live:
 `state=verified`, countersigned at witness `tree_size 1062→1063` — a pinned run in git
-history.) A delivery is enqueued only by the **first `create` at a size after the
-endpoint is set**, so target a fresh size (run B3, whose judging appends the sealed reports) or append an entry.
+history.) Once the endpoint is set, a `create` queues its size for the witness, also a
+size already cut offline: one delivery per witness and size.
 
 ---
 
@@ -347,18 +356,19 @@ authority key. Here: fetch the witness's public record, and independently re-ver
 the **local** checkpoint offline.
 
 ```sh
-# 1. fetch the witness's countersigned checkpoint for this log (prints only).
-#    Populated after publish; shape (from the retail run) is:
-curl -s https://witness.agentactioncapsule.org/checkpoints/tau2-airline-20260910
-#   -> {"mmr_size":98,"prev_size":97,"tree_size":<n>,"equivocations":[],
-#       "root":"<hex>", "receipt_b64":"0oRH…",   # COSE receipt
-#       "key_id":"<this log's checkpoint key, != the authority key 39bb654c…>"}
+# 1. the witness's public read of this log (after publish; 404 before):
+LOG=$(echo "$CP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["log_id"])')   # the month window
+curl -s "https://witness.agentactioncapsule.org/checkpoints/$LOG"
+#   -> {"log_id":"<LOG>","equivocations":[]}   # unsigned: forks only; size, root and receipt need a
+#      read signed with the log's key. The verified receipt is what `checkpoint status` printed.
 
 # 2. re-verify the LOCAL checkpoint offline (reuse $STMT from the single create — no re-create)
 mkdir -p "$DEMO/run"
 python3 -c 'import json,sys;open(sys.argv[1],"w").write(json.dumps({"checkpoint":sys.argv[2]}))' "$DEMO/run/proof.json" "$STMT"
-capsulectl cll verify --profile airlinedemo --proof "$DEMO/run/proof.json"
-#   -> checkpoint_signature_and_trust=passed, embedded_consistency=passed, log_id=passed
+# in the book plugin: core `capsulectl cll verify` exits 5 on a window checkpoint today (capsule-cli#709)
+BOOK=$(capsulectl plugin ls | jq -r '.plugins[] | select(.name == "book") | .path')
+"$BOOK" cll verify --profile airlinedemo --proof "$DEMO/run/proof.json"
+#   -> checkpoint_signature_and_trust=passed, embedded_consistency=passed, log_id=passed (declared by the backend)
 ```
 
 The witness anchors the **MMR root**, not each Capsule. A single Capsule's inclusion
@@ -375,9 +385,8 @@ Content-addressed + **bound** payload → offline verify. Recomputing digests ag
 recomputed too), or confirming **who** signed it, needs the pinned trusted key.
 
 ```sh
-# re-select the first Capsule (task 0) (independent of whether B3 ran)
-ID=$(capsulectl cll list --profile airlinedemo --after 0 --limit 1 \
-     | python3 -c 'import sys,json;print(json.load(sys.stdin)["entries"][0]["capsule_id"])')
+# re-select task 0's conversation Capsule (independent of whether B3 ran)
+ID=$(jq -r .capsule_id "$DEMO/tau2/published/task-0.json")
 capsulectl get    --profile airlinedemo --capsule-id "$ID" --raw --output rec.json
 capsulectl verify --profile airlinedemo --capsule rec.json          # exit 0
 # -> capsule_identity=passed, producer_signature_and_trust=passed,
@@ -410,7 +419,7 @@ against a `capsule_id` they trust — offline, no key — and confirms **authors
 - Criteria are **drafted from the value proposition**, not a hand-checklist and not
   the benchmark's native score.
 - The **source interactions** and the **sealed reports** are signed, content-addressed
-  Capsules in a checkpointable book; the judge's reference files are named in the pack.
+  Capsules in checkpointable books; the judge's reference files are named in the pack.
 - The report **verifies offline** and can be **witnessed** on a public transparency log.
 
 Repos: `action-state-group/capsule-cli`, `action-state-group/evidencebook-skills`,

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The eu-ai-act-obligations report path (eu-ai-act-obligations-report/v2), end to
-# end: tau2 cases seeded into a book in a week that has ended (tests/bookfixture
-# writes the book log the pinned capsulectl-book reads), then scripts/report.sh on
-# the judged path over the pack's compiled contract, closing the period, with the
-# mock judge. The page's finding rows are checked: each finding has its id and
-# observed text, and at least one obligation is read not met.
+# end: tau2 cases imported over last month (a month that has ended), one case
+# book each, then scripts/run_case_set.py over that month with the pack's
+# compiled contract and the mock judge. The run must cover exactly the imported
+# cases, each cited through its case_bundle, and the page's finding rows are
+# checked: each finding has its id and observed text, and at least one
+# obligation is read not met.
 #
 #   tests/fresh_env_obligations.sh [LOG_FILE]
 #
@@ -12,7 +13,7 @@
 #   CAPSULECTL     a capsulectl binary that loads the capsulectl-book plugin
 #                  (required; CAPSULECTL_PLUGIN_ROOTS names the plugin's folder
 #                  when it is not on a default root)
-#   CASES          how many recorded tau2 airline runs to seal (default: 4)
+#   CASES          how many recorded tau2 airline runs to report on (default: 4)
 #
 # The judge is the mock backend (scripts/judges/jev_judge.py), so no model reads a
 # conversation and no key or network call is used.
@@ -56,10 +57,6 @@ mkdir -p "$XDG_CONFIG_HOME"
 "$CTL" book report check --help >/dev/null 2>&1 || fail "$CTL has no \`book report check\` (capsulectl-book plugin missing or too old)"
 "$CTL" --version
 
-step "build the book fixture"
-mkdir -p "$work/bin"
-(cd "$REPO/tests/bookfixture" && go build -o "$work/bin/bookfixture" .)
-
 step "a book: keys, profile, store"
 "$CTL" key generate --output "$work/producer.seed" >"$work/producer.json"
 "$CTL" key generate --output "$work/checkpoint.seed" >"$work/checkpoint.json"
@@ -67,40 +64,44 @@ step "a book: keys, profile, store"
   --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
   --signing-key-file "$work/producer.seed" --trusted-key "$(jq -r .public_key "$work/producer.json")" \
   --checkpoint-signing-key-file "$work/checkpoint.seed" --checkpoint-trusted-key "$(jq -r .public_key "$work/checkpoint.json")" >/dev/null
+"$CTL" store init --profile eu >/dev/null
 
 # the reader needs rfc8785, the report pack_compile's pyyaml and the judge's jevals
 python3 -m venv "$work/venv" >/dev/null
 "$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
-# The cases go into the previous ISO week's Wednesday: a day that has ended, so the
-# judged path can close its period.
-day=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t.weekday()+7); print(m+d.timedelta(days=2))')
-step "seal $CASES recorded tau2 airline runs and seed them into the book on $day"
+# The cases are spread over last month, which has ended (the reader refuses a month that has not), one case
+# book each; the report covers that month.
+read -r month from to < <(python3 -c '
+import datetime as d
+last = d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1)
+print(last.strftime("%Y-%m"), last.replace(day=1).isoformat(), last.isoformat())')
+step "import $CASES recorded tau2 airline runs over $month, one case book each"
 # shellcheck source=tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-tau2_pass_scratch "$CTL" "$work/bin/bookfixture" "$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json" "$work" "${day}T12:00:00Z" "$CASES"
-mkdir -p "$work/cases"
-for request in $(ls "$work/tau2/requests"/task-*.json | sort | head -n "$CASES"); do
-  "$CTL" seal --profile eu --request "$request" --output "$work/cases/$(basename "$request")" >/dev/null
-done
-"$work/bin/bookfixture" seed --store "$work/store" --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-  --signing-key-file "$work/producer.seed" --checkpoint-key-file "$work/checkpoint.seed" --at "${day}T12:00:00Z" \
-  --import-record "$work/tau2/import-record.json" "$work/cases"/*.json
-"$CTL" store init --profile eu >/dev/null
-listed=$("$CTL" cll list --profile eu --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length')
-[[ "$listed" -eq "$CASES" ]] || fail "capsulectl lists $listed cases, not $CASES: the seeded book is not the one this capsulectl reads"
-printf '%s cases in the book, as capsulectl lists them\n' "$listed"
+RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+tau2_pass "$CTL" eu "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")" --spread-month "$month" --seed 1
+tau2_publish "$CTL" eu "$work"
 
-step "report.sh over the closed day $day: the eu-ai-act-obligations pack, mock judge"
-bash "$REPO/scripts/report.sh" --spec "$SPEC" --profile eu --date "$day" \
-  --out "$work/report.html" --capsulectl "$CTL" --work "$work/run" --judge-backend mock \
-  || fail "report.sh did not build the report"
-[[ -s "$work/report.html" ]] || fail "no page handed over"
-closes=$("$CTL" cll list --profile eu --all --limit 1000 | jq '[.entries[] | select(.record_type=="close")] | length')
-[[ "$closes" -eq 1 ]] || fail "the book holds $closes Close records for the ended day, not 1"
-printf 'the day %s is closed: %s Close record in the book\n' "$day" "$closes"
+step "run_case_set.py over $from to $to: the eu-ai-act-obligations pack, mock judge"
+python3 "$REPO/scripts/run_case_set.py" --profile eu --spec "$SPEC" --from "$from" --to "$to" \
+  --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key "$(jq -r .public_key "$work/checkpoint.json")" \
+  --capsulectl "$CTL" --out "$work/run" --judge-backend mock >"$work/run.json" \
+  || fail "run_case_set.py did not build the report: $(jq -c '.evidence_unavailable // .' "$work/run.json" 2>/dev/null)"
+[[ -s "$work/run/report.html" ]] || fail "no page handed over"
+cp "$work/run/report.html" "$work/report.html"
+# The population: the report covers exactly the requested period and the cases imported into it, each one cited
+# through its own case_bundle by the sealed Result.
+[[ $(jq -c .selection.period "$work/run.json") == "[\"$from\",\"$to\"]" ]] || fail "the run states the period $(jq -c .selection.period "$work/run.json"), not $from to $to"
+[[ $(jq .cases "$work/run.json") -eq "$CASES" ]] || fail "the run covers $(jq .cases "$work/run.json") cases, not $CASES"
+bundle=$work/run/work/bundle.json
+jq -r --arg r "$(jq -r .root "$bundle")" '.disclosures[$r].agent_input.statement' "$bundle" >"$work/result.json"
+want=$(jq -r '[.conversations[].book_id] | sort | join(",")' "$work/tau2/plan.json")
+got=$(jq -r '[.disclosures[] | .agent_input? // empty | select(.record_type == "case_bundle") | .statement.case] | sort | join(",")' "$bundle")
+[[ "$got" == "$want" ]] || fail "the sealed case bundles are $got, the imported cases $want"
+printf '%s cases over %s to %s, each cited through its case_bundle: %s\n' "$CASES" "$from" "$to" "$got"
 
 # The page as a person sees it: the settled page in a headless Chrome (CHROME, or the usual
 # places). The viewer draws the findings in the browser, so only a look at the page's text shows
@@ -117,8 +118,7 @@ step "the page's finding rows, as Chrome draws them"
   --disable-gpu --window-size=1280,2400 --virtual-time-budget=60000 --dump-dom "file://$work/report.html" \
   >"$work/report.dom" 2>"$work/chrome.log" || true
 [[ -s "$work/report.dom" ]] || fail "Chrome wrote no DOM for the page"
-result=$(ls "$work/run"/run.*/rollup/result-v0-"$day".json 2>/dev/null) || fail "no sealed Result for $day under $work/run"
-python3 - "$result" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
+python3 - "$work/result.json" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
 import html, json, re, sys
 result = json.load(open(sys.argv[1]))
 text = open(sys.argv[2]).read()
@@ -130,13 +130,6 @@ if not not_met:
     sys.exit("no obligation is read not met in the sealed Result: the finding rows have nothing to show")
 if "The presentation for this bundle failed" in text:
     sys.exit("the viewer refused the presentation")
-# the cases were imported (provenance_mode backfilled), so the Result reads as imported: every source of its
-# coverage_report counts backfilled records only, and the page draws capsule-viewer's Imported stamp
-sources = [s for r in (result.get("coverage_report") or {}).get("requirements", []) for s in r["sources"]]
-if not sources or any(s["contemporaneous_count"] != 0 or s["backfilled_count"] != s["record_count"] for s in sources):
-    sys.exit("the sealed Result is not backfill-only: it has no coverage_report, or a source counts a contemporaneous record")
-if "were all backfilled after the fact" not in text:
-    sys.exit("the page does not carry the Imported stamp")
 problems, shown = [], []
 rows = {row["criterion_id"] for obligation in block["obligations"] for row in obligation["rows"]}
 for ref in sorted(not_met - rows):

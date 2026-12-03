@@ -72,7 +72,8 @@ if verb == ["get"]:
     for recs in st["books"].values():
         for r in recs:
             if r["capsule_id"] == cid:
-                out({"artifacts": [{"name": "payload", "content": r["body"]}]})
+                out({"artifacts": [{"name": "payload", "content": r["body"]}],
+                     "capsule": {"provenance_mode": r.get("provenance_mode")}})
     sys.stderr.write("no payload\n"); sys.exit(1)
 if verb == ["book", "case", "publish"]:
     req = json.load(open(opts["--request"]))
@@ -511,6 +512,173 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertEqual(self.load()["plans"], [None])
         self.assertEqual(self.load()["rows"], [])
+
+
+NO_JUDGE = ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+
+
+def cancelling_conversation(task_id, amount):
+    """A conversation that cancels one reservation whose payment history refunds `amount` of a charge."""
+    result = {"reservation_id": f"R{task_id}", "payment_history": [{"payment_id": "p", "amount": amount},
+                                                                   {"payment_id": "p", "amount": -amount}]}
+    body = conversation(task_id)
+    body["agent_interaction"]["messages"] += [
+        {"role": "assistant", "content": None, "tool_calls": [
+            {"id": f"c{task_id}", "name": "cancel_reservation", "arguments": {}, "requestor": "assistant"}]},
+        {"role": "tool", "tool_call_id": f"c{task_id}", "content": json.dumps(result), "requestor": "assistant"}]
+    return body
+
+
+class NoJudgeSpec(unittest.TestCase):
+    """A report-spec/v1 over the case set: no judge, nothing published into a case book, one Result whose
+    every claim cites the case_bundle records of the conversations it rests on and the case_set."""
+    run_case_set = CaseSetRun.run_case_set
+    save, load, calls = CaseSetRun.save, CaseSetRun.load, CaseSetRun.calls
+    spec = NO_JUDGE
+
+    def setUp(self):
+        CaseSetRun.setUp(self)
+        st = self.load()
+        for n, (case, recs) in enumerate(sorted(st["books"].items())):
+            if n < 2:  # two of the three cancel a reservation; the third only talks
+                body = cancelling_conversation(n, 100 + n)
+                recs[0].update(body=body, capsule_id=hashlib.sha256(json.dumps(body).encode()).hexdigest())
+            recs[0]["provenance_mode"] = {"mode": "backfilled"}
+        self.save(st)
+
+    def test_one_result_computed_from_the_conversations_citing_their_case_bundles(self):
+        before = {c: len(r) for c, r in self.load()["books"].items()}
+        code, log = self.run_case_set("run", "--from", "2026-11-30", "--to", "2026-12-01")
+        self.assertEqual(code, 0, log)
+        st = self.load()
+        self.assertEqual({c: len(r) for c, r in st["books"].items()}, before, "nothing is published into a case book")
+        self.assertEqual(self.calls(), 0, "no judge is called")
+        self.assertIsNone(log["judge_backend"])
+        self.assertEqual(log["metrics"]["conversation_count"], 3)
+        self.assertEqual(log["metrics"]["cancellation_count"], 2)
+        self.assertEqual(log["metrics"]["total_refunded"], 201)
+        self.assertEqual(len(st["results"]), 1)
+        doc = st["results"][0]
+        # every conversation was imported, so the Result reads backfill-only, its evidence the case_bundles
+        for requirement in doc["coverage_report"]["requirements"]:
+            source = requirement["sources"][0]
+            self.assertEqual((source["record_count"], source["backfilled_count"], source["contemporaneous_count"]), (3, 3, 0))
+            self.assertEqual(len(source["evidence"]), 3)
+            self.assertTrue({e["digest"] for e in source["evidence"]} <= set(self.load()["bundles"]))
+        self.assertIn("2026-11-30 to 2026-12-01 (UTC)", doc["view"]["title"])
+        seal = st["seal_args"]
+        self.assertEqual([s["--payloads"] for s in seal], ["none"], "one seal, the one the Result cites")
+        bundles = set(st["bundles"])
+        conversations = {r[0]["capsule_id"] for r in st["books"].values()}
+        for claim in doc["claims"]:
+            cited = [e["digest"] for e in claim["evidence"]]
+            self.assertTrue(cited[:-1], f"{claim['id']} cites no case_bundle")
+            self.assertTrue(set(cited[:-1]) <= bundles, f"{claim['id']} cites a record that is not a case_bundle")
+            self.assertFalse(set(cited) & conversations, f"{claim['id']} cites a case book's own record")
+            self.assertEqual(claim["presentation"]["evidence"], claim["evidence"])
+        self.assertEqual({c["requirement_ref"]: c["verdict"] for c in doc["claims"]}["refund_amount_matches_payment_record"], "met")
+
+    def test_a_claim_cites_only_the_conversations_it_rests_on(self):
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        doc = self.load()["results"][0]
+        refund = next(c for c in doc["claims"] if c["requirement_ref"] == "refund_amount_matches_payment_record")
+        every = next(c for c in doc["claims"] if c["requirement_ref"] == "every_conversation_has_tool_activity")
+        self.assertEqual(len(refund["evidence"]), 3, "the two cancelling conversations' case_bundles and the set")
+        self.assertEqual(len(every["evidence"]), 4, "all three conversations' case_bundles and the set")
+
+    def test_a_conversation_stating_no_provenance_leaves_no_coverage_report(self):
+        st = self.load()
+        next(iter(st["books"].values()))[0].pop("provenance_mode")
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        self.assertNotIn("coverage_report", self.load()["results"][0])
+
+    def test_payloads_selected_is_the_one_seal_the_claims_are_computed_from(self):
+        code, log = self.run_case_set("run", "--payloads", "selected")
+        self.assertEqual(code, 0, log)
+        self.assertEqual([s["--payloads"] for s in self.load()["seal_args"]], ["selected"])
+
+    def test_a_person_selection_is_not_titled_the_whole_shelf_nor_by_the_person(self):
+        code, log = self.run_case_set("run", "--cases", "person=p1")
+        self.assertEqual(code, 0, log)
+        title = self.load()["results"][0]["view"]["title"]
+        self.assertIn("one person's cases on the shelf", title)
+        self.assertNotIn("p1", title)
+
+    def test_a_malformed_spec_is_refused_before_anything_is_sealed(self):
+        spec = self.dir / "broken.yaml"
+        spec.write_text("spec_version: report-spec/v1\nclaims: [unclosed\n")
+        self.spec = spec
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        self.assertIn("not valid YAML", log["evidence_unavailable"])
+        self.assertEqual(self.load()["seal_args"], [])
+
+    def test_a_record_source_is_refused_over_a_case_set(self):
+        self.spec = ROOT / "scripts" / "specs" / "mesh-llm-settlement-draft.yaml"
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2)
+        self.assertIn("case set holds conversations only", log["evidence_unavailable"])
+        self.assertEqual(self.load()["seal_args"], [], "refused before anything is sealed")
+
+    def test_a_spec_grouped_by_another_field_is_refused(self):
+        spec = self.dir / "by-peer.yaml"
+        spec.write_text(NO_JUDGE.read_text().replace("group_by: day", "group_by: case_id"))
+        self.spec = spec
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2)
+        self.assertIn("only group_by: day", log["evidence_unavailable"])
+        self.assertEqual(self.load()["seal_args"], [], "refused before anything is sealed")
+
+    def test_a_conversation_every_where_sets_aside_is_still_cited(self):
+        # agent-activity-starter's three claims each set aside a conversation that made no tool call; the
+        # third conversation here made none, and a case-set Result must still cite it
+        self.spec = ROOT / "scripts" / "specs" / "agent-activity-starter.yaml"
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        st = self.load()
+        doc = st["results"][0]
+        bundles = set(st["bundles"])
+        for claim in doc["claims"]:
+            cited = {e["digest"] for e in claim["evidence"]}
+            self.assertEqual(len(cited & bundles), 3, f"{claim['id']} cites every conversation it examined")
+            self.assertEqual(claim["presentation"]["evidence"], claim["evidence"])
+
+    def test_a_case_no_claim_cites_is_refused_before_the_result(self):
+        spec = self.dir / "filtered.yaml"
+        spec.write_text("""spec_version: report-spec/v1
+id: filtered-only
+version: 1
+title: "filtered"
+group_by: day
+sources:
+  - name: tasks
+    kind: case
+metrics:
+  - name: busy
+    source: tasks
+    op: count
+    where: "tool_call_count > 0"
+claims:
+  - id: some_busy
+    kind: threshold
+    metric: busy
+    op: ">="
+    value: 1
+""")
+        self.spec = spec
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        self.assertIn("must cite every case", log["evidence_unavailable"])
+        self.assertEqual(self.load()["results"], [], "no Result is built")
+
+    def test_cite_conversation_bundles_refuses_a_record_outside_the_set(self):
+        doc = {"claims": [{"id": "x", "evidence": [{"digest_alg": "SHA-256", "digest": "c" * 64}]}],
+               "coverage_report": {}}
+        with self.assertRaises(EvidenceUnavailable):
+            run_case_set.cite_conversation_bundles(doc, {}, "s" * 64)
 
 
 if __name__ == "__main__":

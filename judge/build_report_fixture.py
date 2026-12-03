@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Turn a real rollup_day.py day-level Result v0 document (scripts/result_v0.py's
-build_result_v0_for_day, run against a tests/fresh_env_outcomes.sh book) into the
+build_result_v0_for_day, run against a book of judged conversations) into the
 unsealed evidence-bundle source shape an outcome-report renderer's test fixture is
 sealed from. It writes no invented data: every claim, verdict, rationale, case id
 and judge_pin_digest in the output is read back from the clause-report/v1

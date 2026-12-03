@@ -3,8 +3,9 @@ contract-scoped grouping), group_reports_by_day() (the same, grouped one level u
 by the report's own `period`, for the day-level Result v0), clause_tiers()
 (contract -> effective criterion tier map), rollup_case() (the per-case
 combination) and day_document() (one day's Result v0 plus every case it left out). collect_reports()/collect_reports_by_day() are thin capsulectl-I/O
-wrappers around the group_reports* functions and are exercised by the end-to-end
-run instead (tests/fresh_env_outcomes.sh).
+wrappers around the group_reports* functions; no end-to-end run exercises them until
+the cron skills read case books (evidencebook-skills#755). group_reports() and
+day_document() run end to end through scripts/run_case_set.py in tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """

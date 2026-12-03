@@ -15,8 +15,7 @@ seal either succeeds or the run stops and says so; nothing here waits on a human
 
 Runnable with `capsulectl` built from `capsule-cli` main, over a jsonl profile (whose one
 log is its evidence book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
-performs exactly the steps below for one day, and `tests/fresh_env.sh` runs it end to end
-on the tau2 airline book. Still pending: the `capsulectl-engine` plugin, so a contract with a
+performs exactly the steps below for one day; no test runs it end to end today (its end-to-end test on the one-book tau2 import was removed with that import in evidencebook-skills#755 and returns when the cron skills read case books, evidencebook-skills#833). Still pending: the `capsulectl-engine` plugin, so a contract with a
 `tier: recomputed` clause cannot run yet (the tau2 demo contract has none).
 
 ## Verbs this skill may call, and nothing else

@@ -6,7 +6,7 @@ ones the Results here cite.
 
 Schema validity is checked against the vendored EC v0 schema with jsonschema,
 and with `capsulectl contract validate` when capsulectl is available
-(CAPSULECTL, or on PATH); tests/fresh_env.sh always builds one.
+(CAPSULECTL, or on PATH); scripts/check.sh and CI build one.
 """
 import copy
 import hashlib

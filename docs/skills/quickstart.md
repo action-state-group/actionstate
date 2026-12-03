@@ -1,6 +1,6 @@
 # Terms Packs quick start
 
-You have months of agent logs. This page turns them into an evidence book,
+You have months of agent logs. This page turns them into case books, one per ticket,
 defines a Terms Pack, and gives you a report page anyone can
 open offline. Every step here is offline and free: no judge is called, so no
 API key is needed. For a judged report (a pinned judge, Jev, run live), use
@@ -13,7 +13,7 @@ agent resolve the request, within policy) and **EU AI Act obligations** (ten
 obligations a single conversation can show).
 
 1. [Install](#1-install)
-2. [Logs into a book](#2-logs-into-a-book)
+2. [Logs into case books](#2-logs-into-case-books)
 3. [Pick or define a pack](#3-pick-or-define-a-pack)
 4. [A report with no judge](#4-a-report-with-no-judge)
 
@@ -24,7 +24,7 @@ evidencebook have published), and the page uses `main` of this repository,
 which has no release of its own. Every command was last run top to bottom
 on macOS (arm64) against the release named in the status line below.
 
-Status (last run by hand, evidencebook-skills#707, on its branch before merge): 2026-12-01, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status (last run by hand, evidencebook-skills#707, on its branch before merge): 2026-12-01, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order; sections 2 and 4 again on 2026-12-03 (evidencebook-skills#755, on its branch before merge) in a fresh HOME on capsulectl v0.1.4 (capsule-cli f5304e2f, evidencebook c7589de1) as `demo/quickstart/install_capsulectl.sh` installs it, where the judged airline pack over the same case books also gave a VALID sealed page, and on a capsulectl built from main (capsule-cli 2929702, evidencebook a5b2175) with the same output. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Install
 
@@ -125,7 +125,7 @@ capsulectl store init --profile airline
 Before that line, on stderr, capsulectl says the book's window
 (`window: month (calendar months, UTC), closes 7 days after it ends, fixed for this store`).
 
-## 2. Logs into a book
+## 2. Logs into case books
 
 Your logs hold two kinds of thing, and the book takes each in its own form:
 
@@ -135,7 +135,11 @@ Your logs hold two kinds of thing, and the book takes each in its own form:
   tool name, a status, and a digest of the whole row as you stored it. There
   is no field for message text or argument values.
 - **Conversations**, what a judge reads. Each one becomes a case record
-  through `capsulectl publish`.
+  through `capsulectl book case publish`.
+
+Each conversation, a support ticket, gets a book of its own, a case book on
+the profile's shelf, with the tool calls it made. One Result then covers all of
+them (section 4).
 
 capsulectl has no code for any particular host. A small reader turns your
 logs into those two formats. `demo/quickstart/tau2_reader.py` is the reader
@@ -148,48 +152,68 @@ That replayed time is the host time the book records, and each case record
 says so in words. Leave `--replay-from` out and your logs keep their own
 times.
 
+The reader writes one `case` line per conversation first (its book id and the
+person its task names, or why there is none) and names the case on every row:
+
 ```sh
 cd evidencebook-skills
 python3 demo/quickstart/tau2_reader.py rows \
   --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
   --tasks 0,1,4,7,9,19 --replay-from 2025-07-01 --replay-step-days 18 --out $QS/logs
-head -1 $QS/logs/rows.jsonl
+head -2 $QS/logs/rows.jsonl
+grep -m1 '"kind":"row"' $QS/logs/rows.jsonl
 ```
 
 ```
 {"conversations": 6, "rows": 43, "source": "tau2.airline.claude-3-7-sonnet-20250219", "host_time_span": ["2025-07-01T16:06:22.634243Z", "2025-09-29T16:10:18.540248Z"]}
-{"kind":"row","source":"tau2.airline.claude-3-7-sonnet-20250219","cursor":0,"id":"toolu_01HwogveKQVZBrHv53sg37Wr","at":"2025-07-01T16:06:01.095106Z","record_kind":"tool_call","task":"tau2:airline:task-0:trial-0","tool_call_id":"toolu_01HwogveKQVZBrHv53sg37Wr","tool":"get_reservation_details","status":"ok","raw_digest":"23aecdff…"}
+{"kind":"case","case":"urn:tau2:airline:task-0:trial-0","person":"emma_kim_9957"}
+{"kind":"case","case":"urn:tau2:airline:task-1:trial-0","person":"raj_sanchez_7340"}
+{"kind":"row","source":"tau2.airline.claude-3-7-sonnet-20250219","cursor":0,"id":"toolu_01HwogveKQVZBrHv53sg37Wr","at":"2025-07-01T16:06:01.095106Z","record_kind":"tool_call","task":"tau2:airline:task-0:trial-0","case":"urn:tau2:airline:task-0:trial-0","tool_call_id":"toolu_01HwogveKQVZBrHv53sg37Wr","tool":"get_reservation_details","status":"ok","raw_digest":"23aecdff…"}
 ```
 
-Import the rows. Each pass commits one import record that names what it
-read, where the next pass starts, and any gap:
+Import the rows in one pass. `--case-books` places each case in its own
+book, and each case book commits its own import record that names what it
+read, where its next pass starts, and any gap:
 
 ```sh
-capsulectl book backfill run --profile airline --source $QS/logs/rows.jsonl > $QS/pass1.json
-jq -r .summary $QS/pass1.json
+capsulectl book backfill run --profile airline --case-books --source $QS/logs/rows.jsonl > $QS/pass1.json
+jq -r '.cases[] | "\(.case): \(.summary | split(".")[0])"' $QS/pass1.json
 ```
 
 ```
-Digested 43 new host records (Tier A) and retained 9 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared. Effects only: these say what the host recorded, not what was charged and not who approved it. Detectability of absence, not prevention.
+urn:tau2:airline:task-0:trial-0: Digested 2 new host records (Tier A) and retained 0 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
+urn:tau2:airline:task-1:trial-0: Digested 7 new host records (Tier A) and retained 0 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
+urn:tau2:airline:task-4:trial-0: Digested 9 new host records (Tier A) and retained 9 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
+urn:tau2:airline:task-7:trial-0: Digested 13 new host records (Tier A) and retained 0 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
+urn:tau2:airline:task-9:trial-0: Digested 7 new host records (Tier A) and retained 0 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
+urn:tau2:airline:task-19:trial-0: Digested 5 new host records (Tier A) and retained 0 as backfilled Capsules (Tier B; 0 already retained, 0 re-read rows verified); 0 refused, 0 anomalies, 0 gaps declared
 ```
 
-Every row is committed by digest (Tier A). The rows near a consequential
-signal, here the `handoff` on `transfer_to_human_agents`, are also kept as
-records of their own (Tier B) so they can be shown later. The pass exits 0
-when clean and 3 when it declares a gap, a refused row or an anomaly.
+Every row is committed by digest (Tier A) in its own case's book. The rows
+near a consequential signal, here the `handoff` on
+`transfer_to_human_agents` in task 4, are also kept as records of their own
+(Tier B) in that book, so they can be shown later. The pass exits 0 when
+clean and 3 when it declares a gap, a refused row or an anomaly.
 
 Now the conversations. Each case record carries `provenance_mode`
-`backfilled`, the host's time as `source_asserted_at`, and the pass that
-imported it:
+`backfilled`, the host's time as `source_asserted_at`, and the import record
+of its own book. `book case publish` seals each into its ticket's book:
 
 ```sh
-python3 demo/quickstart/tau2_reader.py cases --plan $QS/logs \
-  --import-batch "$(jq -r .import_batch $QS/pass1.json)" \
-  --imported-at "$(jq -r .imported_at $QS/pass1.json)"
+python3 demo/quickstart/tau2_reader.py cases --plan $QS/logs --pass $QS/pass1.json
 jq .provenance_mode $QS/logs/requests/task-1.json
-for r in $QS/logs/requests/*.json; do capsulectl publish --profile airline --request "$r" > /dev/null; done
-capsulectl cll checkpoint create --profile airline | jq -c '{checkpoint, indexed_sequence}'
+(
+set -euo pipefail
+jq -r '.conversations[] | "\(.task_id) \(.book_id)"' $QS/logs/plan.json | while read -r task book; do
+  capsulectl book case publish --profile airline --case "$book" --request $QS/logs/requests/task-$task.json > /dev/null \
+    || { echo "Stop: $book was not published" >&2; exit 1; }
+done
+capsulectl book case list --profile airline | jq -c '.cases[] | {case, records, person: .person.id}'
+)
 ```
+
+The parentheses stop at the first failure, so a conversation that was not
+published stops the block before it lists the shelf.
 
 ```
 {"seal_requests": 6, "dir": "…/quickstart/logs/requests"}
@@ -205,49 +229,22 @@ capsulectl cll checkpoint create --profile airline | jq -c '{checkpoint, indexed
   "imported_at": "2026-10-22T03:09:27Z",
   "time_rung": "self_attested"
 }
-{"checkpoint":35,"indexed_sequence":19}
+{"case":"urn:tau2:airline:task-0:trial-0","records":3,"person":"emma_kim_9957"}
+{"case":"urn:tau2:airline:task-19:trial-0","records":3,"person":"olivia_gonzalez_2305"}
+{"case":"urn:tau2:airline:task-1:trial-0","records":3,"person":"raj_sanchez_7340"}
+{"case":"urn:tau2:airline:task-4:trial-0","records":12,"person":"sophia_silva_7557"}
+{"case":"urn:tau2:airline:task-7:trial-0","records":3,"person":"daiki_muller_1116"}
+{"case":"urn:tau2:airline:task-9:trial-0","records":3,"person":"aarav_ahmed_6699"}
 ```
 
 `time_rung` is `self_attested` and stays that way: nothing independent
 corroborates a time your own logs state. The book also records when each
 record was appended, which is today.
 
-### One book per ticket
-
-The book above holds every conversation in one log. A support ticket can also
-be a book of its own, and one Result then covers all of them
-([Zero to a verified outcome report](OUTCOME-REPORT-QUICKSTART.md) builds it). One person's
-tickets then sit side by side on the book's shelf. The reader's `--case-books`
-adds one `case` line per conversation (its book id and the person its task
-names, or why there is none) and names the case on every row;
-`capsulectl book backfill run --case-books` places each case in its own book.
-Needs a capsulectl that has case books: they are on evidencebook `main`, and
-a release made before them refuses `--case-books`.
-
-```sh
-capsulectl profile create --name tickets --type jsonl --jsonl-path $QS/tickets-store \
-  --namespace tau2 --log-id tickets --log book --operator tau2-demo \
-  --signing-key-file $QS/producer.seed --trusted-key "$(jq -r .public_key $QS/producer.json)" \
-  --checkpoint-signing-key-file $QS/checkpoint.seed \
-  --checkpoint-trusted-key "$(jq -r .public_key $QS/checkpoint.json)" > /dev/null
-capsulectl store init --profile tickets
-python3 demo/quickstart/tau2_reader.py rows --case-books --no-handoff \
-  --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
-  --out $QS/tickets
-capsulectl book backfill run --profile tickets --case-books --source $QS/tickets/rows.jsonl > $QS/tickets/pass.json
-capsulectl book case list --profile tickets | jq '.cases | length'
-capsulectl book case list --profile tickets --person sophia_silva_7557 | jq -c '.cases[].case'
-```
-
-All 50 airline tickets are on the shelf; `sophia_silva_7557` has five of them
-(ten people have two to five). The listing comes from your own copy of the
-book: the person is stored as a commitment, so a copy given to anyone else
-carries the commitment only. `tau2_reader.py cases --plan $QS/tickets --pass
-$QS/tickets/pass.json` writes the seal requests, each naming the import record
-of its own ticket's book, and `capsulectl book case publish --case ID --request
-FILE` seals one into that ticket's book. `capsulectl book case set seal` then
-seals the case books into one set that a single Result cites; the sections
-below report over the single book above.
+`--person ID` lists one person's tickets (`book case list --profile airline
+--person sophia_silva_7557`). The listing comes from your own copy of the
+books: the person is stored as a commitment, so a copy given to anyone else
+carries the commitment only.
 
 ## 3. Pick or define a pack
 
@@ -332,27 +329,35 @@ computes every claim from the sealed records. This one counts
 conversations, cancellations and refunds, and checks that every refund
 offsets a charge in the same reservation's payment history.
 
-`scripts/report.sh` runs the chain for one spec over one or more days of
-the book (by the day records were appended):
+`scripts/run_case_set.py` runs the chain for one spec over the case books
+on the shelf (all of them here; `--from`/`--to` choose the cases of a UTC
+period):
 
-1. compute the claims and write an Evidence Result;
-2. `capsulectl book result build`: seal the Result into the book;
-3. cut a checkpoint and `capsulectl disclose` a bundle rooted at the Result;
-4. `capsulectl book report build`: verify the bundle and write the page.
+1. `capsulectl book case set seal`: seal the case books into one set, one
+   `case_bundle` record per case;
+2. compute the claims from each case's conversation and write an Evidence
+   Result that cites the case bundles and the set;
+3. `capsulectl book result build`: seal the Result into the profile's own log;
+4. cut a checkpoint and `capsulectl disclose` a bundle rooted at the Result;
+5. `capsulectl book report build`: verify the bundle and write the page.
 
 ```sh
-DAY=$(date -u +%F)
-scripts/report.sh --spec scripts/specs/tau2-airline-no-judge.yaml --profile airline \
-  --date $DAY --out $QS/no-judge.html --work $QS/run-no-judge --capsulectl $QS/bin/capsulectl \
-  > $QS/no-judge.log
-grep -A1 "book result build" $QS/no-judge.log | tail -1 | jq -c '{claims, contract_ref}'
-grep -A1 "book report build: render" $QS/no-judge.log | tail -1 | jq -c '{card, claims, verdict, verification, page}'
+python3 scripts/run_case_set.py --profile airline --spec scripts/specs/tau2-airline-no-judge.yaml \
+  --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+  --holder-checkpoint-key "$(jq -r .public_key $QS/checkpoint.json)" \
+  --out $QS/run-no-judge --seal --capsulectl $QS/bin/capsulectl > $QS/run-no-judge.json
+jq -c '{cases, metrics}' $QS/run-no-judge.json
+jq -c '.report_build | {card, claims, verdict, verification, page}' $QS/run-no-judge.json
 ```
 
 ```
-{"claims":3,"contract_ref":"tau2-airline-no-judge@1"}
+{"cases":6,"metrics":{"conversation_count":6,"cancellation_count":6,"cancelling_conversation_count":4,"refund_count":7,"total_refunded":8101,"tool_call_count":43}}
 {"card":"outcome","claims":3,"verdict":"VALID","verification":"pass","page":"written"}
 ```
+
+`--seal` hands over `$QS/run-no-judge/report.html` only once `capsulectl
+book report check` says it is the page the book sealed. `--out` must be a
+new directory each run.
 
 **What `book result build` checks.** Before sealing, it checks the Result
 against the evidence-result-v0 schema, recomputes every headline count from
@@ -363,11 +368,10 @@ as the producer stated it.
 **What `book report build` checks.** It writes the page only when
 `capsulectl verify --bundle` would call the bundle VALID, which includes
 each record's signature and the checkpoint's signature. Run that check
-yourself on the bundle `report.sh` disclosed. Each run writes into its own
-directory under `--work`, and `--work/last-run` points at the newest:
+yourself on the bundle the run disclosed:
 
 ```sh
-capsulectl verify --bundle $QS/run-no-judge/last-run/bundle.json | jq -c '{verdict, checkpoint: .checkpoint.status, producer_signatures: .producer_signatures.status, witnesses: .witnesses.status}'
+capsulectl verify --bundle $QS/run-no-judge/work/bundle.json | jq -c '{verdict, checkpoint: .checkpoint.status, producer_signatures: .producer_signatures.status, witnesses: .witnesses.status}'
 ```
 
 ```
@@ -377,14 +381,18 @@ capsulectl verify --bundle $QS/run-no-judge/last-run/bundle.json | jq -c '{verdi
 `witnesses` is `withheld` because no witness directory was given and this
 book sent nothing to a witness.
 
-**Reading the page.** Open `$QS/no-judge.html` in a browser. Nothing is
+**Reading the page.** Open `$QS/run-no-judge/report.html` in a browser. Nothing is
 fetched; the bundle is inside the page, and the page re-checks it before it
 shows anything. This run's page opens with:
 
 ```
-Airline support: cancellations and refunds — 2026-10-22 · 6 conversations, 6 cancellations, 7 refunds totaling $8,101, 43 tool calls
-✓ Unchanged since it was sealed · 10 of 10 checks passed
+Covers the 6 case books the holder's shelf held when the set was sealed.
+Airline support: cancellations and refunds — all cases on the shelf · 6 conversations, 6 cancellations, 7 refunds totaling $8,101, 43 tool calls
 ```
+
+It then lists each case and what it carries (its records at a checkpoint the
+holder signed, all imported; the conversation text is withheld by digest),
+and says "10 passed · 0 failed · 0 not checked".
 
 Because every case record states `provenance_mode` `backfilled`, the Result carries a
 coverage report that counts them, and the page says so: "Imported: the records behind

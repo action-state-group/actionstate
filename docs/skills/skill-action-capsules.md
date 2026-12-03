@@ -58,7 +58,7 @@ or a Close *is* the record of the action that produced it.
 
 `run_daily.py` selects cases by a `case` payload, and `run_weekly.py` selects reports
 by `record_type`, so `skill-action/v1` records never enter a day's cases or a week's
-frame. A verifier that walks the whole book (as `tests/fresh_env.sh` does) counts
+frame. A verifier that walks the whole book counts
 them as ordinary capsules. They verify like any other.
 
 ## Tested
@@ -69,5 +69,3 @@ them as ordinary capsules. They verify like any other.
   - the wrapper against a stand-in capsulectl;
   - with `CAPSULECTL` set, a real `capsulectl`: an action sealed twice with the same
     `--at` appends one capsule, and that capsule verifies.
-- `tests/fresh_env.sh` installs `requirements.txt` into a venv and counts the
-  skill-action records among the capsules that must verify.
