@@ -516,6 +516,8 @@ job_obligations_report() {
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_obligations.sh
+  # docs/OUTCOME-REPORT-QUICKSTART.md as written, both packs (#748)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/quickstart_guide.sh
 }
 
 # tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main

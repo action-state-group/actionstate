@@ -15,8 +15,13 @@ time is the host time the backfill records (self-attested; no witness corroborat
 and each case record states the replay in words and keeps the original time.
 Leave --replay-from out and the original times are used unchanged.
 
+--spread-month YYYY-MM --seed N spreads them over one ended calendar month
+instead: each day of the month gets a random 0 to 3 of the conversations, the
+total exactly the number chosen, and the same seed gives the same days on every
+run. The two schedules exclude each other.
+
     tau2_reader.py rows --results FILE [--tasks 0,1,4] [--trial 0] [--case-model] [--case-books] \\
-        [--replay-from 2025-07-01 --replay-step-days 18] --out DIR
+        [--replay-from 2025-07-01 --replay-step-days 18 | --spread-month 2025-11 --seed 1] --out DIR
         writes DIR/rows.jsonl (one backfill-source-record/v0 row per agent tool
         call, cursor monotonic per source in host-time order, `handoff` signal
         on transfer_to_human_agents, one horizon line per source) and
@@ -46,6 +51,7 @@ import datetime as dt
 import hashlib
 import json
 import pathlib
+import random
 import re
 import sys
 
@@ -194,17 +200,45 @@ def load(results: pathlib.Path, tasks: list[str] | None, trial: int):
     return info, [sims[t] for t in tasks], by_id
 
 
+SPREAD_MAX_PER_DAY = 3
+
+
+def spread_days(n: int, month: str, seed: int, today: dt.date | None = None) -> list[dt.date]:
+    """n days (sorted, repeats allowed) in the ended calendar month `month` (YYYY-MM), 0 to 3 per day,
+    drawn with `seed` so a run reproduces. A month that has not ended is refused: a report window over it
+    would still be open."""
+    try:
+        first = dt.date.fromisoformat(month + "-01")
+    except ValueError:
+        raise SystemExit(f"--spread-month: {month!r} is not YYYY-MM") from None
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    nxt = (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    if nxt > today:
+        raise SystemExit(f"--spread-month: {month} has not ended (today is {today}); pick an earlier month")
+    days = [first + dt.timedelta(days=i) for i in range((nxt - first).days)]
+    if n > SPREAD_MAX_PER_DAY * len(days):
+        raise SystemExit(f"--spread-month: {n} conversations do not fit in {month} at {SPREAD_MAX_PER_DAY} a day")
+    rng = random.Random(seed)
+    counts = [0] * len(days)
+    for _ in range(n):
+        counts[rng.choice([i for i, c in enumerate(counts) if c < SPREAD_MAX_PER_DAY])] += 1
+    return [d for d, c in zip(days, counts) for _ in range(c)]
+
+
 def rows(a) -> None:
     tasks = [t.strip() for t in a.tasks.split(",") if t.strip()] if a.tasks else None
     info, sims, task_defs = load(a.results, tasks, a.trial)
     dom, llm = info["environment_info"]["domain_name"], (info.get("agent_info") or {}).get("llm")
     source = f"tau2.{dom}.{llm}".lower() if llm else f"tau2.{dom}"
     convs = []
+    spread = spread_days(len(sims), a.spread_month, a.seed) if a.spread_month else None
+    by_time = sorted(range(len(sims)), key=lambda i: utc(sims[i]["timestamp"])) if spread else []
+    spread_day = {i: spread[k] for k, i in enumerate(by_time)} if spread else {}
     for i, sim in enumerate(sims):
         orig = utc(sim["timestamp"])
         shift = dt.timedelta(0)
-        if a.replay_from:
-            day = dt.date.fromisoformat(a.replay_from) + dt.timedelta(days=i * a.replay_step_days)
+        if a.replay_from or spread:
+            day = spread_day[i] if spread else dt.date.fromisoformat(a.replay_from) + dt.timedelta(days=i * a.replay_step_days)
             shift = dt.datetime.combine(day, dt.time()) - dt.datetime.combine(orig.date(), dt.time())
         convs.append((sim, orig, shift))
     out_rows, cursor, plan, case_lines = [], 0, [], []
@@ -246,7 +280,8 @@ def rows(a) -> None:
     (a.out / "rows.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in case_lines + out_rows))
     (a.out / "plan.json").write_text(json.dumps({
         "results": str(a.results.resolve()), "trial": a.trial, "source": source, "case_model": a.case_model, "case_books": a.case_books,
-        "replay": ({"from": a.replay_from, "step_days": a.replay_step_days} if a.replay_from else None),
+        "replay": ({"from": a.replay_from, "step_days": a.replay_step_days} if a.replay_from else
+                   {"spread_month": a.spread_month, "seed": a.seed} if a.spread_month else None),
         "conversations": plan}, indent=1) + "\n")
     print(json.dumps({"conversations": len(plan), "rows": len(out_rows) - (1 if out_rows else 0),
                       "source": source, "host_time_span": [plan[0]["host_time"], plan[-1]["host_time"]] if plan else []}))
@@ -312,6 +347,8 @@ def main(argv) -> None:
                         "(a pipeline that judges conversations and never shows handoffs)")
     r.add_argument("--replay-from", help="YYYY-MM-DD: spread the conversations over a replay schedule from this day")
     r.add_argument("--replay-step-days", type=int, default=1)
+    r.add_argument("--spread-month", help="YYYY-MM, an ended month: spread the conversations over it, a random 0 to 3 per day")
+    r.add_argument("--seed", type=int, help="with --spread-month: the seed that makes the spread reproduce")
     r.add_argument("--out", type=pathlib.Path, required=True)
     c = sub.add_parser("cases")
     c.add_argument("--plan", type=pathlib.Path, required=True, help="the --out DIR of `rows`")
@@ -322,6 +359,12 @@ def main(argv) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "rows" and a.trial < 0:
         ap.error("--trial must be 0 or more")
+    if a.cmd == "rows" and a.spread_month and a.replay_from:
+        ap.error("--spread-month and --replay-from exclude each other")
+    if a.cmd == "rows" and a.spread_month and a.seed is None:
+        ap.error("--spread-month needs --seed")
+    if a.cmd == "rows" and a.seed is not None and not a.spread_month:
+        ap.error("--seed needs --spread-month")
     rows(a) if a.cmd == "rows" else cases(a)
 
 

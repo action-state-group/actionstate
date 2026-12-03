@@ -4,6 +4,7 @@ backfilled provenance, its book id and its person.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import contextlib
+import datetime as dt
 import io
 import json
 import pathlib
@@ -331,6 +332,74 @@ class CaseBooks(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             tau2_reader.main(["rows", "--results", str(path), "--out", str(d), "--case-books", "--no-handoff"])
         return [json.loads(l) for l in (d / "rows.jsonl").read_text().splitlines()], None
+
+
+class Spread(unittest.TestCase):
+    """--spread-month MONTH --seed N: the shipped file's 50 conversations over one ended month, 0 to 3 a day,
+    the same days for the same seed; --replay-from keeps working for its other callers."""
+
+    AIRLINE = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
+
+    def _plan(self, *extra):
+        d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with contextlib.redirect_stdout(io.StringIO()):
+            tau2_reader.main(["rows", "--results", str(self.AIRLINE), "--out", str(d), *extra])
+        return json.loads((d / "plan.json").read_text())
+
+    def _days(self, plan):
+        return [c["host_time"][:10] for c in plan["conversations"]]
+
+    def test_fifty_conversations_fall_in_the_month_at_most_three_a_day(self):
+        plan = self._plan("--spread-month", "2025-11", "--seed", "1")
+        days = self._days(plan)
+        self.assertEqual(len(days), 50)
+        self.assertTrue(all(d.startswith("2025-11-") for d in days))
+        per_day = {d: days.count(d) for d in set(days)}
+        self.assertLessEqual(max(per_day.values()), 3)
+        self.assertGreater(len(per_day), 16)  # 50 at most 3 a day takes 17 days at the least
+        self.assertEqual(plan["replay"], {"spread_month": "2025-11", "seed": 1})
+
+    def test_some_day_of_the_month_gets_none(self):
+        self.assertLess(len(set(self._days(self._plan("--spread-month", "2025-11", "--seed", "1")))), 30)
+
+    def test_the_same_seed_gives_the_same_days_and_another_seed_other_days(self):
+        a = self._plan("--spread-month", "2025-11", "--seed", "7")
+        self.assertEqual(self._days(a), self._days(self._plan("--spread-month", "2025-11", "--seed", "7")))
+        self.assertNotEqual(self._days(a), self._days(self._plan("--spread-month", "2025-11", "--seed", "8")))
+
+    def test_clock_time_is_kept_and_the_original_time_recorded(self):
+        for c in self._plan("--spread-month", "2025-11", "--seed", "1")["conversations"]:
+            self.assertEqual(c["host_time"][10:19], c["original_recorded_at"][10:19])
+            self.assertEqual(c["original_recorded_at"][:10], "2025-06-05")
+
+    def test_host_time_follows_the_original_order(self):
+        times = [c["host_time"] for c in sorted(self._plan("--spread-month", "2025-11", "--seed", "1")["conversations"],
+                                                key=lambda c: c["original_recorded_at"])]
+        self.assertEqual(times, sorted(times))
+
+    def test_a_month_that_has_not_ended_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "has not ended"):
+            tau2_reader.spread_days(5, "2026-12", 1, today=dt.date(2026, 12, 15))
+        self.assertEqual(len(tau2_reader.spread_days(5, "2026-11", 1, today=dt.date(2026, 12, 1))), 5)
+
+    def test_too_many_for_the_month_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "do not fit"):
+            tau2_reader.spread_days(85, "2025-02", 1)
+
+    def test_a_malformed_month_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "not YYYY-MM"):
+            tau2_reader.spread_days(5, "2025-13", 1)
+
+    def test_the_flags_need_each_other_and_exclude_replay(self):
+        for extra in (["--spread-month", "2025-11"], ["--seed", "1"],
+                      ["--spread-month", "2025-11", "--seed", "1", "--replay-from", "2025-07-01"]):
+            with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self._plan(*extra)
+
+    def test_replay_from_still_moves_each_conversation_by_whole_days(self):
+        plan = self._plan("--replay-from", "2025-07-01", "--replay-step-days", "18")
+        self.assertEqual(plan["replay"], {"from": "2025-07-01", "step_days": 18})
+        self.assertEqual(self._days(plan)[:3], ["2025-07-01", "2025-07-19", "2025-08-06"])
 
 
 if __name__ == "__main__":

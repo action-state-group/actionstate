@@ -214,8 +214,9 @@ record was appended, which is today.
 
 ### One book per ticket
 
-The book above holds every conversation, which is what a Result over all of
-them needs. A support ticket can also be a book of its own, and one person's
+The book above holds every conversation in one log. A support ticket can also
+be a book of its own, and one Result then covers all of them
+([Zero to a verified outcome report](OUTCOME-REPORT-QUICKSTART.md) builds it). One person's
 tickets then sit side by side on the book's shelf. The reader's `--case-books`
 adds one `case` line per conversation (its book id and the person its task
 names, or why there is none) and names the case on every row;
@@ -244,9 +245,9 @@ book: the person is stored as a commitment, so a copy given to anyone else
 carries the commitment only. `tau2_reader.py cases --plan $QS/tickets --pass
 $QS/tickets/pass.json` writes the seal requests, each naming the import record
 of its own ticket's book, and `capsulectl book case publish --case ID --request
-FILE` seals one into that ticket's book. One Result over many tickets waits on
-evidencebook#1210, so the sections below, which report over all of them,
-use the single book.
+FILE` seals one into that ticket's book. `capsulectl book case set seal` then
+seals the case books into one set that a single Result cites; the sections
+below report over the single book above.
 
 ## 3. Pick or define a pack
 

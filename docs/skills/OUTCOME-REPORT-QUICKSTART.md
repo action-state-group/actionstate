@@ -1,13 +1,15 @@
 # Zero to a verified outcome report
 
-One binary (`capsulectl`) with its `capsulectl-book` plugin, a pack a person
-can edit and recompile, and one command (`scripts/report.sh`) that judges a
-day's recorded conversations against that pack's rubric, seals the result and
-renders it. The output, an **outcome report**, is a
+One binary (`capsulectl`) with its `capsulectl-book` plugin, two packs (one a
+person can edit and recompile), and one script (`scripts/run_case_set.py`) that
+judges a shelf of case books, one per support conversation, against a pack's
+rubric, seals the result and renders it. The output, an **outcome report**, is a
 self-contained **`report.html`** you open offline in any browser; the sealed
-bytes are verified in your browser, with nothing server-side to trust. This page builds it
-from nothing, using only the latest released binaries and the current `main` of this
-repository.
+bytes are verified in your browser, with nothing server-side to trust. This page
+builds two of them from nothing, one per pack, using only the latest released
+binaries and the current `main` of this repository. The conversations are the
+airline tasks of tau2-bench (Sierra Research), a public customer-support
+benchmark; the guide imports its published results file.
 
 ## Versions
 
@@ -20,7 +22,7 @@ steps below use one variable, `V`, for both. If a step fails on a release newer
 than the one this page was last run on, say so in an issue on this repository
 instead of trying an older release by hand.
 
-Status (last run by hand, evidencebook-skills#707, on its branch before merge): 2026-12-01, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): every command of steps 1 to 9 works as written and all four pages verify. The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## Prerequisites
 
@@ -28,7 +30,7 @@ The commands below use `darwin-arm64` (Apple silicon). On another platform,
 replace `darwin-arm64` with `linux-amd64` or `linux-arm64` in every download
 and checksum command.
 
-`go` (to build one test fixture in step 5), `python3` with `venv`, `git`, `jq`,
+`python3` with `venv`, `git`, `jq`,
 `gh` for the downloads. The scripts' few non-stdlib Python packages (`jevals`,
 `rfc8785`, `pyyaml`, `jsonschema`) are listed in the repository's
 `requirements.txt`; step 2 installs them into their own virtualenv.
@@ -78,7 +80,8 @@ V=$(
 `plugin install` prints `"version_check":"matches capsulectl <the version V
 printed>"`. The release notes of each give a `gh attestation verify` command to
 check the build attestation too. `capsulectl book --help` now lists the book
-verbs (`book result build`, `book report build`, ...) that `report.sh` calls.
+verbs (`book case set seal`, `book result build`, `book report build`, ...) that
+`run_case_set.py` calls.
 
 ## 2. Get the skill and pack
 
@@ -86,10 +89,18 @@ verbs (`book result build`, `book report build`, ...) that `report.sh` calls.
 $ git clone https://github.com/action-state-group/evidencebook-skills.git
 $ cd evidencebook-skills
 $ python3 -m venv .venv && . .venv/bin/activate
-$ pip install --quiet -r requirements.txt
+$ pip install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4
 ```
 
-Steps 2 onward all run from inside this checkout. Stay there:
+The four packages are what the scripts import; `requirements.txt` also lists an
+optional test-only dependency (capsule-engine), which prints a warning about an
+extra it does not provide and is not needed here.
+
+A profile name is taken once per machine: to run this page again from the top,
+start with a new `HOME` or pick another `--name`, because `profile create`
+refuses a profile that already exists.
+
+Steps 2 onward all run from inside this checkout (`run_case_set.py` too: it reads the profile from there). Stay there:
 `capsulectl profile create` records its key-file paths exactly as given, so
 generating keys in one directory and sealing from another breaks the profile
 (seal fails with "invalid input or profile configuration").
@@ -97,8 +108,12 @@ generating keys in one directory and sealing from another breaks the profile
 `jevals` is how `scripts/judges/jev_judge.py` talks to Jev, and how the mock
 backend below stands in for it with no key and no network call.
 
-A person who wants different criteria edits
-`packs/airline-support-outcomes/pack-source.yaml` (tier, wording, the
+## 3. Compile the airline support outcomes pack
+
+The first pack judges what a support conversation achieved: nine criteria in
+three checks (policy compliance, task resolution, grounded communication). You
+compile it yourself from its source. A person who wants different criteria
+edits `packs/airline-support-outcomes/pack-source.yaml` (tier, wording, the
 `not_applicable_verdict` / `within_fare_rules_recomputed` /
 `done_in_full_refusal_aware` switches, the report template) and recompiles it.
 `--out` names the directory the compiler writes into, beside the pack's source:
@@ -106,14 +121,46 @@ A person who wants different criteria edits
 ```console
 $ python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
     --out packs/airline-support-outcomes/compiled
+$ git diff --exit-code --stat -- packs/airline-support-outcomes/compiled && echo "compiled files unchanged"
+compiled files unchanged
 ```
 
-Recompiling the unmodified pack source reproduces the committed `compiled/` files
-byte for byte. That is the whole edit-and-rerun loop.
+Compiling the unmodified source reproduces the committed `compiled/` files
+byte for byte, which is what the second command checks. After an edit it
+prints the changed files instead: that is the whole edit-and-rerun loop. The
+judge below reads `compiled/compiled.json`.
 
-## 3. Set the Jev key (real runs only)
+## 4. The EU AI Act obligations pack, as shipped
 
-Skip this step for the mock path below. For a real run against Jev (the
+The second pack checks the same conversations against the EU AI Act
+obligations (36 requirements: 10 judged, 26 recomputed on the record itself). It is
+the standard pack this repository ships, so nothing is compiled: the judge
+reads `packs/eu-ai-act-obligations/compiled/compiled.json` as it is.
+`packs/eu-ai-act-obligations/README.md` lists what a transcript can and cannot
+show, and the clauses the report marks "could not be checked".
+
+## 5. Choose a judge (real runs only)
+
+Skip this step for the mock path below. A real run judges with Jev or with
+your own Claude Code or Codex login.
+
+**Your own Claude Code or Codex login.** No Jev account or API key needed: add
+the CLI judge to the judge calls in steps 8 and 9, with the model you want
+and its matching id (the CLI must be installed and signed in, `claude auth
+status` or `codex login status`):
+
+```console
+    --judge-backend live \
+    --judge-cmd "python3 scripts/judges/cli_judge.py --cli claude --model claude-sonnet-5-5" \
+    --judge-model-id "claude-cli:claude-sonnet-5-5"
+```
+
+For Codex use `--cli codex --model <codex model>` and `--judge-model-id
+codex-cli:<codex model>`. The calls run on your account's quota, not a Jev
+bill; [`cli-judge.md`](cli-judge.md) says how each CLI is called and what the
+judge pin covers.
+
+**Jev.** For a real run against Jev (the
 hosted judge model service this pack's rubric runs on), set the key you got
 from Jev onboarding, and never commit it:
 
@@ -121,9 +168,22 @@ from Jev onboarding, and never commit it:
 $ export TYPESAFE_API_KEY=<your-jev-api-key>
 ```
 
-and add `--judge-backend live` to the `report.sh` call in step 6. Without a Jev key, an `OPENROUTER_API_KEY` reaches TypeSafe's `jev-1.13` through OpenRouter (served by TypeSafe; OpenRouter does not pin the patch build). Conversations then pass through OpenRouter as well as TypeSafe, without zero data retention.
+and add `--judge-backend live` to the judge calls in steps 8 and 9. Without a Jev key, an `OPENROUTER_API_KEY` reaches TypeSafe's `jev-1.13` through OpenRouter (served by TypeSafe; OpenRouter does not pin the patch build). Conversations then pass through OpenRouter as well as TypeSafe, without zero data retention.
 
-## 4. Set up a book
+**What a real run costs.** Both packs batch all their judged criteria into one
+judge request per conversation, so a real run of this page makes 100 judge
+calls: each month (50 conversations) judges all of them for its pack, and each
+week reuses its month's judgments. The 50 transcripts are about 1.6 MB,
+roughly 0.4 million input tokens by the rule of thumb of four characters a
+token, plus each pack's prompt, and both packs read them: about 0.8 million
+input tokens in all. Jev's
+price per token is not published (OpenRouter lists `typesafe/jev-router` with a
+variable price), so no dollar figure is stated here, and `run_case_set.py`
+does not record what each call cost: read the spend from your Jev or OpenRouter
+account. The mock run takes about 35 seconds for the airline month. Do not
+start a real run before you have accepted that.
+
+## 6. Set up a book
 
 ```console
 $ capsulectl key generate --output producer.seed > producer.json
@@ -132,120 +192,229 @@ $ capsulectl profile create --name tau2 --type jsonl --jsonl-path ./store \
     --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
     --signing-key-file producer.seed --trusted-key "$(jq -r .public_key producer.json)" \
     --checkpoint-signing-key-file checkpoint.seed --checkpoint-trusted-key "$(jq -r .public_key checkpoint.json)"
+$ capsulectl store init --profile tau2
+capsulectl: window: month (calendar months, UTC), closes 7 days after it ends, fixed for this store
+{"log_id":"tau2-airline","spec_version":"capsule-cli-result/v1","status":"initialized","voice":"silent"}
 ```
 
-`store init` comes after the cases are seeded (step 5): it makes a new store a
-windowed shelf, and the fixture writes the single book log that `store init`
-then reads.
+`store init` fixes the store's window at its default, one calendar month
+(UTC). The window belongs to the profile's own store. The conversations in
+the next step do not go there: each goes to a case book of its own on the
+profile's **case shelf** (`book/cases.db` under the store), an ordinary shelf
+that is not windowed.
 
-## 5. Seal the 50 tau2 scenarios
+## 7. Backfill the 50 tau2 conversations, one case book each
 
 This uses the full 50-case trial-0 set from the shipped `claude-3-7-sonnet`
 tau2 airline results file, imported the way an agent host's logs are: a reader
-writes the rows, `capsulectl book backfill run` imports them in one pass (its
-import record declares the window and any gap), and each case is sealed with
-`provenance_mode` `backfilled`, so the report reads as imported. The report reads all fifty
-cases as one set, so this guide keeps them in one book; one book per ticket
-(`tau2_reader.py rows --case-books`, `docs/quickstart.md`) waits on one Result
-over many case books (evidencebook#1210). A real producer
-seals its own agent interactions here instead. `capsulectl seal` writes a sealed artifact; `tests/bookfixture`
-(this repo's test fixture) places the sealed cases in the book at an exact
-time, which is how step 6's `--date` finds them. It is its own Go module, so
-build it from inside its directory:
+writes the rows, `capsulectl book backfill run --case-books` imports them in
+one pass, and each conversation becomes a **case book** (one book per source
+case, here one per support conversation) with `provenance_mode` `backfilled`,
+and the evidence states that they were imported. (On the release this
+page was last run on, the page itself does not yet mark them as imported;
+evidencebook#1227 and capsule-viewer#828 add that mark with the next viewer
+release.) A real producer seals its own agent
+interactions here instead.
 
 ```console
-$ (cd tests/bookfixture && go build -o ../../bookfixture .)
 $ python3 demo/quickstart/tau2_reader.py rows \
     --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
-    --no-handoff --out ./tau2
-$ DAY=$(python3 -c 'import datetime as d; t=d.date.today(); m=t-d.timedelta(days=t.weekday()+7); print(m+d.timedelta(days=2))')
-$ # the pass stamps imported_at with the clock, and step 6 needs the cases in a week that has ended, so it
-$ # runs in a scratch profile (same keys, namespace, log and operator) and its import record is seeded below
-$ capsulectl profile create --name tau2-pass --type jsonl --jsonl-path ./pass-store \
-    --namespace tau2 --log-id tau2-airline --log book --operator tau2-demo \
-    --signing-key-file producer.seed --trusted-key "$(jq -r .public_key producer.json)" \
-    --checkpoint-signing-key-file checkpoint.seed --checkpoint-trusted-key "$(jq -r .public_key checkpoint.json)"
-$ ./bookfixture seed --store ./pass-store --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-    --signing-key-file producer.seed --checkpoint-key-file checkpoint.seed --at "${DAY}T12:00:00Z"
-$ capsulectl store init --profile tau2-pass
-$ capsulectl book backfill run --profile tau2-pass --source ./tau2/rows.jsonl > ./tau2/pass.json
-$ jq 'del(.summary, .import_record_id)' ./tau2/pass.json > ./tau2/import-record.json
-$ python3 demo/quickstart/tau2_reader.py cases --plan ./tau2 \
-    --import-batch "$(jq -r .import_batch ./tau2/pass.json)" --imported-at "$(jq -r .imported_at ./tau2/pass.json)"
-$ mkdir -p ./cases
-$ for request in $(ls ./tau2/requests/task-*.json | sort | head -n 50); do
-    capsulectl seal --profile tau2 --request "$request" --output "./cases/$(basename "$request")"
-  done
-$ ./bookfixture seed --store ./store --log-id tau2-airline --operator tau2-demo --namespace tau2 \
-    --signing-key-file producer.seed --checkpoint-key-file checkpoint.seed \
-    --at "${DAY}T12:00:00Z" --import-record ./tau2/import-record.json ./cases/*.json
-$ capsulectl store init --profile tau2
-$ capsulectl book cll list --profile tau2 --limit 1000 | jq '[.entries[] | select(.record_type=="published_capsule")] | length'
+    --case-books --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2
+$ capsulectl book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl > ./tau2/pass.json
+$ capsulectl book case list --profile tau2 | jq '.cases | length'
 50
 ```
 
-`$DAY` is the previous ISO week's Wednesday: a day that has ended.
+The shipped file recorded all 50 conversations on one day. `--spread-month
+2025-11 --seed 1` gives each day of November 2025 (an ended month) a random 0 to
+3 of them, 50 in all, so the week and month reports below have days to show;
+the same seed gives the same days on every run, and another seed gives another
+spread. Each conversation keeps its clock time, and its case record states the
+replay and keeps the original time. The replayed time is the host time the
+backfill records, self-attested.
 
-## 6. Judge, roll up, seal and render, in one command
-
-`scripts/report.sh` runs `run_daily.py` (nine criteria per case,
-one judge request per conversation), `rollup_day.py`, `capsulectl book result
-build`, a fresh checkpoint, `disclose`, and `book report build`. Mock backend,
-no key, no network call:
+`--no-handoff` marks no row as a handoff, so the pass retains no Capsule of
+its own. The reader writes one seal request per conversation, each naming the
+import record of its own case book, and `book case publish` seals each into
+that book:
 
 ```console
-$ scripts/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json \
-    --profile tau2 --date "$DAY" --out report.html --capsulectl capsulectl \
-    --attach-input-originals
+$ python3 demo/quickstart/tau2_reader.py cases --plan ./tau2 --pass ./tau2/pass.json
+$ jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while read -r task case; do
+    capsulectl book case publish --profile tau2 --case "$case" --request "./tau2/requests/task-$task.json" > /dev/null
+  done
 ```
 
-`run_daily.py` closes the day it judges. On the release this page was last run against, a second run of the
-same day finds the day already closed and seals nothing new; `report.sh` then stops at the last
-step only because `report.html` already exists and is never overwritten, so give
-it another `--out` path. To judge the same conversations afresh, redo steps 4
-and 5 for a new book.
+`book case list` also takes `--person ID`. The listing comes from your own
+copy of the book: the person is stored as a commitment, so a copy given to
+anyone else carries the commitment only.
 
-The last lines show `"verification":"pass"`, `"verdict":"VALID"` and
-`"unsupported_claims":0`. That checks the evidence chain, not the judging:
-on the mock backend the verdicts are a deterministic hash of each request, so
-the page's met / not-met numbers are placeholders and resolve no conversation.
-Swap in a key (step 3) for real verdicts. **`report.html` lands at the `--out` path**: here
-`./report.html` inside your checkout. Open it in any browser. It is
-self-contained (the viewer runtime, including its WebCrypto verification, is
-embedded) and it **verifies offline**, with no server and no network call.
-`report.sh --help` documents `--title`, `--seal` (writes the page's own digest
-into the book and checks it back) and the other options.
+## 8. Judge the airline conversations: the month, then a week
 
-## 7. What `--attach-input-originals` does
+`scripts/run_case_set.py` takes the case books on the shelf through the whole
+sequence and calls only `capsulectl` verbs: it seals the case set, judges each
+conversation (nine criteria, one judge request per conversation) and publishes
+each judgment into that conversation's case book, seals the set again, rolls
+the judgments up into one Result over the selected cases, builds it with `book
+result build`, discloses one bundle that `verify --bundle` must read VALID, and
+renders the page with `book report build`. `--from` and `--to` choose the
+cases of a UTC period (the cases whose first source row falls in it), and the
+page states the period. The holder's checkpoint key is the public key of
+`checkpoint.seed`, which you hold: the page checks the bundle against it, so it
+does not come from the bundle. `--payloads selected` seals each conversation's
+text into its case bundle, so the sealed bundle carries the conversation
+text; the default, `--payloads none`, withholds the text by digest. The
+airline month and week both use `selected`. The month's bundle, with the text
+of 50 conversations, is about 9 MiB, over the old 8 MiB limit; it needs a
+`capsulectl` that carries the raised limit (64 MiB,
+[evidencebook#1224](https://github.com/action-state-group/evidencebook/issues/1224)),
+which every `capsulectl` built from evidencebook#1225 on has; an older
+release refuses the month. The mock backend needs no key and makes no
+network call. First the whole of November 2025, all 50 conversations:
 
-It is opt-in: it passes the same flag to `capsulectl disclose`, which reads
-each published capsule's retained input original from the book's **artifact
-store**, checks it against the capsule's `agent_input_digest`, and carries it
-in the bundle (extension `capsulectl/agent-input-originals/v1`). The Result v0
-that `rollup_day.py` writes cites each conversation's case record beside its
-reports, so the page's drill-down shows each conversation's full transcript.
-Leave the flag off and the bundle carries digests only: the page then shows
-verdicts and evidence but no transcripts. The flag discloses the raw
-conversations, not just their digests; use it only when that is intended.
+```console
+$ python3 scripts/run_case_set.py --profile tau2 \
+    --spec packs/airline-support-outcomes/compiled/compiled.json \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+    --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+    --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month
+```
 
-## 8. What the page shows
+Then the first full Monday-to-Sunday week of that month, 3 to 9 November, the
+same command with another period and `--out`; with seed 1 it holds 10 of the
+50 conversations:
 
-Every term the page prints (pack, version, criteria and their wording) is read
-from the sealed claims and reports, or marked "not stated". The pack's
+```console
+$ python3 scripts/run_case_set.py --profile tau2 \
+    --spec packs/airline-support-outcomes/compiled/compiled.json \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+    --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+    --from 2025-11-03 --to 2025-11-09 --payloads selected --seal --out ./airline-week
+```
+
+The week judges nothing again: a clause is judged again only when its
+conversation, the judge pin or the pack changed. Each run prints its summary
+as JSON (a long `coverage` part comes last); in its `report_build` part look
+for `"verification": "pass"`, `"verdict": "VALID"` and
+`"unsupported_claims": 0`.
+That checks the evidence chain, not the judging: on the mock backend the
+verdicts are a deterministic hash of each request, so the pages' met / not-met
+numbers are placeholders and resolve no conversation. On the release this
+page was last run on, the page does not say so beside its counts: only the
+judge's model id in the expanded proofs reads "mock backend, no model read the
+conversation" (capsule-viewer#828 adds a mock mark beside the counts with the
+next viewer release). **The page lands at
+`./airline-month/report.html`** (and `./airline-week/report.html`); open it in
+any browser. It is self-contained (the viewer runtime, including its WebCrypto
+verification, is embedded) and it **verifies offline**, with no server and no
+network call.
+
+Run the whole-month report first: every judgment goes into its case book, and
+the week reuses them.
+
+### Two checks: the evidence, and the page
+
+Two different things can be checked about a report, and `capsulectl` checks
+them with two commands:
+
+- **`capsulectl verify --bundle`** checks the evidence: the records, their
+  signatures and the checkpoint all verify, so the claims on the page rest on
+  what the book holds. `run_case_set.py` runs it and stops unless it reads
+  `VALID`; you can run it again on `./airline-month/work/bundle-wired.json`.
+- **`capsulectl book report check`** checks the page: that this file is the
+  exact page the book issued. `--seal` makes `run_case_set.py` build the page
+  with `book report build --seal`, which writes the page's SHA-256, with the
+  bundle digest and the Result root, into the book and checkpoints it, and the
+  page reaches `--out` only when `report check` says it matches.
+
+Run the second check yourself, then on a copy you changed:
+
+```console
+$ capsulectl book report check --profile tau2 --page ./airline-month/report.html
+$ cp ./airline-month/report.html edited.html && printf '\n<!-- edited -->' >> edited.html
+$ capsulectl book report check --profile tau2 --page edited.html
+```
+
+The first prints `"page":"match"` and `"verification":"VALID"` (the evidence
+embedded in the page is verified separately, as the first bullet says). The
+second prints `"page":"mismatch"` and exits with code 5 and the line
+`capsulectl-book: stored state conflicts with the selected target or identity`
+(evidencebook#1267 is to say plainly that the page differs): that file is not
+the page the book issued.
+
+## 9. The EU AI Act report, the same way
+
+Same shelf, same command, the shipped pack. The EU pages keep the default
+`--payloads none`, so the conversation text stays out of them. First the whole
+month, then the same week:
+
+```console
+$ python3 scripts/run_case_set.py --profile tau2 \
+    --spec packs/eu-ai-act-obligations/compiled/compiled.json \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+    --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+    --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month
+$ python3 scripts/run_case_set.py --profile tau2 \
+    --spec packs/eu-ai-act-obligations/compiled/compiled.json \
+    --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+    --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+    --from 2025-11-03 --to 2025-11-09 --seal --out ./eu-week
+$ capsulectl book report check --profile tau2 --page ./eu-week/report.html
+```
+
+The month's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
+`capsulectl` built from evidencebook#1225 on, as the airline month does.
+
+## 10. What the pages show
+
+Every term a page prints (pack, version, criteria and their wording) is read
+from the sealed claims and reports; what they do not state, the page says is
+not stated (for example "The rule's wording is not in this bundle", or
+"Judge pin: not stated" in the proofs; capsule-viewer#907 is to read those
+from the bundle where it has them). The pack's
 `presentation.json` block (wording of the questions and criteria) is the
 producer's text, carried outside the signed records; the sealed Result pins
 its SHA-256, so a block changed after sealing reads as unsigned producer text.
 Verdicts and counts always come from the signed claims.
-The cases here were imported (each case record states `provenance_mode` `backfilled`),
-so the Result carries a coverage report counting them and the page opens with the line
-"Imported: the records behind this result were all backfilled after the fact; none was
-recorded at the time."
+
+- **Could not decide, and could not be checked.** A requirement the judge
+  could not decide on a conversation is counted "Could not decide"; it is never
+  counted as met. A requirement the pack recomputes from data a tau2
+  transcript does not carry reads "Could not be checked", with the reason
+  ("Not evaluable against the agent on tau2 data: ..."), which is not the same
+  as not met. The EU page also counts fewer requirements as evaluated than the
+  pack holds: under the pack's sample declaration that the agent is not
+  high-risk, the high-risk-only requirements are out of scope, and a
+  requirement whose date is after the page's date is listed under "Not yet in
+  force" (the pack's README says which). The EU page's finding texts are the pack's sample placeholders:
+  presentation text, not evidence.
+- **The calendar.** Each page draws the period on a calendar of November 2025:
+  each day with conversations gives its count and its verdicts (for example
+  "2 cases, judged · 0 met · 2 not met"). A day in the period with no
+  conversation reads "Not run": nothing was there to judge, no check was skipped
+  (capsule-viewer#905 is to word it so). Every record in a day's list shows
+  00:00 UTC: the calendar rows are dated by day, by design, and carry no clock
+  time (capsule-viewer#909 is to drop the time column and say so). Further
+  down, the airline pages still show a second "Day by day" table with a single
+  row, "unknown"; capsule-viewer#828 dates it with the next viewer release. The record count in the footnotes counts the bundle's
+  records, so the week shows more (265) than the month (213)
+  (capsule-viewer#906). The airline pack card says "Period unknown" although
+  the title names the period (capsule-viewer#916).
+- **Conversation text.** The airline month and week are sealed with
+  `--payloads selected`, so their bundles carry each conversation's text: share
+  them only where you may share the conversations. On the release this page
+  was last run on, the page itself still says "It does not include the
+  conversations' transcripts" and "Transcript: not in this bundle" on each
+  case; capsule-viewer#904 is to show the text it carries. The EU pages use the default
+  `--payloads none`: the text is withheld by digest, each case line says "its
+  conversation text is not in this copy", and the page shows verdicts and
+  evidence, not transcripts.
 
 ## What this page does not cover
 
 - **A real Jev run.** The commands above use the mock backend, whose verdicts
   are a deterministic hash of the request, so the mock report resolves no
-  conversations. Swap in a key per step 3 for real verdicts.
+  conversations. Swap in a key per step 5 for real verdicts.
 - **Judge accuracy.** Against a 15-conversation expert-rated set, the judge
   (`jev-1.13.0`, this rubric) returned 6 false passes; see
   [`jev-judge.md`](jev-judge.md). A judged `met` is the judge's reading, not

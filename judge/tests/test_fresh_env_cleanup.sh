@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# The fresh-env suites (fresh_env.sh, fresh_env_report.sh, fresh_env_outcomes.sh, fresh_env_deals.sh, fresh_env_obligations.sh) remove their own `mktemp -d` work folder
+# The fresh-env suites (fresh_env.sh, fresh_env_report.sh, fresh_env_outcomes.sh, fresh_env_deals.sh, fresh_env_obligations.sh, quickstart_guide.sh) remove their own `mktemp -d` work folder
 # on every exit path (evidencebook-skills#594, #598). Each case runs in its own TMPDIR and lists it before and after:
 #   failure      the run stops early (unreachable SKILLS_REPO, failing capsulectl) -> nothing left, the exit status kept
 #   interrupt    SIGINT, then separately SIGTERM and SIGHUP, to the run's process group while it blocks -> 130 / 143 / 129, nothing left
 #   KEEP_WORK=1  the folder stays (and is the only thing in TMPDIR); a log named by LOG_FILE survives a normal removal
 #   success      the cleanup block each script carries, extracted and run to a normal exit, an exit 42 and over a read-only
 #                tree (the Go module cache); a run that really succeeds needs the network and the published releases, so
-#                the block is what this case checks, and the five copies must stay identical
+#                the block is what this case checks, and the six copies must stay identical
 # macOS's `mktemp -d` ignores TMPDIR, so the scripts name a template under it (fresh-env.XXXXXX); that is what lets this test isolate them.
 # Usage: tests/test_fresh_env_cleanup.sh   (no network, no model; needs bash, git and python3)
 set -uo pipefail
 unset KEEP_WORK  # an outer KEEP_WORK=1 must not turn the default cases into keep cases
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-scripts=(fresh_env fresh_env_report fresh_env_outcomes fresh_env_deals fresh_env_obligations)
+scripts=(fresh_env fresh_env_report fresh_env_outcomes fresh_env_deals fresh_env_obligations quickstart_guide)
 base=$(mktemp -d)
 trap 'chmod -R u+w "$base" 2>/dev/null; rm -rf "$base"' EXIT
 fails=0
@@ -67,8 +67,8 @@ PY
 }
 
 for s in "${scripts[@]}"; do
-  # the early stop each script has before any network: git clone of a missing path, or the capsulectl probe (report, deals, obligations)
-  if [[ $s == fresh_env_report || $s == fresh_env_deals || $s == fresh_env_obligations ]]; then
+  # the early stop each script has before any network: git clone of a missing path, or the capsulectl probe (report, deals, obligations, quickstart_guide)
+  if [[ $s == fresh_env_report || $s == fresh_env_deals || $s == fresh_env_obligations || $s == quickstart_guide ]]; then
     stop=(CAPSULECTL=/usr/bin/false)
     block=(CAPSULECTL="$base/stubs/blocker")
   else
