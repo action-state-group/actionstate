@@ -293,7 +293,12 @@
       @media (prefers-reduced-motion: reduce) {
         :where(*, *::before, *::after) {
           animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
+          /* 0s, not 0.01ms: with 0.01ms the root's chrome class
+             started a transition on the body's background, and a
+             computed style read returned its start value until the
+             next frame, which the banner frame check reads
+             (capsule-viewer#894). */
+          transition-duration: 0s !important;
           scroll-behavior: auto !important;
         }
       }

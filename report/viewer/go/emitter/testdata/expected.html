@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-AFG9jl8n4fyrxkOkQg8ZaLKsLTDLPtEL+voR1wspDE4='; style-src 'sha256-U9UbCPvy2QLM7aHKw620JQWRtvFEimSOpTxo1ReNTEI=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-pNi256JHb5HZyeXUmDJEwzjsv8Z0aqzwOHC0zDXFisA=' 'sha256-wqrPNZ/3WISSwcxQO/f0nKJOmOys6/NkmuWMApy2Ejk=' 'sha256-cncT4OYMoss7phrDXOY4dpINPZZ9vGmepBpESuOrcC8=' 'sha256-tvmlu+Ztu3Jkdv9mlOVaErNYiIj9LwDxv0LfebD+ix8=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-P4yrHarID9HAKI8EcCR9DuTGJRq0AcvJXYSnR2MoKoo=' 'sha256-3OWasICJ1J2P4fs7AnUTPNx8LBaOOwdRW8vw5JrEgGE=' 'sha256-WsajKpB2o51xLatB8Y3jbr/iK3MoJQRsJc1X/P9a32A=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-AFG9jl8n4fyrxkOkQg8ZaLKsLTDLPtEL+voR1wspDE4='; style-src 'sha256-lKn8D0PlkYf666PHP7mk7GokTa85pfwjgyBCO3H11LI=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-pNi256JHb5HZyeXUmDJEwzjsv8Z0aqzwOHC0zDXFisA=' 'sha256-wqrPNZ/3WISSwcxQO/f0nKJOmOys6/NkmuWMApy2Ejk=' 'sha256-cncT4OYMoss7phrDXOY4dpINPZZ9vGmepBpESuOrcC8=' 'sha256-tvmlu+Ztu3Jkdv9mlOVaErNYiIj9LwDxv0LfebD+ix8=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-P4yrHarID9HAKI8EcCR9DuTGJRq0AcvJXYSnR2MoKoo=' 'sha256-3OWasICJ1J2P4fs7AnUTPNx8LBaOOwdRW8vw5JrEgGE=' 'sha256-WsajKpB2o51xLatB8Y3jbr/iK3MoJQRsJc1X/P9a32A=' 'sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -293,7 +293,12 @@
       @media (prefers-reduced-motion: reduce) {
         :where(*, *::before, *::after) {
           animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
+          /* 0s, not 0.01ms: with 0.01ms the root's chrome class
+             started a transition on the body's background, and a
+             computed style read returned its start value until the
+             next frame, which the banner frame check reads
+             (capsule-viewer#894). */
+          transition-duration: 0s !important;
           scroll-behavior: auto !important;
         }
       }
