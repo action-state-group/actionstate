@@ -69,6 +69,16 @@ def sha256_file(path):
     return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
 
 
+def case_books(capsulectl, profile):
+    """The case books on a profile's case shelf (`book case list`), [] when it has none (the verb's own
+    `{"cases": []}`). Any error, such as a store that cannot be opened, raises EvidenceUnavailable: it is
+    never read as an empty shelf, which would let a run report a day with no cases."""
+    listed = run(capsulectl, "book", "case", "list", "--profile", profile)
+    if not isinstance(listed, dict) or not isinstance(listed.get("cases"), list):
+        raise EvidenceUnavailable(f"capsulectl book case list: no cases array in its answer {listed!r}")
+    return listed["cases"]
+
+
 def list_capsules(capsulectl, profile):
     """Every log entry that records a capsule, in log order, paging through."""
     entries, after = [], 0

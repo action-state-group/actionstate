@@ -7,7 +7,18 @@
 # A --spec that is a compiled pack contract (scripts/pack_compile.py's own
 # compiled.json, e.g. packs/airline-support-outcomes/compiled/compiled.json) goes the
 # JUDGED path: scripts/run_daily.py (one Jev call per clause per case, mock
-# backend by default) then scripts/rollup_day.py's all-required rollup.
+# backend by default) then scripts/rollup_day.py's all-required rollup. On a
+# profile with a case shelf (one case book per ticket) the daily runs are
+# followed by scripts/run_case_set.py --reuse-only over --date..--to instead,
+# which reuses their reports and builds and checks the page itself: a Result
+# over case books cites each case through its case_bundle (evidencebook-skills
+# #833). It does not take --attach-input-originals, --wording or --receipts
+# (refused before the first daily run), and its Result carries no calibration
+# claims. --holder-checkpoint-key defaults to the profile's one trusted
+# checkpoint key; the page check says whether it is the anchor's, and a wrong
+# key loses no judgment: a rerun with the right one judges nothing again. A
+# profile with no case books gets no new judgment (#755): its report covers the
+# clause reports its own book already holds.
 # The day range is --date alone, --date to --to, or --period week|month|quarter: the
 # calendar-aligned UTC period containing --date (the ISO week Monday to Sunday, the
 # calendar month, the calendar quarter; never rolling). A period not yet ended covers its
@@ -126,13 +137,14 @@ usage: report.sh --spec SPEC --profile NAME --date YYYY-MM-DD [--to YYYY-MM-DD |
                   [--title TITLE] [--attach-input-originals] [--seal]
                   [--judge-cmd CMD] [--judge-model-id ID] [--judge-backend mock|live]
                   [--period-policy FILE] [--now TIME] [--wording FILE --wording-digest SHA256]
-                  [--receipts FILE]
+                  [--receipts FILE] [--holder-checkpoint-key HEX]
 EOF
   exit 2
 }
 
 SPEC= PROFILE= DATE= TO= PERIOD= OUT= WORK= CAPSULECTL=capsulectl CARD= JUDGE_CMD= JUDGE_MODEL_ID= JUDGE_BACKEND=mock
 TITLE_OVERRIDE= ATTACH_ORIGINALS=0 SEAL=0 PERIOD_POLICY= NOW= WORDING= WORDING_DIGEST= RECEIPTS= RECEIPTS_GIVEN=0
+HOLDER_KEY= JUDGE_CMD_GIVEN=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --spec) SPEC=$2; shift 2 ;;
@@ -147,7 +159,8 @@ while [[ $# -gt 0 ]]; do
     --title) TITLE_OVERRIDE=$2; shift 2 ;;
     --attach-input-originals) ATTACH_ORIGINALS=1; shift ;;
     --seal) SEAL=1; shift ;;
-    --judge-cmd) JUDGE_CMD=$2; shift 2 ;;
+    --judge-cmd) JUDGE_CMD=$2; JUDGE_CMD_GIVEN=1; shift 2 ;;
+    --holder-checkpoint-key) HOLDER_KEY=$2; shift 2 ;;
     --judge-model-id) JUDGE_MODEL_ID=$2; shift 2 ;;
     --judge-backend) JUDGE_BACKEND=$2; shift 2 ;;
     --period-policy) PERIOD_POLICY=$2; shift 2 ;;
@@ -255,6 +268,13 @@ while IFS= read -r day; do DATES+=("$day"); done <<< "$DATES_RAW"
 [[ ${#DATES[@]} -ge 1 ]] || fail "empty date range"
 LAST_DATE=${DATES[${#DATES[@]}-1]}
 GENERATED_AT="${LAST_DATE}T23:59:59Z"
+# The label states the window; a named period says which and, when it has not ended, that it is
+# open and covers only the days through --date, never the days after it.
+PERIOD_LABEL="${DATES[0]} to $LAST_DATE"
+if [[ -n "$PERIOD" ]]; then
+  if [[ "$PERIOD_STATE" == "period-open" ]]; then PERIOD_LABEL="$PERIOD_LABEL ($PERIOD, through $LAST_DATE, period open)"
+  else PERIOD_LABEL="$PERIOD_LABEL ($PERIOD)"; fi
+fi
 
 # --spec's own kind: report-spec/v1 (no judge), a compiled deterministic pack
 # (evaluator), or a compiled pack contract (judged).
@@ -333,12 +353,63 @@ except jev_judge.JudgeError as e:
         || fail "could not resolve the judge route for the sealed model id (its output above says why)"
     fi
   fi
+  # Which way the range is reported, settled before anything is judged or sealed, so a report that cannot be
+  # built is refused before a judge is paid. A store that cannot be read stops here, never read as no shelf.
+  CASE_BOOKS=$("$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end') \
+    || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was judged"
+  if [[ "$CASE_BOOKS" -gt 0 ]]; then
+    [[ "$ATTACH_ORIGINALS" -eq 0 && -z "$WORDING" && "$RECEIPTS_GIVEN" -eq 0 ]] \
+      || fail "--attach-input-originals, --wording and --receipts do not apply to a report over case books (scripts/run_case_set.py builds it); nothing was judged"
+    if [[ -z "$HOLDER_KEY" ]]; then
+      # The profile's one trusted checkpoint key, from its configuration. Whether it is the key the page's case
+      # set is anchored to is the page check's to say (evidencebook report/caseset.go); a refusal there loses no
+      # judgment, below.
+      HOLDER_KEY=$("$CAPSULECTL" profile show "$PROFILE" | jq -r '.Checkpoint.TrustedKeys // [] | if length == 1 then .[0] else empty end')
+      [[ -n "$HOLDER_KEY" ]] || fail "profile $PROFILE does not trust exactly one checkpoint key: give --holder-checkpoint-key; nothing was judged"
+    fi
+  else
+    # Since #755 every backfill writes case books and the daily run judges only those: a profile with none
+    # gets no new judgment, and the rollup below reports the clause reports its own book already holds.
+    printf 'note: profile %s has no case books; the daily runs judge nothing, and the report covers only the clause reports its own book already holds\n' "$PROFILE" >&2
+  fi
   for day in "${DATES[@]}"; do
     step "daily-judge-and-close: $day (JEV_JUDGE_BACKEND=$JEV_JUDGE_BACKEND)"
     python3 "$REPO/scripts/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
       --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "$day" --out "$WORK/runs" \
       || fail "daily judge-and-close failed for $day (its output above says why); nothing was reported"
   done
+  # A profile with a case shelf (one case book per ticket, evidencebook#1209): a Result over case books cites
+  # each case through its case_bundle, which only scripts/run_case_set.py builds, so it reports the range. It
+  # judges nothing (--reuse-only: a case the daily runs above did not judge, such as one imported while they
+  # ran, is refused, naming its day), under the same pin (the same judge command, backend and model id, its
+  # mock note added by run_case_set.py's effective_model_id as above), and builds and checks the page
+  # (evidencebook-skills#833).
+  if [[ "$CASE_BOOKS" -gt 0 ]]; then
+    CASE_SET_ARGS=(--judge-backend "$JUDGE_BACKEND" --judge-model-id "$JUDGE_MODEL_ID" --period-label "$PERIOD_LABEL")
+    if [[ "$JUDGE_CMD_GIVEN" -eq 1 ]]; then CASE_SET_ARGS+=(--judge-cmd "$JUDGE_CMD"); fi
+    if [[ -n "$CARD" ]]; then CASE_SET_ARGS+=(--card "$CARD"); fi
+    if [[ -n "$TITLE_OVERRIDE" ]]; then CASE_SET_ARGS+=(--title "$TITLE_OVERRIDE"); fi
+    if [[ "$SEAL" -eq 1 ]]; then CASE_SET_ARGS+=(--seal); fi
+    step "run_case_set.py: the case books of ${DATES[0]} to $LAST_DATE, one Result citing each case_bundle"
+    python3 "$REPO/scripts/run_case_set.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+      --from "${DATES[0]}" --to "$LAST_DATE" --date "$LAST_DATE" --generated-at "$GENERATED_AT" \
+      --holder-checkpoint-key "$HOLDER_KEY" --reuse-only --out "$WORK/case-set" "${CASE_SET_ARGS[@]}" >"$WORK/case-set.json" \
+      || { cat "$WORK/case-set.json" >&2
+           # capsulectl's refusal of the set under the holder checkpoint key it was given: the key is not the
+           # bundle's anchor, or a case bundle is under another key (evidencebook report/caseset.go). Either way
+           # nothing judged is lost.
+           if grep -qE "not anchored under the|not the holder's" "$WORK/case-set.json"; then
+             fail "the page was not built: capsulectl refused the set under --holder-checkpoint-key $HOLDER_KEY (its message above says which key or case). The daily runs' judgments and Closes are kept in the case books; once the key or the case is right, a rerun judges nothing again"
+           fi
+           fail "run_case_set.py built no report (its output above says why)"; }
+    cat "$WORK/case-set.json"
+    [[ -s "$WORK/case-set/report.html" ]] || fail "run_case_set.py handed over no page"
+    mkdir -p "$(dirname "$OUT")"
+    cp "$WORK/case-set/report.html" "$OUT"
+    if [[ "$SEAL" -eq 1 ]]; then printf 'sealed and checked: run_case_set.py checked the page against the book\n'; fi
+    printf '\nreport complete -- %s (%s bytes)\n' "$OUT" "$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
+    exit 0
+  fi
   step "rollup_day.py: the all-required rollup, pin-scoped to the current compiled pack"
   # rollup_day.py recomputes the judge pin to scope the rollup to it, and the pin
   # covers the instruction template the judge command reports: it needs the same
@@ -386,13 +457,6 @@ fi
 CALIBRATION_ARGS=()
 if [[ "$MODE" == "judged" && -f "$WORK/rollup/calibration-records.json" && "$(jq '.summaries | length' "$WORK/rollup/calibration-records.json")" -gt 0 ]]; then
   CALIBRATION_ARGS=(--calibration-records "$WORK/rollup/calibration-records.json" --window-from "${DATES[0]}" --window-to "$LAST_DATE")
-fi
-# The label states the window; a named period says which and, when it has not ended, that it is
-# open and covers only the days through --date, never the days after it.
-PERIOD_LABEL="${DATES[0]} to $LAST_DATE"
-if [[ -n "$PERIOD" ]]; then
-  if [[ "$PERIOD_STATE" == "period-open" ]]; then PERIOD_LABEL="$PERIOD_LABEL ($PERIOD, through $LAST_DATE, period open)"
-  else PERIOD_LABEL="$PERIOD_LABEL ($PERIOD)"; fi
 fi
 if [[ ${#DAY_RESULTS[@]} -eq 1 && ${#DATES[@]} -eq 1 && ${#CALIBRATION_ARGS[@]} -eq 0 && -z "$PERIOD" ]]; then
   RESULT_V0="${DAY_RESULTS[0]}"

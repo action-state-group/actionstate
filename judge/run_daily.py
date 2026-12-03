@@ -2,7 +2,10 @@
 """Exercise script for skills/daily-judge-and-close: run one day, end to end.
 
 It performs the skill's steps in order and calls only the verbs the skill lists:
-judge pin, cll list, get, verify, publish, book close. The judge is an external command
+judge pin, book case set seal, get, verify, book case publish, book close. It reads a
+profile's case shelf (one case book per support ticket, evidencebook#1209) with the reader
+scripts/case_shelf.py shares with run_case_set.py, run_weekly.py and rollup_day.py, and
+judges with run_case_set.py's judge_case (evidencebook-skills#833). The judge is an external command
 (--judge-cmd) that reads one case on stdin and prints {"verdict", "rationale"};
 for every judged-tier clause this script never decides a verdict itself -- the one
 exception, a clause whose effective tier is "recomputed", is its own paragraph
@@ -20,9 +23,15 @@ API model string) is the only thing that can catch a mismatch.
         --judge-cmd "python3 tests/stub_judge.py" --judge-model-id stub-judge/0 \\
         --date 2026-09-16 --out RUN_DIR
 
-Re-running a day seals nothing new: every report is published with a timestamp fixed
-to the day, so the same judgment is the same capsule, and `book close` returns the day's
-existing Close.
+The day rule: a case belongs to the UTC day of its first source row, whenever it was
+imported, and its reports say `period: day:<that day>`. The day's Closes are one per case
+book (`book close --case`): every book of the day, and every book that committed an import
+record, its conversation Capsule or a clause report on it, since a Close covers what its book
+committed in its period. A day that has not ended is refused before anything is read.
+
+Re-running a day seals nothing new: a clause already judged under this pin, pack and
+conversation is not judged again, the run's last seal leaves every case_bundle current, and
+`book close` returns each book's existing Close.
 
 Rubric switches: a compiled contract may carry a top-level "switches" dict and,
 per clause, a "tier_switch" ({"flag", "tier_when_on"}) and/or "claim_switch"
@@ -59,6 +68,7 @@ See judge_reference_files().
 
 import argparse
 import datetime
+import hashlib
 import json
 import pathlib
 import shlex
@@ -70,12 +80,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from clause_report import CLAUSE_REPORT  # noqa: E402
-from capsulectl_calls import (EvidenceUnavailable, case_id_of, committed_on, list_capsules,  # noqa: E402
-                              payload, publish, run, seal_request, verify)
+from capsulectl_calls import EvidenceUnavailable, case_id_of, run, verify  # noqa: E402
+from case_shelf import judge_pin_digest, read_shelf, seal_set, shelf_lock  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
-from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON  # noqa: E402
+from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON, RollupError  # noqa: E402
 
 VERDICTS = {"met", "not_met", "not_evaluable"}
 VERDICTS_WITH_OOS = VERDICTS | {"out_of_scope"}
@@ -373,103 +383,187 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
     return report
 
 
+def ended(day, now=None):
+    """Whether the UTC day has ended: `book close` refuses one that has not."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return day < now.date()
+
+
+def closes_due(shelf, day):
+    """The case books the daily Close for `day` is sealed in: every book of the day (its first source row is
+    on it) and every book that committed an import record, its conversation Capsule or a clause report on it.
+    A Close covers its book's records by commit time, so this keeps each such record in a Close: a ticket
+    imported days after its day, and the reports a run seals the day after the day it judges, are closed by
+    the run for the day they were committed (#833)."""
+    return sorted({c.book_case for c in shelf if c.source_day == str(day) or str(day) in c.committed})
+
+
+def close_dir(closes, book_case):
+    """The folder one case book's Close files go in: one per book, named so that no two case ids share it
+    (the readable part alone could: `a:b` and `a_b`)."""
+    from rollup_day import safe_filename  # rollup_day imports this module, so not at the top
+    return closes / f"{safe_filename(book_case)}-{hashlib.sha256(book_case.encode()).hexdigest()[:16]}"
+
+
+# capsulectl's refusals of a shelf that does not fit one case set (evidencebook
+# capsulectl/internal/book/caseset.go): the case bundles together exceed what a reader verifies
+# (tooManyCases), or one case's bundle exceeds what one case_bundle record holds, though headers only.
+SHELF_TOO_LARGE = ("too many cases:", "and one case_bundle record holds at most")
+
+
+def shelf_too_large(error):
+    return any(text in str(error) for text in SHELF_TOO_LARGE)
+SHELF_OVER_LIMIT = ("the daily skill reads the whole case shelf as one case set, headers only, so it cannot run on "
+                    "this profile until the shelf is changed to fit capsulectl's limits (a re-run of the same command "
+                    "is refused the same way)")
+
+
+def _bundle_root(path):
+    """The root record id a Close bundle file states, or None when there is no such readable file."""
+    try:
+        return json.loads(path.read_text()).get("root")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def close_case(ctl, profile, book_case, day, counterparty, folder):
+    """`book close --case` for one case book and day. The Close is written as a capsule (close.json) on
+    every call, which capsulectl leaves alone when it already holds those bytes; its bundle (bundle.json)
+    only while that file is missing, since each bundle commits a disclosure record and a checkpoint. So a
+    run stopped between the two files writes the missing one on the next run, and a repeat writes nothing.
+    A bundle.json whose root is not this Close's record is replaced, never handed over as its bundle."""
+    folder.mkdir(parents=True, exist_ok=True)
+    capsule_out, bundle_out = folder / "close.json", folder / "bundle.json"
+    args = ["book", "close", "--profile", profile, "--case", book_case, "--period", "day", "--date", str(day),
+            "--counterparty", counterparty, "--capsule-out", str(capsule_out)]
+    closed = run(ctl, *args, *([] if bundle_out.is_file() else ["--bundle-out", str(bundle_out)]))
+    if _bundle_root(bundle_out) != closed["record_id"]:
+        # A bundle.json left by something else (not this Close's: its root is another record) is replaced by
+        # this Close's own, which `book close` writes on a repeat too.
+        if bundle_out.is_file():
+            bundle_out.unlink()
+        run(ctl, *args, "--bundle-out", str(bundle_out))
+        if _bundle_root(bundle_out) != closed["record_id"]:
+            raise EvidenceUnavailable(f"case {book_case}: the bundle capsulectl wrote for Close {closed['record_id']} "
+                                      "does not have it as its root")
+    # capsulectl prints the window (from_seq..to_seq of the book; from > to holds no record) only on the
+    # call that seals the Close, so it is kept beside the Close's files for a repeat to report.
+    window_file = folder / "window.json"
+    if closed.get("reconciliation"):
+        window = [closed["reconciliation"]["from_seq"], closed["reconciliation"]["to_seq"]]
+        window_file.write_text(json.dumps({"record_id": closed["record_id"], "window": window}))
+    else:
+        kept = json.loads(window_file.read_text()) if window_file.exists() else {}
+        window = kept.get("window") if kept.get("record_id") == closed["record_id"] else None
+    return {"case": book_case, "record_id": closed["record_id"], "already_closed": closed["already_closed"],
+            "unilateral": not closed.get("peer_bundle"), "window": window,
+            "capsule": str(capsule_out), "bundle": str(bundle_out)}
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profile", required=True)
+    ap.add_argument("--profile", required=True, help="a book profile whose case shelf holds the case books")
     ap.add_argument("--spec", required=True, type=pathlib.Path)
     ap.add_argument("--judge-cmd", required=True)
     ap.add_argument("--judge-model-id", required=True, help="the pinned judge's model id, as the judge command reports it")
-    ap.add_argument("--date", required=True, help="the day to judge and close, YYYY-MM-DD (UTC)")
+    ap.add_argument("--date", required=True, help="the day to judge and close, YYYY-MM-DD (UTC), a day that has ended")
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--capsulectl", default="capsulectl")
     ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT,
                     help="seconds one judge-cmd call may take before the run stops with evidence unavailable")
     args = ap.parse_args(argv)
+    # run_case_set imports this module's judging functions, so it is imported here, not at the top.
+    from run_case_set import current_reports, judge_case
 
     root = REPO_ROOT
     spec = json.loads(args.spec.read_text())
     switches = spec.get("switches") or {}
-    allow_out_of_scope = bool(switches.get("out_of_scope_verdict"))
-    judge_batch_mode = bool(spec.get("judge_batch"))
-    min_confidence = (spec.get("judge") or {}).get("min_confidence")
     day = datetime.date.fromisoformat(args.date)
     out = args.out / f"day-{day}"
     work = out / "work"
-    work.mkdir(parents=True, exist_ok=True)
     ctl, profile = args.capsulectl, args.profile
-    operator = run(ctl, "profile", "show", profile)["Operator"]
     log = {"skill": "daily-judge-and-close", "day": str(day), "profile": profile}
+    if not ended(day):
+        # Refused before anything is read, judged or sealed: the day's Closes could not be sealed.
+        log["evidence_unavailable"] = f"the day {day} has not ended yet (UTC): book close refuses it; nothing was judged"
+        print(json.dumps(log, indent=2))
+        return 2
+    work.mkdir(parents=True, exist_ok=True)
 
     try:
-        reference_files = judge_reference_files(spec, root)
+        operator = run(ctl, "profile", "show", profile)["Operator"]
+        judge_reference_files(spec, root)
         # 1. Resolve the pinned judge before judging anything.
         pin_input = build_pin_input(spec, root, args.judge_model_id,
                                     describe_judge(args.judge_cmd, args.judge_timeout))
-        (work / "judge-pin.json").write_text(json.dumps(pin_input))
-        pin = run(ctl, "judge", "pin", str(work / "judge-pin.json"))["judge_pin_digest"]
+        pin = judge_pin_digest(ctl, pin_input, work)
         log["judge_pin_digest"] = pin
 
-        # 2. Read the day's range: the cases the book committed that day.
-        cases = []
-        for entry in list_capsules(ctl, profile):
-            if not committed_on(entry, day):
-                continue
-            body = payload(ctl, profile, entry["capsule_id"])
-            if isinstance(body, dict) and isinstance(body.get("case"), dict):
-                cases.append((entry["capsule_id"], body))
-        log["cases"] = len(cases)
-
-        # 3-4. Authenticate each case, judge/recompute it per clause, seal the report.
-        reports, verdicts = [], {}
-        stamp = f"{day}T23:59:59Z"
-        for capsule_id, body in cases:
-            verify(ctl, profile, capsule_id, work)
+        with shelf_lock(profile):
+            # 2. The whole shelf, read once (`book case set seal --cases all`, headers only) before any judging:
+            #    the day's Closes need every book's commit days, and a shelf over the bundle size limit stops
+            #    the run here, before a judge is paid. The day's cases are the books whose first source row is
+            #    on the day (evidencebook's rule, the one `--from/--to` selects by).
             try:
-                case_id = case_id_of(body["case"])
-            except ValueError as e:
-                raise EvidenceUnavailable(f"case record {capsule_id}: {e}") from e
+                _, shelf = read_shelf(ctl, profile, "all", "none", None, strict=False)
+            except EvidenceUnavailable as e:
+                if shelf_too_large(e):
+                    raise EvidenceUnavailable(f"{e}. {SHELF_OVER_LIMIT}; nothing was judged or closed") from e
+                raise
+            cases = [c for c in shelf if c.source_day == str(day)]
+            log["cases"] = sum(1 for c in cases if c.conv_id)
+            # A book of the day with no conversation Capsule yet (still being imported), or one that cannot be
+            # read, is not judged; it is named here, and still closed below.
+            log["cases_not_judged"] = [{"case": c.book_case, "reason": c.error} for c in cases if not c.conv_id]
 
-            answers, prechecked = case_answers(body, spec, switches, root, args.judge_cmd, args.judge_model_id,
-                                               allow_out_of_scope, judge_batch_mode, min_confidence,
-                                               args.judge_timeout, reference_files)
+            # 3-4. Authenticate each conversation, judge or recompute every clause no current report covers,
+            #      and seal each report into the case's own book. A clause already judged under this pin, pack
+            #      and conversation is not judged again, whichever script judged it.
+            reports, verdicts, new = [], {}, 0
+            for case in (c for c in cases if c.conv_id):
+                verify(ctl, profile, case.conv_id, work)
+                try:
+                    case_id = case_id_of(case.conv["case"])
+                except ValueError as e:
+                    raise EvidenceUnavailable(f"case record {case.conv_id}: {e}") from e
+                sealed = judge_case(ctl, profile, case.book_case, case.conv_id, case.conv, case.bodies, spec,
+                                    switches, pin, pin_input, args.judge_cmd, args.judge_model_id, str(day),
+                                    operator, work, root, args.judge_timeout,
+                                    developer="evidencebook-skills/daily-judge-and-close")
+                new += len(sealed)
+                have = current_reports(case.bodies + sealed, spec["contract"], pin, spec.get("pack_source_digest"),
+                                       case_id, case.conv_id)
+                for clause in spec["clauses"]:
+                    if clause["id"] in have:
+                        verdict, capsule_id = have[clause["id"]]
+                        reports.append(capsule_id)
+                        verdicts[verdict] = verdicts.get(verdict, 0) + 1
+            log["reports"] = reports
+            log["reports_new"] = new
+            log["verdicts"] = verdicts
 
-            for clause in spec["clauses"]:
-                if clause["id"] not in answers:
-                    continue  # tier skipped above
-                answer = answers[clause["id"]]
-                report = build_report(clause, switches, answer, spec["contract"],
-                                       case_id, capsule_id, pin, day,
-                                       contract_ref=spec.get("contract_ref"), judge_pin=pin_input,
-                                       pack_source_digest=spec.get("pack_source_digest"),
-                                       prechecked=clause["id"] in prechecked)
-                rid = publish(ctl, profile, seal_request(
-                    # The ActionID keeps its pre-rename "evaluation-report" word only so the identity string does not change;
-                    # nothing looks a record up by it (publish is idempotent by content, and the record_type is content).
-                    f"urn:evidencebook-skills:evaluation-report:{case_id}:{clause['id']}", operator,
-                    "evidencebook-skills/daily-judge-and-close", stamp, report), work, f"report-{capsule_id[:16]}")
-                reports.append(rid)
-                verdicts[answer["verdict"]] = verdicts.get(answer["verdict"], 0) + 1
-        log["reports"] = reports
-        log["verdicts"] = verdicts
-
-        # 5. Seal the day's Close. No peer bundle is held: it is unilateral.
-        close_args = ["book", "close", "--profile", profile, "--period", "day", "--date", str(day),
-                      "--counterparty", spec["counterparty"]]
-        capsule_out, bundle_out = out / "close.json", out / "close-bundle.json"
-        if not capsule_out.exists():
-            close_args += ["--capsule-out", str(capsule_out), "--bundle-out", str(bundle_out)]
-        closed = run(ctl, *close_args)
-        log["close"] = {"record_id": closed["record_id"], "already_closed": closed["already_closed"],
-                        "unilateral": not closed.get("peer_bundle"),
-                        # capsulectl returns the reconciliation only on the call that closes the period.
-                        "window": ([closed["reconciliation"]["from_seq"], closed["reconciliation"]["to_seq"]]
-                                   if closed.get("reconciliation") else None),
-                        "capsule": str(capsule_out), "bundle": str(bundle_out)}
+            # 5. The day's Closes, one per case book, each covering what that book committed on the day
+            #    (this run's reports are committed today, so they are in today's Close, sealed by the run for
+            #    today). Unilateral: no peer bundle is held.
+            log["closes"] = [close_case(ctl, profile, book_case, day, spec["counterparty"],
+                                        close_dir(out / "closes", book_case))
+                             for book_case in closes_due(shelf, day)]
+            # The same seal once more (the seal alone; nothing is read back): the books changed, so a re-run's
+            # read finds every case bundle and the case_set current and writes nothing.
+            if shelf:
+                try:
+                    seal_set(ctl, profile, "all", "none", None)
+                except EvidenceUnavailable as e:
+                    if not shelf_too_large(e):
+                        raise
+                    # This run's reports and Closes are sealed; only the closing seal did not fit. The run is
+                    # done, and says the next one will be refused.
+                    log["shelf_over_limit"] = f"{e}. This run's reports and Closes are sealed. {SHELF_OVER_LIMIT}"
     except (KeyError, TypeError) as e:
         log["evidence_unavailable"] = f"malformed case, report or spec: missing or mistyped {e}"
         print(json.dumps(log, indent=2))
         return 2
-    except EvidenceUnavailable as e:
+    except (EvidenceUnavailable, RollupError) as e:
         log["evidence_unavailable"] = str(e)
         print(json.dumps(log, indent=2))
         return 2

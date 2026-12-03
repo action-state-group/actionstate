@@ -13,27 +13,49 @@ compiler specialises, not something a customer edits by hand. Runs unattended, n
 There is no approval point in this loop by design — every judgment is pinned and every
 seal either succeeds or the run stops and says so; nothing here waits on a human.
 
-Runnable with `capsulectl` built from `capsule-cli` main, over a jsonl profile (whose one
-log is its evidence book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
-performs exactly the steps below for one day; no test runs it end to end today (its end-to-end test on the one-book tau2 import was removed with that import in evidencebook-skills#755 and returns when the cron skills read case books, evidencebook-skills#833). Still pending: the `capsulectl-engine` plugin, so a contract with a
-`tier: recomputed` clause cannot run yet (the tau2 demo contract has none).
+Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a book
+profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, then
+`book case publish --case` for each conversation). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
+performs exactly the steps below for one day; `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run it
+end to end on case books, and `tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
+long after its day. Still pending: the `capsulectl-engine` plugin. Until it exists, a `tier: recomputed`
+clause runs through the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as
+the airline pack's `within_fare_rules` does in `tests/fresh_env_outcomes.sh`; a recomputed clause with no
+registered checker stops the run.
+
+**The day rule.** A case belongs to the UTC day of its first source row, whenever it was imported. Its
+first source row is the earliest of the rows imported into its book, by the time the source system gives
+it (for a support ticket, its conversation's first message); `book case set seal --from/--to` selects by
+the same day. The run for day D judges the cases of D, and each report says `period: day:D`. The cron
+never judges a ticket imported after its day's run: run `run_daily.py --date <its day>` (or `report.sh`
+over the range) to judge it. The day comes from the source's own stated time, as imported: it is
+self-attested, not witnessed. A Close covers what its book committed in its period, by commit time.
 
 ## Verbs this skill may call, and nothing else
 
-- `cll list --profile NAME` — read the day's range: the capsules the book committed on
-  the day (`appended_at`, UTC), of which the cases are those whose payload carries a
-  `case`. Re-running a day seals nothing new: each report's capsule is built with a
-  timestamp fixed to the day, so the same judgment is the same capsule, and `book close`
-  returns the day's existing Close (`already_closed: true`). A day sealed before 2026-11-03 holds
-  `evaluation-report/v1` reports; re-running it (`report.sh` does, over its range) seals a second
-  `clause-report/v1` per clause. Readers keep the lexicographically first capsule id per slot
-  (`rollup_day`, and the weekly frame).
+- `book case list` — whether the profile has a case shelf at all: an empty shelf is a day with no
+  cases, and an error stops the run (never read as an empty shelf).
+- `book case set seal --cases all --payloads none` then `get --capsule-id` — read the shelf: one
+  `case_bundle` per case book (record headers only, the conversation withheld by digest), and each
+  record's payload by its own id. The whole shelf is read once, before anything is judged, and the
+  day's cases are the books whose first source row is on the day. A shelf that one case set cannot
+  hold (capsulectl's limits: 64 MiB of case bundles in all, and no case bundle over 8 MiB less
+  128 KiB) is refused here, before anything is judged, and stays refused until the shelf is
+  changed: the run says so. There is no supported way to change it yet (#846). A book of the day with no
+  conversation Capsule yet (an import still running) is named in the run's log and not judged.
+  The seal writes a new `case_bundle` only for a book that changed since its last one; the run
+  seals the same selection once more at its end, so a re-run finds every bundle current. Re-running
+  a day seals nothing new: a clause already judged under this pin, pack and conversation is not
+  judged again, whichever script judged it (`run_case_set.py` too), and `book close` returns each
+  book's existing Close (`already_closed: true`). Readers keep the lexicographically first capsule
+  id per slot (`rollup_day`, and the weekly frame).
 - `get` / `verify --capsule FILE` — resolve and authenticate each case before acting on
   it (`get --raw --output FILE`, then `verify`). Never act on an unverified record.
-- `plugin ls` then `capsulectl-engine fold run --clause ID --profile NAME` (plugin, not
-  built yet) — for every clause this contract marked `tier: recomputed`, run the
-  registered fold. No model runs for these clauses; the fold's own verdict
-  (`established`/`failed`/`not present`) is final.
+- No capsulectl verb, for now — for every clause this contract marked `tier: recomputed`, run
+  the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`); a clause
+  with none stops the run. No model runs for these clauses; the checker's verdict is final.
+  When the `capsulectl-engine` plugin exists, `plugin ls` then `capsulectl-engine fold run
+  --clause ID --profile NAME` takes this step's place.
 - `judge pin FILE` — resolve the pinned judge (model id, prompt digest, axes digest,
   sampling) before judging anything. A day's judgments all cite the same pin; a pin that
   changed mid-day is a compile-time error, not something this skill silently absorbs.
@@ -42,17 +64,23 @@ performs exactly the steps below for one day; no test runs it end to end today (
   `not_evaluable`); this skill never overrides it and never infers a verdict for a case
   the judge could not reach. A deployment points the run at its pinned judge; tests use a
   deterministic stand-in that says it is one.
-- `publish --request FILE` — seal one `clause-report/v1` per case per judged clause
-  (epistemic type `semantic_judgment`), citing the source case capsule and the judge pin.
-- `book close --period day --date DAY --counterparty BOOK_ID [--peer FILE --peer-checkpoint-key HEX]`
-  — seal the day's Close. `capsulectl` requires a counterparty: the one the contract
+- `book case publish --case CASE --request FILE` — seal one `clause-report/v1` per case per judged
+  clause into the case's own book (epistemic type `semantic_judgment`), citing the source case
+  capsule and the judge pin.
+- `book close --case CASE --period day --date DAY --counterparty BOOK_ID [--peer FILE --peer-checkpoint-key HEX]`
+  — seal the day's Closes, one per case book: every book of the day, and every book that
+  committed an import record, its conversation Capsule or a clause report on the day. Each
+  covers what its book committed that day, so a ticket imported long after its day is in
+  the Close for its import day, not for its own day (whose Close for that book then holds
+  no record). `capsulectl` requires a counterparty: the one the contract
   names. With no peer bundle held, the Close is unilateral (every correlated exchange in
   it reads `INSUFFICIENT`) and the run log says so; it is not a lesser Close, it is an
   honest one for a single-party contract. A contract with no counterparty passes the
   compiled placeholder (`capsulectl book close` requires the flag today) and never invents a
-  party. `book close` refuses a day that has not ended, so a run closes the previous day: the
-  reports a run seals are committed on the day it runs, so the judgments of day D's
-  cases, made on D+1, are covered by the Close for D+1, sealed by the next run. `book close` also refuses a
+  party. `book close` refuses a day that has not ended, so the run refuses such a day before
+  reading or judging anything, and a cron runs the previous day: the reports a run seals are
+  committed on the day it runs, so the judgments of day D's cases, made on D+1, are covered by
+  the Close for D+1, sealed by the next run. `book close` also refuses a
   book whose times are displaced by a clock jump, and a day whose exchanges were pinned
   into the next; report the refusal verbatim as `evidence unavailable` for the Close and
   never work around it.

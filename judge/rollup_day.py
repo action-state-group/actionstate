@@ -61,7 +61,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
 # packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-from capsulectl_calls import EvidenceUnavailable, list_capsules, payload, provenance_mode_of, run  # noqa: E402
+from capsulectl_calls import (EvidenceUnavailable, case_books, list_capsules, payload,  # noqa: E402
+                              provenance_mode_of, run)
+from case_shelf import read_shelf  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
 from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, contract_dates,  # noqa: E402
                        headline_from_result, report_title, resolve_contract_ref)
@@ -270,10 +272,19 @@ def group_reports(capsule_bodies, contract, expected_pin=None, expected_pack=Non
 
 def collect_reports(capsulectl, profile, contract, expected_pin=None, expected_pack=None, conflicts=None):
     """case_id -> {clause_id: (verdict, capsule_id, source_capsule_id)}, over every clause-report/v1
-    capsule the profile's book carries for this contract -- not scoped to one day: a
-    case's clauses may have been judged and sealed across more than one run."""
-    bodies = [(e["capsule_id"], payload(capsulectl, profile, e["capsule_id"]))
-              for e in list_capsules(capsulectl, profile)]
+    capsule the profile carries for this contract -- not scoped to one day: a
+    case's clauses may have been judged and sealed across more than one run. A profile
+    with case books holds them there, one book per case (scripts/run_daily.py judges into
+    them): they are read with scripts/run_case_set.py's shelf reader (#833); any other
+    profile's are in its own book."""
+    if case_books(capsulectl, profile):
+        _, shelf = read_shelf(capsulectl, profile, "all", "none", None, strict=False)
+        # The weekly skill's ratings and calibration summaries stay in the profile's own book.
+        bodies = [pair for case in shelf for pair in case.bodies] + [
+            (e["capsule_id"], payload(capsulectl, profile, e["capsule_id"])) for e in list_capsules(capsulectl, profile)]
+    else:
+        bodies = [(e["capsule_id"], payload(capsulectl, profile, e["capsule_id"]))
+                  for e in list_capsules(capsulectl, profile)]
     return group_reports(bodies, contract, expected_pin, expected_pack, conflicts), bodies
 
 

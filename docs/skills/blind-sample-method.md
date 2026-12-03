@@ -23,7 +23,13 @@ gap is never filled from another stratum. A report that states k of n also state
 
 1. Fix the frame: every judged `clause-report/v1` the report covers (one that names a
    `judge_pin_digest`; a recomputed report has no judge to calibrate and is skipped, counted in
-   the run's log), each verified before it counts.
+   the run's log), each verified before it counts. On a case shelf the reports covered are
+   those in the case books of the covered days: a case belongs to the UTC day of its first
+   source row (the earliest source time among the rows imported into its book), so a ticket
+   imported weeks later belongs to the frame of the week it happened in (`scripts/run_weekly.py`,
+   evidencebook-skills#833). n is the frame when the week's `sample-manifest/v1` is sealed: a case
+   judged into that week afterwards is outside that sample and its k of n; drawing again to take it
+   in is a second sample, under step 3's rule for a redraw.
 2. Draw per stratum by the rule in `calibration-sampling-spec.md`: order by the hex of
    `SHA-256(u32be(len(seed)) || seed || report_capsule_id)`, ties by capsule id, take
    the first `per_stratum`. The seed is the pack's `sample_policy.seed`.

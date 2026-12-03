@@ -516,6 +516,9 @@ job_obligations_report() {
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_obligations.sh
+  # both cron skills end to end on case books, and report.sh's judged path over what they sealed (#833)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env.sh
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_outcomes.sh
   # demo/quickstart/RUNBOOK.md as written, both packs (#748)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/quickstart_guide.sh
 }

@@ -1005,40 +1005,6 @@ if __name__ == "__main__":
     unittest.main()
 
 
-_RECOVERY_CTL = r'''
-import hashlib, json, os, pathlib, runpy, sys
-argv = sys.argv[1:]
-book_path = os.environ["FAKE_CAPSULECTL_BOOK"]
-opts = dict(zip(argv[2::2], argv[3::2]))
-if argv[:2] == ["profile", "show"]:
-    print(json.dumps({"Operator": "op"})); sys.exit(0)
-if argv[:1] == ["verify"]:
-    sys.exit(0)
-if argv[:1] == ["get"] and "--raw" in argv:
-    args = {a: argv[i + 1] for i, a in enumerate(argv[:-1]) if a in ("--output", "--capsule-id")}
-    pathlib.Path(args["--output"]).write_text(json.dumps({"capsule_id": args["--capsule-id"]})); sys.exit(0)
-if argv[:1] == ["publish"]:
-    args = dict(zip(argv[1::2], argv[2::2]))
-    request = json.loads(pathlib.Path(args["--request"]).read_text())
-    capsule_id = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
-    book = json.loads(pathlib.Path(book_path).read_text())
-    if capsule_id not in {e["capsule_id"] for e in book}:
-        book.append({"capsule_id": capsule_id, "appended_at": request["capsule"]["Timestamp"],
-                     "payload": request["payload"]})
-        pathlib.Path(book_path).write_text(json.dumps(book))
-    print(json.dumps({"capsule_id": capsule_id})); sys.exit(0)
-if argv[:2] == ["book", "close"]:
-    closes = pathlib.Path(book_path + ".closes.json")
-    done = json.loads(closes.read_text()) if closes.exists() else []
-    day = opts["--date"]
-    already = day in done
-    if not already:
-        closes.write_text(json.dumps(done + [day]))
-    print(json.dumps({"record_id": f"close-{day}", "already_closed": already})); sys.exit(0)
-sys.argv = [os.environ["FAKE_CAPSULECTL_BASE"], *argv]
-runpy.run_path(os.environ["FAKE_CAPSULECTL_BASE"], run_name="__main__")
-'''
-
 _RECOVERY_JUDGE = r'''
 import hashlib, json, os, sys
 req = json.load(sys.stdin)
@@ -1077,21 +1043,27 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.judge = self.tmp / "judge.py"
         self.judge.write_text(_RECOVERY_JUDGE)
         self.judge_cmd = shlex.join([sys.executable, str(self.judge)])
-        self.book = self.tmp / "book.json"
+        # One case book on a case shelf (tests/fake_case_shelf.py), imported on DAY, its first source row on DAY.
+        self.book = self.tmp / "shelf.json"
         case = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "t1", "trial": 0},
                 "agent_interaction": {"messages": [
                     {"role": "assistant", "content": "Hi! How can I help you today?"},
                     {"role": "user", "content": "Stop, don't cancel."},
                     {"role": "assistant", "content": "Okay, I won't."}]}}
-        self.book.write_text(json.dumps([{"capsule_id": "a" * 64, "appended_at": f"{self.DAY}T12:00:00Z",
-                                          "payload": case}]))
+        at, book_case = f"{self.DAY}T12:00:00Z", "urn:tau2:airline:task-t1:trial-0"
+        self.book.write_text(json.dumps({"books": {book_case: [
+            {"capsule_id": "b" * 64, "action_id": f"p/case/{book_case}#1", "kind": "root", "committed_at": at},
+            {"capsule_id": "c" * 64, "action_id": f"p/case/{book_case}#2", "kind": "import", "committed_at": at,
+             "source_earliest": f"{self.DAY}T11:00:00Z"},
+            {"capsule_id": "a" * 64, "action_id": book_case, "kind": "capsule", "committed_at": at,
+             "timestamp": at, "body": case}]}, "profile_book": [], "bundles": {}, "closes": {}, "seals": 0}))
+        self.book_case = book_case
         ctl = self.tmp / "capsulectl"
-        ctl.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(self.tmp / 'ctl.py'))} \"$@\"\n")
-        (self.tmp / "ctl.py").write_text(_RECOVERY_CTL)
+        ctl.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} "
+                       f"{shlex.quote(str(REPO / 'tests' / 'fake_case_shelf.py'))} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
-        self.env = dict(os.environ, FAKE_CAPSULECTL_BOOK=str(self.book),
-                        FAKE_CAPSULECTL_BASE=str(REPO / "tests" / "fake_capsulectl.py"))
+        self.env = dict(os.environ, FAKE_SHELF=str(self.book), FAKE_NOW=f"{self.DAY[:8]}24T01:00:00Z")
         self.env.pop("RECOVERY_FLIP", None)
 
     def _run_daily(self, argv, flip=None, extra_env=None):
@@ -1161,7 +1133,8 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.assertEqual(len(legacy["aggregate"]["buckets"]["out_of_scope"]), 1)  # art86, in force since 2026-08-02
         old_run = json.loads((self.tmp / "old" / f"day-{self.DAY}" / "run.json").read_text())
         old_reports = set(old_run["reports"])
-        book = {e["capsule_id"]: e["payload"] for e in json.loads(self.book.read_text())}
+        book = {r["capsule_id"]: r["body"] for r in json.loads(self.book.read_text())["books"][self.book_case]
+                if "body" in r}
         self.assertEqual(book[next(r for r in old_reports if book[r]["clause_id"] == self.FLIP)]["verdict"], "met")
         self.assertFalse(any("gate" in book[r] for r in old_reports), "a 0.5.0 report is the report it was")
 
@@ -1181,8 +1154,9 @@ class RecoveryAfterThePackBump(unittest.TestCase):
 
         # the command as printed, its interpreter aside (this test's own, with the dependencies)
         run = self._run_daily([*argv[:2], sys.executable, *argv[3:]], flip=self.FLIP)
-        self.assertTrue(run["close"]["already_closed"], "the day was closed by the 0.5.0 run; the rerun adds no Close")
-        self.assertEqual(json.loads(pathlib.Path(str(self.book) + ".closes.json").read_text()), [self.DAY])
+        (close,) = run["closes"]
+        self.assertTrue(close["already_closed"], "the day was closed by the 0.5.0 run; the rerun adds no Close")
+        self.assertEqual(list(json.loads(self.book.read_text())["closes"]), [f"{self.book_case}|day|{self.DAY}"])
 
         summary = self._rollup(self.tmp / "second")
         self.assertEqual((summary["reports_skipped"], summary["rerun"], summary["cases_conflicting"]), ([], [], []))

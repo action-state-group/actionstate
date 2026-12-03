@@ -199,6 +199,8 @@ with open(log, "a") as f:
 if argv[:3] == ["book", "result", "build"]:
     shutil.copy(opt("--result"), opt("--out"))
     print(json.dumps({"record_id": "rec-1"}))
+elif argv[:3] == ["book", "case", "list"]:
+    print(json.dumps({"cases": []}))  # a profile with no case shelf, as capsulectl answers
 elif argv[:3] == ["cll", "checkpoint", "create"]:
     print("{}")
 elif argv[:1] == ["disclose"]:

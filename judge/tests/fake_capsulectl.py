@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A stand-in for the three read verbs scripts/rollup_day.py calls -- `judge pin`,
-`cll list` and `get` -- over a book held in one JSON file (FAKE_CAPSULECTL_BOOK:
+"""A stand-in for the read verbs scripts/rollup_day.py calls -- `judge pin`,
+`cll list`, `get` and `book case list` (always no case books: this book is the profile's own) -- over a book held in one JSON file (FAKE_CAPSULECTL_BOOK:
 a list of {"capsule_id", "appended_at", "payload"}). Lets a test run
 rollup_day.main() end to end without building capsulectl. It seals nothing and
 verifies nothing; `judge pin` is SHA-256 over the pin input's sorted-key JSON,
@@ -22,6 +22,9 @@ def main(argv):
         with open(argv[2]) as f:
             pin = json.load(f)
         print(json.dumps({"judge_pin_digest": hashlib.sha256(json.dumps(pin, sort_keys=True).encode()).hexdigest()}))
+        return 0
+    if argv[:3] == ["book", "case", "list"]:
+        print(json.dumps({"cases": []}))  # capsulectl's answer for a profile with no case shelf
         return 0
     if verb == ["cll", "list"]:
         after, limit = int(opts.get("--after", 0)), int(opts.get("--limit", 1000))

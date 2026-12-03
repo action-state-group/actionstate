@@ -25,11 +25,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import calibration_summaries, disagreement_with_verb  # noqa: E402
 from human_rating import counted_cases, human_rating_record  # noqa: E402
-from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
+from capsulectl_calls import (EvidenceUnavailable, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
 from rollup_day import safe_filename  # noqa: E402
 from run_daily import DEFAULT_REFERENCE_FILES, judge_reference_files  # noqa: E402
+from case_shelf import read_shelf  # noqa: E402
 from skill_record import emit_skill_action, json_digest, skill_action_record  # noqa: E402
 
 SAMPLING_RULE = ("per stratum, order by hex(SHA-256(u32be(len(seed)) || seed || report_capsule_id)), "
@@ -67,13 +68,15 @@ def week_frame(entries, load, check, week_days):
     """The calibration frame: the week's judged clause-reports, each
     authenticated with `check` before it counts, and how many of the week's
     reports were skipped because no judge wrote them (is_judged). Skipped
-    reports are not verified."""
+    reports are not verified. `week_days` keeps only the reports whose period
+    is one of those days; None keeps every report given (the caller already
+    chose the week's cases, scripts/run_weekly.py's own reading)."""
     reports, unjudged = [], 0
     for entry in entries:
         body = load(entry["capsule_id"])
         if not is_clause_report(body):
             continue
-        if body.get("period", "").removeprefix("day:") not in week_days:
+        if week_days is not None and body.get("period", "").removeprefix("day:") not in week_days:
             continue
         if not is_judged(body):
             unjudged += 1
@@ -225,10 +228,16 @@ def main(argv):
                                          skill_action_record("weekly-blind-expert", name, **fields)))
 
     try:
-        # 1. The week's evaluation reports, authenticated before sampling.
+        # 1. The week's clause reports, authenticated before sampling: the judged reports in the case books
+        #    of the week's days (their first source row falls in the week, the rule the daily run judges by),
+        #    whatever day a report states, so a case whose day an earlier source row moved, or a report an
+        #    older run stamped with its run date, is sampled in the week its case belongs to now. The whole
+        #    shelf is read with the daily run's own seal, which that run left current.
+        _, shelf = read_shelf(ctl, profile, "all", "none", None, strict=False)
+        bodies = {cid: body for case in shelf if case.source_day in week_days for cid, body in case.bodies}
         reports, unjudged = week_frame(
-            list_capsules(ctl, profile), lambda cid: payload(ctl, profile, cid),
-            lambda cid: verify(ctl, profile, cid, work), week_days)
+            [{"capsule_id": cid} for cid in sorted(bodies)], bodies.get,
+            lambda cid: verify(ctl, profile, cid, work), None)
         log["frame"] = len(reports)
         log["frame_unjudged_skipped"] = unjudged
         action("read-frame", output_digest=json_digest(sorted(rid for rid, _ in reports)))

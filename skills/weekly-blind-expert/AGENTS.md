@@ -15,20 +15,27 @@ the loop, and the human's ratings are the approval; this skill never fills one i
 their behalf, never infers a rating from a timeout, and never proceeds past the sample
 with fewer ratings than were drawn without reporting the shortfall.
 
-Runnable with `capsulectl` built from `capsule-cli` main.
+Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over the
+same book profile as the daily skill: the clause reports are in the case books of its case shelf,
+and everything this skill seals (the manifest, ratings, summaries, its skill actions and the week's
+Close) goes in the profile's own book.
 [`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
 below for one week: without the human's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
-and the week's Close. No test runs it end to end today (its end-to-end test on the one-book tau2 import was removed with that import in evidencebook-skills#755 and returns when the cron skills read case books, evidencebook-skills#833);
+and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
 `tests/stub_rater.py` is the deterministic stand-in that rates the packets in place of the person.
 
 ## Verbs this skill may call, and nothing else
 
-- `cll list` / `get` / `verify --capsule FILE` — resolve and authenticate the week's
-  judged `clause-report/v1` records (those whose `period` is a day of the week and that
-  name a `judge_pin_digest`; a recomputed report has no judge to calibrate, so it is skipped
-  unverified and only counted in the run's log as `frame_unjudged_skipped`) before
-  sampling from them.
+- `book case list` — whether the profile has a case shelf at all; an error stops the run.
+- `book case set seal --cases all --payloads none` / `get` / `verify --capsule FILE` — resolve
+  and authenticate the week's judged `clause-report/v1` records before sampling from them:
+  the reports in the case books of the week's days (a case belongs to the UTC day of its first
+  source row, the earliest source time among the rows imported into its book: the daily skill's day
+  rule. A ticket imported weeks later belongs to the week it happened in, never the week it was
+  imported, and is in that week's frame only once the daily run for its day has judged it) that name a `judge_pin_digest`; a recomputed
+  report has no judge to calibrate, so it is skipped unverified and only counted in the run's
+  log as `frame_unjudged_skipped`.
 - Draw the sample per the contract's `sample_policy` (`weekly: N`, `stratify_by`),
   reusing the deterministic rule this repo already specifies in
   `docs/calibration-sampling-spec.md` (order each stratum by the hex of
@@ -71,8 +78,14 @@ and the week's Close. No test runs it end to end today (its end-to-end test on t
   See the flag below — this is a deliberate, narrower output than this repo's own
   pre-existing calibration estimators.
 - `book close --period week --date DAY --counterparty BOOK_ID [--peer FILE --peer-checkpoint-key HEX]`
-  — seal the week's Close, with the same counterparty and refusal rules as the daily
-  skill: unilateral when no peer bundle is held.
+  — seal the week's Close on the profile's own book, with the same counterparty and refusal rules
+  as the daily skill: unilateral when no peer bundle is held. A store made by `store init` alone
+  is split by month and takes a week Close only inside one window, so `capsulectl` refuses a week
+  that straddles two months or ended before the store's first window; the run reports that refusal
+  verbatim as `evidence unavailable` (exit 2) after the ratings and summaries are sealed. Making
+  the profile's store with one book (`book window init --profile NAME --period none`, then
+  `store init --profile NAME`), so every week can close, is #842; it waits on evidencebook#1276
+  (fix in evidencebook#1280).
 
 ## `calibration-summary/v1` is k-of-n only
 
