@@ -24775,6 +24775,15 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   function listsCases(details, caseIds) {
     toggleCases.set(details, new Set(caseIds));
   }
+  function caseHasHome(from, caseId) {
+    const doc = from.nodeType === 9 ? from : from.ownerDocument;
+    if (doc.getElementById(caseAddress(caseId)) !== null) return true;
+    return [
+      ...doc.querySelectorAll('details[data-body="pending"]')
+    ].some(
+      (details) => pendingToggles.has(details) && toggleCases.get(details)?.has(caseId) === true
+    );
+  }
   function revealCase(from, caseId) {
     const doc = from.nodeType === 9 ? from : from.ownerDocument;
     let target = doc.getElementById(caseAddress(caseId));
@@ -25047,7 +25056,7 @@ ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
   var CHART_ATTRIBUTE = "data-chart";
   var CHART_CSS = `
 .cv-charts{${OUTCOME_FRAME_VARS}max-width:1080px;margin:0 auto 16px;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.cv-chart{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-chart{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .cv-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .cv-chart figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-chart .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
@@ -25060,7 +25069,7 @@ ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
 .cv-chart .cv-ev-label{font-size:12px;color:var(--slate)}
 .cv-chart-refused{margin:0 0 16px;padding:10px 14px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-l);font-size:14px}
 @media print{.cv-chart{break-inside:avoid}}
-.cv-view{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .cv-view figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-view .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
 .cv-view .cv-view-legend{margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--slate)}
@@ -25081,7 +25090,7 @@ ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
 .cv-cal td[data-scale=most],.cv-swatch[data-scale=most]{background:var(--bad-l);border-color:var(--bad)}
 .cv-cal .cv-day-link{color:inherit;text-decoration:none}
 .cv-cal .cv-day-link:hover,.cv-cal .cv-day-link:focus-visible{text-decoration:underline}
-.cv-cal .cv-act{margin:2px 0;font-size:12px}
+.cv-cal .cv-act{margin:2px 0;font-size:12px}.cv-cal .cv-act .cv-n{font-weight:inherit}
 .cv-cal .cv-jdg{margin:2px 0 4px;font-size:11px;color:var(--slate)}
 .cv-cal .cv-bar{display:block;width:100%;height:4px;border-radius:2px;overflow:hidden}
 .cv-bar-good{fill:var(--ok)}.cv-bar-bad{fill:var(--bad)}.cv-bar-open{fill:var(--slate);fill-opacity:.45}
@@ -25110,7 +25119,28 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-cofail-total{margin:0 0 8px;font-size:13px}
 @media print{.cv-view{break-inside:avoid}}
 .cv-view .cv-cal th{width:14.2857%}
-@media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:2px;overflow-wrap:anywhere}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
+.cv-view table.cv-cal{border-collapse:separate;border-spacing:6px;margin:0;width:100%}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -6px 8px}
+.cv-view .cv-cal caption{padding:0 6px}
+.cv-view .cv-cal th{border:0;padding:0 4px;font-size:12px;font-weight:400;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
+.cv-view .cv-cal td{position:relative;height:84px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view .cv-cal td.cv-pad{border:0;background:transparent}
+.cv-view .cv-cal td[data-outside]{background:transparent;border-style:dashed;color:var(--slate)}
+.cv-view .cv-cal td[data-not-run]{background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,#fff 4px,#fff 8px)}
+.cv-view .cv-cal td[data-scale=good]{background:var(--ok-l);border-color:var(--ok)}
+.cv-view .cv-cal td[data-scale=some]{background:var(--gold-l);border-color:var(--gold)}
+.cv-view .cv-cal td[data-scale=most]{background:var(--bad-l);border-color:var(--bad)}
+.cv-cal .cv-dn{font-weight:400;color:var(--slate)}
+.cv-cal td[data-linked]{cursor:pointer}
+.cv-cal td[data-linked]:hover,.cv-cal td[data-linked]:focus-within{border-color:var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.cv-cal td[data-linked] .cv-day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.cv-cal td[data-linked] .cv-day-link:focus-visible{outline:none}
+.cv-cal td[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
+.cv-cal .cv-jdg{font-size:12px;font-weight:700;color:var(--navy)}
+.cv-cal .cv-bar{height:6px;border-radius:99px;margin-top:6px}
+.cv-day-cases ul{margin:0 0 8px;padding-left:18px;font-size:13px}.cv-day-cases .cv-case-model{color:var(--slate);font-size:12px}.cv-view .cv-date{white-space:nowrap}
+.cv-view > p.cv-k{margin:4px 0;font-size:12.5px;color:var(--slate)}
+@media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
+@media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
 `;
   var SERIES = [
     "#232F42",
@@ -25593,18 +25623,30 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     return chip;
   }
   var dayId = (index, day) => `cv-day-${String(index)}-${day}`;
-  function roleCell(view, index, day, cell2, w) {
+  function dayNumber(index, day, linked, cell2) {
+    const number = el4("div", "cv-dn");
+    if (!linked) {
+      number.textContent = day.slice(8);
+      return number;
+    }
+    const link = el4("a", "cv-day-link", day.slice(8));
+    link.setAttribute("href", `#${dayId(index, day)}`);
+    link.setAttribute("aria-labelledby", `${dayId(index, day)}-h`);
+    number.append(link);
+    cell2.dataset.linked = "";
+    return number;
+  }
+  function roleCell(view, index, day, cell2, w, linked) {
     const activity = laneOf(view, "activity");
     const judgment = laneOf(view, "judgment");
     const adjudication = laneOf(view, "adjudication");
-    const number = el4("div", "cv-dn");
-    const link = el4("a", "cv-day-link", day.slice(8));
-    link.setAttribute("href", `#${dayId(index, day)}`);
-    number.append(link);
-    cell2.replaceChildren(number);
+    cell2.replaceChildren(dayNumber(index, day, linked, cell2));
     if (activity !== void 0)
       cell2.append(
-        el4("div", "cv-act", w.p("calendar.activity", sumOf(activity, day)))
+        countLine(
+          w.p("calendar.activity", sumOf(activity, day)),
+          sumOf(activity, day)
+        )
       );
     if (judgment !== void 0) {
       const t = tallyOf(judgment, day);
@@ -25618,7 +25660,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       if (chip !== void 0) cell2.append(chip);
     }
   }
-  function legendOf(view, w) {
+  function legendOf(view, w, diamonds) {
     const legend = el4("ul", "cv-legend");
     if (laneOf(view, "judgment") !== void 0)
       for (const scale of ["good", "some", "most"]) {
@@ -25628,7 +25670,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         item.append(swatch, ` ${w.t(`calendar.legend.${scale}`)}`);
         legend.append(item);
       }
-    if (laneOf(view, "adjudication") !== void 0) {
+    if (laneOf(view, "adjudication") !== void 0 && diamonds) {
       const item = el4("li");
       item.append(
         el4("span", "cv-diamond", "\u25C6"),
@@ -25672,7 +25714,53 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         out.add(u.unit);
     return out;
   }
-  function daySection(view, index, day, w, dated) {
+  function countLine(text3, n) {
+    const line = el4("div", "cv-act");
+    const at = text3.indexOf(String(n));
+    if (at === -1) {
+      line.textContent = text3;
+      return line;
+    }
+    if (at > 0) line.append(el4("span", "cv-u", text3.slice(0, at)));
+    line.append(el4("b", "cv-n", String(n)));
+    const rest = text3.slice(at + String(n).length);
+    if (rest.length > 0) line.append(el4("span", "cv-u", rest));
+    return line;
+  }
+  function dayCases(cases, w) {
+    const wrap = el4("div", "cv-day-cases");
+    wrap.append(el4("p", "cv-k", w.p("calendar.day.cases", cases.length)));
+    wrap.append(caseLinks(cases, w));
+    return wrap;
+  }
+  function caseLinks(cases, w) {
+    const list2 = el4("ul");
+    for (const c of cases) {
+      const item = el4("li");
+      const link = el4("a");
+      link.setAttribute("href", caseHref(c.id));
+      link.dataset.case = c.id;
+      if (c.record !== void 0) link.dataset.record = c.record;
+      const { label, model } = caseParts(c.id, w);
+      if (label === c.id) link.append(code(c.id));
+      else {
+        link.append(label);
+        if (model !== void 0)
+          link.append(" ", el4("span", "cv-case-model", model));
+        link.title = c.id;
+      }
+      link.addEventListener("click", (event) => {
+        revealCase(link, c.id);
+        if (link.ownerDocument.getElementById(caseAddress(c.id)) !== null) return;
+        event.preventDefault();
+        if (c.record !== void 0) revealRecord(link, c.record);
+      });
+      item.append(link);
+      list2.append(item);
+    }
+    return list2;
+  }
+  function daySection(view, index, day, w, dated, cases = [], notRun = false) {
     const activity = laneOf(view, "activity");
     const judgment = laneOf(view, "judgment");
     const section = el4("section", "cv-day-section");
@@ -25686,11 +25774,18 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         day: d
       })
     ];
-    if (activity !== void 0)
-      heading.push(w.p("calendar.activity", sumOf(activity, day)));
-    if (judgment !== void 0)
-      heading.push(judgedLine(tallyOf(judgment, day), w));
-    section.append(el4("h3", void 0, heading.join(" \xB7 ")));
+    if (notRun) heading.push(w.t("chart.not_run"));
+    else {
+      if (activity !== void 0)
+        heading.push(w.p("calendar.activity", sumOf(activity, day)));
+      if (judgment !== void 0)
+        heading.push(judgedLine(tallyOf(judgment, day), w));
+    }
+    const h3 = el4("h3", void 0, heading.join(" \xB7 "));
+    h3.id = `${dayId(index, day)}-h`;
+    section.append(h3);
+    if (cases.length > 0) section.append(dayCases(cases, w));
+    if (notRun) return section;
     const counts2 = el4("div", "cv-day-counts");
     counts2.append(el4("p", "cv-k", w.t("calendar.day.counts")));
     for (const lane of view.lanes) counts2.append(laneCell(lane, index, day, w));
@@ -25745,6 +25840,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const dated = datedByDay(view.lanes, cases);
     const inWindow2 = new Set((first.chart.units ?? []).map((u) => u.unit));
     const hasRoles = view.lanes.some((l) => l.role !== void 0);
+    const casesOn = (day) => cases?.cases?.get(day) ?? [];
+    const activity = laneOf(view, "activity");
+    const recordsOn = (day) => activity === void 0 ? 0 : groupsOn(activity.chart, day).reduce((n, g) => n + g.rows.length, 0);
+    const linked = (day) => hasRoles && inWindow2.has(day) && (casesOn(day).length > 0 || !notRun.has(day) && recordsOn(day) > 0);
     const months = [];
     for (let ms = utcMs(view.window.from); ms <= utcMs(view.window.to); ms += DAY) {
       const month = isoOf(ms).slice(0, 7);
@@ -25772,13 +25871,14 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         return d.getUTCDate();
       })();
       let row2 = el4("tr");
+      let rowInWindow = false;
       for (let pad = 0; pad < weekdayOf(first1); pad++)
         row2.append(el4("td", "cv-pad"));
       for (let n = 1; n <= last; n++) {
         const day = `${month}-${String(n).padStart(2, "0")}`;
         const cell2 = el4("td", "cv-day");
         cell2.dataset.day = day;
-        cell2.append(el4("div", "cv-dn", String(n).padStart(2, "0")));
+        cell2.append(dayNumber(index, day, linked(day), cell2));
         if (!inWindow2.has(day)) {
           cell2.dataset.outside = "";
         } else if (noCases.has(day)) {
@@ -25787,31 +25887,66 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         } else if (notRun.has(day)) {
           cell2.dataset.notRun = "";
           cell2.append(el4("div", "cv-nr", w.t("chart.not_run")));
-        } else if (hasRoles) roleCell(view, index, day, cell2, w);
+        } else if (hasRoles) roleCell(view, index, day, cell2, w, linked(day));
         else
           for (const lane of view.lanes)
             cell2.append(laneCell(lane, index, day, w));
         row2.append(cell2);
+        if (inWindow2.has(day)) rowInWindow = true;
         if (weekdayOf(day) === 6 || n === last) {
-          tbody.append(row2);
+          if (rowInWindow) tbody.append(row2);
+          rowInWindow = false;
           row2 = el4("tr");
         }
       }
+      if (tbody.childElementCount === 0) continue;
       table3.append(thead, tbody);
       scroll.append(table3);
     }
     figure.append(scroll);
+    if (cases?.note !== void 0) {
+      const note = el4("p", "cv-k");
+      for (const [i, part] of cases.note.split(/(\d{4}-\d{2}-\d{2})/u).entries())
+        if (part.length > 0)
+          note.append(i % 2 === 1 ? el4("span", "cv-date", part) : part);
+      note.dataset.dating = "";
+      figure.append(note);
+    }
+    const all = [...cases?.cases?.values() ?? []].flat();
+    const outside = [...cases?.cases?.entries() ?? []].filter(([day]) => !inWindow2.has(day)).flatMap(([, list2]) => list2);
+    if (outside.length > 0) {
+      const wrap = el4("div", "cv-day-cases");
+      wrap.dataset.casesOutside = String(outside.length);
+      wrap.append(
+        el4(
+          "p",
+          "cv-k",
+          w.p("calendar.cases-outside", outside.length, {
+            n: String(outside.length),
+            total: String(all.length)
+          })
+        ),
+        caseLinks(outside, w)
+      );
+      figure.append(wrap);
+    }
     if (hasRoles) {
-      figure.append(legendOf(view, w));
+      figure.append(legendOf(view, w, figure.querySelector(".cv-adj") !== null));
       if (dated) {
         const note = el4("p", "cv-k", w.t("calendar.day.dated-by-day"));
         note.dataset.datedByDay = "";
         figure.append(note);
       }
-      for (const [day, ran] of (first.chart.units ?? []).map(
-        (u) => [u.unit, !u.notRun]
-      ))
-        if (ran) figure.append(daySection(view, index, day, w, dated));
+      for (const u of first.chart.units ?? []) {
+        if (!u.notRun)
+          figure.append(
+            daySection(view, index, u.unit, w, dated, casesOn(u.unit))
+          );
+        else if (casesOn(u.unit).length > 0)
+          figure.append(
+            daySection(view, index, u.unit, w, dated, casesOn(u.unit), true)
+          );
+      }
     }
     return figure;
   }
@@ -26183,6 +26318,17 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         return renderByPeriod(view, index, sha2564, w, cases);
     }
   }
+  function settleCaseLinks(root2) {
+    for (const link of root2.querySelectorAll(
+      ".cv-day-cases a[data-case]"
+    )) {
+      if (caseHasHome(link, link.dataset.case)) continue;
+      const record = link.dataset.record;
+      if (record !== void 0)
+        link.setAttribute("href", `#${recordAddress(record)}`);
+      else link.replaceWith(...link.childNodes);
+    }
+  }
 
   // src/case-day.ts
   var DAY2 = /^(\d{4})-(\d{2})-(\d{2})$/u;
@@ -26212,7 +26358,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   var recordTypeOf = (header) => typeof header === "object" && header !== null ? header.record_type : void 0;
   function caseDayOf(result2, claims) {
     const days = registered.get(result2);
-    if (days === void 0) return void 0;
+    return days === void 0 ? void 0 : oneDayOf(result2, claims, days);
+  }
+  function oneDayOf(result2, claims, days) {
     const found = /* @__PURE__ */ new Set();
     for (const claim of claims)
       for (const ref of claim.evidence) {
@@ -26267,15 +26415,44 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   function caseSetDaysOf(result2, days) {
     if (days === void 0) return void 0;
     const found = /* @__PURE__ */ new Set();
-    for (const claim of result2.claims)
+    const byCase = /* @__PURE__ */ new Map();
+    for (const claim of result2.claims) {
       for (const ref of claim.evidence) {
         const day = days.get(ref.digest);
-        if (day === void 0) continue;
         const record = result2.records.get(ref.digest);
-        if (record?.agentInput.state === "disclosed" && recordTypeOf(record.agentInput.payload) === "case_bundle")
+        if (day !== void 0 && record?.agentInput.state === "disclosed" && recordTypeOf(record.agentInput.payload) === "case_bundle")
           found.add(day);
       }
-    return found.size === 0 ? void 0 : { days: found };
+      const sep = typeof claim.id === "string" ? claim.id.indexOf("::") : -1;
+      if (sep === -1) continue;
+      const id = claim.id.slice(0, sep);
+      byCase.set(id, [...byCase.get(id) ?? [], claim]);
+    }
+    const cases = /* @__PURE__ */ new Map();
+    for (const [id, claims] of byCase) {
+      const day = oneDayOf(result2, claims, days);
+      if (day === void 0) continue;
+      const record = caseRecordOf(result2, claims, id, day, days);
+      const list2 = cases.get(day) ?? [];
+      list2.push(record === void 0 ? { id } : { id, record });
+      cases.set(day, list2);
+    }
+    return found.size === 0 ? void 0 : { days: found, cases };
+  }
+  function caseRecordOf(result2, claims, id, day, days) {
+    const named = /* @__PURE__ */ new Set();
+    for (const claim of claims)
+      for (const ref of claim.evidence) {
+        if (days.get(ref.digest) !== day) continue;
+        const record = result2.records.get(ref.digest);
+        if (record?.agentInput.state !== "disclosed") continue;
+        const payload = record.agentInput.payload;
+        if (recordTypeOf(payload) !== "case_bundle") continue;
+        const statement = payload.statement;
+        const said = statement?.case;
+        if (said === id || said === `urn:${id}`) named.add(ref.digest);
+      }
+    return named.size === 1 ? [...named][0] : void 0;
   }
 
   // src/case-text-withheld.ts
@@ -26906,13 +27083,14 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   // on white like the Outcomes report's): last, so it wins over the rules
   // above. The page colour is the shell's (emitter-shell.html).
   `
-.cc{background:transparent;padding:0;margin:0 auto;display:flow-root}
+.cc{background:transparent;padding:0;margin:0 auto;display:flow-root;--inset:var(--aac-report-box,18px)}
 .cc .l0-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:40px var(--inset);margin:16px 0}
 .cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
 .cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
 .cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
 .cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
 .cc > section.findings{padding:32px calc(var(--inset) - 3px)}
+.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.cc table.grid th{white-space:nowrap}}
 .cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
 .cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
@@ -27017,7 +27195,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     return node2;
   }
   var fmt = (n) => n.toLocaleString("en-US");
-  function dayNumber(date) {
+  function dayNumber2(date) {
     return Date.parse(`${date}T00:00:00Z`) / 864e5;
   }
   function dateWords(date, w) {
@@ -27204,9 +27382,9 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   function timeline(rows, history, w) {
     const section = el6("div", "sh-time");
     section.append(el6("h3", "sh-head", w.t("lines.subject.timeline.title")));
-    const first = dayNumber(rows[0].date);
-    const span2 = dayNumber(rows[rows.length - 1].date) - first;
-    const at = (c) => span2 <= 0 ? 50 : (dayNumber(c.date) - first) / span2 * 100;
+    const first = dayNumber2(rows[0].date);
+    const span2 = dayNumber2(rows[rows.length - 1].date) - first;
+    const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
     const track = el6("div", "sh-track");
     const byId = new Map(rows.map((r) => [r.id, r]));
     const list2 = el6("ol", "sh-steps");
@@ -27224,7 +27402,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       const target = byId.get(history.entries.get(c.id)?.followUpOf ?? "");
       if (target === void 0 || target.id === c.id || target.date > c.date)
         continue;
-      const days = dayNumber(c.date) - dayNumber(target.date);
+      const days = dayNumber2(c.date) - dayNumber2(target.date);
       const link = el6("span", "sh-link");
       link.dataset.followUp = c.id;
       link.dataset.of = target.id;
@@ -27380,7 +27558,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
 .oi .meta{width:320px;flex:none;font-size:14px}
 .oi .meta div{display:grid;grid-template-columns:130px 1fr}
 .oi .meta span:first-child{color:var(--slate)}
-.oi .meta span:last-child{text-align:right;word-break:break-all;min-width:0}
+.oi .meta span:last-child{text-align:right;overflow-wrap:break-word;min-width:0}
 .oi .meta code{font-size:12.5px}
 .oi table.lines{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
 .oi table.lines th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
@@ -27400,6 +27578,15 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
 .oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
 .oi .day .dn{font-size:12px;color:var(--slate)}
+.oi .day[data-linked]{cursor:pointer}
+.oi .day .day-link{color:inherit;text-decoration:none}
+.oi .day[data-linked] .day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.oi .day[data-linked]:hover{border-color:var(--gold)}
+.oi .day[data-linked] .day-link:focus-visible{outline:none}
+.oi .day[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
+.oi .day-list{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.oi .day-list h3{font-size:15px;margin:0 0 4px}
+.oi .day-list ul{margin:4px 0 0;padding-left:18px}
 .oi .day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
 .oi .day .v small{font-weight:400;color:var(--slate);font-size:12px}
 .oi .day .amt{font-size:11px;color:var(--slate);font-variant-numeric:tabular-nums}
@@ -27537,6 +27724,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   .oi .ih-row .party:empty{display:none}
   .oi .ih-title{text-align:left}
   .oi .meta{width:100%}
+  .oi .meta div{grid-template-columns:auto minmax(0,1fr);column-gap:12px}
   .oi .sheet .pad,.oi .sec{padding:22px}
   .oi .hc-top{grid-template-columns:1fr 1fr}
 }
@@ -27556,15 +27744,15 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   // it wins over the card's older rules above. The page colour is the
   // shell's (emitter-shell.html), so the frame itself stays transparent.
   `
-.oi{background:transparent;display:flow-root}
+.oi{background:transparent;display:flow-root;--inset:var(--aac-report-box,18px)}
 .oi .sheet{margin:16px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
 .oi .sheet .pad{padding:40px var(--inset)}
 .oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
-.oi .sec.rp{padding:32px var(--inset)}
+.oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 .oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
 .oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
-@media (max-width:820px){.oi .sheet .pad,.oi .sec,.oi .sec.rp{padding:24px var(--inset)}}
+@media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
 .oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
 .oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
 .oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
@@ -27581,7 +27769,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("833265d5d8bcf7800c6c1098f86deb3ac98f79c6");
+    return commitPrefix("b02bab3281396a628f526c44418dc8a80ba17410");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28245,6 +28433,10 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
+      "calendar.day.cases.one": "Case this day",
+      "calendar.day.cases.other": "Cases this day",
+      "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
+      "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
@@ -28916,6 +29108,10 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
+      "calendar.day.cases.one": "Case this day",
+      "calendar.day.cases.other": "Cases this day",
+      "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
+      "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
@@ -29394,6 +29590,10 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.day.dated-by-day": "Records are dated by day.",
       "calendar.activity.one": "{n} case",
       "calendar.activity.other": "{n} cases",
+      "calendar.day.cases.one": "Case this day",
+      "calendar.day.cases.other": "Cases this day",
+      "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
+      "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
@@ -30783,9 +30983,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "a3bf6e3559c520a483922b4084ab91b693c372a21925a14482142a26151397b6",
-    groups: "9505b17344fbc77bd6410eecd454f5448a584d50098051462d98aa272328baa4",
-    generic: "f2b9ef8463e8abb95a34d0bf024b6d4acc7cb63fbe908a70f6c5cb4f3e0a47b7"
+    lines: "715aba677c94cf7b774c81400fe1860758d433132bf741416716b983a03bc8c3",
+    groups: "8da1933ee7b3a7d0f0101800b9dd8216b3431e357b581d0634d78baceb016615",
+    generic: "34207af18a3e743b40eceb0e25515e22e45ded62b04849a162910998aca9c264"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -31792,25 +31992,25 @@ ${key}`);
   // src/core-strip.ts
   var CORE_STRIP_ATTRIBUTE = "data-core-strip";
   var CORE_STRIP_CSS = `
-.cv-strip{${OUTCOME_FRAME_VARS}position:relative;max-width:1080px;margin:0 auto 16px;padding:14px 16px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cv-strip{${OUTCOME_FRAME_VARS}position:relative;margin:0 0 16px;padding:14px 18px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .cv-strip:before{content:"\\25A0";content:"\\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
 .cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
 .cv-strip .mockmark{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #F0D7A8;background:var(--gold-l);color:#8A5A0B;border-radius:8px;font-weight:600;font-size:13px;line-height:1.45}
 .cv-strip .agg-line{font-size:14px;margin:0 0 12px}
-.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cv-strip .agg-buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
 .cv-strip .agg-bucket{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
 .cv-strip .agg-bucket b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
 .cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
 .cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
-.cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+.cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
 .cv-strip .agg-bucket.not_evaluable b{color:#5F6672}
-.cv-core-id{max-width:1080px;margin:0 auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99;overflow-wrap:anywhere}
+.cv-core-id{margin:0 0 16px;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99;overflow-wrap:anywhere}
 .cv-core-id .agg-note{font-size:12.5px;color:#1F5C99;margin:0 0 4px}
-.cv-counts{max-width:1080px;margin:-4px auto 16px;padding:0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
+.cv-counts{margin:-4px 0 16px;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#1B2430);font-size:14px}
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,#B3261E)}
 .cv-counts .counts-line b{font-variant-numeric:tabular-nums}
@@ -31818,7 +32018,7 @@ ${key}`);
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
-@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}}
+@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}.cv-strip .agg-cap{flex:1 1 0;min-width:0}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 `;
   var CORE_COUNTS_ATTRIBUTE = "data-core-counts";
@@ -32040,14 +32240,15 @@ ${key}`);
         el9("span", "agg-of", of)
       );
       box.append(caption);
-      if (verdict2 === "out_of_scope") {
-        const fact = el9("div", "agg-fact", contractFactNote(w));
-        fact.dataset.contractFact = "out-of-scope";
-        box.append(fact);
-      }
       const marker = mismatchMarker(figure, field, w);
       if (marker !== void 0) box.append(marker);
-      buckets.append(box);
+      if (verdict2 === "out_of_scope") {
+        const slot = el9("div", "agg-slot");
+        const fact = el9("div", "agg-fact", contractFactNote(w));
+        fact.dataset.contractFact = "out-of-scope";
+        slot.append(box, fact);
+        buckets.append(slot);
+      } else buckets.append(box);
     }
     out.append(buckets);
     const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
@@ -33563,7 +33764,7 @@ ${key}`);
     section.append(row2);
     host.append(section);
   }
-  function renderMeta(host, model, w, notes, stated2, titleApart = false) {
+  function renderMeta(host, model, w, notes, stated2, titleApart = false, datedElsewhere = false) {
     const section = el12("section", "");
     section.dataset.section = "meta";
     const row1 = el12("div", "ih-row");
@@ -33645,7 +33846,7 @@ ${key}`);
     checked2.append(covers);
     row2.append(checked2, details);
     section.append(row2);
-    if (note !== void 0) {
+    if (note !== void 0 && !datedElsewhere) {
       const label = el12("p", "date-note", note);
       label.dataset.dateNote = model.dating.basis;
       notes.append(label);
@@ -33666,15 +33867,18 @@ ${key}`);
     });
     const tile2 = (status3, always) => {
       const n = count4(status3);
+      const shown2 = modelDerived(
+        w,
+        `convstatus:${status3}`,
+        [[model.conversations]],
+        fmtCount(n)
+      );
       return {
         status: status3,
         label: w.t(`lines.tile.${status3}`),
-        shown: modelDerived(
-          w,
-          `convstatus:${status3}`,
-          [[model.conversations]],
-          fmtCount(n)
-        ),
+        // The Result table below states no count a tile states (#942), so a
+        // tile carries the percentage option the table's column did.
+        shown: model.options.percentages ? fmtShare(n, model.totalCount, true, w) : shown2,
         count: n,
         of,
         always
@@ -33694,7 +33898,7 @@ ${key}`);
       )
     );
   }
-  function renderLines(host, model, runInfo, w, notes, opening) {
+  function renderLines(host, model, runInfo, w, notes, opening, tiled = false) {
     const section = el12("section", "");
     section.dataset.section = "lines";
     const table3 = document.createElement("table");
@@ -33705,10 +33909,7 @@ ${key}`);
     opening.append(headline);
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
-    headRow.append(
-      element4("th", w.t("lines.col.result")),
-      el12("th", "n", w.t("lines.lines.col.conversations"))
-    );
+    headRow.append(element4("th", w.t("lines.col.result")));
     thead.append(headRow);
     table3.append(thead);
     const tbody = document.createElement("tbody");
@@ -33816,6 +34017,11 @@ ${key}`);
           modelText(w, model, "addedCount", fmtCount(model.addedCount), "number")
         )
       );
+    const tiledKeys = /* @__PURE__ */ new Set(["resolved", "missed", "unverified", "undecided"]);
+    const counted2 = (key) => !tiled || !tiledKeys.has(key);
+    const columns = lines.some((l) => counted2(l.key)) ? 2 : 1;
+    if (columns === 2)
+      headRow.append(el12("th", "n", w.t("lines.lines.col.conversations")));
     for (const line2 of lines) {
       const tr = document.createElement("tr");
       tr.dataset.line = line2.key;
@@ -33853,7 +34059,12 @@ ${key}`);
           );
         desc.append(details);
       }
-      tr.append(desc, el12("td", "n", line2.shown));
+      if (counted2(line2.key)) tr.append(desc, el12("td", "n", line2.shown));
+      else {
+        if (columns === 2) desc.colSpan = 2;
+        tr.dataset.countIn = "tiles";
+        tr.append(desc);
+      }
       tbody.append(tr);
     }
     table3.append(tbody);
@@ -34319,7 +34530,16 @@ ${key}`);
       item.dataset.day = day.date;
       item.dataset.resolved = String(resolved);
       item.dataset.total = String(day.conversations.length);
-      item.append(el12("div", "dn", modelText(w, day, "date", day.date)));
+      const date = modelText(w, day, "date", day.date);
+      if (day.conversations.length > 0 && isDay(day.date)) {
+        const link = el12("a", "day-link");
+        link.setAttribute("href", `#${calDayId(day.date)}`);
+        link.append(date);
+        item.dataset.linked = "";
+        const dn = el12("div", "dn");
+        dn.append(link);
+        item.append(dn);
+      } else item.append(el12("div", "dn", date));
       if (note !== void 0) {
         const bases = new Set(day.conversations.map((c) => c.dated.basis));
         if (bases.has("source")) {
@@ -34390,7 +34610,38 @@ ${key}`);
       list2.append(item);
     }
     section.append(list2);
+    for (const day of model.days)
+      if (day.conversations.length > 0 && isDay(day.date))
+        section.append(dayConversations(day, w));
     host.append(section);
+  }
+  var calDayId = (date) => `oi-day-${date}`;
+  function dayConversations(day, w) {
+    const date = day.date;
+    const conversations = day.conversations;
+    const wrap = el12("div", "day-list");
+    wrap.id = calDayId(date);
+    wrap.dataset.dayList = date;
+    wrap.append(el12("h3", "", modelText(w, day, "date", day.date)));
+    wrap.append(
+      el12("p", "small", w.p("calendar.day.cases", conversations.length))
+    );
+    const items = element4("ul");
+    for (const c of conversations) {
+      const id = c.conversationId;
+      const link = element4("a");
+      link.setAttribute("href", caseHref(id));
+      link.dataset.case = id;
+      link.append(
+        el12("code", "", modelText(w, c, "conversationId", c.conversationId))
+      );
+      link.addEventListener("click", () => revealCase(link, id));
+      const li = element4("li");
+      li.append(link);
+      items.append(li);
+    }
+    wrap.append(items);
+    return wrap;
   }
   function renderTerms(host, model, w) {
     const section = el12("div", "rp-s");
@@ -34827,7 +35078,7 @@ ${key}`);
       }))
     };
   }
-  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust) {
+  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating) {
     const built = outcomeModelOf(result2, options);
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
     registerModel(model);
@@ -34845,11 +35096,21 @@ ${key}`);
       renderLinesTiles(pad, model, w);
       renderTitle(pad, model, w, casePeriodOf(result2));
     }
-    renderMeta(pad, model, w, notes, casePeriodOf(result2), caseSet);
-    renderLines(pad, model, runInfo, w, notes, levels.L0open);
+    renderMeta(
+      pad,
+      model,
+      w,
+      notes,
+      casePeriodOf(result2),
+      caseSet,
+      // Dropped only when the core said this same statement under its
+      // calendar (evidence-graph-view.ts caseDatingNote): said once, never lost.
+      coreDating !== void 0 && coreDating === stripMarks(datingNote(model, w) ?? "")
+    );
+    renderLines(pad, model, runInfo, w, notes, levels.L0open, caseSet);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
-    if (caseSet) renderCalendar2(pad, model, w, true);
+    if (caseSet && !coreCalendar) renderCalendar2(pad, model, w, true);
     sheet.append(pad);
     levels.L0.append(sheet);
     const slice2 = readSubjectHistory(await resultDocument3(result2, bundle));
@@ -34872,7 +35133,7 @@ ${key}`);
       w
     );
     levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-    if (!caseSet) renderCalendar2(levels.L2, model, w);
+    if (!caseSet && !coreCalendar) renderCalendar2(levels.L2, model, w);
     renderProducerNote(levels.L2, model, w);
     renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
     if (caseSet) levels.L2.append(renderLegend(w));
@@ -36116,7 +36377,7 @@ ${key}`);
     if (!model.runInfo.pinned) return w.t("groups.pin.differs");
     return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
   }
-  function renderReportProofs2(host, model, bundle, verified, w) {
+  function renderReportProofs2(host, model, bundle, verified, w, datedByCore = false) {
     const section = el13("section", "rp");
     section.dataset.section = "report-proofs";
     section.append(
@@ -36128,7 +36389,7 @@ ${key}`);
           renderSessionProofs(box, model, w);
           renderObligationDetails(box, model, w);
           renderQuality(box, model, w);
-          renderWhatRan2(box, model, w);
+          renderWhatRan2(box, model, w, datedByCore);
           renderVerificationDetails2(box, bundle, verified, w);
           return box;
         },
@@ -36296,7 +36557,7 @@ ${key}`);
       );
     host.append(part);
   }
-  function renderWhatRan2(host, model, w) {
+  function renderWhatRan2(host, model, w, datedByCore = false) {
     const part = el13("div", "rp-s");
     part.dataset.section = "methodology";
     part.append(el13("h3", "", w.t("groups.ran.h")));
@@ -36342,7 +36603,7 @@ ${key}`);
     ]);
     dl.dataset.ran = "true";
     part.append(dl);
-    const note = datingStatement(model.dating, model.totalSessions, w);
+    const note = datedByCore ? void 0 : datingStatement(model.dating, model.totalSessions, w);
     if (note !== void 0) {
       const p = el13("p", "na", note);
       p.dataset.dateNote = model.dating.basis;
@@ -36365,7 +36626,7 @@ ${key}`);
     page: "compliance",
     css: COMPLIANCE_CSS
   };
-  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust) {
+  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating) {
     const model = buildComplianceModel(result2, presentation);
     registerModel(model);
     const claims = model.sessions.flatMap(
@@ -36394,7 +36655,14 @@ ${key}`);
       w
     );
     levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-    renderReportProofs2(levels.L2, model, bundle, verified, w);
+    renderReportProofs2(
+      levels.L2,
+      model,
+      bundle,
+      verified,
+      w,
+      coreDating !== void 0 && coreDating === stripMarks(datingStatement(model.dating, model.totalSessions, w) ?? "")
+    );
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
   }
@@ -36424,7 +36692,12 @@ ${key}`);
 .gr .rcpt button{font:inherit;color:var(--navy);background:#fff;border:1px solid var(--navy);border-radius:6px;padding:2px 10px;cursor:pointer}
 .gr .rcpt-note{color:var(--slate);margin:0}
 .gr .rcpt-panel{margin-top:8px;border-top:1px solid #D9DDE3;padding-top:8px}
-` + levelCss("gr") + frontCss(".gr");
+` + levelCss("gr") + frontCss(".gr") + // On the report column (emitter-shell.html, #942) the shell sets the
+  // width and the gutter; the frame adds none of its own, so its text
+  // starts at the column's edge like every other block's.
+  `
+.gr{background:transparent;max-width:none;margin:16px 0;padding:0;display:flow-root;--inset:var(--aac-report-box,18px)}
+`;
 
   // src/generic-report-view.ts
   var GENERIC_FRAME = {
@@ -36988,7 +37261,7 @@ ${key}`);
   function citesOneContract(result2) {
     return new Set(result2.claims.map((claim) => claim.contractRef)).size <= 1;
   }
-  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays) {
+  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating) {
     const result2 = { ...sealed };
     registerCaseDays(result2, caseDays);
     markCaseTextWithheld(result2);
@@ -37119,7 +37392,9 @@ ${key}`);
         verified,
         w,
         tierOf,
-        trust
+        trust,
+        coreCalendar,
+        coreDating
       );
     else if (input.grouping === "groups")
       await drawGroups(
@@ -37130,7 +37405,9 @@ ${key}`);
         verified,
         w,
         tierOf,
-        trust
+        trust,
+        coreCalendar,
+        coreDating
       );
     else
       await drawGeneric(
@@ -41177,7 +41454,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.contract,
         void 0,
         host.trust,
-        host.caseDays
+        host.caseDays,
+        host.coreCalendar === true,
+        host.coreDating
       );
     }
   };
@@ -41208,7 +41487,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.contract,
         void 0,
         host.trust,
-        host.caseDays
+        host.caseDays,
+        host.coreCalendar === true,
+        host.coreDating
       );
     }
   };
@@ -41286,10 +41567,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         renderResultPage(model.result, host.L1);
         return;
       }
-      if (model.input.grouping !== "generic")
-        host.setChromeClass(
-          model.input.grouping === "lines" ? OUTCOME_CHROME : COMPLIANCE_CHROME
-        );
+      host.setChromeClass(
+        model.input.grouping === "lines" ? OUTCOME_CHROME : COMPLIANCE_CHROME
+      );
       await renderContractReport(
         model.result,
         model.input,
@@ -41300,7 +41580,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.contract,
         host.receipts,
         host.trust,
-        host.caseDays
+        host.caseDays,
+        host.coreCalendar === true,
+        host.coreDating
       );
     }
   };
@@ -41495,8 +41777,19 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     }
     return out;
   }
+  function coreDatingOf(charts) {
+    return charts?.querySelector('figure[data-view="calendar"] [data-dating]')?.textContent ?? void 0;
+  }
+  function caseDatingNote(sealed, caseDays, words) {
+    const result2 = { ...sealed };
+    registerCaseDays(result2, caseDays);
+    const model = outcomeModelOf(result2, { percentages: false });
+    return datingStatement(model.dating, model.totalCount, words);
+  }
   async function drawCharts(context, result2, charts, digests, words, caseDays) {
-    const cases = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
+    const found = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
+    const dated = found === void 0 ? void 0 : caseDatingNote(result2, caseDays, words);
+    const cases = found === void 0 || dated === void 0 ? found : { ...found, note: dated };
     let dataset;
     let invalid2;
     try {
@@ -42442,6 +42735,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         },
         ...contract.checked === void 0 ? {} : { contract: contract.checked },
         ...readCaseDays(options.caseDays) === void 0 ? {} : { caseDays: readCaseDays(options.caseDays) },
+        // Only a calendar the checker accepted counts: a refused one draws a
+        // notice, not a calendar.
+        ...chartsNode?.querySelector('figure[data-view="calendar"]') == null ? {} : { coreCalendar: true },
+        ...coreDatingOf(chartsNode) === void 0 ? {} : { coreDating: coreDatingOf(chartsNode) },
         ...options.receipts === void 0 ? {} : {
           receipts: {
             texts: options.receipts,
@@ -42516,6 +42813,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         refusal = "presentation-failed";
       }
     }
+    settleCaseLinks(root2);
     if (refusal !== void 0) {
       const note = element7("p", PRESENTATION_REFUSALS[refusal]);
       note.dataset.refusal = refusal;
@@ -48538,7 +48836,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ),
       ...dealsMode ? [] : [" ", say2("closing.at", { at: minuteV(built) })]
     ) : null;
-    const countLine = countersignNone ? el16(
+    const countLine2 = countersignNone ? el16(
       "p",
       { class: "cvh-fact", "data-history": "count-fact" },
       say2("deals.checks.none")
@@ -48580,7 +48878,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       // gives the marks the rows use; the pills are gone.
       // The tally is the one count above the rows, drawn as the Checks strip (#825); the fact line follows it.
       dealsMode ? tally2 : null,
-      dealsMode ? countLine : null,
+      dealsMode ? countLine2 : null,
       dealsMode ? legend : null,
       dealsMode ? null : pills.length > 0 ? el16("ul", { class: "cvh-pills" }, ...pills) : null,
       // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
