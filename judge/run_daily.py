@@ -74,6 +74,7 @@ from capsulectl_calls import (EvidenceUnavailable, case_id_of, committed_on, lis
                               payload, publish, run, seal_request, verify)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
+from result_v0 import legacy_ungranted  # noqa: E402
 from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON  # noqa: E402
 
 VERDICTS = {"met", "not_met", "not_evaluable"}
@@ -84,10 +85,10 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
     """The judge's (or checker's) answer, refused unless it carries one of the
     allowed verdicts -- VERDICTS, or VERDICTS_WITH_OOS when the contract's
     out_of_scope_verdict switch is on for this clause."""
-    if isinstance(answer, dict) and "gate" in answer:
-        # `gate` is how run_daily marks an answer the declared precondition decided
-        # (gated_answer); a judge or checker cannot claim that provenance for its own.
-        answer = {k: v for k, v in answer.items() if k != "gate"}
+    if isinstance(answer, dict) and ("gate" in answer or "gate_record" in answer):
+        # `gate` and `gate_record` are how run_daily marks an answer the declared precondition
+        # decided (gated_answer); a judge or checker cannot claim that provenance for its own.
+        answer = {k: v for k, v in answer.items() if k not in ("gate", "gate_record")}
     if isinstance(answer, dict) and answer.get("verdict") == RETIRED_NOT_APPLICABLE:
         raise EvidenceUnavailable(f"judge returned no valid verdict: {RETIRED_NOT_APPLICABLE_REASON}: {answer!r}")
     if not isinstance(answer, dict) or answer.get("verdict") not in valid_verdicts:
@@ -224,7 +225,10 @@ def gated_answer(clause, allow_out_of_scope):
         answer = applies_gate(clause)
     except ValueError as e:
         raise EvidenceUnavailable(str(e)) from e
-    return None if answer is None else {**checked_answer(answer, valid_verdicts(clause, allow_out_of_scope)), "gate": True}
+    if answer is None:
+        return None
+    return {**checked_answer(answer, valid_verdicts(clause, allow_out_of_scope)), "gate": True,
+            "gate_record": answer["gate_record"]}
 
 
 def recomputed_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
@@ -349,6 +353,10 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
         # no model produced it and no judge pin applies.
         report["epistemic_type"] = "recomputed_determination"
         report["checker_ref"] = f"{applies_gate.__module__}.{applies_gate.__qualname__}"
+        if answer.get("gate_record") is not None and contract_ref is not None and not legacy_ungranted(contract_ref):
+            # Which out_of_scope branch applied, sealed with the row so the Result's claim cites it
+            # (#798). Not under a legacy contract version, whose reports keep their exact bytes.
+            report["gate"] = dict(answer["gate_record"])
     elif tier == "judged" and prechecked:
         report["epistemic_type"] = "recomputed_determination"
         precheck = RECOMPUTE_PRECHECKS[clause["recompute_precheck"]]

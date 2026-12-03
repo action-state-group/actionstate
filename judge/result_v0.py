@@ -21,18 +21,22 @@ Known, flagged gaps against the schema:
 `out_of_scope` (AAC spec/evidence-result-v0.md section 4.2): a judged outcome, the
 situation the requirement asks about did not arise. Where the Evidence Contract grants it
 (`out_of_scope_allowed` on the requirement: scripts/evidence_contract.py's
-grants_out_of_scope, today the judged rows of a pack whose out_of_scope_verdict switch is on,
-less those marked never_out_of_scope), every claim of that requirement carries
+grants_out_of_scope: with the pack's out_of_scope_verdict switch on, every row not marked
+never_out_of_scope that can answer it, judged, answered by the pack's evaluator or gated by its
+declared precondition; scripts/evidence_contract.py from_report_spec for a report spec), every claim of that requirement carries
 `out_of_scope_allowed: true` whatever its verdict, an out_of_scope verdict is a claim like
 any other (sufficiency SATISFIED), and `aggregate.buckets.out_of_scope` is present exactly
 when a claim carries the flag. It is never folded into `met`, and never into
 `not_evaluable`, which means the requirement applied and could not be determined.
 
-An out_of_scope verdict on a requirement the contract does not grant it for (a recomputed
-row that answers it: an evaluator's, a report spec's, a gated row's) has no claim to go in,
-since a claim without the flag may not carry it: it stays out of `claims[]` and is counted
-in `aggregate.coverage.excluded_not_applicable`, as before section 4.2. That path goes once
-the contract grants those rows the flag.
+An out_of_scope verdict on a requirement the contract does not grant is refused
+(RollupError): a claim without the flag may not carry it. The one exception is the legacy
+path: a Result citing a contract version published before its recomputed rows were granted
+(LEGACY_UNGRANTED_REFS, #798: inference-deals before 0.1.4, eu-ai-act-obligations before
+0.5.1, the report specs agent-activity-starter and tau2-airline-no-judge at version 1) keeps
+the output it always had, the verdict left out of `claims[]` and counted in
+`aggregate.coverage.excluded_not_applicable`, so an old input still rebuilds byte for byte.
+Merging historical Results still sums their exclusions (merge_result_v0_documents).
 
 The headline re-derives from the document plus the contract's informational clause
 ids (rollup.informational_from_clauses; a claim does not record its requirement
@@ -56,6 +60,23 @@ from subject_history import merge_subject_history  # noqa: E402
 
 _VERDICTS = ("met", "not_met", "not_evaluable")
 _VERDICTS_WITH_OOS = _VERDICTS + ("out_of_scope",)
+
+# The contract versions published before their recomputed rows that answer out_of_scope were
+# granted it (#798), by exact contract_ref: every version each of these contracts had before
+# inference-deals 0.1.4, eu-ai-act-obligations 0.5.1 and the report specs' version 2. A Result
+# citing one keeps the legacy path: an ungranted out_of_scope verdict there is a NOT_APPLICABLE
+# exclusion, never a claim. Every other contract_ref, these contracts' later versions and every
+# other contract included, refuses an ungranted out_of_scope (_claims_of_case).
+LEGACY_UNGRANTED_REFS = frozenset(
+    [f"inference-deals@0.1.{n}" for n in range(4)]
+    + [f"eu-ai-act-obligations@{v}" for v in ("0.2.1", "0.2.2", "0.2.3", "0.2.4", "0.3.0", "0.4.0", "0.5.0")]
+    + ["agent-activity-starter@1", "tau2-airline-no-judge@1"])
+
+
+def legacy_ungranted(contract_ref):
+    """Whether `contract_ref` is one of LEGACY_UNGRANTED_REFS: the only contracts whose Results
+    keep the NOT_APPLICABLE exclusion for an ungranted out_of_scope verdict."""
+    return contract_ref in LEGACY_UNGRANTED_REFS
 
 
 def _digest_ref(hex_digest):
@@ -206,12 +227,17 @@ def _granted(out_of_scope_allowed, all_criteria, allow_out_of_scope, never_out_o
     return granted
 
 
-def _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim):
-    """(claims, exclusions) for one case: a claim per criterion, but an out_of_scope verdict the
-    contract does not grant, which is an exclusion (this module's docstring)."""
+def _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref):
+    """(claims, exclusions) for one case: a claim per criterion. An out_of_scope verdict the
+    contract does not grant is refused, except under a legacy contract version
+    (legacy_ungranted), where it is the exclusion it was before section 4.2 (this module's
+    docstring)."""
     claims, excluded = [], 0
     for cid in all_criteria:
         if criterion_verdicts[cid] == "out_of_scope" and cid not in granted:
+            if not legacy_ungranted(contract_ref):
+                raise RollupError(f"criterion {cid!r}: out_of_scope, but contract {contract_ref!r} does not "
+                                  "grant it (out_of_scope_allowed)")
             excluded += 1
             continue
         claims.append(make_claim(cid, cid in granted))
@@ -247,7 +273,7 @@ def aggregate_of(claims, excluded_not_applicable=0):
 def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, all_criteria, contract_ref, tiers,
                      allow_out_of_scope=False, never_out_of_scope=frozenset(), judge_pin_digests=None,
                      judge_pins=None, rule_ids=None, source_capsule_ids=None, case_scoped_ids=False,
-                     informational=frozenset(), out_of_scope_allowed=frozenset()):
+                     informational=frozenset(), out_of_scope_allowed=frozenset(), claim_extras=None):
     """criterion_verdicts: dict[criterion_id -> verdict]. report_digests: dict
     [criterion_id -> sealed clause-report capsule digest]. An evaluated
     criterion with neither a report digest nor a source capsule id is refused
@@ -281,7 +307,11 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     out_of_scope_allowed: the criteria whose contract requirement grants out_of_scope
     (evidence_contract.grants_out_of_scope), each admitted by the switch. Their claims
     carry the flag and an out_of_scope verdict there is a claim; an out_of_scope verdict
-    elsewhere is an exclusion (this module's docstring).
+    elsewhere is refused, or under a legacy contract version an exclusion (this module's
+    docstring).
+
+    claim_extras: optional dict[criterion_id -> {"x-...": ...}], further x- members for that
+    criterion's claim (claim_for's `extensions`).
 
     case_scoped_ids: off by default (claim id = criterion id). On, each claim id is
     `<case_id>::<criterion_id>`, the scheme build_result_v0_for_day uses, so documents
@@ -313,7 +343,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
         judge_pin_digest=judge_pin_digests.get(cid), judge_pin=judge_pins.get(cid),
         rule_id=rule_ids.get(cid), source_capsule_id=source_capsule_ids.get(cid),
         claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None,
-        out_of_scope_allowed=allowed))
+        extensions=(claim_extras or {}).get(cid), out_of_scope_allowed=allowed), contract_ref)
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
         "result_version": "evidence-result-v0",
@@ -474,7 +504,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
                              claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
                              source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
                              out_of_scope_allowed=allowed)
-        case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim)
+        case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref)
         _refuse_no_claims(case_claims, f"case {case_id!r}")
         claims.extend(case_claims)
         excluded_not_applicable += excluded

@@ -271,7 +271,8 @@ class FromPack(unittest.TestCase):
             switches = source.get("switches") or {}
             for req in contract["requirements"]:
                 with self.subTest(pack=path.parent.name, row=req["id"]):
-                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches),
+                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches,
+                                                            ec.contract_ref(contract), source.get("evaluator")),
                                      req.get("out_of_scope_allowed") is True)
 
 
@@ -461,6 +462,102 @@ class SchemaValid(unittest.TestCase):
                                   capture_output=True, text=True)
         self.assertNotEqual(proc.returncode, 0)
         self.assertFalse(json.loads(proc.stdout)["valid"])
+
+
+def _grants(contract):
+    return {r["id"] for r in contract["requirements"] if r.get("out_of_scope_allowed")}
+
+
+def _published(ref):
+    contract_id, _, version = ref.rpartition("@")
+    return json.loads((REPO_ROOT / "contracts" / contract_id / f"{version}.json").read_text())
+
+
+class RecomputedGrant798(unittest.TestCase):
+    """#798: the four new contract versions grant out_of_scope on the recomputed rows that answer it,
+    keep every grant their previous version has, and leave the other packs alone."""
+
+    # The two EU rows gated by the declared precondition that are judged: granted since 0.5.0.
+    EU_GATED_JUDGED = {"art26_11.ai_decision_notice", "art86.explanation_on_request"}
+    EU_GATED_RECOMPUTED = {
+        "art12_1.eu_12_1", "art12_2.eu_12_2", "art12_3.eu_12_3", "art13.eu_13", "art14_3.eu_14_3",
+        "art14d.eu_14_4d", "art14e.eu_14_4e", "art15.eu_15", "art17.eu_17", "art26_11.eu_26_11",
+        "art26_2.eu_26_2", "art26_5.eu_26_5", "art26_6.eu_26_6", "art26_7.eu_26_7", "art27.eu_27", "art9.eu_09"}
+    ADDED = {
+        ("inference-deals@0.1.3", "inference-deals@0.1.4"): {
+            "come_through.paid_as_agreed", "come_through.served_as_agreed", "come_through.served_named_model"},
+        ("eu-ai-act-obligations@0.5.0", "eu-ai-act-obligations@0.5.1"): EU_GATED_RECOMPUTED,
+        (None, "agent-activity-starter@2"): {
+            "person_wrote_before_first_action", "every_action_has_a_recorded_result",
+            "agent_replied_after_last_action"},
+        (None, "tau2-airline-no-judge@2"): {
+            "cancellation_volume_bounded", "every_conversation_has_tool_activity",
+            "refund_amount_matches_payment_record"},
+    }
+
+    def test_the_added_grants_are_exactly_the_recomputed_rows_that_answer_out_of_scope(self):
+        for (old, new), added in self.ADDED.items():
+            with self.subTest(contract=new):
+                before = _grants(_published(old)) if old else set()
+                after = _grants(_published(new))
+                self.assertLessEqual(before, after, "every earlier grant is kept")
+                self.assertEqual(after - before, added)
+
+    def test_the_eu_gated_rows_are_eighteen_two_judged_and_sixteen_recomputed(self):
+        compiled = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
+        gated = {c["id"]: c["tier"] for c in compiled["clauses"] if c.get("applies_if") == "high_risk"}
+        self.assertEqual(len(gated), 18)
+        self.assertEqual({c for c, tier in gated.items() if tier == "judged"}, self.EU_GATED_JUDGED)
+        self.assertEqual({c for c, tier in gated.items() if tier == "recomputed"}, self.EU_GATED_RECOMPUTED)
+        self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.0")) & set(gated), self.EU_GATED_JUDGED)
+
+    def test_each_new_version_is_what_its_source_compiles_to(self):
+        for source, ref in ((REPO_ROOT / "packs/inference-deals/pack-source.yaml", "inference-deals@0.1.4"),
+                            (EU_SOURCE, "eu-ai-act-obligations@0.5.1"),
+                            (REPO_ROOT / "scripts/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
+                            (REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
+            with self.subTest(ref=ref):
+                contract = ec.load_input(source)
+                self.assertEqual(ec.contract_ref(contract), ref)
+                self.assertEqual(ec.to_bytes(contract), ec.published_path(contract).read_bytes())
+
+    def test_airline_and_everyday_rules_do_not_change(self):
+        # Their rows that answer out_of_scope are all judged, granted before #798 as now.
+        contract = ec.from_pack(load_pack(REPO_ROOT / "packs/airline-support-outcomes/pack-source.yaml"))
+        self.assertEqual(ec.to_bytes(contract), ec.published_path(contract).read_bytes())
+        for name in ("airline-support-outcomes", "everyday-rules"):
+            contract = ec.from_pack(load_pack(REPO_ROOT / f"packs/{name}/pack-source.yaml"))
+            with self.subTest(pack=name):
+                self.assertTrue(_grants(contract))
+                self.assertEqual({r["mode"] for r in contract["requirements"] if r.get("out_of_scope_allowed")},
+                                 {"judged"})
+
+    def test_a_row_is_granted_exactly_where_its_evidence_rule_offers_out_of_scope(self):
+        # The grant follows the contract's own text: judged, evaluator and gated rows say they may
+        # answer out_of_scope, a checker row does not.
+        for path in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) + sorted(
+                REPO_ROOT.glob("scripts/specs/*.yaml")):
+            contract = ec.load_input(path)
+            for req in contract["requirements"]:
+                with self.subTest(contract=ec.contract_ref(contract), row=req["id"]):
+                    self.assertEqual(req.get("out_of_scope_allowed") is True, "out_of_scope when" in req["evidence_rule"])
+
+    def test_a_legacy_version_keeps_its_older_grant(self):
+        clause = {"id": "a.b", "tier": "recomputed", "applies_if": "high_risk"}
+        switches = {"out_of_scope_verdict": True}
+        self.assertFalse(ec.grants_out_of_scope(clause, switches, "eu-ai-act-obligations@0.5.0"))
+        self.assertTrue(ec.grants_out_of_scope(clause, switches, "eu-ai-act-obligations@0.5.1"))
+        self.assertTrue(ec.grants_out_of_scope(clause, switches, "eu-ai-act-obligations@0.6.0"))
+        self.assertFalse(ec.grants_out_of_scope({"id": "c.d", "tier": "recomputed"}, switches,
+                                                "eu-ai-act-obligations@0.5.1"), "a checker row")
+        self.assertTrue(ec.grants_out_of_scope({"id": "x.y", "tier": "judged"}, switches, "eu-ai-act-obligations@0.5.0"))
+        with self.assertRaisesRegex(ec.ContractError, "pass contract_ref"):
+            ec.grants_out_of_scope(clause, switches)
+        spec = report_spec.load_spec(REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml")
+        self.assertTrue(all(report_spec.grants_out_of_scope(spec, c) for c in spec["claims"]))
+        old = dict(spec, version=1)
+        self.assertFalse(any(report_spec.grants_out_of_scope(old, c) for c in old["claims"]))
+        self.assertFalse(_grants(ec.from_report_spec(old)))
 
 
 if __name__ == "__main__":

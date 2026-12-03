@@ -26,7 +26,7 @@
 scope:
   kind: after_the_fact
 pack_id: inference-deals
-pack_version: 0.1.3
+pack_version: 0.1.4
 rubric_version: "0.1"
 evaluator: inference_deals
 

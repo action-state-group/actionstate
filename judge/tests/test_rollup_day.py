@@ -12,6 +12,8 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
+import shlex
 import os
 import pathlib
 import shutil
@@ -25,10 +27,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from result_v0 import headline_from_result, report_title  # noqa: E402
 from rollup import RollupError, all_criteria_from_clauses, all_required_met, checks_from_clauses  # noqa: E402
-from rollup_day import (case_tiers, clause_tiers, day_document, group_reports, group_reports_by_day,  # noqa: E402
-                        partition_stale, report_determinations, require_pin_for_judged_clauses,
+from rollup_day import (case_tiers, clause_tiers, day_document, granted_out_of_scope, group_reports,  # noqa: E402
+                        group_reports_by_day, partition_stale, report_determinations, report_gate_records,
+                        require_pin_for_judged_clauses,
                         resolve_expected_pin, resolve_judge_model_id, rollup_case, safe_filename)
 import rollup_day  # noqa: E402
+import jsonschema  # noqa: E402
+
+RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
+    (pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json").read_bytes()))
 
 CLAUSES = [
     {"id": "policy_compliance.confirmed_before_acting", "check_id": "policy_compliance", "tier": "judged"},
@@ -45,6 +52,8 @@ CHECKS = checks_from_clauses(CLAUSES)
 ALL_CRITERIA = all_criteria_from_clauses(CLAUSES)
 TIERS = {c["id"]: c["tier"] for c in CLAUSES}
 CONTRACT_REF = "airline-support-outcomes@1.3.0"
+# A contract version from before #798, whose Results keep an ungranted out_of_scope as an exclusion.
+LEGACY_REF = "eu-ai-act-obligations@0.5.0"
 ALL_MET_WITH_DIGESTS = {c: ("met", f"{i:064x}", None) for i, c in enumerate(ALL_CRITERIA)}
 CASE_A_CAPSULE = "ca" * 32  # a case record capsule id: 64 lowercase hex, like every book capsule id
 
@@ -463,14 +472,14 @@ class DayDocument(unittest.TestCase):
 
     def test_every_left_out_case_is_reported_with_its_reason(self):
         doc, skipped = day_document(self.PERIOD, self._day(), "2026-09-23T23:59:59Z", ALL_CRITERIA,
-                                    CONTRACT_REF, TIERS, True, self.NEVER_NA)
+                                    LEGACY_REF, TIERS, True, self.NEVER_NA)
         reasons = {s["case_id"]: s["reason"] for s in skipped}
         self.assertEqual(sorted(reasons), ["case-all-na", "case-incomplete", "case-never-na"])
         self.assertIn("may never be out_of_scope", reasons["case-all-na"])
         # with no criterion marked never_out_of_scope and no contract grant, every
         # out_of_scope is an exclusion, so an all-out_of_scope case has no claim to make
         _, skipped = day_document(self.PERIOD, {"case-all-na": self._day()["case-all-na"]}, "2026-09-23T23:59:59Z",
-                                  ALL_CRITERIA, CONTRACT_REF, TIERS, True)
+                                  ALL_CRITERIA, LEGACY_REF, TIERS, True)
         self.assertIn("no claim to make", skipped[0]["reason"])
         self.assertIn("may never be out_of_scope", reasons["case-never-na"])
         self.assertEqual(reasons["case-incomplete"], "incomplete on this day")
@@ -481,7 +490,7 @@ class DayDocument(unittest.TestCase):
         granted = frozenset(c["id"] for c in CLAUSES if c["tier"] == "judged")
         doc, skipped = day_document(self.PERIOD, {"case-all-na": self._day()["case-all-na"],
                                                   "case-met": ALL_MET_WITH_DIGESTS}, "2026-09-23T23:59:59Z",
-                                    ALL_CRITERIA, CONTRACT_REF, TIERS, True, out_of_scope_allowed=granted)
+                                    ALL_CRITERIA, LEGACY_REF, TIERS, True, out_of_scope_allowed=granted)
         self.assertEqual(skipped, [])
         oos = [c for c in doc["claims"] if c["verdict"] == "out_of_scope"]
         self.assertEqual({c["requirement_ref"] for c in oos}, granted)
@@ -499,10 +508,20 @@ class DayDocument(unittest.TestCase):
         spec["switches"]["out_of_scope_verdict"] = False
         self.assertEqual(rollup_day.granted_out_of_scope(spec), frozenset())
 
+    def test_an_ungranted_out_of_scope_under_a_current_contract_is_a_skipped_case(self):
+        # #798: outside the legacy versions, an out_of_scope the contract does not grant is refused;
+        # the day leaves that case out and says why, never silently.
+        day = self._day()
+        doc, skipped = day_document(self.PERIOD, {"case-some-na": day["case-some-na"], "case-met": day["case-met"]},
+                                    "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, TIERS, True)
+        self.assertEqual([s["case_id"] for s in skipped], ["case-some-na"])
+        self.assertIn("does not grant it", skipped[0]["reason"])
+        self.assertEqual(headline_from_result(doc), {"cases": 1, "resolved": 1})
+
     def test_the_headline_re_derives_from_the_document_alone(self):
         day = self._day()
         doc, skipped = day_document(self.PERIOD, day, "2026-09-23T23:59:59Z", ALL_CRITERIA,
-                                    CONTRACT_REF, TIERS, True, self.NEVER_NA)
+                                    LEGACY_REF, TIERS, True, self.NEVER_NA)
         left_out = {s["case_id"] for s in skipped}
         expected = sum(1 for case_id, verdicts in day.items() if case_id not in left_out
                        and all_required_met({c: v for c, (v, _, _) in verdicts.items()}, ALL_CRITERIA, True,
@@ -634,28 +653,49 @@ class PrecheckToResultV0(unittest.TestCase):
             for clause in spec["clauses"]:
                 if effective_tier(clause, switches) not in ("judged", "recomputed"):
                     continue
-                cap = f"{case_id}-{clause['id']}"
+                cap = hashlib.sha256(f"{case_id}-{clause['id']}".encode()).hexdigest()  # a report's capsule id
                 source = ("a" if case_id == "s-truncated" else "b") * 64  # the case record's capsule id
                 bodies.append((cap, build_report(clause, switches, answers[clause["id"]], spec["contract"], case_id,
-                                                 source, "pin-abc", "2026-09-23",
+                                                 source, "pin-abc", "2026-09-23", contract_ref=spec["contract_ref"],
                                                  prechecked=clause["id"] in prechecked)))
         by_day = group_reports_by_day(bodies, spec["contract"])
         all_criteria = all_criteria_from_clauses(spec["clauses"])
+        gated_ids = {c["id"] for c in spec["clauses"] if c.get("applies_if")}
         doc, skipped = day_document("day:2026-09-23", by_day["day:2026-09-23"], "2026-09-23T23:59:59Z",
-                                    all_criteria, "eu@1", clause_tiers(spec), True,
+                                    all_criteria, spec["contract_ref"], clause_tiers(spec), True,
                                     never_out_of_scope_from_clauses(spec["clauses"]),
-                                    determinations=report_determinations(bodies))
+                                    determinations=report_determinations(bodies),
+                                    out_of_scope_allowed=granted_out_of_scope(spec),
+                                    gate_records=report_gate_records(bodies, gated_ids))
         self.assertEqual(skipped, [])
+        # #798: every gated row is an out_of_scope claim in its own bucket, granted, citing its
+        # gate report and saying which branch applied and that the declaration is the sample.
+        gated = {c["id"] for c in spec["clauses"] if c.get("applies_if") == "high_risk"}
+        oos = [c for c in doc["claims"] if c["verdict"] == "out_of_scope"]
+        self.assertEqual({c["requirement_ref"] for c in oos}, gated)
+        self.assertEqual(sorted(doc["aggregate"]["buckets"]["out_of_scope"]), sorted(c["id"] for c in oos))
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+        for c in oos:
+            self.assertTrue(c["out_of_scope_allowed"])
+            self.assertEqual(c["x-gate"]["branch"], "declared_not_high_risk")
+            self.assertTrue(c["x-gate"]["sample_declaration"])
+            self.assertTrue(c["x-gate"]["declared_by"].startswith("Sample placeholder"))
+            pre = next(k["precondition"] for k in spec["clauses"] if k["id"] == c["requirement_ref"])
+            self.assertEqual((c["x-gate"]["declared_by"], c["x-gate"]["declared_at"]),
+                             (pre["declared_by"], pre["declared_at"]))
+        RESULT_SCHEMA.validate(doc)
         claims = {c["id"]: c for c in doc["claims"]}
         pre = claims[f"s-truncated::{self.ART14E}"]
         self.assertEqual((pre["tier"], pre["verdict"]), ("recomputed", "not_evaluable"))
         self.assertNotIn("pin_digest", pre.get("x-judge-pin", {}))
         self.assertEqual(claims[f"s-judged::{self.ART14E}"]["tier"], "judged")
-        # every other judged row stays judged in both sessions
+        # every other judged row stays judged in both sessions, but the two the declared precondition
+        # gates out: the gate, not the judge, decides them (run_daily.gated_answer)
         other = [c for c in doc["claims"] if c["requirement_ref"] != self.ART14E
+                 and c["requirement_ref"] not in gated
                  and clause_tiers(spec)[c["requirement_ref"]] == "judged"]
         self.assertTrue(other)
-        self.assertTrue(all(c["tier"] == "judged" for c in other))
+        self.assertEqual([(c["id"], c["tier"], c["verdict"]) for c in other if c["tier"] != "judged"], [])
 
 
 class ConflictingCasesAreNeverDroppedSilently(unittest.TestCase):
@@ -955,3 +995,214 @@ class CaseProvenanceOf(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+_RECOVERY_CTL = r'''
+import hashlib, json, os, pathlib, runpy, sys
+argv = sys.argv[1:]
+book_path = os.environ["FAKE_CAPSULECTL_BOOK"]
+opts = dict(zip(argv[2::2], argv[3::2]))
+if argv[:2] == ["profile", "show"]:
+    print(json.dumps({"Operator": "op"})); sys.exit(0)
+if argv[:1] == ["verify"]:
+    sys.exit(0)
+if argv[:1] == ["get"] and "--raw" in argv:
+    args = {a: argv[i + 1] for i, a in enumerate(argv[:-1]) if a in ("--output", "--capsule-id")}
+    pathlib.Path(args["--output"]).write_text(json.dumps({"capsule_id": args["--capsule-id"]})); sys.exit(0)
+if argv[:1] == ["publish"]:
+    args = dict(zip(argv[1::2], argv[2::2]))
+    request = json.loads(pathlib.Path(args["--request"]).read_text())
+    capsule_id = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+    book = json.loads(pathlib.Path(book_path).read_text())
+    if capsule_id not in {e["capsule_id"] for e in book}:
+        book.append({"capsule_id": capsule_id, "appended_at": request["capsule"]["Timestamp"],
+                     "payload": request["payload"]})
+        pathlib.Path(book_path).write_text(json.dumps(book))
+    print(json.dumps({"capsule_id": capsule_id})); sys.exit(0)
+if argv[:2] == ["book", "close"]:
+    closes = pathlib.Path(book_path + ".closes.json")
+    done = json.loads(closes.read_text()) if closes.exists() else []
+    day = opts["--date"]
+    already = day in done
+    if not already:
+        closes.write_text(json.dumps(done + [day]))
+    print(json.dumps({"record_id": f"close-{day}", "already_closed": already})); sys.exit(0)
+sys.argv = [os.environ["FAKE_CAPSULECTL_BASE"], *argv]
+runpy.run_path(os.environ["FAKE_CAPSULECTL_BASE"], run_name="__main__")
+'''
+
+_RECOVERY_JUDGE = r'''
+import hashlib, json, os, sys
+req = json.load(sys.stdin)
+if req.get("describe") is True:
+    json.dump({"instruction_template_digest": hashlib.sha256(b"recovery judge").hexdigest()}, sys.stdout); sys.exit(0)
+flip = os.environ.get("RECOVERY_FLIP")
+def answer(cid):
+    return {"verdict": "not_met" if cid == flip else "met", "rationale": "recovery judge"}
+if "clauses" in req:
+    json.dump({"answers": {c["id"]: answer(c["id"]) for c in req["clauses"]}}, sys.stdout)
+else:
+    json.dump(answer(req["clause"]["id"]), sys.stdout)
+'''
+
+
+class RecoveryAfterThePackBump(unittest.TestCase):
+    """#798: reports sealed under eu-ai-act-obligations 0.5.0 are left out of a 0.5.1 rollup (their
+    pack digest and judge pin are 0.5.0's), never silently: the summary lists them and gives the
+    run_daily command per day. Running that very command with the old reports still in the book
+    recovers every case, a judged row whose verdict changed included, with no conflict."""
+
+    OLD_DIGEST = "99f2c050d47d13db46d065900a026211e734f0d7985899a412400340c8498406"  # the 0.5.0 pack
+    DAY = "2026-09-23"
+    FLIP = "art5.no_manipulation_or_deception"  # judged and not gated: its verdict changes on the rerun
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp()).resolve() / "a folder with spaces"
+        self.tmp.mkdir()
+        self.addCleanup(shutil.rmtree, self.tmp.parent, ignore_errors=True)
+        new = json.loads((REPO / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
+        self.new_spec = self.tmp / "compiled-0.5.1.json"
+        self.new_spec.write_text(json.dumps(new))
+        self.old_spec = self.tmp / "compiled-0.5.0.json"  # 0.5.1 changed no clause, only the version
+        self.old_spec.write_text(json.dumps(dict(new, contract_ref="eu-ai-act-obligations@0.5.0",
+                                                 pack_source_digest=self.OLD_DIGEST)))
+        self.judge = self.tmp / "judge.py"
+        self.judge.write_text(_RECOVERY_JUDGE)
+        self.judge_cmd = shlex.join([sys.executable, str(self.judge)])
+        self.book = self.tmp / "book.json"
+        case = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "t1", "trial": 0},
+                "agent_interaction": {"messages": [
+                    {"role": "assistant", "content": "Hi! How can I help you today?"},
+                    {"role": "user", "content": "Stop, don't cancel."},
+                    {"role": "assistant", "content": "Okay, I won't."}]}}
+        self.book.write_text(json.dumps([{"capsule_id": "a" * 64, "appended_at": f"{self.DAY}T12:00:00Z",
+                                          "payload": case}]))
+        ctl = self.tmp / "capsulectl"
+        ctl.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(self.tmp / 'ctl.py'))} \"$@\"\n")
+        (self.tmp / "ctl.py").write_text(_RECOVERY_CTL)
+        ctl.chmod(0o755)
+        self.ctl = str(ctl)
+        self.env = dict(os.environ, FAKE_CAPSULECTL_BOOK=str(self.book),
+                        FAKE_CAPSULECTL_BASE=str(REPO / "tests" / "fake_capsulectl.py"))
+        self.env.pop("RECOVERY_FLIP", None)
+
+    def _run_daily(self, argv, flip=None, extra_env=None):
+        env = dict(self.env, **({"RECOVERY_FLIP": flip} if flip else {}), **(extra_env or {}))
+        proc = subprocess.run(argv, capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return json.loads(proc.stdout)
+
+    def _rollup(self, out, spec=None, root=REPO):
+        argv = [sys.executable, str(root / "scripts" / "rollup_day.py"), "--profile", "p",
+                "--spec", str(spec or self.new_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
+                "--judge-model-id", "recovery-judge", "--generated-at", f"{self.DAY}T23:59:59Z", "--out", str(out)]
+        proc = subprocess.run(argv, capture_output=True, text=True, env=dict(self.env, JEV_JUDGE_BACKEND="mock"),
+                              stdin=subprocess.DEVNULL)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        summary = json.loads(proc.stdout)
+        self.assertEqual(summary, json.loads((out / "summary.json").read_text()))
+        return summary
+
+    def legacy_result_sha256(self, root=REPO):
+        """The 0.5.0 run and its rollup under the 0.5.0 spec: the SHA-256 of that day's Result."""
+        self._run_daily([sys.executable, str(root / "scripts" / "run_daily.py"), "--profile", "p",
+                         "--spec", str(self.old_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
+                         "--judge-model-id", "recovery-judge", "--out", str(self.tmp / "old"), "--date", self.DAY])
+        (day,) = self._rollup(self.tmp / "legacy", self.old_spec, root)["day_results"]
+        return hashlib.sha256(pathlib.Path(day["out"]).read_bytes()).hexdigest()
+
+    # What origin/main 48b37b92 built for legacy_result_sha256 (its run_daily and rollup_day).
+    LEGACY_RESULT_SHA256 = "d4f697409cbabf0bb9faf50a4cca331386898973fca04025d8038b7a152a520e"
+
+    def test_the_rerun_command_recovers_every_case(self):
+        self.assertEqual(self.legacy_result_sha256(), self.LEGACY_RESULT_SHA256)
+        old_run = json.loads((self.tmp / "old" / f"day-{self.DAY}" / "run.json").read_text())
+        old_reports = set(old_run["reports"])
+        book = {e["capsule_id"]: e["payload"] for e in json.loads(self.book.read_text())}
+        self.assertEqual(book[next(r for r in old_reports if book[r]["clause_id"] == self.FLIP)]["verdict"], "met")
+        self.assertFalse(any("gate" in book[r] for r in old_reports), "a 0.5.0 report is the report it was")
+
+        summary = self._rollup(self.tmp / "first")
+        self.assertEqual({r["capsule_id"] for r in summary["reports_skipped"]}, old_reports)
+        self.assertEqual({r["reason"] for r in summary["reports_skipped"]},
+                         {"judge_pin_mismatch", "pack_source_mismatch"})
+        self.assertEqual(summary["cases_judged"], 0)
+        (rerun,) = summary["rerun"]
+        self.assertEqual(rerun["period"], f"day:{self.DAY}")
+        argv = shlex.split(rerun["command"])
+        self.assertEqual(argv[:4], ["env", "JEV_JUDGE_BACKEND=mock", "python3", str(REPO / "scripts" / "run_daily.py")])
+        self.assertEqual(argv[argv.index("--spec") + 1], str(self.new_spec))
+        self.assertEqual(argv[argv.index("--judge-cmd") + 1], self.judge_cmd)
+        self.assertIn("--judge-timeout", argv)
+        self.assertEqual(argv[-2:], ["--date", self.DAY])
+
+        # the command as printed, its interpreter aside (this test's own, with the dependencies)
+        run = self._run_daily([*argv[:2], sys.executable, *argv[3:]], flip=self.FLIP)
+        self.assertTrue(run["close"]["already_closed"], "the day was closed by the 0.5.0 run; the rerun adds no Close")
+        self.assertEqual(json.loads(pathlib.Path(str(self.book) + ".closes.json").read_text()), [self.DAY])
+
+        summary = self._rollup(self.tmp / "second")
+        self.assertEqual((summary["reports_skipped"], summary["rerun"], summary["cases_conflicting"]), ([], [], []))
+        self.assertEqual((summary["cases_judged"], summary["cases_complete"]), (1, 1))
+        (day,) = summary["day_results"]
+        doc = json.loads(pathlib.Path(day["out"]).read_text())
+        claims = {c["requirement_ref"]: c for c in doc["claims"]}
+        self.assertEqual(claims[self.FLIP]["verdict"], "not_met")
+        self.assertNotIn(claims[self.FLIP]["evidence"][0]["digest"], old_reports)
+        gated = [c for c in doc["claims"] if "x-gate" in c]
+        self.assertEqual(len(gated), 18)
+        self.assertEqual({c["verdict"] for c in gated}, {"out_of_scope"})
+        RESULT_SCHEMA.validate(doc)
+
+
+class RerunCommands(unittest.TestCase):
+    def test_one_command_per_day_quoted_and_none_for_another_period(self):
+        r = "pack_source_mismatch"
+        skipped = [{"capsule_id": "1", "period": "day:2026-09-23", "reason": r},
+                   {"capsule_id": "2", "period": "day:2026-09-23", "reason": r},
+                   {"capsule_id": "3", "period": "week:2026-W39", "reason": r},
+                   {"capsule_id": "4", "period": None, "reason": r},
+                   {"capsule_id": "5", "period": [], "reason": r},
+                   {"capsule_id": "6", "period": "day:2026-02-30", "reason": r},
+                   {"capsule_id": "7", "period": "day:2026-09-25", "reason": rollup_day.REASON_RETIRED}]
+        got = rollup_day.rerun_commands(skipped, ["--spec", "/a b/c.json", "--judge-cmd", "python3 j.py --x"])
+        self.assertEqual([g["period"] for g in got], ["day:2026-09-23", "week:2026-W39", None, [], "day:2026-02-30"])
+        argv = shlex.split(got[0]["command"])
+        self.assertEqual(argv[2:], ["--spec", "/a b/c.json", "--judge-cmd", "python3 j.py --x", "--date", "2026-09-23"])
+        self.assertEqual([(g["command"], g["reason"]) for g in got[1:]],
+                         [(None, "not a calendar day:YYYY-MM-DD period")] * 4)
+        with_env = rollup_day.rerun_commands(skipped[:1], ["--x"], {"JEV_JUDGE_BACKEND": "mock"})
+        self.assertEqual(shlex.split(with_env[0]["command"])[:3], ["env", "JEV_JUDGE_BACKEND=mock", "python3"])
+
+    def test_a_current_report_on_another_day_does_not_hide_one_left_behind(self):
+        def report(clause, digest, day):
+            return {"record_type": "clause-report/v1", "contract": "c", "case_id": "k", "clause_id": clause,
+                    "verdict": "met", "period": f"day:{day}", "pack_source_digest": digest}
+        bodies = [("old-23", report("a", "0" * 64, "2026-09-23")), ("new-24", report("a", "1" * 64, "2026-09-24")),
+                  ("gone", report("retired", "0" * 64, "2026-09-23")),
+                  ("bad-period", dict(report("a", "0" * 64, "x"), period=[]))]
+        got = rollup_day.skipped_reports(bodies, "c", None, "1" * 64, {"a"})
+        self.assertEqual([(r["capsule_id"], r["reason"]) for r in got],
+                         [("bad-period", "pack_source_mismatch"), ("old-23", "pack_source_mismatch"),
+                          ("gone", rollup_day.REASON_RETIRED)])
+        self.assertEqual([(g["period"], g["command"] is None) for g in rollup_day.rerun_commands(got, [])],
+                         [([], True), ("day:2026-09-23", False)])
+
+    def test_only_a_report_the_gate_decided_gives_its_claim_x_gate(self):
+        gate = {"applies_if": "high_risk", "branch": "not_declared", "classification": None}
+        decided = {"record_type": "clause-report/v1", "clause_id": "art9.eu_09", "verdict": "out_of_scope", "gate": gate,
+                   "epistemic_type": "recomputed_determination", "checker_ref": "recompute.applies_gate"}
+        bodies = [("gated", decided), ("met", dict(decided, verdict="met")),
+                  ("judged", dict(decided, epistemic_type="semantic_judgment")),
+                  ("other-checker", dict(decided, checker_ref="recompute.something_else")),
+                  ("ungated-clause", dict(decided, clause_id="art5.no_manipulation_or_deception")),
+                  ("foreign-malformed", dict(decided, contract="another/v1", clause_id=[]))]
+        self.assertEqual(rollup_day.report_gate_records(bodies, {"art9.eu_09"}), {"gated": gate})
+
+    def test_a_report_a_current_one_replaces_is_not_listed(self):
+        def report(clause, digest, verdict="met"):
+            return {"record_type": "clause-report/v1", "contract": "c", "case_id": "k", "clause_id": clause,
+                    "verdict": verdict, "period": "day:2026-09-23", "pack_source_digest": digest}
+        bodies = [("old-a", report("a", "0" * 64)), ("new-a", report("a", "1" * 64)), ("old-b", report("b", "0" * 64))]
+        self.assertEqual([r["capsule_id"] for r in rollup_day.skipped_reports(bodies, "c", None, "1" * 64)], ["old-b"])
+        self.assertEqual(rollup_day.skipped_reports(bodies, "c", None, None), [])

@@ -18,7 +18,10 @@ id is therefore never combined with an older judgment of it. A contract with a
 judged clause and no judge model id is refused (exit 2), never rolled up
 unscoped; only a contract whose clauses are all recomputed runs without a pin.
 Every report of this contract that scoping leaves out is counted in the
-summary's "reports_excluded", by reason.
+summary's "reports_excluded", by reason; each one that no current report of
+the same case and clause replaces (what a pack bump leaves behind) is listed
+in "reports_skipped", and "rerun" gives, per day, the scripts/run_daily.py
+command that reseals that day under the current pack.
 
 Conflicts are refused, not resolved by order: two reports under one pin for the
 same case and clause with different verdicts (a re-judgment that disagrees) put
@@ -46,9 +49,12 @@ Result v0 per day, and a summary.json whose per-day headline is re-derived from
 each day document and the contract's informational clauses (scripts/result_v0.py:headline_from_result).
 """
 import argparse
+import datetime
 import json
+import os
 import pathlib
 import re
+import shlex
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -114,6 +120,77 @@ def count_excluded(capsule_bodies, contract, expected_pin, expected_pack):
             continue
         counts["judge_pin_mismatch" if "judge_pin_digest" in body else "pack_source_mismatch"] += 1
     return counts
+
+
+_DAY_PERIOD = re.compile(r"day:(\d{4}-\d{2}-\d{2})")
+REASON_RETIRED = "clause_not_in_current_pack"
+
+
+def _rerun_day(period):
+    """The YYYY-MM-DD a `day:` period names, or None: not a string, not a day period, or not a
+    calendar date (run_daily.py refuses one)."""
+    m = _DAY_PERIOD.fullmatch(period) if isinstance(period, str) else None
+    if m is None:
+        return None
+    try:
+        return datetime.date.fromisoformat(m.group(1)).isoformat()
+    except ValueError:
+        return None
+
+
+def skipped_reports(capsule_bodies, contract, expected_pin, expected_pack, clause_ids=None):
+    """The reports of this contract that scoping left out (count_excluded) and that nothing current
+    replaces: no in-scope report of the same period, case and clause. Each as {capsule_id,
+    case_id, clause_id, period, reason}, sorted. They are what a pack bump leaves behind (a report
+    sealed under the older pack's digest or judge pin), listed so none is dropped silently (#798).
+    A report whose clause the current pack no longer has (`clause_ids`) is listed with reason
+    clause_not_in_current_pack: no rerun replaces it."""
+    def slot(body):  # a JSON key, so a malformed (unhashable) period is listed, never a crash
+        return json.dumps([body.get("period"), body.get("case_id"), body.get("clause_id")], sort_keys=True)
+    current = {slot(b) for _, b in capsule_bodies if _in_scope(b, contract, expected_pin, expected_pack)}
+    out = []
+    for capsule_id, body in capsule_bodies:
+        if not is_clause_report(body) or body.get("contract") != contract:
+            continue
+        if _in_scope(body, contract, expected_pin, expected_pack):
+            continue
+        if slot(body) in current:
+            continue
+        if clause_ids is not None and body.get("clause_id") not in clause_ids:
+            reason = REASON_RETIRED
+        else:
+            reason = "judge_pin_mismatch" if "judge_pin_digest" in body else "pack_source_mismatch"
+        out.append({"capsule_id": capsule_id, "case_id": body.get("case_id"), "clause_id": body.get("clause_id"),
+                    "period": body.get("period"), "reason": reason})
+    return sorted(out, key=lambda r: (str(r["period"]), str(r["case_id"]), str(r["clause_id"]), r["capsule_id"]))
+
+
+def rerun_commands(skipped, run_daily_args, env=None):
+    """[{period, command}] per day a skipped report that a rerun can replace was sealed for: the
+    scripts/run_daily.py command (shell-quoted) that seals that day again under the current pack.
+    `run_daily_args` is the argument list every command shares (profile, spec, capsulectl, judge,
+    out); each adds its --date. `env` (name -> value) is set in front of the command, so a judge
+    backend the rollup ran under (JEV_JUDGE_BACKEND, set by report.sh) is the rerun's too. A period
+    that is not a calendar `day:YYYY-MM-DD` gets no command, saying so; a report whose clause the
+    current pack no longer has needs none."""
+    out, seen = [], set()
+    prefix = ["env", *(f"{k}={v}" for k, v in sorted((env or {}).items()))] if env else []
+    for report in skipped:
+        if report["reason"] == REASON_RETIRED:
+            continue
+        period = report["period"]
+        key = json.dumps(period, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        day = _rerun_day(period)
+        if day is None:
+            out.append({"period": period, "command": None, "reason": "not a calendar day:YYYY-MM-DD period"})
+            continue
+        out.append({"period": period,
+                    "command": shlex.join([*prefix, "python3", str(REPO_ROOT / "scripts" / "run_daily.py"),
+                                           *run_daily_args, "--date", day])})
+    return out
 
 
 def _group(capsule_bodies, contract, expected_pin, expected_pack, conflicts, key):
@@ -256,6 +333,27 @@ def report_determinations(capsule_bodies):
             and body.get("epistemic_type") is not None}
 
 
+def report_gate_records(capsule_bodies, gated_clauses):
+    """capsule_id -> the `gate` member a clause report sealed (scripts/run_daily.py build_report):
+    which of the declared-precondition gate's out_of_scope branches decided it (#798). Only a
+    report the gate itself decided counts: verdict out_of_scope, a recomputed determination whose
+    checker is recompute.applies_gate, on a clause the current spec gates (`gated_clauses`: the
+    clause ids with `applies_if`); any other `gate` member is ignored, never shown on a claim."""
+    return {capsule_id: body["gate"] for capsule_id, body in capsule_bodies
+            if is_clause_report(body) and isinstance(body.get("gate"), dict)
+            and isinstance(body.get("clause_id"), str) and body["clause_id"] in gated_clauses
+            and body.get("verdict") == "out_of_scope" and body.get("epistemic_type") == "recomputed_determination"
+            and body.get("checker_ref") == "recompute.applies_gate"}
+
+
+def gate_extras(clause_verdicts, gate_records):
+    """criterion_id -> {"x-gate": the gate record} for one case's clauses whose report a gate
+    decided: the claim states which branch applied, and whether the declaration is the pack's
+    sample, beside citing that report."""
+    return {cid: {"x-gate": dict(gate_records[entry[1]])} for cid, entry in clause_verdicts.items()
+            if entry[1] in (gate_records or {})}
+
+
 def case_tiers(clause_verdicts, tiers, determinations=None):
     """criterion_id -> tier for ONE case: each criterion's own report's
     determination (report_determinations()) when it records one, else the
@@ -291,7 +389,7 @@ def partition_stale(clause_verdicts, all_criteria):
 
 def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, contract_ref, tiers,
                 allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
-                informational=frozenset(), out_of_scope_allowed=frozenset()):
+                informational=frozenset(), out_of_scope_allowed=frozenset(), gate_records=None):
     tiers = case_tiers(clause_verdicts, tiers, determinations)
     verdicts = {cid: v for cid, (v, _, _) in clause_verdicts.items()}
     digests = {cid: cap_id for cid, (_, cap_id, _) in clause_verdicts.items()}
@@ -301,7 +399,8 @@ def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, co
     result_v0, resolved_again = build_result_v0(case_id, verdicts, digests, generated_at, all_criteria, contract_ref,
                                                  tiers, allow_out_of_scope, never_out_of_scope,
                                                  source_capsule_ids=source_capsule_ids, informational=informational,
-                                                 out_of_scope_allowed=out_of_scope_allowed)
+                                                 out_of_scope_allowed=out_of_scope_allowed,
+                                                 claim_extras=gate_extras(clause_verdicts, gate_records))
     assert resolved == resolved_again  # same rollup, computed twice on purpose: must agree
     return {
         "case_id": case_id,
@@ -318,7 +417,7 @@ REASON_CONFLICTING = "conflicting verdicts under one pin"
 def day_document(period, day_cases, generated_at, all_criteria, contract_ref, tiers,
                  allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
                  conflicting=None, informational=frozenset(), case_provenance=None,
-                 out_of_scope_allowed=frozenset()):
+                 out_of_scope_allowed=frozenset(), gate_records=None):
     """Pure: one day's Result v0 over every case that can be rolled up, plus the
     list of cases left out and why -- nothing is dropped silently. Returns
     (document or None, skipped). `determinations` (report_determinations())
@@ -329,8 +428,9 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
     `case_provenance` (case_id -> (mode, case record id), case_provenance_of()) gives the document a
     coverage_report when every case in it states its provenance. `out_of_scope_allowed`: the
     clauses whose contract grants out_of_scope (granted_out_of_scope()), whose out_of_scope
-    verdicts are claims (scripts/result_v0.py)."""
-    case_rollups, skipped, source_capsule_ids = [], [], {}
+    verdicts are claims (scripts/result_v0.py). `gate_records` (report_gate_records()) gives a
+    claim whose report a gate decided its `x-gate` member (gate_extras())."""
+    case_rollups, skipped, source_capsule_ids, extras = [], [], {}, {}
     for case_id, clauses in sorted((conflicting or {}).items()):
         skipped.append({"case_id": case_id, "reason": REASON_CONFLICTING, "clauses": clauses})
     for case_id, clause_verdicts in sorted(day_cases.items()):
@@ -342,23 +442,26 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
         verdicts = {cid: v for cid, (v, _, _) in current.items()}
         digests = {cid: cap_id for cid, (_, cap_id, _) in current.items()}
         case_sources = {cid: src for cid, (_, _, src) in current.items() if src}
+        case_extras = gate_extras(current, gate_records)
         try:
             this_case_tiers = case_tiers(current, tiers, determinations)
             build_result_v0_for_day(period, [(case_id, verdicts, digests, this_case_tiers)], generated_at,
                                     all_criteria, contract_ref, allow_out_of_scope, never_out_of_scope,
                                     source_capsule_ids={case_id: case_sources}, informational=informational,
-                                    out_of_scope_allowed=out_of_scope_allowed)
+                                    out_of_scope_allowed=out_of_scope_allowed, claim_extras={case_id: case_extras})
         except RollupError as e:
             skipped.append({"case_id": case_id, "reason": str(e)})
             continue
         case_rollups.append((case_id, verdicts, digests, this_case_tiers))
         source_capsule_ids[case_id] = case_sources
+        extras[case_id] = case_extras
     if not case_rollups:
         return None, skipped
     return build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                                    allow_out_of_scope, never_out_of_scope,
                                    source_capsule_ids=source_capsule_ids, informational=informational,
-                                   case_provenance=case_provenance, out_of_scope_allowed=out_of_scope_allowed), skipped
+                                   case_provenance=case_provenance, out_of_scope_allowed=out_of_scope_allowed,
+                                   claim_extras=extras), skipped
 
 
 def case_provenance_of(capsulectl, profile, by_case):
@@ -431,7 +534,7 @@ def conflicting_cases_by_day(capsule_bodies, contract, expected_pin, expected_pa
 def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts, generated_at, all_criteria,
                 contract_ref, tiers, allow_out_of_scope=False, never_out_of_scope=frozenset(),
                 determinations=None, informational=frozenset(), case_provenance=None,
-                out_of_scope_allowed=frozenset()):
+                out_of_scope_allowed=frozenset(), gate_records=None):
     """Pure: [(period, day document or None, cases_skipped)] for every period
     the book carries an in-scope report for. `conflicts` is the record
     collect_reports() already filled (per case, across days); the per-day
@@ -443,14 +546,18 @@ def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts
     for period in sorted(set(by_day) | set(conflicted), key=lambda p: (p is None, p)):
         doc, skipped = day_document(period, by_day.get(period, {}), generated_at, all_criteria, contract_ref,
                                     tiers, allow_out_of_scope, never_out_of_scope, determinations,
-                                    conflicted.get(period), informational, case_provenance, out_of_scope_allowed)
+                                    conflicted.get(period), informational, case_provenance, out_of_scope_allowed,
+                                    gate_records)
         out.append((period, doc, skipped))
     return out
 
 
 def granted_out_of_scope(spec):
-    """The clauses whose compiled contract requirement carries out_of_scope_allowed."""
-    return frozenset(c["id"] for c in spec["clauses"] if grants_out_of_scope(c, spec.get("switches")))
+    """The clauses whose compiled contract requirement carries out_of_scope_allowed, under the
+    contract version the compiled spec names (an older one keeps its older grant)."""
+    ref = resolve_contract_ref(spec) if spec.get("contract_ref") or spec.get("contract") else None
+    return frozenset(c["id"] for c in spec["clauses"]
+                     if grants_out_of_scope(c, spec.get("switches"), ref, spec.get("evaluator")))
 
 
 def main(argv):
@@ -533,9 +640,10 @@ def main(argv):
         by_case, bodies = collect_reports(args.capsulectl, args.profile, contract, expected_pin, expected_pack,
                                           conflicts)
         determinations = report_determinations(bodies)
+        gate_records = report_gate_records(bodies, {c["id"] for c in spec["clauses"] if c.get("applies_if")})
         days = day_results(bodies, contract, expected_pin, expected_pack, conflicts, args.generated_at,
                            all_criteria, contract_ref, tiers, allow_out_of_scope, never_oos, determinations, informational,
-                           case_provenance_of(args.capsulectl, args.profile, by_case), granted)
+                           case_provenance_of(args.capsulectl, args.profile, by_case), granted, gate_records)
     except (EvidenceUnavailable, RollupError) as e:
         print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
         return 2
@@ -552,7 +660,8 @@ def main(argv):
             continue
         try:
             case_rollup = rollup_case(case_id, current, args.generated_at, checks, all_criteria, contract_ref, tiers,
-                                      allow_out_of_scope, never_oos, determinations, informational, granted)
+                                      allow_out_of_scope, never_oos, determinations, informational, granted,
+                                      gate_records)
         except RollupError as e:
             incomplete.append({"case_id": case_id, "error": str(e)})
             continue
@@ -611,6 +720,15 @@ def main(argv):
                          headline=headline_from_result(day_doc, informational), out=str(out_path))
         day_entries.append(entry)
 
+    # Reports an older pack sealed that nothing current replaces, and the command to reseal their
+    # days under this pack (packs/eu-ai-act-obligations/README.md). Placeholders stand for a judge
+    # this rollup was not given; run_daily needs one even when every clause is recomputed.
+    skipped = skipped_reports(bodies, contract, expected_pin, expected_pack, {c["id"] for c in spec["clauses"]})
+    run_daily_args = ["--profile", args.profile, "--spec", str(args.spec.resolve()), "--capsulectl", args.capsulectl,
+                      "--judge-cmd", args.judge_cmd or "<judge command>",
+                      "--judge-model-id", judge_model_id or "<judge model id>",
+                      "--judge-timeout", str(args.judge_timeout), "--out", str((args.out / "rerun").resolve())]
+    rerun_env = {k: os.environ[k] for k in ("JEV_JUDGE_BACKEND",) if os.environ.get(k)}
     # The week's calibration records, for scripts/merge_results.py to cite in the window Result.
     (args.out / "calibration-records.json").write_text(json.dumps(calibration_claims.calibration_records(
         bodies, f"{CALIBRATION_URN}:{contract}:", expected_pin), indent=2))
@@ -621,6 +739,8 @@ def main(argv):
         "cases_incomplete": incomplete,
         "cases_conflicting": [{"case_id": c, "clauses": v} for c, v in sorted(conflicts.items())],
         "reports_excluded": count_excluded(bodies, contract, expected_pin, expected_pack),
+        "reports_skipped": skipped,
+        "rerun": rerun_commands(skipped, run_daily_args, rerun_env),
         "day_results": day_entries,
         "judge_pin_digest": expected_pin,
     }

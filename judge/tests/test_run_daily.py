@@ -533,6 +533,33 @@ class DeclaredPreconditionGate(unittest.TestCase):
         self.assertEqual(report["epistemic_type"], "semantic_judgment")
         self.assertEqual(report["judge_pin_digest"], "pin-abc")
 
+    def test_a_gated_report_carries_its_gate_record_from_0_5_1_and_none_before(self):
+        # #798: the report the out_of_scope claim cites states the branch that applied; a report
+        # sealed under a legacy contract version is the report it always was.
+        answers, prechecked = self._answers(self._spec("not_high_risk"))
+        for cid in (self.GATED_RECOMPUTED, self.GATED_JUDGED):
+            clause = next(c for c in self.SPEC["clauses"] if c["id"] == cid)
+            args = (clause, {}, answers[cid], "c/v1", "case-1", "cap-1", "pin-abc", "2026-12-02")
+            report = build_report(*args, contract_ref="eu-ai-act-obligations@0.5.1", prechecked=cid in prechecked)
+            self.assertEqual(report["gate"]["branch"], "declared_not_high_risk", cid)
+            self.assertTrue(report["gate"]["sample_declaration"], cid)
+            old = build_report(*args, contract_ref="eu-ai-act-obligations@0.5.0", prechecked=cid in prechecked)
+            self.assertNotIn("gate", old, cid)
+            self.assertEqual({k: v for k, v in old.items() if k != "contract_ref"},
+                             {k: v for k, v in report.items() if k not in ("gate", "contract_ref")})
+        spec = self._spec("not_high_risk")
+        for clause in spec["clauses"]:
+            clause.pop("precondition", None)
+        answers, _ = self._answers(spec)
+        clause = next(c for c in spec["clauses"] if c["id"] == self.GATED_RECOMPUTED)
+        report = build_report(clause, {}, answers[self.GATED_RECOMPUTED], "c/v1", "case-1", "cap-1", "pin-abc",
+                              "2026-12-02", contract_ref="eu-ai-act-obligations@0.5.1")
+        self.assertEqual(report["gate"], {"applies_if": "high_risk", "branch": "not_declared", "classification": None})
+
+    def test_a_checker_cannot_forge_a_gate_record(self):
+        forged = {"verdict": "met", "rationale": "x", "gate_record": {"branch": "declared_not_high_risk"}}
+        self.assertNotIn("gate_record", checked_answer(forged))
+
     def test_a_gated_row_is_sealed_as_a_recomputed_determination_with_no_judge_pin(self):
         answers, prechecked = self._answers(self._spec("not_high_risk"))
         for cid in (self.GATED_RECOMPUTED, self.GATED_JUDGED):

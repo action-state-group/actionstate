@@ -991,6 +991,12 @@ def check_declared_not_measured(request):
                          "this session is a transcript and carries none, so it is neither met nor not met"}
 
 
+# A declaration whose `declared_by` starts with this is the sample shipped with the pack for the
+# tau2 airline data, not a real operator's (packs/eu-ai-act-obligations/pack-source.yaml); a gated
+# row's record says so, so a sample is never read as an operator's declaration (Sherlock2, #798).
+SAMPLE_DECLARATION_PREFIX = "Sample placeholder"
+
+
 def applies_gate(clause):
     """The declared-precondition gate of #758: a clause marked `applies_if: high_risk`
     binds only a high-risk system (Reg Art 6(2), Annex III). While the pack's declared
@@ -1000,7 +1006,10 @@ def applies_gate(clause):
     no declared classification is out_of_scope too, saying so; one this function does not know
     is a ValueError: the run fails closed rather than guessing which way the declaration points.
     Returns the answer (marked `gate`, so its report names this function as the
-    checker) or None."""
+    checker) or None. The answer's `gate_record` states which of the two out_of_scope
+    branches applied (`declared_not_high_risk`, with who declared it and when, or
+    `not_declared`) and whether the declaration is the pack's shipped sample: the record
+    an out_of_scope claim on the row cites (#798)."""
     if clause.get("applies_if") is None:
         return None
     if clause["applies_if"] != "high_risk":
@@ -1013,13 +1022,20 @@ def applies_gate(clause):
         # Sherlock2 (buzz 3e0d0751, 2026-12-02): nobody has declared it, so the row says not applicable and why, never met.
         return {"verdict": "out_of_scope", "gate": True,
                 "rationale": "not applicable: this row binds high-risk systems only, and no classification "
-                             "has been declared, so it is not treated as applying"}
+                             "has been declared, so it is not treated as applying",
+                "gate_record": {"applies_if": "high_risk", "branch": "not_declared", "classification": None}}
     if classification != "not_high_risk":
         raise ValueError(f"clause {clause.get('id')!r} is gated by applies_if high_risk but its declared "
                          f"classification {classification!r} is neither not_high_risk nor high_risk")
+    declared_by, declared_at = pre.get("declared_by"), pre.get("declared_at")
     return {"verdict": "out_of_scope", "gate": True,
             "rationale": "not applicable (Art 6(2)): this row binds high-risk systems only, and the declared "
-                         f"classification is not high-risk (declared by {pre.get('declared_by')} on {pre.get('declared_at')})"}
+                         f"classification is not high-risk (declared by {declared_by} on {declared_at})",
+            "gate_record": {"applies_if": "high_risk", "branch": "declared_not_high_risk",
+                            "classification": "not_high_risk", "declared_by": declared_by,
+                            "declared_at": declared_at,
+                            "sample_declaration": isinstance(declared_by, str)
+                            and declared_by.startswith(SAMPLE_DECLARATION_PREFIX)}}
 
 
 RECOMPUTE_PRECHECKS = {

@@ -29,7 +29,7 @@ def day(cases, member, verdicts=None):
     crit = all_criteria_from_clauses(CLAUSES)
     rollups = [(c, dict({k: "met" for k in crit}, **(verdicts or {}).get(c, {})), {k: "ab" * 32 for k in crit},
                 {k: "judged" for k in crit}) for c in cases]
-    doc = build_result_v0_for_day("d", rollups, AT, crit, "c@1", allow_out_of_scope=True)
+    doc = build_result_v0_for_day("d", rollups, AT, crit, "c@1", allow_out_of_scope=True, out_of_scope_allowed=set(crit))
     doc[extension_name(PACK)] = member
     return doc
 

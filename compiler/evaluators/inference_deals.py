@@ -54,7 +54,9 @@ whose records cite another digest than the compiled pack this evaluator runs
 is not judged: every row is not_evaluable with the claim member `x-reason`
 `inference_deals_digest_mismatch` (not a token AAC registers, so it stays an `x-` member), naming both digests, counted in
 `x-window.digest_mismatch_deals`. The sealed Result carries that reason, so it
-is signed by whoever seals it. Records citing none are judged as before.
+is signed by whoever seals it. Records citing none are judged as before. One
+exception, ACCEPTED_EARLIER_DIGESTS: the 0.1.4 pack, whose rows decide exactly
+what 0.1.3's did, also judges a deal citing the 0.1.3 digest (#798).
 
 Window. The anchor is the last period boundary (epoch + k * length_s) at or
 before the end of --date. The window is every whole period that ends at or
@@ -167,7 +169,8 @@ import rfc8785
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from capsulectl_calls import (CapsuleDoesNotVerify, EvidenceUnavailable, UntrustedSigner,  # noqa: E402
                               list_capsules, payload, verify, verify_file)
-from result_v0 import build_result_v0_for_day, report_title  # noqa: E402
+from evidence_contract import grants_out_of_scope  # noqa: E402
+from result_v0 import build_result_v0_for_day, legacy_ungranted, report_title  # noqa: E402
 from rollup import RollupError  # noqa: E402
 
 OBSERVATION = "x-mesh-settlement-v1"
@@ -179,6 +182,17 @@ EXCHANGE_ROLES = {"served": "provider", "requested": "payer"}
 # reason a deal that cites another pack is not judged.
 PACK_DIGEST_MEMBER = "inference_deals_digest"
 MISMATCH = "inference_deals_digest_mismatch"
+
+# Earlier pack digests a pack accepts as its own, keyed by the exact digest of the pack that
+# accepts them. A sealed record keeps the digest it cited, so a pack bump that changes only
+# the version and how the Result expresses the rows (0.1.3 -> 0.1.4, #798: the out_of_scope
+# grant) would otherwise make every earlier deal not_evaluable. Bound to that one pair: any
+# other pack digest, a later 0.1.5 included, accepts only its own.
+ACCEPTED_EARLIER_DIGESTS = {
+    # inference-deals@0.1.4 accepts inference-deals@0.1.3.
+    "678aac6674049c5ad06a4fafb0c244068d6fbf0c4f30e40f2945da4d17e214d7":
+        frozenset({"f110746cc5be8c28509c3a6659e5876ce66be58b19bc457d7354f77261c0d958"}),
+}
 
 # Why a capsule or a deal is evidence unavailable before any term is read: the
 # capsule's signature did not verify (possible tampering), or its signer is not
@@ -559,6 +573,14 @@ def cited_pack_digests(deal):
                    for _, _, m in deal.exchanges if PACK_DIGEST_MEMBER in m})
 
 
+def _role_records(deal):
+    """The book capsule ids of the deal's records that state which side the node was on: its
+    lifecycle observations (`observed_by`) and its exchange records (`role`)."""
+    ids = {cid for cid, m in deal.observations if m.get("observed_by") in ("payer", "provider")}
+    ids |= {cid for cid, _, m in deal.exchanges if m.get("role") in EXCHANGE_ROLES}
+    return sorted(ids)
+
+
 def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
     """{criterion: verdict}, {criterion: extras}, {criterion: cited ids}, the
     deal's state, and its unmatched settlement count. A deal whose records
@@ -578,7 +600,8 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
             cited[c] = [cid for cid, _ in deal.records] + sorted(deal.unverified)
         return verdicts, extras, cited, reason, 0
     cites = cited_pack_digests(deal)
-    if pack_digest is not None and any(d != pack_digest for d in cites):
+    accepted = {pack_digest} | ACCEPTED_EARLIER_DIGESTS.get(pack_digest, frozenset())
+    if pack_digest is not None and any(d not in accepted for d in cites):
         for c in verdicts:
             verdicts[c] = "not_evaluable"
             extras[c] = {"x-state": MISMATCH, "x-reason": MISMATCH,
@@ -594,6 +617,11 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
             cited[c] = [cid for cid, _ in deal.records]
         return verdicts, extras, cited, "conflicting_roles", 0
     side = roles.pop()
+    # The other side's rows did not arise: the node was not that side of this deal. Each cites
+    # the records that show the node's role (observations' observed_by, exchange records' role);
+    # `roles` came from those records, so there is at least one.
+    for c in (SERVED, MODEL) if side == "payer" else (PAID,):
+        cited[c] = _role_records(deal)
     verdict, state, unmatched, hashes = payment_state(deal.observations, side)
     signed, why, legs_cited = False, None, []
     if verdict in ("met", "not_met"):
@@ -723,6 +751,12 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
                              "evaluator does not answer")
     if {c["id"] for c in compiled["clauses"]} != set(FOLDS.values()):
         raise DealsError("the compiled pack's clauses are not this evaluator's three terms")
+    if not (compiled.get("switches") or {}).get("out_of_scope_verdict") and not legacy_ungranted(
+            compiled["contract_ref"]):
+        # Every deal answers the side the node was not on out_of_scope (judge_deal), which only a
+        # contract that grants it may say (#798): the switch is part of this evaluator's contract.
+        raise DealsError("this evaluator answers the other side of each deal out_of_scope: the pack needs "
+                         "switches.out_of_scope_verdict true")
     window = compiled["window"]
     policy = policy or window["period_policy"]
     start, to, periods = window_bounds(date, window["months"], policy)
@@ -775,8 +809,14 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
     all_criteria = tuple(c["id"] for c in compiled["clauses"])
     label = f"{start.date().isoformat()} to {(to - datetime.timedelta(seconds=1)).date().isoformat()}"
     try:
+        # The contract grants out_of_scope on every row from 0.1.4 (#798); an older compiled pack
+        # keeps its older output, the out_of_scope rows left out as exclusions (result_v0).
+        granted = frozenset(c["id"] for c in compiled["clauses"]
+                            if grants_out_of_scope(c, compiled.get("switches"), compiled["contract_ref"],
+                                                   compiled.get("evaluator")))
         doc = build_result_v0_for_day(label, rollups, generated_at, all_criteria, compiled["contract_ref"],
-                                      allow_out_of_scope=True, claim_extras=extras_by_case)
+                                      allow_out_of_scope=True, claim_extras=extras_by_case,
+                                      out_of_scope_allowed=granted)
     except RollupError as e:
         raise DealsError(str(e)) from e
     doc["view"]["title"] = report_title(compiled, label)

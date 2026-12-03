@@ -57,22 +57,39 @@ import deal_pack
 import live_pack
 import pack_compile
 import report_spec
+from result_v0 import legacy_ungranted
 from run_daily import effective_claim, effective_tier
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONTRACTS_DIR = ROOT / "contracts"
 
 
-def grants_out_of_scope(clause, switches):
+def grants_out_of_scope(clause, switches, contract_ref=None, evaluator=None):
     """Whether a compiled pack's clause compiles to a requirement carrying EC
-    `out_of_scope_allowed`: the pack's out_of_scope_verdict switch is on, the clause
-    is not never_out_of_scope, and it is judged once its tier_switch is applied. A
-    recomputed row gets no member (#38), even one whose answers include out_of_scope
-    in prose. The one rule from_pack writes and a Result producer copies onto its
-    claims (Result v0 section 4.2)."""
+    `out_of_scope_allowed`: the pack's out_of_scope_verdict switch is on, the clause is
+    not never_out_of_scope, and the row can answer out_of_scope: it is judged once its
+    tier_switch is applied, answered by the pack's `evaluator` (which answers every row
+    itself, out_of_scope included), or gated by the declared precondition (`applies_if`,
+    recompute.applies_gate). A checker row's answers stay met/not_met/not_evaluable
+    (run_daily.recomputed_answer), so it gets no member. These are exactly the rows whose
+    evidence_rule lists out_of_scope among its answers. A contract version published
+    before recomputed rows were granted (result_v0.legacy_ungranted, #798) keeps its
+    judged-only grant; contract_ref may be omitted only by a caller whose rows are all judged
+    (scripts/judge_bundle.py). The one rule from_pack writes and a Result producer copies onto
+    its claims (Result v0 section 4.2)."""
     switches = switches or {}
-    return (bool(switches.get("out_of_scope_verdict")) and not clause.get("never_out_of_scope")
-            and effective_tier(clause, switches) == "judged")
+    if not switches.get("out_of_scope_verdict") or clause.get("never_out_of_scope"):
+        return False
+    if effective_tier(clause, switches) == "judged":
+        return True
+    if not (evaluator or clause.get("applies_if")):
+        return False
+    if contract_ref is None:
+        # Which version the row belongs to decides its grant; never guessed.
+        raise ContractError(f"clause {clause.get('id')!r}: its grant depends on the contract version; "
+                            "pass contract_ref")
+    return not legacy_ungranted(contract_ref)
+
 
 # EC forward_verdict: no row here can be checked before the session runs. A
 # judged row also needs a model, as capsule-engine's packs state it
@@ -195,19 +212,16 @@ def from_pack(source, base_dir=None):
                     rule.append(_answers(oos))
                 else:
                     # A checker's answer is held to met/not_met/not_evaluable
-                    # (run_daily.recomputed_answer); out_of_scope is a judge answer only,
-                    # and the declared-precondition gate's (recompute.applies_gate), which
-                    # a gated row states in prose and carries no member for, as an evaluator row does.
+                    # (run_daily.recomputed_answer); out_of_scope is the declared-precondition
+                    # gate's answer only (recompute.applies_gate).
                     rule.append(_answers(oos and gated))
                     if gated:
                         rule.append(GATE_SENTENCE)
                 req["evidence_rule"] = "\n".join(rule)
                 req["forward_verdict"] = FORWARD_RECOMPUTED
                 req["backward_verdict"] = "DETERMINISTIC"
-            if grants_out_of_scope(clause, switches):
-                # EC out_of_scope_allowed: one spelling, present and true or absent. Only
-                # judged rows carry it (#38); an evaluator-recomputed row may state
-                # out_of_scope in its prose but gets no member.
+            if grants_out_of_scope(clause, switches, f"{source['pack_id']}@{source['pack_version']}", evaluator):
+                # EC out_of_scope_allowed: one spelling, present and true or absent.
                 req["out_of_scope_allowed"] = True
             if crit.get("measurability"):
                 req["measurability"] = crit["measurability"]
@@ -282,7 +296,7 @@ def from_report_spec(spec):
         rule = (f"report-spec/v1 computation, recomputed from the records: "
                 f"{rfc8785.dumps(computation).decode()}\n{_REPORT_SPEC_RULES}\n"
                 f"{_answers(report_spec.out_of_scope_allowed(spec, claim))}")
-        requirements.append({
+        req = {
             "id": cid,
             "profile": "outcome",
             "statement": " ".join(claim["description"].split()),
@@ -290,7 +304,10 @@ def from_report_spec(spec):
             "forward_verdict": FORWARD_RECOMPUTED,
             "backward_verdict": "DETERMINISTIC",
             "mode": "value",
-        })
+        }
+        if report_spec.grants_out_of_scope(spec, claim):
+            req["out_of_scope_allowed"] = True
+        requirements.append(req)
     return _contract(str(spec["id"]), str(spec["version"]), requirements)
 
 

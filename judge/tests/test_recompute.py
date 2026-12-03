@@ -307,6 +307,29 @@ class AppliesGate(unittest.TestCase):
         # nobody has claimed Art 6(2) when nothing is declared (Sherlock2, 2026-12-02)
         self.assertNotIn("Art 6(2)", got["rationale"])
 
+    def test_the_gate_record_states_the_branch_and_whether_the_declaration_is_the_sample(self):
+        # #798: the record an out_of_scope claim on a gated row cites (Sherlock2, the #798 ask).
+        from recompute import applies_gate
+        self.assertEqual(applies_gate(self.clause())["gate_record"], {
+            "applies_if": "high_risk", "branch": "declared_not_high_risk", "classification": "not_high_risk",
+            "declared_by": "the maintainers", "declared_at": "2026-12-02", "sample_declaration": False})
+        self.assertEqual(applies_gate(self.clause(None))["gate_record"],
+                         {"applies_if": "high_risk", "branch": "not_declared", "classification": None})
+        sample = self.clause()
+        sample["precondition"]["declared_by"] = "Sample placeholder (tau2 airline data)"
+        self.assertTrue(applies_gate(sample)["gate_record"]["sample_declaration"])
+
+    def test_the_shipped_declaration_is_marked_as_the_sample(self):
+        import json
+        from recompute import applies_gate
+        compiled = json.loads((pathlib.Path(__file__).resolve().parents[1] / "packs" / "eu-ai-act-obligations"
+                               / "compiled" / "compiled.json").read_text())
+        gated = [c for c in compiled["clauses"] if c.get("applies_if") == "high_risk"]
+        self.assertEqual(len(gated), 18)
+        for clause in gated:
+            record = applies_gate(clause)["gate_record"]
+            self.assertEqual((record["branch"], record["sample_declaration"]), ("declared_not_high_risk", True))
+
     def test_an_unknown_declaration_or_gate_is_refused(self):
         from recompute import applies_gate
         for bad in (self.clause("unclassified"), self.clause(applies_if="medium_risk")):

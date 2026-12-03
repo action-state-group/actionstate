@@ -123,11 +123,12 @@ not_evaluable:
   threshold whose metrics aggregate nothing), when the out_of_scope switch is
   off or the claim is never_out_of_scope.
 With `switches: {out_of_scope_verdict: true}` (ruling 10) a zero-rows claim is
-out_of_scope ("did not apply") instead, citing the group's base-source records
-that were scanned (summary.json). A report-spec contract grants no
-out_of_scope_allowed (scripts/evidence_contract.py from_report_spec), so the
-Result gives such a claim no claim object, only coverage.excluded_not_applicable
-(scripts/result_v0.py). A claim is never met on zero
+out_of_scope ("did not apply") instead, citing the records examined to find
+that (summary.json; evaluate_group), or not_evaluable when there are none to
+cite. Its contract grants out_of_scope_allowed (scripts/evidence_contract.py
+from_report_spec), so the Result carries it as a claim in
+aggregate.buckets.out_of_scope; a spec version published before that grant
+(#798) keeps the legacy exclusion (scripts/result_v0.py). A claim is never met on zero
 rows. A claim may set `never_out_of_scope: true` to stay not_evaluable.
 A threshold claim cites the records behind EVERY metric it uses, its `value`
 side included. summary.json lists each not_evaluable claim's reason per group.
@@ -146,7 +147,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from capsulectl_calls import case_id_of, list_capsules, parse_rfc3339, payload, provenance_mode_of  # noqa: E402
 from result_v0 import (PROVENANCE_MODES, build_result_v0_for_day, coverage_report_from_records,  # noqa: E402
-                       report_title)
+                       legacy_ungranted, report_title)
 from rollup import RollupError  # noqa: E402
 from safe_expr import ExprError, MissingField, eval_expr  # noqa: E402
 
@@ -686,8 +687,34 @@ _OPS = {"<=": lambda a, b: a <= b, ">=": lambda a, b: a >= b, "<": lambda a, b: 
 
 def out_of_scope_allowed(spec, claim):
     """The spec's switches.out_of_scope_verdict (ruling 10), unless the claim
-    itself is never_out_of_scope."""
+    itself is never_out_of_scope: whether the claim may answer out_of_scope."""
     return bool((spec.get("switches") or {}).get("out_of_scope_verdict")) and not claim.get("never_out_of_scope")
+
+
+def grants_out_of_scope(spec, claim):
+    """Whether the claim's contract requirement carries `out_of_scope_allowed`
+    (scripts/evidence_contract.py from_report_spec) and so its Result claims do: every
+    claim that may answer out_of_scope, but under a spec version published before
+    report-spec rows were granted (result_v0.legacy_ungranted: agent-activity-starter@1,
+    tau2-airline-no-judge@1, #798), whose out_of_scope stays an exclusion."""
+    return out_of_scope_allowed(spec, claim) and not legacy_ungranted(contract_ref(spec))
+
+
+def _examined(spec, group_rows, name):
+    """The records read to find that source `name` has no row in this group: its own
+    rows when it has any (a forall's `where` or a metric's rejected them all), else
+    the rows of the nearest source in its `from` chain that has any (a tool_result or
+    flatten source built from them, which found nothing). Empty when the whole chain
+    is: nothing examined can be cited."""
+    sources = {s["name"]: s for s in spec["sources"]}
+    seen = set()
+    while name is not None and name not in seen:
+        seen.add(name)
+        cited = _cited(group_rows.get(name, []))
+        if cited:
+            return cited
+        name = (sources.get(name) or {}).get("from")
+    return set()
 
 
 def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out_of_scope=None):
@@ -703,11 +730,16 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
       over zero rows, a threshold whose metrics aggregate nothing) AND the
       spec's out_of_scope switch is off or the claim is never_out_of_scope.
     With the switch on (switches.out_of_scope_verdict, ruling 10) such a claim
-    is out_of_scope: it did not apply. It is never met on zero rows. Its contract
-    does not grant out_of_scope, so the Result gives it no claim (it counts in
-    coverage.excluded_not_applicable, scripts/result_v0.py), and the records scanned to establish it
-    did not apply -- the group's base-source records -- are cited in
-    `out_of_scope` (and the summary.json), and also returned as its digests.
+    is out_of_scope: it did not apply. It is never met on zero rows. It cites
+    the records examined to establish it did not apply (_examined: the claim's
+    own source rows a `where` rejected, else those of the nearest source in its
+    `from` chain with rows; a threshold, its metrics' sources), in `out_of_scope`
+    (and the summary.json) and as its digests; with nothing examined to cite it
+    is not_evaluable. Its contract grants out_of_scope (grants_out_of_scope), so
+    it is a Result claim in its own bucket; under a legacy spec version
+    (agent-activity-starter@1, tau2-airline-no-judge@1) it cites the group's
+    base-source records and the Result keeps it out of claims[], counted in
+    coverage.excluded_not_applicable (scripts/result_v0.py).
     A threshold claim cites the records of EVERY metric it uses, its `value`
     side included, so the disclosure can recompute both sides. A not_evaluable
     claim that would cite nothing cites the group's base-source records, the
@@ -736,12 +768,19 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
 
     base_rows = group_rows.get(spec["sources"][0]["name"], [])
     verdicts, digests = {}, {}
+    legacy = legacy_ungranted(f"{spec.get('id')}@{spec.get('version')}")
 
-    def zero_rows(claim, why):
+    def zero_rows(claim, why, examined):
         # Readable sources, nothing to check: did not apply when the switch
-        # allows it, citing what was scanned; otherwise not_evaluable.
+        # allows it, citing the records examined to find that (`examined`, source
+        # names; _examined); not_evaluable when nothing examined can be cited, or
+        # when the switch does not allow it. A legacy spec version (#798) keeps
+        # citing the group's base-source records, its out_of_scope an exclusion.
         cid = claim["id"]
-        scanned = sorted(_cited(base_rows))
+        if legacy:
+            scanned = sorted(_cited(base_rows))
+        else:
+            scanned = sorted(set().union(*(_examined(spec, group_rows, n) for n in examined)))
         if out_of_scope_allowed(spec, claim) and scanned:
             verdicts[cid] = "out_of_scope"
             digests[cid] = scanned
@@ -782,7 +821,8 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             except ExprError as e:
                 raise ReportSpecError(f"claim {cid!r}: value {value!r}: {e}") from e
             if not cited:
-                zero_rows(claim, "no record behind any metric this claim uses")
+                zero_rows(claim, "no record behind any metric this claim uses",
+                          [spec_metric(spec, n)["source"] for n in used])
                 continue
             verdicts[cid] = "met" if _OPS[op](left, right) else "not_met"
         elif kind == "forall":
@@ -817,7 +857,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 why = (f"no {claim['source']!r} row matches where {claim['where']!r}: nothing to check"
                        if claim.get("where") is not None and group_rows[claim["source"]]
                        else f"no {claim['source']!r} rows in this group: nothing to check")
-                zero_rows(claim, why)
+                zero_rows(claim, why, [claim["source"]])
                 continue
             if not digests[cid]:
                 verdicts[cid] = "not_evaluable"
@@ -937,7 +977,8 @@ def build_documents(spec, rows_by_name, generated_at):
                 f"{group_field}:{group_key}", [(str(group_key), verdicts, digests, tiers)],
                 generated_at, all_claims, cref,
                 allow_out_of_scope=bool((spec.get("switches") or {}).get("out_of_scope_verdict")),
-                never_out_of_scope=frozenset(c["id"] for c in spec["claims"] if c.get("never_out_of_scope")))
+                never_out_of_scope=frozenset(c["id"] for c in spec["claims"] if c.get("never_out_of_scope")),
+                out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)))
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)

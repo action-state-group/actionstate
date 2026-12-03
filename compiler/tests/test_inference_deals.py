@@ -81,13 +81,15 @@ class PackCompiles(unittest.TestCase):
         contract = evidence_contract.from_pack(pack_compile._strip_strings(source))
         self.assertEqual([r["tier"] for r in contract["requirements"]], ["must_have"] * 3)
         self.assertTrue(all(r["backward_verdict"] == "DETERMINISTIC" for r in contract["requirements"]))
-        published = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.3.json").read_text())
+        published = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.4.json").read_text())
         self.assertEqual(published, contract)
+        # #798: every row may answer out_of_scope (the side of the deal the node was not on)
+        self.assertTrue(all(r.get("out_of_scope_allowed") is True for r in contract["requirements"]))
 
     def test_packs_list_shows_it_on_card_settlement(self):
         entry = {p["name"]: p for p in packs.list_packs()}["inference-deals"]
         self.assertEqual(entry["card"], "settlement")
-        self.assertEqual(entry["contract_ref"], "inference-deals@0.1.3")
+        self.assertEqual(entry["contract_ref"], "inference-deals@0.1.4")
         self.assertEqual(packs.require("inference-deals")[0], 0)
 
     def test_default_policy_is_the_nodes_service_history_policy(self):
@@ -164,6 +166,61 @@ class Window(unittest.TestCase):
         self.assertNotEqual(doc["x-window"]["period_policy_digest"], deals.policy_digest(self.POLICY))
 
 
+# What origin/main 48b37b92 committed as these goldens: a Result built from the 0.1.3 compiled pack
+# keeps those bytes (#798, LegacyPack below).
+LEGACY_GOLDEN_SHA256 = {
+    "payer": "5219aa4405f1d11048cc54053842dcbb24f6fcebc42083f631e15b1f9df0d0b0",
+    "provider": "17f3172203d0c1c4b663ed6c6b00a647221f0c26872c86b1a095905f722b9191",
+}
+
+
+class LegacyPack(unittest.TestCase):
+    """A Result built from the 0.1.3 compiled pack is the one 0.1.3 always built: its out_of_scope
+    rows stay NOT_APPLICABLE exclusions (result_v0.LEGACY_UNGRANTED_REFS)."""
+
+    def test_the_0_1_3_compiled_pack_builds_its_old_bytes(self):
+        legacy = dict(compiled(), contract_ref="inference-deals@0.1.3",
+                      pack_source_digest=PackDigestCited.PINNED)
+        for node, digest in LEGACY_GOLDEN_SHA256.items():
+            with self.subTest(node=node):
+                doc, _ = deals.build_result(records(load(node)), legacy, DATE, GENERATED_AT, None)
+                body = (json.dumps(doc, indent=2) + "\n").encode()
+                self.assertEqual(__import__("hashlib").sha256(body).hexdigest(), digest)
+
+
+class OutOfScopeSide(unittest.TestCase):
+    """#798: the side of a deal the node was not on is an out_of_scope claim, granted by the
+    contract, citing the node's own records that show its role."""
+
+    def test_each_out_of_scope_claim_cites_the_records_showing_the_role(self):
+        for node, rows in (("payer", (SERVED, MODEL)), ("provider", (PAID,))):
+            capsules = load(node)
+            doc, _ = run(capsules)
+            oos = [c for c in doc["claims"] if c["verdict"] == "out_of_scope"]
+            with self.subTest(node=node):
+                self.assertEqual({c["requirement_ref"] for c in oos}, set(rows))
+                self.assertTrue(all(c["out_of_scope_allowed"] is True for c in doc["claims"]))
+                by_id = {c["capsule_id"]: c for c in capsules}
+                for c in oos:
+                    cited = [by_id[e["digest"]] for e in c["evidence"]]
+                    self.assertTrue(cited)
+                    for record in cited:
+                        obs = observation(record)
+                        exch = deals._attestation(record).get(deals.EXCHANGE)
+                        self.assertEqual(obs["observed_by"] if obs else deals.EXCHANGE_ROLES[exch["role"]], node)
+
+    def test_a_pack_with_the_switch_off_is_refused_by_name(self):
+        off = dict(compiled(), switches={"out_of_scope_verdict": False})
+        with self.assertRaisesRegex(deals.DealsError, "out_of_scope_verdict true"):
+            deals.build_result(records(load("payer")), off, DATE, GENERATED_AT, None)
+
+    def test_out_of_scope_claims_are_never_met_nor_in_the_resolved_count(self):
+        doc, _ = run(load("provider"))
+        buckets = doc["aggregate"]["buckets"]
+        self.assertFalse(set(buckets["out_of_scope"]) & set(buckets["met"]))
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+
+
 class Goldens(unittest.TestCase):
     """The committed Results: self-attested and not_evaluable from the two
     ledgers, and a countersigned vector from the provider's ledger plus the
@@ -178,14 +235,17 @@ class Goldens(unittest.TestCase):
 
     def test_payer(self):
         doc = self.check(load("payer"), "golden-payer.json")
-        got = {cid: (c["verdict"], c["grade"]) for cid, c in claims(doc).items()}
+        got = {cid: (c["verdict"], c["grade"]) for cid, c in claims(doc).items() if c["verdict"] != "out_of_scope"}
         self.assertEqual(got, {
             f"d1::{PAID}": ("met", "self-attested"),            # settled for the invoiced amounts
             f"d2::{PAID}": ("not_met", "self-attested"),        # the wallet paid less than one invoice
             f"d3::{PAID}": ("not_evaluable", "self-attested"),  # terms_only
             f"d4::{PAID}": ("not_evaluable", "self-attested"),  # outcome_not_reported
         })
-        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 8, "terms 2 and 3 do not apply")
+        # #798: terms 2 and 3 did not arise (the node paid): their own bucket, never met nor excluded
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+        self.assertEqual(sorted(doc["aggregate"]["buckets"]["out_of_scope"]),
+                         sorted(f"d{i}::{row}" for i in range(1, 5) for row in (SERVED, MODEL)))
 
     def test_provider(self):
         doc = self.check(load("provider"), "golden-provider.json")
@@ -200,7 +260,8 @@ class Goldens(unittest.TestCase):
             f"d4::{MODEL}": ("met", "provider_states", None),
         })
         self.assertEqual(doc["x-window"]["adjudicated_deals"], 2)
-        self.assertFalse(any(cid.endswith(PAID) for cid in claims(doc)), "a provider deal has no payer row")
+        self.assertEqual({c["verdict"] for cid, c in claims(doc).items() if cid.endswith(PAID)}, {"out_of_scope"},
+                         "a provider deal's payer row did not arise")
 
     def test_provider_countersigned(self):
         payer, provider = load("payer"), load("provider")
@@ -313,10 +374,10 @@ class SubjectBundles(unittest.TestCase):
             {"exchange_capsule_id": ids["deal-terms"], "held": True},
         ])
         named = {cid: c["subject_bundle"] for cid, c in claims(doc).items() if "subject_bundle" in c}
+        # every claim of the deal, its out_of_scope ones too (#798), carries the deal's bundle
         self.assertEqual(named, {
-            f"d1::{PAID}": {"digest_alg": "SHA-256", "digest": deals.bundle_digest(settled)},
-            f"d2::{PAID}": {"digest_alg": "SHA-256", "digest": deals.bundle_digest(short)},
-        })
+            f"{d}::{row}": {"digest_alg": "SHA-256", "digest": deals.bundle_digest(receipt)}
+            for d, receipt in (("d1", settled), ("d2", short)) for row in (PAID, SERVED, MODEL)})
 
     def test_the_digest_is_of_the_receipt_the_list_gives_for_the_exchange(self):
         # The list is the node's own answer per exchange record; the evaluator
@@ -430,10 +491,10 @@ class Negatives(unittest.TestCase):
         observation(unseen)["exchange_id"] = "deal-unreported"
         unseen["capsule_id"] = "f" * 64
         doc, summary = run(payer + [unseen])
-        states = {c["x-state"]: c["verdict"] for c in doc["claims"]}
+        states = {c["x-state"]: c["verdict"] for c in doc["claims"] if c["verdict"] != "out_of_scope"}
         self.assertEqual(states["no_settlement_seen"], "not_evaluable")
         doc, _ = run(payer)
-        states = {c["x-state"]: c["verdict"] for c in doc["claims"]}
+        states = {c["x-state"]: c["verdict"] for c in doc["claims"] if c["verdict"] != "out_of_scope"}
         self.assertEqual(states["outcome_not_reported"], "not_evaluable")
         self.assertEqual(states["terms_only"], "not_evaluable")
         self.assertTrue(unreported)
@@ -441,7 +502,8 @@ class Negatives(unittest.TestCase):
     def test_the_peer_book_is_not_available_never_a_row(self):
         doc, _ = run(load("provider"))
         self.assertEqual(doc["x-window"]["peer_book"], "not_available")
-        self.assertEqual({c["requirement_ref"] for c in doc["claims"]}, {SERVED, MODEL})
+        self.assertEqual({c["requirement_ref"] for c in doc["claims"] if c["verdict"] != "out_of_scope"},
+                         {SERVED, MODEL})
 
     def test_an_unmatched_settlement_is_counted_not_graded(self):
         payer = load("payer")
@@ -560,13 +622,32 @@ class PackDigestCited(unittest.TestCase):
             if m is not None:
                 m[deals.PACK_DIGEST_MEMBER] = digest
 
-    def test_the_packs_digest_is_the_one_the_plugin_pins(self):
-        # Mesh-LLM/capsules-plugin crates/evidence-plugin/src/agreement.rs
-        # INFERENCE_DEALS_DIGEST must equal this value. A pack recompile changes
-        # it: release the plugin with the new constant in the same batch, or
-        # nodes refuse each other's proposals and this judge refuses their deals.
-        self.assertEqual(compiled()["pack_source_digest"],
-                         "f110746cc5be8c28509c3a6659e5876ce66be58b19bc457d7354f77261c0d958")
+    PINNED = "f110746cc5be8c28509c3a6659e5876ce66be58b19bc457d7354f77261c0d958"  # the 0.1.3 pack
+    PACK = "678aac6674049c5ad06a4fafb0c244068d6fbf0c4f30e40f2945da4d17e214d7"  # the 0.1.4 pack
+
+    def test_the_packs_digest_and_the_one_the_plugin_pins(self):
+        # Mesh-LLM/capsules-plugin crates/evidence-plugin/src/agreement.rs INFERENCE_DEALS_DIGEST
+        # pins the 0.1.3 pack. 0.1.4 (#798) changes no row's meaning, only grants out_of_scope, so
+        # this pack accepts exactly that one earlier digest; a later recompile does not inherit it.
+        self.assertEqual(compiled()["pack_source_digest"], self.PACK)
+        self.assertEqual(deals.ACCEPTED_EARLIER_DIGESTS, {self.PACK: frozenset({self.PINNED})})
+
+    def test_records_citing_the_plugins_pin_are_judged_as_before(self):
+        provider = load("provider")
+        before, _ = run(provider)
+        self.cite(provider, self.PINNED)
+        after, _ = run(provider)
+        self.assertEqual(after["claims"], before["claims"])
+        self.assertNotIn("digest_mismatch_deals", after["x-window"])
+
+    def test_a_later_pack_refuses_the_old_pin_and_still_refuses_an_unknown_one(self):
+        for later in ("2" * 64, self.PINNED):
+            provider = load("provider")
+            self.cite(provider, self.PINNED if later != self.PINNED else self.PACK)
+            changed = dict(compiled(), pack_source_digest=later)
+            doc, _ = deals.build_result(records(provider), changed, DATE, GENERATED_AT, None)
+            with self.subTest(pack=later):
+                self.assertEqual(doc["x-window"]["digest_mismatch_deals"], doc["x-window"]["deals_counted"])
 
     def test_records_citing_the_packs_own_digest_are_judged_as_before(self):
         provider = load("provider")

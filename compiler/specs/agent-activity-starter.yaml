@@ -12,7 +12,7 @@
 #       --capsulectl capsulectl --generated-at <RFC3339> --out RUN_DIR/rollup
 spec_version: report-spec/v1
 id: agent-activity-starter
-version: 1
+version: 2
 title: "Agent activity: does each task's record have its request, results and reply"
 group_by: day
 

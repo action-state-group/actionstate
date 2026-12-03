@@ -8,6 +8,7 @@ evaluate_group, and build_report_from_records over an in-memory rows_by_name
 evaluation, isolated from I/O).
 """
 import datetime
+import hashlib
 import json
 import pathlib
 import shutil
@@ -24,6 +25,24 @@ from report_spec import (UNREADABLE, MetricUnknown, ReportSpecError, _offset_mat
                           get_path, load_spec, render_title, safe_filename, select_case_rows, select_record_rows,
                           task_record_checks)
 from safe_expr import ExprError  # noqa: E402
+
+# #798: what origin/main 48b37b92 built from each spec at version 1 (Tau2NoJudgeSpec and
+# AgentActivityStarterSpec, test_version_1_keeps_its_old_output_byte_for_byte).
+TAU2_V1_SHA256 = "3d1ccd414018cdd496794768dae7b320950dc0269eea53a36a8db67d164172f7"
+STARTER_V1_SHA256 = "eac6c4fd96f1cac696e884763518ae2d1acf196950989c0bccffe7fabed43a71"
+RESULT_SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json"
+
+
+def _hexed(rows_by_name):
+    """The rows with each capsule id replaced by a 64-hex one, as a real book's are, so a Result
+    built from them validates."""
+    return {name: [dict(r, __capsule_id=hashlib.sha256(r["__capsule_id"].encode()).hexdigest())
+                   if "__capsule_id" in r else r for r in rows] for name, rows in rows_by_name.items()}
+
+
+def _validate(doc):
+    import jsonschema
+    jsonschema.Draft202012Validator(json.loads(RESULT_SCHEMA.read_text())).validate(doc)
 
 
 def _structure(*items):
@@ -551,20 +570,38 @@ class EvaluateGroup(unittest.TestCase):
         self.assertTrue(all(c["evidence"] == cited for c in claims), claims)
         self.assertEqual(set(results[0]["not_evaluable"]), {"refunded", "bounded"})
 
-    def test_zero_rows_with_the_switch_on_is_out_of_scope_citing_what_was_scanned(self):
+    def test_zero_rows_with_the_switch_on_is_out_of_scope_citing_what_was_examined(self):
+        # #798: the claim cites the rows its own source held before `where` rejected them, never the
+        # base source; a source with no row and no `from` chain shows nothing to cite: not_evaluable.
         spec = dict(self.SPEC, switches={"out_of_scope_verdict": True}, claims=[
-            {"id": "refunded", "kind": "forall", "source": "cancellations", "assert": "refunded == True"},
-            {"id": "bounded", "kind": "threshold", "metric": "cancellation_count", "op": "<=", "value": 5}])
+            {"id": "refunded", "kind": "forall", "source": "cancellations", "where": "refunded == True",
+             "assert": "True"},
+            {"id": "elsewhere", "kind": "forall", "source": "transfers", "assert": "True"},
+            {"id": "bounded", "kind": "threshold", "metric": "cancellation_count", "op": "<=", "value": 5}],
+            metrics=[{"name": "cancellation_count", "source": "cancellations", "op": "count",
+                      "where": "refunded == True"}])
         rows_by_name = {"conversations": [{"day": "d1", "__capsule_id": "c1", "tool_call_count": 1},
                                           {"day": "d1", "__capsule_id": "c2", "tool_call_count": 2}],
-                        "cancellations": []}
+                        "cancellations": [{"day": "d1", "__capsule_id": "c2", "refunded": False}],
+                        "transfers": []}
         reasons, oos = {}, {}
         verdicts, digests, _ = evaluate_group(spec, "d1", rows_by_name, "day", reasons, oos)
-        self.assertEqual(verdicts, {"refunded": "out_of_scope", "bounded": "out_of_scope"})
-        self.assertEqual(digests["refunded"], ["c1", "c2"])
-        self.assertEqual(oos["refunded"]["scanned"], ["c1", "c2"])
+        self.assertEqual(verdicts, {"refunded": "out_of_scope", "elsewhere": "not_evaluable",
+                                    "bounded": "out_of_scope"})
+        self.assertEqual(digests["refunded"], ["c2"])
+        self.assertEqual(oos["refunded"]["scanned"], ["c2"])
+        self.assertEqual(digests["bounded"], ["c2"])
         self.assertTrue(oos["refunded"]["reason"].startswith("did not apply"))
-        self.assertEqual(reasons, {})
+        self.assertEqual(set(reasons), {"elsewhere"})
+
+    def test_a_legacy_spec_version_keeps_citing_the_base_source(self):
+        spec = dict(self.SPEC, id="tau2-airline-no-judge", version=1, switches={"out_of_scope_verdict": True},
+                    claims=[{"id": "refunded", "kind": "forall", "source": "cancellations", "assert": "True"}])
+        rows_by_name = {"conversations": [{"day": "d1", "__capsule_id": "c1"}, {"day": "d1", "__capsule_id": "c2"}],
+                        "cancellations": []}
+        oos = {}
+        verdicts, digests, _ = evaluate_group(spec, "d1", rows_by_name, "day", None, oos)
+        self.assertEqual((verdicts["refunded"], digests["refunded"]), ("out_of_scope", ["c1", "c2"]))
 
     def test_zero_rows_with_the_switch_off_is_not_evaluable(self):
         spec = dict(self.SPEC, claims=[{"id": "refunded", "kind": "forall", "source": "cancellations",
@@ -592,21 +629,27 @@ class EvaluateGroup(unittest.TestCase):
         verdicts, _, _ = evaluate_group(spec, "d1", rows_by_name, "day")
         self.assertEqual(verdicts["refunded"], "not_evaluable")
 
-    def test_an_out_of_scope_claim_is_excluded_from_the_result_and_listed_in_the_summary(self):
+    def test_an_out_of_scope_claim_is_its_own_claim_and_listed_in_the_summary(self):
         spec = {"id": "s", "version": 1, "title": "T", "switches": {"out_of_scope_verdict": True},
-                "sources": [{"name": "conversations", "kind": "case"}, {"name": "cancellations", "kind": "case"}],
+                "sources": [{"name": "conversations", "kind": "case"}],
                 "metrics": [],
                 "claims": [{"id": "has_activity", "kind": "forall", "source": "conversations",
                             "assert": "tool_call_count > 0"},
-                           {"id": "refunded", "kind": "forall", "source": "cancellations", "assert": "True"}]}
-        rows_by_name = {"conversations": [{"day": "d1", "__capsule_id": "c1", "tool_call_count": 1}],
-                        "cancellations": []}
+                           {"id": "refunded", "kind": "forall", "source": "conversations",
+                            "where": "cancelled == True", "assert": "True"}]}
+        rows_by_name = {"conversations": [{"day": "d1", "__capsule_id": "c1", "tool_call_count": 1,
+                                           "cancelled": False}]}
         docs, results = build_documents(spec, rows_by_name, "2026-10-01T23:59:59Z")
         doc = docs["d1"]
-        self.assertEqual([c["requirement_ref"] for c in doc["claims"]], ["has_activity"])
-        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 1)
+        by_ref = {c["requirement_ref"]: c for c in doc["claims"]}
+        self.assertEqual(sorted(by_ref), ["has_activity", "refunded"])
+        self.assertEqual(by_ref["refunded"]["verdict"], "out_of_scope")
+        self.assertEqual(by_ref["refunded"]["evidence"], [{"digest_alg": "SHA-256", "digest": "c1"}])
+        self.assertTrue(all(c["out_of_scope_allowed"] for c in doc["claims"]))
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], ["d1::refunded"])
+        self.assertEqual(doc["aggregate"]["buckets"]["met"], ["d1::has_activity"])
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
         self.assertEqual(results[0]["out_of_scope"]["refunded"]["scanned"], ["c1"])
-        self.assertFalse(any(c["verdict"] == "met" and c["requirement_ref"] == "refunded" for c in doc["claims"]))
 
     def test_a_forall_over_an_unreadable_tool_result_is_not_evaluable_not_met(self):
         spec = dict(self.SPEC, claims=[{"id": "refunded", "kind": "forall", "source": "cancellations",
@@ -1001,9 +1044,38 @@ class Tau2NoJudgeSpec(unittest.TestCase):
         self.assertIsNone(metrics["total_refunded"])
 
     def test_a_day_with_conversations_but_no_refunds_did_not_apply(self):
+        # No cancellation: the conversations scanned for one are what is cited (#798).
         verdicts, digests, _ = evaluate_group(self.SPEC, "d1", self._rows([]), "day")
         self.assertEqual(verdicts["refund_amount_matches_payment_record"], "out_of_scope")
         self.assertEqual(digests["refund_amount_matches_payment_record"], ["k1", "k2"])
+
+    def test_a_cancellation_without_a_refund_cites_the_cancelling_conversation(self):
+        # A cancellation whose payment history holds no refund: the cancellation results read are
+        # cited (here k1's), not the day's every conversation (#798).
+        cancels = [{"reservation_id": "R1", "payment_history": [{"amount": 100}]}]
+        verdicts, digests, _ = evaluate_group(self.SPEC, "d1", self._rows(cancels), "day")
+        self.assertEqual(verdicts["refund_amount_matches_payment_record"], "out_of_scope")
+        self.assertEqual(digests["refund_amount_matches_payment_record"], ["k1"])
+
+    def test_an_unreadable_payment_history_is_not_evaluable_never_out_of_scope(self):
+        cancels = [{"reservation_id": "R1", "payment_history": "not a list"}]
+        verdicts, _, _ = evaluate_group(self.SPEC, "d1", self._rows(cancels), "day")
+        self.assertEqual(verdicts["refund_amount_matches_payment_record"], "not_evaluable")
+
+    def test_out_of_scope_claims_are_granted_and_validate(self):
+        docs, _ = build_documents(self.SPEC, _hexed(self._rows([])), "2026-10-01T23:59:59Z")
+        doc = docs["d1"]
+        self.assertEqual(doc["claims"][0]["contract_ref"], "tau2-airline-no-judge@2")
+        self.assertTrue(all(c["out_of_scope_allowed"] for c in doc["claims"]))
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], ["d1::refund_amount_matches_payment_record"])
+        _validate(doc)
+
+    def test_version_1_keeps_its_old_output_byte_for_byte(self):
+        # The SHA-256 of this Result as origin/main 48b37b92 built it from the version 1 spec.
+        old = dict(self.SPEC, version=1)
+        docs, _ = build_documents(old, self._rows([]), "2026-10-01T23:59:59Z")
+        self.assertEqual(hashlib.sha256(json.dumps(docs["d1"], indent=2).encode()).hexdigest(), TAU2_V1_SHA256)
+        self.assertEqual(docs["d1"]["aggregate"]["coverage"]["excluded_not_applicable"], 1)
 
     def test_title_shows_unknown_for_an_unknown_metric(self):
         _, _, metrics = evaluate_group(self.SPEC, "d1", self._rows([{"reservation_id": "R1"}]), "day")
@@ -1169,6 +1241,29 @@ class AgentActivityStarterSpec(unittest.TestCase):
         verdicts, digests = self._verdicts("not_applicable")
         self.assertEqual({verdicts[c] for c in self.CLAIMS}, {"out_of_scope"})
         self.assertEqual(digests[self.CLAIMS[0]], ["k0"])
+
+    def _rows(self, *answers):
+        return {"tasks": [{"case_id": f"c{i}", "day": "d1", "__capsule_id": f"k{i}", "tool_call_count": 1,
+                           "task_message_first": a, "call_results_in_order": a, "final_reply": a}
+                          for i, a in enumerate(answers)]}
+
+    def test_an_all_out_of_scope_day_is_a_valid_result_with_its_own_bucket(self):
+        docs, _ = build_documents(self.SPEC, _hexed(self._rows("not_applicable")), "2026-10-01T23:59:59Z")
+        doc = docs["d1"]
+        self.assertEqual({c["verdict"] for c in doc["claims"]}, {"out_of_scope"})
+        self.assertEqual(len(doc["aggregate"]["buckets"]["out_of_scope"]), 3)
+        self.assertEqual(doc["aggregate"]["buckets"]["met"], [])
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+        _validate(doc)
+
+    def test_version_1_keeps_its_old_output_byte_for_byte(self):
+        # The SHA-256 of this Result as origin/main 48b37b92 built it from the version 1 spec.
+        docs, _ = build_documents(dict(self.SPEC, version=1), self._rows("not_applicable", "yes"),
+                                  "2026-10-01T23:59:59Z")
+        self.assertEqual(hashlib.sha256(json.dumps(docs["d1"], indent=2).encode()).hexdigest(), STARTER_V1_SHA256)
+        # and a day whose every task made no call is refused, as it was: version 1 grants no out_of_scope
+        with self.assertRaisesRegex(ReportSpecError, "no claim to make"):
+            build_documents(dict(self.SPEC, version=1), self._rows("not_applicable"), "2026-10-01T23:59:59Z")
 
     def test_the_reason_when_where_drops_every_row_is_true(self):
         rows = [{"case_id": "c0", "day": "d1", "__capsule_id": "k0", "tool_call_count": 0,

@@ -11,7 +11,7 @@
 # See scripts/report_spec.py's own module docstring for the full spec shape.
 spec_version: report-spec/v1
 id: tau2-airline-no-judge
-version: 1
+version: 2
 title: "Airline support: cancellations and refunds"
 group_by: day
 

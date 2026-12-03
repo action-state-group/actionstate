@@ -145,7 +145,7 @@ class NoPack(unittest.TestCase):
         for p in listed.values():
             self.assertTrue((ROOT / p["spec"]).is_file(), p)
         self.assertEqual(listed["eu-ai-act-obligations"]["card"], "obligation")
-        self.assertEqual(listed["agent-activity-starter"]["contract_ref"], "agent-activity-starter@1")
+        self.assertEqual(listed["agent-activity-starter"]["contract_ref"], "agent-activity-starter@2")
         self.assertEqual(packs.require("agent-activity-starter")[0], 0)
 
     def test_a_pack_is_found_by_its_name_or_its_pack_id(self):

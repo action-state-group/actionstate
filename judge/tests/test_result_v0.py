@@ -17,6 +17,7 @@ import jsonschema
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
+import result_v0  # noqa: E402
 from result_v0 import (build_result_v0, build_result_v0_for_day, claim_for,  # noqa: E402
                        coverage_report_for_cases, headline_from_result, merge_coverage_reports,
                        merge_result_v0_documents, resolve_contract_ref)
@@ -35,6 +36,9 @@ CLAUSES = [
 ]
 ALL_CRITERIA = all_criteria_from_clauses(CLAUSES)
 CONTRACT_REF = "airline-support-outcomes@1.3.0"
+# A contract version published before its recomputed rows were granted out_of_scope (#798): the
+# only kind whose Result keeps an ungranted out_of_scope as a NOT_APPLICABLE exclusion.
+LEGACY_REF = "eu-ai-act-obligations@0.5.0"
 ALL_MET = {c: "met" for c in ALL_CRITERIA}
 ALL_JUDGED = {c: "judged" for c in ALL_CRITERIA}
 # Every claim cites at least one record (agent-action-capsule#353): one
@@ -291,7 +295,7 @@ class BuildResultV0ForDay(unittest.TestCase):
         verdicts_a = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope"})
         case_rollups = [("case-a", verdicts_a, DIGESTS, self.TIERS), ("case-b", ALL_MET, DIGESTS, self.TIERS)]
         doc = build_result_v0_for_day("day:2026-09-23", case_rollups, "2026-09-23T23:59:59Z",
-                                       ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True)
+                                       ALL_CRITERIA, LEGACY_REF, allow_out_of_scope=True)
         self.assertEqual(len(doc["claims"]), 17)  # 8 + 9, not 9 + 9
         claim_ids = {c["id"] for c in doc["claims"]}
         self.assertNotIn("case-a::task_resolution.right_change", claim_ids)
@@ -302,10 +306,58 @@ class BuildResultV0ForDay(unittest.TestCase):
 
 class OutOfScopeSwitch(unittest.TestCase):
     """An out_of_scope verdict on a criterion whose contract does NOT grant it (no
-    out_of_scope_allowed: a recomputed row, scripts/evidence_contract.py
-    grants_out_of_scope): a claim without the flag may not carry the verdict
-    (Result v0 section 4.2), so it stays the population exclusion it was before
-    section 4.2, counted in aggregate.coverage.excluded_not_applicable."""
+    out_of_scope_allowed, scripts/evidence_contract.py grants_out_of_scope): a claim
+    without the flag may not carry the verdict (Result v0 section 4.2). It is refused,
+    except under a legacy contract version (LEGACY_REF, #798), where it stays the
+    population exclusion it was before section 4.2, counted in
+    aggregate.coverage.excluded_not_applicable."""
+
+    def test_an_ungranted_out_of_scope_is_refused_under_any_other_contract(self):
+        verdicts = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope"})
+        for ref in (CONTRACT_REF, "eu-ai-act-obligations@0.5.1", "eu-ai-act-obligations@0.6.0",
+                    "inference-deals@0.1.4", "tau2-airline-no-judge@2", "agent-activity-starter@3", "s@1"):
+            with self.subTest(ref=ref):
+                with self.assertRaisesRegex(RollupError, "does not grant it"):
+                    build_result_v0("case", verdicts, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, ref,
+                                    ALL_JUDGED, allow_out_of_scope=True)
+                with self.assertRaisesRegex(RollupError, "does not grant it"):
+                    build_result_v0_for_day("day:2026-09-30", [("case-a", verdicts, DIGESTS, ALL_JUDGED)],
+                                            "2026-09-30T00:00:00Z", ALL_CRITERIA, ref, allow_out_of_scope=True)
+
+    def test_every_claim_of_a_granted_row_carries_the_flag_whatever_its_verdict(self):
+        rc = "task_resolution.right_change"
+        for verdict in ("met", "not_met", "not_evaluable", "out_of_scope"):
+            doc, _ = build_result_v0("case", dict(ALL_MET, **{rc: verdict}), DIGESTS, "2026-09-30T00:00:00Z",
+                                     ALL_CRITERIA, "eu-ai-act-obligations@0.5.1", ALL_JUDGED,
+                                     allow_out_of_scope=True, out_of_scope_allowed={rc})
+            with self.subTest(verdict=verdict):
+                flagged = {c["requirement_ref"] for c in doc["claims"] if c.get("out_of_scope_allowed") is True}
+                self.assertEqual(flagged, {rc})
+                self.assertEqual("out_of_scope" in doc["aggregate"]["buckets"], True)
+                RESULT_SCHEMA.validate(doc)
+
+    def test_the_legacy_refs_are_exactly_the_older_versions(self):
+        self.assertEqual(result_v0.LEGACY_UNGRANTED_REFS, frozenset({
+            "inference-deals@0.1.0", "inference-deals@0.1.1", "inference-deals@0.1.2", "inference-deals@0.1.3",
+            "eu-ai-act-obligations@0.2.1", "eu-ai-act-obligations@0.2.2", "eu-ai-act-obligations@0.2.3",
+            "eu-ai-act-obligations@0.2.4", "eu-ai-act-obligations@0.3.0", "eu-ai-act-obligations@0.4.0",
+            "eu-ai-act-obligations@0.5.0", "agent-activity-starter@1", "tau2-airline-no-judge@1"}))
+
+    def test_a_granted_out_of_scope_is_its_own_bucket_never_met_or_an_exclusion(self):
+        rc = "task_resolution.right_change"
+        verdicts = dict(ALL_MET, **{rc: "out_of_scope"})
+        doc, resolved = build_result_v0("case", verdicts, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA,
+                                        "eu-ai-act-obligations@0.5.1", ALL_JUDGED, allow_out_of_scope=True,
+                                        out_of_scope_allowed={rc})
+        self.assertTrue(resolved)
+        self.assertEqual(doc["aggregate"]["buckets"]["out_of_scope"], [rc])
+        self.assertNotIn(rc, doc["aggregate"]["buckets"]["met"])
+        self.assertEqual(doc["aggregate"]["coverage"]["excluded_not_applicable"], 0)
+        self.assertEqual(doc["aggregate"]["coverage"]["evaluated_population"], len(ALL_CRITERIA))
+        claim = next(c for c in doc["claims"] if c["requirement_ref"] == rc)
+        self.assertEqual((claim["verdict"], claim["sufficiency"], claim["out_of_scope_allowed"]),
+                         ("out_of_scope", "SATISFIED", True))
+        self.assertEqual([c for c in doc["claims"] if c.get("out_of_scope_allowed")], [claim])
 
     def test_claim_for_refuses_out_of_scope_its_requirement_does_not_allow(self):
         with self.assertRaisesRegex(RollupError, "does not allow it"):
@@ -315,7 +367,7 @@ class OutOfScopeSwitch(unittest.TestCase):
         verdicts = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope",
                                      "grounded_communication.refunds_match_payment_records": "out_of_scope"})
         doc, resolved = build_result_v0("case", verdicts, DIGESTS, "2026-09-30T00:00:00Z",
-                                         ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED, allow_out_of_scope=True)
+                                         ALL_CRITERIA, LEGACY_REF, ALL_JUDGED, allow_out_of_scope=True)
         self.assertTrue(resolved)  # every criterion that applies is met; the two out_of_scope are set aside
         self.assertEqual(len(doc["claims"]), 7)  # nine minus the two out_of_scope
         claim_ids = {c["id"] for c in doc["claims"]}
@@ -329,12 +381,12 @@ class OutOfScopeSwitch(unittest.TestCase):
     def test_out_of_scope_never_becomes_a_not_evaluable_claim(self):
         verdicts = dict(ALL_MET, **{"task_resolution.right_change": "out_of_scope"})
         doc, _ = build_result_v0("case", verdicts, DIGESTS, "2026-09-30T00:00:00Z",
-                                 ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED, allow_out_of_scope=True)
+                                 ALL_CRITERIA, LEGACY_REF, ALL_JUDGED, allow_out_of_scope=True)
         self.assertEqual(doc["aggregate"]["buckets"]["not_evaluable"], [])
         self.assertEqual(doc["aggregate"]["coverage"]["unknown_count"], 0)
         self.assertFalse(any(c["verdict"] == "not_evaluable" or c["sufficiency"] == "GAP" for c in doc["claims"]))
         day = build_result_v0_for_day("day:2026-09-30", [("case-a", verdicts, DIGESTS, ALL_JUDGED)],
-                                      "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True)
+                                      "2026-09-30T00:00:00Z", ALL_CRITERIA, LEGACY_REF, allow_out_of_scope=True)
         self.assertEqual(day["aggregate"]["buckets"]["not_evaluable"], [])
 
     def test_not_applicable_is_refused_as_an_input_verdict(self):
@@ -581,7 +633,7 @@ class CoverageReport(unittest.TestCase):
         doc = build_result_v0_for_day(
             "day:2026-09-23", [("case-a", verdicts, DIGESTS, {c: "judged" for c in ALL_CRITERIA}),
                                ("case-b", ALL_MET, DIGESTS, {c: "judged" for c in ALL_CRITERIA})],
-            "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True,
+            "2026-09-23T23:59:59Z", ALL_CRITERIA, LEGACY_REF, allow_out_of_scope=True,
             case_provenance={"case-a": ("backfilled", "aa" * 32), "case-b": ("backfilled", "bb" * 32)})
         rows = {r["requirement_ref"]: r["sources"][0] for r in doc["coverage_report"]["requirements"]}
         self.assertEqual(rows[ALL_CRITERIA[0]]["record_count"], 1)
@@ -614,3 +666,75 @@ class CoverageReport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _book_capsulectl():
+    """A capsulectl that loads the capsulectl-book plugin: CAPSULECTL with CAPSULECTL_PLUGIN_ROOTS, as
+    scripts/check.sh's report jobs set them."""
+    import os
+    ctl, roots = os.environ.get("CAPSULECTL"), os.environ.get("CAPSULECTL_PLUGIN_ROOTS")
+    return ctl if ctl and roots else None
+
+
+@unittest.skipUnless(_book_capsulectl(), "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin)")
+class SealedByCapsulectl(unittest.TestCase):
+    """#798: a Result whose claims are all, or partly, granted out_of_scope is sealed by
+    `capsulectl book result build`, which checks the vendored schema and recomputes the counts."""
+
+    def setUp(self):
+        import os
+        import shutil
+        import subprocess
+        import tempfile
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        (self.tmp / "home" / ".config").mkdir(parents=True)
+        self.env = dict(os.environ, HOME=str(self.tmp / "home"), XDG_CONFIG_HOME=str(self.tmp / "home" / ".config"))
+        self.ctl = _book_capsulectl()
+
+        def ctl(*args):
+            proc = subprocess.run([self.ctl, *args], capture_output=True, text=True, env=self.env,
+                                  stdin=subprocess.DEVNULL)
+            return proc
+        self.run_ctl = ctl
+        keys = {}
+        for name in ("producer", "checkpoint"):
+            proc = ctl("key", "generate", "--output", str(self.tmp / f"{name}.seed"))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            keys[name] = json.loads(proc.stdout)["public_key"]
+        for args in (["profile", "create", "--name", "t", "--type", "jsonl", "--jsonl-path", str(self.tmp / "store"),
+                      "--namespace", "ns", "--log-id", "l", "--log", "book", "--operator", "op",
+                      "--signing-key-file", str(self.tmp / "producer.seed"), "--trusted-key", keys["producer"],
+                      "--checkpoint-signing-key-file", str(self.tmp / "checkpoint.seed"),
+                      "--checkpoint-trusted-key", keys["checkpoint"]],
+                     ["store", "init", "--profile", "t"]):
+            proc = ctl(*args)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        request = self.tmp / "request.json"
+        request.write_text(json.dumps({
+            "spec_version": "capsule-seal-request/v1",
+            "capsule": {"ActionID": "urn:test:798", "ActionType": "fyi", "Operator": "op", "Developer": "test",
+                        "Timestamp": "2026-12-01T00:00:00Z"},
+            "payload": {"record_type": "clause-report/v1", "test": 798}}))
+        proc = ctl("publish", "--profile", "t", "--request", str(request))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.cited = json.loads(proc.stdout)["capsule_id"]
+
+    def build(self, name, doc):
+        path = self.tmp / f"{name}.json"
+        path.write_text(json.dumps(doc))
+        return self.run_ctl("book", "result", "build", "--profile", "t", "--result", str(path),
+                            "--out", str(self.tmp / f"{name}-sealed.json"))
+
+    def test_mixed_and_all_out_of_scope_results_are_sealed(self):
+        criteria = ["a.one", "a.two"]
+        for name, verdicts in (("all", {"a.one": "out_of_scope", "a.two": "out_of_scope"}),
+                               ("mixed", {"a.one": "met", "a.two": "out_of_scope"})):
+            doc, _ = build_result_v0("case", verdicts, {c: [self.cited] for c in criteria}, "2026-12-01T00:00:00Z",
+                                     criteria, "x@2", {c: "recomputed" for c in criteria}, allow_out_of_scope=True,
+                                     out_of_scope_allowed=set(criteria))
+            RESULT_SCHEMA.validate(doc)
+            with self.subTest(result=name):
+                proc = self.build(name, doc)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(json.loads(proc.stdout)["claims"], 2)

@@ -66,7 +66,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.0"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.1"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -177,10 +177,10 @@ class Checkers(unittest.TestCase):
 
 
 class PublishedContract(unittest.TestCase):
-    def test_050_is_published_and_matches_the_source(self):
-        path = ROOT / "contracts/eu-ai-act-obligations/0.5.0.json"
+    def test_051_is_published_and_matches_the_source(self):
+        path = ROOT / "contracts/eu-ai-act-obligations/0.5.1.json"
         published = json.loads(path.read_text())
-        self.assertEqual((published["id"], published["version"]), ("eu-ai-act-obligations", "0.5.0"))
+        self.assertEqual((published["id"], published["version"]), ("eu-ai-act-obligations", "0.5.1"))
         built = ec.from_pack(load())["requirements"]
         self.assertEqual([r["id"] for r in published["requirements"]], [r["id"] for r in built])
         self.assertEqual([r.get("clause") for r in published["requirements"]], [r.get("clause") for r in built])
