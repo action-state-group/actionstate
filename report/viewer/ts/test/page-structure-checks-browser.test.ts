@@ -51,7 +51,6 @@ const H1_CARDS = [
   "empty-window-shared",
   "neg-counted-shop-purchase-own",
   "neg-currency-free-text",
-  "neg-percentage-member",
   "neg-window-not-in-policy",
   "node-own",
   "node-shared",

@@ -1377,6 +1377,85 @@ interface CardObject {
   readonly waiting: number;
   readonly asOf: Instant | undefined;
   readonly deals: readonly CardDeal[] | undefined;
+  /** The card's own `disputes.received` tally (AAC SH §5.4), when the card carries `disputes`. */
+  readonly disputesReceived?: DisputeTally;
+  /** Why the card's `disputes` is not a tally: refused only on the page that would draw it (a sent card that verified). */
+  readonly disputesBad?: string;
+}
+
+/**
+ * What a dispute's resolution found for the holder (AAC SH §5.4), in the order a sent card's line names them:
+ * the adverse finding first (capsule-viewer#900, Steven's ruling A).
+ */
+const DISPUTE_OUTCOMES = [
+  "against",
+  "open",
+  "for",
+  "split",
+  "no_finding",
+  "withdrawn",
+] as const;
+type DisputeOutcome = (typeof DISPUTE_OUTCOMES)[number];
+/** The classes of process that resolve a dispute (AAC SH §5.4). */
+const DISPUTE_FORUMS = ["auto", "network", "rail", "external"] as const;
+/** A dispute tally's `of` and its `by_outcome` counts. */
+type DisputeTally = { readonly of: number } & Readonly<
+  Record<DisputeOutcome, number>
+>;
+
+/**
+ * The card's `disputes.received` (AAC SH §5.4: disputes on the holder's counted deals that the holder key did not
+ * raise; each outcome is what the resolution found for the holder). A card without `disputes` has none to draw; a
+ * `disputes` that is there but is not a tally (a missing side, a bucket that is not a count, buckets that do not add up
+ * to `of`) is named, never read as zero.
+ */
+function readReceivedDisputes(card: Record<string, Json>): {
+  disputesReceived?: DisputeTally;
+  disputesBad?: string;
+} {
+  if (!("disputes" in card)) return {};
+  const bad = { disputesBad: "its card's received disputes are not a tally" };
+  const d = card["disputes"];
+  const rd = isObj(d) ? d["received"] : undefined;
+  const bo = isObj(rd) ? rd["by_outcome"] : undefined;
+  if (!isObj(rd) || !isObj(bo)) return bad;
+  if (
+    Object.keys(bo).some(
+      (k) => k !== "of" && !(DISPUTE_OUTCOMES as readonly string[]).includes(k),
+    )
+  )
+    return bad;
+  const of = count(rd["of"]);
+  const byOf = count(bo["of"]);
+  const n = DISPUTE_OUTCOMES.map((k) => count(bo[k]));
+  if (of === undefined || byOf !== of || n.some((x) => x === undefined))
+    return bad;
+  if (n.reduce<number>((a, x) => a + (x ?? 0), 0) !== of) return bad;
+  // by_forum is not drawn, but it counts the same disputes (SH §5.4), so it must be a tally of them too, as the
+  // card's own check holds (standard-history-card.ts): a card whose two counts of its disputes disagree is refused.
+  const bf = rd["by_forum"];
+  if (
+    !isObj(bf) ||
+    Object.keys(bf).some(
+      (k) => k !== "of" && !(DISPUTE_FORUMS as readonly string[]).includes(k),
+    ) ||
+    count(bf["of"]) !== of
+  )
+    return bad;
+  const f = DISPUTE_FORUMS.map((k) => count(bf[k]));
+  if (
+    f.some((x) => x === undefined) ||
+    f.reduce<number>((a, x) => a + (x ?? 0), 0) !== of
+  )
+    return bad;
+  return {
+    disputesReceived: {
+      of,
+      ...(Object.fromEntries(
+        DISPUTE_OUTCOMES.map((k, i) => [k, n[i]!]),
+      ) as Record<DisputeOutcome, number>),
+    },
+  };
 }
 
 /** An instant with the card pointer it was read from. */
@@ -1405,7 +1484,15 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   };
   if (!isObj(doc)) return bad("is not a bundle");
   const records = doc["records"];
-  const root = Array.isArray(records) ? records[0] : undefined;
+  // The card is the bundle's root record: the one its `root` names, which need not be the first (a bundle that
+  // carries earlier cards lists them before it); a bundle without `root` keeps its card first.
+  const rootId = doc["root"];
+  const ri =
+    typeof rootId === "string" && Array.isArray(records)
+      ? records.findIndex((x) => isObj(x) && x["capsule_id"] === rootId)
+      : 0;
+  if (ri < 0) return bad("its root names no record it carries");
+  const root = Array.isArray(records) ? records[ri] : undefined;
   if (!isObj(root)) return bad("has no root record");
   const cid = root["capsule_id"];
   const disclosures = doc["disclosures"];
@@ -1443,10 +1530,11 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     return bad("its card's outcomes are not a tally");
   const nc = card["not_counted"];
   const waiting = isObj(nc) ? (count(nc["no_witness_time"]) ?? 0) : 0;
+  const dr = readReceivedDisputes(card);
   const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
   const signedAt =
     typeof root["timestamp"] === "string"
-      ? atCard(parseInstant(root["timestamp"]), "/records/0/timestamp")
+      ? atCard(parseInstant(root["timestamp"]), `/records/${ri}/timestamp`)
       : undefined;
   const cardP = `/disclosures/${seg(cid as string)}/agent_input`;
   const extP = "/extensions/x-standard-history~1v0";
@@ -1571,7 +1659,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   }
   return {
     refs: {
-      keyId: "card:/records/0/key_id",
+      keyId: `card:/records/${ri}/key_id`,
       derivation: `card:${cardP}/derivation`,
       deals: `card:${extP}/deals`,
       of: `card:${cardP}/outcomes/of`,
@@ -1579,12 +1667,20 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       didNotHold: `card:${cardP}/outcomes/did_not_hold`,
       undecided: `card:${cardP}/outcomes/undecided`,
       waiting: `card:${cardP}/not_counted/no_witness_time`,
+      ...Object.fromEntries(
+        DISPUTE_OUTCOMES.map((k) => [
+          `dr:${k}`,
+          `card:${cardP}/disputes/received/by_outcome/${k}`,
+        ]),
+      ),
+      "dr:of": `card:${cardP}/disputes/received/of`,
     },
     derivation,
     keyId,
     signedAt,
     outcomes: { of, held, didNotHold, undecided },
     waiting,
+    ...dr,
     asOf,
     deals,
   };
@@ -1788,6 +1884,14 @@ function buildCardPage(
     );
 
   const obj = text !== undefined ? readCardObject(r, text) : undefined;
+  // A sent card that verified draws its received disputes (#900), so one whose tally does not read is refused rather
+  // than drawn as if it had none; the owner's page and a card that did not verify draw no dispute line.
+  if (
+    obj?.disputesBad !== undefined &&
+    reader === "recipient" &&
+    verdict === "VALID"
+  )
+    r.refuse("input.machine.text", obj.disputesBad);
   if (obj && reader === "recipient" && obj.deals !== undefined)
     r.refuse(
       "input.machine.text",
@@ -1980,8 +2084,16 @@ function buildCardPage(
         "section",
         { class: "cvh-outcome" },
         parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
+        // The seal's words: shown on a card someone was sent, so a sighted buyer reads "Didn't go as agreed" too, not
+        // only the red count (#910); the holder's own card keeps them for screen readers, as its deals page does.
         parts.moodWords !== null
-          ? el("p", { class: "cvh-sr" }, parts.moodWords)
+          ? el(
+              "p",
+              owner
+                ? { class: "cvh-sr" }
+                : { class: "cvh-mood-words", "data-history": "outcome-words" },
+              parts.moodWords,
+            )
           : null,
         parts.hero,
         parts.tiles,
@@ -2278,6 +2390,45 @@ function drawCardParts(f: CardFrame): CardParts {
         ),
       );
 
+  // A sent card's received disputes (#900, Steven's ruling A, Sherlock2's words): one line under the counts, read from
+  // the card's own tally and never computed: the total, then each outcome it counts in parentheses (the adverse one
+  // first), and no deal count, since one deal can carry several disputes. A card with none, the holder's own page and a
+  // failed card draw none. Raised disputes are the holder's own actions, not a signal about them, and are not drawn.
+  // Where sample deals are mixed in and not split out, the tally cannot be split from them either, so, as for the
+  // outcome counts, a notice says the counts are not shown (Sherlock2, ops u571).
+  const disputesLine = (): HistoryElement | null => {
+    const d = obj.disputesReceived;
+    if (owner || d === undefined || d.of === 0) return null;
+    const attrs = {
+      class: "cvh-hero-note",
+      "data-history": "disputes-received",
+    };
+    if (unsplit) return el("p", attrs, say("card.disputes.sample_unsplit"));
+    const num = (k: DisputeOutcome | "of", n: number): string => {
+      const ref = obj.refs?.[`dr:${k}`];
+      const text = grouped(String(n));
+      return ref === undefined ? text : markedDerived("grouped", [ref], text);
+    };
+    const named = (k: string): string =>
+      name === undefined ? `${k}.unnamed` : k;
+    return el(
+      "p",
+      attrs,
+      say("card.disputes.received", { n: num("of", d.of) }) +
+        DISPUTE_OUTCOMES.filter((k) => d[k] > 0)
+          .map((k) =>
+            say(
+              k === "against" || k === "for"
+                ? named(`card.disputes.${k}`)
+                : `card.disputes.${k}`,
+              { n: num(k, d[k]), name: nameV },
+            ),
+          )
+          .join(say("card.disputes.sep")) +
+        say("card.disputes.end"),
+    );
+  };
+
   // The top line: the card's counts, as its holder reported them.
   const oc = real;
   const counts = unsplit
@@ -2347,6 +2498,7 @@ function drawCardParts(f: CardFrame): CardParts {
               ? say("card.reported.unnamed")
               : say("card.reported", { name: nameV }),
         ),
+        disputesLine(),
         obj.waiting > 0
           ? el(
               "p",
@@ -2571,7 +2723,18 @@ function drawCardParts(f: CardFrame): CardParts {
                   ["did_not_hold", "didNotHold", real.didNotHold],
                   ["undecided", "undecided", real.undecided],
                 ] as const
-              ).map(([k, c, n]) => tile(k, cnt(c, n), say(`card.tile.${k}`)))),
+              ).map(([k, c, n]) =>
+                tile(
+                  k,
+                  cnt(c, n),
+                  // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
+                  say(
+                    k === "counted" && n === 1
+                      ? "card.tile.counted.one"
+                      : `card.tile.${k}`,
+                  ),
+                ),
+              )),
           sampleN > 0
             ? tile(
                 "sample",
@@ -3796,6 +3959,14 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     waiting: num(nc["no_witness_time"]),
     asOf: typeof asOf === "string" ? parseInstant(asOf) : undefined,
     deals,
+    // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
+    // is not a partitioned tally (standard-history-card.ts), so a bad tally never reaches a drawn module page. Its
+    // received disputes are said only when this page's own signature check passed: a card is drawn without a
+    // signature (NOT_PRESENT, NOT_CHECKED), and Steven's ruling draws nothing on a card that did not verify (ops
+    // u568), and an unsigned card is one this page did not verify.
+    ...(mc.frame.signature.status === "PASS"
+      ? readReceivedDisputes(card as Record<string, Json>)
+      : {}),
   };
 }
 
@@ -6687,7 +6858,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 

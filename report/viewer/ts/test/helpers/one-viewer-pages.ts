@@ -528,7 +528,9 @@ function historyPages(): PageCase[] {
       "verify",
     ),
   ).map((f) => f.replace(/\.json$/u, ""));
-  for (const name of cards)
+  // neg-percentage-member's root card carries an outcomes member SH §4 does not have, so its page is refused, not
+  // drawn (history-view-card-disputes.test.ts holds that refusal).
+  for (const name of cards.filter((n) => n !== "neg-percentage-member"))
     out.push(historyDocument("History card", name, realCard(name)));
   // Negative: capsulectl's answer leaves one check out: that row reads not run.
   const card = realCard("person-shared");
