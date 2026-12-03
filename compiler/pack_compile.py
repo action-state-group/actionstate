@@ -199,10 +199,16 @@ def _build_eu_ai_act_presentation(source):
                 row["not_evaluable_note"] = crit["not_evaluable_note"]
             if crit.get("finding"):
                 row["finding"] = dict(crit["finding"])
+            # The two columns of #758: whom the row binds and whether a transcript can decide it.
+            row["binds"] = dict(crit["binds"])
+            row["decidable"] = dict(crit["decidable"])
+            if crit.get("applies_if"):
+                row["applies_if"] = crit["applies_if"]
             rows.append(row)
         obligations.append({
             "key": check["id"],
-            "article": check["article"],
+            # A practice or airline-rule group cites no article: `no_citation` says so in its place.
+            "article": check.get("article") or check["no_citation"],
             "title": check["title"],
             "plain": check["plain"],
             "judged_terms": list(check.get("judged_terms") or []),
@@ -210,12 +216,19 @@ def _build_eu_ai_act_presentation(source):
             "method": check["method"],
             "rows": rows,
         })
-    return {
+    block = {
         "enabled": True,
         "regulation": source.get("regulation", "Regulation (EU) 2024/1689"),
         "obligations": obligations,
         "quality_protocol": dict(source.get("quality_protocol") or {}),
     }
+    # The declared precondition (who declared it, when) and the rows taken out of the pack, as
+    # typed members: the visible columns and block are capsule-viewer#827's.
+    if source.get("precondition"):
+        block["precondition"] = dict(source["precondition"])
+    if source.get("retired"):
+        block["retired"] = [dict(r) for r in source["retired"]]
+    return block
 
 
 # Each pack's name for people, which report titles use. Kept here, keyed by
@@ -257,6 +270,86 @@ REPORT_TEMPLATES = {
 FINDING_KEYS = ("id", "observed", "owner_due")
 
 
+# #758: what each row says about whom it binds and whether a transcript can decide it.
+BINDS_VALUES = ("yes", "only_if_provider", "only_if_condition", "only_if_high_risk", "not_an_ai_act_duty")
+DECIDABLE_VALUES = ("yes", "partly", "no")
+CLASSIFICATIONS = ("not_high_risk", "high_risk")
+
+
+def _validate_row_columns(crit, cwhere, no_citation, source):
+    """The two columns every row of an eu-ai-act-obligations-report/v2 pack states
+    (`binds`, `decidable`: a value from a closed set and the reason), and the
+    `applies_if: high_risk` gate that needs the pack's declared precondition."""
+    issues = []
+    for key, allowed in (("binds", BINDS_VALUES), ("decidable", DECIDABLE_VALUES)):
+        col = crit.get(key)
+        if not isinstance(col, dict) or set(col) != {"value", "reason"}:
+            issues.append(f"{cwhere}.{key} must be a mapping with exactly value and reason")
+            continue
+        if col["value"] not in allowed:
+            issues.append(f"{cwhere}.{key}.value must be one of {list(allowed)}, got {col['value']!r}")
+        if not isinstance(col["reason"], str) or not col["reason"].strip():
+            issues.append(f"{cwhere}.{key}.reason must be a non-empty string")
+    binds = (crit.get("binds") or {}).get("value") if isinstance(crit.get("binds"), dict) else None
+    if no_citation != (binds == "not_an_ai_act_duty"):
+        issues.append(f"{cwhere}: binds.value not_an_ai_act_duty belongs to a check with no_citation, and only to one")
+    if "applies_if" in crit:
+        if crit["applies_if"] != "high_risk":
+            issues.append(f"{cwhere}.applies_if must be 'high_risk', got {crit['applies_if']!r}")
+        if binds != "only_if_high_risk":
+            issues.append(f"{cwhere}: applies_if high_risk needs binds.value only_if_high_risk")
+        pre = source.get("precondition")
+        if not isinstance(pre, dict) or pre.get("classification") not in CLASSIFICATIONS:
+            issues.append(f"{cwhere}.applies_if needs the pack's precondition with classification in {list(CLASSIFICATIONS)}")
+    elif binds == "only_if_high_risk":
+        issues.append(f"{cwhere}: binds.value only_if_high_risk needs applies_if: high_risk")
+    return issues
+
+
+def _validate_precondition(source):
+    pre = source.get("precondition")
+    if pre is None:
+        return []
+    if not isinstance(pre, dict):
+        return ["precondition must be a mapping"]
+    issues = []
+    for key in ("intended_purpose", "classification", "basis", "changes_if", "declared_by", "declared_at"):
+        if not isinstance(pre.get(key), str) or not pre[key].strip():
+            issues.append(f"precondition.{key} must be a non-empty string")
+    for extra in sorted(set(pre) - {"intended_purpose", "classification", "basis", "changes_if",
+                                    "declared_by", "declared_at"}, key=str):
+        issues.append(f"precondition.{extra} is not a precondition member")
+    if pre.get("classification") not in CLASSIFICATIONS:
+        issues.append(f"precondition.classification must be one of {list(CLASSIFICATIONS)}")
+    if isinstance(pre.get("declared_at"), str) and not _is_iso_date(pre["declared_at"]):
+        issues.append("precondition.declared_at must be a date, YYYY-MM-DD")
+    return issues
+
+
+def _validate_retired(source):
+    retired = source.get("retired")
+    if retired is None:
+        return []
+    if not isinstance(retired, list):
+        return ["retired must be a list"]
+    issues = []
+    live = {f"{c.get('id')}.{k.get('id')}" for c in source.get("checks") or [] if isinstance(c, dict)
+            for k in c.get("criteria") or [] if isinstance(k, dict)}
+    for i, row in enumerate(retired):
+        where = f"retired[{i}]"
+        if not isinstance(row, dict) or set(row) != {"id", "was_row", "article", "reason"}:
+            issues.append(f"{where} must be a mapping with exactly id, was_row, article and reason")
+            continue
+        for key in ("id", "article", "reason"):
+            if not isinstance(row[key], str) or not row[key].strip():
+                issues.append(f"{where}.{key} must be a non-empty string")
+        if not isinstance(row["was_row"], int) or isinstance(row["was_row"], bool):
+            issues.append(f"{where}.was_row must be an integer")
+        if isinstance(row.get("id"), str) and row["id"] in live:
+            issues.append(f"{where}.id {row['id']!r} is retired and still a row of the pack")
+    return issues
+
+
 def _validate_eu_ai_act_fields(source):
     """Extra validation for report.template == "eu-ai-act-obligations-report/v2" --
     the obligation/test metadata _build_eu_ai_act_presentation reads but the
@@ -266,7 +359,7 @@ def _validate_eu_ai_act_fields(source):
     fails validation here rather than KeyError-ing during compile or (worse)
     silently shipping a presentation.json with a missing field the card
     renders as blank."""
-    issues = []
+    issues = _validate_precondition(source) + _validate_retired(source)
     checks = source.get("checks")
     if not isinstance(checks, list):
         return issues  # the generic validator already flagged this
@@ -274,7 +367,12 @@ def _validate_eu_ai_act_fields(source):
         if not isinstance(check, dict):
             continue
         where = f"checks[{i}]"
-        for key in ("article", "title", "plain", "method"):
+        # A check cites an article, or says in `no_citation` that it cites none (a
+        # customer-service practice or airline rule, never an AI Act duty); never both.
+        has_article, has_no_citation = "article" in check, "no_citation" in check
+        if has_article == has_no_citation:
+            issues.append(f"{where} needs exactly one of article and no_citation")
+        for key in ("title", "plain", "method") + (("article",) if has_article else ("no_citation",)):
             if not isinstance(check.get(key), str) or not check[key].strip():
                 issues.append(f"{where}.{key} must be a non-empty string (eu-ai-act-obligations-report/v2 requires it)")
         applicability = check.get("applicability")
@@ -291,6 +389,7 @@ def _validate_eu_ai_act_fields(source):
             if not isinstance(crit, dict):
                 continue
             cwhere = f"{where}.criteria[{j}]"
+            issues += _validate_row_columns(crit, cwhere, "no_citation" in check, source)
             finding = crit.get("finding")
             if finding is not None:
                 if not isinstance(finding, dict):
@@ -521,6 +620,12 @@ def validate_source(source, base_dir=None):
             # criterion and may replace its verdict for a session
             # (scripts/recompute.py's RECOMPUTE_PRECHECKS, read by run_daily.py).
             # Named here, checked against the registry there, at run time.
+            # The declared-precondition gate belongs to the EU obligations template, which
+            # validates its declaration (_validate_row_columns); any other pack refuses it.
+            report = source.get("report")
+            if "applies_if" in crit and (not isinstance(report, dict)
+                                         or report.get("template") != "eu-ai-act-obligations-report/v2"):
+                issues.append(f"{cwhere}.applies_if is read only by the eu-ai-act-obligations-report/v2 template")
             if "recompute_precheck" in crit:
                 if not isinstance(crit["recompute_precheck"], str) or not crit["recompute_precheck"].strip():
                     issues.append(f"{cwhere}.recompute_precheck must be a non-empty string")
@@ -779,6 +884,13 @@ def build_clauses(source):
                 clause["scope_note"] = crit["scope_note"]
             if crit.get("recompute_precheck"):
                 clause["recompute_precheck"] = crit["recompute_precheck"]
+            if crit.get("applies_if"):
+                # The row applies only to a high-risk system; the gate reads the declared
+                # classification from the clause itself (scripts/recompute.py:applies_gate).
+                clause["applies_if"] = crit["applies_if"]
+                pre = source["precondition"]
+                clause["precondition"] = {"classification": pre["classification"],
+                                          "declared_by": pre["declared_by"], "declared_at": pre["declared_at"]}
             if crit.get("judge_input_refs"):
                 clause["judge_input_refs"] = list(crit["judge_input_refs"])
             if crit.get("tier_switch"):

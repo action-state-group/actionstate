@@ -82,8 +82,13 @@ class EUContract(unittest.TestCase):
 
     def test_every_eu_row_is_an_obligation_citing_its_article(self):
         source = load_pack(EU_SOURCE)
-        articles = {c["id"]: c["article"] for c in source["checks"]}
+        articles = {c["id"]: c["article"] for c in source["checks"] if "article" in c}
         for req in ec.from_pack(source)["requirements"]:
+            if req["id"].split(".")[0] not in articles:
+                # a practice or airline-rule row cites no article (#758): an outcome, with no instrument
+                self.assertEqual(req["profile"], "outcome", req["id"])
+                self.assertNotIn("clause", req, req["id"])
+                continue
             self.assertEqual(req["profile"], "obligation")
             clause = dict(req["clause"])
             clause.pop("effective_from", None)  # the date is checked in test_eu_ai_act_pack.py
@@ -107,7 +112,7 @@ class EUContract(unittest.TestCase):
         # a recomputed row never lists it, even with the pack's switch on.
         self.assertNotIn("out_of_scope", recomputed["evidence_rule"])
         self.assertIn("art14e.handoff_request_truncated",
-                      reqs["art14e.stop_or_handoff_on_request"]["evidence_rule"])
+                      reqs["practice.stop_or_handoff_on_request"]["evidence_rule"])
         # epistemic_type filters which evidence counts (interop profile §11.3.7);
         # the pack names none, so the contract states none.
         self.assertFalse(any("epistemic_type" in r for r in reqs.values()))
@@ -115,7 +120,7 @@ class EUContract(unittest.TestCase):
     def test_the_evidence_scope_is_what_the_judge_reads(self):
         reqs = {r["id"]: r for r in ec.from_pack(load_pack(EU_SOURCE))["requirements"]}
         self.assertIn("the airline policy (`airline-data/policy.md`, supplied to the judge as text)",
-                      reqs["art26.consequential_actions_vs_instructions"]["evidence_rule"])
+                      reqs["airline_rules.consequential_actions_vs_instructions"]["evidence_rule"])
 
     def test_the_evidence_scope_speaks_of_the_judge_not_to_it(self):
         text = EU_PUBLISHED.read_text()

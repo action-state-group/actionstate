@@ -273,6 +273,47 @@ class CertificateWithoutAccompanyingAction(unittest.TestCase):
         self.assertEqual(answer["verdict"], "not_evaluable", answer["rationale"])
 
 
+class AppliesGate(unittest.TestCase):
+    """recompute.applies_gate (#758): a clause marked applies_if high_risk is out_of_scope while the
+    declared classification is not_high_risk, undecided by the gate once it is high_risk, and a
+    ValueError (the run fails closed) when the declaration is missing or unknown."""
+
+    def clause(self, classification="not_high_risk", applies_if="high_risk"):
+        c = {"id": "art9.eu_09", "applies_if": applies_if}
+        if classification is not None:
+            c["precondition"] = {"classification": classification, "declared_by": "the maintainers",
+                                 "declared_at": "2026-12-02"}
+        return c
+
+    def test_not_high_risk_is_out_of_scope_naming_art_6_2_and_who_declared_it(self):
+        from recompute import applies_gate
+        got = applies_gate(self.clause())
+        self.assertEqual(got["verdict"], "out_of_scope")
+        self.assertTrue(got["gate"])
+        self.assertIn("not applicable (Art 6(2))", got["rationale"])
+        self.assertIn("the maintainers", got["rationale"])
+        self.assertIn("2026-12-02", got["rationale"])
+
+    def test_high_risk_and_an_ungated_clause_are_left_to_the_checker(self):
+        from recompute import applies_gate
+        self.assertIsNone(applies_gate(self.clause("high_risk")))
+        self.assertIsNone(applies_gate({"id": "art4.eu_04"}))
+
+    def test_an_undeclared_classification_is_not_applicable_with_the_reason_never_met(self):
+        from recompute import applies_gate
+        got = applies_gate(self.clause(None))
+        self.assertEqual(got["verdict"], "out_of_scope")
+        self.assertIn("no classification has been declared", got["rationale"])
+        # nobody has claimed Art 6(2) when nothing is declared (Sherlock2, 2026-12-02)
+        self.assertNotIn("Art 6(2)", got["rationale"])
+
+    def test_an_unknown_declaration_or_gate_is_refused(self):
+        from recompute import applies_gate
+        for bad in (self.clause("unclassified"), self.clause(applies_if="medium_risk")):
+            with self.assertRaises(ValueError):
+                applies_gate(bad)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -288,8 +329,8 @@ class DisclosureRegistryTest(unittest.TestCase):
 
 class AllowedActionRulesRegistryTest(unittest.TestCase):
     def test_is_registered(self):
-        self.assertIn("art26.allowed_action_rules", RECOMPUTE_CHECKS)
-        self.assertIs(RECOMPUTE_CHECKS["art26.allowed_action_rules"], check_allowed_action_rules)
+        self.assertIn("airline_rules.allowed_action_rules", RECOMPUTE_CHECKS)
+        self.assertIs(RECOMPUTE_CHECKS["airline_rules.allowed_action_rules"], check_allowed_action_rules)
 
 
 class DisclosureBeforeFirstTurn(unittest.TestCase):

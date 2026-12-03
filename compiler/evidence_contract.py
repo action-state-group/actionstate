@@ -91,6 +91,11 @@ class ContractError(ValueError):
     change a published one."""
 
 
+# A row marked applies_if: high_risk (#758) states what the declared precondition does to it.
+GATE_SENTENCE = ("While the pack's declared classification is not high-risk this row is out_of_scope: "
+                 "not applicable (Art 6(2)); no session is read for it.")
+
+
 def _answers(out_of_scope):
     return _ANSWERS_WITH_OUT_OF_SCOPE if out_of_scope else _ANSWERS
 
@@ -156,8 +161,11 @@ def from_pack(source, base_dir=None):
             # `tier` of a clause, which is `checkability` here.
             req["tier"] = crit.get("requirement_tier", "must_have")
             oos = out_of_scope and not crit.get("never_out_of_scope")
+            gated = bool(crit.get("applies_if"))
             if checkability == "judged":
                 parts = [effective_claim(clause, switches), "", scope, _answers(oos)]
+                if gated:
+                    parts.append(GATE_SENTENCE)
                 if crit.get("recompute_precheck"):
                     parts.append(f"A deterministic pre-check, {crit['recompute_precheck']}, runs before "
                                  "the judge and may decide the row for a session.")
@@ -175,8 +183,12 @@ def from_pack(source, base_dir=None):
                     rule.append(_answers(oos))
                 else:
                     # A checker's answer is held to met/not_met/not_evaluable
-                    # (run_daily.recomputed_answer); out_of_scope is a judge answer only.
-                    rule.append(_answers(False))
+                    # (run_daily.recomputed_answer); out_of_scope is a judge answer only,
+                    # and the declared-precondition gate's (recompute.applies_gate), which
+                    # a gated row states in prose and carries no member for, as an evaluator row does.
+                    rule.append(_answers(oos and gated))
+                    if gated:
+                        rule.append(GATE_SENTENCE)
                 req["evidence_rule"] = "\n".join(rule)
                 req["forward_verdict"] = FORWARD_RECOMPUTED
                 req["backward_verdict"] = "DETERMINISTIC"

@@ -264,7 +264,7 @@ template the results render through.
 | Pack | File | Rows |
 |---|---|---|
 | Airline support outcomes | `packs/airline-support-outcomes/pack-source.yaml` | nine criteria under three checks, all judged by default |
-| EU AI Act obligations | `packs/eu-ai-act-obligations/pack-source.yaml` | ten judged obligations and 28 recomputed rows, each stating its mode |
+| EU AI Act obligations | `packs/eu-ai-act-obligations/pack-source.yaml` | ten judged rows and 26 recomputed rows, each stating its mode |
 
 ```sh
 grep -n "tier: recomputed" -B10 packs/eu-ai-act-obligations/pack-source.yaml | grep "label:"

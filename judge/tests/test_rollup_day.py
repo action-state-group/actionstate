@@ -576,7 +576,7 @@ class PrecheckToResultV0(unittest.TestCase):
     criterion reads `recomputed` for the first and `judged` for the second."""
 
     ROOT = pathlib.Path(__file__).resolve().parents[1]
-    ART14E = "art14e.stop_or_handoff_on_request"
+    ART14E = "practice.stop_or_handoff_on_request"
 
     def test_precheck_session_is_recomputed_and_the_judged_one_is_judged(self):
         sys.path.insert(0, str(self.ROOT / "scripts" / "judges"))

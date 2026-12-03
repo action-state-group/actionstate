@@ -73,7 +73,7 @@ from clause_report import CLAUSE_REPORT  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, committed_on, list_capsules,  # noqa: E402
                               payload, publish, run, seal_request, verify)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
-from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS  # noqa: E402
+from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON  # noqa: E402
 
 VERDICTS = {"met", "not_met", "not_evaluable"}
@@ -84,6 +84,10 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
     """The judge's (or checker's) answer, refused unless it carries one of the
     allowed verdicts -- VERDICTS, or VERDICTS_WITH_OOS when the contract's
     out_of_scope_verdict switch is on for this clause."""
+    if isinstance(answer, dict) and "gate" in answer:
+        # `gate` is how run_daily marks an answer the declared precondition decided
+        # (gated_answer); a judge or checker cannot claim that provenance for its own.
+        answer = {k: v for k, v in answer.items() if k != "gate"}
     if isinstance(answer, dict) and answer.get("verdict") == RETIRED_NOT_APPLICABLE:
         raise EvidenceUnavailable(f"judge returned no valid verdict: {RETIRED_NOT_APPLICABLE_REASON}: {answer!r}")
     if not isinstance(answer, dict) or answer.get("verdict") not in valid_verdicts:
@@ -211,12 +215,28 @@ def judge_batch(cmd, case_payload, clauses, spec_root, judge_model_id, allow_out
             for clause in clauses}
 
 
-def recomputed_answer(case_payload, clause, spec_root, reference_files=None):
+def gated_answer(clause, allow_out_of_scope):
+    """The out_of_scope answer of a clause the pack's declared precondition gates out
+    (recompute.applies_gate), or None when the clause applies. A malformed gate fails
+    the run closed, like an unregistered checker; so does a gate answer the contract's
+    out_of_scope_verdict switch does not allow."""
+    try:
+        answer = applies_gate(clause)
+    except ValueError as e:
+        raise EvidenceUnavailable(str(e)) from e
+    return None if answer is None else {**checked_answer(answer, valid_verdicts(clause, allow_out_of_scope)), "gate": True}
+
+
+def recomputed_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
     """Run the registered deterministic checker for a tier:recomputed clause.
     Refuses -- fails the run closed -- for a clause that names no registered
     checker, rather than inventing one: skills/daily-judge-and-close/SKILL.md's
     own rule for a fold with no registered implementation, applied here since the
-    capsulectl-engine fold plugin itself doesn't exist yet."""
+    capsulectl-engine fold plugin itself doesn't exist yet. A clause the declared
+    precondition gates out is answered by gated_answer() first."""
+    gated = gated_answer(clause, allow_out_of_scope)
+    if gated is not None:
+        return gated
     checker = RECOMPUTE_CHECKS.get(clause["id"])
     if checker is None:
         raise EvidenceUnavailable(f"clause {clause['id']!r} is tier 'recomputed' but names no registered checker")
@@ -227,13 +247,17 @@ def recomputed_answer(case_payload, clause, spec_root, reference_files=None):
     return checked_answer(checker(request))
 
 
-def precheck_answer(case_payload, clause, spec_root, reference_files=None):
+def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
     """A tier:judged clause's recompute pre-check (its compiled
     "recompute_precheck", a key of scripts/recompute.py's RECOMPUTE_PRECHECKS),
     run before the judge: None when the clause names none or the pre-check
     leaves the session to the judge, else the checked answer that replaces the
     judge for this session. A named pre-check that is not registered fails the
-    run closed, the same rule recomputed_answer() applies to a checker."""
+    run closed, the same rule recomputed_answer() applies to a checker. A clause the
+    declared precondition gates out never reaches the judge (gated_answer())."""
+    gated = gated_answer(clause, allow_out_of_scope)
+    if gated is not None:
+        return gated
     name = clause.get("recompute_precheck")
     if not name:
         return None
@@ -265,10 +289,11 @@ def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_ou
             recomputed_clauses.append(clause)
         # any other tier: skipped, same as today's `continue`
 
-    answers = {clause["id"]: recomputed_answer(body, clause, root, reference_files) for clause in recomputed_clauses}
+    answers = {clause["id"]: recomputed_answer(body, clause, root, reference_files, allow_out_of_scope)
+               for clause in recomputed_clauses}
     prechecked = {}
     for clause in judged_clauses:
-        pre = precheck_answer(body, clause, root, reference_files)
+        pre = precheck_answer(body, clause, root, reference_files, allow_out_of_scope)
         if pre is not None:
             prechecked[clause["id"]] = pre
     answers.update(prechecked)
@@ -319,7 +344,12 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
         report["contract_ref"] = contract_ref
     if pack_source_digest is not None:
         report["pack_source_digest"] = pack_source_digest
-    if tier == "judged" and prechecked:
+    if answer.get("gate"):
+        # Decided by the declared precondition (recompute.applies_gate), whatever the tier:
+        # no model produced it and no judge pin applies.
+        report["epistemic_type"] = "recomputed_determination"
+        report["checker_ref"] = f"{applies_gate.__module__}.{applies_gate.__qualname__}"
+    elif tier == "judged" and prechecked:
         report["epistemic_type"] = "recomputed_determination"
         precheck = RECOMPUTE_PRECHECKS[clause["recompute_precheck"]]
         report["checker_ref"] = f"{precheck.__module__}.{precheck.__qualname__}"

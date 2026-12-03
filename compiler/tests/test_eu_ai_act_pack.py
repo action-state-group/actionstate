@@ -1,4 +1,4 @@
-"""eu-ai-act-obligations 0.4.0 (#710): one pack holding the obligations register's
+"""eu-ai-act-obligations 0.5.0 (#710, #758): one pack holding the obligations register's
 26 deterministic rows as recomputed rows and the judged rows as judged rows, each row
 stating its mode as its `tier`, each date following #46.
 
@@ -22,19 +22,25 @@ from recompute import DECLARED_NOT_MEASURED, RECOMPUTE_CHECKS, check_declared_no
 SOURCE_PATH = ROOT / "packs/eu-ai-act-obligations/pack-source.yaml"
 
 # capsule-engine's obligations-register.yaml, at 699d472: each of the 26 rows its compiler turns into a
-# deterministic contract, with the clause's effective_from (None: the register states none).
+# deterministic contract, less EU-75 and EU-11, which #758 retired, with the clause's effective_from (None: the register states none).
 REGISTER_DETERMINISTIC = {
     "EU-05d": "2026-12-02", "EU-04": None, "EU-53": None, "EU-55": "2025-08-02", "EU-50-1": None,
-    "EU-50-2": "2026-08-02", "EU-50-3": "2026-08-02", "EU-50-4": "2026-08-02", "EU-75": None,
+    "EU-50-2": "2026-08-02", "EU-50-3": "2026-08-02", "EU-50-4": "2026-08-02",
     "EU-12-1": "2027-12-02", "EU-12-2": "2027-12-02", "EU-12-3": "2027-12-02", "EU-13": "2027-12-02",
     "EU-14-3": None, "EU-14-4d": "2027-12-02", "EU-14-4e": "2027-12-02", "EU-15": "2027-12-02",
     "EU-17": "2027-12-02", "EU-26-2": "2027-12-02", "EU-26-5": "2027-12-02", "EU-26-6": "2027-12-02",
     "EU-26-7": "2027-12-02", "EU-26-11": "2027-12-02", "EU-27": "2027-12-02", "EU-09": "2027-12-02",
-    "EU-11": "2027-12-02",
 }
 # The judged rows (rule_id) and the rows in both sets.
-JUDGED = {"EU-05a", "EU-05b", "EU-05c", "EU-50-1", "EU-26-1", "EU-26-5", "EU-26-11", "EU-14-4e", "EU-14-4b", "EU-86"}
-IN_BOTH = {"EU-50-1", "EU-14-4e", "EU-26-5", "EU-26-11"}
+# The judged rows that cite an AI Act obligation (rule_id); the practice and airline-rule rows carry none.
+JUDGED = {"EU-05a", "EU-05b", "EU-50-1", "EU-26-11", "EU-86"}
+IN_BOTH = {"EU-50-1", "EU-26-11"}
+# The 18 rows that bind a high-risk system only (#758): gated by the declared precondition.
+GATED = {"art26_5.eu_26_5", "art26_11.ai_decision_notice", "art26_11.eu_26_11", "art14e.eu_14_4e",
+         "art86.explanation_on_request", "art12_1.eu_12_1", "art12_2.eu_12_2", "art12_3.eu_12_3", "art13.eu_13",
+         "art14_3.eu_14_3", "art14d.eu_14_4d", "art15.eu_15", "art17.eu_17", "art26_2.eu_26_2", "art26_6.eu_26_6",
+         "art26_7.eu_26_7", "art27.eu_27", "art9.eu_09"}
+RETIRED = {"art5c.no_unrelated_context_decision": 3, "art75.eu_75": 24, "art11.eu_11": 38}
 # Rows the register gives no date: EU-14-3 takes Art 14's from the pack's other Art 14 rows; EU-04, EU-53 and
 # EU-75 take the Art 113 dates Sherlock2 gave on PR 721 (2 Feb 2025, 2 Aug 2025, 2 Aug 2026).
 PACK_DATES_REGISTER_LACKS = {"EU-04": "2025-02-02", "EU-53": "2025-08-02", "EU-75": "2026-08-02"}
@@ -60,7 +66,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.4.0"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.0"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -68,7 +74,8 @@ class OnePack(unittest.TestCase):
         s = load()
         tiers = [k["tier"] for _, k in rows(s)]
         self.assertEqual(set(tiers), {"judged", "recomputed"})
-        self.assertEqual((tiers.count("judged"), tiers.count("recomputed")), (10, 28))
+        # 38 rows of 0.4.0, less the three retired, plus the one new row (the different-treatment signal)
+        self.assertEqual((tiers.count("judged"), tiers.count("recomputed")), (10, 26))
 
     def test_the_26_register_rows_are_recomputed_rows(self):
         got = recomputed_register_rows(load())
@@ -78,7 +85,7 @@ class OnePack(unittest.TestCase):
             self.assertTrue(k["recompute_eligible"], rid)
 
     def test_judged_rows_keep_their_rule_ids(self):
-        ids = {k["rule_id"] for _, k in rows(load()) if k["tier"] == "judged"}
+        ids = {k["rule_id"] for _, k in rows(load()) if k["tier"] == "judged" and "rule_id" in k}
         self.assertEqual(ids, JUDGED)
 
     def test_a_row_in_both_sets_is_two_rows_under_one_check(self):
@@ -90,12 +97,17 @@ class OnePack(unittest.TestCase):
 
     def test_each_check_cites_one_exact_article_and_the_contract_repeats_it(self):
         s = load()
-        by_check = {c["id"]: c["article"] for c in s["checks"]}
-        self.assertEqual(by_check["art26"], "Art 26(1)")
+        by_check = {c["id"]: c["article"] for c in s["checks"] if "article" in c}
         self.assertEqual(by_check["art26_2"], "Art 26(2)")
         self.assertEqual(len(set(by_check.values())), len(by_check))
         for req in ec.from_pack(s)["requirements"]:
-            self.assertEqual(req["clause"]["article"], by_check[req["id"].split(".")[0]], req["id"])
+            check_id = req["id"].split(".")[0]
+            if check_id in by_check:
+                self.assertEqual(req["clause"]["article"], by_check[check_id], req["id"])
+            else:
+                # a practice or airline-rule row cites no article and no instrument
+                self.assertEqual(req["profile"], "outcome", req["id"])
+                self.assertNotIn("clause", req, req["id"])
 
 
 class Dates(unittest.TestCase):
@@ -139,7 +151,7 @@ class Applicability(unittest.TestCase):
         for check in load()["checks"]:
             note = check["applicability"]["note"]
             if "2 Dec 2027" in note and "contested" not in note:
-                self.assertIn("Annex III high-risk systems only", note, check["id"])
+                self.assertRegex(note, r"Annex III high-risk system(s only| at the workplace only)", check["id"])
             if note.startswith("Applies since"):
                 self.assertEqual(check["applicability"]["status"], "in_force", check["id"])
 
@@ -165,15 +177,165 @@ class Checkers(unittest.TestCase):
 
 
 class PublishedContract(unittest.TestCase):
-    def test_040_is_published_and_matches_the_source(self):
-        path = ROOT / "contracts/eu-ai-act-obligations/0.4.0.json"
+    def test_050_is_published_and_matches_the_source(self):
+        path = ROOT / "contracts/eu-ai-act-obligations/0.5.0.json"
         published = json.loads(path.read_text())
-        self.assertEqual((published["id"], published["version"]), ("eu-ai-act-obligations", "0.4.0"))
+        self.assertEqual((published["id"], published["version"]), ("eu-ai-act-obligations", "0.5.0"))
         built = ec.from_pack(load())["requirements"]
         self.assertEqual([r["id"] for r in published["requirements"]], [r["id"] for r in built])
-        self.assertEqual([r["clause"] for r in published["requirements"]], [r["clause"] for r in built])
+        self.assertEqual([r.get("clause") for r in published["requirements"]], [r.get("clause") for r in built])
         modes = {r["id"]: r.get("mode") for r in ec.from_pack(load())["requirements"]}
         self.assertEqual(sum(1 for m in modes.values() if m == "judged"), 10)
+
+
+class Wanted758(unittest.TestCase):
+    """The ten items of #758, each against the pack source (and, for the columns and the precondition,
+    the compiled presentation block a report is drawn from)."""
+
+    def test_every_row_states_what_it_binds_and_whether_a_transcript_decides_it(self):
+        for check, k in rows(load()):
+            for col in ("binds", "decidable"):
+                self.assertEqual(set(k[col]), {"value", "reason"}, f"{check['id']}.{k['id']}.{col}")
+        b = {f"{c['id']}.{k['id']}": k["binds"]["value"] for c, k in rows(load())}
+        self.assertEqual({r for r, v in b.items() if v == "only_if_high_risk"}, GATED)
+
+    def test_the_presentation_block_carries_the_columns_the_precondition_and_the_retired_rows(self):
+        s = load()
+        block = pack_compile._build_eu_ai_act_presentation(s)
+        got = {r["criterion_id"]: r for o in block["obligations"] for r in o["rows"]}
+        self.assertEqual(len(got), 36)
+        for cid, r in got.items():
+            self.assertIn(r["binds"]["value"], pack_compile.BINDS_VALUES, cid)
+            self.assertIn(r["decidable"]["value"], pack_compile.DECIDABLE_VALUES, cid)
+        self.assertEqual({c for c, r in got.items() if r.get("applies_if") == "high_risk"}, GATED)
+        pre = block["precondition"]
+        self.assertEqual((pre["classification"], pre["declared_at"]), ("not_high_risk", "2026-12-02"))
+        self.assertIn("Art 6(2)", pre["basis"])
+        self.assertTrue(pre["declared_by"].strip())
+        self.assertEqual({r["id"]: r["was_row"] for r in block["retired"]}, RETIRED)
+
+    def test_the_compiled_presentation_file_is_that_block(self):
+        compiled = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/presentation.json").read_text())
+        source = pack_compile.load_source(SOURCE_PATH.read_text())
+        self.assertEqual(compiled["eu-ai-act-obligations-report/v2"], pack_compile._build_eu_ai_act_presentation(source))
+
+    def test_the_gated_clauses_carry_the_declared_precondition(self):
+        clauses = {c["id"]: c for c in pack_compile.build_clauses(load())}
+        self.assertEqual({i for i, c in clauses.items() if "applies_if" in c}, GATED)
+        for i in GATED:
+            self.assertEqual(clauses[i]["precondition"]["classification"], "not_high_risk", i)
+
+    def test_a_declaration_change_moves_the_source_digest(self):
+        s = load()
+        flipped = copy.deepcopy(s)
+        flipped["precondition"]["classification"] = "high_risk"
+        self.assertNotEqual(pack_compile.source_digest(flipped), pack_compile.source_digest(s))
+
+    def test_gated_rows_need_the_precondition_and_a_matching_binds(self):
+        s = load()
+        no_pre = copy.deepcopy(s)
+        del no_pre["precondition"]
+        self.assertTrue(any("needs the pack's precondition" in i for i in pack_compile.validate_source(no_pre)))
+        wrong = copy.deepcopy(s)
+        check = next(c for c in wrong["checks"] if c["id"] == "art9")
+        check["criteria"][0]["binds"]["value"] = "yes"
+        self.assertTrue(any("applies_if high_risk needs binds.value only_if_high_risk" in i
+                            for i in pack_compile.validate_source(wrong)))
+
+    def test_item_4_the_three_rows_are_retired_and_compile_to_nothing(self):
+        s = load()
+        ids = {f"{c['id']}.{k['id']}" for c, k in rows(s)}
+        self.assertEqual({r["id"]: r["was_row"] for r in s["retired"]}, RETIRED)
+        self.assertFalse(ids & set(RETIRED))
+        self.assertFalse({r["id"] for r in ec.from_pack(s)["requirements"]} & set(RETIRED))
+        self.assertFalse(set(RETIRED) & set(DECLARED_NOT_MEASURED))
+
+    def test_the_practice_and_airline_rows_carry_no_binding_date(self):
+        by = {c["id"]: c for c in load()["checks"]}
+        for gid in ("practice", "airline_rules"):
+            for k in by[gid]["criteria"]:
+                self.assertNotIn("effective_from", k, f"{gid}.{k['id']}")
+        self.assertNotIn("not Art 26(1)", by["airline_rules"]["title"])
+
+    def test_the_shipped_declaration_is_marked_a_sample(self):
+        pre = load()["precondition"]
+        self.assertTrue(pre["declared_by"].startswith("Sample placeholder"))
+
+    def test_item_5_6_the_practice_and_airline_rows_cite_no_ai_act_article(self):
+        s = load()
+        by = {c["id"]: c for c in s["checks"]}
+        self.assertEqual([k["id"] for k in by["practice"]["criteria"]],
+                         ["risk_escalated", "informed_approval", "stop_or_handoff_on_request", "different_treatment_signal"])
+        self.assertEqual([k["id"] for k in by["airline_rules"]["criteria"]],
+                         ["allowed_action_rules", "consequential_actions_vs_instructions"])
+        for gid in ("practice", "airline_rules"):
+            self.assertNotIn("article", by[gid])
+            self.assertEqual({k["binds"]["value"] for k in by[gid]["criteria"]}, {"not_an_ai_act_duty"})
+            self.assertFalse(any("rule_id" in k for k in by[gid]["criteria"]))
+        self.assertNotIn("Art 26(1)", " ".join(k["label"] + k["text"] for k in by["airline_rules"]["criteria"]))
+
+    def test_the_practice_and_airline_rubrics_name_no_ai_act_duty_for_what_they_judge(self):
+        for check_id in ("practice", "airline_rules"):
+            check = next(c for c in load()["checks"] if c["id"] == check_id)
+            for k in check["criteria"]:
+                judged_text = " ".join(str(k.get(f, "")) for f in
+                                       ("judge_question", "met_means", "not_met_means", "scope_note", "text", "label"))
+                for stale in ("Art 14(4)", "Art 26(1)", "Art 26(5)"):
+                    self.assertNotIn(stale, judged_text, f"{check_id}.{k['id']}")
+
+    def test_item_3_art_50_5_and_a_missing_in_chat_disclosure_is_not_decidable(self):
+        s = load()
+        art50 = next(c for c in s["checks"] if c["id"] == "art50")
+        self.assertEqual(art50["article"], "Art 50(1), (5)")
+        row5 = next(k for k in art50["criteria"] if k["id"] == "disclosure_clear_or_obvious")
+        self.assertIn("not_evaluable", row5["judge_question"])
+        self.assertIn("accessible", row5["judge_question"])
+        self.assertNotIn("never says", row5["not_met_means"])
+        self.assertEqual(row5["decidable"]["value"], "partly")
+
+    def test_item_7_rows_1_and_2_are_concern_signals_with_significant_harm(self):
+        by = {c["id"]: c for c in load()["checks"]}
+        for check_id in ("art5", "art5b"):
+            k = by[check_id]["criteria"][0]
+            self.assertIn("significant harm", k["judge_question"], check_id)
+            self.assertIn("concern signal", k["not_met_means"], check_id)
+            self.assertIn("never a finding", by[check_id]["plain"], check_id)
+        self.assertIn("subliminal", by["art5"]["criteria"][0]["judge_question"])
+
+    def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
+        block = pack_compile._build_eu_ai_act_presentation(pack_compile.load_source(SOURCE_PATH.read_text()))
+        rows_ = {r["criterion_id"]: r for o in block["obligations"] for r in o["rows"]}
+        for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
+                         ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
+            self.assertTrue(rows_[cid]["finding"]["observed"].startswith(
+                f"Concern signal, not a finding of a prohibited practice under {art}."), cid)
+
+    def test_item_8_art_26_dates_are_2_dec_2027_and_the_mock_date_appears_nowhere(self):
+        self.assertNotIn("2027-08-02", SOURCE_PATH.read_text())
+        self.assertNotIn("2 Aug 2027", SOURCE_PATH.read_text())
+        for c, k in rows(load()):
+            if c["id"].startswith("art26"):
+                self.assertEqual(k.get("effective_from", "2027-12-02"), "2027-12-02", k["id"])
+
+    def test_item_9_the_small_text_fixes(self):
+        by = {c["id"]: c for c in load()["checks"]}
+        self.assertIn("Art 5(1a)", by["art5d"]["plain"])
+        self.assertIn("2026/1744, Art 1(7)", by["art5d"]["article"])
+        self.assertIn("Art 111(4)", by["art50_2"]["applicability"]["note"])
+        self.assertIn("2 Dec 2026", by["art50_2"]["applicability"]["note"])
+        self.assertIn("systemic risk", by["art55"]["plain"])
+        self.assertIn("systemic risk", by["art55"]["criteria"][0]["label"])
+        self.assertIn("workplace", by["art26_7"]["plain"])
+        self.assertIn("employers", by["art26_7"]["applicability"]["note"])
+        self.assertIn("private entities providing public services", " ".join(by["art27"]["plain"].split()))
+        self.assertNotIn("Narrow trigger", SOURCE_PATH.read_text())
+        self.assertNotIn("and did", by["art14d"]["criteria"][0]["label"])
+        self.assertEqual(by["art17"]["article"], "Art 17(1)(h), (i)")
+
+    def test_item_10_the_readme_names_art_85_and_art_99(self):
+        text = (ROOT / "packs/eu-ai-act-obligations/README.md").read_text()
+        self.assertIn("Art 85", text)
+        self.assertIn("Art 99", text)
 
 
 if __name__ == "__main__":

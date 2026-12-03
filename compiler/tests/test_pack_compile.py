@@ -708,6 +708,9 @@ class ResolveOutDir(unittest.TestCase):
 
 def _eu_ai_act_check(check_id, crit_id, tier="judged", finding=None, **extra_crit):
     crit = _criterion(crit_id, tier=tier, **extra_crit)
+    # the two columns every row of the template states (#758)
+    crit["binds"] = {"value": "yes", "reason": "Art %s binds the provider" % check_id}
+    crit["decidable"] = {"value": "no", "reason": "a transcript cannot decide it"}
     if finding is not None:
         crit["finding"] = finding
     if tier == "recomputed" and "fold_id" not in crit:
@@ -752,6 +755,62 @@ class EuAiActComplianceTemplate(unittest.TestCase):
         del source["checks"][0]["article"]
         issues = validate_source(source)
         self.assertTrue(any("article" in i for i in issues), issues)
+
+    def test_a_check_cites_an_article_or_says_it_cites_none_never_both(self):
+        for mutate in (lambda c: c.update(no_citation="a practice, not a duty"),
+                       lambda c: c.pop("article")):
+            source = eu_ai_act_source()
+            mutate(source["checks"][0])
+            self.assertTrue(any("exactly one of article and no_citation" in i for i in validate_source(source)))
+
+    def test_a_row_must_state_both_columns_from_the_closed_sets(self):
+        for key, bad in (("binds", {"value": "sometimes", "reason": "x"}), ("decidable", {"value": "yes"}),
+                         ("binds", None)):
+            source = eu_ai_act_source()
+            if bad is None:
+                del source["checks"][0]["criteria"][0][key]
+            else:
+                source["checks"][0]["criteria"][0][key] = bad
+            self.assertTrue(any(f".{key}" in i for i in validate_source(source)), key)
+
+    def test_applies_if_is_refused_outside_the_eu_template(self):
+        source = minimal_source()
+        source["checks"][0]["criteria"][0]["applies_if"] = "high_risk"
+        self.assertTrue(any("applies_if is read only by" in i for i in validate_source(source)))
+
+    def test_applies_if_with_a_malformed_report_is_an_issue_not_a_crash(self):
+        for bad in ("outcome-report/v1", ["x"], None):
+            source = minimal_source()
+            source["report"] = bad
+            source["checks"][0]["criteria"][0]["applies_if"] = "high_risk"
+            self.assertTrue(any("report" in i for i in validate_source(source)), bad)
+
+    def test_a_malformed_retired_id_is_an_issue_not_a_crash(self):
+        for bad in ([], {}, 3, None):
+            source = eu_ai_act_source()
+            source["retired"] = [{"id": bad, "was_row": 1, "article": "Art 5", "reason": "r"}]
+            self.assertTrue(any("retired[0].id" in i for i in validate_source(source)), bad)
+
+    def test_the_columns_reach_the_presentation_row(self):
+        _, _, _, presentation = compile_pack(eu_ai_act_source(), "demo/eu-ai-act-test")
+        row = presentation["eu-ai-act-obligations-report/v2"]["obligations"][0]["rows"][0]
+        self.assertEqual(row["binds"]["value"], "yes")
+        self.assertEqual(row["decidable"], {"value": "no", "reason": "a transcript cannot decide it"})
+
+    def test_a_precondition_and_retired_rows_are_validated_and_carried(self):
+        source = eu_ai_act_source()
+        source["precondition"] = {"intended_purpose": "p", "classification": "maybe", "basis": "b",
+                                  "changes_if": "c", "declared_by": "d", "declared_at": "2026-12-02"}
+        self.assertTrue(any("precondition.classification" in i for i in validate_source(source)))
+        source["precondition"]["classification"] = "not_high_risk"
+        source["retired"] = [{"id": "art5.no_manipulation", "was_row": 1, "article": "Art 5", "reason": "r"}]
+        self.assertTrue(any("is retired and still a row" in i for i in validate_source(source)))
+        source["retired"][0]["id"] = "gone.row"
+        self.assertEqual(validate_source(source), [])
+        _, _, _, presentation = compile_pack(source, "demo/eu-ai-act-test")
+        block = presentation["eu-ai-act-obligations-report/v2"]
+        self.assertEqual(block["precondition"]["classification"], "not_high_risk")
+        self.assertEqual(block["retired"], source["retired"])
 
     def test_missing_applicability_status_is_refused(self):
         source = eu_ai_act_source()
@@ -820,7 +879,7 @@ class EuAiActComplianceTemplate(unittest.TestCase):
                     self.assertTrue(crit["finding"]["owner_due"].startswith("Sample placeholder"), crit["id"])
                     # #201: a finding states what was observed, never a grade or advice.
                     self.assertEqual(set(crit["finding"]), {"id", "observed", "owner_due"}, crit["id"])
-            if check["article"].startswith(("Art 14", "Art 26", "Art 86")):
+            if check.get("article", "").startswith(("Art 14", "Art 26", "Art 86")):
                 self.assertEqual(check["applicability"]["status"], "future", check["id"])
                 self.assertIn("2 Dec 2027", check["applicability"]["note"], check["id"])
 

@@ -1660,6 +1660,57 @@
                         "informational",
                         "must_have"
                       ]
+                    },
+                    "binds": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "enum": [
+                            "yes",
+                            "only_if_provider",
+                            "only_if_condition",
+                            "only_if_high_risk",
+                            "not_an_ai_act_duty"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "reason"
+                      ]
+                    },
+                    "decidable": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "enum": [
+                            "yes",
+                            "partly",
+                            "no"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "reason"
+                      ]
+                    },
+                    "applies_if": {
+                      "enum": [
+                        "high_risk"
+                      ]
                     }
                   },
                   "additionalProperties": false,
@@ -1689,7 +1740,12 @@
               },
               "judged_terms": {},
               "applicability": {},
-              "method": {}
+              "method": {},
+              "no_citation": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
             },
             "additionalProperties": false,
             "required": [
@@ -1815,6 +1871,83 @@
             }
           },
           "additionalProperties": false
+        },
+        "precondition": {
+          "type": "object",
+          "properties": {
+            "intended_purpose": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "classification": {
+              "enum": [
+                "not_high_risk",
+                "high_risk"
+              ]
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "changes_if": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "declared_by": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "declared_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "intended_purpose",
+            "classification",
+            "basis",
+            "changes_if",
+            "declared_by",
+            "declared_at"
+          ]
+        },
+        "retired": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "was_row": {
+                "type": "integer"
+              },
+              "article": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "was_row",
+              "article",
+              "reason"
+            ]
+          }
         }
       },
       "additionalProperties": false,

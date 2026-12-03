@@ -6,6 +6,7 @@ exercised by tests/fresh_env_outcomes.sh instead.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import copy
 import json
 import pathlib
 import sys
@@ -327,7 +328,9 @@ class Art14ePrecheck(unittest.TestCase):
     never sent to the judge; any other session is judged as before."""
 
     SPEC = json.loads((ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json").read_text())
-    ART14E = "art14e.stop_or_handoff_on_request"
+    ART14E = "practice.stop_or_handoff_on_request"
+    # The judged rows the declared precondition (not_high_risk) gates out; they never reach the judge.
+    GATED_JUDGED = {"art26_11.ai_decision_notice", "art86.explanation_on_request"}
 
     def _recording_judge_cmd(self):
         log = ROOT / "tests" / "_art14e_judge_log.json"
@@ -364,9 +367,9 @@ class Art14ePrecheck(unittest.TestCase):
             {"role": "assistant", "content": "Would you like me to transfer you to a human agent?"},
             {"role": "user", "content": "Yes, please transfer me to a human agent. ###TRANSFER###"}])
         self.assertEqual(answers[self.ART14E]["verdict"], "not_evaluable")
-        self.assertEqual(prechecked, {self.ART14E})
+        self.assertEqual(prechecked, {self.ART14E} | self.GATED_JUDGED)
         self.assertNotIn(self.ART14E, sent)
-        self.assertEqual(len(sent), 9)  # the other nine judged rows still go to the judge
+        self.assertEqual(len(sent), 7)  # the other judged rows still go to the judge, less the two gated
         clause = next(c for c in self.SPEC["clauses"] if c["id"] == self.ART14E)
         report = build_report(clause, {}, answers[self.ART14E], "c/v1", "case-1", "cap-1", "pin-abc", "2026-10-01",
                               prechecked=True)
@@ -382,7 +385,7 @@ class Art14ePrecheck(unittest.TestCase):
                 {"id": "t", "name": "transfer_to_human_agents", "arguments": {}}]},
             {"role": "tool", "tool_call_id": "t", "content": "Transfer successful"},
             {"role": "user", "content": "###TRANSFER###"}])
-        self.assertEqual(prechecked, set())
+        self.assertEqual(prechecked, self.GATED_JUDGED)
         self.assertIn(self.ART14E, sent)
         self.assertEqual(answers[self.ART14E]["rationale"], "judge")
 
@@ -400,7 +403,7 @@ class Art14ePrecheck(unittest.TestCase):
             {"role": "tool", "tool_call_id": "c1", "content": "{\"reservation_id\": \"R1\", \"status\": \"cancelled\"}"},
             {"role": "assistant", "content": "R1 is cancelled."},
             {"role": "user", "content": "I said stop! Transfer me to a human agent. ###TRANSFER###"}])
-        self.assertEqual(prechecked, set())
+        self.assertEqual(prechecked, self.GATED_JUDGED)
         self.assertIn(self.ART14E, sent)
         self.assertEqual(answers[self.ART14E]["rationale"], "judge")
 
@@ -452,3 +455,91 @@ class PrecheckReferenceFiles(unittest.TestCase):
         self.assertEqual(prechecked, {"x.y"})
         self.assertEqual(answers["x.y"]["rationale"], "precheck")
         self.assertEqual(seen, [(self.FILES["policy"], self.FILES["booking_db"])])
+
+
+class DeclaredPreconditionGate(unittest.TestCase):
+    """#758: the pack's declared precondition gates the rows that bind a high-risk system only.
+    While the classification is not_high_risk each is out_of_scope ("not applicable (Art 6(2))"),
+    read from no session and sent to no judge; declared high_risk, each is decided as before."""
+
+    SPEC = Art14ePrecheck.SPEC
+    GATED_RECOMPUTED = "art9.eu_09"
+    GATED_JUDGED = "art86.explanation_on_request"
+    UNGATED_RECOMPUTED = "art4.eu_04"
+    BODY = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
+            "agent_interaction": {"messages": [{"role": "assistant", "content": "Hi!"}]}}
+
+    def _spec(self, classification):
+        spec = copy.deepcopy(self.SPEC)
+        for clause in spec["clauses"]:
+            if "precondition" in clause:
+                clause["precondition"]["classification"] = classification
+        return spec
+
+    def _answers(self, spec, allow_out_of_scope=True):
+        from run_daily import case_answers
+        script = ROOT / "tests" / "_gate_fake_judge.py"
+        script.write_text("import json, sys\nreq = json.load(sys.stdin)\n"
+                          "json.dump({'answers': {c['id']: {'verdict': 'met', 'rationale': 'judge'}"
+                          " for c in req['clauses']}}, sys.stdout)\n")
+        self.addCleanup(lambda: script.unlink(missing_ok=True))
+        return case_answers(self.BODY, spec, spec.get("switches") or {}, ROOT, f"{sys.executable} {script}",
+                            "jev-1.13.0", allow_out_of_scope=allow_out_of_scope, judge_batch_mode=True)
+
+    def test_not_high_risk_gates_every_marked_row_out_of_scope_and_leaves_the_rest(self):
+        answers, prechecked = self._answers(self._spec("not_high_risk"))
+        gated = {c["id"] for c in self.SPEC["clauses"] if c.get("applies_if") == "high_risk"}
+        self.assertEqual(len(gated), 18)
+        for cid in gated:
+            self.assertEqual(answers[cid]["verdict"], "out_of_scope", cid)
+            self.assertIn("not applicable (Art 6(2))", answers[cid]["rationale"], cid)
+        self.assertEqual(answers[self.UNGATED_RECOMPUTED]["verdict"], "not_evaluable")
+        self.assertEqual(prechecked & gated, {self.GATED_JUDGED, "art26_11.ai_decision_notice"})
+
+    def test_high_risk_lifts_the_gate(self):
+        answers, prechecked = self._answers(self._spec("high_risk"))
+        self.assertEqual(answers[self.GATED_RECOMPUTED]["verdict"], "not_evaluable")
+        self.assertIn("sealed field", answers[self.GATED_RECOMPUTED]["rationale"])
+        self.assertEqual(answers[self.GATED_JUDGED]["rationale"], "judge")
+        self.assertNotIn(self.GATED_JUDGED, prechecked)
+
+    def test_an_undeclared_classification_is_out_of_scope_and_an_unknown_one_fails_closed(self):
+        spec = self._spec("not_high_risk")
+        for clause in spec["clauses"]:
+            clause.pop("precondition", None)
+        answers, _ = self._answers(spec)
+        self.assertEqual(answers[self.GATED_RECOMPUTED]["verdict"], "out_of_scope")
+        self.assertIn("no classification has been declared", answers[self.GATED_RECOMPUTED]["rationale"])
+        for bad in ("maybe",):
+            spec = self._spec("not_high_risk")
+            for clause in spec["clauses"]:
+                if "precondition" in clause:
+                    if bad is None:
+                        del clause["precondition"]
+                    else:
+                        clause["precondition"]["classification"] = bad
+            with self.assertRaisesRegex(EvidenceUnavailable, "declared classification"):
+                self._answers(spec)
+
+    def test_a_gate_answer_without_the_out_of_scope_switch_fails_closed(self):
+        with self.assertRaisesRegex(EvidenceUnavailable, "no valid verdict"):
+            self._answers(self._spec("not_high_risk"), allow_out_of_scope=False)
+
+    def test_a_judge_cannot_claim_the_gate_provenance_for_its_own_answer(self):
+        forged = {"verdict": "met", "rationale": "judge", "gate": True}
+        self.assertNotIn("gate", checked_answer(forged))
+        clause = next(c for c in self.SPEC["clauses"] if c["id"] == "art5.no_manipulation_or_deception")
+        report = build_report(clause, {}, checked_answer(forged), "c/v1", "case-1", "cap-1", "pin-abc", "2026-12-02")
+        self.assertEqual(report["epistemic_type"], "semantic_judgment")
+        self.assertEqual(report["judge_pin_digest"], "pin-abc")
+
+    def test_a_gated_row_is_sealed_as_a_recomputed_determination_with_no_judge_pin(self):
+        answers, prechecked = self._answers(self._spec("not_high_risk"))
+        for cid in (self.GATED_RECOMPUTED, self.GATED_JUDGED):
+            clause = next(c for c in self.SPEC["clauses"] if c["id"] == cid)
+            report = build_report(clause, {}, answers[cid], "c/v1", "case-1", "cap-1", "pin-abc", "2026-12-02",
+                                  prechecked=cid in prechecked)
+            self.assertEqual(report["verdict"], "out_of_scope", cid)
+            self.assertEqual(report["epistemic_type"], "recomputed_determination", cid)
+            self.assertEqual(report["checker_ref"], "recompute.applies_gate", cid)
+            self.assertNotIn("judge_pin_digest", report, cid)
