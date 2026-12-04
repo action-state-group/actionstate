@@ -49,7 +49,8 @@ import {
   caseParts,
   judgedOf,
   judgeNote,
-  lazyBody,
+  caseCard,
+  foldCase,
   levelToggle,
   listsCases,
   proofList,
@@ -1216,7 +1217,15 @@ function renderSummary(
             tr,
             testName,
             drillRow,
-            () => renderSessionList(sessionIds, model, presentation, w, drawn),
+            () =>
+              renderSessionList(
+                sessionIds,
+                model,
+                presentation,
+                w,
+                drawn,
+                test.criterionId,
+              ),
             `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`,
           );
           toggle.dataset.records = "sessions";
@@ -1411,6 +1420,8 @@ function renderSessionList(
   presentation: CompliancePresentation,
   w: Words,
   drawn: Set<string>,
+  /** The requirement whose list this is, if any. */
+  criterionId?: string,
 ): HTMLElement {
   const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
   const list = el("div", "convs");
@@ -1435,7 +1446,7 @@ function renderSessionList(
       continue;
     }
     drawn.add(id);
-    list.append(renderSession(session, model, presentation, w));
+    list.append(renderSession(session, model, presentation, w, criterionId));
   }
   return list;
 }
@@ -1479,6 +1490,8 @@ function renderSession(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
+  /** The requirement whose list this card is in, if any. */
+  criterionId?: string,
 ): HTMLElement {
   const names = testNames(model, w);
   const exceptions = session.tests.filter(isException);
@@ -1489,7 +1502,7 @@ function renderSession(
     w,
     modelRef(session, "conversationId"),
   );
-  const item = el("article", "conv session");
+  const item = caseCard("conv session");
   item.dataset.session = session.conversationId;
   // The card a `#case-` address names (report-levels.ts caseAddress).
   item.dataset.case = session.conversationId;
@@ -1549,6 +1562,27 @@ function renderSession(
       parts.model ?? modelText(w, session, "day", session.day),
     ),
   );
+  // In a requirement's list, the card says that requirement's own result, in
+  // the words and pill of its test-by-test block: a session is listed under
+  // one it was not met, not verified or not decided on, and with the card
+  // folded the header is all a reader sees of why (the hand look of #976).
+  const own =
+    criterionId === undefined
+      ? undefined
+      : session.tests.find((t) => t.criterionId === criterionId);
+  if (own !== undefined) {
+    const ruled = el("span", "crule");
+    ruled.dataset.ruleResult = own.criterionId;
+    ruled.append(
+      names(own.criterionId, "span", ""),
+      " ",
+      wordPill(
+        ruleWord(own.verdict, judgedOf(own.reportState, own.judgePinDigest), w),
+        own.verdict,
+      ),
+    );
+    head.append(ruled);
+  }
   // One note for the session's judged tests, in the header: seen with the
   // block folded, and with the block however a test is reached.
   const withheldNote = caseTextNote(
@@ -1556,10 +1590,7 @@ function renderSession(
     ...session.tests.map((t) => t.claim),
   );
   if (withheldNote !== undefined) head.append(withheldNote);
-  item.append(head);
-  const body = el("div", "conv-slot");
-  item.append(body);
-  lazyBody(body, () => sessionBody(session, model, presentation, w));
+  foldCase(item, head, () => sessionBody(session, model, presentation, w));
   return item;
 }
 
@@ -3010,7 +3041,14 @@ function decorateCalendar(
       adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
     // Re-grades this Result states (x-human-regrades) are read in "The judge,
     // checked by people"; the note is only for a Result that states none.
-    if (!counted && !statesRegrades(model.statements.regrades)) {
+    // A case-set calendar's Week column already says each week's sealed blind
+    // checks, from the calibration readings (#963, Sherlock2's section 7
+    // rulings), so the note is not drawn beside it.
+    if (
+      !counted &&
+      !statesRegrades(model.statements.regrades) &&
+      figure.querySelector("th.cv-wk") === null
+    ) {
       const week = el("p", "cv-k eu-week", w.t("groups.eu.week"));
       week.dataset.weeklyHumanCheck = "not-stated";
       figure.append(expandMarksIn(week));

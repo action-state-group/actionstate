@@ -80,8 +80,10 @@ describe.skipIf(executablePath === undefined)(
           format: "static",
         });
         if (built.format !== "static") throw new Error("static expected");
+        // The address sits in the card's body slot (#963): a fragment lands
+        // inside the closed card, which the browser opens to show it.
         const card = new JSDOM(built.html).window.document.querySelector(
-          "tr.x-detail [data-case][id]",
+          "tr.x-detail [data-case] > [data-case-slot][id]",
         );
         if (card === null) throw new Error("no card in a detail row");
         const path = join(directory, `${name}.html`);

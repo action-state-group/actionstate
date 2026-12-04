@@ -291,6 +291,19 @@ for (const setting of SETTINGS)
         ).toBe(true);
       });
 
+      // A ::before or ::after with no content draws no box, so a property
+      // set on it shows or hides nothing: WebKit (Safari 18) reports some of
+      // such a pseudo's properties as "" after a relayout at some widths,
+      // which once refused the EU case-set page at 393 px (capsule-viewer#976).
+      // One with content is still compared (the content cases below).
+      it("one that styles a ::before or ::after that has no content renders", async () => {
+        expect(
+          await kept(
+            "[data-verify]::before,.cv-shell-bar::after,#app::before{opacity:0.5;transform:scale(2);color:#fff}",
+          ),
+        ).toBe(true);
+      });
+
       it("one that makes the page scroll renders where the margin drops to zero", async () => {
         // 10px of room: 5px margins, and none once a 15px scrollbar appears.
         expect(

@@ -370,7 +370,7 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
     });
   }
 
-  it("lists the ten page kinds, each with its fixture, host, module, widths and schemes", () => {
+  it("lists the eleven page kinds, each with its fixture, host, module, widths and schemes", () => {
     expect(
       pages.map((p) => [p.id, p.widths.join("+"), p.schemes.join("+")]),
     ).toEqual([
@@ -384,6 +384,7 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
       ["report-eu", "393+1280+1440", "light"],
       ["report-outcomes", "393+1280+1440", "light"],
       ["report-airline-week", "393+1280+1440", "light"],
+      ["report-airline-week-case-set", "393+1280+1440", "light"],
     ]);
   });
 

@@ -3,13 +3,21 @@
 
 import { expect, it } from "vitest";
 import {
+  caseAddress,
+  caseCard,
   caseParts,
+  deferBody,
   exactText,
+  fillPendingBodies,
+  foldCase,
   judgedOf,
   judgeNote,
-  lazyBody,
   levelToggle,
+  listsCases,
+  nestingProblems,
+  openCasesIn,
   openToggle,
+  revealCase,
   renderChat,
   ruleWord,
 } from "../src/report-levels.js";
@@ -229,74 +237,188 @@ it("a role named like an object property is shown as written, never looked up on
   ]);
 });
 
-it("a conversation body in place is built when it nears the view, or at once where there is no IntersectionObserver", () => {
-  const host = document.createElement("div");
-  let builds = 0;
-  lazyBody(host, () => {
-    builds += 1;
-    return document.createElement("p");
+function foldCard(id: string, builds: string[]): HTMLDetailsElement {
+  const card = caseCard("conv");
+  card.dataset.case = id;
+  const head = document.createElement("div");
+  head.className = "conv-h";
+  head.append(`case ${id}`);
+  foldCase(card, head, () => {
+    builds.push(id);
+    const claim = document.createElement("p");
+    claim.dataset.claimRef = `${id}::rule`;
+    return claim;
   });
-  // jsdom has no IntersectionObserver: built at once
-  expect(builds).toBe(1);
-  expect(host.dataset.body).toBe("built");
+  return card;
+}
 
-  const callbacks: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
-  const g = globalThis as { IntersectionObserver?: unknown };
-  g.IntersectionObserver = class {
-    constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-      callbacks.push(cb);
-    }
-    observe(): void {}
-    disconnect(): void {}
-  };
+function cardList(
+  ids: readonly string[],
+  builds: string[],
+): HTMLDetailsElement {
+  const toggle = levelToggle(1, "Show the conversations", () => {
+    const list = document.createElement("div");
+    list.append(...ids.map((id) => foldCard(id, builds)));
+    return list;
+  });
+  listsCases(toggle, ids);
+  return toggle;
+}
+
+const cardsIn = (root: ParentNode): HTMLDetailsElement[] => [
+  ...root.querySelectorAll<HTMLDetailsElement>("details[data-case-card]"),
+];
+
+it("a case's card is the level-2 toggle: closed when its list opens, its body built when it opens, its address inside it", () => {
+  const builds: string[] = [];
+  const list = cardList(["a", "b"], builds);
+  document.body.append(list);
   try {
-    const lazy = document.createElement("div");
-    lazyBody(lazy, () => document.createElement("p"));
-    expect(lazy.dataset.body).toBe("pending");
-    expect(lazy.querySelector("p")).toBeNull();
-    callbacks[0]!([{ isIntersecting: true }]);
-    expect(lazy.dataset.body).toBe("built");
-    expect(lazy.querySelectorAll("p")).toHaveLength(1);
+    openToggle(list);
+    const cards = cardsIn(list);
+    expect(cards.map((c) => [c.dataset.level, c.open])).toEqual([
+      ["2", false],
+      ["2", false],
+    ]);
+    expect(builds).toEqual([]);
+    // The summary is the header line, the toggle's glyph first.
+    const summary = cards[0]!.querySelector(":scope > summary")!;
+    expect(summary.className).toBe("conv-h");
+    expect(summary.firstElementChild!.className).toBe("tg");
+    // The case's address is in the card's body, so a link lands inside it.
+    const target = document.getElementById(caseAddress("a"))!;
+    expect(target.dataset.caseSlot).toBe("");
+    expect(target.parentElement).toBe(cards[0]);
+    openToggle(cards[1]!);
+    expect(builds).toEqual(["b"]);
+    expect(nestingProblems(list)).toEqual([]);
   } finally {
-    delete g.IntersectionObserver;
+    list.remove();
   }
 });
 
-it("printing builds only the bodies still pending in the page, with one listener for the page, none left behind per body", () => {
-  const g = globalThis as { IntersectionObserver?: unknown };
-  g.IntersectionObserver = class {
-    observe(): void {}
-    disconnect(): void {}
-  };
-  const added: string[] = [];
-  const realAdd = window.addEventListener.bind(window);
-  window.addEventListener = ((type: string, ...rest: unknown[]) => {
-    added.push(type);
-    return (realAdd as (...a: unknown[]) => void)(type, ...rest);
-  }) as typeof window.addEventListener;
+it("a list of exactly one card opens that card", () => {
+  const builds: string[] = [];
+  const list = cardList(["solo"], builds);
+  openToggle(list);
+  expect(cardsIn(list).map((c) => c.open)).toEqual([true]);
+  expect(builds).toEqual(["solo"]);
+});
+
+it("revealCase opens the card that holds a case's address and the list around it", () => {
+  const builds: string[] = [];
+  const list = cardList(["a", "b"], builds);
+  document.body.append(list);
   try {
-    const attached = document.createElement("div");
-    const detached = document.createElement("div");
-    document.body.append(attached);
-    let detachedBuilds = 0;
-    lazyBody(attached, () => document.createElement("p"));
-    lazyBody(detached, () => {
-      detachedBuilds += 1;
-      return document.createElement("p");
-    });
-    lazyBody(document.createElement("div"), () => document.createElement("p"));
-    // at most one beforeprint listener, however many bodies are pending
-    expect(added.filter((t) => t === "beforeprint").length).toBeLessThanOrEqual(
-      1,
-    );
-    window.dispatchEvent(new Event("beforeprint"));
-    expect(attached.dataset.body).toBe("built");
-    // a body no longer in the page (its card unmounted) is not built
-    expect(detachedBuilds).toBe(0);
-    attached.remove();
+    revealCase(document, "b");
+    const [a, b] = cardsIn(list);
+    expect(list.open).toBe(true);
+    expect(b!.open).toBe(true);
+    expect(a!.open).toBe(false);
+    expect(builds).toEqual(["b"]);
   } finally {
-    window.addEventListener = realAdd;
-    delete g.IntersectionObserver;
+    list.remove();
+  }
+});
+
+it("openCasesIn opens every card of the toggle's own body that holds one of the cases, before any other copy", () => {
+  const builds: string[] = [];
+  // An earlier list holds a copy of case b, already open on the page.
+  const other = cardList(["b", "x"], builds);
+  // The row: a table row whose toggle builds its body into a sibling detail row.
+  const table = document.createElement("table");
+  const row = document.createElement("tr");
+  const detail = document.createElement("tr");
+  const cell = document.createElement("td");
+  detail.append(cell);
+  const toggle = document.createElement("details");
+  toggle.className = "lv lv1";
+  toggle.dataset.level = "1";
+  toggle.append(document.createElement("summary"));
+  row.append(document.createElement("td"));
+  row.firstElementChild!.append(toggle);
+  table.append(row, detail);
+  deferBody(
+    toggle,
+    () => {
+      const list = document.createElement("div");
+      list.append(...["a", "b", "c"].map((id) => foldCard(id, builds)));
+      return list;
+    },
+    false,
+    cell,
+  );
+  document.body.append(other, table);
+  try {
+    openToggle(other);
+    const opened = openCasesIn(toggle, ["a", "b", "a"]);
+    expect(opened.map((c) => c.dataset.case)).toEqual(["a", "b"]);
+    expect(opened.every((c) => cell.contains(c) && c.open)).toBe(true);
+    // The row's third card holds none of the claims: it stays closed.
+    expect(cardsIn(cell).map((c) => c.open)).toEqual([true, true, false]);
+    // The other list's copy of b is not the one opened.
+    expect(cardsIn(other).map((c) => c.open)).toEqual([false, false]);
+  } finally {
+    other.remove();
+    table.remove();
+  }
+});
+
+it("printing opens every card inside an open list, never one in a closed list, and restores each card's state after", () => {
+  const builds: string[] = [];
+  const open = cardList(["a", "b", "c"], builds);
+  const closed = cardList(["d", "e"], builds);
+  // A list in a sibling detail row whose toggle is open, and one whose toggle is closed.
+  const rows = (shown: boolean): [HTMLElement, HTMLElement] => {
+    const table = document.createElement("table");
+    const row = document.createElement("tr");
+    const detail = document.createElement("tr");
+    const cell = document.createElement("td");
+    detail.append(cell);
+    const toggle = document.createElement("details");
+    toggle.className = "lv lv1";
+    toggle.dataset.level = "1";
+    toggle.append(document.createElement("summary"));
+    row.append(toggle);
+    table.append(row, detail);
+    deferBody(
+      toggle,
+      () => {
+        const list = document.createElement("div");
+        list.append(
+          ...(shown ? ["f", "g"] : ["h", "i"]).map((id) =>
+            foldCard(id, builds),
+          ),
+        );
+        return list;
+      },
+      true,
+      cell,
+    );
+    toggle.open = shown;
+    return [table, cell];
+  };
+  const [shownTable, shownCell] = rows(true);
+  const [hiddenTable, hiddenCell] = rows(false);
+  document.body.append(open, closed, shownTable, hiddenTable);
+  try {
+    openToggle(open);
+    fillPendingBodies(document.body);
+    // The reader opened b.
+    const [a, b, c] = cardsIn(open);
+    openToggle(b!);
+    window.dispatchEvent(new Event("beforeprint"));
+    expect([a, b, c].map((x) => x!.open)).toEqual([true, true, true]);
+    expect(cardsIn(shownCell).map((x) => x.open)).toEqual([true, true]);
+    expect(cardsIn(closed).map((x) => x.open)).toEqual([false, false]);
+    expect(cardsIn(hiddenCell).map((x) => x.open)).toEqual([false, false]);
+    // The bodies of the cards opened for the print are built.
+    expect(builds).toEqual(expect.arrayContaining(["a", "c", "f", "g"]));
+    window.dispatchEvent(new Event("afterprint"));
+    expect([a, b, c].map((x) => x!.open)).toEqual([false, true, false]);
+    expect(cardsIn(shownCell).map((x) => x.open)).toEqual([false, false]);
+  } finally {
+    for (const node of [open, closed, shownTable, hiddenTable]) node.remove();
   }
 });
 

@@ -10,8 +10,9 @@ Sites: the TOKENS and KIT_DARK tables in src/capsule_viewer/kit/tokens.py, the
 --cv-* block in src/capsule_viewer/static/kit.css, the whole of
 src/capsule_viewer/static/kit-dark.css (from "kit-dark"), the :root block of both emitter shells
 (go/emitter/shell.html, ts/src/emitter-shell.html) and the report-frame
-variables in ts/src/frame-tokens.generated.ts and the kit tokens the standalone History page declares
-on itself (ts/src/history-view-tokens.generated.ts). Only the token blocks are
+variables in ts/src/frame-tokens.generated.ts, the kit tokens the standalone History page declares
+on itself (ts/src/history-view-tokens.generated.ts) and the case-set report tokens
+(ts/src/report-tokens.generated.ts, from "report"). Only the token blocks are
 rewritten; everything around them is hand-written.
 """
 from __future__ import annotations
@@ -33,6 +34,10 @@ KIT_DARK_CSS = ROOT / "src/capsule_viewer/static/kit-dark.css"
 SHELLS = (ROOT / "go/emitter/shell.html", ROOT / "ts/src/emitter-shell.html")
 FRAME_TS = ROOT / "ts/src/frame-tokens.generated.ts"
 HISTORY_TS = ROOT / "ts/src/history-view-tokens.generated.ts"
+REPORT_TS = ROOT / "ts/src/report-tokens.generated.ts"
+# The case-set scope (capsule-viewer#963): a page whose <body> holds evidencebook's case-set notice. The notice is in
+# the page from its first byte, so the runtime's frame check reads the same look before and after a module renders.
+REPORT_SCOPE = "body:has(> .aac-banner[data-case-set])"
 
 PY_BEGIN = "# BEGIN GENERATED TOKENS (tokens/tokens.json) -- do not edit by hand\n"
 PY_END = "# END GENERATED TOKENS\n"
@@ -115,6 +120,33 @@ def history_ts(data: dict) -> str:
     ])
 
 
+def ts_string(text: str) -> str:
+    """A TypeScript string literal as prettier writes it: double quotes, or single quotes when that needs fewer escapes."""
+    if '"' in text and "'" not in text:
+        return "'" + text.replace("\\", "\\\\").replace("\n", "\\n") + "'"
+    return json.dumps(text)
+
+
+def report_ts(data: dict) -> str:
+    """The case-set report tokens: --rpt-* declared on the case-set scope only, with the narrow values under 640 px."""
+    decls = "".join(f"--rpt-{k}:{v};" for k, v in data["report"].items())
+    narrow = "".join(f"--rpt-{k}:{v};" for k, v in data["report-narrow"].items())
+    css = f"{REPORT_SCOPE}{{{decls}}}\n@media (max-width:640px){{{REPORT_SCOPE}{{{narrow}}}}}\n"
+    return "\n".join([
+        "// GENERATED from tokens/tokens.json by scripts/gen-tokens.py. Do not edit by hand.",
+        "",
+        "/** The case-set scope every report-redesign rule is written under (capsule-viewer#963). */",
+        f"export const REPORT_SCOPE = {json.dumps(REPORT_SCOPE)};",
+        "",
+        "/** The report root on a case-set page: the shell's #app with the chrome class the core gives it. */",
+        f"export const REPORT_ROOT =\n  {json.dumps(REPORT_SCOPE + ' > #app.cv-shell-chrome')};",
+        "",
+        "/** The --rpt-* tokens, declared on the case-set scope only (docs/design/report-visual-redesign.md, Tokens). */",
+        f"export const REPORT_TOKENS_CSS =\n  {ts_string(css)};",
+        "",
+    ])
+
+
 def main() -> int:
     check = "--check" in sys.argv[1:]
     args = sys.argv[1:]
@@ -127,6 +159,7 @@ def main() -> int:
         KIT_DARK_CSS: kit_tokens.dark_stylesheet(data["kit"], data["kit-dark"]),
         FRAME_TS: frame_ts(data),
         HISTORY_TS: history_ts(data),
+        REPORT_TS: report_ts(data),
     }
     for shell in SHELLS:
         wanted[shell] = shell_html(shell.read_text(encoding="utf-8"), data)

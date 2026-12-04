@@ -91,6 +91,7 @@ import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import { renderChart, renderChartRefused, renderCharts } from "./chart-view.js";
 import { checkView, isView } from "./report-view.js";
 import {
+  blindChecksOf,
   CHARTS_PLACED_EVENT,
   type ChartsPlaced,
   renderView,
@@ -167,6 +168,7 @@ import {
   caseAddress,
   deferBody,
   fillPendingBodies,
+  openCasesIn,
   revealCase,
   recordAddress,
   revealRecord,
@@ -276,6 +278,9 @@ function element(tag: string, text?: string): HTMLElement {
  * no-aggregate page), never on a receipt or a contract report.
  */
 const REPORT_PAGE_ENTRIES = readWordingPack(REPORT_PAGE_PACK).entries;
+
+/** The case-set notice evidencebook adds to a case-set page's <body> (the case-set scope, report-tokens.generated.ts). */
+const CASE_SET_NOTICE = "body > .aac-banner[data-case-set]";
 const REPORT_PAGE_WORDS = {
   /** Entry `key`, its `{placeholders}` filled from `vars`; a missing entry or value throws, so no page shows a raw key. */
   t(key: string, vars: Readonly<Record<string, string | number>> = {}): string {
@@ -854,11 +859,25 @@ function checkedSectionId(root: HTMLElement): string {
 // this module. Only readPresentationBlock's three known fields ever reach
 // the DOM -- the chrome rule holds structurally, not by a rendering-site
 // convention that a future edit could bypass.
-function renderPresentationHeader(root: HTMLElement, bundle: unknown): void {
+function renderPresentationHeader(
+  root: HTMLElement,
+  bundle: unknown,
+  /**
+   * The case-set report's label above the title (capsule-viewer#963): the
+   * viewer's own words, from the report's wording pack, never a
+   * presentation/v1 field, so it carries no field marker.
+   */
+  bandLabel?: string,
+): void {
   const presentation = readPresentationBlock(bundle);
   if (presentation === undefined) return;
   const header = element("header");
   header.dataset.presentation = "header";
+  if (bandLabel !== undefined) {
+    const label = element("span", bandLabel);
+    label.className = "cv-band-label";
+    header.append(label);
+  }
   if (presentation.logoDataUrl !== undefined) {
     const logo = document.createElement("img");
     logo.src = presentation.logoDataUrl;
@@ -2248,21 +2267,36 @@ function notMetRowLinks(
         id: row.id,
         count: claims.length,
         // The row opens with its not_met claims visible and focus lands on
-        // the first (6.2, #769): the row's own toggle builds its body, the
-        // card the first claim is in is revealed, and a task later the claim
-        // takes focus, as toggles build then.
+        // the first (6.2, #769): the row's own toggle builds its body, every
+        // case card in it that holds one of the row's not_met claims opens
+        // (#963: a card folds), and a task later the first claim takes
+        // focus, in the clicked row's own card before any other copy.
         open: () => {
           openWithAncestors(row);
           // A table row's own toggle builds the body its claims are in.
-          openWithAncestors(row.querySelector("details"));
-          if (first.caseId !== undefined) revealCase(doc, first.caseId);
+          const own =
+            row.localName === "details"
+              ? (row as HTMLDetailsElement)
+              : row.querySelector<HTMLDetailsElement>("details");
+          openWithAncestors(own);
+          const caseIds = claims.flatMap((c) =>
+            c.caseId === undefined ? [] : [c.caseId],
+          );
+          const cards =
+            own === null
+              ? caseIds.flatMap((id) => {
+                  revealCase(doc, id);
+                  return [];
+                })
+              : openCasesIn(own, caseIds);
           const land = (): void => {
             const find = (): HTMLElement | undefined => {
               const inCard =
                 first.caseId === undefined
-                  ? null
-                  : doc.getElementById(caseAddress(first.caseId));
-              return [inCard, row, root]
+                  ? undefined
+                  : (cards.find((c) => c.dataset.case === first.caseId) ??
+                    doc.getElementById(caseAddress(first.caseId)));
+              return [inCard ?? null, row, root]
                 .flatMap((from) =>
                   from === null
                     ? []
@@ -2284,8 +2318,22 @@ function notMetRowLinks(
             if (drawn === undefined) return;
             openWithAncestors(drawn);
             if (!drawn.hasAttribute("tabindex")) drawn.tabIndex = -1;
-            drawn.focus?.({ preventScroll: false });
-            drawn.scrollIntoView?.();
+            drawn.focus?.({ preventScroll: true });
+            // The claim's case card shows its header line too (which case,
+            // its result), above the claim, as long as the claim itself
+            // stays in view (#976's hand look: the header scrolled off).
+            const head = drawn
+              .closest("details[data-case-card]")
+              ?.querySelector<HTMLElement>(":scope > summary");
+            (head ?? drawn).scrollIntoView?.({ block: "start" });
+            const height = doc.defaultView?.innerHeight;
+            if (
+              head !== null &&
+              head !== undefined &&
+              height !== undefined &&
+              drawn.getBoundingClientRect().bottom > height
+            )
+              drawn.scrollIntoView?.({ block: "nearest" });
           };
           const view = doc.defaultView;
           if (view === null) land();
@@ -4420,6 +4468,7 @@ async function drawCharts(
   charts: readonly unknown[],
   digests: ChartDigest[],
   words: Words,
+  caseSet: boolean,
   caseDays?: CaseDays,
 ): Promise<HTMLElement> {
   // A case-set page's days (case-day.ts): its calendar says "No cases" on a
@@ -4430,10 +4479,18 @@ async function drawCharts(
   // statement the report cards make, from the same Result and case days.
   const dated =
     found === undefined ? undefined : caseDatingNote(result!, caseDays, words);
+  // The calendar's Week column: each week's sealed blind checks (#963), on
+  // a page that carries the case-set notice, as the case-set look is.
+  const raters =
+    found === undefined || !caseSet ? undefined : blindChecksOf(result!);
   const cases =
-    found === undefined || dated === undefined
+    found === undefined
       ? found
-      : { ...found, note: dated };
+      : {
+          ...found,
+          ...(dated === undefined ? {} : { note: dated }),
+          ...(raters === undefined ? {} : { raters }),
+        };
   let dataset: ChartDataset | undefined;
   let invalid: ChartRefusal | undefined;
   try {
@@ -5610,6 +5667,7 @@ async function renderVerifiedContext(
   // words are the contract report's, in the grouping the module draws and
   // the page's wording pack; a page with no Result draws no strip.
   let strip: CoreStripModel | undefined;
+  let bandLabel: string | undefined;
   let chartsNode: HTMLElement | undefined;
   const chartDigests = await chartDigestsOf(options.charts);
   const contract = await pageContract(options.contract);
@@ -5624,6 +5682,14 @@ async function renderVerifiedContext(
             singleContract:
               result !== undefined && citesOneContract(result, grouping),
           });
+    // The case-set label of the title band, on a report whose page carries
+    // the case-set notice. It is shown only by the rule that draws the band
+    // (core-strip.ts, under REPORT_ROOT), so the two show together: not on
+    // a frame redrawn after a refusal, nor on a Result page without the
+    // report's chrome.
+    const caseSet = root.ownerDocument.querySelector(CASE_SET_NOTICE) !== null;
+    if (result !== undefined && caseSet)
+      bandLabel = words!.t("page.band.label");
     if (result !== undefined)
       strip = await coreStripModel(
         result,
@@ -5640,6 +5706,7 @@ async function renderVerifiedContext(
         options.charts!,
         chartDigests,
         words!,
+        caseSet,
         readCaseDays(options.caseDays),
       );
   } else
@@ -5689,7 +5756,7 @@ async function renderVerifiedContext(
   const drawFrame = (): void => {
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
-    renderPresentationHeader(root, bundle);
+    renderPresentationHeader(root, bundle, bandLabel);
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page draws a trust section: its banner carries no token.
@@ -5809,6 +5876,15 @@ async function renderVerifiedContext(
       elements.flatMap((element, at) =>
         pseudos.map((pseudo) => {
           const style = view.getComputedStyle(element, pseudo);
+          // A ::before or ::after whose content is none or normal generates
+          // no box, so nothing else about it can show or hide a word; only
+          // that it has none is compared. WebKit (Safari 18) reports some of
+          // such a pseudo's properties as "" after a relayout, at some
+          // widths only, which read as a change (capsule-viewer#976).
+          const content =
+            pseudo === null ? "" : style.getPropertyValue("content");
+          if (pseudo !== null && (content === "none" || content === "normal"))
+            return ["no-box"];
           const ancestor = at < ancestors.length;
           const [transform, moves] = ancestor
             ? splitTransform(style.getPropertyValue("transform"))

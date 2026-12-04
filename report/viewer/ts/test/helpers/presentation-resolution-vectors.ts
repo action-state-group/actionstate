@@ -993,6 +993,8 @@ const SKIP_FIXTURES = new Set([
   "countersign-v1-anchor-golden.json",
   "eu-case-set-week.bundle.json",
   "eu-case-set-week.options.json",
+  "eu-case-set-week-days.bundle.json",
+  "eu-case-set-week-days.options.json",
   "countersigners.json",
   "witnesses-with-placeholder.json",
   "outcome-report-bundle.json",

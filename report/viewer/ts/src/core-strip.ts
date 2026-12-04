@@ -30,6 +30,11 @@ import {
   registerStatedJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
+import {
+  REPORT_ROOT,
+  REPORT_SCOPE,
+  REPORT_TOKENS_CSS,
+} from "./report-tokens.generated.js";
 
 /** The strip's marker attribute: the core's alone, refused anywhere else on a page. */
 export const CORE_STRIP_ATTRIBUTE = "data-core-strip";
@@ -39,7 +44,8 @@ export const CORE_STRIP_ATTRIBUTE = "data-core-strip";
  * render time, so it is one of CORE_RUNTIME_STYLES and the page's CSP lists
  * its hash.
  */
-export const CORE_STRIP_CSS = `
+export const CORE_STRIP_CSS =
+  `
 .cv-strip{${OUTCOME_FRAME_VARS}position:relative;margin:0 0 16px;padding:14px 18px 14px 34px;border:1px solid var(--line);border-radius:10px;background:#FAF8F4;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .cv-strip:before{content:"\\25A0";content:"\\25A0" / "";position:absolute;left:13px;top:16px;font-size:12px;line-height:1;color:#8A93A0}
 .cv-strip .agg-note[data-src="core"],.cv-strip [data-src="core"]{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F5C99}
@@ -68,7 +74,10 @@ export const CORE_STRIP_CSS = `
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}.cv-strip .agg-cap{flex:1 1 0;min-width:0}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
-`;
+header[data-presentation="header"] .cv-band-label{display:none}
+` +
+  REPORT_TOKENS_CSS +
+  caseSetCoreCss();
 
 /** The check counts' marker attribute: the core's alone, like the strip's. */
 export const CORE_COUNTS_ATTRIBUTE = "data-core-counts";
@@ -677,4 +686,69 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
   }
   strip.append(renderAggregate(model.result, model.words));
   return strip;
+}
+
+/**
+ * The case-set look of the page frame (capsule-viewer#963, docs/design/report-visual-redesign.md sections 2 and 4): the page,
+ * the title band, the cream band behind L0, the case-set notice, the seal bar and its lines, the strip, the check
+ * counts and the identity line, with the card every block shares. Part of CORE_STRIP_CSS, so it is in the page before
+ * the frame check takes its first look: every rule that can touch what the check measures lives here, none in a
+ * module stylesheet. Every colour is a --rpt-* token (REPORT_TOKENS_CSS), every rule is under the case-set scope.
+ */
+function caseSetCoreCss(): string {
+  const B = REPORT_SCOPE;
+  const S = REPORT_ROOT;
+  return `
+${B}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rpt-ink);}
+${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
+${S} :is(h1, h2, h3, h4){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
+${S} a{color: var(--rpt-link); text-decoration-color: var(--rpt-link-line); text-underline-offset: 2px;}
+${S} a:hover{text-decoration-color: currentColor;}
+${B} > .aac-banner[data-case-set]{box-sizing: border-box; max-width: calc(1080px - 56px); margin: 16px auto 0; padding: 16px 20px; border: 1px solid var(--rpt-line); border-left: 4px solid var(--rpt-ok); border-radius: var(--rpt-radius-card); background: var(--rpt-surface); box-shadow: var(--rpt-shadow); color: var(--rpt-ink-2); font: var(--rpt-fs-sm)/1.6 var(--rpt-font);}
+${B} > .aac-banner[data-case-set] strong{display: block; margin-bottom: 4px; color: var(--rpt-ink); font-size: var(--rpt-fs-base);}
+${B} > .aac-banner[data-case-set] summary{margin-top: 8px; color: var(--rpt-link); font-weight: 600; cursor: pointer;}
+@media (max-width: 1100px){${B} > .aac-banner[data-case-set]{margin-inline: 28px;}}
+@media (max-width: 640px){${B} > .aac-banner[data-case-set]{margin-inline: 12px; padding: 14px 16px;}${S}{padding: 0 12px 32px;}}
+${S} > header[data-presentation="header"]{margin: 28px 0 14px;}
+${S} > header[data-presentation="header"] strong{display: block; font-size: var(--rpt-fs-xl); line-height: 1.25; font-weight: 700; color: var(--rpt-brand); letter-spacing: -0.015em;}
+${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cc > .eu-reports, .cc .front-card, .oi .front-card, .cv-view, .cv-chart, .cc .eu-tile, .cc .eu-card){background: var(--rpt-surface); border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
+${S} .cv-strip{padding: 20px var(--rpt-pad) 22px 44px; margin: 0 0 var(--rpt-gap);}
+${S} .cv-strip:before{left: 20px; top: 24px; color: var(--rpt-muted);}
+${S} .cv-strip .mockmark{margin: 0 0 12px; padding: 3px 12px; border: 1px solid var(--rpt-accent-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-accent-bg); color: var(--rpt-accent-ink); font-size: var(--rpt-fs-xs);}
+${S} .cv-strip .agg-line{margin: 0 0 14px; font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cv-strip .agg-buckets{gap: 12px;}
+${S} :is(.cv-strip .agg-bucket, .oi .case-tile){gap: 2px; padding: 14px 16px; border: 1px solid var(--rpt-line); border-top-width: 3px; border-radius: var(--rpt-radius-tile); background: var(--rpt-surface); box-shadow: none;}
+${S} .cv-strip .agg-bucket b{font-family: var(--rpt-font); font-size: var(--rpt-fs-num); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;}
+${S} .cv-strip .agg-bucket span{font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} :is(.cv-strip .agg-bucket.met, .oi .case-tile.resolved){border-top-color: var(--rpt-ok);}
+${S} :is(.cv-strip .agg-bucket.not_met, .oi .case-tile.missed){border-top-color: var(--rpt-bad);}
+${S} :is(.cv-strip .agg-bucket.not_evaluable, .oi .case-tile.undecided){border-top-color: var(--rpt-open-edge);}
+${S} .cv-strip .agg-bucket.out_of_scope{border-top-color: var(--rpt-line-strong);}
+${S} .cv-strip .agg-bucket.met b{color: var(--rpt-ok);}
+${S} .cv-strip .agg-bucket.not_met b{color: var(--rpt-bad);}
+${S} .cv-strip .agg-bucket.not_evaluable b{color: var(--rpt-open-num);}
+${S} .cv-strip :is(.agg-fact, .agg-note){font-size: var(--rpt-fs-2xs); color: var(--rpt-muted); line-height: 1.5;}
+${S} .cv-counts{margin: 0 0 var(--rpt-gap); padding: 0 4px; font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cv-counts .counts-notmet{margin: 10px 0 8px; font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-bad);}
+${S} .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none;}
+${S} .cv-counts .counts-failed li{margin: 0;}
+${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
+${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
+${S} .cv-shell-bar{margin: 0 0 8px; border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
+${S} .cv-banner-detail{margin: 0 0 4px; padding: 0 4px 0 22px; font-size: var(--rpt-fs-xs);}
+${S} .cv-core-id{margin: 0 0 var(--rpt-gap); padding: 0 4px;}
+${S} .cv-core-id .agg-note{font-size: var(--rpt-fs-2xs);}
+${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow); background: var(--rpt-surface);}
+@media print{${B}{background: var(--rpt-page);}${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cv-view, .cc .eu-card, .cc .eu-tile){box-shadow: none;}}
+${S} .cv-shell-bar .cv-pill[data-verify="verified"]{color: var(--rpt-ok);}
+${S} :is(.oi, .cc, .cv-charts, .cv-strip){--slate: var(--rpt-muted); --ink: var(--rpt-ink);}
+${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-muted);}
+${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: 34px 0 30px; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 100vmax var(--rpt-brand); clip-path: inset(0 -100vmax);}
+${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
+${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
+${S} > [data-region="L0"]{padding: 26px 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: 24px;}
+${S} :is(h1, h2, h3){font-family: var(--rpt-font-head);}
+${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
+@media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}}
+`;
 }

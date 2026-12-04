@@ -76,7 +76,22 @@ async function renderAt(source: Obj, hash: string): Promise<HTMLElement> {
 
 /** Every toggle that shows `el` is open: each <details> around it, and the
  * toggle of each expandable row whose detail row holds it. */
+/** The case's card: the address sits in its body's slot, so a link lands inside the card (#963). */
+function cardAt(id: string): HTMLElement {
+  return document
+    .getElementById(caseAddress(id))!
+    .closest<HTMLElement>("[data-case]")!;
+}
+
+/** The address a card holds, in its body's slot (#963), or "". */
+function addressOf(card: HTMLElement): string {
+  return (card.querySelector(":scope > [data-case-slot]") ?? card).id;
+}
+
+/** Whether a node is shown: every toggle around it open, a card's own toggle included (#963). */
 function shown(el: Element): boolean {
+  if (el.localName === "details" && !(el as HTMLDetailsElement).open)
+    return false;
   for (let at = el.parentElement; at !== null; at = at.parentElement) {
     if (at.localName === "details" && !(at as HTMLDetailsElement).open)
       return false;
@@ -110,10 +125,10 @@ it("Outcomes: a page opened at a case's address opens that conversation's card a
   const source = fixture("outcome-report-bundle.json");
   const id = caseIds(source)[3]!;
   const root = await renderAt(source, caseHref(id));
-  const card = document.getElementById(caseAddress(id))!;
+  const card = cardAt(id);
   expect(card).not.toBeNull();
   expect(root.contains(card)).toBe(true);
-  expect(card.matches("article.conv")).toBe(true);
+  expect(card.matches("details.conv")).toBe(true);
   expect(card.dataset.conversation).toBe(id);
   expect(card.dataset.case).toBe(id);
   expect(shown(card)).toBe(true);
@@ -135,7 +150,7 @@ it("a case id that is a prefix of another names only its own card (task-2 vs tas
       JSON.parse(JSON.stringify(prepared)) as Obj,
       caseHref(id),
     );
-    const card = document.getElementById(caseAddress(id))!;
+    const card = cardAt(id);
     expect(card, id).not.toBeNull();
     expect(card.dataset.case, id).toBe(id);
     expect(shown(card), id).toBe(true);
@@ -178,7 +193,7 @@ it("a later address change opens the card too", async () => {
   expect(document.getElementById(caseAddress(id))).toBeNull();
   window.location.hash = caseHref(id);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
-  const card = document.getElementById(caseAddress(id))!;
+  const card = cardAt(id);
   expect(card.dataset.case).toBe(id);
   expect(shown(card)).toBe(true);
 });
@@ -188,14 +203,14 @@ it("EU AI Act: a session's card carries its case and opens at its address", asyn
   const root = await renderAt(source, "");
   // Sessions are listed under the tests they miss: build them all to find one.
   fillForNoScript(root);
-  const session = root.querySelector<HTMLElement>("article[data-session]")!;
+  const session = root.querySelector<HTMLElement>("details[data-session]")!;
   const id = session.dataset.session!;
   expect(session.dataset.case).toBe(id);
   document.body.replaceChildren();
 
   await renderAt(fixture("compliance-bundle.json"), caseHref(id));
-  const card = document.getElementById(caseAddress(id))!;
-  expect(card.matches("article[data-session]")).toBe(true);
+  const card = cardAt(id);
+  expect(card.matches("details[data-session]")).toBe(true);
   expect(card.dataset.case).toBe(id);
   // The card sits in a test row's detail row: that row's toggle opened.
   expect(card.closest("tr.x-detail")).not.toBeNull();
@@ -215,7 +230,9 @@ it("Outcomes: a card built in a rule row the reader then closed opens again at i
     each.open = false;
     card = each
       .closest("tr")!
-      .nextElementSibling!.querySelector<HTMLElement>("[data-case][id]");
+      .nextElementSibling!.querySelector<HTMLElement>(
+        "[data-case]:has(> [data-case-slot][id])",
+      );
     if (card !== null) {
       rule = each;
       break;
@@ -236,10 +253,10 @@ it("a page that runs no script anchors the first card of each case once, so a pl
   fillForNoScript(root);
   const cards = [...root.querySelectorAll<HTMLElement>("[data-case]")];
   const cases = new Set(cards.map((c) => c.dataset.case!));
-  const anchored = cards.filter((c) => c.id !== "");
+  const anchored = cards.filter((c) => addressOf(c) !== "");
   expect(anchored.map((c) => c.dataset.case).sort()).toEqual([...cases].sort());
   for (const card of anchored) {
-    expect(card.id).toBe(caseAddress(card.dataset.case!));
+    expect(addressOf(card)).toBe(caseAddress(card.dataset.case!));
     expect(card).toBe(cards.find((c) => c.dataset.case === card.dataset.case));
   }
   expect(anchorCases(root)).toBe(0);
@@ -249,7 +266,9 @@ it("revealCase on a case whose card is already drawn reuses it and opens its tog
   const source = fixture("outcome-report-bundle.json");
   const root = await renderAt(source, "");
   fillForNoScript(root);
-  const card = root.querySelector<HTMLElement>("[data-case][id]")!;
+  const card = root.querySelector<HTMLElement>(
+    "[data-case]:has(> [data-case-slot][id])",
+  )!;
   revealCase(document, card.dataset.case!);
   expect(shown(card)).toBe(true);
 });

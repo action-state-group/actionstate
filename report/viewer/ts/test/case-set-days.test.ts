@@ -87,7 +87,7 @@ function methodology(root: HTMLElement): HTMLElement {
 }
 
 const sessionDays = (root: HTMLElement): string[] =>
-  [...expand(root).querySelectorAll<HTMLElement>("article[data-session]")].map(
+  [...expand(root).querySelectorAll<HTMLElement>("details[data-session]")].map(
     (a) => a.textContent!,
   );
 

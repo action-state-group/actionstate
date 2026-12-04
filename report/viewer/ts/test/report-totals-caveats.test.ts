@@ -134,7 +134,7 @@ it("draws a session's full card once; a later requirement that lists it gets one
   expect(toggles.length).toBeGreaterThan(1);
   for (const toggle of toggles) openToggle(toggle);
   const cards = new Map<string, number>();
-  for (const card of root.querySelectorAll<HTMLElement>("article.session"))
+  for (const card of root.querySelectorAll<HTMLElement>("details.session"))
     cards.set(
       card.dataset.session!,
       (cards.get(card.dataset.session!) ?? 0) + 1,

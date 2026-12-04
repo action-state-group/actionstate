@@ -3,12 +3,12 @@
 # elements at render time. One "sha256-<base64> <constant>" per line, in the
 # order of CORE_RUNTIME_STYLES in ts/src/emitter.ts. ts/test/emitter.test.ts
 # recomputes these from the TypeScript constants and fails on any drift.
-sha256-W2FyE5reyPDZoYfE27SYJ79+pLDG2MnrzKKW3sG6Y10= OUTCOME_REPORT_CSS
-sha256-quCxuthzkHlpURl7Js3V6XMco2NRNiwxglYCYWQsauA= COMPLIANCE_CSS
+sha256-uzBeJ41yquwXrJOq3juY/dGCrsy9haTLW12guqHBBTY= OUTCOME_REPORT_CSS
+sha256-gXjsbYH3EUGqFbm0cLaIdRLVb6hjNz0GIOvtEXPi2fQ= COMPLIANCE_CSS
 sha256-/XCGliZoMSK90+xn2a2RzmA5HFqzUOYxddQhDpJRiNA= RECORD_CONTENT_CSS
 sha256-bi7tOlsbPUnKLD3ojq/SCz2zAhHZXcTeANuTP6hOxe0= RECORD_PAGE_CSS
 sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY= COMPOSED_CSS
-sha256-XJHL4jPpt/nOtGmtCMrxaj8+e/yNmWrAhYi58KaPsTM= CORE_STRIP_CSS
-sha256-agZUnhotuh+mV+JNTcHJho1P0pBei23fUvaCCVj62Qw= CHART_CSS
-sha256-QbpMP9hxkfwMQMpDv81qxueuGoAgNnvsZA0wfyAuDcM= GENERIC_REPORT_CSS
+sha256-HV5n1kCYY6h1QyYj4sok61EO0fvUB8VQMBbdZ+Arxzc= CORE_STRIP_CSS
+sha256-+RTQUeGPk18hjt3VdYugBsnMLMD6RqRGkWGYG/4sEOk= CHART_CSS
+sha256-EBqbGpYv/9GZYNP0Htzq2hgZJ1sZC+wwwp/OOsSJ8jY= GENERIC_REPORT_CSS
 sha256-6CT/QSwb0nOaPyQ3VlYijedGgb6XTPKj4/XzOwuxL9k= REPORT_PAGE_CSS

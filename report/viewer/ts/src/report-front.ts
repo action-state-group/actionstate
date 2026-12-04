@@ -182,8 +182,9 @@ export function applyDepth(levels: ReportLevels): void {
     levels.depth === "L1" ? [levels.L1] : [levels.L0, levels.L1, levels.L2];
   for (const region of regions) {
     if (levels.depth === "L2") region.dataset.openAll = "";
+    // A case's card is level 2 (report-levels.ts `caseCard`): open at L2 only.
     for (const toggle of region.querySelectorAll<HTMLDetailsElement>(
-      "details.lv",
+      levels.depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])",
     )) {
       toggle.dataset.openedBy = "view";
       openToggle(toggle);

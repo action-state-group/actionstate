@@ -9,7 +9,6 @@ import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import {
   judgeNote,
-  levelToggle,
   recordAddress,
   renderChat,
   wordPill,
@@ -228,17 +227,20 @@ export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   return card;
 }
 
-/** The toggle that opens the card. Undefined when no rule has a claim behind it. */
+/**
+ * The spot check in place in a case's card, under its heading
+ * (capsule-viewer#963: the card is the level-2 toggle, so the spot check is
+ * not a toggle of its own). Undefined when no rule has a claim behind it.
+ */
 export function spotCheckToggle(
   s: SpotCheck,
   w: Words,
 ): HTMLElement | undefined {
   if (s.rules.length === 0) return undefined;
-  const toggle = levelToggle(2, w.t("spot.toggle"), () => {
-    const body = el("div", "sc-body");
-    body.append(spotCheckCard(s, w));
-    return body;
-  });
-  toggle.dataset.section = "spot-check";
-  return toggle;
+  const block = el("div", "sc-in-place");
+  block.dataset.section = "spot-check";
+  const body = el("div", "sc-body");
+  body.append(spotCheckCard(s, w));
+  block.append(el("h4", "sc-h", w.t("spot.toggle")), body);
+  return block;
 }

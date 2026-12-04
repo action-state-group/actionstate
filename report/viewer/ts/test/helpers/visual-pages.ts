@@ -303,35 +303,49 @@ export function visualPages(): VisualPage[] {
       widths: REPORT_WIDTHS,
       ready: ['figure[data-view="calendar"] table.cv-cal'],
       probe: "none",
-      html: async () =>
-        emitted(
-          JSON.parse(
-            readFileSync(
-              resolve(
-                process.cwd(),
-                "test",
-                "testdata",
-                "airline-case-set-week.bundle.json",
-              ),
-              "utf8",
-            ),
-          ) as Obj,
-          null,
-          JSON.parse(
-            readFileSync(
-              resolve(
-                process.cwd(),
-                "test",
-                "testdata",
-                "airline-case-set-week.options.json",
-              ),
-              "utf8",
-            ),
-          ) as Obj,
-        ),
+      html: () => airlineWeek(false),
+    },
+    {
+      // The same quickstart week as a case-set page (capsule-viewer#963):
+      // with evidencebook's case-set notice, which is what scopes the
+      // report redesign (tokens, title band, cream summary, case cards),
+      // placed after #app as markCaseSet writes it once the notice moves
+      // (lane eb-963-notice). Words cut short; the look does not read them.
+      id: "report-airline-week-case-set",
+      template: "report",
+      fixture:
+        "ts/test/testdata/airline-case-set-week.{bundle,options}.json with evidencebook's case-set notice",
+      host: "the report-airline-week page with <div class=aac-banner data-case-set> after #app",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      ready: ['figure[data-view="calendar"] table.cv-cal'],
+      probe: "none",
+      html: () => airlineWeek(true),
     },
   ];
   return pages;
+}
+
+/** evidencebook's case-set notice, as markCaseSet writes it (shortened). */
+const CASE_SET_NOTICE =
+  '<div class="aac-banner" data-state="verified" data-case-set="10" role="status"><strong>Covers the 10 case books whose first source row is on 2025-11-03 to 2025-11-09 (UTC, both days included).</strong> Each case carries every record of its own book. <details><summary>The 10 cases and what each carries</summary><ul><li>case urn:tau2:airline:task-10:trial-0: 18 records at its signed checkpoint</li></ul></details></div>';
+
+/** The quickstart airline week page, with evidencebook's case-set notice after #app or without it. */
+async function airlineWeek(notice: boolean): Promise<string> {
+  const testdata = (name: string): Obj =>
+    JSON.parse(
+      readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
+    ) as Obj;
+  const html = await emitted(
+    testdata("airline-case-set-week.bundle.json"),
+    null,
+    testdata("airline-case-set-week.options.json"),
+  );
+  if (!notice) return html;
+  const app = '<div id="app"></div>';
+  if (html.split(app).length !== 2) throw new Error("no single #app");
+  return html.replace(app, app + CASE_SET_NOTICE);
 }
 
 /** The visible root each report draws. */

@@ -67,7 +67,7 @@ const sectionOrder = (root: HTMLElement) =>
   );
 const statuses = (root: HTMLElement) =>
   Object.fromEntries(
-    [...root.querySelectorAll<HTMLElement>("article.conv")].map((a) => [
+    [...root.querySelectorAll<HTMLElement>("details.conv")].map((a) => [
       a.dataset.conversation,
       a.dataset.status,
     ]),

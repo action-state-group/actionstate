@@ -1227,10 +1227,8 @@ it("the static page holds each transcript at most once, and no transcript outsid
         page.body.innerHTML.split("UNIQUE-TRANSCRIPT-LINE").length - 1,
         depth,
       ).toBeLessThanOrEqual(1);
-      // a card's conversation toggle keeps at most a state note
-      for (const fold of page.querySelectorAll(
-        'details[data-section="conversation"]',
-      ))
+      // a card's conversation keeps at most a state note
+      for (const fold of page.querySelectorAll('[data-section="conversation"]'))
         expect(fold.querySelector("li.turn"), depth).toBeNull();
     }
   // at L2 the compliance cards are drawn, so the check above saw their folds
@@ -1244,7 +1242,7 @@ it("the static page holds each transcript at most once, and no transcript outsid
   if (l2.format !== "static") throw new Error("static expected");
   expect(
     openDom(l2.html).window.document.querySelectorAll(
-      'details[data-section="conversation"]',
+      '[data-section="conversation"]',
     ).length,
   ).toBeGreaterThan(0);
 });
@@ -1301,13 +1299,15 @@ it("a static page at depth L1 shows an absent or mismatched conversation's state
     if (built.format !== "static") throw new Error("static expected");
     const page = openDom(built.html).window.document;
     const folds = [
-      ...page.querySelectorAll<HTMLElement>(
-        'details[data-section="conversation"]',
-      ),
+      ...page.querySelectorAll<HTMLElement>('[data-section="conversation"]'),
     ];
     expect(folds.length, name).toBeGreaterThan(0);
+    // the conversation is in place in its case's card (#963), built
     for (const fold of folds)
-      expect(fold.getAttribute("data-body"), name).toBe("built");
+      expect(
+        fold.closest("[data-case-card]")!.getAttribute("data-body"),
+        name,
+      ).toBe("built");
     expect(
       page.querySelector(`[data-transcript="${state}"]`),
       name,
@@ -1349,8 +1349,11 @@ describe("the static page builds every toggle's body", () => {
     );
     const page = await staticPage(bundle);
     expect(page.querySelectorAll('[data-body="pending"]')).toHaveLength(0);
-    // L0 opens no toggle of the module's own
-    expect(page.querySelectorAll("details.lv[open]")).toHaveLength(0);
+    // L0 opens no toggle of the module's own, but a list of one case opens
+    // its card (#963)
+    expect(
+      page.querySelectorAll("details.lv[open]:not([data-case-card])"),
+    ).toHaveLength(0);
     const rows = [...page.querySelectorAll('details[data-records="sessions"]')];
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
@@ -1361,14 +1364,16 @@ describe("the static page builds every toggle's body", () => {
       // requirement that lists it; a later requirement holds a line that
       // links to it, #541)
       const detail = detailOf(page, row);
-      const sessions = detail.querySelectorAll("article.session");
+      const sessions = detail.querySelectorAll("details.session");
+      const open = detail.querySelectorAll("details[data-case-card][open]");
+      expect(open.length).toBe(sessions.length === 1 ? 1 : 0);
       const refs = detail.querySelectorAll<HTMLElement>("[data-session-ref]");
       expect(sessions.length + refs.length).toBeGreaterThan(0);
       for (const session of sessions)
         expect(session.querySelector(".conv-slot .conv-b .ck")).not.toBeNull();
       for (const ref of refs)
         expect(
-          [...page.querySelectorAll<HTMLElement>("article.session")].some(
+          [...page.querySelectorAll<HTMLElement>("details.session")].some(
             (card) => card.dataset.session === ref.dataset.sessionRef,
           ),
         ).toBe(true);

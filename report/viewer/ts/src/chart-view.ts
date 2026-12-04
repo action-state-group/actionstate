@@ -20,13 +20,15 @@ import type {
 } from "./chart-spec.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import { numberAddress, recordAddress } from "./report-levels.js";
+import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** The chart section's marker attribute: the core's alone. */
 export const CHART_ATTRIBUTE = "data-chart";
 
 /** The charts' stylesheet: one of CORE_RUNTIME_STYLES, so the page's CSP lists its hash. */
-export const CHART_CSS = `
+export const CHART_CSS =
+  `
 .cv-charts{${OUTCOME_FRAME_VARS}max-width:1080px;margin:0 auto 16px;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .cv-chart{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .cv-chart svg{display:block;width:100%;height:auto;max-height:280px}
@@ -113,7 +115,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-view > p.cv-k{margin:4px 0;font-size:12.5px;color:var(--slate)}
 @media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
 @media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
-`;
+.cv-cal th.cv-wk .cv-wk-short{display:none}
+@media (max-width:760px){.cv-cal th.cv-wk .cv-wk-long{display:none}.cv-cal th.cv-wk .cv-wk-short{display:inline}.cv-cal td.cv-wk .cv-wk-k{display:none}}
+` + caseSetChartCss();
 
 // A fixed palette for series; the chart draws no colour from the spec.
 const SERIES = [
@@ -517,4 +521,72 @@ export function renderCharts(parts: readonly HTMLElement[]): HTMLElement {
   style.textContent = CHART_CSS;
   section.append(style, ...parts);
   return section;
+}
+
+/**
+ * The case-set look of the calendar and its day sections (capsule-viewer#963): tiles with a status edge, the Week
+ * column, day sections shown only when targeted (and in print).
+ */
+function caseSetChartCss(): string {
+  const B = REPORT_SCOPE;
+  const S = REPORT_ROOT;
+  return `
+${S} .cv-charts{font-family: var(--rpt-font); margin-bottom: var(--rpt-gap);}
+${S} .cv-view{padding: 22px var(--rpt-pad) var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cv-view figcaption{margin: 0 0 6px; font-size: var(--rpt-fs-md); font-weight: 700; color: var(--rpt-brand);}
+${S} .cv-view .cv-chart-derived{margin: 0 0 10px; padding: 2px 10px; border: 0; border-radius: var(--rpt-radius-chip); background: var(--rpt-sunken); color: var(--rpt-muted); font-size: var(--rpt-fs-2xs);}
+${S} .cv-view .cv-view-legend{display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-view .cv-view-legend code,${S} .cv-view .cv-view-legend .cv-tl-lane{font-family: var(--rpt-font); font-weight: 600; color: var(--rpt-ink-2);}
+${S} .cv-view .cv-cal caption{font-size: var(--rpt-fs-sm); font-weight: 700; color: var(--rpt-ink); padding: 0 6px 4px;}
+${S} .cv-view .cv-cal th{font-size: var(--rpt-fs-2xs); font-weight: 600; color: var(--rpt-muted);}
+${S} .cv-view .cv-cal td{height: 92px; padding: 10px 11px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-tile); background: var(--rpt-surface); box-shadow: inset 0 3px 0 transparent; transition: none;}
+${S} .cv-view .cv-cal td[data-scale="good"]{background: var(--rpt-ok-bg); border-color: var(--rpt-ok-line); box-shadow: inset 0 3px 0 var(--rpt-ok);}
+${S} .cv-view .cv-cal td[data-scale="some"]{background: var(--rpt-open-bg); border-color: var(--rpt-open-line); box-shadow: inset 0 3px 0 var(--rpt-accent);}
+${S} .cv-view .cv-cal td[data-scale="most"]{background: var(--rpt-bad-bg); border-color: var(--rpt-bad-edge); box-shadow: inset 0 3px 0 var(--rpt-bad);}
+${S} .cv-view .cv-cal td[data-no-cases]{background: var(--rpt-surface); color: var(--rpt-muted);}
+${S} .cv-view .cv-cal td[data-outside]{background: transparent; border-style: dashed;}
+${S} .cv-cal .cv-dn{font-size: var(--rpt-fs-xs); font-weight: 700; color: var(--rpt-ink-2);}
+${S} .cv-cal .cv-act{margin: 2px 0 0; font-size: var(--rpt-fs-xs); color: var(--rpt-ink-2);}
+${S} .cv-cal .cv-act .cv-n{font-size: var(--rpt-fs-lg); font-weight: 700; color: var(--rpt-ink); letter-spacing: -0.01em;}
+${S} .cv-cal .cv-jdg{margin: 2px 0 6px; font-size: var(--rpt-fs-2xs); font-weight: 600; color: var(--rpt-ink-2); line-height: 1.35;}
+${S} .cv-cal .cv-nr{font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-cal .cv-bar{height: 5px; border-radius: 99px; background: var(--rpt-tint);}
+${S} .cv-cal td[data-linked]:hover{border-color: var(--rpt-brand); box-shadow: 0 2px 8px var(--rpt-lift);}
+${S} .cv-cal td[data-linked]:focus-within{outline: 2px solid var(--rpt-link); outline-offset: 2px;}
+${S} .cv-view > p.cv-k,${S} .cv-view p.cv-k[data-dating]{margin: 10px 0 4px; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); line-height: 1.55;}
+${S} .cv-view .cv-legend{gap: 6px 18px; margin: 10px 0 4px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-swatch{border-radius: 4px;}
+${S} .cv-day-section{margin: 14px 0 0; padding: 18px 20px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken); scroll-margin-top: 16px;}
+${S} .cv-day-section:target{border-color: var(--rpt-brand); box-shadow: 0 0 0 3px var(--rpt-ring); background: var(--rpt-surface);}
+${S} .cv-day-section h3{margin: 0 0 12px; font-size: var(--rpt-fs-base); font-weight: 700; color: var(--rpt-brand);}
+${S} .cv-day-section .cv-k{margin: 12px 0 6px; font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .cv-day-cases ul{display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; font-size: var(--rpt-fs-xs);}
+${S} .cv-day-cases li a{display: inline-block; padding: 3px 10px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-surface); text-decoration: none; font-weight: 600;}
+${S} .cv-day-cases ul ul{display: block; margin: 4px 0 0; padding-left: 18px; list-style: disc;}
+${S} .cv-day-counts .cv-lane{margin: 4px 0; font-family: var(--rpt-font); font-size: var(--rpt-fs-sm); color: var(--rpt-ink);}
+${S} .cv-day-counts .cv-lane :is(code, .cv-tl-lane, b){font-family: var(--rpt-font); font-weight: 650; font-size: var(--rpt-fs-sm);}
+${S} .cv-day-counts .cv-ev-label,${S} .cv-day-counts .cv-nr{font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-day-section .cv-view-table{margin: 10px 0 0;}
+${S} .cv-day-table{width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--rpt-line); border-radius: 8px; overflow: hidden; background: var(--rpt-surface); font-size: var(--rpt-fs-2xs);}
+${S} .cv-view .cv-day-table :is(th, td){padding: 6px 10px; border: 0; border-top: 1px solid var(--rpt-line);}
+${S} .cv-view .cv-day-table tr:first-child :is(th, td){border-top: 0;}
+${S} .cv-view .cv-day-table th{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted); background: var(--rpt-sunken);}
+${S} .cv-day-table td a{font-family: var(--rpt-mono); font-size: 11.5px; color: var(--rpt-muted); text-decoration: none;}
+${S} .cv-day-table td a:hover{color: var(--rpt-link); text-decoration: underline;}
+@media (max-width: 760px){${S} .cv-view .cv-cal td{height: 60px; padding: 5px;}${S} .cv-cal .cv-act .cv-n{font-size: var(--rpt-fs-base);}${S} .cv-day-section{padding: 14px;}}
+${S} .cv-day-section{display: none;}
+${S} .cv-day-section:target{display: block;}
+@media print{${S} .cv-day-section{display: block;}}
+${S} .cv-cal .cv-bar .cv-bar-open{fill: var(--rpt-muted); fill-opacity: 1;}
+${S} .cv-cal .cv-bar .cv-bar-good{fill: var(--rpt-ok);}
+${S} .cv-cal .cv-bar .cv-bar-bad{fill: var(--rpt-bad);}
+${S} .cv-view .cv-cal caption,${S} .cv-view > figcaption{font-family: var(--rpt-font-head);}
+${S} .cv-view .cv-cal th.cv-wk{width:11.4%;padding-left:4px;padding-right:4px;font-size:var(--rpt-fs-2xs);font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--rpt-muted)}
+${S} .cv-view .cv-cal td.cv-wk{height:auto;padding:10px 11px;border:0;border-radius:var(--rpt-radius-tile);background:var(--rpt-rater-bg);box-shadow:none;font-size:var(--rpt-fs-2xs);font-weight:600;line-height:1.4;vertical-align:top}
+${S} .cv-cal td.cv-wk .cv-wk-k,${S} .cv-cal td.cv-wk .cv-wk-r{color:var(--rpt-rater);overflow-wrap:anywhere}
+${S} .cv-cal td.cv-wk .cv-wk-none{color:var(--rpt-muted);font-weight:400}
+${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
+@media (max-width:760px){${S} .cv-view .cv-cal th.cv-wk{width:12.5%;padding-left:0;padding-right:0;text-align:center}${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.5%}${S} .cv-view .cv-cal td.cv-wk{padding:4px 3px;font-size:9.5px}}
+@media screen and (max-width:600px){${S} :is(.oi, .cc, .cv-charts) .cv-view table.cv-cal th{padding:0 0 4px;font-size:10px;letter-spacing:0}}
+`;
 }

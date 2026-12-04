@@ -18,8 +18,9 @@ import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import { SUBJECT_HISTORY_CSS } from "./subject-history.js";
-import { frontCss } from "./report-front-styles.js";
+import { caseSetFrontCss, frontCss } from "./report-front-styles.js";
 import { caseTilesCss } from "./case-tiles.js";
+import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 export const OUTCOME_REPORT_CSS =
   `
@@ -251,4 +252,38 @@ export const OUTCOME_REPORT_CSS =
 .oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
 .oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
 .oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+` +
+  // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() +
+  caseSetOutcomeCss();
+
+/**
+ * The case-set look of the Outcomes frame (capsule-viewer#963): the sheet, case tiles, result lines.
+ */
+function caseSetOutcomeCss(): string {
+  const B = REPORT_SCOPE;
+  const S = REPORT_ROOT;
+  return `
+${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
+${S} .oi .sheet .pad{padding: var(--rpt-pad);}
+${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
+${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
+${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
+${S} .oi .ih-row{margin-bottom: 28px;}
+${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .oi .meta{font-size: var(--rpt-fs-sm);}
+${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi .meta span:first-child{color: var(--rpt-muted);}
+${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
+${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
+${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
+${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
+${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .oi .sec.rp{padding: 0;}
+${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
 `;
+}

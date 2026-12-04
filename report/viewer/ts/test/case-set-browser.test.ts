@@ -291,9 +291,10 @@ describe.skipIf(executablePath === undefined)(
                 document.querySelectorAll(`[data-conversation="${id}"]`),
               )) {
                 // The same case is listed under several toggles; open those
-                // around it so it can scroll into view.
+                // around it so it can scroll into view, and its own card
+                // (the case's level-2 toggle, #963 section 6a).
                 for (
-                  let up = item.parentElement;
+                  let up: Element | null = item;
                   up !== null;
                   up = up.parentElement
                 )
@@ -479,10 +480,13 @@ describe.skipIf(executablePath === undefined)(
               }
             return {
               clicked: n,
-              // A case body (lazyBody); a toggle's own pending body is the
-              // <details> itself.
+              // A case body: since the fold (#963 section 6a) a case's card is
+              // itself the <details> whose body is pending; another toggle's
+              // own pending body is not a case's.
               lazy: Array.from(
-                document.querySelectorAll('[data-body="pending"]:not(details)'),
+                document.querySelectorAll(
+                  '[data-body="pending"]:not(details), details[data-case-card][data-body="pending"]',
+                ),
                 (body) => {
                   const host = body.closest<HTMLElement>(
                     "[data-conversation], [data-session]",

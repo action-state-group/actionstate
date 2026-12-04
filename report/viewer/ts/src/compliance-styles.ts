@@ -9,7 +9,8 @@
 import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
-import { frontCss } from "./report-front-styles.js";
+import { caseSetFrontCss, frontCss } from "./report-front-styles.js";
+import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 // The card's element rules stop at its charts slot (#943): the core's
 // calendar drawn there keeps the core's own look.
@@ -181,4 +182,78 @@ export const COMPLIANCE_CSS =
 .cc .eu-dm .dm i.m{color:var(--ok)}.cc .eu-dm .dm i.x{color:var(--bad)}.cc .eu-dm .dm i.u{color:#8A93A6}
 .cc .eu-dm .dm i.v{color:#8A6A2F}.cc .eu-dm .dm i.o{color:#8A93A6}
 @media (max-width:760px){.cc .eu-tiles{grid-template-columns:1fr 1fr}.cc .eu-tiers{grid-template-columns:1fr}.cc .eu-card .ct{grid-template-columns:1fr}.cc .eu-card .art{justify-self:start;max-width:none}.cc .eu-card .applies{justify-self:start;max-width:none}.cc .eu-card .ct.wa .ctt,.cc .eu-card .ct.wa .applies{grid-column:auto}}
+` +
+  // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() +
+  caseSetComplianceCss();
+
+/**
+ * The case-set look of the EU AI Act frame (capsule-viewer#963): header card, pins, the two reports, tiles,
+ * obligation cards, the judge matrix, calendar marks (which wrap, never clip).
+ */
+function caseSetComplianceCss(): string {
+  const B = REPORT_SCOPE;
+  const S = REPORT_ROOT;
+  return `
+${S} .cc > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .cc > section.rp{padding: 0;}
+${S} .cc .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .cc .l0-card{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cc .l0-card .hd h1{font-size: var(--rpt-fs-xl); font-weight: 700; color: var(--rpt-brand);}
+${S} .cc .l0-card .hd .sub{font-size: var(--rpt-fs-sm); color: var(--rpt-muted);}
+${S} .cc .hd-meta{font-size: var(--rpt-fs-sm);}
+${S} .cc .pin{padding: 4px 12px; border: 1px solid var(--rpt-line); background: var(--rpt-sunken); font-size: var(--rpt-fs-xs);}
+${S} .cc .pin .pv{color: var(--rpt-ink);}
+${S} .cc > .eu-reports{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cc .eu-reports .compared{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm);}
+${S} .cc .eu-tier{border-radius: var(--rpt-radius-tile); padding: 16px 18px; border-color: var(--rpt-line);}
+${S} .cc .eu-tier:has(.kind.recomputed){background: var(--rpt-recomputed-bg); border-color: var(--rpt-recomputed-line);}
+${S} .cc .eu-tier:has(.kind.judged){background: var(--rpt-rater-bg); border-color: var(--rpt-rater-line);}
+${S} .cc .eu-tier .th b{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); font-weight: 700;}
+${S} .cc .eu-tier p{color: var(--rpt-ink-2);}
+${S} .cc .eu-tiles{gap: 12px; margin: 0 0 var(--rpt-gap);}
+${S} .cc .eu-tile{padding: 16px 18px;}
+${S} .cc .eu-tile .v{font-family: var(--rpt-font); font-size: var(--rpt-fs-num); font-weight: 700; letter-spacing: -0.02em; color: var(--rpt-brand);}
+${S} .cc .eu-tile .k{font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} .cc .eu-cards > h2{margin: 24px 4px 6px;}
+${S} .cc .eu-cards > .lede{margin-left: 4px;}
+${S} .cc .eu-card{margin: 0 0 12px;}
+${S} .cc .eu-card .ct{padding: 20px var(--rpt-pad);}
+${S} .cc .eu-card .art{font-family: var(--rpt-mono); font-size: var(--rpt-fs-xs); font-weight: 700; border-radius: 6px; padding: 4px 9px; background: var(--rpt-brand);}
+${S} .cc .eu-card .ctt h3{font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .cc .eu-card .ctt .plain{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .cc .eu-card .applies{border: 1px solid var(--rpt-line); background: var(--rpt-sunken); font-size: var(--rpt-fs-2xs);}
+${S} .cc .eu-card .cb{padding: 16px var(--rpt-pad) 22px;}
+${S} .cc .eu-card .eu-k{font-size: var(--rpt-fs-2xs); font-weight: 700; color: var(--rpt-muted);}
+${S} .cc .eu-card .term{font-size: var(--rpt-fs-xs);}
+${S} .cc .eu-card .method{padding: 12px 14px; border: 1px dashed var(--rpt-line-strong); border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken); font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cc .eu-row{margin: 10px 0; padding: 10px 14px; border: 1px solid var(--rpt-line); border-left: 3px solid var(--rpt-line-strong); border-radius: 8px; background: var(--rpt-surface);}
+${S} .cc .eu-row.judged{border-left-color: var(--rpt-rater);}
+${S} .cc .eu-row.recomputed{border-left-color: var(--rpt-recomputed);}
+${S} .cc .eu-row .rh b{color: var(--rpt-ink);}
+${S} .cc .eu-row .desc{color: var(--rpt-muted);}
+${S} .cc .eu-row .counts{font-size: var(--rpt-fs-sm); color: var(--rpt-ink);}
+${S} .cc .eu-card .drill{display: inline-block; padding: 6px 14px; border: 1px solid var(--rpt-line-strong); border-radius: var(--rpt-radius-chip); color: var(--rpt-brand); text-decoration: none; font-size: var(--rpt-fs-xs);}
+${S} .cc .eu-card .drill:hover{border-color: var(--rpt-brand);}
+${S} .cc .eu-judge .mc{border-radius: var(--rpt-radius-tile);}
+${S} .cc .eu-judge .mc b{font-family: var(--rpt-font); font-weight: 700;}
+${S} .cc table.grid{font-size: var(--rpt-fs-sm);}
+${S} .cc table.grid td{padding: 12px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .cc table.sum tbody tr.ob td{background: var(--rpt-sunken); border-top: 1px solid var(--rpt-line-strong);}
+${S} .cc table.sum .obn,${S} .cc table.sum .obn .art{font-family: var(--rpt-font); font-weight: 700; color: var(--rpt-brand);}
+${S} .cc table.sum tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .cc .fnd{border-radius: var(--rpt-radius-tile);}
+${S} .cc .eu-undecided{border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken);}
+@media (max-width: 760px){${S} .cc .eu-tiles{grid-template-columns: 1fr 1fr;}}
+${S} .cc .eu-dm .dm{font-size: var(--rpt-fs-2xs); line-height: 1.3; overflow: visible;}
+${S} .cc .eu-dm .dm b{white-space: normal; overflow: visible; text-overflow: clip; display: inline; font-weight: 600; color: var(--rpt-ink-2);}
+${S} .cc .eu-dm .dm i{font-weight: 700; white-space: nowrap;}
+${S} .cc .eu-tile .v{overflow-wrap: anywhere;}
+@media (max-width: 760px){${S} .cc .eu-tile .v{font-size: var(--rpt-fs-md); line-height: 1.3;}}
+${S} .cc .st.ne{color: var(--rpt-muted);}
+${S} .cc .eu-dm .dm i.m{color: var(--rpt-ok);}
+${S} .cc .eu-dm .dm i.x{color: var(--rpt-bad);}
+${S} .cc .eu-dm .dm :is(i.u, i.o){color: var(--rpt-muted);}
+${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
 `;
+}

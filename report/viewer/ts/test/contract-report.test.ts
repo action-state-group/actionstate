@@ -1916,7 +1916,7 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
   await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
   expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
   const notes = [
-    ...root.querySelectorAll<HTMLElement>("article.session .applic"),
+    ...root.querySelectorAll<HTMLElement>("details.session .applic"),
   ].filter((n) => n.textContent!.startsWith("Applies from"));
   expect(notes.length).toBeGreaterThan(0);
   // the conditions are the pack's words (row.<ref>.detail), never the

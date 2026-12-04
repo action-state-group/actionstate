@@ -3,11 +3,7 @@
 
 import { expect, it } from "vitest";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
-import {
-  linkConversations,
-  openToggle,
-  ruleWord,
-} from "../src/report-levels.js";
+import { linkConversations, ruleWord } from "../src/report-levels.js";
 import {
   spotCheckCard,
   spotCheckToggle,
@@ -185,22 +181,18 @@ it("without a rationale the verdict column says why there is none, and shows no 
   expect(verdict.querySelector("[data-judge]")).toBeNull();
 });
 
-it("the toggle is a level-2 toggle that builds the card on first open, and none for no rules", () => {
+it("the spot check sits in place in its case's card, under its heading, no toggle of its own (#963), and none for no rules", () => {
   expect(
     spotCheckToggle(spot({ rules: [] }), DEFAULT_WORDS.lines),
   ).toBeUndefined();
-  const toggle = spotCheckToggle(
-    spot(),
-    DEFAULT_WORDS.lines,
-  ) as HTMLDetailsElement;
-  expect(toggle.dataset.level).toBe("2");
-  expect(toggle.querySelector("summary")!.textContent).toBe(
+  const block = spotCheckToggle(spot(), DEFAULT_WORDS.lines)!;
+  expect(block.localName).toBe("div");
+  expect(block.dataset.section).toBe("spot-check");
+  expect(block.querySelector("h4")!.textContent).toBe(
     "Spot check, side by side",
   );
-  expect(toggle.querySelector(".sc-card")).toBeNull();
-  openToggle(toggle);
-  expect(toggle.querySelectorAll(".sc-card")).toHaveLength(1);
-  expect(toggle.querySelector("details")).toBeNull();
+  expect(block.querySelectorAll(".sc-card")).toHaveLength(1);
+  expect(block.querySelector("details")).toBeNull();
 });
 
 it("a page that runs no script keeps the conversation once: the card's chat becomes a link to the record", () => {
@@ -211,12 +203,8 @@ it("a page that runs no script keeps the conversation once: the card's chat beco
   anchor.className = "cv-record-anchor";
   anchor.id = "record-tx";
   record.append(anchor);
-  const toggle = spotCheckToggle(
-    spot(),
-    DEFAULT_WORDS.lines,
-  ) as HTMLDetailsElement;
-  page.append(toggle, record);
-  openToggle(toggle);
+  const block = spotCheckToggle(spot(), DEFAULT_WORDS.lines)!;
+  page.append(block, record);
   expect(page.querySelectorAll("li.turn")).toHaveLength(2);
   expect(linkConversations(page)).toBe(1);
   expect(page.querySelectorAll("li.turn")).toHaveLength(0);

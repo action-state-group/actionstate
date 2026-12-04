@@ -552,17 +552,38 @@ it("summarises results rule by rule: per-check pass counts, every rule's counts 
     );
     expect(counts.reduce((a, b) => a + b, 0) + na).toBe(50);
     if (notMet! + undecided! === 0) {
-      expect(drill.querySelector("article.conv")).toBeNull();
+      expect(drill.querySelector("details.conv")).toBeNull();
       continue;
     }
-    const convs = drill!.querySelectorAll<HTMLElement>("article.conv");
+    const convs = drill!.querySelectorAll<HTMLElement>("details.conv");
     expect(convs).toHaveLength(notMet! + undecided!);
+    // each card's folded header says this rule's own result, with the
+    // rule's name, so a card listed for "could not decide" says so (#976);
+    // its pill is the verdict the card's body draws for the rule
+    const ruled = [...convs].map((c) =>
+      c.querySelector<HTMLElement>(
+        `:scope > summary .crule[data-rule-result="${row.dataset.rule}"]`,
+      ),
+    );
+    expect(ruled.every((r) => r !== null)).toBe(true);
+    for (const r of ruled)
+      expect(r!.textContent).toContain(row.querySelector("b")!.textContent!);
+    const pills = ruled.map(
+      (r) => r!.querySelector<HTMLElement>(".pill[data-pill]")!,
+    );
+    expect(pills.every((p) => p !== null && p.dataset.pill !== "met")).toBe(
+      true,
+    );
     // each one really did not meet this rule
     const first = open(convs[0]!);
     expect(
       first.querySelector<HTMLElement>(`tr[data-crit="${row.dataset.rule}"]`)!
         .dataset.critVerdict,
     ).not.toBe("met");
+    expect(
+      first.querySelector<HTMLElement>(`tr[data-crit="${row.dataset.rule}"]`)!
+        .textContent,
+    ).toContain(pills[0]!.textContent!);
   }
   // the label is the criterion's readable name, never a raw snake_case id
   expect(
@@ -588,7 +609,7 @@ it("never shows a raw reason_code: with no sealed label, the miss is named by it
   const { bundle } = await sealEvidenceBundle(source);
   const root = await render(bundle);
   expand(root);
-  for (const conv of root.querySelectorAll<HTMLElement>("article.conv"))
+  for (const conv of root.querySelectorAll<HTMLElement>("details.conv"))
     open(conv);
   const page = root.querySelector<HTMLElement>('[data-page="outcome-report"]')!;
   expect(page.textContent).not.toContain("acted_without_confirmation");
@@ -1022,18 +1043,21 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
     "Show the 48 conversations",
   );
   // closed, toggle 1 has built nothing
-  expect(drill.querySelectorAll("article.conv")).toHaveLength(0);
+  expect(drill.querySelectorAll("details.conv")).toHaveLength(0);
   open(drill);
-  const convs = drill.querySelectorAll<HTMLElement>("article.conv");
+  const convs = drill.querySelectorAll<HTMLElement>("details.conv");
   expect(convs).toHaveLength(48);
   // the resolved line has nothing behind it in this fixture: no empty drill
   expect(
     root.querySelector('[data-line="resolved"] details[data-drill]'),
   ).toBeNull();
 
-  // a conversation is not a toggle: its header and its body are in place
+  // a conversation is a card: the level-2 toggle of its case (#963), its
+  // header the summary, its body built when it opens
+  expect([...convs].every((c) => !(c as HTMLDetailsElement).open)).toBe(true);
   const conv = open(convs[0]!);
-  expect(conv.tagName).toBe("ARTICLE");
+  expect(conv.tagName).toBe("DETAILS");
+  expect(conv.dataset.level).toBe("2");
   const id = conv.dataset.conversation!;
   expect(conv.querySelector(".conv-h")!.textContent).toContain("missed");
   // the missed line says why first: the reasons, then the conversations
@@ -1045,13 +1069,15 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
       .map((r) => Number(r.dataset.count))
       .reduce((a, b) => a + b, 0),
   ).toBe(48);
-  // no third level: the conversation holds two level-2 toggles, side by
-  // side, and nothing deeper: the spot check and the conversation itself
-  // (its proofs are in the report's Proofs, #594)
-  const nested = conv.querySelectorAll<HTMLElement>("details");
-  expect([...nested].map((d) => d.dataset.level)).toEqual(["2", "2"]);
-  expect(nested[0]!.dataset.section).toBe("spot-check");
-  expect(nested[1]!.dataset.section).toBe("conversation");
+  // no third level: the card holds no toggle; the spot check and the
+  // conversation itself are in place in it (#963; its proofs are in the
+  // report's Proofs, #594)
+  expect(conv.querySelectorAll("details")).toHaveLength(0);
+  const nested = conv.querySelectorAll<HTMLElement>("[data-section]");
+  expect([...nested].map((d) => d.dataset.section)).toEqual([
+    "spot-check",
+    "conversation",
+  ]);
   const proofBox = proofs(conv);
   const rows = conv.querySelectorAll<HTMLElement>("tr[data-crit]");
   expect(rows).toHaveLength(9);
@@ -1099,16 +1125,14 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   const root = await render(bundle);
   expand(root);
   const conv = open(
-    root.querySelector<HTMLElement>('[data-drill="missed"] article.conv')!,
+    root.querySelector<HTMLElement>('[data-drill="missed"] details.conv')!,
   );
   proofs(conv);
   const id = conv.dataset.conversation!;
   const anyReport = [...reports.entries()].find(([claimId]) =>
     claimId.startsWith(`${id}::`),
   )![1];
-  open(
-    conv.querySelector<HTMLElement>('details[data-section="conversation"]')!,
-  );
+  open(conv.querySelector<HTMLElement>('[data-section="conversation"]')!);
   const absent = conv.querySelector<HTMLElement>('[data-transcript="absent"]')!;
   expect(absent.textContent).toContain(
     "Its case record is listed under Proofs.",
@@ -1188,12 +1212,12 @@ for (const cited of [false, true])
     expand(root);
     const conv = open(
       root.querySelector<HTMLElement>(
-        `article[data-conversation="${caseId}"]`,
+        `details[data-conversation="${caseId}"]`,
       )!,
     );
     for (const section of ["spot-check", "conversation"]) {
       const toggle = open(
-        conv.querySelector<HTMLElement>(`details[data-section="${section}"]`)!,
+        conv.querySelector<HTMLElement>(`[data-section="${section}"]`)!,
       );
       const chat = toggle.querySelector<HTMLElement>("[data-transcript]")!;
       expect(chat.dataset.transcript, section).toBe("absent");
@@ -1350,7 +1374,7 @@ it("drill-down: a not_applicable criterion is its own state -- no claim, no P, n
     )!.dataset.count,
   ).toBe("1");
   expand(root);
-  const conv = [...root.querySelectorAll<HTMLElement>("article.conv")]
+  const conv = [...root.querySelectorAll<HTMLElement>("details.conv")]
     .map((c) => open(c))
     .find((c) =>
       c.querySelector(
@@ -1401,7 +1425,7 @@ it("drill-down: a missing claim the Result's exclusions do not account for is a 
       .count,
   ).toBe("0");
   expand(root);
-  const conv = [...root.querySelectorAll<HTMLElement>("article.conv")]
+  const conv = [...root.querySelectorAll<HTMLElement>("details.conv")]
     .map((c) => open(c))
     .find((c) =>
       c.querySelector(
@@ -1462,7 +1486,7 @@ it("drill-down: the resolved line opens into exactly its conversations, and a re
   const root = await render(bundle);
   expand(root);
   const resolved = root.querySelector<HTMLElement>('[data-drill="resolved"]')!;
-  const convs = resolved.querySelectorAll<HTMLElement>("article.conv");
+  const convs = resolved.querySelectorAll<HTMLElement>("details.conv");
   expect(convs).toHaveLength(1);
   expect(convs[0]!.dataset.conversation).toBe(first);
   open(convs[0]!);
@@ -1518,7 +1542,7 @@ it("a conversation with one rule met and one missing claim is undecided, and its
   expand(root);
   const conv = open(
     root.querySelector<HTMLElement>(
-      `article.conv[data-conversation="${first}"]`,
+      `details.conv[data-conversation="${first}"]`,
     )!,
   );
   expect(conv.dataset.status).toBe("undecided");
@@ -1587,7 +1611,7 @@ it("a resolved conversation counts the criteria its pack judged, not a fixed nin
   const { root, first } = await resolvedWithCriteria(4);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] article.conv[data-conversation="${first}"]`,
+    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
   )!;
   expect(conv.querySelector(".cwhy")!.textContent).toBe(
     "every rule that applied was met",
@@ -1649,7 +1673,7 @@ it("a resolved conversation with an out_of_scope criterion splits the header cou
   const root = await render(bundle);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] article.conv[data-conversation="${first}"]`,
+    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
   )!;
   expect(conv.querySelector(".cwhy")!.textContent).toBe(
     "3 criteria met or not applicable and 1 out of scope",
@@ -1664,7 +1688,7 @@ it("a conversation judged on one criterion says so in the singular", async () =>
   const { root, first } = await resolvedWithCriteria(1);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] article.conv[data-conversation="${first}"]`,
+    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
   )!;
   open(conv);
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
@@ -1698,7 +1722,7 @@ it("drill-down: a tampered bundle draws no conversation at all (verify-first hol
     disclosures: { ...disclosures, [resultId]: { agent_input: tampered } },
   });
   expect(root.querySelector('[data-verify="failed"]')).not.toBeNull();
-  expect(root.querySelectorAll("article.conv")).toHaveLength(0);
+  expect(root.querySelectorAll("details.conv")).toHaveLength(0);
 });
 
 it("reads the pack version from the claims' contract_ref, so the header and terms panel show the version judged under", async () => {
@@ -1749,7 +1773,7 @@ function withClauseClaims(
 function fareRow(root: HTMLElement): HTMLElement {
   expand(root);
   const conv = open(
-    root.querySelector<HTMLElement>('[data-drill="missed"] article.conv')!,
+    root.querySelector<HTMLElement>('[data-drill="missed"] details.conv')!,
   );
   return conv.querySelector<HTMLElement>(
     'tr[data-crit="policy_compliance.within_fare_rules"]',
@@ -2022,7 +2046,7 @@ it("dating: backfilled case records put the calendar and period on the source's 
   ).not.toBeNull();
   // the drill-down says which date it used, verbatim, and the sealed day
   expand(root);
-  const conv = open(root.querySelector<HTMLElement>("article.conv")!);
+  const conv = open(root.querySelector<HTMLElement>("details.conv")!);
   const dated = proofs(conv).querySelector<HTMLElement>("[data-dated]")!;
   expect(dated.dataset.dated).toBe("source");
   expect(dated.textContent).toBe(
@@ -2072,7 +2096,7 @@ it("dating: with no case record cited, the calendar keeps the judged day and the
   expect(root.querySelector("[data-date-note]")).toBeNull();
   expect(root.querySelector("[data-sealed]")).toBeNull();
   expand(root);
-  const conv = open(root.querySelector<HTMLElement>("article.conv")!);
+  const conv = open(root.querySelector<HTMLElement>("details.conv")!);
   const box = proofs(conv);
   expect(box.querySelector("[data-check-it]")).not.toBeNull();
   expect(box.querySelector("[data-dated]")).toBeNull();
@@ -2087,7 +2111,7 @@ it("a conversation the judge could not decide reads 'could not decide', never 'm
   const { bundle } = await sealedOutcomeReportBundle();
   const root = expand(await render(bundle));
   const undecided = root.querySelectorAll<HTMLElement>(
-    '[data-drill="undecided"] article.conv',
+    '[data-drill="undecided"] details.conv',
   );
   expect(undecided).toHaveLength(2);
   for (const conv of undecided) {
@@ -2101,7 +2125,7 @@ it("a conversation the judge could not decide reads 'could not decide', never 'm
   const missed = new Set(
     [
       ...root.querySelectorAll<HTMLElement>(
-        '[data-drill="missed"] article.conv',
+        '[data-drill="missed"] details.conv',
       ),
     ].map((c) => c.dataset.conversation),
   );
@@ -2112,7 +2136,7 @@ it("a conversation the judge could not decide reads 'could not decide', never 'm
 it("true two levels: no toggle sits inside more than one toggle, a level-1 never holds a level-1, and a level-2 holds none", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   const root = expand(await render(bundle));
-  for (const conv of root.querySelectorAll<HTMLElement>("article.conv"))
+  for (const conv of root.querySelectorAll<HTMLElement>("details.conv"))
     proofs(open(conv));
   const all = [
     ...root.querySelectorAll<HTMLElement>(
@@ -2131,33 +2155,22 @@ it("true two levels: no toggle sits inside more than one toggle, a level-1 never
     if (details.dataset.level === "2")
       expect(details.querySelector("details")).toBeNull();
   }
-  // a conversation's proofs are two clicks from the summary: its line, then
-  // the proofs; the conversation itself is never a toggle
+  // a conversation is two clicks from the summary: its line, then its card,
+  // the level-2 toggle (#963)
   const conv = root.querySelector<HTMLElement>(
-    '[data-drill="missed"] article.conv',
+    '[data-drill="missed"] details.conv',
   )!;
-  const proofToggle = conv.querySelector<HTMLElement>(
-    'details[data-level="2"]',
-  )!;
-  expect(proofToggle.parentElement!.closest("details")).toBe(
+  expect(conv.dataset.level).toBe("2");
+  expect(conv.parentElement!.closest("details")).toBe(
     root.querySelector('[data-drill="missed"]'),
   );
 });
 
-it("lazy: a closed line builds nothing, the report's proofs build on first open, and in a browser each conversation's body builds only as it nears the view", async () => {
+it("lazy: a closed line builds nothing, the report's proofs build on first open, and each conversation's card builds its body only when it opens", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
-  const observed: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
-  const g = globalThis as { IntersectionObserver?: unknown };
-  g.IntersectionObserver = class {
-    constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-      observed.push(cb);
-    }
-    observe(): void {}
-    disconnect(): void {}
-  };
-  try {
+  {
     const root = await renderClosed(bundle);
-    expect(root.querySelectorAll("article.conv")).toHaveLength(0);
+    expect(root.querySelectorAll("details.conv")).toHaveLength(0);
     const foot = root.querySelector<HTMLElement>(
       '[data-section="report-proofs"] details',
     )!;
@@ -2167,20 +2180,18 @@ it("lazy: a closed line builds nothing, the report's proofs build on first open,
     const drill = open(
       root.querySelector<HTMLElement>('[data-drill="missed"]')!,
     );
-    const convs = drill.querySelectorAll<HTMLElement>("article.conv");
+    const convs = drill.querySelectorAll<HTMLElement>("details.conv");
     expect(convs).toHaveLength(48);
-    // listed in place, every body still pending until it nears the view
+    // listed as closed cards (#963), every body still pending until its card opens
     expect(
-      drill.querySelectorAll('.conv-slot[data-body="pending"]'),
+      drill.querySelectorAll('details.conv[data-body="pending"]'),
     ).toHaveLength(48);
     expect(drill.querySelector("tr[data-crit]")).toBeNull();
-    observed[0]!([{ isIntersecting: true }]);
+    open(convs[0]!);
     expect(convs[0]!.querySelectorAll("tr[data-crit]")).toHaveLength(9);
     expect(
-      drill.querySelectorAll('.conv-slot[data-body="pending"]'),
+      drill.querySelectorAll('details.conv[data-body="pending"]'),
     ).toHaveLength(47);
-  } finally {
-    delete g.IntersectionObserver;
   }
 });
 
@@ -2320,7 +2331,7 @@ it("an undecided conversation never says 'no rule was broken': every result unde
   const line = page.querySelector<HTMLElement>('[data-line="undecided"]')!;
   expect(line.textContent).toContain('No rule result was "not met"');
   const sentence = open(
-    page.querySelector<HTMLElement>('[data-drill="undecided"] article.conv')!,
+    page.querySelector<HTMLElement>('[data-drill="undecided"] details.conv')!,
   ).querySelector<HTMLElement>(".verdict-line")!;
   expect(sentence.textContent).toContain('no rule result was "not met"');
   expect(sentence.textContent).toContain("The records do not show whether");
@@ -2350,7 +2361,7 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   expect(line.textContent).toContain("Could not verify");
   const conv = open(
     root.querySelector<HTMLElement>(
-      `[data-drill="unverified"] article.conv[data-conversation="${first}"]`,
+      `[data-drill="unverified"] details.conv[data-conversation="${first}"]`,
     )!,
   );
   expect(conv.dataset.status).toBe("unverified");
@@ -2363,7 +2374,7 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   // never under the missed line
   expect(
     root.querySelector(
-      `[data-drill="missed"] article.conv[data-conversation="${first}"]`,
+      `[data-drill="missed"] details.conv[data-conversation="${first}"]`,
     ),
   ).toBeNull();
   // the rule table gives it its own column, never "not met"
@@ -2384,7 +2395,7 @@ it("the proofs say the judge's note is derived from its probabilities only when 
   {
     const { bundle } = await sealedOutcomeReportBundle();
     const root = expand(await render(bundle));
-    const box = proofs(open(root.querySelector<HTMLElement>("article.conv")!));
+    const box = proofs(open(root.querySelector<HTMLElement>("details.conv")!));
     expect(
       box.querySelector<HTMLElement>("[data-rationale-label]")!.dataset
         .rationaleLabel,
@@ -2403,13 +2414,13 @@ it("the proofs say the judge's note is derived from its probabilities only when 
   });
   const root = expand(await render(bundle));
   expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
-  const labels = [...root.querySelectorAll<HTMLElement>("article.conv")].map(
+  const labels = [...root.querySelectorAll<HTMLElement>("details.conv")].map(
     (conv) =>
       proofs(open(conv)).querySelector<HTMLElement>("[data-rationale-label]")
         ?.dataset.rationaleLabel,
   );
   expect(labels).toContain("sealed");
-  for (const conv of root.querySelectorAll<HTMLElement>("article.conv")) {
+  for (const conv of root.querySelectorAll<HTMLElement>("details.conv")) {
     const box = proofs(conv);
     const free = [
       ...box.querySelectorAll<HTMLElement>('[data-rationale="sealed"]'),
@@ -2437,16 +2448,16 @@ it("an undecided rule whose report is withheld reads 'could not decide', with th
   const { bundle } = await sealEvidenceBundle(source);
   const root = expand(await render(bundle));
   for (const conv of root.querySelectorAll<HTMLElement>(
-    '[data-drill="undecided"] article.conv',
+    '[data-drill="undecided"] details.conv',
   ))
     open(conv);
   const row = root.querySelector<HTMLElement>(
-    'article.conv tr[data-crit-verdict="not_evaluable"]',
+    'details.conv tr[data-crit-verdict="not_evaluable"]',
   )!;
   const pill = row.querySelector<HTMLElement>("[data-pill]")!;
   expect(pill.textContent).toBe("could not decide");
   expect(row.textContent).toContain("the judge's report is withheld");
-  for (const p of root.querySelectorAll("article.conv [data-pill]"))
+  for (const p of root.querySelectorAll("details.conv [data-pill]"))
     expect(p.textContent).not.toBe("not checked");
 });
 
@@ -2456,7 +2467,7 @@ it("chrome rule (presentation contract section 6): result wording never comes fr
       mutate?.((source.extensions as Obj)["outcome-report/v1"] as Obj);
     });
     const root = expand(await render(bundle));
-    for (const conv of root.querySelectorAll<HTMLElement>("article.conv"))
+    for (const conv of root.querySelectorAll<HTMLElement>("details.conv"))
       open(conv);
     // The bundle digest covers the extensions, so it changes with them; it
     // is evidence, not wording, and is masked here only.
@@ -2571,14 +2582,14 @@ it("each conversation offers a spot check: one three-column card per rule with a
     'details[data-drill="missed"]',
   )!;
   open(drill);
-  const conv = open(drill.querySelector<HTMLElement>("article.conv")!);
+  const conv = open(drill.querySelector<HTMLElement>("details.conv")!);
   const toggle = conv.querySelector<HTMLElement>(
-    'details[data-section="spot-check"]',
+    '[data-section="spot-check"]',
   )!;
-  expect(toggle.querySelector("summary")!.textContent).toBe(
+  // in place in the card, under its heading (#963)
+  expect(toggle.querySelector("h4")!.textContent).toBe(
     "Spot check, side by side",
   );
-  open(toggle);
   // one card per conversation, its conversation drawn once
   const cards = toggle.querySelectorAll<HTMLElement>("article.sc-card");
   expect(cards).toHaveLength(1);
@@ -2636,7 +2647,7 @@ it("draws the red withheld mark once, in the assurance cell of the one claim sea
   const { bundle } = await sealEvidenceBundle(source);
   const root = await render(bundle);
   expand(root);
-  for (const conv of root.querySelectorAll<HTMLElement>("article.conv"))
+  for (const conv of root.querySelectorAll<HTMLElement>("details.conv"))
     if (conv.dataset.conversation === first) proofs(open(conv));
   const marks = root.querySelectorAll<HTMLElement>('[data-mark="withheld"]');
   expect(marks).toHaveLength(1);
@@ -2672,7 +2683,7 @@ it("a conversation judged over a case_bundle with payloads none says its text is
   );
   const root = await render(withheld.bundle);
   expand(root);
-  const convs = [...root.querySelectorAll<HTMLElement>("article.conv")];
+  const convs = [...root.querySelectorAll<HTMLElement>("details.conv")];
   expect(convs.length).toBeGreaterThan(0);
   for (const conv of convs) {
     // folded: the note is in the header, outside the lazy body

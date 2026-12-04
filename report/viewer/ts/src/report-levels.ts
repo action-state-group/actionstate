@@ -22,12 +22,13 @@ import { tagSource } from "./report-legend.js";
  * The three levels of a human-facing report:
  *
  *   summary  -- what was checked and the result per rule, in plain words
- *   level 1  -- toggle: the conversations behind a line, listed in place,
- *               each one readable as it stands (its result, what the user
- *               and the agent said, which tools it called); a conversation
- *               is never a toggle of its own
- *   level 2  -- toggle: the proofs for one conversation (record ids,
- *               digests, judge pin, how to recompute)
+ *   level 1  -- toggle: the conversations behind a line, listed as cards,
+ *               each a header line (its case, result, why, model)
+ *   level 2  -- toggle: one case, opened (capsule-viewer#963, section 6a of
+ *               docs/design/report-visual-redesign.md): its card shows its
+ *               rules, the spot check and the conversation in place, none a
+ *               toggle of its own (`caseCard`); elsewhere, the proofs a
+ *               level-1 toggle holds
  *   level 3  -- the lowest level, one record's page (record-page.ts): its
  *               producer envelope, its capsule JSON and the ladder of what
  *               each proof proves. Steven's Outcomes frame 8 draws it, so the
@@ -37,9 +38,8 @@ import { tagSource } from "./report-legend.js";
  *               in the core's records list, never inside a level-1 or
  *               level-2 toggle, and holds no toggle (`nestingProblems`).
  *
- * A reader toggles once to see the conversations and the tools, toggles again
- * for one conversation's proofs, and follows a link from there to a record's
- * page. No <details> ever sits inside more than one other <details>, a
+ * A reader toggles once to see the conversations, toggles again to open one
+ * of them, and follows a link from there to a record's page. No <details> ever sits inside more than one other <details>, a
  * level-1 toggle never holds another level-1 toggle, and the cards' toggles
  * go no deeper than level 2.
  *
@@ -48,10 +48,9 @@ import { tagSource } from "./report-legend.js";
  * from values the callers already read from the verified bundle; it reads
  * nothing itself. Its words come from the card's wording pack (`Words`).
  * Toggles are native <details> (keyboard-accessible, no script-driven modal);
- * a toggle's body is built the first time it is opened, and inside an open
- * level-1 toggle each conversation's body is built when it scrolls near the
- * view (`lazyBody`), so a month of conversations does not multiply the
- * page's DOM for content nobody read. A page that runs no script has every
+ * a toggle's body is built the first time it is opened, a case's card
+ * included, so a month of conversations does not multiply the page's DOM
+ * for content nobody read. A page that runs no script has every
  * body built before it is written (`fillForNoScript`).
  */
 
@@ -125,20 +124,23 @@ export function deferBody(
     into.append(expandMarksIn(build()));
     anchorCases(into);
     openBuiltToDepth(into);
+    openSoleCard(into);
   };
   // A toggle the view opened that the reader then closes is the reader's.
   details.addEventListener("toggle", () => {
     if (!details.open) delete details.dataset.openedBy;
   });
   details.dataset.body = "pending";
+  // A body built into a cell outside the toggle (an expandable row's detail
+  // row) is shown by that toggle, which is not its ancestor; an eager body
+  // too, so revealing or printing a card in it knows the toggle.
+  if (into !== details) bodyOwners.set(into, details);
+  bodyHosts.set(details, into);
   if (eager) {
     fill();
     return;
   }
   pendingToggles.set(details, fill);
-  // A body built into a cell outside the toggle (an expandable row's detail
-  // row) is shown by that toggle, which is not its ancestor.
-  if (into !== details) bodyOwners.set(into, details);
   details.addEventListener("toggle", () => {
     if (details.open) fill();
   });
@@ -149,6 +151,43 @@ const pendingToggles = new WeakMap<HTMLDetailsElement, () => void>();
 
 /** The toggle that shows a body built outside it, keyed weakly by the body's host. */
 const bodyOwners = new WeakMap<HTMLElement, HTMLDetailsElement>();
+
+/** Where each toggle builds its body (itself, or a detail row's cell), keyed weakly by the toggle. */
+const bodyHosts = new WeakMap<HTMLDetailsElement, HTMLElement>();
+
+/**
+ * Opens a toggle, its body built now, and in what it shows the card of each
+ * case (`caseCard`): what a not-met link opens (capsule-viewer#963, section
+ * 6a; presentation contract 9.1: every not_met claim of the row shown, not
+ * only the first). A case with no card in that body (an EU row's reference
+ * to a session listed elsewhere) opens its card where the page holds it
+ * (`revealCase`). Returns the cards opened, in `caseIds` order, each once.
+ */
+export function openCasesIn(
+  toggle: HTMLDetailsElement,
+  caseIds: readonly string[],
+): HTMLDetailsElement[] {
+  const doc = toggle.ownerDocument;
+  if (!toggle.open || toggle.dataset.body === "pending") openToggle(toggle);
+  const host = bodyHosts.get(toggle) ?? toggle;
+  const cards: HTMLDetailsElement[] = [];
+  for (const caseId of new Set(caseIds)) {
+    let card = [
+      ...host.querySelectorAll<HTMLDetailsElement>("details[data-case-card]"),
+    ].find((c) => c.dataset.case === caseId);
+    if (card === undefined) {
+      revealCase(doc, caseId);
+      card =
+        doc
+          .getElementById(caseAddress(caseId))
+          ?.closest<HTMLDetailsElement>("details[data-case-card]") ?? undefined;
+    }
+    if (card === undefined) continue;
+    if (!card.open) openToggle(card);
+    cards.push(card);
+  }
+  return cards;
+}
 
 /**
  * Builds every body under `root` that `selector` names and is still
@@ -169,7 +208,7 @@ export function fillPendingBodies(
       .map((host) =>
         host.localName === "details"
           ? pendingToggles.get(host as HTMLDetailsElement)
-          : pendingBodies.get(host),
+          : undefined,
       )
       .filter((fill): fill is () => void => fill !== undefined);
     if (fills.length === 0) return built;
@@ -194,10 +233,7 @@ export function fillForNoScript(root: ParentNode): number {
   let built = 0;
   for (;;) {
     linkConversations(root);
-    const more = fillPendingBodies(
-      root,
-      '[data-body="pending"]:not([data-section="conversation"])',
-    );
+    const more = fillPendingBodies(root, '[data-body="pending"]');
     if (more === 0) return built;
     built += more;
   }
@@ -277,60 +313,100 @@ export function openToggle(details: HTMLDetailsElement): void {
 }
 
 /**
- * A conversation's body inside an open level-1 toggle, in place (never a
- * toggle). Built when it comes within a screen or so of the view; where the
- * browser has no IntersectionObserver it is built at once. `beforeprint`
- * builds every pending body so a printed page is whole.
+ * A case's card (capsule-viewer#963, docs/design/report-visual-redesign.md
+ * section 6a): one conversation of the Outcomes page or one session of the
+ * EU AI Act page, as the level-2 toggle of the list that holds it. Its
+ * summary is the card's header line; its body, built the first time it
+ * opens (`foldCase`), shows the rules, the spot check and the conversation
+ * in place, none of them a toggle of its own, so the page keeps two levels
+ * (`nestingProblems`). The caller fills in the header and the card's marks
+ * (`data-case`, `data-conversation`, ...), then calls `foldCase`.
  */
-export function lazyBody(host: HTMLElement, build: () => Node): void {
-  host.dataset.body = "pending";
-  const Observer = (
-    globalThis as {
-      IntersectionObserver?: typeof IntersectionObserver;
-    }
-  ).IntersectionObserver;
-  let observer: IntersectionObserver | undefined;
-  const fill = (): void => {
-    if (host.dataset.body !== "pending") return;
-    observer?.disconnect();
-    pendingBodies.delete(host);
-    host.dataset.body = "built";
-    host.append(expandMarksIn(build()));
-    openBuiltToDepth(host);
-  };
-  if (Observer === undefined) {
-    fill();
-    return;
-  }
-  observer = new Observer(
-    (entries) => {
-      if (entries.some((e) => e.isIntersecting)) fill();
-    },
-    { rootMargin: "1200px 0px" },
-  );
-  observer.observe(host);
-  // No listener per body: one `beforeprint` listener for the whole page
-  // fills the bodies still pending in the document. A body that was built,
-  // or whose card a host has since unmounted, holds no listener, so nothing
-  // keeps an old card's model alive.
-  pendingBodies.set(host, fill);
-  watchPrint(host.ownerDocument);
+export function caseCard(className: string): HTMLDetailsElement {
+  const card = document.createElement("details");
+  card.className = `lv lv2 ${className}`;
+  card.dataset.level = "2";
+  card.dataset.caseCard = "";
+  return card;
 }
 
-/** Each pending body's fill, keyed weakly by its host, so a host dropped from the page is collected with its model. */
-const pendingBodies = new WeakMap<HTMLElement, () => void>();
+/**
+ * Gives a card (`caseCard`) its summary, `head` with the toggle's glyph
+ * first, and its body, built the first time the card opens, into a slot
+ * that holds the case's address (`anchorCases`): a link to the case lands
+ * inside the card, so a browser opens the card around it even on a page
+ * that runs no script. Closed when its list opens; a list of one card opens
+ * it (`openSoleCard`). Printing opens it when its list is open
+ * (`watchPrint`).
+ */
+export function foldCase(
+  card: HTMLDetailsElement,
+  head: HTMLElement,
+  build: () => Node,
+): void {
+  const summary = document.createElement("summary");
+  summary.className = head.className;
+  summary.append(toggleGlyph(), ...head.childNodes);
+  const slot = el("div", "conv-slot");
+  slot.dataset.caseSlot = "";
+  card.append(summary, slot);
+  deferBody(card, build, false, slot);
+  watchPrint(card.ownerDocument);
+}
+
+/**
+ * A list of exactly one case's card opens that card when the list's body is
+ * built (section 6a); a longer list leaves every card closed, header lines
+ * only.
+ */
+function openSoleCard(body: HTMLElement): void {
+  if (body.closest("[data-case-card]") !== null) return;
+  const cards = body.querySelectorAll<HTMLDetailsElement>(
+    "details[data-case-card]",
+  );
+  if (cards.length === 1 && !cards[0]!.open) openToggle(cards[0]!);
+}
+
+/** Whether every toggle that shows `node` is open: each <details> around it, and the owner of each detail row that holds it. */
+function shownOpen(node: Element): boolean {
+  for (let at = node.parentElement; at !== null; at = at.parentElement) {
+    if (at.localName === "details" && !(at as HTMLDetailsElement).open)
+      return false;
+    const owner = bodyOwners.get(at);
+    if (owner !== undefined && !owner.open) return false;
+  }
+  return true;
+}
+
 const printWatched = new WeakSet<Document>();
 
-/** One `beforeprint` listener per document: builds every body still pending in it, and only those still in the page. */
+/**
+ * One `beforeprint` listener per document: every case's card inside a list
+ * that is already open is opened for the print, its body built now, since a
+ * folded card on paper would lose its evidence (section 6a); a card in a
+ * closed list stays as it is, as every other toggle does. `afterprint`
+ * closes again only the cards it opened, so each card is left as the reader
+ * had it. A page that runs no script has every body built already and shows
+ * a closed card's body in print through `levelCss`'s print rule
+ * (`::details-content`); a card in a closed list stays hidden with its list.
+ */
 function watchPrint(doc: Document): void {
   const view = doc.defaultView;
   if (view === null || printWatched.has(doc)) return;
   printWatched.add(doc);
+  let opened: HTMLDetailsElement[] = [];
   view.addEventListener("beforeprint", () => {
-    for (const host of doc.querySelectorAll<HTMLElement>(
-      '[data-body="pending"]',
+    for (const card of doc.querySelectorAll<HTMLDetailsElement>(
+      "details[data-case-card]:not([open])",
     ))
-      pendingBodies.get(host)?.();
+      if (shownOpen(card)) {
+        openToggle(card);
+        opened.push(card);
+      }
+  });
+  view.addEventListener("afterprint", () => {
+    for (const card of opened) card.open = false;
+    opened = [];
   });
 }
 
@@ -874,14 +950,15 @@ export function evidenceAction(
 }
 
 /**
- * A conversation in place in its card: a level-2 toggle whose body is the
- * chat, built when it opens, with a close control and a link to the record
- * in the core's records section above and below it. The in-place copy
- * carries no address; only the records section's entry does.
+ * A conversation in place in its card (capsule-viewer#963: the card is the
+ * level-2 toggle, so the conversation is not a toggle of its own): a
+ * heading, then the chat with a link to the record in the core's records
+ * section above and below it. The in-place copy carries no address; only
+ * the records section's entry does.
  *
- * Beside the toggle sits the same link worded for a page that runs no
- * script, hidden: the static package (presentation-builder.ts) keeps one
- * copy of each conversation, in the records section, and swaps the toggle
+ * Beside it sits the same link worded for a page that runs no script,
+ * hidden: the static package (presentation-builder.ts) keeps one copy of
+ * each conversation, in the records section, and swaps the in-place block
  * for that link when the record is there (`linkConversations`).
  */
 export function conversationFold(
@@ -897,50 +974,34 @@ export function conversationFold(
     transcript.transcriptRecordId !== undefined
       ? transcript.transcriptRecordId
       : undefined;
-  let toggle: HTMLDetailsElement;
-  const bar = (): HTMLElement => {
+  const bar = (): HTMLElement | undefined => {
+    if (record === undefined || isNestedRecord(record)) return undefined;
     const line = el("div", "chat-bar");
-    // A link, not a button: the card stays a page of links and native
-    // toggles. With script it closes the conversation; a page that runs no
-    // script drops it (linkConversations).
-    const close = el("a", "chat-close", w.t("chat.close"));
-    close.setAttribute("href", "#");
-    close.setAttribute("role", "button");
-    close.addEventListener("click", (event) => {
-      event.preventDefault();
-      toggle.open = false;
-      toggle.querySelector(":scope > summary")?.scrollIntoView?.({
-        block: "nearest",
-      });
-    });
-    line.append(close);
-    if (record !== undefined && !isNestedRecord(record)) {
-      const link = el("a", "chat-records", w.t("chat.in-records"));
-      link.setAttribute("href", `#${recordAddress(record)}`);
-      link.addEventListener("click", () => revealRecord(link, record));
-      line.append(link);
-    }
+    const link = el("a", "chat-records", w.t("chat.in-records"));
+    link.setAttribute("href", `#${recordAddress(record)}`);
+    link.addEventListener("click", () => revealRecord(link, record));
+    line.append(link);
     return line;
   };
-  toggle = levelToggle(2, w.t("card.h.conversation"), () => {
-    const body = el("div", "chat-body");
-    body.append(
-      bar(),
-      renderChat(transcript, caseRecord, w, withheldRecord),
-      bar(),
-    );
-    return body;
-  });
-  toggle.dataset.section = "conversation";
+  const block = el("div", "chat-in-place");
+  block.dataset.section = "conversation";
+  block.append(el("h4", "chat-h", w.t("card.h.conversation")));
+  const body = el("div", "chat-body");
+  const top = bar();
+  if (top !== undefined) body.append(top);
+  body.append(renderChat(transcript, caseRecord, w, withheldRecord));
+  const bottom = bar();
+  if (bottom !== undefined) body.append(bottom);
+  block.append(body);
   // A nested record has no entry in the page's record list to link to.
   if (record !== undefined && !isNestedRecord(record)) {
-    toggle.dataset.record = record;
+    block.dataset.record = record;
     const link = el("a", "chat-static", w.t("chat.read"));
     link.setAttribute("href", `#${recordAddress(record)}`);
     link.hidden = true;
     wrap.append(link);
   }
-  wrap.append(toggle);
+  wrap.append(block);
   return wrap;
 }
 
@@ -1069,7 +1130,7 @@ export function anchorCases(root: ParentNode): number {
       held = new Set(
         [
           ...(top as ParentNode).querySelectorAll<HTMLElement>(
-            "[data-case][id]",
+            "[data-case][id], [data-case] > [data-case-slot][id]",
           ),
         ].map((e) => e.id),
       );
@@ -1079,14 +1140,18 @@ export function anchorCases(root: ParentNode): number {
   let anchored = 0;
   for (const card of cards) {
     const address = caseAddress(card.dataset.case!);
-    if (card.id !== "") continue;
+    // A case's card holds its address in its body's slot (`foldCase`), so
+    // a link lands inside the card and the browser opens it.
+    const holder =
+      card.querySelector<HTMLElement>(":scope > [data-case-slot]") ?? card;
+    if (holder.id !== "") continue;
     if (
       held === undefined
         ? (top as Document).getElementById(address) !== null
         : held.has(address)
     )
       continue;
-    card.id = address;
+    holder.id = address;
     held?.add(address);
     anchored++;
   }
@@ -1136,7 +1201,7 @@ export function revealRecordsByHash(doc: Document): void {
  * the core's records section holds becomes a link to it, so the page keeps
  * one copy of each conversation however many cards cite it, built or not.
  * A conversation whose record is not there (none is stated, or its
- * transcript is absent or does not check) keeps its toggle and its state
+ * transcript is absent or does not check) stays in place with its state
  * note. Returns how many it linked.
  */
 export function linkConversations(root: ParentNode): number {
@@ -1148,16 +1213,16 @@ export function linkConversations(root: ParentNode): number {
       ),
     ].map((e) => e.id),
   );
-  for (const toggle of root.querySelectorAll<HTMLDetailsElement>(
-    'details[data-section="conversation"][data-record]',
+  for (const block of root.querySelectorAll<HTMLElement>(
+    '[data-section="conversation"][data-record]',
   )) {
-    const link = toggle.parentElement?.querySelector<HTMLElement>(
+    const link = block.parentElement?.querySelector<HTMLElement>(
       ":scope > a.chat-static",
     );
-    if (!ids.has(recordAddress(toggle.dataset.record!)) || link == null)
+    if (!ids.has(recordAddress(block.dataset.record!)) || link == null)
       continue;
     link.hidden = false;
-    toggle.remove();
+    block.remove();
     linked++;
   }
   // The spot check draws the conversation once per card: its chat becomes
@@ -1172,14 +1237,6 @@ export function linkConversations(root: ParentNode): number {
     link.hidden = false;
     linked++;
   }
-  // A conversation kept in place (no record to link to) shows its state
-  // note: the page runs no script, so its body is built now.
-  for (const toggle of root.querySelectorAll<HTMLDetailsElement>(
-    'details[data-section="conversation"][data-body="pending"]',
-  ))
-    pendingToggles.get(toggle)?.();
-  // A page that runs no script cannot close a toggle from a control.
-  for (const close of root.querySelectorAll(".chat-close")) close.remove();
   return linked;
 }
 
@@ -1341,6 +1398,7 @@ export function levelCss(scope: string): string {
 ${s} details.lv{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;padding:0}
 ${s} details.lv > summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--navy)}
 ${s} details.lv > summary::-webkit-details-marker{display:none}
+@media print{${s} details[data-case-card]:not([open])::details-content{content-visibility:visible;display:block}}
 ${s} details.lv > summary .tg{display:inline-block;width:1em;margin-right:6px;color:var(--reader,#9A5311);font-size:12px;line-height:1}
 ${s} details.lv > summary .tg:before{content:"\\25B8"}
 ${s} details.lv[open] > summary .tg:before{content:"\\25BE"}
@@ -1390,7 +1448,14 @@ ${s} .conv-h{display:grid;grid-template-columns:110px auto 1fr auto;gap:10px;ali
 ${s} .conv-h .cid{font-weight:700;color:var(--navy)}
 ${s} .conv-h .cwhy{color:var(--slate)}
 ${s} .conv-h .cmodel{color:var(--slate);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;white-space:nowrap}
-${s} .conv > [data-body="pending"]{min-height:160px}
+${s} details.lv2.conv{background:#fff;border-style:solid;margin-top:0}
+${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 110px auto 1fr auto;font-weight:400;color:var(--ink)}
+${s} details.lv2.conv:not([open]) > summary.conv-h{border-bottom:0;border-radius:10px}
+${s} details.lv2.conv > summary.conv-h .tg{margin:0}
+${s} details.lv2.conv > summary.conv-h > :nth-child(n+6){grid-column:2 / -1}
+${s} .sc-in-place > .sc-body{display:grid;gap:14px}
+${s} .chat-in-place,${s} .sc-in-place{margin-top:12px}
+${s} .chat-in-place > h4,${s} .sc-in-place > h4{margin:16px 0 6px}
 ${s} .conv-b{padding:4px 16px 16px;font-size:13.5px;font-weight:400;color:var(--ink)}
 ${s} .conv-b h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:16px 0 6px}
 ${s} .conv-b .small{font-size:12.5px;color:var(--slate);margin:6px 0}
@@ -1433,6 +1498,6 @@ ${s} .pill.ne{background:var(--gold-l);color:#8A5A12}
 ${s} dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px}
 ${s} dl.prov dt{color:var(--slate);font-weight:600}
 ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}}
+@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}}
 `;
 }

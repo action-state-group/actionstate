@@ -306,7 +306,7 @@ it("canonical JSON keeps every member, in code-unit order, integer-like keys inc
   expect(canonicalJson(value, 2)).toContain('\n  "10": "ten",\n  "9": "nine"');
 });
 
-it("a card's conversation opens in place, carries no address, and links to the one record entry", () => {
+it("a card's conversation shows in place, carries no address, and links to the one record entry", () => {
   const record = "f".repeat(64);
   const fold = conversationFold(
     {
@@ -317,25 +317,24 @@ it("a card's conversation opens in place, carries no address, and links to the o
     undefined,
     w,
   );
-  const toggle = fold.querySelector<HTMLDetailsElement>(
-    'details[data-section="conversation"]',
+  // in place in its case's card, under its heading: no toggle of its own (#963)
+  const block = fold.querySelector<HTMLElement>(
+    '[data-section="conversation"]',
   )!;
-  expect(toggle.dataset.level).toBe("2");
-  expect(toggle.querySelector(".chat")).toBeNull();
-  openToggle(toggle);
-  const bars = toggle.querySelectorAll(".chat-bar");
+  expect(block.localName).toBe("div");
+  expect(fold.querySelector("details")).toBeNull();
+  expect(block.querySelector("h4")!.textContent).toBe(
+    w.t("card.h.conversation"),
+  );
+  expect(block.querySelector(".chat")).not.toBeNull();
+  const bars = block.querySelectorAll(".chat-bar");
   expect(bars).toHaveLength(2);
   for (const bar of bars) {
-    expect(bar.querySelector(".chat-close")!.textContent).toBe(
-      "Close the conversation",
-    );
+    expect(bar.querySelector(".chat-close")).toBeNull();
     expect(bar.querySelector("a.chat-records")!.getAttribute("href")).toBe(
       `#${recordAddress(record)}`,
     );
   }
-  // the bottom control closes the conversation
-  (bars[1]!.querySelector(".chat-close") as HTMLElement).click();
-  expect(toggle.open).toBe(false);
   // the in-place copy has no address of its own
   expect(fold.querySelectorAll("[id]")).toHaveLength(0);
   // the static link is there, hidden, for a page that runs no script, and
@@ -382,18 +381,17 @@ it("with no script, a conversation whose record entry is on the page becomes a l
   expect(linkConversations(page)).toBe(2);
   const folds = [...page.querySelectorAll(".chat-fold")];
   for (const fold of folds.slice(0, 2)) {
-    expect(fold.querySelector("details")).toBeNull();
+    expect(fold.querySelector('[data-section="conversation"]')).toBeNull();
     expect(fold.querySelector<HTMLElement>("a.chat-static")!.hidden).toBe(
       false,
     );
   }
   expect(
-    folds[2]!.querySelector('details[data-section="conversation"]'),
+    folds[2]!.querySelector('[data-section="conversation"] .chat'),
   ).not.toBeNull();
-  // a conversation with no record keeps its state note, even once built
+  // a conversation with no record keeps its state note
   const absent = conversationFold({ state: "absent" }, "case-x", w);
   page.append(absent);
-  openToggle(absent.querySelector("details")!);
   linkConversations(page);
   expect(absent.querySelector('[data-transcript="absent"]')).not.toBeNull();
   // no close control survives on a page that runs no script

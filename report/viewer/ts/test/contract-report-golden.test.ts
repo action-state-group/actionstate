@@ -127,7 +127,7 @@ it("the Outcomes golden: each absent conversation's note points to a case record
       (p) => p.textContent === ABSENT,
     ).length;
   const articles = [
-    ...page.querySelectorAll<HTMLElement>("article[data-conversation]"),
+    ...page.querySelectorAll<HTMLElement>("details[data-conversation]"),
   ];
   expect(articles.length).toBeGreaterThan(0);
   for (const article of articles) {
