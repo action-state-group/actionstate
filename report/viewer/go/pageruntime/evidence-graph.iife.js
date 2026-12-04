@@ -26603,6 +26603,62 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       else link.replaceWith(...link.childNodes);
     }
   }
+  var SCROLLERS = ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)";
+  var cueing = /* @__PURE__ */ new WeakMap();
+  function installScrollCues(doc) {
+    const view = doc.defaultView;
+    if (view === null || typeof view.ResizeObserver !== "function") return;
+    const known = cueing.get(doc);
+    if (known !== void 0) {
+      known();
+      return;
+    }
+    const mark2 = (node2) => {
+      const hidden = node2.scrollWidth - node2.clientWidth;
+      const overflow = view.getComputedStyle(node2).overflowX;
+      const sides = [];
+      if (hidden > 1 && (overflow === "auto" || overflow === "scroll")) {
+        if (node2.scrollLeft > 1) sides.push("left");
+        if (node2.scrollLeft < hidden - 1) sides.push("right");
+      }
+      const cue = sides.join(" ");
+      if (cue === "") node2.removeAttribute("data-scroll-cue");
+      else if (node2.getAttribute("data-scroll-cue") !== cue)
+        node2.setAttribute("data-scroll-cue", cue);
+    };
+    let queued = false;
+    const scan = () => {
+      queued = false;
+      for (const node2 of doc.querySelectorAll(SCROLLERS)) mark2(node2);
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      view.requestAnimationFrame(scan);
+    };
+    cueing.set(doc, queue);
+    doc.addEventListener(
+      "scroll",
+      (event) => {
+        const target = event.target;
+        if (target instanceof view.HTMLElement && target.matches(SCROLLERS))
+          mark2(target);
+      },
+      { capture: true, passive: true }
+    );
+    for (const type of ["toggle", "click"])
+      doc.addEventListener(type, queue, { capture: true, passive: true });
+    view.addEventListener("hashchange", queue);
+    view.addEventListener("resize", queue);
+    if (doc.body !== null) {
+      new view.ResizeObserver(queue).observe(doc.body);
+      new view.MutationObserver(queue).observe(doc.body, {
+        childList: true,
+        subtree: true
+      });
+    }
+    queue();
+  }
 
   // src/case-day.ts
   var DAY2 = /^(\d{4})-(\d{2})-(\d{2})$/u;
@@ -27416,6 +27472,23 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 @media (max-width:640px){${s} .front-card{padding:24px var(--inset)}}
 `;
   }
+  function scrollCss(s) {
+    const edge = 20;
+    const fade = "rgba(0,0,0,.1)";
+    const right = `linear-gradient(to left,${fade},#000 ${edge}px)`;
+    const left = `linear-gradient(to right,${fade},#000 ${edge}px)`;
+    const both = `linear-gradient(to right,${fade},#000 ${edge}px,#000 calc(100% - ${edge}px),${fade})`;
+    const mask = (g) => `-webkit-mask-image:${g};mask-image:${g}`;
+    return `@media screen and (max-width:760px){
+${s} [data-scroll-cue="right"],.cv-charts [data-scroll-cue="right"]{${mask(right)}}
+${s} [data-scroll-cue="left"],.cv-charts [data-scroll-cue="left"]{${mask(left)}}
+${s} [data-scroll-cue="left right"],.cv-charts [data-scroll-cue="left right"]{${mask(both)}}
+${s} :is(.tscroll, .cv-view-table, .cv-chart-table) > table:not(.cv-cal),.cv-charts :is(.cv-view-table, .cv-chart-table) > table:not(.cv-cal){display:table;max-width:none;overflow:visible}
+${s} .tscroll{container-type:inline-size}
+${s} .tscroll > table > tbody > tr:is(.drill-row, .x-detail) > td > *{position:sticky;left:${edge}px;box-sizing:border-box;max-width:calc(100cqi - ${2 * edge}px)}
+}
+`;
+  }
   function caseSetFrontCss() {
     const B2 = REPORT_SCOPE;
     const S = REPORT_ROOT;
@@ -27557,7 +27630,7 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
 .cc .pf-b .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px;font-size:11.5px}
 .cc .obd{margin:10px 0 16px}
 @media (max-width:760px){.cc .ran{grid-template-columns:1fr}}
-` + levelCss("cc") + legendCss("cc") + frontCss(".cc") + // The page layout (one left edge, bordered cards 16px apart, the header
+` + levelCss("cc") + legendCss("cc") + frontCss(".cc") + scrollCss(".cc") + // The page layout (one left edge, bordered cards 16px apart, the header
   // on white like the Outcomes report's): last, so it wins over the rules
   // above. The page colour is the shell's (emitter-shell.html).
   `
@@ -27642,8 +27715,24 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
 .cc .eu-dm .dm i.m{color:var(--ok)}.cc .eu-dm .dm i.x{color:var(--bad)}.cc .eu-dm .dm i.u{color:#8A93A6}
 .cc .eu-dm .dm i.v{color:#8A6A2F}.cc .eu-dm .dm i.o{color:#8A93A6}
 @media (max-width:760px){.cc .eu-tiles{grid-template-columns:1fr 1fr}.cc .eu-tiers{grid-template-columns:1fr}.cc .eu-card .ct{grid-template-columns:1fr}.cc .eu-card .art{justify-self:start;max-width:none}.cc .eu-card .applies{justify-self:start;max-width:none}.cc .eu-card .ct.wa .ctt,.cc .eu-card .ct.wa .applies{grid-column:auto}}
-` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+` + coreTableReflowCss("") + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
   caseSetFrontCss() + caseSetComplianceCss();
+  function coreTableReflowCss(prefix) {
+    const t = `${prefix}.cc table.grid.sum`;
+    return `@media screen and (max-width:600px){
+${t}{display:block;max-width:none;overflow:visible}
+${t} > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+${t} > tbody,${t} > tbody > tr:not(.x-detail),${t} > tbody > tr > td{display:block;min-width:0}
+${t} > tbody > tr.x:has(details.rx[open]) + tr.x-detail,body:has(.aac-static-notice) ${t} > tbody > tr.x-detail:has(:target){display:block}
+${t} > tbody > tr.test{border-bottom:1px solid var(--line);padding:0 0 10px}
+${t} > tbody > tr.test > td{border-bottom:0;padding:8px 10px 0}
+${t} > tbody > tr.test > td.n{text-align:left}
+${t} > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+${t} summary{white-space:normal}
+${t} .ck .h{flex-wrap:wrap}
+}
+`;
+  }
   function caseSetComplianceCss() {
     const B2 = REPORT_SCOPE;
     const S = REPORT_ROOT;
@@ -27708,7 +27797,7 @@ ${S} .cc .eu-dm .dm i.m{color: var(--rpt-ok);}
 ${S} .cc .eu-dm .dm i.x{color: var(--rpt-bad);}
 ${S} .cc .eu-dm .dm :is(i.u, i.o){color: var(--rpt-muted);}
 ${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
-`;
+${coreTableReflowCss(`${S} `)}`;
   }
 
   // src/case-tiles.ts
@@ -28390,7 +28479,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   .oi{background:#fff}
   .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
 }
-` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
+` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + scrollCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
   // it wins over the card's older rules above. The page colour is the
   // shell's (emitter-shell.html), so the frame itself stays transparent.
   `
@@ -28447,7 +28536,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("cf4d569d62dc7f26cdd78a8664ca0b9f547a09d8");
+    return commitPrefix("495661549719b923a4ab7165a157b2b8a9f5ccbc");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -35864,6 +35953,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     };
   }
   async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false) {
+    installScrollCues(levels.L0.ownerDocument);
     const built = outcomeModelOf(result2, options);
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
     registerModel(model);
@@ -36656,7 +36746,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             w
           );
           if (action !== void 0) checkedIn.append(action);
-          tr.append(nameCell, checkedIn, rowResult(test, model, result2, w));
+          const resultCell = rowResult(test, model, result2, w);
+          checkedIn.dataset.head = w.t("groups.summary.col.checked-in");
+          resultCell.dataset.head = w.t("groups.summary.col.result");
+          tr.append(nameCell, checkedIn, resultCell);
           tbody.append(tr);
           if (sessionIds.length > 0) {
             const drillRow = el13("tr", "drill-row");
@@ -38103,6 +38196,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     css: COMPLIANCE_CSS
   };
   async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, resultDoc) {
+    installScrollCues(levels.L0.ownerDocument);
     const model = buildComplianceModel(
       result2,
       presentation,
