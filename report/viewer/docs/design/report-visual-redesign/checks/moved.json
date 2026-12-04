@@ -1,0 +1,618 @@
+{
+ "airline-week": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 8272,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 840,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 5221,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 866,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 5221,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 866,
+     "failCount": 0,
+     "fails": []
+    }
+   }
+  }
+ },
+ "airline-month": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 8572,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 950,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 5734,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1066,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 5734,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1066,
+     "failCount": 0,
+     "fails": []
+    }
+   }
+  }
+ },
+ "eu-week": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 25836,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2442,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 17580,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2678,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 17580,
+    "daySectionsShown": 0,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2678,
+     "failCount": 0,
+     "fails": []
+    }
+   }
+  }
+ },
+ "eu-month": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 27795,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 3191,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 19289,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 4333,
+     "failCount": 0,
+     "fails": []
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 19289,
+    "daySectionsShown": 0,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": []
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(36, 84, 138) offset 2px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 4333,
+     "failCount": 0,
+     "fails": []
+    }
+   }
+  }
+ }
+}
