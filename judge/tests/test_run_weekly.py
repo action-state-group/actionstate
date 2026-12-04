@@ -13,6 +13,7 @@ knows every verdict it rates. tests/fresh_env.sh runs the skill on the real caps
 
     python3 -m unittest tests.test_run_weekly
 """
+import datetime
 import hashlib
 import json
 import os
@@ -31,6 +32,9 @@ BASE = json.loads((ROOT / "packs" / "tau2-airline-policy" / "compiled" / "compil
 # ISO week 2026-W44 runs from Monday 2026-10-26 to Sunday 2026-11-01: across two months.
 OCT, NOV, NOW = "2026-10-28", "2026-11-01", "2026-11-03T03:00:00Z"
 WEEK = "week:2026-W44"
+# When the tests' reviewer rated: after the packets are written (the fake book commits everything at NOW) and
+# before the real clock. resume() gives it to each rating that names no rated_at of its own.
+RATED = "2026-11-03T09:00:00Z"
 
 JUDGE_FIXTURE = r'''
 import json, os, sys
@@ -112,9 +116,11 @@ class WeeklyRun(unittest.TestCase):
         return self.run_script("run_weekly.py", spec, "--date", OCT, "--out", str(self.tmp / out), *args,
                                code=code, **env)
 
-    def resume(self, spec, ratings, out="weekly", code=0, **env):
+    def resume(self, spec, ratings, out="weekly", code=0, at=RATED, **env):
+        """Run the week given `ratings`, each with `at` as its rated_at unless it names one; `at=None` sends
+        the entries as they are (a file written before ratings carried a time)."""
         path = self.tmp / f"ratings-{len(list(self.tmp.glob('ratings-*')))}.json"
-        path.write_text(json.dumps(ratings))
+        path.write_text(json.dumps([r if at is None else {"rated_at": at, **r} for r in ratings]))
         return self.weekly(spec, "--ratings", str(path), "--rater-ref", "rater:1", out=out, code=code, **env)
 
     def as_judged_before_850(self):
@@ -381,12 +387,12 @@ class Weekly(WeeklyRun):
                 self.state.write_text(json.dumps(state))
         self.assertEqual(self.weekly("a")["sample_manifest"], paused["sample_manifest"])
 
-    def seal_rating(self, rid, label, capsule_id, week=WEEK, record_id=None):
+    def seal_rating(self, rid, label, capsule_id, week=WEEK, record_id=None, rated_at="2026-11-01T23:59:59Z"):
         """A human-rating/v1 in the profile's own book, as an earlier run (or one before #841) sealed it."""
         state = self.shelf()
         body = {"record_version": "human-rating/v1",
                 "record_id": record_id or f"urn:evidencebook-skills:human-rating:x:{week}:{rid}",
-                "epistemic_type": "human_report", "rated_at": "2026-11-01T23:59:59Z", "blind": True,
+                "epistemic_type": "human_report", "rated_at": rated_at, "blind": True,
                 "rater_ref": "rater:1", "label": label,
                 "case": {"type": "clause-report/v1", "digest_alg": "SHA-256", "digest": rid, "citation_purpose": "rated_case"}}
         state["profile_book"].append({"capsule_id": capsule_id, "action_id": body["record_id"], "kind": "capsule",
@@ -402,9 +408,15 @@ class Weekly(WeeklyRun):
         done = self.resume("a", [{"packet_id": keys[1], "rating": "met"}])
         self.assertEqual((done["rated"], done["shortfall"]), (2, 0))
         self.assertEqual(len(self.own("human-rating/v1")), 2)
-        # The whole file again seals nothing new.
+        # The whole file again seals nothing new: one with no rated_at (a file from before ratings carried a
+        # time), and one whose sealed ratings carry their sealed times, the week's end of an earlier run included.
         sealed = len(self.shelf()["profile_book"])
-        self.resume("a", [{"packet_id": k, "rating": "met"} for k in keys])
+        self.resume("a", [{"packet_id": k, "rating": "met"} for k in keys], at=None)
+        self.resume("a", [{"packet_id": keys[0], "rating": "met", "rated_at": "2026-11-01T23:59:59Z"},
+                          {"packet_id": keys[1], "rating": "met", "rated_at": RATED}])
+        # The same instants in another offset are the same times.
+        self.resume("a", [{"packet_id": keys[0], "rating": "met", "rated_at": "2026-11-01T17:59:59-06:00"},
+                          {"packet_id": keys[1], "rating": "met", "rated_at": "2026-11-03T03:00:00-06:00"}])
         self.assertEqual(len(self.shelf()["profile_book"]), sealed)
 
     def test_a_sealed_rating_is_not_replaced_and_a_summarized_week_takes_no_new_one(self):
@@ -462,8 +474,104 @@ class Weekly(WeeklyRun):
         state["profile_book"].append({"capsule_id": "3" * 64, "action_id": body["record_id"], "kind": "capsule",
                                       "committed_at": NOW, "body": body})
         self.state.write_text(json.dumps(state))
-        self.resume("a", [{"packet_id": key, "rating": "met"}])
+        self.resume("a", [{"packet_id": key, "rating": "met"}], at=None)
         self.assertEqual([r["capsule_id"] for r in self.own("human-rating/v1")], ["3" * 64])
+
+    # -- when a rating was made (#863) --------------------------------------------------------------------------
+
+    def ratings_sealed(self):
+        """report id -> (the sealed body's rated_at, the capsule's Timestamp), every human-rating/v1."""
+        return {r["body"]["case"]["digest"]: (r["body"]["rated_at"], r["timestamp"]) for r in self.own("human-rating/v1")}
+
+    def test_two_ratings_of_one_week_are_sealed_at_the_times_they_were_rated(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from day_record import rfc3339
+        self.daily("a", OCT)
+        paused = self.weekly("a")
+        first, second = sorted(self.packets(paused))
+        self.resume("a", [{"packet_id": first, "rating": "met", "rated_at": "2026-11-03T09:00:00-06:00"},
+                          {"packet_id": second, "rating": "not_met", "rated_at": "2026-11-04T23:30:00-06:00"}])
+        sealed = self.ratings_sealed()
+        self.assertEqual(sealed, {self.report_of(paused, first): ("2026-11-03T09:00:00-06:00",) * 2,
+                                  self.report_of(paused, second): ("2026-11-04T23:30:00-06:00",) * 2})
+        # Each lands on its own UTC day, neither on the sampled week's Sunday (2026-11-01).
+        days = {rid: str(rfc3339(at, "rated_at").astimezone(datetime.timezone.utc).date())
+                for rid, (at, _) in sealed.items()}
+        self.assertEqual(days, {self.report_of(paused, first): "2026-11-03",
+                                self.report_of(paused, second): "2026-11-05"})
+
+    def test_a_new_rating_needs_a_rated_at_after_the_first_export_and_not_in_the_future(self):
+        self.daily("a", OCT)
+        (key, other) = sorted(self.packets(self.weekly("a")))
+        sealed = len(self.shelf()["profile_book"])
+        # The packets were written at NOW (2026-11-03T03:00:00Z); the week's Sunday ended before that.
+        for rated_at, said in ((None, f"rating for packet {key!r} by 'rater:1' has no rated_at: give the time it was rated as an "
+                                      f"RFC 3339 timestamp with a UTC offset"),
+                               ("2026-11-02T12:00:00Z", "is before its packets were written"),
+                               ("2026-11-02T21:59:59-05:00", "is before its packets were written"),
+                               ("2999-01-01T00:00:00Z", "is in the future"),
+                               ("2026-11-03 09:00:00", "must be an RFC 3339 timestamp with a UTC offset"),
+                               ("2026-11-03T09:00:00", "must be an RFC 3339 timestamp with a UTC offset"),
+                               # Go's time.Parse refuses these, so capsulectl would only fail when sealing.
+                               ("2026-11-03T24:00:00Z", "must be an RFC 3339 timestamp with a UTC offset"),
+                               ("2026-11-03T09:00:00+00:99", "must be an RFC 3339 timestamp with a UTC offset"),
+                               ("2026-11-03T09:00:00.1234567Z", "is finer than a microsecond")):
+            with self.subTest(rated_at=rated_at):
+                # A good rating first: a refusal of the second still seals neither.
+                entry = {"packet_id": key, "rating": "met"} | ({} if rated_at is None else {"rated_at": rated_at})
+                refused = self.resume("a", [{"packet_id": other, "rating": "met", "rated_at": RATED}, entry],
+                                      at=None, code=2)
+                self.assertIn(said, refused["evidence_unavailable"])
+                self.assertEqual(len(self.shelf()["profile_book"]), sealed)
+        # The instant the packets were written is not before it.
+        self.resume("a", [{"packet_id": key, "rating": "met", "rated_at": NOW}])
+        self.assertEqual(list(self.ratings_sealed().values()), [(NOW, NOW)])
+
+    def test_writing_the_packets_again_keeps_the_first_bound(self):
+        self.daily("a", OCT)
+        (key, *_) = sorted(self.packets(self.weekly("a")))
+        # A later export of the same sample (its files changed, so a second blind-packets record).
+        state = self.shelf()
+        (first,) = [r for r in state["profile_book"] if r.get("body", {}).get("action") == "blind-packets"]
+        state["profile_book"].append(dict(first, capsule_id="7" * 64, committed_at="2026-11-06T00:00:00Z",
+                                          body=dict(first["body"], output_digest="sha256:" + "e" * 64)))
+        self.state.write_text(json.dumps(state))
+        self.assertEqual(len([r for r in self.own("skill-action/v1") if r["body"].get("action") == "blind-packets"]), 2)
+        # A time between the two exports: refused if the later one set the bound.
+        self.resume("a", [{"packet_id": key, "rating": "met", "rated_at": "2026-11-04T00:00:00Z"}])
+        self.assertEqual(list(self.ratings_sealed().values()), [("2026-11-04T00:00:00Z",) * 2])
+
+    def test_a_sealed_ratings_time_is_not_replaced(self):
+        self.daily("a", OCT)
+        keys = sorted(self.packets(self.weekly("a")))
+        self.resume("a", [{"packet_id": keys[0], "rating": "met"}])
+        sealed = len(self.shelf()["profile_book"])
+        refused = self.resume("a", [{"packet_id": keys[0], "rating": "met", "rated_at": "2026-11-04T00:00:00Z"}], code=2)
+        self.assertIn(f"packet {keys[0]!r} was rated 'met' by 'rater:1' at 2026-11-03T09:00:00+00:00 in an earlier run",
+                      refused["evidence_unavailable"])
+        self.assertIn("your file says 'met' by 'rater:1' at 2026-11-04T00:00:00Z; a sealed rating is not replaced",
+                      refused["evidence_unavailable"])
+        self.assertEqual(len(self.shelf()["profile_book"]), sealed)
+
+    def test_sealed_ratings_that_differ_only_in_time_or_below_a_microsecond_are_refused(self):
+        self.daily("a", OCT)
+        paused = self.weekly("a")
+        (key, *_) = sorted(self.packets(paused))
+        rid = self.report_of(paused, key)
+        for times, said in ((("2026-11-03T09:00:00Z", "2026-11-03T10:00:00Z"), "two different sealed ratings"),
+                            (("2026-11-03T09:00:00.1234569Z",), "is finer than a microsecond")):
+            with self.subTest(times=times):
+                state = self.shelf()
+                state["profile_book"] = [r for r in state["profile_book"]
+                                         if r.get("body", {}).get("record_version") != "human-rating/v1"]
+                self.state.write_text(json.dumps(state))
+                self.seal_rating(rid, "met", "8" * 64, rated_at=times[0])
+                if len(times) > 1:
+                    self.seal_rating(rid, "met", "9" * 64, record_id=f"urn:evidencebook-skills:human-rating:x:{WEEK}",
+                                     rated_at=times[1])
+                refused = self.resume("a", [{"packet_id": key, "rating": "met", "rated_at": "2026-11-03T09:00:00.123456Z"}],
+                                      code=2)
+                self.assertIn(said, refused["evidence_unavailable"])
 
     def test_a_repeat_writes_a_missing_close_bundle(self):
         self.daily("a", OCT)

@@ -111,10 +111,16 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
   (epistemic type `human_report`, `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
-  digest), via `publish`. The ratings file is `[{packet_id, rating, rater_ref?}]`, one entry per
-  packet; a `packet_id` outside this sample is refused. A rating sealed in an earlier run of the
-  week stands: the same rating again seals nothing, a different one is refused, and once the week's
-  calibration summaries are sealed no further rating is added. Each rating carries the rater as an opaque principal reference
+  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?}]`, one
+  entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the person
+  rated the packet, as an RFC 3339 timestamp with a UTC offset (such as
+  `2026-11-03T14:05:00-06:00`, to the microsecond at most), and the rating is sealed with that
+  time: the time the reviewer states, sealed as given and witnessed by no one. The run never fills
+  one in. A new rating without it is refused, as is one in the future or
+  before the week's packets were first written. A rating sealed in an earlier run of the week
+  stands: the same rating again seals nothing (its entry may leave out `rated_at`, or give the
+  sealed time), a different rating or time is refused, and once the week's calibration summaries
+  are sealed no further rating is added. Each rating carries the rater as an opaque principal reference
   (`rater_ref` in the ratings file, or `--rater-ref`), never a name; the run refuses a rating
   with neither. A case counts toward agreement only when the rating and the judge's verdict are both `met` or
   `not_met`: `not_evaluable` and `out_of_scope`, on either side, are in neither k nor n.

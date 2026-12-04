@@ -218,6 +218,29 @@ jq -e '.shortfall == 0 and (.agreement | length) == 1 and (.calibration_summarie
   || fail "the resume sealed another sample manifest"
 weekly_close=sealed
 
+step "each rating is sealed at the time the rater gave, not the week's end (#863)"
+python3 - "$CTL" "$work/ratings.json" <<'PYEOF' || fail "a sealed rating does not carry the rater's rated_at"
+import datetime, json, sys
+ctl, given = sys.argv[1], {r["rated_at"] for r in json.load(open(sys.argv[2]))}
+(rated_at,) = given  # the stand-in rates every packet at one time, at a -06:00 offset
+utc = datetime.datetime.fromisoformat(rated_at).astimezone(datetime.timezone.utc)
+sys.path.insert(0, "scripts")
+from capsulectl_calls import list_capsules, run
+sealed = []
+for e in list_capsules(ctl, "tau2"):
+    if e.get("record_type") != "own_capsule":
+        continue
+    got = run(ctl, "get", "--profile", "tau2", "--capsule-id", e["capsule_id"])
+    body = next((a["content"] for a in got["artifacts"] if a.get("name") == "payload"), {})
+    if isinstance(body, dict) and body.get("record_version") == "human-rating/v1":
+        stamp = datetime.datetime.fromisoformat(got["capsule"]["timestamp"].replace("Z", "+00:00"))
+        assert body["rated_at"] == rated_at, (e["capsule_id"], body["rated_at"], rated_at)
+        assert stamp == utc, (e["capsule_id"], got["capsule"]["timestamp"], rated_at)
+        sealed.append(e["capsule_id"])
+assert sealed, "no human-rating/v1 capsule in the profile book"
+print(f"{len(sealed)} ratings sealed with rated_at {rated_at} as given, capsule timestamp {utc.isoformat()}")
+PYEOF
+
 step "every capsule verifies offline: each case book's published capsules, the profile book, the Close files"
 # Each case book's published capsules (conversation, clause reports) are read from its case_bundle; the book's own
 # records (root, import, index, Close, disclosure) are not capsules `get` serves, and each case_bundle, which holds

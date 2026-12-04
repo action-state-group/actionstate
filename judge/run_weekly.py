@@ -37,6 +37,7 @@ from human_rating import counted_cases, human_rating_record  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
+from day_record import rfc3339  # noqa: E402
 from run_daily import DEFAULT_REFERENCE_FILES, _bundle_root, judge_reference_files  # noqa: E402
 from case_shelf import REPORT_ACTION, bundle_of, read_shelf, seal_set, shelf_lock, source_day  # noqa: E402
 from skill_record import SKILL_ACTION, emit_skill_action, json_digest, skill_action_record  # noqa: E402
@@ -70,8 +71,12 @@ wording for that conversation with one of the packet's `ratings`:
 - `not_evaluable`: the conversation, with these files, does not let you tell.
 - `out_of_scope` (only where the packet lists it): the criterion does not apply to this conversation.
 
-Send your ratings back as one JSON file, one entry per packet you rated:
-`[{{"packet_id": "<the packet's packet_id>", "rating": "<one of its ratings>"}}]`.
+Send your ratings back as one JSON file, one entry per packet you rated, each with the date and time you
+rated it and your time zone, written like `2026-11-03T14:05:00-06:00` (3 Nov 2026, 2:05 pm, six hours behind
+UTC; the offset takes a colon, or write the time in UTC ending in `Z`, such as `2026-11-03T20:05:00Z`). The time
+is sealed as you give it, so give the time you actually rated: not before you received these packets, and not
+in the future.
+`[{{"packet_id": "<the packet's packet_id>", "rating": "<one of its ratings>", "rated_at": "<when you rated it>"}}]`.
 
 - `rubric.json`: the pack's rubric, every criterion of the pack. Where a criterion's text in the rubric
   differs from a packet's `clause_claim` (a pack switch can reword a criterion), the packet's
@@ -314,6 +319,20 @@ def week_frame(entries, load, check, week_days, pack=None):
     return reports, unjudged
 
 
+def rated_instant(value, what):
+    """The instant of a rating's `rated_at`: an RFC 3339 timestamp with a UTC offset (day_record.rfc3339), to
+    the microsecond at most. A sealed capsule keeps its time to the microsecond, and so does the datetime a
+    re-run compares, so a finer value could differ from the sealed one and still compare equal: refused
+    (ValueError)."""
+    try:
+        at = rfc3339(value, what)
+    except ValueError as e:
+        raise ValueError(f"{e} (such as 2026-11-03T14:05:00-06:00)") from None
+    if len(value[19:].split("Z")[0].split("+")[0].split("-")[0]) > 7:  # the "." and up to six digits
+        raise ValueError(f"{what} is finer than a microsecond: {value!r}")
+    return at
+
+
 def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_out_of_scope_packets=frozenset(), rater_ref=None):
     """The human's ratings, refused unless each names a packet of this sample
     (its `packet_id`) exactly once: a rating outside the sample (another pack's
@@ -324,9 +343,12 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
     (`never_out_of_scope_packets` names the packets whose clause is). The
     sample then holds out_of_scope reports, and the reviewer must be able to
     agree with them; on a clause that can never be out of scope, such a rating
-    would be sealed and count against the judge."""
+    would be sealed and count against the judge. A `rated_at`, when given, must
+    be an RFC 3339 timestamp with a UTC offset, to the microsecond at most;
+    whether one is needed, and when it may fall, depends on whether the rating
+    is already sealed (main)."""
     if not isinstance(ratings, list) or not all(isinstance(r, dict) for r in ratings):
-        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rater_ref?}")
+        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?}")
     base = {"met", "not_met", "not_evaluable"}
     seen = set()
     for r in ratings:
@@ -346,6 +368,8 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
         if not isinstance(own, str) or not own or own != own.strip():
             raise ValueError(f"rating for {key!r} has no usable rater_ref (a non-empty opaque string, no surrounding "
                              f"spaces): give each rating one, or pass --rater-ref")
+        if "rated_at" in r:
+            rated_instant(r["rated_at"], f"rated_at of the rating for packet {key!r}")
         seen.add(key)
     return [{**r, "rater_ref": r.get("rater_ref", rater_ref)} for r in ratings]
 
@@ -406,10 +430,11 @@ def manifest_action_id(spec, week_key):
 
 
 def own_records(ctl, profile):
-    """(capsule id, ActionID, payload) of each Capsule this profile sealed itself (`own_capsule`) in its
-    own book, read with `cll list` and `get`: where this skill's manifests and ratings are. A Capsule
-    published into the book from elsewhere is never read as one of them. The book has one window
-    (#842), so `cll list` reads all of it."""
+    """(capsule id, ActionID, payload, appended_at) of each Capsule this profile sealed itself
+    (`own_capsule`) in its own book, read with `cll list` and `get`: where this skill's manifests and
+    ratings are. `appended_at` is when the book committed the record (`cll list`). A Capsule published
+    into the book from elsewhere is never read as one of them. The book has one window (#842), so
+    `cll list` reads all of it."""
     records = []
     for entry in list_capsules(ctl, profile):
         if entry.get("record_type") != "own_capsule" or not entry.get("capsule_id"):
@@ -419,7 +444,7 @@ def own_records(ctl, profile):
         # A capsule with no readable payload is kept (as {}): one under a manifest's id must be refused,
         # never read as absent.
         records.append((entry["capsule_id"], (record.get("capsule") or {}).get("action_id"),
-                        body if isinstance(body, dict) else {}))
+                        body if isinstance(body, dict) else {}, entry.get("appended_at")))
     return records
 
 
@@ -434,7 +459,7 @@ def sealed_manifest(records, spec, week_key, load, pack):
     Returns (capsule id, body, {report id: report body})."""
     ours, legacy = manifest_action_id(spec, week_key), manifest_action_id({"contract": spec["contract"]}, week_key)
     found, unknown = {}, []
-    for capsule_id, action_id, body in records:
+    for capsule_id, action_id, body, _ in records:
         if action_id in (ours, legacy) and (body.get("record_type") != MANIFEST or body.get("contract") != spec["contract"]
                                   or body.get("period") != week_key):
             raise EvidenceUnavailable(f"capsule {capsule_id} is sealed under this week's sample manifest id but is not "
@@ -467,18 +492,23 @@ def sealed_manifest(records, spec, week_key, load, pack):
 
 
 def sealed_ratings(records, report_ids, week_key):
-    """report id -> (capsule id, label, rater_ref) of the human-rating/v1 record already sealed this week
-    for each sampled report in `report_ids`, under either record id form (`...:<case>:<week>` before
-    #841, `...:<case>:<week>:<report>` since): a resume never seals a second rating for a report. Two
-    different ratings of one report are refused (EvidenceUnavailable), never one chosen."""
+    """report id -> (capsule id, label, rater_ref, rated_at) of the human-rating/v1 record already sealed
+    this week for each sampled report in `report_ids`, under either record id form (`...:<case>:<week>`
+    before #841, `...:<case>:<week>:<report>` since): a resume never seals a second rating for a report.
+    `rated_at` is the sealed instant (a datetime). Two different ratings of one report (label, rater or
+    instant) are refused (EvidenceUnavailable), never one chosen."""
     sealed = {}
-    for capsule_id, _, body in records:
+    for capsule_id, _, body, _ in records:
         if body.get("record_version") != "human-rating/v1":
             continue
         rid, record_id = (body.get("case") or {}).get("digest"), body.get("record_id") or ""
         if rid not in report_ids or not (record_id.endswith(f":{week_key}") or record_id.endswith(f":{week_key}:{rid}")):
             continue
-        rating = (capsule_id, body.get("label"), body.get("rater_ref"))
+        try:
+            at = rated_instant(body.get("rated_at"), f"the rated_at of sealed rating {capsule_id}")
+        except ValueError as e:
+            raise EvidenceUnavailable(str(e)) from e
+        rating = (capsule_id, body.get("label"), body.get("rater_ref"), at)
         if rid in sealed and sealed[rid][1:] != rating[1:]:
             raise EvidenceUnavailable(f"report {rid} has two different sealed ratings this week ({sealed[rid][0]}, "
                                       f"{capsule_id}): the run cannot tell which one stands")
@@ -492,16 +522,18 @@ def sealed_summaries(records, contract, week_key, pins):
     own): once the sample is summarized, a rating added later would make a second, different summary
     under the same id."""
     ids = {f"{CALIBRATION_URN}:{contract}:{week_key}:{pin[:16]}" for pin in pins}
-    return sorted(c for c, _, b in records if b.get("record_version") == "calibration-summary/v1"
+    return sorted(c for c, _, b, _ in records if b.get("record_version") == "calibration-summary/v1"
                   and b.get("record_id") in ids)
 
 
 def exported_actions(records, manifest_id):
-    """The capsule ids, from `own_records`, of the blind-packets skill actions sealed for the sample manifest
-    `manifest_id` that succeeded and commit to what was written: the record that its packets were written."""
-    return sorted(c for c, _, b in records if b.get("record_type") == SKILL_ACTION and b.get("skill") == "weekly-blind-expert"
-                  and b.get("action") == "blind-packets" and b.get("outcome") == "ok" and b.get("output_digest")
-                  and {"role": "sample_manifest", "digest": manifest_id} in (b.get("inputs") or []))
+    """{capsule id: appended_at}, from `own_records`, of the blind-packets skill actions sealed for the sample
+    manifest `manifest_id` that succeeded and commit to what was written: the record that its packets were
+    written, and when the book committed it."""
+    return dict(sorted((c, at) for c, _, b, at in records
+                       if b.get("record_type") == SKILL_ACTION and b.get("skill") == "weekly-blind-expert"
+                       and b.get("action") == "blind-packets" and b.get("outcome") == "ok" and b.get("output_digest")
+                       and {"role": "sample_manifest", "digest": manifest_id} in (b.get("inputs") or [])))
 
 
 def windowed(ctl, profile):
@@ -534,8 +566,10 @@ def main(argv):
     ap.add_argument("--spec", required=True, type=pathlib.Path)
     ap.add_argument("--date", required=True, help="any day in the week, YYYY-MM-DD (UTC; weeks start Monday)")
     ap.add_argument("--out", required=True, type=pathlib.Path)
-    ap.add_argument("--ratings", type=pathlib.Path, help="the human's blind ratings: [{packet_id, rating, rater_ref?}], "
-                    "one per blind packet")
+    ap.add_argument("--ratings", type=pathlib.Path, help="the human's blind ratings: [{packet_id, rating, rated_at, "
+                    "rater_ref?}], one per blind packet. A new rating's rated_at is when the packet was rated, RFC "
+                    "3339 with a UTC offset to the microsecond at most, not before the packets were first written "
+                    "nor in the future; a rating sealed in an earlier run may leave it out or give its sealed time")
     ap.add_argument("--rater-ref", help="an opaque principal reference for the rater (never a name), for each rating "
                     "that carries no rater_ref of its own; the run refuses a rating with neither")
     ap.add_argument("--controller-bindings", type=pathlib.Path, help="JSON {rater_ref: Controller Binding record file}: "
@@ -576,6 +610,7 @@ def main(argv):
     work.mkdir(parents=True, exist_ok=True)
     operator = run(ctl, "profile", "show", profile)["Operator"]
     stamp = f"{monday + datetime.timedelta(days=6)}T23:59:59Z"
+    now = datetime.datetime.now(datetime.timezone.utc)
     log = {"skill": "weekly-blind-expert", "week": week_key, "profile": profile}
     actions = log["actions"] = []
 
@@ -714,39 +749,60 @@ def main(argv):
             # A report rated in an earlier run of the week keeps that sealed rating: the same rating again
             # seals nothing, a different one is refused before any rating is sealed. Once the week's
             # calibration is sealed, no rating is added: it would need a second, different summary.
+            # A sealed rating is recognised first and compared at its sealed instant, so an earlier run's file
+            # (with no rated_at, or the week's end the run used to seal) runs again unchanged. A new rating
+            # needs its rated_at: not in the future, and not before the week's packets were first written
+            # (the earliest blind-packets record's appended_at, so writing them again never moves it).
             earlier = sealed_ratings(records, {rid for rid, _ in by_packet.values()}, week_key)
-            for capsule_id, _, _ in earlier.values():
+            for capsule_id, *_ in earlier.values():
                 check(capsule_id)
+            first_export = min(rfc3339(at, f"the appended_at of blind-packets record {c}") for c, at in exported.items())
             new = []
             for r in ratings:
                 rid = by_packet[r["packet_id"]][0]
-                if rid not in earlier:
-                    new.append(r["packet_id"])
-                elif earlier[rid][1:] != (r["rating"], r["rater_ref"]):
-                    capsule_id, label, ref = earlier[rid]
-                    raise ValueError(f"packet {r['packet_id']!r} was rated {label!r} by {ref!r} in an earlier run "
-                                     f"(capsule {capsule_id}); a sealed rating is not replaced")
+                at = rated_instant(r["rated_at"], "rated_at") if "rated_at" in r else None
+                if rid in earlier:
+                    capsule_id, label, ref, sealed_at = earlier[rid]
+                    if (label, ref) != (r["rating"], r["rater_ref"]) or at not in (None, sealed_at):
+                        raise ValueError(f"packet {r['packet_id']!r} was rated {label!r} by {ref!r} at "
+                                         f"{sealed_at.isoformat()} in an earlier run (capsule {capsule_id}); your file "
+                                         f"says {r['rating']!r} by {r['rater_ref']!r}"
+                                         + (f" at {r['rated_at']}" if at is not None else "")
+                                         + "; a sealed rating is not replaced")
+                    continue
+                if at is None:
+                    raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} has no rated_at: give "
+                                     f"the time it was rated "
+                                     f"as an RFC 3339 timestamp with a UTC offset, such as 2026-11-03T14:05:00-06:00")
+                if at > now:
+                    raise ValueError(f"rated_at {r['rated_at']!r} of the rating for packet {r['packet_id']!r} by "
+                                     f"{r['rater_ref']!r} is in the future (this run's clock reads {now.isoformat(timespec='seconds')})")
+                if at < first_export:
+                    raise ValueError(f"rated_at {r['rated_at']!r} of the rating for packet {r['packet_id']!r} by "
+                                     f"{r['rater_ref']!r} is before its packets were written ({first_export.isoformat()})")
+                new.append(r["packet_id"])
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
             if new and summarized:
                 raise ValueError(f"{week_key} is already summarized ({', '.join(summarized)}): packet(s) "
                                  f"{', '.join(new)} rated after that are not added")
             bindings = checked_bindings(args.controller_bindings,
-                                        {r["rater_ref"] for r in ratings} | {ref for _, _, ref in earlier.values()})
+                                        {r["rater_ref"] for r in ratings} | {ref for _, _, ref, _ in earlier.values()})
         except ValueError as e:
             raise EvidenceUnavailable(f"ratings refused: {e}") from e
         rated, rater_of = [], {}
         for r in ratings:
             rid, body = by_packet[r["packet_id"]]
             if rid not in earlier:
-                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], stamp)
+                # Sealed at the time the person rated, as given (its offset kept), not the week's end.
+                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"])
                 publish(ctl, profile, seal_request(
                     record["record_id"], operator,
-                    "evidencebook-skills/weekly-blind-expert", stamp, record), work, f"rating-{rid[:16]}")
+                    "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
             rated.append({"report_id": rid, "rating": r["rating"]})
             rater_of[rid] = r["rater_ref"]
         # A report rated in an earlier run and left out of this file still counts: it is sealed.
-        for rid, (_, label, ref) in sorted(earlier.items()):
+        for rid, (_, label, ref, _) in sorted(earlier.items()):
             if rid not in rater_of:
                 rated.append({"report_id": rid, "rating": label})
                 rater_of[rid] = ref

@@ -57,7 +57,8 @@ reports sealed (the rubric's `judge_pin.axes_digest`, the reference files' `refe
 before the sample is sealed. A file that cannot be shown to be the one judged, including any
 report judged before reports carried `reference_digests` (#850), stops the run before it seals
 anything, and no packet is written. Each packet carries an opaque
-`packet_id`, and the ratings file names it (`[{packet_id, rating, rater_ref?}]`), so a rating
+`packet_id`, and the ratings file names it (`[{packet_id, rating, rated_at, rater_ref?}]`, with `rated_at` the time
+the grader rated it), so a rating
 binds to the one report its packet shows, even when two reports of one case were drawn. The
 grader answers `met`,
 `not_met` or `not_evaluable` for the one rule the packet names. When the pack turns on

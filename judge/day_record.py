@@ -28,7 +28,10 @@ LANES = ("routed_action", "incident_flag")
 REQUIREMENT_TIERS = ("must_have", "informational")
 
 
-_RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)")
+# The hour, minute, second and offset fields are range-checked here, not left to fromisoformat: some Python
+# versions read `T24:00:00` as the next day or `+00:99` as `+01:39`, both of which Go's time.Parse refuses,
+# so a value this accepts could fail only when capsulectl seals it (#863).
+_RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)")
 
 
 def rfc3339(value, what):
