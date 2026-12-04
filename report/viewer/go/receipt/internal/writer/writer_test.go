@@ -36,6 +36,18 @@ func TestDecodeKeepsOrderAndRefusesTrailingData(t *testing.T) {
 	assert.Error(t, err)
 }
 
+// A key twice in one object is refused, at any depth (capsule-viewer#944);
+// the same key in two sibling objects is not a duplicate.
+func TestDecodeRefusesADuplicateKey(t *testing.T) {
+	_, err := decode([]byte(`{"a": 1, "a": 1}`))
+	assert.EqualError(t, err, `duplicate key "a"`)
+	_, err = decode([]byte(`{"x": [{"b": 1, "c": 2, "b": 3}]}`))
+	assert.EqualError(t, err, `duplicate key "b"`)
+	v, err := decode([]byte(`{"x": {"a": 1}, "y": {"a": 1}}`))
+	require.NoError(t, err)
+	assert.Equal(t, `{"x": {"a": 1}, "y": {"a": 1}}`, inline(v))
+}
+
 func TestWithExecutableReplacesInPlaceOrAppends(t *testing.T) {
 	v, err := decode([]byte(`{"id": "m", "executable": {"x": 1}, "z": true}`))
 	require.NoError(t, err)
@@ -107,4 +119,36 @@ func TestOutputsRefusesAWordInBothPacks(t *testing.T) {
 	src.Shared = path
 	_, err = Outputs(src)
 	assert.ErrorContains(t, err, `"deal.dash" is in both`)
+}
+
+// go generate refuses a wording pack with a key twice, naming the pack and the
+// key, so no generated script carries a duplicate (capsule-viewer#944).
+func TestOutputsRefusesADuplicateKeyInAWordingPack(t *testing.T) {
+	src := DefaultSources(filepath.Join("..", ".."))
+	dir := t.TempDir()
+	// Outputs reads these from Dir before it decodes wording-en.json.
+	for _, name := range []string{"receipt_core.js", "seal-shapes.json", "receipt.css"} {
+		raw, err := os.ReadFile(filepath.Join(src.Dir, name))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), raw, 0o600))
+	}
+	raw, err := os.ReadFile(filepath.Join(src.Dir, "wording-en.json"))
+	require.NoError(t, err)
+	dup := strings.Replace(string(raw), `"deal.dash": "-",`, `"deal.dash": "-", "deal.dash": "-",`, 1)
+	require.NotEqual(t, string(raw), dup)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "wording-en.json"), []byte(dup), 0o600))
+	own := src
+	own.Dir = dir
+	_, err = Outputs(own)
+	assert.EqualError(t, err, `wording-en.json: duplicate key "deal.dash"`)
+
+	raw, err = os.ReadFile(src.Shared)
+	require.NoError(t, err)
+	dup = strings.Replace(string(raw), `"noun.deal": "Deal"`, `"noun.deal": "Deal", "noun.deal": "Deal"`, 1)
+	require.NotEqual(t, string(raw), dup)
+	path := filepath.Join(t.TempDir(), "dealing.en.json")
+	require.NoError(t, os.WriteFile(path, []byte(dup), 0o600))
+	src.Shared = path
+	_, err = Outputs(src)
+	assert.EqualError(t, err, `dealing.en.json: duplicate key "noun.deal"`)
 }

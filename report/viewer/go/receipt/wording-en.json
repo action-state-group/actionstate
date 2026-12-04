@@ -719,7 +719,6 @@
     "deal.sep.dot": " · ",
     "deal.sep.unit": " ·\u00a0",
     "deal.sep.comma": ", ",
-    "deal.sep.comma": ", ",
     "deal.dash": "-",
     "deal.term_value": "{term}: {value}",
     "deal.problem.ruled": "{term}: ruled not met, against the {side}",

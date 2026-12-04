@@ -479,6 +479,9 @@ func value(d *json.Decoder) (interface{}, error) {
 	case json.Delim:
 		switch t {
 		case '{':
+			// A key twice in one object would leave one value silently
+			// winning wherever the object is written out (a duplicate key in
+			// a generated script, capsule-viewer#944), so it is refused.
 			o := object{}
 			for d.More() {
 				k, err := d.Token()
@@ -488,6 +491,9 @@ func value(d *json.Decoder) (interface{}, error) {
 				key, ok := k.(string)
 				if !ok {
 					return nil, errors.New("an object key is not a string")
+				}
+				if _, dup := o.get(key); dup {
+					return nil, fmt.Errorf("duplicate key %q", key)
 				}
 				v, err := value(d)
 				if err != nil {
