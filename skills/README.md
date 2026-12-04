@@ -61,7 +61,7 @@ by its own text, to thin tool-calling skills:
 > schema... See `outcome-pack-author`'s `SKILL.md`."
 
 `outcome-pack-author` *is* that reasoning-heavy author (it decomposes a value proposition into
-criteria). `daily-judge-and-close` and `weekly-blind-expert` judge, sample, and blind a human —
+criteria). `daily-judge-and-close` and `weekly-blind-expert` judge, sample, and blind a rater —
 also reasoning, not a closed verb list. Forcing any of the three into `skill-spec/v0` would mean
 either misstating their verb surface or stripping the reasoning out.
 
@@ -84,7 +84,7 @@ calling only the verbs the skill lists:
 # nightly: judge yesterday's cases, seal one report per case, seal the day's Close
 python3 scripts/run_daily.py --profile NAME --spec COMPILED.json \
     --judge-cmd "PINNED_JUDGE_COMMAND" --judge-model-id MODEL_ID --date YYYY-MM-DD --out RUN_DIR
-# weekly: seal the sample, then pause (exit 3) for the human's blind ratings ...
+# weekly: seal the sample, then pause (exit 3) for the designated rater's blind ratings ...
 python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR
 # ... and resume with them: ratings, calibration summary (k of n), the week's Close
 python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR --ratings RATINGS.json
@@ -98,7 +98,7 @@ runs on with one book and no window, `capsulectl book window init --profile NAME
 `capsulectl store init --profile NAME`: a store made by `store init` alone is split by month, and `capsulectl`
 refuses its week Close for a week across two months. Run it once per pack, each with its own `--out`; the
 ratings file is `[{packet_id, rating, rated_at, rater_ref?}]`, one entry per blind packet, where `rated_at` is
-when the person rated it (RFC 3339 with a UTC offset, such as `2026-11-03T14:05:00-06:00`).
+when the rater rated it (RFC 3339 with a UTC offset, such as `2026-11-03T14:05:00-06:00`).
 `everyday-rules` does not run through these skills: it compiles to `packs/everyday-rules/compiled/`
 and is judged with `scripts/judge_bundle.py`.
 
@@ -116,7 +116,7 @@ is a marked sample placeholder: the demo contract has none, and `capsulectl book
 the flag today. The judge is any
 command that reads one case on stdin and prints `{"verdict", "rationale"}`; no model runs in
 this repository. `tests/stub_judge.py` and `tests/stub_rater.py` are deterministic stand-ins
-for the judge and the human. `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run both
+for the judge and the designated rater. `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run both
 skills end to end on case books (in `scripts/check.sh` and fast.yml's `obligations-report` job),
 and `tests/test_cron_day_rule.py` shows the day rule with a ticket imported long after its day.
 

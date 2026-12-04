@@ -13,7 +13,7 @@
 #   CASES          how many tau2 airline tickets to import (default: 12)
 #
 # Needs Go (it builds tests/aacverify, the neutral AAC bundle verifier). No model runs anywhere: the judge is
-# tests/stub_judge.py and the human expert tests/stub_rater.py, both deterministic stand-ins that say so.
+# tests/stub_judge.py and the rater tests/stub_rater.py, both deterministic stand-ins that say so.
 #
 # What a fresh store cannot show, and where it is shown instead:
 # - capsulectl stamps every record with the wall clock (it refuses SOURCE_DATE_EPOCH on a case shelf), so the
@@ -174,7 +174,7 @@ listed=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 daily "$day2" >"$work/daily2.json"
 [[ $(jq '.reports | length' "$work/daily2.json") -eq "$CASES2" ]] || fail "not one report per case of $day2"
 
-step "weekly-blind-expert: sample, then pause for the human"
+step "weekly-blind-expert: sample, then pause for the designated rater"
 set +e
 python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
   | tee "$work/weekly-paused.json"
@@ -203,7 +203,7 @@ shelf_state >"$work/state-after"
 diff "$work/state-before" "$work/state-after" >/dev/null || fail "a refused rating set still sealed records"
 printf 'refused: %s\n' "$(jq -r .evidence_unavailable "$work/weekly-duplicated.json")"
 
-step "the human's ratings (stand-in), then resume: calibration per pin, then the weekly Close"
+step "the designated rater's ratings (stand-in), then resume: calibration per pin, then the weekly Close"
 python3 tests/stub_rater.py "$packets" >"$work/ratings.json"
 set +e
 python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \

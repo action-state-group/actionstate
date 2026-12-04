@@ -1,4 +1,4 @@
-# Statistical calibration of the judge via human-rated sampling
+# Statistical calibration of the judge via blind-rated sampling
 
 > **Superseded in part.** The estimators below (the judge accuracy `Â`, the error rates
 > and the bias-corrected pass rate `p̂`) and the `calibration-summary/v1` payload they
@@ -17,8 +17,8 @@ at volume (e.g. ~1000 interactions/week). We still want a defensible answer to
 automated judge?"
 
 Approach: the per-case evaluator judges **all** interactions (judge-only, no
-ground truth). Humans independently rate a **sample** each period. Comparing the
-human ratings to the judge's verdicts yields a *statistical* estimate of judge
+ground truth). A rater the user designates independently rates a **sample** each period
+(who rates is the user's responsibility). Comparing those ratings to the judge's verdicts yields a *statistical* estimate of judge
 quality and a bias-corrected population rate. Ground truth exists only for the
 sample; the certified object is the **judge**, not each capsule.
 
@@ -56,7 +56,7 @@ judge verdict gives usable precision for **both** error rates:
   is not reproducible across enumeration orders or implementations.
 
 Record the frame, strata sizes, seed, the exact selection rule, and selected report ids
-in a **sample manifest published as its own Capsule** before humans rate. Every
+in a **sample manifest published as its own Capsule** before the rater rates. Every
 `human-rating/v1` references that manifest Capsule id, so calibration can resolve, verify
 and check membership; being an appended Capsule it is immutable, so the sample cannot be
 cherry-picked or re-drawn.
@@ -186,7 +186,7 @@ judge verdict on `rated_quantity`, draws the reproducible per-stratum sample (ca
 hash ordering + digested manifest above), and for each sampled report resolves and
 verifies the source interaction and assembles the rater packet (interaction + the
 independently-sourced desired-outcome materials, minus every judge-derived field). It
-captures each expert rating (`met`, `not_met`, `not_evaluable`, or `out_of_scope` when the
+captures each rating the designated rater submits (`met`, `not_met`, `not_evaluable`, or `out_of_scope` when the
 contract allows it) and publishes a `human-rating/v1` Capsule whose `case` cites the audited
 report (`citation_purpose: rated_case`). It never judges and never fabricates a rating for an unrated slot. This
 is the one calibration-flow skill that resolves source interactions; the calibration
@@ -247,7 +247,7 @@ Steps:
   bundles beyond the per-case evaluator:
   1. a **sampling-and-rating** bundle (`<scenario>-sample/`) — reads the period's
      reports, stratifies by judge verdict, draws a seeded sample, presents each
-     sampled interaction to a human expert blind to the judge verdict, and
+     sampled interaction to the rater the user designates, blind to the judge verdict, and
      publishes a `human-rating/v1` Capsule chained to the audited report;
   2. a **calibration** bundle (`<scenario>-calibrate/`) — reduces the reports and
      ratings into `calibration-summary/v1`.
@@ -255,9 +255,10 @@ Steps:
   referenced the way its `aggregation.md` was.
   `resolved-spec.json` records the audited quantity and sampling design so both
   skills agree.
-- `human-rating/v1` is created only by the sampling-and-rating skill's
-  human-in-the-loop step — never by the compiler, the evaluator, or a model
-  standing in for the expert. The ratings must exist before calibration can reduce
+- `human-rating/v1` is created only by the sampling-and-rating skill's rating
+  step, from a rating the designated rater submitted (who rates is the user's
+  responsibility) — never by the compiler, the evaluator or the judge, and never
+  filled in for a case nobody rated. The ratings must exist before calibration can reduce
   them, so the two skills run in that order.
 
 ## What this does not solve
@@ -266,5 +267,5 @@ Steps:
   produce trustworthy per-case ground truth for the unsampled interactions. Their
   per-case reports remain judge-derived and are labeled as such.
 - It reduces the *cost* of ground truth (fewer cases rated), not the isolation
-  question: how the desired outcome is defined for those human ratings is still a
-  separate decision (human judgment here, vs derived state+policy).
+  question: how the desired outcome is defined for those ratings is still a
+  separate decision (the designated rater's independent judgment here, vs derived state+policy).

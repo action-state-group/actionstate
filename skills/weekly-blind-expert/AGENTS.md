@@ -1,6 +1,6 @@
 ---
 name: weekly-blind-expert
-description: Cron-run, once per week. Draw a stratified sample of the week's judged cases, present them to a human blind to the judge's verdict, and seal the calibration summary and the week's Close. The human's ratings are the approval point.
+description: Cron-run, once per week. Draw a stratified sample of the week's judged cases, present them to the rater the user designates, blind to the judge's verdict, and seal the calibration summary and the week's Close. Who rates is the user's responsibility; the designated rater's ratings are the approval point.
 ---
 # Weekly blind-expert audit
 
@@ -10,9 +10,10 @@ description: Cron-run, once per week. Draw a stratified sample of the week's jud
 
 Compiled per pack by `pack_compile.py` from the `pack-source.yaml` that `outcome-pack-author` drafts; this file is the template the
 compiler specialises, not something a customer edits by hand. Runs weekly, and
-**pauses for a human** — it is the one point in the whole cron contract with a human in
-the loop, and the human's ratings are the approval; this skill never fills one in on
-their behalf, never infers a rating from a timeout, and never proceeds past the sample
+**pauses for the rater the user designates** — it is the one point in the whole cron contract
+that waits on a rater, and that rater's ratings are the approval. Who rates is the user's
+responsibility, not this skill's; the word "expert" in the skill's name is historical, and the
+rater's qualification is the user's to state. This skill never fills a rating in on the rater's behalf, never infers a rating from a timeout, and never proceeds past the sample
 with fewer ratings than were drawn without reporting the shortfall.
 
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over the
@@ -25,10 +26,10 @@ The quickstart judges more than one pack into the same case books: run this skil
 each with its own `--out`, because a packets directory holds one pack's sample for one week and the
 run refuses a directory that holds another's.
 [`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
-below for one week: without the human's ratings it seals the sample manifest, writes the
+below for one week: without the designated rater's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
 and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
-`tests/stub_rater.py` is the deterministic stand-in that rates the packets in place of the person.
+`tests/stub_rater.py` is the deterministic test rater that rates the packets in place of a designated one.
 
 ## Verbs this skill may call, and nothing else
 
@@ -52,7 +53,7 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   `SHA-256(u32be(len(seed)) || seed || report_capsule_id)`, break ties by capsule id,
   take the first `n` per stratum) — do not invent a second sampling rule for this
   skill. Seal the draw as `sample-manifest/v1` (frame, strata sizes, seed, exact rule,
-  selected report ids) via `publish` **before** any human sees a case — the
+  selected report ids) via `publish` **before** the rater sees any case — the
   manifest is what makes the sample unable to be cherry-picked or redrawn after the
   fact. Every later run of the week (`cll list` / `get` on the profile's own book) reads that sealed
   manifest and draws nothing, even when reports were added to the week since: the run given the
@@ -83,8 +84,8 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
     the reviewer what each rating means, how to send the ratings back, and that a packet's
     `clause_claim` governs where the rubric's text differs. The judge prompt is never copied (it
     restates every criterion). The run copies every reference file the pack names, and today's
-    packs' are the public tau2 `airline-data/`; the packets are a disclosure to a person, so do not
-    run this skill on a pack whose reference file is not public (customer or personal data) until
+    packs' are the public tau2 `airline-data/`; the packets are a disclosure to the rater, a person or a model
+    the user designates, so do not run this skill on a pack whose reference file is not public (customer or personal data) until
     the maintainers set a rule for that case.
   - **What is checked, before the sample manifest is sealed.** Each file handed out is the one
     judged: the rubric must have the SHA-256 each sampled report's `judge_pin.axes_digest` names,
@@ -107,12 +108,15 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
     It does need the successful `blind-packets` record of the sealed sample: a run stopped after the
     seal and before its packets has none, and its ratings are refused until a run without
     `--ratings` writes them.
-- Present the packet to a human expert; record their rating (`met`, `not_met`,
+- Present the packet to the rater the user designates (who rates is the user's responsibility);
+  record their rating (`met`, `not_met`,
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
-  (epistemic type `human_report`, `blind: true`), whose `case` cites the
+  (epistemic type `human_report`, which AAC's judge record family defines as asserted by a
+  human: when the user's designated rater is not a person, the record still says `human_report`, and
+  the report that cites it states who or what rated; `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
   digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?}]`, one
-  entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the person
+  entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the rater
   rated the packet, as an RFC 3339 timestamp with a UTC offset (such as
   `2026-11-03T14:05:00-06:00`, to the microsecond at most), and the rating is sealed with that
   time: the time the reviewer states, sealed as given and witnessed by no one. The run never fills
@@ -189,7 +193,9 @@ rating was given, or that the week closed, from the absence of its record. If fe
 ratings come back than were drawn (a rater unavailable, a case dropped on
 verification), the run reports the shortfall against the drawn sample, not a silently
 smaller stated sample; a clause's `n` in the summary counts rated cases only. A week with no
-sampled reports seals no summary (the schema needs a judge pin and a clause).
+sampled reports seals no summary (the schema needs a judge pin and a clause). The record names
+`human-rating/v1` and `human_report` are AAC's type names and stay as they are whoever rates; when
+the designated rater is a model, its `rater_ref` and the report's text say so.
 
 ## What this skill never does
 

@@ -3,8 +3,8 @@
 
 It performs the skill's steps in order and calls only the verbs the skill lists:
 cll list, get, verify, publish, calibration summarize, book close. It pauses for the
-human: without --ratings it seals the sample manifest, writes the blind packets,
-and stops (exit 3). With --ratings it seals one human-rating per rated packet, the
+rater the user designates (who rates is the user's responsibility): without --ratings
+it seals the sample manifest, writes the blind packets, and stops (exit 3). With --ratings it seals one human-rating per rated packet, the
 calibration summary (agreement as k of n, nothing else) and the week's Close. It
 never fills in a rating and reports any shortfall against the drawn sample.
 
@@ -334,7 +334,7 @@ def rated_instant(value, what):
 
 
 def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_out_of_scope_packets=frozenset(), rater_ref=None):
-    """The human's ratings, refused unless each names a packet of this sample
+    """The designated rater's ratings, refused unless each names a packet of this sample
     (its `packet_id`) exactly once: a rating outside the sample (another pack's
     or week's packet), or a second rating for one packet, would make rated
     exceed drawn and the shortfall go negative. `out_of_scope` is a rating only
@@ -375,7 +375,7 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
 
 
 def checked_bindings(path, rater_refs):
-    """The Controller Binding records the human supplies, {rater_ref: binding file}, read
+    """The Controller Binding records the user supplies, {rater_ref: binding file}, read
     for the raters who rated this week: the digest of each file's octets as given (AAC
     ts/docs/controller-binding-carriage.md, not the CB section 4 binding digest). A rater
     with no entry is cited for nothing: the page then says its book and controller are
@@ -566,7 +566,7 @@ def main(argv):
     ap.add_argument("--spec", required=True, type=pathlib.Path)
     ap.add_argument("--date", required=True, help="any day in the week, YYYY-MM-DD (UTC; weeks start Monday)")
     ap.add_argument("--out", required=True, type=pathlib.Path)
-    ap.add_argument("--ratings", type=pathlib.Path, help="the human's blind ratings: [{packet_id, rating, rated_at, "
+    ap.add_argument("--ratings", type=pathlib.Path, help="the designated rater's blind ratings: [{packet_id, rating, rated_at, "
                     "rater_ref?}], one per blind packet. A new rating's rated_at is when the packet was rated, RFC "
                     "3339 with a UTC offset to the microsecond at most, not before the packets were first written "
                     "nor in the future; a rating sealed in an earlier run may leave it out or give its sealed time")
@@ -727,11 +727,11 @@ def main(argv):
                    output_digest=json_digest(directory_digest(written, materials)))
 
         if args.ratings is None:
-            log["status"] = f"awaiting the human's blind ratings for {len(selected)} packet(s) in {packets}"
+            log["status"] = f"awaiting the designated rater's blind ratings for {len(selected)} packet(s) in {packets}"
             print(json.dumps(log, indent=2))
             return 3
 
-        # 4. The human's ratings, one record each, citing the report audited. Only a sample whose packets were
+        # 4. The designated rater's ratings, one record each, citing the report audited. Only a sample whose packets were
         #    handed out is rated: the blind-packets action of an earlier run, citing this manifest, says they
         #    were (a run stopped between the seal and the packets has none).
         exported = exported_actions(records, manifest_id)
@@ -794,7 +794,7 @@ def main(argv):
         for r in ratings:
             rid, body = by_packet[r["packet_id"]]
             if rid not in earlier:
-                # Sealed at the time the person rated, as given (its offset kept), not the week's end.
+                # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
                 record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"])
                 publish(ctl, profile, seal_request(
                     record["record_id"], operator,
